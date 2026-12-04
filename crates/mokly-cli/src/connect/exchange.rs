@@ -28,6 +28,9 @@ pub enum ExchangeFailure {
     /// The host returned 200 with an unusable body.
     #[error("[mokly-cli/connect] invalid exchange answer")]
     InvalidAnswer,
+    /// The host returned 200 and the answer body timed out.
+    #[error("[mokly-cli/connect] exchange answer timed out")]
+    AnswerTimedOut,
     /// The host requires a different version of the link.
     #[error("[mokly-cli/connect] unsupported link version")]
     UnsupportedVersion,
@@ -50,6 +53,11 @@ impl ExchangeFailure {
             Self::InvalidAnswer => style.error(
                 Code::ConnectRefused,
                 "The host answered the exchange with an invalid link.",
+                redactor,
+            ),
+            Self::AnswerTimedOut => style.error(
+                Code::ConnectRefused,
+                "The host's exchange answer did not finish in time.",
                 redactor,
             ),
             Self::UnsupportedVersion => {
@@ -180,7 +188,9 @@ async fn answer(
                 body.extend_from_slice(&chunk)
             }
             Ok(None) => break,
-            Err(error) if error.is_timeout() => return Err(AttemptError::Retry(None)),
+            Err(error) if error.is_timeout() => {
+                return Err(AttemptError::Refused(ExchangeFailure::AnswerTimedOut));
+            }
             _ => return Err(invalid),
         }
     }

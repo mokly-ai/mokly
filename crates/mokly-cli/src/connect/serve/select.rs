@@ -1,7 +1,7 @@
 //! Choose the first compatible checkout CLI or use this binary.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,7 +12,9 @@ use mokly_platform::processes::ProcessGroups;
 use rustix::fs::{Access, access};
 use tokio::io::AsyncReadExt;
 
-use super::process::ChildProcess;
+use crate::connect::lines::Reporter;
+
+use super::process::{ChildProcess, Diagnostics};
 
 const PROBE_DEADLINE: Duration = Duration::from_secs(10);
 const PROBE_OUTPUT_BYTES: u64 = 64 * 1024;
@@ -35,7 +37,12 @@ pub trait CliProbe: Send + Sync {
     /// Return the first executable candidate, or none.
     fn candidate(&self, directory: &Path, root: &Path) -> Option<PathBuf>;
     /// Check both the version and serve help of the candidate.
-    async fn compatible(&self, executable: &Path, directory: &Path) -> Option<CliVersion>;
+    async fn compatible(
+        &self,
+        executable: &Path,
+        directory: &Path,
+        reporter: Arc<Reporter>,
+    ) -> Option<CliVersion>;
 }
 
 /// Probe the installed executable in its own child tree.
@@ -54,29 +61,41 @@ impl CliProbe for SystemProbe {
             .find(|path| path.is_file() && access(path, Access::EXEC_OK).is_ok())
     }
 
-    async fn compatible(&self, executable: &Path, directory: &Path) -> Option<CliVersion> {
-        let version = self.output(executable, directory, &["--version"]).await?;
+    async fn compatible(
+        &self,
+        executable: &Path,
+        directory: &Path,
+        reporter: Arc<Reporter>,
+    ) -> Option<CliVersion> {
+        let version = self
+            .output(executable, directory, &["--version"], reporter.clone())
+            .await?;
         let version = version
             .strip_suffix("\r\n")
             .or_else(|| version.strip_suffix('\n'))
             .unwrap_or(&version);
         let version = CliVersion::new(version).ok()?;
         let help = self
-            .output(executable, directory, &["serve", "--help"])
+            .output(executable, directory, &["serve", "--help"], reporter)
             .await?;
         help.lines().any(host_origin_option).then_some(version)
     }
 }
 
 impl SystemProbe {
-    async fn output(&self, executable: &Path, directory: &Path, args: &[&str]) -> Option<String> {
+    async fn output(
+        &self,
+        executable: &Path,
+        directory: &Path,
+        args: &[&str],
+        reporter: Arc<Reporter>,
+    ) -> Option<String> {
         tokio::time::timeout(PROBE_DEADLINE, async {
             let mut command = Command::new(executable);
-            command
-                .current_dir(directory)
-                .args(args)
-                .stderr(Stdio::null());
-            let (mut running, stdout) = ChildProcess::start(self.groups.clone(), command).ok()?;
+            command.current_dir(directory).args(args);
+            let (mut running, stdout) =
+                ChildProcess::start(self.groups.clone(), command, Diagnostics::Discard, reporter)
+                    .ok()?;
             let mut bytes = Vec::new();
             stdout
                 .take(PROBE_OUTPUT_BYTES + 1)
@@ -110,9 +129,10 @@ pub(super) async fn select(
     bundled: &SelectedCli,
     directory: &Path,
     root: &Path,
+    reporter: Arc<Reporter>,
 ) -> SelectedCli {
     if let Some(executable) = probe.candidate(directory, root)
-        && let Some(version) = probe.compatible(&executable, directory).await
+        && let Some(version) = probe.compatible(&executable, directory, reporter).await
     {
         SelectedCli {
             executable,

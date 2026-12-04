@@ -16,7 +16,7 @@ use super::backoff::{Backoff, Jitter, Pause, Retry};
 use super::branch;
 use super::checkout::{BranchValue, Checkout, CheckoutReader};
 use super::exchange::{AttemptError, Exchange, ExchangeFailure};
-use super::lines::{Lines, Output};
+use super::lines::{Lines, Output, Reporter};
 use super::link::Link;
 use super::serve::launch::ServeLauncher;
 use super::serve::select::{CliProbe, SelectedCli};
@@ -132,21 +132,13 @@ impl Services<'_> {
                 }
             }
         };
-        let redactor = redactor
-            .clone()
-            .with_secret(Some(answer.target.link_token().expose()));
-        self.connected(
-            prepared,
-            &answer,
-            Lines {
-                redactor: &redactor,
-                ..lines
-            },
-            stop,
-            backoff,
-            output,
-        )
-        .await;
+        let reporter = Arc::new(Reporter::new(
+            output.clone(),
+            lines.style.clone(),
+            redactor.with_secret(Some(answer.target.link_token().expose())),
+        ));
+        self.connected(prepared, &answer, &reporter, stop, backoff)
+            .await;
         0
     }
 
@@ -189,13 +181,13 @@ impl Services<'_> {
         &self,
         prepared: &Prepared,
         answer: &AcceptedExchange,
-        lines: Lines<'_>,
+        reporter: &Arc<Reporter>,
         stop: &Stop,
         backoff: Backoff,
-        output: &Arc<dyn Output>,
     ) {
         let checkout = &prepared.checkout;
         let board = StatusBoard::new(ServeState::Starting, checkout.branch.wire());
+        let lines = reporter.lines();
         let address = ServeAddress::default();
         let serve_stop = CancellationToken::new();
         let serve_done = CancellationToken::new();
@@ -205,10 +197,9 @@ impl Services<'_> {
             bundled: &prepared.bundled,
             pause: self.serve_pause,
             checkout,
-            board: &board,
+            publish: &|state| board.set_serve(state),
             address: &address,
-            lines,
-            output,
+            reporter,
         };
         let link = Link {
             machine: self.machine,

@@ -9,14 +9,12 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{ChildStderr, ChildStdout};
 use tokio_util::task::AbortOnDropHandle;
 
-use crate::connect::lines::Output;
-use crate::redaction::Redactor;
+use crate::connect::lines::Reporter;
 
 use super::launch::LaunchError;
 
+/// A longer serve stderr line becomes one warning, so no line is cut.
 const STDERR_LINE_BYTES: usize = 64 * 1024;
-/// Reserve room for a percent-encoded link token past the output limit.
-const STDERR_CAPTURE_BYTES: usize = STDERR_LINE_BYTES + 3 * 512;
 
 pub(super) struct ChildProcess {
     owner: OwnedTree,
@@ -27,62 +25,41 @@ pub(super) struct ChildProcess {
 struct OwnedTree {
     groups: Arc<dyn ProcessGroups>,
     tree: Arc<ProcessTree>,
+    reporter: Arc<Reporter>,
     killed: bool,
 }
 
-enum Diagnostics {
+/// The stderr modes available to Connect's children.
+pub(super) enum Diagnostics {
+    /// Discard a CLI probe's stderr.
     Discard,
-    Redact {
-        output: Arc<dyn Output>,
-        redactor: Redactor,
-    },
+    /// Forward serve's stderr through the command reporter.
+    Redact,
 }
 
 impl ChildProcess {
-    /// Start a CLI probe with discarded stderr.
+    /// Start a child with explicit stderr routing and an owned process tree.
     pub(super) fn start(
-        groups: Arc<dyn ProcessGroups>,
-        command: Command,
-    ) -> Result<(Self, ChildStdout), LaunchError> {
-        Self::start_with_diagnostics(groups, command, Diagnostics::Discard)
-    }
-
-    /// Start serve with an owned redactor for its stderr.
-    pub(super) fn start_reporting(
-        groups: Arc<dyn ProcessGroups>,
-        command: Command,
-        output: Arc<dyn Output>,
-        redactor: &Redactor,
-    ) -> Result<(Self, ChildStdout), LaunchError> {
-        Self::start_with_diagnostics(
-            groups,
-            command,
-            Diagnostics::Redact {
-                output,
-                redactor: redactor.clone(),
-            },
-        )
-    }
-
-    fn start_with_diagnostics(
         groups: Arc<dyn ProcessGroups>,
         mut command: Command,
         diagnostics: Diagnostics,
+        reporter: Arc<Reporter>,
     ) -> Result<(Self, ChildStdout), LaunchError> {
         command
             .env_remove("MOKLY_CONNECT_CODE")
             .env_remove("MOKLY_ENDPOINT")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(match &diagnostics {
+            .stderr(match diagnostics {
                 Diagnostics::Discard => Stdio::null(),
-                Diagnostics::Redact { .. } => Stdio::piped(),
+                Diagnostics::Redact => Stdio::piped(),
             });
-        if groups.configure(&mut command).is_err() {
-            return Err(LaunchError::Start);
+        if let Err(source) = groups.configure(&mut command) {
+            return Err(LaunchError::Configure(source));
         }
-        let Ok(mut child) = command.spawn() else {
-            return Err(LaunchError::Start);
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            Err(source) => return Err(LaunchError::Spawn(source)),
         };
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
@@ -90,29 +67,39 @@ impl ChildProcess {
             Ok(tree) => tree,
             Err(failure) => {
                 let mut unattached = failure.stop(groups.as_ref());
-                if unattached.stopped.is_err() {
+                if let Err(source) = unattached.stopped {
+                    reporter.child_end_failed(&source);
                     let _ = unattached.child.kill();
                 }
                 let _ = unattached.child.wait();
-                return Err(LaunchError::Start);
+                return Err(LaunchError::Attach(unattached.source));
             }
         };
         let owner = OwnedTree {
             groups,
             tree: Arc::new(tree),
+            reporter,
             killed: false,
         };
-        let Some(stdout) = stdout.and_then(|stdout| ChildStdout::from_std(stdout).ok()) else {
-            return Err(LaunchError::Start);
+        let stdout = stdout
+            .ok_or_else(|| LaunchError::Pipe(io::Error::other("child stdout pipe is missing")))?;
+        let stdout = match ChildStdout::from_std(stdout) {
+            Ok(stdout) => stdout,
+            Err(source) => return Err(LaunchError::Pipe(source)),
         };
         let stderr = match diagnostics {
             Diagnostics::Discard => None,
-            Diagnostics::Redact { output, redactor } => {
-                let Some(stderr) = stderr.and_then(|pipe| ChildStderr::from_std(pipe).ok()) else {
-                    return Err(LaunchError::Start);
+            Diagnostics::Redact => {
+                let stderr = stderr.ok_or_else(|| {
+                    LaunchError::Pipe(io::Error::other("child stderr pipe is missing"))
+                })?;
+                let stderr = match ChildStderr::from_std(stderr) {
+                    Ok(stderr) => stderr,
+                    Err(source) => return Err(LaunchError::Pipe(source)),
                 };
                 Some(AbortOnDropHandle::new(tokio::spawn(read_diagnostics(
-                    stderr, output, redactor,
+                    stderr,
+                    owner.reporter.clone(),
                 ))))
             }
         };
@@ -148,16 +135,18 @@ impl ChildProcess {
     }
 
     pub(super) fn terminate(&self) {
-        if self.owner.tree.terminate().is_err() {
-            tracing::warn!("could not terminate the Connect child tree");
+        if let Err(source) = self.owner.tree.terminate() {
+            self.owner.reporter.child_end_failed(&source);
         }
     }
 }
 
 impl OwnedTree {
     fn kill(&mut self) {
-        if !self.killed && self.tree.kill().is_err() {
-            tracing::warn!("could not kill the Connect child tree with its process guard");
+        if !self.killed
+            && let Err(source) = self.tree.kill()
+        {
+            self.reporter.child_end_failed(&source);
             let _ = self.tree.kill_unattached(self.groups.as_ref());
             let _ = self.tree.kill_root();
         }
@@ -171,43 +160,44 @@ impl Drop for OwnedTree {
     }
 }
 
-async fn read_diagnostics(stderr: ChildStderr, output: Arc<dyn Output>, redactor: Redactor) {
+async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
     let mut reader = BufReader::new(stderr);
     let mut line = Vec::new();
     let mut overflow = false;
     loop {
-        let Ok(input) = reader.fill_buf().await else {
-            tracing::warn!("could not read the Connect child stderr pipe");
-            return;
+        let input = match reader.fill_buf().await {
+            Ok(input) => input,
+            Err(source) => {
+                reporter.warning(&format!("Serve output could not be read: {source}."));
+                return;
+            }
         };
         if input.is_empty() {
             break;
         }
         let newline = input.iter().position(|byte| *byte == b'\n');
         let count = newline.unwrap_or(input.len());
-        let retained = count.min(STDERR_CAPTURE_BYTES - line.len());
+        let retained = count.min(STDERR_LINE_BYTES - line.len());
         line.extend_from_slice(&input[..retained]);
         overflow |= retained < count;
         reader.consume(count + usize::from(newline.is_some()));
         if newline.is_some() {
-            write_diagnostic(&line, overflow, output.as_ref(), &redactor);
+            write_diagnostic(&line, overflow, reporter.as_ref());
             line.clear();
             overflow = false;
         }
     }
     if !line.is_empty() {
-        write_diagnostic(&line, overflow, output.as_ref(), &redactor);
+        write_diagnostic(&line, overflow, reporter.as_ref());
     }
 }
 
-/// Keep a complete line for redaction, including a token that crosses the output cut.
-fn write_diagnostic(line: &[u8], overflow: bool, output: &dyn Output, redactor: &Redactor) {
-    let text = if overflow {
-        redactor.safe("Serve diagnostic exceeds the capture limit.")
+/// Write a whole line through the redactor, or the warning for a longer line.
+fn write_diagnostic(line: &[u8], overflow: bool, reporter: &Reporter) {
+    if overflow {
+        reporter.warning("A serve output line was too long to show.");
     } else {
         let bytes = line.strip_suffix(b"\r").unwrap_or(line);
-        redactor.safe(&String::from_utf8_lossy(bytes))
-    };
-    let end = text.floor_char_boundary(STDERR_LINE_BYTES);
-    output.stderr(&format!("{}\n", &text[..end]));
+        reporter.serve_stderr(&String::from_utf8_lossy(bytes));
+    }
 }

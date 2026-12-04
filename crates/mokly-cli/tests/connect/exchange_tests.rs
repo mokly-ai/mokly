@@ -5,6 +5,8 @@ use std::time::Duration;
 use http::Method;
 use http::header::{AUTHORIZATION, CONTENT_TYPE};
 use mokly_cli::connect::exchange::{AttemptError, Exchange, ExchangeFailure, HttpExchange};
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::Redactor;
 use mokly_link::wire::exchange::ExchangeRequest;
 use serde_json::{Value, json};
 
@@ -49,7 +51,7 @@ async fn connect_exchange_posts_only_the_exact_wire_fields_to_the_endpoint() {
 }
 
 #[tokio::test]
-async fn connect_exchange_rejects_a_large_success_body_and_retries_a_body_timeout() {
+async fn connect_exchange_rejects_a_large_success_body_and_refuses_a_body_timeout() {
     guarded(async {
         let mut host = TestHost::start(
             vec![ExchangeReply::Oversized, ExchangeReply::HangingBody],
@@ -72,7 +74,19 @@ async fn connect_exchange_rejects_a_large_success_body_and_retries_a_body_timeou
                 .attempt(&input.settings.endpoint, &request)
                 .await
                 .unwrap_err(),
-            AttemptError::Retry(None)
+            AttemptError::Refused(ExchangeFailure::AnswerTimedOut)
+        );
+        assert_eq!(
+            ExchangeFailure::AnswerTimedOut.diagnostic(
+                &Style {
+                    mode: Mode::Plain,
+                    color: false,
+                    ascii: false,
+                    columns: 80,
+                },
+                &Redactor::default(),
+            ),
+            "[mokly/connect-refused] The host's exchange answer did not finish in time.\n"
         );
         assert_eq!(host.requests.recv().await.unwrap().method, Method::POST);
         assert_eq!(host.requests.recv().await.unwrap().method, Method::POST);

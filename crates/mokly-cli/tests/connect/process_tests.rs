@@ -42,7 +42,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             ],
         );
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, stdout, stderr) = start(checkout.path(), state.path(), &host.endpoint);
+        let (child, stdout, stderr) = start(checkout.path(), state.path(), &host.endpoint, "rich");
         let mut stdout = BufReader::new(stdout).lines();
         let errors = tokio::spawn(async move {
             let mut stderr = stderr;
@@ -180,12 +180,17 @@ fn write(root: &Path, name: &str, contents: &str) {
     fs::write(path, contents).unwrap();
 }
 
-pub(super) fn start(root: &Path, home: &Path, endpoint: &str) -> (Owned, ChildStdout, ChildStderr) {
+pub(super) fn start(
+    root: &Path,
+    home: &Path,
+    endpoint: &str,
+    output: &str,
+) -> (Owned, ChildStdout, ChildStderr) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
         .args(["connect", "--name", "process-fixture"])
         .current_dir(root)
-        .env("MOKLY_OUTPUT", "rich")
+        .env("MOKLY_OUTPUT", output)
         .env("MOKLY_CONNECT_CODE", CODE)
         .env("MOKLY_ENDPOINT", endpoint)
         .env("HOME", home)

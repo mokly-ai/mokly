@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use mokly_cli::connect::backoff::{Jitter, Pause};
 use mokly_cli::connect::checkout::{BranchValue, Checkout, CheckoutError, CheckoutReader};
 use mokly_cli::connect::exchange::HttpExchange;
-use mokly_cli::connect::lines::Output;
+use mokly_cli::connect::lines::{Output, Reporter};
 use mokly_cli::connect::run::{ConnectRun, Prepared, Services};
 use mokly_cli::connect::serve::launch::{LaunchError, ServeEvent, ServeLauncher, ServeProcess};
 use mokly_cli::connect::serve::select::{CliProbe, SelectedCli};
@@ -126,7 +126,7 @@ impl CliProbe for NoCheckoutCli {
         None
     }
 
-    async fn compatible(&self, _: &Path, _: &Path) -> Option<CliVersion> {
+    async fn compatible(&self, _: &Path, _: &Path, _: Arc<Reporter>) -> Option<CliVersion> {
         None
     }
 }
@@ -154,8 +154,7 @@ impl ServeLauncher for Launch {
         &self,
         _: &SelectedCli,
         _: &Path,
-        _: Arc<dyn Output>,
-        _: &Redactor,
+        _: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (events, receiver) = mpsc::unbounded_channel();
         let (stopping, stopped) = oneshot::channel();

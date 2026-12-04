@@ -17,7 +17,7 @@ use super::process_tests::start;
 use super::run_tests::next_serve;
 
 #[tokio::test]
-async fn connect_redacts_serve_stderr_before_truncation_and_through_exit() {
+async fn connect_redacts_serve_stderr_and_replaces_long_lines_through_exit() {
     guarded(async {
         let checkout = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
@@ -34,7 +34,8 @@ async fn connect_redacts_serve_stderr_before_truncation_and_through_exit() {
             ],
         );
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, _stdout, mut stderr) = start(checkout.path(), home.path(), &host.endpoint);
+        let (child, _stdout, mut stderr) =
+            start(checkout.path(), home.path(), &host.endpoint, "plain");
         let diagnostics = tokio::spawn(async move {
             let mut text = String::new();
             stderr.read_to_string(&mut text).await.unwrap();
@@ -87,11 +88,11 @@ async fn connect_redacts_serve_stderr_before_truncation_and_through_exit() {
                 .collect::<Vec<_>>()
         );
         assert_eq!(lines[1], "encoded [redacted] [redacted]");
-        assert_eq!(lines[2].len(), 65_536);
-        let (padding, tail) = lines[2].split_at(65_526);
+        assert_eq!(lines[2].len(), 65_501);
+        let (padding, tail) = lines[2].split_at(65_491);
         assert!(padding.bytes().all(|byte| byte == b' '));
         assert_eq!(tail, "[redacted]");
-        assert_eq!(lines[3], "Serve diagnostic exceeds the capture limit.");
+        assert_eq!(lines[3], "! A serve output line was too long to show.");
         assert_eq!(lines[4], "last before exit [redacted] [redacted]");
         assert_eq!(lines[5], "last during stop [redacted] [redacted]");
         for secret in [CODE, TOKEN, &encoded(CODE), &encoded(TOKEN)] {
@@ -135,8 +136,8 @@ if [ -f .started ]; then
 else
     : > .started
     printf '%s\n' 'literal {CODE} {TOKEN}' 'encoded {encoded_code} {encoded_token}' >&2
-    printf '%65526s%s\n' '' '{encoded_token} trailing detail' >&2
-    printf '%67069s%s\n' '' '{encoded_token}' >&2
+    printf '%65491s%s\n' '' '{encoded_token}' >&2
+    printf '%65492s%s\n' '' '{encoded_token}' >&2
     printf '%s' 'last before exit {TOKEN} {encoded_code}' >&2
 fi
 "#

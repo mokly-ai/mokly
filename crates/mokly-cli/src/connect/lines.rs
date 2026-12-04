@@ -1,11 +1,13 @@
 //! Write Connect lines and errors with the current secret redactor.
 
+use std::fmt::Display;
+use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::ServeSource;
 
-use crate::output::Style;
+use crate::output::{Style, warning_line};
 use crate::redaction::Redactor;
 
 use super::exchange::ExchangeFailure;
@@ -16,6 +18,49 @@ pub trait Output: Send + Sync {
     fn stdout(&self, text: &str);
     /// Write a complete diagnostic to standard error.
     fn stderr(&self, text: &str);
+}
+
+/// Own the terminal, style, and credentials shared by Serve and its probes.
+pub struct Reporter {
+    output: Arc<dyn Output>,
+    style: Style,
+    redactor: Redactor,
+}
+
+impl Reporter {
+    /// Use the final redactor for diagnostics throughout the child lifetime.
+    pub fn new(output: Arc<dyn Output>, style: Style, redactor: Redactor) -> Self {
+        Self {
+            output,
+            style,
+            redactor,
+        }
+    }
+
+    pub(super) fn lines(&self) -> Lines<'_> {
+        Lines {
+            output: self.output.as_ref(),
+            style: &self.style,
+            redactor: &self.redactor,
+        }
+    }
+
+    pub(super) fn warning(&self, message: &str) {
+        self.output.stderr(&warning_line(
+            &self.style,
+            &self.redactor.safe(message),
+            false,
+        ));
+    }
+
+    pub(super) fn child_end_failed(&self, source: &dyn Display) {
+        self.warning(&format!("A child process could not be ended: {source}."));
+    }
+
+    pub(super) fn serve_stderr(&self, line: &str) {
+        self.output
+            .stderr(&format!("{}\n", self.redactor.safe(line)));
+    }
 }
 
 #[derive(Clone, Copy)]

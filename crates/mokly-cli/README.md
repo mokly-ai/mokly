@@ -721,7 +721,10 @@ changed.
 - [`src/connect/branch.rs`](./src/connect/branch.rs) reads the `HEAD` file
   every 2 seconds and puts each branch change on the status board.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
-  the redacted output lines and refusal errors.
+  the redacted output lines and refusal errors. Its `Reporter` holds the
+  output, the style, and the redactor with the code and the link token. The
+  supervisor and each child process write their warnings and serve's stderr
+  through it.
   [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, and
   [`src/connect/platform.rs`](./src/connect/platform.rs) maps the operating
   system to the exchange platform.

@@ -1,5 +1,6 @@
 //! Launch serve and consume its readiness report and exit.
 
+use std::fmt::Display;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::Command;
@@ -7,27 +8,45 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use mokly_platform::error;
 use mokly_platform::processes::ProcessGroups;
 use thiserror::Error;
 use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tokio::process::ChildStdout;
 
-use crate::connect::lines::Output;
-use crate::redaction::Redactor;
+use crate::connect::lines::Reporter;
 
-use super::process::ChildProcess;
+use super::process::{ChildProcess, Diagnostics};
 use super::report::ServeReport;
 use super::select::SelectedCli;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
 const REPORT_BYTES: usize = 1024;
 
-/// Serve could not start in an owned process tree.
+/// A child could not start in an owned process tree.
 #[derive(Debug, Error)]
 pub enum LaunchError {
-    /// The child or its output pipe could not start.
-    #[error("[mokly-cli/connect] serve process could not start")]
-    Start,
+    /// The process group could not be configured.
+    #[error("[mokly-cli/connect] could not configure child process group: {0}")]
+    Configure(#[source] error::Error),
+    /// The child could not be started.
+    #[error("[mokly-cli/connect] could not start child: {0}")]
+    Spawn(#[source] io::Error),
+    /// The process tree could not be attached.
+    #[error("[mokly-cli/connect] could not attach child process group: {0}")]
+    Attach(#[source] error::Error),
+    /// A child output pipe could not be opened.
+    #[error("[mokly-cli/connect] could not open child output pipe: {0}")]
+    Pipe(#[source] io::Error),
+}
+
+impl LaunchError {
+    pub(super) fn reason(&self) -> &dyn Display {
+        match self {
+            Self::Configure(source) | Self::Attach(source) => source,
+            Self::Spawn(source) | Self::Pipe(source) => source,
+        }
+    }
 }
 
 /// Observable events from one serve process.
@@ -49,14 +68,14 @@ pub trait ServeProcess: Send {
 }
 
 /// Start the selected CLI with a configuration and readiness reporter.
+#[cfg_attr(test, unimock::unimock(api = ServeLauncherMock))]
 pub trait ServeLauncher: Send + Sync {
     /// Start a child and send its redacted diagnostics to the command output.
     fn start(
         &self,
         cli: &SelectedCli,
         config: &Path,
-        output: Arc<dyn Output>,
-        redactor: &Redactor,
+        reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError>;
 }
 
@@ -73,10 +92,14 @@ impl ServeLauncher for SystemLauncher {
         &self,
         cli: &SelectedCli,
         config: &Path,
-        output: Arc<dyn Output>,
-        redactor: &Redactor,
+        reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
-        let directory = config.parent().ok_or(LaunchError::Start)?;
+        let directory = config.parent().ok_or_else(|| {
+            LaunchError::Spawn(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the serve configuration has no parent directory",
+            ))
+        })?;
         let mut command = Command::new(&cli.executable);
         command
             .current_dir(directory)
@@ -85,7 +108,7 @@ impl ServeLauncher for SystemLauncher {
             .args(["--port", "0"]);
         self.report.configure(&mut command);
         let (process, stdout) =
-            ChildProcess::start_reporting(self.groups.clone(), command, output, redactor)?;
+            ChildProcess::start(self.groups.clone(), command, Diagnostics::Redact, reporter)?;
         Ok(Box::new(Running {
             process,
             stdout: BufReader::new(stdout),
