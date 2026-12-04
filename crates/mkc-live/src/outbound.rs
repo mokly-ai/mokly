@@ -5,7 +5,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::task::Poll;
 
-use mkc_live_interface::messages::{ServerMessage, ServerSignal};
+use mkc_live_interface::messages::ServerMessage;
 use parking_lot::Mutex;
 use tokio::sync::Notify;
 
@@ -13,12 +13,17 @@ use tokio::sync::Notify;
 pub const SHUTDOWN_CLOSE_CODE: u16 = 1001;
 
 /// The next item for the route to send to a project socket.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Outbound {
     /// Serialize this message as a text frame.
     Message(Arc<ServerMessage>),
     /// Send a close frame with this code.
     Close(u16),
+}
+
+pub(super) enum QueueRead {
+    Outbound(Option<Outbound>),
+    Overflow,
 }
 
 pub(super) struct OutboundQueue {
@@ -30,7 +35,7 @@ pub(super) struct OutboundQueue {
 #[derive(Default)]
 struct QueueState {
     messages: VecDeque<Arc<ServerMessage>>,
-    needs_resync: bool,
+    overflowed: bool,
     close: CloseState,
 }
 
@@ -51,20 +56,41 @@ impl OutboundQueue {
         }
     }
 
-    /// A resync at the tail already covers losses before the socket reads it.
     pub(super) fn send(&self, message: Arc<ServerMessage>) {
         {
             let mut state = self.state.lock();
-            if state.messages.len() == self.capacity.get() {
-                state.needs_resync = !matches!(
-                    state.messages.back().map(Arc::as_ref),
-                    Some(ServerMessage::Signal(ServerSignal::Resync))
-                );
+            if state.overflowed || state.messages.len() == self.capacity.get() {
+                state.overflowed = true;
                 return;
             }
             state.messages.push_back(message);
         }
         self.ready.notify_one();
+    }
+
+    /// Queue both messages together so later deltas follow the snapshot.
+    pub(super) fn send_resync(
+        &self,
+        resync: Arc<ServerMessage>,
+        snapshot: impl FnOnce() -> Arc<ServerMessage>,
+    ) {
+        {
+            let mut state = self.state.lock();
+            if state.overflowed || self.capacity.get() - state.messages.len() < 2 {
+                state.overflowed = true;
+            } else {
+                state.messages.push_back(resync);
+                state.messages.push_back(snapshot());
+            }
+        }
+        self.ready.notify_one();
+    }
+
+    /// Capture the recovery snapshot in the hub lock before accepting later deltas.
+    pub(super) fn recover(&self, snapshot: Arc<ServerMessage>) {
+        let mut state = self.state.lock();
+        state.messages.push_back(snapshot);
+        state.overflowed = false;
     }
 
     pub(super) fn close(&self) {
@@ -76,7 +102,7 @@ impl OutboundQueue {
         self.ready.notify_one();
     }
 
-    pub(super) async fn recv(&self) -> Option<Outbound> {
+    pub(super) async fn recv(&self) -> QueueRead {
         loop {
             if let Poll::Ready(item) = self.take() {
                 return item;
@@ -85,26 +111,23 @@ impl OutboundQueue {
         }
     }
 
-    /// Append resync in the same lock as the pop that makes room for it.
-    fn take(&self) -> Poll<Option<Outbound>> {
+    fn take(&self) -> Poll<QueueRead> {
         let mut state = self.state.lock();
         match state.close {
             CloseState::Pending => {
                 state.close = CloseState::Sent;
-                return Poll::Ready(Some(Outbound::Close(SHUTDOWN_CLOSE_CODE)));
+                let close = Some(Outbound::Close(SHUTDOWN_CLOSE_CODE));
+                return Poll::Ready(QueueRead::Outbound(close));
             }
-            CloseState::Sent => return Poll::Ready(None),
+            CloseState::Sent => return Poll::Ready(QueueRead::Outbound(None)),
             CloseState::Open => {}
         }
-        let Some(message) = state.messages.pop_front() else {
-            return Poll::Pending;
-        };
-        if state.needs_resync {
-            state.needs_resync = false;
-            state
-                .messages
-                .push_back(Arc::new(ServerMessage::Signal(ServerSignal::Resync)));
+        if let Some(message) = state.messages.pop_front() {
+            Poll::Ready(QueueRead::Outbound(Some(Outbound::Message(message))))
+        } else if state.overflowed {
+            Poll::Ready(QueueRead::Overflow)
+        } else {
+            Poll::Pending
         }
-        Poll::Ready(Some(Outbound::Message(message)))
     }
 }

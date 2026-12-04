@@ -35,7 +35,7 @@ impl MemoryRelay {
         self.send(InboundEvent::Gap);
     }
 
-    fn send(&self, event: InboundEvent) {
+    pub(super) fn send(&self, event: InboundEvent) {
         let _ = self.events.send(event);
     }
 }
@@ -46,11 +46,11 @@ impl LiveRelay for MemoryRelay {
     }
 
     fn publish(&self, batch: TickBatch) -> Result<()> {
-        for (project, events) in batch.projects {
+        for (project, updates) in batch.projects {
             self.send(InboundEvent::Relay(RelayMessage {
                 replica: batch.replica,
                 project,
-                events,
+                updates,
                 gap: false,
             }));
         }

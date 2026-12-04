@@ -1,7 +1,5 @@
 # mkc-api
 
-Status: The live channel registers no presence kinds yet. [Milestone 6: Presence in the hub](../../plans/live-presence-cursors.md#milestone-6-presence-in-the-hub) adds them.
-
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
@@ -52,7 +50,10 @@ is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
-member. The API starts one hub with the Postgres relay when it begins serving.
+member. The API reads the participant's display name during admission and
+removes the domain when the stored name equals the account email. It registers
+the four presence event kinds with the hub.
+The API starts one hub with the Postgres relay when it begins serving.
 Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
 to listen and one to send.
 [Environments](../../docs/ops/environment.md#workload-settings) counts every

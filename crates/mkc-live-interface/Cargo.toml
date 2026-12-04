@@ -8,7 +8,7 @@ rust-version.workspace = true
 publish = false
 
 [features]
-openapi = ["dep:utoipa"]
+openapi = ["dep:utoipa", "mkc-domain/openapi"]
 
 [dependencies]
 internal-error = { workspace = true }

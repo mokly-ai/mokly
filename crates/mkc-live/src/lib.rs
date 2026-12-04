@@ -9,6 +9,7 @@ pub mod limits;
 pub mod memory;
 pub mod outbound;
 
+mod project;
 mod state;
 mod tick;
 
@@ -23,6 +24,18 @@ mod delivery_tests;
 #[cfg(test)]
 #[path = "_tests_/limit_tests.rs"]
 mod limit_tests;
+
+#[cfg(test)]
+#[path = "_tests_/presence_tests.rs"]
+mod presence_tests;
+
+#[cfg(test)]
+#[path = "_tests_/presence_heartbeat_tests.rs"]
+mod presence_heartbeat_tests;
+
+#[cfg(test)]
+#[path = "_tests_/presence_relay_tests.rs"]
+mod presence_relay_tests;
 
 #[cfg(test)]
 #[path = "_tests_/tick_tests.rs"]

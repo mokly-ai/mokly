@@ -7,8 +7,8 @@ the hub and uses the relay through that contract.
 
 ## Responsibilities
 
-Receive committed project notices and relay client events between replicas
-over Postgres `LISTEN` and `NOTIFY`.
+Receive committed project notices and relay client events and presence updates
+between replicas over Postgres `LISTEN` and `NOTIFY`.
 
 ## What This Crate Does
 
@@ -18,12 +18,12 @@ subscribes to both live channels for the first time. The listener logs each
 failed connection attempt. If the relay cannot parse the URL, it logs the
 error once and stays unavailable.
 
-The sender opens a separate connection on the first tick with events. It
-splits each tick into payloads and sends them in one transaction. Publishing
+The sender opens a separate connection on the first batch with updates. It
+splits each batch into payloads and sends them in one transaction. Publishing
 hands the tick to the sender without waiting for Postgres. The sender records
-the projects of events that the relay drops and reports them in its next
-successful transaction. One warning per tick with oversized events records
-the project and serialized size of the largest dropped event.
+the projects of updates that the relay drops and reports them in its next
+successful transaction. One warning per batch with oversized updates records
+the project and serialized size of the largest dropped update.
 
 The workers reconnect with a delay that starts at 500 milliseconds and
 doubles up to 15 seconds. The sender drops incoming ticks during its reconnect
@@ -65,12 +65,13 @@ replica IDs because Postgres notification channels span the database.
 - Subscribes to both channels and reports a gap after reconnecting. [listener.rs](./src/listener.rs)
 - Sends all messages of one tick in one transaction and manages sender recovery. [sender.rs](./src/sender.rs)
 - Gives each worker the same bounded reconnect delays. [backoff.rs](./src/backoff.rs)
-- Records projects whose events the relay dropped. [pending_gaps.rs](./src/pending_gaps.rs)
+- Records projects whose updates the relay dropped. [pending_gaps.rs](./src/pending_gaps.rs)
 - Splits and decodes notification payloads. [payload.rs](./src/payload.rs)
 
 ### Related Docs
 
 - [Live channel](../../docs/protocol/cloud/live-channel.md)
+- [Live presence](../../docs/protocol/cloud/live-presence.md)
 - [Cloud architecture](../../docs/architecture/cloud.md#the-live-channel)
 - [mkc-live-interface](../mkc-live-interface/README.md)
 - [mkc-api](../mkc-api/README.md)

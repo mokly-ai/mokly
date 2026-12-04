@@ -5,7 +5,7 @@
     reason = "The WebSocket handler serves the documented operation."
 )]
 
-use mkc_live_interface::messages::ServerMessage;
+use mkc_live_interface::messages::{ClientEvent, ServerMessage};
 use utoipa::OpenApi;
 
 use super::error::Error;
@@ -14,7 +14,10 @@ use super::reasons;
 use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
-#[openapi(paths(open_live_channel), components(schemas(ServerMessage)))]
+#[openapi(
+    paths(open_live_channel),
+    components(schemas(ServerMessage, ClientEvent))
+)]
 pub(super) struct Doc;
 
 #[utoipa::path(

@@ -28,7 +28,7 @@ pub(super) const VISITOR_TOKEN: &str = "visitor-token";
 pub(super) const EXPIRED_TOKEN: &str = "expired-token";
 pub(super) const CSRF: &str = "session-csrf";
 const ORGANIZATION: OrganizationId = OrganizationId(Uuid::from_u128(5));
-const MEMBER: UserId = UserId(Uuid::from_u128(6));
+pub(super) const MEMBER: UserId = UserId(Uuid::from_u128(6));
 
 pub(super) fn seed(queries: &mut dyn Queries, now: DateTime<Utc>) -> Result<()> {
     for (id, email) in [

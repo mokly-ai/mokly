@@ -6119,18 +6119,17 @@
         "additionalProperties": false
       },
       "ClientEvent": {
-        "type": "object",
-        "description": "A client event uses its kind as the message type.\n\nEach registered kind defines its own fields in the same JSON object.",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(?:notice|resync)(?![\\s\\S]))"
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PresenceEvent",
+            "description": "One of the live presence event kinds."
+          },
+          {
+            "$ref": "#/components/schemas/RegisteredEvent",
+            "description": "An extension kind admitted by the hub's configuration."
           }
-        },
-        "additionalProperties": {}
+        ],
+        "description": "An incoming event uses its kind as the message type."
       },
       "Comment": {
         "type": "object",
@@ -6958,6 +6957,14 @@
           "webhook-signature-invalid"
         ]
       },
+      "FrameViewport": {
+        "type": "string",
+        "description": "The viewport of one frame.",
+        "enum": [
+          "mobile",
+          "desktop"
+        ]
+      },
       "HistoryEntry": {
         "oneOf": [
           {
@@ -7152,6 +7159,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "LocationViewport": {
+        "type": "string",
+        "description": "A viewport setting that can show one or both sizes.",
+        "enum": [
+          "mobile",
+          "desktop",
+          "both"
+        ]
       },
       "MagicLinkRequest": {
         "type": "object",
@@ -7568,6 +7584,92 @@
         },
         "additionalProperties": false
       },
+      "Participant": {
+        "type": "object",
+        "description": "One socket and its last kept state.",
+        "required": [
+          "connection",
+          "user",
+          "kind",
+          "name",
+          "location",
+          "view",
+          "selection"
+        ],
+        "properties": {
+          "connection": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The version 4 UUID of this connection."
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserId",
+            "description": "The account of this connection."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ParticipantKind",
+            "description": "The kind of participant."
+          },
+          "name": {
+            "type": "string",
+            "description": "The display name read when this socket opened."
+          },
+          "location": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PresenceLocation",
+                "description": "The last location, if any."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PresenceView",
+                "description": "The last view, if any."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PresenceSelection",
+                "description": "The last selection, if any."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ParticipantKind": {
+        "type": "string",
+        "description": "The kind of connection that takes part in presence.",
+        "enum": [
+          "person",
+          "agent"
+        ]
+      },
+      "PeerEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PresenceUpdate",
+            "description": "A presence event stamped by the hub."
+          },
+          {
+            "$ref": "#/components/schemas/RegisteredEvent",
+            "description": "An extension event with its original fields."
+          }
+        ],
+        "description": "An event sent to other sockets of the project."
+      },
       "Plan": {
         "type": "string",
         "description": "The billing plan a workspace is on; written only by the billing worker.",
@@ -7608,6 +7710,405 @@
           }
         },
         "additionalProperties": false
+      },
+      "PresenceColorScheme": {
+        "type": "string",
+        "description": "The colour scheme of a location or frame.",
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "PresenceCursor": {
+        "type": "object",
+        "description": "A cursor anchored to the nearest frame.",
+        "required": [
+          "frame",
+          "x",
+          "y",
+          "dx",
+          "dy"
+        ],
+        "properties": {
+          "frame": {
+            "$ref": "#/components/schemas/PresenceFrame",
+            "description": "The frame nearest the pointer."
+          },
+          "x": {
+            "type": "number",
+            "format": "double",
+            "description": "The horizontal point in the frame's document.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          },
+          "y": {
+            "type": "number",
+            "format": "double",
+            "description": "The vertical point in the frame's document.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          },
+          "dx": {
+            "type": "number",
+            "format": "double",
+            "description": "The horizontal distance past the frame edge in screen pixels.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          },
+          "dy": {
+            "type": "number",
+            "format": "double",
+            "description": "The vertical distance past the frame edge in screen pixels.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          }
+        }
+      },
+      "PresenceEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The reader moved to a different place.",
+            "required": [
+              "location",
+              "type"
+            ],
+            "properties": {
+              "location": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresenceLocation",
+                    "description": "The current place, or null when no publication is open."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "location"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The pointer moved or left the stage.",
+            "required": [
+              "cursor",
+              "type"
+            ],
+            "properties": {
+              "cursor": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresenceCursor",
+                    "description": "The pointer position, or null when the pointer is off the stage."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cursor"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The reader moved the stage view.",
+            "required": [
+              "view",
+              "type"
+            ],
+            "properties": {
+              "view": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresenceView",
+                    "description": "The current view, or null when the stage shows no section."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "view"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The reader changed the selection.",
+            "required": [
+              "selection",
+              "type"
+            ],
+            "properties": {
+              "selection": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PresenceSelection",
+                    "description": "The current selection, or null when nothing is selected."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "selection"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A presence change sent by a participant."
+      },
+      "PresenceFrame": {
+        "type": "object",
+        "description": "The identity of one frame in one publication.",
+        "required": [
+          "publication",
+          "screenPath",
+          "colorScheme"
+        ],
+        "properties": {
+          "publication": {
+            "$ref": "#/components/schemas/PublicationId",
+            "description": "The publication that owns the frame."
+          },
+          "screenPath": {
+            "type": "string",
+            "description": "The entry path of the screen.",
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/FrameViewport",
+            "description": "The viewport, absent on a reading frame."
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/PresenceColorScheme",
+            "description": "The colour scheme of the frame."
+          },
+          "stepIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The index of the displayed use-case step, if any.",
+            "maximum": 1000000,
+            "minimum": 0
+          }
+        }
+      },
+      "PresenceLocation": {
+        "type": "object",
+        "description": "The place shown in the reader's bar and catalogue.",
+        "required": [
+          "publication",
+          "branch",
+          "pullRequest",
+          "screenPath",
+          "viewport",
+          "colorScheme"
+        ],
+        "properties": {
+          "publication": {
+            "$ref": "#/components/schemas/PublicationId",
+            "description": "The publication that the reader has open."
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])"
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The pull request shown in the bar, or null for a branch.",
+            "minimum": 1
+          },
+          "screenPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The entry path, or null when the reader is at catalogue home.",
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/LocationViewport",
+            "description": "The viewport setting in the bar."
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/PresenceColorScheme",
+            "description": "The colour scheme in the bar."
+          }
+        }
+      },
+      "PresenceSelection": {
+        "type": "object",
+        "description": "The selected frame or instance.",
+        "required": [
+          "frame"
+        ],
+        "properties": {
+          "frame": {
+            "$ref": "#/components/schemas/PresenceFrame",
+            "description": "The selected frame or the frame of a selected instance."
+          },
+          "key": {
+            "type": "string",
+            "description": "The instance key, absent when the whole frame is selected.",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "PresenceSignal": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Replace the list of participants.",
+            "required": [
+              "participants",
+              "type"
+            ],
+            "properties": {
+              "participants": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Participant"
+                },
+                "description": "The other connections of the project, in order of arrival."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "presence"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Add a connection or replace its kept state.",
+            "required": [
+              "participant",
+              "type"
+            ],
+            "properties": {
+              "participant": {
+                "$ref": "#/components/schemas/Participant",
+                "description": "The new or updated participant."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "join"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Remove a connection.",
+            "required": [
+              "connection",
+              "type"
+            ],
+            "properties": {
+              "connection": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The connection that left the project."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "leave"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The server signals that update the list of participants."
+      },
+      "PresenceUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PresenceEvent",
+            "description": "The type and fields of this event at the top level."
+          },
+          {
+            "type": "object",
+            "required": [
+              "connection"
+            ],
+            "properties": {
+              "connection": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The sender's connection ID."
+              }
+            }
+          }
+        ],
+        "description": "A presence event with the connection assigned by the hub."
+      },
+      "PresenceView": {
+        "type": "object",
+        "description": "The zoom and the frame point under the stage centre.",
+        "required": [
+          "zoom",
+          "frame",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "zoom": {
+            "type": "number",
+            "format": "double",
+            "description": "The canvas zoom.",
+            "maximum": 4,
+            "minimum": 0.08
+          },
+          "frame": {
+            "$ref": "#/components/schemas/PresenceFrame",
+            "description": "The frame nearest the stage centre."
+          },
+          "x": {
+            "type": "number",
+            "format": "double",
+            "description": "The horizontal point relative to the frame area.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          },
+          "y": {
+            "type": "number",
+            "format": "double",
+            "description": "The vertical point relative to the frame area.",
+            "maximum": 1000000,
+            "minimum": -1000000
+          }
+        }
       },
       "PreviewSignIn": {
         "type": "object",
@@ -8014,6 +8515,11 @@
         },
         "additionalProperties": false
       },
+      "PublicationId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "An immutable publication or upload attempt identifier."
+      },
       "PublicationPullRequest": {
         "type": "object",
         "description": "Stored originating PR observation, governed by the enclosing project visibility.",
@@ -8238,6 +8744,20 @@
           }
         },
         "additionalProperties": false
+      },
+      "RegisteredEvent": {
+        "type": "object",
+        "description": "An extension kind and its fields in the same JSON object.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^(?!(?:notice|resync|presence|join|leave|location|cursor|view|selection)(?![\\s\\S]))"
+          }
+        },
+        "additionalProperties": {}
       },
       "Reply": {
         "type": "object",
@@ -8540,7 +9060,11 @@
             "description": "A notice or resync signal from the server."
           },
           {
-            "$ref": "#/components/schemas/ClientEvent",
+            "$ref": "#/components/schemas/PresenceSignal",
+            "description": "A snapshot or update to the presence list."
+          },
+          {
+            "$ref": "#/components/schemas/PeerEvent",
             "description": "An event sent by another socket of the project."
           }
         ],
@@ -8587,7 +9111,7 @@
             }
           }
         ],
-        "description": "The messages that the server creates."
+        "description": "The live channel signals for stored records."
       },
       "Session": {
         "type": "object",
@@ -9128,6 +9652,11 @@
           }
         },
         "additionalProperties": false
+      },
+      "UserId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "An account identifier."
       },
       "VerifyMagicLink": {
         "type": "object",

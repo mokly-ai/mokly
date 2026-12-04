@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mkc_live_interface::error::{Error, Result};
-use mkc_live_interface::relay::{InboundEvent, LiveRelay, TickBatch};
+use mkc_live_interface::relay::{InboundEvent, LiveRelay, ProjectBatch, TickBatch};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_postgres::tls::NoTlsStream;
@@ -83,7 +83,7 @@ impl LiveRelay for PostgresRelay {
     }
 
     fn publish(&self, batch: TickBatch) -> Result<()> {
-        if batch.projects.values().all(Vec::is_empty) {
+        if batch.projects.values().all(ProjectBatch::is_empty) {
             return Ok(());
         }
         match self.outbound.try_send(batch) {

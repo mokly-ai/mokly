@@ -17,9 +17,6 @@ pub enum Error {
     /// The hub has started shutdown.
     #[error("[mkc-live] hub has stopped")]
     HubStopped,
-    /// The replica exhausted its connection identifiers.
-    #[error("[mkc-live] connection identifiers exhausted")]
-    ConnectionIdsExhausted,
     /// An internal hub or relay operation failed.
     #[error("[mkc-live] internal: {0:?}")]
     Internal(#[from] InternalError),

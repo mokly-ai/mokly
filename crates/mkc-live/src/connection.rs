@@ -4,12 +4,13 @@ use std::sync::Arc;
 
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_live_interface::error::{ErrorResultExt, Result};
-use mkc_live_interface::messages::ClientEvent;
+use mkc_live_interface::messages::{ClientEvent, ServerMessage, ServerSignal};
 use parking_lot::Mutex;
 use tokio::time::Instant;
+use uuid::Uuid;
 
 use crate::limits::{RateLimit, check_frame_size};
-use crate::outbound::{Outbound, OutboundQueue};
+use crate::outbound::{Outbound, OutboundQueue, QueueRead};
 use crate::state::State;
 use crate::tick::PendingEvent;
 
@@ -22,16 +23,36 @@ pub struct ClientEventKind {
     pub coalesce_key: Option<&'static str>,
 }
 
+/// The client event kinds defined by the presence protocol.
+pub const PRESENCE_EVENT_KINDS: &[ClientEventKind] = &[
+    ClientEventKind {
+        name: "location",
+        coalesce_key: None,
+    },
+    ClientEventKind {
+        name: "cursor",
+        coalesce_key: Some("cursor"),
+    },
+    ClientEventKind {
+        name: "view",
+        coalesce_key: Some("view"),
+    },
+    ClientEventKind {
+        name: "selection",
+        coalesce_key: None,
+    },
+];
+
 /// A project socket registered for an authenticated account.
 ///
 /// Dropping the handle removes the socket from the hub.
 pub struct Connection {
-    id: u64,
+    id: Uuid,
     project_id: ProjectId,
     user_id: UserId,
     state: Arc<Mutex<State>>,
     outbound: Arc<OutboundQueue>,
-    event_kinds: &'static [ClientEventKind],
+    event_kinds: Arc<[ClientEventKind]>,
     rate_limit: RateLimit,
     warned_unknown: bool,
     warned_rate: bool,
@@ -39,12 +60,12 @@ pub struct Connection {
 
 impl Connection {
     pub(super) fn new(
-        id: u64,
+        id: Uuid,
         project_id: ProjectId,
         user_id: UserId,
         state: Arc<Mutex<State>>,
         outbound: Arc<OutboundQueue>,
-        event_kinds: &'static [ClientEventKind],
+        event_kinds: Arc<[ClientEventKind]>,
     ) -> Self {
         Self {
             id,
@@ -88,7 +109,7 @@ impl Connection {
         if !self.rate_limit.admit(Instant::now()) {
             if !self.warned_rate {
                 self.warned_rate = true;
-                tracing::warn!(connection = self.id, project = %self.project_id, user = %self.user_id, "live client exceeded the message rate limit");
+                tracing::warn!(connection = %self.id, project = %self.project_id, user = %self.user_id, "live client exceeded the message rate limit");
             }
             return Ok(());
         }
@@ -98,6 +119,7 @@ impl Connection {
                 .iter()
                 .find(|kind| kind.name == event.kind())
         {
+            let event = event.for_peers(self.id);
             let bytes = serde_json::to_vec(&event)
                 .context("measure live client event")?
                 .len();
@@ -113,7 +135,7 @@ impl Connection {
         }
         if !self.warned_unknown {
             self.warned_unknown = true;
-            tracing::warn!(connection = self.id, project = %self.project_id, user = %self.user_id, "live client sent an unknown or malformed message");
+            tracing::warn!(connection = %self.id, project = %self.project_id, user = %self.user_id, "live client sent an unknown or malformed message");
         }
         Ok(())
     }
@@ -122,7 +144,19 @@ impl Connection {
     ///
     /// This operation is cancellation-safe. It returns `None` after close.
     pub async fn recv(&mut self) -> Option<Outbound> {
-        self.outbound.recv().await
+        loop {
+            match self.outbound.recv().await {
+                QueueRead::Outbound(item) => return item,
+                QueueRead::Overflow => {
+                    let state = self.state.lock();
+                    if let Some(snapshot) = state.snapshot(self.project_id, self.id) {
+                        self.outbound.recover(snapshot);
+                        let resync = Arc::new(ServerMessage::Signal(ServerSignal::Resync));
+                        return Some(Outbound::Message(resync));
+                    }
+                }
+            }
+        }
     }
 }
 

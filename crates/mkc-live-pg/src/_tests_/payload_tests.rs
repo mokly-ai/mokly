@@ -5,8 +5,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mkc_domain::ids::ProjectId;
-use mkc_live_interface::messages::{ClientEvent, Notice};
-use mkc_live_interface::relay::{InboundEvent, ProjectNotice, RelayMessage, ReplicaId, TickBatch};
+use mkc_live_interface::messages::{Notice, PeerEvent};
+use mkc_live_interface::presence::Participant;
+use mkc_live_interface::relay::{
+    InboundEvent, ProjectBatch, ProjectNotice, RelayMessage, ReplicaId, TickBatch,
+};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -25,13 +28,16 @@ fn a_tick_splits_by_project_and_byte_length_in_receive_order() {
     let batch = TickBatch {
         replica: REPLICA,
         projects: BTreeMap::from([
-            (PROJECT, vec![first.clone(), second.clone(), third.clone()]),
-            (OTHER, vec![other.clone()]),
+            (
+                PROJECT,
+                events(vec![first.clone(), second.clone(), third.clone()]),
+            ),
+            (OTHER, events(vec![other.clone()])),
         ]),
     };
 
     let encoded = encode(batch).unwrap();
-    assert_eq!(encoded.largest_dropped_event, None);
+    assert_eq!(encoded.largest_dropped_update, None);
     let payloads = encoded.payloads;
     assert_eq!(payloads.len(), 3);
     assert!(payloads.iter().all(|payload| payload.len() < 7_900));
@@ -45,19 +51,19 @@ fn a_tick_splits_by_project_and_byte_length_in_receive_order() {
             RelayMessage {
                 replica: REPLICA,
                 project: PROJECT,
-                events: vec![first],
+                updates: events(vec![first]),
                 gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: PROJECT,
-                events: vec![second, third],
+                updates: events(vec![second, third]),
                 gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: OTHER,
-                events: vec![other],
+                updates: events(vec![other]),
                 gap: false,
             },
         ]
@@ -93,7 +99,7 @@ fn channel_payloads_decode_into_the_relay_contract() {
         Some(InboundEvent::Relay(RelayMessage {
             replica: REPLICA,
             project: OTHER,
-            events: vec![event("hello".into())],
+            updates: events(vec![event("hello".into())]),
             gap: false,
         }))
     );
@@ -110,13 +116,16 @@ fn oversized_events_leave_other_events_in_receive_order() {
     let batch = TickBatch {
         replica: REPLICA,
         projects: BTreeMap::from([
-            (PROJECT, vec![first.clone(), oversized, last.clone()]),
-            (OTHER, vec![other.clone(), at_limit]),
+            (
+                PROJECT,
+                events(vec![first.clone(), oversized, last.clone()]),
+            ),
+            (OTHER, events(vec![other.clone(), at_limit])),
         ]),
     };
 
     let encoded = encode(batch).unwrap();
-    assert_eq!(encoded.largest_dropped_event, Some((PROJECT, 7_932)));
+    assert_eq!(encoded.largest_dropped_update, Some((PROJECT, 7_932)));
     assert_eq!(
         encoded.dropped_projects,
         BTreeSet::from([(REPLICA, PROJECT), (REPLICA, OTHER)])
@@ -133,19 +142,100 @@ fn oversized_events_leave_other_events_in_receive_order() {
             RelayMessage {
                 replica: REPLICA,
                 project: PROJECT,
-                events: vec![first, last],
+                updates: events(vec![first, last]),
                 gap: false,
             },
             RelayMessage {
                 replica: REPLICA,
                 project: OTHER,
-                events: vec![other],
+                updates: events(vec![other]),
                 gap: false,
             },
         ]
     );
 }
 
-fn event(value: String) -> ClientEvent {
+#[test]
+fn a_large_heartbeat_splits_before_events_leaves_and_sync() {
+    let frame = json!({
+        "publication": Uuid::from_u128(22),
+        "screenPath": "a".repeat(256),
+        "stepIndex": 1_000_000,
+        "viewport": "desktop",
+        "colorScheme": "light",
+    });
+    let present = (1..=12)
+        .map(|index| {
+            serde_json::from_value::<Participant>(json!({
+                "connection": Uuid::from_u128(index),
+                "user": Uuid::from_u128(21),
+                "kind": "person",
+                "name": "é".repeat(80),
+                "location": {
+                    "publication": Uuid::from_u128(22),
+                    "branch": "\"".repeat(255),
+                    "pullRequest": 12,
+                    "screenPath": "b".repeat(256),
+                    "viewport": "both",
+                    "colorScheme": "light"
+                },
+                "view": {"frame": frame, "zoom": 0.08, "x": 1_000_000.0, "y": -1_000_000.0},
+                "selection": {"frame": frame, "key": "f".repeat(64)}
+            }))
+            .unwrap()
+        })
+        .collect::<Vec<_>>();
+    let events = vec![event("test".into())];
+    let left = vec![Uuid::from_u128(13)];
+    let encoded = encode(TickBatch {
+        replica: REPLICA,
+        projects: BTreeMap::from([(
+            PROJECT,
+            ProjectBatch {
+                present: present.clone(),
+                events: events.clone(),
+                left: left.clone(),
+                sync: true,
+            },
+        )]),
+    })
+    .unwrap();
+    assert_eq!(encoded.largest_dropped_update, None);
+    assert_eq!(encoded.dropped_projects, BTreeSet::new());
+    assert!(encoded.payloads.len() > 1);
+    assert!(encoded.payloads.iter().all(|payload| payload.len() < 7_900));
+    let updates = encoded
+        .payloads
+        .iter()
+        .map(|payload| {
+            serde_json::from_str::<RelayMessage>(payload)
+                .unwrap()
+                .updates
+        })
+        .collect::<Vec<_>>();
+    let (last, earlier) = updates.split_last().unwrap();
+    for update in earlier {
+        assert_eq!(update.events, Vec::<PeerEvent>::new());
+        assert_eq!(update.left, Vec::<Uuid>::new());
+        assert!(!update.sync);
+    }
+    assert_eq!(last.events, events);
+    assert_eq!(last.left, left);
+    assert!(last.sync);
+    let received = updates
+        .into_iter()
+        .flat_map(|update| update.present)
+        .collect::<Vec<_>>();
+    assert_eq!(received, present);
+}
+
+fn event(value: String) -> PeerEvent {
     serde_json::from_value(json!({"type": "test-event", "value": value})).unwrap()
+}
+
+fn events(events: Vec<PeerEvent>) -> ProjectBatch {
+    ProjectBatch {
+        events,
+        ..ProjectBatch::default()
+    }
 }

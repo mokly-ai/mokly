@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::error::Error;
-use mkc_live_interface::relay::{LiveRelay, ReplicaId, TickBatch};
+use mkc_live_interface::relay::{LiveRelay, ProjectBatch, ReplicaId, TickBatch};
 use serde_json::json;
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::time::advance;
@@ -84,7 +84,13 @@ async fn publish_tick(relay: &PostgresRelay, attempts: &AtomicUsize, project: Pr
     relay
         .publish(TickBatch {
             replica: REPLICA,
-            projects: BTreeMap::from([(project, vec![event])]),
+            projects: BTreeMap::from([(
+                project,
+                ProjectBatch {
+                    events: vec![event],
+                    ..ProjectBatch::default()
+                },
+            )]),
         })
         .unwrap();
     // The current-thread worker takes the tick and completes its immediate

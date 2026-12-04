@@ -1285,16 +1285,8 @@ export interface components {
              */
             url: string;
         };
-        /**
-         * @description A client event uses its kind as the message type.
-         *
-         *     Each registered kind defines its own fields in the same JSON object.
-         */
-        ClientEvent: {
-            type: string;
-        } & {
-            [key: string]: unknown;
-        };
+        /** @description An incoming event uses its kind as the message type. */
+        ClientEvent: components["schemas"]["PresenceEvent"] | components["schemas"]["RegisteredEvent"];
         Comment: {
             /** Format: uuid */
             id: string;
@@ -1494,6 +1486,11 @@ export interface components {
                 request_id: string;
             };
         };
+        /**
+         * @description The viewport of one frame.
+         * @enum {string}
+         */
+        FrameViewport: "mobile" | "desktop";
         HistoryEntry: {
             publication: components["schemas"]["Publication"];
             /** @enum {string} */
@@ -1570,6 +1567,11 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "member" | "reviewer";
         };
+        /**
+         * @description A viewport setting that can show one or both sizes.
+         * @enum {string}
+         */
+        LocationViewport: "mobile" | "desktop" | "both";
         MagicLinkRequest: {
             /** Format: email */
             email: string;
@@ -1671,6 +1673,30 @@ export interface components {
             items: components["schemas"]["Workspace"][];
             nextCursor: string | null;
         };
+        /** @description One socket and its last kept state. */
+        Participant: {
+            /**
+             * Format: uuid
+             * @description The version 4 UUID of this connection.
+             */
+            connection: string;
+            /** @description The account of this connection. */
+            user: components["schemas"]["UserId"];
+            /** @description The kind of participant. */
+            kind: components["schemas"]["ParticipantKind"];
+            /** @description The display name read when this socket opened. */
+            name: string;
+            location: components["schemas"]["PresenceLocation"] | null;
+            view: components["schemas"]["PresenceView"] | null;
+            selection: components["schemas"]["PresenceSelection"] | null;
+        };
+        /**
+         * @description The kind of connection that takes part in presence.
+         * @enum {string}
+         */
+        ParticipantKind: "person" | "agent";
+        /** @description An event sent to other sockets of the project. */
+        PeerEvent: components["schemas"]["PresenceUpdate"] | components["schemas"]["RegisteredEvent"];
         /**
          * @description The billing plan a workspace is on; written only by the billing worker.
          * @enum {string}
@@ -1689,6 +1715,143 @@ export interface components {
              * @description Stripe-hosted Customer Portal; the browser navigates there.
              */
             url: string;
+        };
+        /**
+         * @description The colour scheme of a location or frame.
+         * @enum {string}
+         */
+        PresenceColorScheme: "light" | "dark";
+        /** @description A cursor anchored to the nearest frame. */
+        PresenceCursor: {
+            /** @description The frame nearest the pointer. */
+            frame: components["schemas"]["PresenceFrame"];
+            /**
+             * Format: double
+             * @description The horizontal point in the frame's document.
+             */
+            x: number;
+            /**
+             * Format: double
+             * @description The vertical point in the frame's document.
+             */
+            y: number;
+            /**
+             * Format: double
+             * @description The horizontal distance past the frame edge in screen pixels.
+             */
+            dx: number;
+            /**
+             * Format: double
+             * @description The vertical distance past the frame edge in screen pixels.
+             */
+            dy: number;
+        };
+        /** @description A presence change sent by a participant. */
+        PresenceEvent: {
+            location: components["schemas"]["PresenceLocation"] | null;
+            /** @enum {string} */
+            type: "location";
+        } | {
+            cursor: components["schemas"]["PresenceCursor"] | null;
+            /** @enum {string} */
+            type: "cursor";
+        } | {
+            view: components["schemas"]["PresenceView"] | null;
+            /** @enum {string} */
+            type: "view";
+        } | {
+            selection: components["schemas"]["PresenceSelection"] | null;
+            /** @enum {string} */
+            type: "selection";
+        };
+        /** @description The identity of one frame in one publication. */
+        PresenceFrame: {
+            /** @description The publication that owns the frame. */
+            publication: components["schemas"]["PublicationId"];
+            /** @description The entry path of the screen. */
+            screenPath: string;
+            /** @description The viewport, absent on a reading frame. */
+            viewport?: components["schemas"]["FrameViewport"];
+            /** @description The colour scheme of the frame. */
+            colorScheme: components["schemas"]["PresenceColorScheme"];
+            /**
+             * Format: int32
+             * @description The index of the displayed use-case step, if any.
+             */
+            stepIndex?: number;
+        };
+        /** @description The place shown in the reader's bar and catalogue. */
+        PresenceLocation: {
+            /** @description The publication that the reader has open. */
+            publication: components["schemas"]["PublicationId"];
+            /** @description The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters. */
+            branch: string;
+            /**
+             * Format: int64
+             * @description The pull request shown in the bar, or null for a branch.
+             */
+            pullRequest: number | null;
+            /** @description The entry path, or null when the reader is at catalogue home. */
+            screenPath: string | null;
+            /** @description The viewport setting in the bar. */
+            viewport: components["schemas"]["LocationViewport"];
+            /** @description The colour scheme in the bar. */
+            colorScheme: components["schemas"]["PresenceColorScheme"];
+        };
+        /** @description The selected frame or instance. */
+        PresenceSelection: {
+            /** @description The selected frame or the frame of a selected instance. */
+            frame: components["schemas"]["PresenceFrame"];
+            /** @description The instance key, absent when the whole frame is selected. */
+            key?: string;
+        };
+        /** @description The server signals that update the list of participants. */
+        PresenceSignal: {
+            /** @description The other connections of the project, in order of arrival. */
+            participants: components["schemas"]["Participant"][];
+            /** @enum {string} */
+            type: "presence";
+        } | {
+            /** @description The new or updated participant. */
+            participant: components["schemas"]["Participant"];
+            /** @enum {string} */
+            type: "join";
+        } | {
+            /**
+             * Format: uuid
+             * @description The connection that left the project.
+             */
+            connection: string;
+            /** @enum {string} */
+            type: "leave";
+        };
+        /** @description A presence event with the connection assigned by the hub. */
+        PresenceUpdate: components["schemas"]["PresenceEvent"] & {
+            /**
+             * Format: uuid
+             * @description The sender's connection ID.
+             */
+            connection: string;
+        };
+        /** @description The zoom and the frame point under the stage centre. */
+        PresenceView: {
+            /**
+             * Format: double
+             * @description The canvas zoom.
+             */
+            zoom: number;
+            /** @description The frame nearest the stage centre. */
+            frame: components["schemas"]["PresenceFrame"];
+            /**
+             * Format: double
+             * @description The horizontal point relative to the frame area.
+             */
+            x: number;
+            /**
+             * Format: double
+             * @description The vertical point relative to the frame area.
+             */
+            y: number;
         };
         PreviewSignIn: {
             /**
@@ -1826,6 +1989,11 @@ export interface components {
             canComment: boolean;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
         };
+        /**
+         * Format: uuid
+         * @description An immutable publication or upload attempt identifier.
+         */
+        PublicationId: string;
         /** @description Stored originating PR observation, governed by the enclosing project visibility. */
         PublicationPullRequest: {
             /** Format: int64 */
@@ -1906,6 +2074,12 @@ export interface components {
             catalogueUrl: string;
             /** Format: uri */
             viewerUrl: string;
+        };
+        /** @description An extension kind and its fields in the same JSON object. */
+        RegisteredEvent: {
+            type: string;
+        } & {
+            [key: string]: unknown;
         };
         Reply: {
             body: string;
@@ -2006,8 +2180,8 @@ export interface components {
             unitAmountCents: number | null;
         };
         /** @description A message sent to a project socket in one text frame. */
-        ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["ClientEvent"];
-        /** @description The messages that the server creates. */
+        ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["PresenceSignal"] | components["schemas"]["PeerEvent"];
+        /** @description The live channel signals for stored records. */
         ServerSignal: (components["schemas"]["Notice"] & {
             /** @enum {string} */
             type: "notice";
@@ -2193,6 +2367,11 @@ export interface components {
             email: string;
             githubConnected: boolean;
         };
+        /**
+         * Format: uuid
+         * @description An account identifier.
+         */
+        UserId: string;
         VerifyMagicLink: {
             token: string;
         };

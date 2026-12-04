@@ -6,9 +6,9 @@ use mkc_domain::ids::ProjectId;
 use serde_json::{from_value, json, to_value};
 use uuid::Uuid;
 
-use crate::messages::{ClientEvent, Notice};
+use crate::messages::{Notice, PeerEvent};
 
-use super::{ProjectNotice, RelayMessage, ReplicaId};
+use super::{ProjectBatch, ProjectNotice, RelayMessage, ReplicaId};
 
 #[test]
 fn a_project_notice_decodes_the_flat_trigger_payload() {
@@ -33,11 +33,14 @@ fn a_project_notice_decodes_the_flat_trigger_payload() {
 
 #[test]
 fn a_relay_message_carries_the_replica_project_and_events() {
-    let event: ClientEvent = from_value(json!({"type": "test-event", "value": 19})).unwrap();
+    let event: PeerEvent = from_value(json!({"type": "test-event", "value": 19})).unwrap();
     let message = RelayMessage {
         replica: ReplicaId(Uuid::from_u128(1)),
         project: ProjectId(Uuid::from_u128(2)),
-        events: vec![event],
+        updates: ProjectBatch {
+            events: vec![event],
+            ..ProjectBatch::default()
+        },
         gap: false,
     };
     let wire = json!({

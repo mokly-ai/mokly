@@ -38,12 +38,15 @@ fn a_client_event_retains_the_kind_and_fields_at_the_top_level() {
     let wire = json!({"type": "test-event", "fields": {"value": 17}, "more": [false, null]});
     let event: ClientEvent = from_value(wire.clone()).unwrap();
     assert_eq!(event.kind(), "test-event");
-    assert_eq!(to_value(ServerMessage::ClientEvent(event)).unwrap(), wire);
+    assert_eq!(
+        to_value(ServerMessage::ClientEvent(event.for_peers(Uuid::nil()))).unwrap(),
+        wire
+    );
 }
 
 #[test]
 fn a_client_event_cannot_use_a_server_signal_type() {
-    for kind in ["notice", "resync"] {
+    for kind in ["notice", "resync", "presence", "join", "leave"] {
         let error = from_value::<ClientEvent>(json!({"type": kind})).unwrap_err();
         assert_eq!(error.classify(), Category::Data, "{kind}");
     }
@@ -53,24 +56,25 @@ fn a_client_event_cannot_use_a_server_signal_type() {
 #[test]
 fn the_socket_types_generate_openapi_components() {
     #[derive(OpenApi)]
-    #[openapi(components(schemas(ServerMessage)))]
+    #[openapi(components(schemas(ServerMessage, ClientEvent)))]
     struct Contract;
 
     let document = to_value(Contract::openapi()).unwrap();
     let schemas = &document["components"]["schemas"];
     let variants = schemas["ServerMessage"]["oneOf"].as_array().unwrap();
-    assert_eq!(variants.len(), 2);
+    assert_eq!(variants.len(), 3);
     assert_eq!(variants[0]["$ref"], "#/components/schemas/ServerSignal");
-    assert_eq!(variants[1]["$ref"], "#/components/schemas/ClientEvent");
+    assert_eq!(variants[1]["$ref"], "#/components/schemas/PresenceSignal");
+    assert_eq!(variants[2]["$ref"], "#/components/schemas/PeerEvent");
     let signals = &schemas["ServerSignal"]["oneOf"];
     assert_eq!(
         signals[0]["allOf"][1]["properties"]["type"]["enum"],
         json!(["notice"])
     );
     assert_eq!(signals[1]["properties"]["type"]["enum"], json!(["resync"]));
-    assert_eq!(schemas["ClientEvent"]["required"], json!(["type"]));
+    assert_eq!(schemas["RegisteredEvent"]["required"], json!(["type"]));
     assert_eq!(
-        schemas["ClientEvent"]["properties"]["type"]["type"],
+        schemas["RegisteredEvent"]["properties"]["type"]["type"],
         "string"
     );
     assert_eq!(schemas["Notice"]["properties"]["id"]["format"], "uuid");

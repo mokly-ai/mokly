@@ -315,12 +315,14 @@ Depends on: 1, 4, 4a
 
 Depends on: 2
 
-- [ ] Add the participant kind, presence, the heartbeat, the expiry and the
+- [x] Add the participant kind, presence, the heartbeat, the expiry and the
       sync request to `mkc-live`.
-- [ ] Add the `location`, `cursor`, `view` and `selection` client event
+- [x] Add the `location`, `cursor`, `view` and `selection` client event
       kinds.
-- [ ] Test presence across two hubs on the test Postgres, with expiry after a
+- [x] Test presence across two hubs on the test Postgres, with expiry after a
       lost replica.
+
+Evidence: `.context/live-presence-cursors/reports/m6-hub.md`.
 
 ## Milestone 7: App presence
 

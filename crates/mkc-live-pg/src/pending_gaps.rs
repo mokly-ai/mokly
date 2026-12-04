@@ -1,4 +1,4 @@
-//! Track lost client events until the relay reports the affected projects.
+//! Track lost updates until the relay reports the affected projects.
 
 use std::collections::BTreeSet;
 use std::mem;
@@ -29,10 +29,10 @@ impl PendingGaps {
     }
 }
 
-/// List the projects that have events in the tick.
+/// List the projects that have updates in the tick.
 pub(super) fn tick_projects(batch: &TickBatch) -> impl Iterator<Item = ProjectGap> + '_ {
     batch
         .projects
         .iter()
-        .filter_map(|(&project, events)| (!events.is_empty()).then_some((batch.replica, project)))
+        .filter_map(|(&project, updates)| (!updates.is_empty()).then_some((batch.replica, project)))
 }

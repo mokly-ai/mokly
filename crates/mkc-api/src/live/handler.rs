@@ -10,7 +10,7 @@ use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{FromRequestParts, Request};
 use axum::response::Response;
 use mkc_domain::ids::ProjectId;
-use mkc_live::connection::ClientEventKind;
+use mkc_live::connection::{ClientEventKind, PRESENCE_EVENT_KINDS};
 use mkc_live::hub::{LiveHub, ReplicaHub};
 use mkc_live::limits::MAX_CLIENT_MESSAGE_BYTES;
 use mkc_live_interface::relay::{LiveRelay, ReplicaId};
@@ -54,7 +54,8 @@ impl LiveComposition {
             None => Arc::new(PostgresRelay::start(database_url)),
         };
         let relay_ready = relay.readiness();
-        let hub = ReplicaHub::start(ReplicaId(Uuid::now_v7()), relay, self.event_kinds, capacity)
+        let event_kinds = [PRESENCE_EVENT_KINDS, self.event_kinds].concat();
+        let hub = ReplicaHub::start(ReplicaId(Uuid::now_v7()), relay, &event_kinds, capacity)
             .context("start live hub")?;
         Ok(Arc::new(LiveServer {
             access: self.access.clone(),
@@ -101,7 +102,7 @@ impl LiveServer {
         let origin = request_headers::text(&parts.headers, "origin").map(str::to_owned);
         let credential = request_headers::session_credential(&parts.headers).map(str::to_owned);
         let access = self.access.clone();
-        let session = tokio::task::spawn_blocking(move || {
+        let (session, name) = tokio::task::spawn_blocking(move || {
             access.open(project, origin.as_deref(), credential.as_deref())
         })
         .await
@@ -112,7 +113,7 @@ impl LiveServer {
         let token = self.sockets.token();
         let connection = self
             .hub
-            .register(project, session.user)
+            .register(project, session.user, name)
             .context("register live socket")?;
         let socket = Socket {
             session: Arc::new(session),

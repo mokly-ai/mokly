@@ -11,8 +11,7 @@ use tokio_tungstenite::client_async;
 use tungstenite::Message;
 
 use super::fixtures::{MEMBER_TOKEN, ORIGIN, PUBLIC};
-use super::harness::{Harness, assert_notice, receive};
-use super::route_tests::close_code;
+use super::harness::{Harness, assert_notice, close_code, receive, receive_json};
 
 #[tokio::test]
 async fn two_pings_precede_the_close_of_a_silent_client() {
@@ -27,6 +26,7 @@ async fn two_pings_precede_the_close_of_a_silent_client() {
     let (mut socket, response) = client_async(request, stream).await.unwrap();
     assert_eq!(response.status(), 101);
     socket.get_mut().silent = true;
+    assert_eq!(receive_json(&mut socket).await["type"], "presence");
     app.notice(PUBLIC);
     assert_notice(&mut socket).await;
 

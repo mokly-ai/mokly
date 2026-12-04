@@ -80,8 +80,8 @@ pub(super) async fn run_sender(
                 continue;
             }
         };
-        if let Some((project, event_bytes)) = encoded.largest_dropped_event {
-            tracing::warn!(%project, event_bytes, "live relay dropped oversized client events from a tick");
+        if let Some((project, update_bytes)) = encoded.largest_dropped_update {
+            tracing::warn!(%project, update_bytes, "live relay dropped oversized updates from a tick");
         }
         gaps.extend(encoded.dropped_projects);
         match send_tick(&mut sender, connect, gaps, encoded.payloads).await {

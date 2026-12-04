@@ -103,6 +103,16 @@ fn the_live_operation_requires_a_session_and_documents_the_upgrade_and_refusals(
     assert!(schema.is_valid(&notice));
     assert!(schema.is_valid(&json!({"type": "resync"})));
     assert!(!schema.is_valid(&json!({"type": "notice"})));
+    assert!(schema.is_valid(&json!({"type": "presence", "participants": []})));
+    let connection = "00000000-0000-4000-8000-000000000001";
+    assert!(schema.is_valid(&json!({"type": "leave", "connection": connection})));
+    assert!(schema.is_valid(&json!({"type": "cursor", "connection": connection, "cursor": null})));
+    assert!(!schema.is_valid(&json!({"type": "cursor", "cursor": null})));
+
+    let client = validator_at("/components/schemas/ClientEvent");
+    assert!(client.is_valid(&json!({"type": "cursor", "cursor": null})));
+    assert!(!client.is_valid(&json!({"type": "cursor"})));
+    assert!(!client.is_valid(&json!({"type": "presence", "participants": []})));
 }
 
 #[test]
