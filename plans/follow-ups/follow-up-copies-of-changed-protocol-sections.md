@@ -49,5 +49,6 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a shared wider fix. Its option B adds a report of items that a status line links with no **Done when**, and of one-way **Related** links, to the same script.
+  - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): the same class. Pull requests #578 and #594 changed the shard totals and edited the section Remote Commands of `docs/protocol/remote-verification-testbox.md`. The item `testbox-doc-ordinary-report-count.md` named line 239 of that doc and kept "The current totals give 17" through both. Option B here would list that item only because its **Location** names the edited file. Pull request #700 rewrote that item as `docs-copy-ci-shard-totals.md`. Neither item waits for the other.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.
