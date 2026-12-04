@@ -38,7 +38,7 @@
 - **Left out:** Keep the allowance without a drawing. The suite rule keeps an allowance only while an item removes it.
 - **Wider fix:** None. The parity suite already finds this class.
 - **Previous examples:** The viewer panel states of Milestone 12J have their own items, for example `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`.
-- **Related:** `plans/follow-ups/reference-search-stops-at-the-cap.md` would let the search reach references past the cap. If its server search removes the cap, these drawings are not needed. Check the order before you draw. Close this item on that ground only after the server search removes the capped state. `plans/follow-ups/agent-control-drawn-before-the-app.md` and `plans/follow-ups/agent-pool-drawn-before-the-app.md` hold allowances in the same `docs/mockups/src/_tests_/app-parity-allowances.ts`, so their work and this item's work edit one file.
+- **Related:** `plans/follow-ups/reference-search-stops-at-the-cap.md` would let the search reach references past the cap. If its server search removes the cap, these drawings are not needed. Check the order before you draw. Close this item on that ground only after the server search removes the capped state. `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds allowances in the same `docs/mockups/src/_tests_/app-parity-allowances.ts`, so its work and this item's work edit one file.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
 - **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
 

@@ -19,6 +19,6 @@
 - **Left out:** Keep Share live and let its panel say that nothing is published. It breaks the requirement, which stays.
 - **Wider fix:** B. One rule in the bar makes every drawing follow the requirement.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/agent-control-drawn-before-the-app.md` draws the Agent control first in the same end slot of the bar, before History and Share. Option B here changes how that bar draws Share.
+- **Related:** New branch's +, which the same bar draws joined to its pill, already takes its state from each drawing. Each viewer page passes whether the reader can start a branch to `BranchSlot` or `PullRequestSlot` in `docs/mockups/src/screens/product/viewer/slots.tsx`. `docs/mockups/src/_tests_/new-branch-bar.test.ts` checks the + of each drawing of the cloud's own bar in one table. Option B can pass Share's state through the same pages and check it in the same way.
 - **Recommendation:** B. One rule covers every drawing.
 - **Action:** fix after merge, apply B, because it changes every viewer drawing with nothing to share and is older than this branch.

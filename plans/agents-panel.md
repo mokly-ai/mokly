@@ -1779,8 +1779,14 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
 - [ ] Add the credit notices.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
-      place of their pending owners. Remove the parity allowances that
-      Milestone 30 adds for the + beside the branch selector.
+      place of their pending owners.
+- [ ] Count the + in the switch width and the narrowing widths of
+      `docs/mockups/styles/product/viewer-bar.css`, and change `switchWidth`
+      in `packages/app/src/_tests_/viewer/widest-centre.ts` to match. Move
+      the rules of `docs/mockups/styles/product/viewer-new-branch.css` into a
+      sheet that the app loads. Then remove the drawn-ahead text of the + in
+      `docs/mockups/README.md`, `viewer-bar.css` and `viewer-new-branch.css`,
+      and the `ahead` mark in `new-branch-trigger.tsx` (review finding 202).
 - [ ] Draw the Agent tab's strip, dock and body in the drawings with the
       host tab parts of `@mokly/ui` from Milestone 25, and delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx`.

@@ -34,7 +34,7 @@
 - **Left out:** Keep the allowances without a redraw. The suite rule keeps an allowance only while an item removes it.
 - **Wider fix:** None. The parity suite already reports this class, and its owner rule keeps each allowance visible.
 - **Previous examples:** The removed connect step had the same drawing gap. An earlier milestone, 12D, brought the rest of the account family up to the drawn states.
-- **Related:** `plans/follow-ups/agent-control-drawn-before-the-app.md` and `plans/follow-ups/agent-pool-drawn-before-the-app.md` hold allowances in the same `docs/mockups/src/_tests_/app-parity-allowances.ts`. There the drawings run ahead of the app, while here the drawing lags the app.
+- **Related:** `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds allowances in the same `docs/mockups/src/_tests_/app-parity-allowances.ts`. There the drawings run ahead of the app, while here the drawing lags the app.
 - **Recommendation:** B. The app follows the rule of the account family, so the drawing must follow the app.
 - **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
 
