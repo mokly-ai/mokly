@@ -135,13 +135,13 @@ key/certificate and a catalogue-only DNS token through [Secrets](./secrets.md).
 Repository variables `MKC_PREVIEW_INGRESS_IP` and `MKC_PREVIEW_BLOBS_BUCKET`
 come from foundation outputs. PRs have no entries in `MKC_INGRESS_IPS`.
 
-An Actions event policy for `.github/workflows/preview.yml` only must allow each
-event of its `on:` list, now `push`, `pull_request`, and `pull_request_target`.
-GitHub blocks `pull_request_target`, which runs with secrets, unless such a
-policy allows it. A policy blocks each event that it does not list. A blocked
-**Preview** run fails at startup, so no preview deploys, updates, or cleans up.
-The policy is under **Settings**, **Actions**, **Policies**, and
-**Policy insights** lists blocked runs. Add no other workflow to it.
+An Actions event policy allows `pull_request_target` for
+`.github/workflows/preview.yml` only. Since 2026-12-02, GitHub Actions blocks
+that event by default in a public repository without such a policy. Each blocked
+**Preview** run fails at startup, so no labelled PR deploys, updates, or cleans
+up its preview. Keep the policy under **Settings**, **Actions**, **Policies**,
+where **Policy insights** lists blocked runs. Allow no other workflow, because
+the event runs with repository secrets.
 
 Every configured main deploy runs `preview-platform` after `origin-router` and
 before `plan-main-preview`. It installs the pinned ingress-nginx and
