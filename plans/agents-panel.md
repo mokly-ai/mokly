@@ -1,7 +1,8 @@
 # Agents panel
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
-request yet. The pull request that completes the work deletes this plan, as
+request yet. Cal changed the direction on 2026-12-04 (decision 180). The
+design and the milestones below predate it until Milestone 30 rewrites them. The pull request that completes the work deletes this plan, as
 the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
 plan"). Decisions 15 and 17 are open. Decision 15 also governs the plan
 `mokly-connect` and the later desktop plan. The sandbox milestones wait for
@@ -712,6 +713,67 @@ every running session for everyone. Recommended: B.
 
 The message text rule of review finding 158 is open too, in
 `plans/follow-ups/agent-session-message-text-rule.md`.
+
+### 180. The v1 direction: Conductive's model
+
+Decided 2026-12-04, Cal, in his words, shortened:
+
+- "the connect should be able to provide the serve, so its a live updating
+  as changes are made by the agent (i.e. it doesn't need a specific
+  publish)". The session's sandbox runs `mokly connect`, which serves the
+  live screens over the link. No Publish button.
+- "that agent in the sandbox needs an mcp (like conductive)".
+- "user should be able to click a + button somewhere, and they can create a
+  new branch off main (very similar to how conductive does it) - or they can
+  pick another github branch from the selector and start a new branch from
+  that".
+- "for v1, lets only support using our own cloud sandboxes (which will use
+  connect - which will function like serve over the remote) later we will
+  enable support for running locally, and running connect yourself".
+- "we can just support claude for now if it will be quicker (but openai will
+  be available shortly)".
+- "take more cues from conductive ... sandbox - it loads in the repo, has gh,
+  has the mcp, has the runner, has the coding agent".
+- "lets use the top bar to show the different sessions with tabs and
+  closeable (like conductive)".
+- "when you start a new branch, it will first not load the sandbox, only when
+  you send the first message will it switch to live mode".
+
+What it changes:
+
+- Each session has its own new branch, made from the branch that the member
+  picks, main by default. A session no longer starts on the branch of the
+  publication on screen.
+- The agent commits and pushes with `git` and `gh`, as in Conductive. This
+  replaces decision 3 A, Publish through the App, and with it decisions 32 A
+  and 33 A, the Publish states, and Milestones 14 and 15.
+- Only Mokly sandboxes in v1. Desktop sessions, own machines and own
+  `mokly connect` runs move to "Later work", and with them the machine part
+  of decision 15 and item 172.
+- Claude only in v1. Milestone 16, Codex, moves to "Later work".
+- Sessions show as closeable tabs in the top bar, with + at their end, in
+  place of the Agent control. The Agent tab of the right panel keeps the
+  conversation.
+- A new session is a draft with no branch and no sandbox. The first message
+  makes the branch and starts the sandbox, and the stage switches to the
+  live screens when serve is ready.
+
+My design calls of 2026-12-04, from Conductive's new workspace
+(`docs/mockups/src/entries/app/new-workspace` in `Firna-AI/conductive`):
+
+- The new branch is named with the member's GitHub login and a city with a
+  random suffix, such as `calummoore/lisbon-7k2q`, as Conductive's decision
+  53 does.
+- A small model names the tab from the first message, as Conductive names a
+  new workspace.
+- The first tab of the bar is the branch that the member browses, with its
+  publication. It cannot close.
+- The draft's branch control sits under the composer: the branch icon, the
+  name, and a chevron, with "→ {new branch}" beside it. Its list holds the
+  repository's branches, the default branch first.
+
+Drafts of these screens are in `.context/agents-panel/walkthrough/v1/`.
+Items 174 to 177 ask what the direction leaves open.
 
 ### Decisions in Firna-AI/agent-runner
 
@@ -1737,6 +1799,23 @@ Depends on: 28
       `billing-catalogue.md`.
 - [ ] Record the reasons of decisions 13 and 14 when Cal gives them
       (decision 49).
+
+## Milestone 30: Rewrite the plan for the v1 direction
+
+Depends on: Cal's answers to items 174 to 177
+
+- [ ] Rewrite the summary, the design and the milestones for decision 180.
+      Mark each decision that it replaces, with the date.
+- [ ] Narrow `mokly-connect` to what a Mokly sandbox needs in v1, and record
+      the parts that wait for local and own-machine sessions.
+- [ ] Rework the session routes of Milestone 4 for a session that makes its
+      own branch, and for a draft with no branch.
+- [ ] Redraw the agents panel mockups: the session tabs, +, the draft, the
+      branch picker, the start, live screens, and the closed tab. Remove the
+      Publish drawings.
+- [ ] Update the protocol docs that decision 180 changes:
+      `agent-sessions.md`, `github-app-requests.md`, `viewer-chrome-agent.md`
+      and the product mockups pages.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
