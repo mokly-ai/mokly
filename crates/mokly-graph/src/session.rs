@@ -38,7 +38,7 @@ use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
 };
-use crate::view_validation::ViewPass;
+use crate::view_pass::ViewPass;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
 use crate::{session_prefetch, styles, temporary, validation};
 

@@ -87,6 +87,8 @@ fn a_failed_base_view_discards_before_writes_and_completes_the_head() {
 
 #[path = "build_pass_tests/closing_validation.rs"]
 mod closing_validation;
+#[path = "build_pass_tests/lead_reads.rs"]
+mod lead_reads;
 
 #[test]
 fn an_equal_key_pair_uses_the_same_composition_in_both_sides() {

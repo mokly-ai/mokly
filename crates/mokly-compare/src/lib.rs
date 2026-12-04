@@ -141,7 +141,10 @@ pub mod build_comparison;
 pub mod comparison;
 mod ignored_modules;
 pub mod install_inputs;
+mod pass_lead_buffer;
 mod pass_read_limit;
+mod pass_read_state;
+mod pass_slot_reads;
 
 pub mod lookup;
 

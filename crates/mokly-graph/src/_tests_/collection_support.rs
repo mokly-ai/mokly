@@ -86,6 +86,18 @@ pub(super) fn probe_with_asset(source: Arc<Unimock>) -> Probe {
     )
 }
 
+pub(super) fn probe_with_asset_and_cache(
+    source: Arc<Unimock>,
+    cache: Arc<dyn RenderCache>,
+) -> Probe {
+    build_probe(
+        1,
+        Arc::new(MemoryClosureInputs::default()),
+        Some(cache),
+        Some(source),
+    )
+}
+
 fn build_probe(
     count: usize,
     closures: Arc<dyn ClosureInputs>,

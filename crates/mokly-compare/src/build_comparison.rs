@@ -1,7 +1,7 @@
 //! Compare uncaptured generations and close their local validation after the stream.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -9,9 +9,7 @@ use mokly_graph::cache::Artifact;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::session::Session;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderSummary};
-use mokly_graph::view_validation::{ViewPassReads, ViewValidation};
-use mokly_graph::workers::ComparisonTask;
-use mokly_model::review_affected::ReviewSide;
+use mokly_graph::view_validation::ViewValidation;
 
 use crate::comparison::{ComparisonPlan, Engine};
 use crate::comparison_error::CompareResult;
@@ -21,7 +19,7 @@ use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{ComparisonRequest, ComparisonResult, ViewKey, ViewSink};
 use crate::comparison_views;
 use crate::error::{Error, Result};
-use crate::pass_read_limit::PassReadLimit;
+use crate::pass_slot_reads::{Side, SlotReads};
 use crate::source_failures::SourceFailures;
 
 /// Writes for compared and one-sided views of the same static operation.
@@ -65,45 +63,6 @@ pub enum PassFailure {
     Comparison(Error),
 }
 
-#[derive(Clone)]
-struct Side {
-    session: Session,
-    validation: Arc<ViewValidation>,
-}
-
-impl Side {
-    fn validate_remaining(&self) {
-        for route in self.session.plans().keys() {
-            if !self.validation.recorded(route) {
-                self.validation.read(&self.session, route);
-            }
-        }
-    }
-}
-
-struct SlotReads {
-    sides: [Side; 2],
-    routes: Vec<[Option<String>; 2]>,
-    limit: PassReadLimit,
-}
-
-impl ViewPassReads for SlotReads {
-    fn run(&self, index: usize, task: &dyn ComparisonTask) {
-        let routes = self.routes[index].each_ref().map(Option::as_deref);
-        let limit = routes[0].map(|_| &self.limit);
-        let [_head_slot, _base_slot] = [ReviewSide::After, ReviewSide::Before].map(|side| {
-            let position = usize::from(side == ReviewSide::After);
-            let generation = &self.sides[position];
-            routes[position].and_then(|route| {
-                PassReadLimit::read(limit, side, || {
-                    generation.validation.read_slot(&generation.session, route)
-                })
-            })
-        });
-        task.run(index);
-    }
-}
-
 struct Output<'a> {
     inner: &'a dyn PassSink,
     stopped: &'a AtomicBool,
@@ -140,7 +99,7 @@ impl ViewSink for Output<'_> {
 }
 
 impl Engine {
-    #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty))]
+    #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, lead_views = 0u64, lead_peak_bytes = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty))]
     pub(crate) fn run_view_pass(
         &self,
         input: PassInput<'_>,
@@ -158,18 +117,19 @@ impl Engine {
         };
         let originals: [Arc<dyn RenderGeneration>; 2] =
             [Arc::new(before.clone()), Arc::new(after.clone())];
+        let mut packed_heads = BTreeMap::new();
         input.steps.step(Step::Rendering);
         let comparison = (|| {
             let plan = self.plan_comparison(originals.each_ref())?;
             let routes =
                 comparison_routes::stream(&plan.pairing.entries, &plan.plans[0], &plan.plans[1]);
-            let reads = Arc::new(SlotReads {
-                sides: [base.clone(), head.clone()],
-                routes: routes.map(|view| [view.before, view.after]).collect(),
-                limit: PassReadLimit::new(before.capture_parallelism()),
-            });
+            let reads = Arc::new(SlotReads::new(
+                [base.clone(), head.clone()],
+                routes.map(|view| [view.before, view.after]).collect(),
+                stopped.clone(),
+            ));
             let before_pass = before
-                .for_view_pass(base.validation.clone(), Some(reads))
+                .for_view_pass(base.validation.clone(), Some(reads.clone()))
                 .compare()?;
             let after_pass = after
                 .for_view_pass(head.validation.clone(), None)
@@ -182,7 +142,12 @@ impl Engine {
                 plan.plans.each_ref(),
                 None,
                 (UncapturedPreparation::Workers, Some(&output)),
-            )?;
+            );
+            reads.record_counts();
+            if pairs.is_err() && !head.validation.failed() {
+                packed_heads = reads.take_packed_heads();
+            }
+            let pairs = pairs?;
             write_unpaired_base(&plan, &base, &output)?;
             Ok((plan, pairs))
         })();
@@ -201,11 +166,14 @@ impl Engine {
                 && head_writes.is_ok()
                 && !head.validation.failed()
                 && !output.head_routes.borrow().contains(&plan.route);
-            if (write || !head.validation.recorded(&plan.route))
-                && let Some(artifact) = head.validation.read(after, &plan.route)
-                && write
-            {
-                head_writes = output.write_head(plan, &artifact);
+            if write || !head.validation.recorded(&plan.route) {
+                let artifact = match packed_heads.remove(&plan.route) {
+                    Some(packed) => head.validation.recover_lead(after, &plan.route, packed),
+                    None => head.validation.read(after, &plan.route),
+                };
+                if write && let Some(artifact) = artifact {
+                    head_writes = output.write_head(plan, &artifact);
+                }
             }
         }
         let head = head.validation.finish(after)?;

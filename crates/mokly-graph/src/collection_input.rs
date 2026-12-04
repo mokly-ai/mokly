@@ -92,7 +92,7 @@ fn release(
     Ok((document, identity, input.closure))
 }
 
-fn graph_codec<T>(result: document_error::Result<T>) -> Result<T> {
+pub(crate) fn graph_codec<T>(result: document_error::Result<T>) -> Result<T> {
     match result {
         Ok(value) => Ok(value),
         Err(source) => Err(GraphError::Internal(InternalError::Provider {

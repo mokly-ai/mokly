@@ -155,6 +155,8 @@ mod session_persistence;
 mod session_prefetch;
 pub mod store_memory;
 pub mod validation_summary;
+mod view_lead;
+mod view_pass;
 pub mod view_validation;
 pub mod write_activity;
 

@@ -65,6 +65,15 @@ impl Session {
         route: &str,
         capture: bool,
     ) -> Result<ComparisonDocument> {
+        self.validation_input_with_fallback(route, capture, None)
+    }
+
+    pub(crate) fn validation_input_with_fallback(
+        &self,
+        route: &str,
+        capture: bool,
+        fallback: Option<&Arc<Artifact>>,
+    ) -> Result<ComparisonDocument> {
         let artifact = {
             let span =
                 capture.then(|| tracing::info_span!("review.capture-document", status = "error"));
@@ -82,7 +91,7 @@ impl Session {
             };
             let artifact = match prefetched {
                 Some(result) => result?,
-                None => self.raw(route)?,
+                None => self.raw_with_fallback(route, fallback)?,
             };
             if let Some(span) = &span {
                 span.record("status", "ok");

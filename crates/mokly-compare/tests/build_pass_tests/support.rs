@@ -15,7 +15,7 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::cache::{Artifact, MemoryCache};
 use mokly_graph::error::GraphError;
 use mokly_graph::session::Session;
-use mokly_graph::workers::ThreadWorkers;
+use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use mokly_html::composition::Composer;
 use mokly_model::review_affected::ReviewSide;
 use mokly_source_interface::tree::SourceTree;
@@ -91,8 +91,17 @@ pub(super) fn prepare_with_composers(
     fixture: &Fixture,
     wrap: impl Fn(ReviewSide, Arc<dyn Composer>) -> Arc<dyn Composer>,
 ) -> [Session; 2] {
-    let cache = Arc::new(MemoryCache::new(4 * 1024 * 1024, 0));
     let workers = Arc::new(ThreadWorkers::new(1).unwrap());
+    prepare_with_workers(fixture, workers, 4 * 1024 * 1024, wrap)
+}
+
+pub(super) fn prepare_with_workers(
+    fixture: &Fixture,
+    workers: Arc<dyn RenderWorkers>,
+    cache_bytes: usize,
+    wrap: impl Fn(ReviewSide, Arc<dyn Composer>) -> Arc<dyn Composer>,
+) -> [Session; 2] {
+    let cache = Arc::new(MemoryCache::new(cache_bytes, 0));
     let prepare = |side, tree: Arc<dyn SourceTree>| {
         let (mut graph, config, catalogue) = prepared_graph(
             fixture.directory.path(),
@@ -117,7 +126,7 @@ pub(super) fn prepare_with_composers(
 pub(super) fn run_prepared(
     fixture: &Fixture,
     [before, after]: &[Session; 2],
-    sink: &Writes,
+    sink: &dyn PassSink,
     steps: &Progress,
 ) -> std::result::Result<CompletedPass, GraphError> {
     let engine = Engine {

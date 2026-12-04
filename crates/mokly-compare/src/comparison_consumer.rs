@@ -14,7 +14,8 @@ use mokly_model::review::ReviewState;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_address::address;
-use crate::comparison_preparation::{self, PreparedView};
+use crate::comparison_documents;
+use crate::comparison_preparation::PreparedView;
 use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
@@ -62,7 +63,7 @@ impl ViewConsumer for Consumer<'_> {
             material,
             equal_document,
         } = prepared;
-        let [before_document, after_document] = comparison_preparation::documents(&artifacts);
+        let [before_document, after_document] = comparison_documents::documents(&artifacts);
         if self.moved {
             resources.aliases =
                 comparison_resources::aliases(&resources.before, &resources.after, self.memo)?;

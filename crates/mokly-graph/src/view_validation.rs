@@ -6,14 +6,17 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use crate::cache::Artifact;
 use crate::closure::Closure;
+use crate::collection_input::{DocumentEncoder, EncodedComparisonDocument};
 use crate::comparison_input::{RetainedComparisonInput, RetainedDocumentEvidence};
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, content_identity};
-use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::document_codec::EncodedView;
 use crate::error::{InternalError, Result};
+use crate::key::NodeKey;
 use crate::session::Session;
 use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
-use crate::workers::{ComparisonTask, RenderWorkers, ThreadWorkers, ValidatedView};
+use crate::view_lead;
+pub use crate::view_pass::ViewPassReads;
+use crate::workers::ValidatedView;
 
 /// Compact validation results for one side, plus the inputs of its active reads.
 pub struct ViewValidation {
@@ -44,6 +47,7 @@ impl SlotInput {
 /// Keep the checked document and closure available until the worker finishes preparing the slot.
 pub struct ValidatedSlot<'a> {
     validation: &'a ViewValidation,
+    session: &'a Session,
     route: &'a str,
 }
 
@@ -74,27 +78,104 @@ impl ViewValidation {
 
     /// Validate a route outside the stream and remember its facts independently of the read stop.
     pub fn read(&self, session: &Session, route: &str) -> Option<Arc<Artifact>> {
-        let input = self.validate(session, route)?;
+        let input = self.validate(session, route, None)?;
         Some(input.artifact)
     }
 
     /// Validate a stream read and lend its checked input to the comparison worker.
-    pub fn read_slot<'a>(&'a self, session: &Session, route: &'a str) -> Option<ValidatedSlot<'a>> {
+    pub fn read_slot<'a>(
+        &'a self,
+        session: &'a Session,
+        route: &'a str,
+    ) -> Option<ValidatedSlot<'a>> {
+        self.read_paired_slot(session, route, None)
+    }
+
+    /// Validate a base slot with a held head composition as a fallback for an equal plan key.
+    pub fn read_paired_slot<'a>(
+        &'a self,
+        session: &'a Session,
+        route: &'a str,
+        head: Option<&ValidatedSlot<'_>>,
+    ) -> Option<ValidatedSlot<'a>> {
         if self.stopped.load(Ordering::Acquire) {
             return None;
         }
-        let document = self.validate(session, route)?;
+        let head = head
+            .filter(|slot| {
+                let base = session.state.plans.get(route);
+                let head = slot.session.state.plans.get(slot.route);
+                matches!((base, head), (Some(base), Some(head)) if base.key == head.key)
+            })
+            .and_then(|slot| slot.validation.input(slot.route));
+        let fallback = head.as_ref().map(|input| &input.document.artifact);
+        let document = self.validate(session, route, fallback)?;
+        let identity = head
+            .filter(|head| Arc::ptr_eq(&head.document.artifact, &document.artifact))
+            .and_then(|head| head.identity.get().copied().flatten());
+        Some(self.install_slot(session, route, document, identity))
+    }
+
+    /// Validate and pack a head view before the stream admits its slot.
+    pub fn read_lead(&self, session: &Session, route: &str) -> Option<EncodedComparisonDocument> {
+        if self.stopped.load(Ordering::Acquire) {
+            return None;
+        }
+        let input = self.validate(session, route, None)?;
+        self.checked(
+            route,
+            EncodedComparisonDocument::encode(route, input, &DocumentEncoder),
+        )
+    }
+
+    /// Install a packed head read and cache a restored composition if the base has the same key.
+    pub fn install_lead<'a>(
+        &'a self,
+        session: &'a Session,
+        route: &'a str,
+        packed: EncodedComparisonDocument,
+        base_key: Option<&NodeKey>,
+    ) -> Option<ValidatedSlot<'a>> {
+        if self.stopped.load(Ordering::Acquire) {
+            return None;
+        }
+        let document =
+            self.checked(route, view_lead::restore(session, route, &packed, base_key))?;
+        Some(self.install_slot(session, route, document, Some(packed.identity)))
+    }
+
+    /// Restore a checked head artifact for head-only output after a base failure.
+    pub fn recover_lead(
+        &self,
+        session: &Session,
+        route: &str,
+        packed: EncodedComparisonDocument,
+    ) -> Option<Arc<Artifact>> {
+        self.checked(
+            route,
+            view_lead::artifact(session, route, &packed.document, None),
+        )
+    }
+
+    fn install_slot<'a>(
+        &'a self,
+        session: &'a Session,
+        route: &'a str,
+        document: ComparisonDocument,
+        identity: Option<ContentIdentity>,
+    ) -> ValidatedSlot<'a> {
         self.records().inputs.insert(
             route.into(),
             Arc::new(SlotInput {
                 document,
-                identity: OnceLock::new(),
+                identity: identity.map_or_else(OnceLock::new, |value| OnceLock::from(Some(value))),
             }),
         );
-        Some(ValidatedSlot {
+        ValidatedSlot {
             validation: self,
+            session,
             route,
-        })
+        }
     }
 
     /// Run the capture's route-ordered closing checks and retain the validated views.
@@ -170,18 +251,26 @@ impl ViewValidation {
         self.records().inputs.get(route).cloned()
     }
 
-    fn validate(&self, session: &Session, route: &str) -> Option<ComparisonDocument> {
+    fn validate(
+        &self,
+        session: &Session,
+        route: &str,
+        fallback: Option<&Arc<Artifact>>,
+    ) -> Option<ComparisonDocument> {
         let read = session
             .check_cancelled()
-            .and_then(|()| session.validation_input(route, false));
+            .and_then(|()| session.validation_input_with_fallback(route, false, fallback));
         let record = read.and_then(|input| Ok((ValidatedView::from_input(route, &input)?, input)));
-        let mut records = self.records();
-        match record {
-            Ok((view, input)) => {
-                records.views.insert(route.into(), Ok(view));
-                Some(input)
-            }
+        let (view, input) = self.checked(route, record)?;
+        self.records().views.insert(route.into(), Ok(view));
+        Some(input)
+    }
+
+    fn checked<T>(&self, route: &str, result: Result<T>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
             Err(error) => {
+                let mut records = self.records();
                 self.stopped.store(true, Ordering::Release);
                 records.failed = true;
                 records.views.insert(route.into(), Err(error));
@@ -196,100 +285,3 @@ impl ViewValidation {
             .unwrap_or_else(|error| error.into_inner())
     }
 }
-
-/// Read the available sides of one admitted slot before preparing its comparison.
-pub trait ViewPassReads: Send + Sync {
-    /// Keep the validated inputs available during this task's preparation.
-    fn run(&self, index: usize, task: &dyn ComparisonTask);
-}
-
-pub(crate) struct ViewPass {
-    pub(crate) validation: Arc<ViewValidation>,
-    slot_schedule: Option<SlotSchedule>,
-}
-
-struct SlotSchedule {
-    reads: Arc<dyn ViewPassReads>,
-    workers: ThreadWorkers,
-}
-
-impl SlotSchedule {
-    fn window(&self) -> usize {
-        self.workers.comparison_parallelism().saturating_mul(4)
-    }
-}
-
-impl ViewPass {
-    fn new(
-        validation: Arc<ViewValidation>,
-        reads: Option<Arc<dyn ViewPassReads>>,
-        workers: &dyn RenderWorkers,
-    ) -> Result<Self> {
-        let slot_schedule = reads
-            .map(|reads| -> Result<_> {
-                let count = workers.comparison_parallelism().max(1).saturating_mul(2);
-                let workers = ThreadWorkers::new(count)?;
-                Ok(SlotSchedule { reads, workers })
-            })
-            .transpose()?;
-        Ok(Self {
-            validation,
-            slot_schedule,
-        })
-    }
-
-    pub(crate) fn schedule(
-        &self,
-        workers: &dyn RenderWorkers,
-        task: &dyn ComparisonTask,
-        consumer: &mut dyn ComparisonConsumer,
-    ) {
-        if let Some(schedule) = &self.slot_schedule {
-            let slot = SlotTask {
-                reads: schedule.reads.as_ref(),
-                task,
-            };
-            comparison_stream::parallel(&schedule.workers.pool, schedule.window(), &slot, consumer);
-        } else {
-            workers.comparison_stream(task, consumer);
-        }
-    }
-}
-
-struct SlotTask<'a> {
-    reads: &'a dyn ViewPassReads,
-    task: &'a dyn ComparisonTask,
-}
-
-impl ComparisonTask for SlotTask<'_> {
-    fn run(&self, index: usize) {
-        self.reads.run(index, self.task);
-    }
-}
-
-impl Session {
-    /// Use validated inputs in the comparison stream and optionally drive each slot's reads.
-    pub fn for_view_pass(
-        &self,
-        validation: Arc<ViewValidation>,
-        reads: Option<Arc<dyn ViewPassReads>>,
-    ) -> Result<Self> {
-        let pass = ViewPass::new(validation, reads, self.state.workers.as_ref())?;
-        Ok(Self {
-            state: self.state.clone(),
-            view_pass: Some(Arc::new(pass)),
-        })
-    }
-
-    /// Maximum number of live slots when this session runs the build view pass.
-    pub fn view_pass_window(&self) -> Option<usize> {
-        self.view_pass
-            .as_ref()
-            .and_then(|pass| pass.slot_schedule.as_ref())
-            .map(SlotSchedule::window)
-    }
-}
-
-#[cfg(test)]
-#[path = "_tests_/view_pass_stream_tests.rs"]
-mod view_pass_stream_tests;

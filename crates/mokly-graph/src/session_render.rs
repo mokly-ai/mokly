@@ -43,16 +43,27 @@ impl Session {
             .map_or(ViewerFonts::Denied, |entry| ViewerFonts::of(&entry.content))
     }
 
+    pub(crate) fn raw(&self, route: &str) -> Result<Arc<Artifact>> {
+        self.raw_with_fallback(route, None)
+    }
+
     #[tracing::instrument(
         name = "render.document",
         skip_all,
         fields(viewport, scheme, cache_hit = false),
         err
     )]
-    pub(crate) fn raw(&self, route: &str) -> Result<Arc<Artifact>> {
+    pub(crate) fn raw_with_fallback(
+        &self,
+        route: &str,
+        fallback: Option<&Arc<Artifact>>,
+    ) -> Result<Arc<Artifact>> {
         match self.raw_lookup(route)? {
             DocumentRead::Hit(artifact) => Ok(artifact),
-            DocumentRead::Miss(key) => self.compose_miss(route, key, None),
+            DocumentRead::Miss(key) => match fallback {
+                Some(artifact) => Ok(artifact.clone()),
+                None => self.compose_miss(route, key, None),
+            },
         }
     }
 

@@ -281,18 +281,24 @@ Without equal evidence, the task restores the retained base input.
 Build and publish use worker preparation for both uncaptured generations.
 The view pass runs its slots on twice the normal worker count and holds up
 to four slots per pass thread.
-Each slot reads and validates the head view, then the base view. For an
-equal-key view, the base read uses the head composition from the shared render cache.
-Each side computes its own closure. For slots with a base view, the base read
-limit is half of `before.capture_parallelism()`, rounded down. The head read
-limit is the remaining capacity. Each limit is at least one. A sidecar serves
-either the base checkout or the working tree. A full pool can restart an idle
-sidecar of the other root when no sidecar of the requested root is idle.
-The side bound leaves capacity for both roots and
-prevents repeated switches. A read releases its permit on success, error, or
-panic. A thread with a read permit never waits for another, because a blocking
-wait can run another comparison task on that thread. Build and publish have no
-foreground requests.
+Every slot gets its head input before it reads the base. Each side computes
+its own closure. For an equal-key view, the base read uses the shared render
+cache or the head composition that the slot holds.
+
+Each view read takes a permit for its side. With two or more permits, the
+base takes half of `before.capture_parallelism()`, rounded down, and the head
+takes the rest. When one side starts its last read, the other side gets one
+extra permit for each 220 reads it still has to start, up to the total
+capacity. With one permit, the head owns it first. The owner hands it over
+when its active read ends, it has no read to start, and the other side has a
+waiting read. Each side grants its smallest waiting stream index first.
+
+A waiting base thread can use a free head permit to read beyond the slots
+that already started when no head read is waiting. It packs the checked head
+input for that slot to use later. New lead reads stop when the packed charge
+reaches 256 MiB. The read that crosses the bound stays in the buffer. A read
+releases its permit on success, error, or panic. A nested read uses its
+thread's permit. Build and publish have no foreground requests.
 
 Serve uses the ordered pass for uncaptured views, with no side bound. Its
 render workers also serve foreground requests, and its base calls wait at an
@@ -622,6 +628,10 @@ dependencies, and no test uses the internet.
   for a static view pass and maps historical failures to the build's base policy.
 - [`src/build_comparison.rs`](./src/build_comparison.rs) streams uncaptured
   views to a `PassSink`, closes validation, and reduces the comparison.
+- [`src/pass_slot_reads.rs`](./src/pass_slot_reads.rs) reads both sides of a
+  slot and hands off packed head inputs. [`src/pass_read_limit.rs`](./src/pass_read_limit.rs)
+  runs the side scheduler with rules from [`src/pass_read_state.rs`](./src/pass_read_state.rs)
+  and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs).
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
   `ignored-module` warnings from exact path statuses in `mokly-git`. It uses
   the workspace layout rule in `mokly-css` to check source recovery and

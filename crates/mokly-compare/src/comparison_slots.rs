@@ -34,22 +34,6 @@ pub(crate) struct Slots<'a> {
 }
 
 impl<'a> Slots<'a> {
-    pub(crate) fn capacity_for(
-        before: &dyn RenderGeneration,
-        policy: UncapturedPreparation,
-        has_view_sink: bool,
-    ) -> usize {
-        if policy == UncapturedPreparation::Workers
-            && has_view_sink
-            && let Some(window) = before
-                .view_pass_session()
-                .and_then(|session| session.view_pass_window())
-        {
-            return window;
-        }
-        before.comparison_parallelism().max(1).saturating_mul(2)
-    }
-
     pub(crate) fn new(
         preparation: &'a dyn ViewPreparation,
         before: &'a dyn RenderGeneration,

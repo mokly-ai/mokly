@@ -1,11 +1,12 @@
 //! The view pass admits each side up to its read limit.
 
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, atomic::AtomicBool};
 use std::thread::{self, Scope};
 
 use mokly_model::review_affected::ReviewSide;
 
-use super::PassReadLimit;
+use super::PassReadScheduler;
 
 #[derive(Debug, PartialEq, Eq)]
 enum ReadState {
@@ -30,8 +31,9 @@ impl Read {
 
 fn start_read<'scope>(
     scope: &'scope Scope<'scope, '_>,
-    limit: &'scope PassReadLimit,
+    limit: &'scope PassReadScheduler,
     side: ReviewSide,
+    index: usize,
     initial: ReadState,
 ) -> Read {
     let (announce, states) = mpsc::channel();
@@ -40,10 +42,12 @@ fn start_read<'scope>(
         let mut announce_wait = Some(&announce);
         limit.read_with_wait(
             side,
+            index,
             || {
                 let _ = announce.send(ReadState::Reading);
                 let _ = finish.recv();
             },
+            |_| None,
             || {
                 if let Some(announce) = announce_wait.take() {
                     let _ = announce.send(ReadState::Waiting);
@@ -56,14 +60,18 @@ fn start_read<'scope>(
     read
 }
 
+fn scheduler(capacity: usize) -> PassReadScheduler {
+    PassReadScheduler::new(capacity, [3, 3], [], Arc::new(AtomicBool::new(false)))
+}
+
 #[test]
 fn odd_capacity_admits_two_head_reads_and_blocks_the_second_base_read() {
-    let limit = PassReadLimit::new(3);
+    let limit = scheduler(3);
     thread::scope(|scope| {
-        let base = start_read(scope, &limit, ReviewSide::Before, ReadState::Reading);
-        let head = start_read(scope, &limit, ReviewSide::After, ReadState::Reading);
-        let second_head = start_read(scope, &limit, ReviewSide::After, ReadState::Reading);
-        let second_base = start_read(scope, &limit, ReviewSide::Before, ReadState::Waiting);
+        let base = start_read(scope, &limit, ReviewSide::Before, 0, ReadState::Reading);
+        let head = start_read(scope, &limit, ReviewSide::After, 0, ReadState::Reading);
+        let second_head = start_read(scope, &limit, ReviewSide::After, 1, ReadState::Reading);
+        let second_base = start_read(scope, &limit, ReviewSide::Before, 1, ReadState::Waiting);
 
         base.finish();
         second_base.expect(ReadState::Reading);
@@ -75,17 +83,17 @@ fn odd_capacity_admits_two_head_reads_and_blocks_the_second_base_read() {
 
 #[test]
 fn even_capacity_admits_two_reads_on_each_side() {
-    let limit = PassReadLimit::new(4);
+    let limit = scheduler(4);
     thread::scope(|scope| {
         let [base, second_base, head, second_head] = [
-            ReviewSide::Before,
-            ReviewSide::Before,
-            ReviewSide::After,
-            ReviewSide::After,
+            (ReviewSide::Before, 0),
+            (ReviewSide::Before, 1),
+            (ReviewSide::After, 0),
+            (ReviewSide::After, 1),
         ]
-        .map(|side| start_read(scope, &limit, side, ReadState::Reading));
-        let third_base = start_read(scope, &limit, ReviewSide::Before, ReadState::Waiting);
-        let third_head = start_read(scope, &limit, ReviewSide::After, ReadState::Waiting);
+        .map(|(side, index)| start_read(scope, &limit, side, index, ReadState::Reading));
+        let third_base = start_read(scope, &limit, ReviewSide::Before, 2, ReadState::Waiting);
+        let third_head = start_read(scope, &limit, ReviewSide::After, 2, ReadState::Waiting);
 
         base.finish();
         third_base.expect(ReadState::Reading);
@@ -99,24 +107,28 @@ fn even_capacity_admits_two_reads_on_each_side() {
 
 #[test]
 fn nested_reads_reuse_the_threads_permit_at_capacity_one() {
-    let limit = PassReadLimit::new(1);
+    let limit = scheduler(1);
     let unexpected_wait = || panic!("a nested or first read must not wait");
     for (side, active) in [(ReviewSide::Before, [1, 0]), (ReviewSide::After, [0, 1])] {
         let value = limit.read_with_wait(
             side,
+            0,
             || {
                 limit.read_with_wait(
                     side,
+                    1,
                     || {
-                        assert_eq!(*limit.active.lock().unwrap(), active);
+                        assert_eq!(limit.state().active(), active);
                         7
                     },
+                    |_| None,
                     unexpected_wait,
                 )
             },
+            |_| None,
             unexpected_wait,
         );
         assert_eq!(value, 7);
-        assert_eq!(*limit.active.lock().unwrap(), [0, 0]);
+        assert_eq!(limit.state().active(), [0, 0]);
     }
 }

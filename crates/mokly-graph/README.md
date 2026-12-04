@@ -114,9 +114,13 @@ retention disabled.
   `Session::validation_summary` and `Summary::finish` to accumulate view
   results and close validation for the generation.
 - [`src/view_validation.rs`](./src/view_validation.rs) provides
-  `Session::for_view_pass` and `ViewValidation`. The pass lends each slot
-  its validated documents, closures, and codec identities while keeping
-  the facts needed for closing validation.
+  `ViewValidation`. It lends each slot its validated documents, closures,
+  and codec identities while keeping the facts for closing validation. It
+  also packs early head reads and installs them as slot inputs.
+- [`src/view_lead.rs`](./src/view_lead.rs) restores packed head artifacts and
+  closures for comparison slots and head output recovery.
+- [`src/view_pass.rs`](./src/view_pass.rs) provides `Session::for_view_pass`
+  and schedules the ordered comparison stream on pass workers.
 - [`src/session_persistence.rs`](./src/session_persistence.rs) provides
   `Session::retain_validated_view` to record the closure and offer a fresh
   document to the render store after validation succeeds.

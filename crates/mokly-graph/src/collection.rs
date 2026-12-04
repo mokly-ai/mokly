@@ -52,6 +52,10 @@ mod collection_tests;
 mod per_view_validation_tests;
 
 #[cfg(test)]
+#[path = "_tests_/lead_validation_tests.rs"]
+mod lead_validation_tests;
+
+#[cfg(test)]
 #[path = "_tests_/collection_order_tests.rs"]
 mod collection_order_tests;
 
