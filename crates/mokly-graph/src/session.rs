@@ -13,7 +13,8 @@ use mokly_model::data::Props;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::background::BackgroundRead;
-use crate::cache::{Artifact, RenderCache};
+use crate::cache::Artifact;
+use crate::cache_handle::RenderCacheHandle;
 use crate::capture_window::CaptureConsumer;
 use crate::closure::Closure;
 use crate::collection::ComparisonCollector;
@@ -75,7 +76,7 @@ pub(crate) struct State {
     pub(crate) tree: Arc<dyn SourceTree>,
     pub(crate) composer: Arc<dyn Composer>,
     pub(crate) stylesheets: Arc<dyn StylesheetBundler>,
-    pub(crate) cache: Arc<dyn RenderCache>,
+    pub(crate) cache: RenderCacheHandle,
     pub(crate) workers: Arc<dyn RenderWorkers>,
     pub(crate) policy: Arc<dyn PublicPolicy>,
     pub(crate) comparison_policy: Option<ContentIdentity>,
@@ -218,14 +219,12 @@ impl RenderGeneration for Session {
         if let Some(pass) = &self.view_pass {
             return pass.validation.comparison_document(route);
         }
-        let artifact = self.raw(route)?;
-        if let Some(document) = &artifact.document {
+        let read = self.raw(route)?;
+        if let Some(document) = &read.artifact.document {
             validation::links(self, &document.links)?;
         }
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(artifact)
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(read.artifact)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         self.read_resource(route)

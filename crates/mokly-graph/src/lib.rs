@@ -5,6 +5,7 @@ pub mod allocation;
 pub mod background;
 pub mod cache;
 pub mod cache_export;
+pub mod cache_handle;
 
 mod cache_encoder_pool;
 mod cache_encoding;

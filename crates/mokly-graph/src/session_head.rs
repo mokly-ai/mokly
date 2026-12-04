@@ -71,11 +71,9 @@ impl DocumentWorker for Worker<'_> {
 
 impl Session {
     pub(crate) fn checked_head_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        let artifact = self.raw(route)?;
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(artifact)
+        let read = self.raw(route)?;
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(read.artifact)
     }
 
     /// Read a proven document's residency like the checked read's lookup, without an insert.

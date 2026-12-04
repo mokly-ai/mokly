@@ -8,6 +8,7 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetBundlerMock, Stylesh
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache, RenderCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::closure::GeneratedResources;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
@@ -80,7 +81,7 @@ fn stylesheet_session(
             tree: mock.clone(),
             composer: mock.clone(),
             stylesheets,
-            cache,
+            cache: RenderCacheHandle::new(cache),
             workers: mock.clone(),
             version: "test".into(),
         },
@@ -119,8 +120,9 @@ fn stylesheet_session(
 #[test]
 fn prepared_stylesheets_keep_their_own_output_when_the_shared_cache_refills() {
     let cache = Arc::new(MemoryCache::new(8192, 0));
-    let mut head = prepare_stylesheet("head", HEAD_CSS, cache.clone());
-    let mut base = prepare_stylesheet("base", BASE_CSS, cache.clone());
+    let head_cache = RenderCacheHandle::new(cache.clone());
+    let mut head = prepare_stylesheet("head", HEAD_CSS, head_cache.clone());
+    let mut base = prepare_stylesheet("base", BASE_CSS, head_cache.for_build_base());
     assert_eq!(
         head.state.resources[ROUTE].key,
         base.state.resources[ROUTE].key
@@ -184,7 +186,7 @@ fn a_rebuild_that_changes_the_output_identity_cannot_refill_the_cache() {
     assert_eq!(cache.stats().entries, 0);
 }
 
-fn prepare_stylesheet(side: &str, css: &'static str, cache: Arc<dyn RenderCache>) -> Session {
+fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -> Session {
     let mut config = config();
     config.repo_root.push(side);
     config.file = config.repo_root.join("mokly.config.json");

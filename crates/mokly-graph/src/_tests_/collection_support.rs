@@ -17,6 +17,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
@@ -167,14 +168,14 @@ fn build_probe(
         tree: source.clone(),
         composer,
         stylesheets: source.clone(),
-        cache: cache.unwrap_or_else(|| {
+        cache: RenderCacheHandle::new(cache.unwrap_or_else(|| {
             Arc::new(Unimock::new((
                 RenderCacheMock::get.each_call(matching!(_)).returns(None),
                 RenderCacheMock::insert
                     .each_call(matching!(_, _))
                     .returns(()),
             )))
-        }),
+        })),
         workers,
         version: "test".into(),
     };

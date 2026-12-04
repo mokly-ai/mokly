@@ -140,6 +140,10 @@ retention disabled.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
   tiers.
+- [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
+  renderer a handle on the shared cache. In a build with Changes, the base
+  checks head entries first and keeps its own renders in separate entries.
+  Stylesheets share cache entries by prepared output identity.
 
 See [render graph modules](./code.md) for more entry points.
 

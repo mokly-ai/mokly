@@ -31,6 +31,7 @@ use mokly_git::repository::{GitRepositories, Repositories};
 use mokly_git::system::SystemRunner;
 use mokly_git::tree::Limits;
 use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
 use mokly_graph::types::{RenderGeneration, RenderGraph};
@@ -212,7 +213,7 @@ pub fn prepared_graph(
             }),
             processor: Arc::new(IdentityProcessor),
         }),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers,
         version: "fixture".into(),
     };

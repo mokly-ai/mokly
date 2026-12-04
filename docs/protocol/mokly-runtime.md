@@ -62,12 +62,12 @@ Decision: keep evicted documents compact. Rejected: a larger bound that still th
 that reduces room for fitting catalogues, a scan-resistant order that still misses when the head exceeds
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
-Both sides share equal keys with no side warning. Serve reads the head from the cache. A missing head
-document comes from the [render store](./mokly-render-store.md) or renders again on the head root. Each
-[capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound. The base extraction,
-dependency install, and bundle caches and the render store live in the operating system's cache
-directory, under a key derived from the repository path. Each has its own byte bound, and the terminal
-names that directory.
+In a build with Changes, the base checks first for a head render under an equal document or fragment key.
+The base keeps separate entries. The head reads only head renders. Stylesheets share by output identity.
+Serve shares equal keys in both directions. On a head cache miss, Serve reads the [render store](./mokly-render-store.md) or renders on the head root.
+Cache reuse adds no side warning. Each [capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound.
+The base extraction, dependency install, bundle caches, and render store each have a byte bound in the
+operating system's cache directory, under a key derived from the repository path. The terminal names the directory.
 
 ## Serve
 

@@ -55,17 +55,24 @@ they would also render the base side of each equal-key view.
 
 ## Renders
 
-The view pass reads the head and then the base of each view. The slot of the
-view makes both reads, unless a [lead read](#lead-reads) already read the
-head. For an equal-key view, the head read fills the render cache and the base
-read uses that composition. When the render cache no longer holds it, the base
-read takes the head composition that the slot holds. So the base read of an
-equal-key view renders nothing. With this order, the published head page
-always comes from a head render. Each side resolves its resource closure from
-its own sources and keeps its own warnings and link facts. Move pairing can
-render a move candidate before the view pass. The pass renders that candidate
-again only when the
-[render cache](./mokly-runtime.md#render-graph-and-cache) no longer holds it.
+Each side of a build with Changes has a handle on the same
+[render cache](./mokly-runtime.md#render-graph-and-cache). Under equal document
+and fragment keys, the base can reuse a head render. The head reads only head
+renders. If move pairing or an earlier comparison renders an item on the base
+first, the head renders the item when it needs it. Stylesheets share entries
+by output identity. Serve shares equal keys in both directions.
+
+Decision: in a build with Changes, render sharing goes one way, from the head
+to the base. Rejected: two-way sharing in builds, because a base render could
+then enter the current output. Rejected: a side marker in every key, because
+the base would then render every unchanged view again.
+
+The view pass reads the head and then the base of each view. The slot makes
+both reads, unless a [lead read](#lead-reads) already read the head. For an
+equal-key view, the base uses the head composition from the cache. When that
+entry leaves the cache, the base uses the head composition held by the slot.
+Each side resolves its resource closure from its own sources and keeps its own
+warnings and link facts.
 
 Decision: an equal-key base read that misses the render cache takes the head
 composition of its slot. Rejected: a hold of the documents of each slot in the

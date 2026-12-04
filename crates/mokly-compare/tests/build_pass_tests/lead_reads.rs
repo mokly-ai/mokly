@@ -7,13 +7,13 @@ use mokly_compare::build_comparison::{PassFailure, PassSink};
 use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_compare::error::Result;
 use mokly_graph::cache::Artifact;
-use mokly_graph::workers::{DocumentWorker, RenderWorkers, ThreadWorkers, ValidatedView};
+use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use mokly_html::composition::{ComposeRequest, Composed, Composer};
 use mokly_model::review_affected::ReviewSide;
 use mokly_test_support::capture::Trace;
 
 use super::engine_support::Fixture;
-use super::support::{Progress, prepare_with_workers, run_prepared};
+use super::support::{Progress, SharedSlots, prepare_with_workers, run_prepared};
 use super::{AFTER, BEFORE};
 
 const VIEWS: [&str; 12] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];
@@ -62,26 +62,6 @@ impl Composer for Renders {
             .unwrap()
             .push((self.side, request.entry.metadata.path.clone()));
         self.composer.compose(request)
-    }
-}
-
-struct SharedSlots(ThreadWorkers);
-
-impl RenderWorkers for SharedSlots {
-    fn comparison_parallelism(&self) -> usize {
-        self.0.comparison_parallelism()
-    }
-
-    fn capture_parallelism(&self) -> usize {
-        4
-    }
-
-    fn run(
-        &self,
-        routes: &[String],
-        worker: &dyn DocumentWorker,
-    ) -> Vec<mokly_graph::error::Result<ValidatedView>> {
-        self.0.run(routes, worker)
     }
 }
 

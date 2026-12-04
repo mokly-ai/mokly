@@ -27,7 +27,7 @@ impl GeneratedResources for Session {
         let Some(plan) = self.state.resources.get(route) else {
             return Ok(None);
         };
-        if let Some(artifact) = self.state.cache.get(&plan.document_key) {
+        if let Some(artifact) = self.state.cache.stylesheet(&plan.document_key) {
             return Ok(Some(artifact.bytes.clone()));
         }
         let (bytes, prepared) = if let Some(bytes) = self.state.stylesheet_text.text(route) {
@@ -43,7 +43,7 @@ impl GeneratedResources for Session {
         // A rebuild whose output differs from the prepared identity keeps today's delivery,
         // but it never fills the entry of that identity, which the other side can share.
         if prepared {
-            self.state.cache.insert(
+            self.state.cache.insert_stylesheet(
                 plan.document_key.clone(),
                 Arc::new(Artifact {
                     bytes: bytes.clone(),
@@ -81,7 +81,7 @@ impl Session {
         capture: bool,
         fallback: Option<&Arc<Artifact>>,
     ) -> Result<ComparisonDocument> {
-        let artifact = {
+        let read = {
             let span =
                 capture.then(|| tracing::info_span!("review.capture-document", status = "error"));
             let _scope = span.as_ref().map(tracing::Span::enter);
@@ -96,16 +96,17 @@ impl Session {
             } else {
                 None
             };
-            let artifact = match prefetched {
+            let read = match prefetched {
                 Some(result) => result?,
                 None => self.raw_with_fallback(route, fallback)?,
             };
             if let Some(span) = &span {
                 span.record("status", "ok");
             }
-            artifact
+            read
         };
-        let document = artifact
+        let document = read
+            .artifact
             .document
             .as_ref()
             .expect("rendered document artifacts carry their composed tree");
@@ -132,9 +133,10 @@ impl Session {
             }
             closure
         };
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(ComparisonDocument { artifact, closure })
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(ComparisonDocument {
+            artifact: read.artifact,
+            closure,
+        })
     }
 }

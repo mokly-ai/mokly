@@ -9,13 +9,14 @@ use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::{Step, Steps};
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ViewKey, ViewSink};
 use mokly_compare::error::{Error, Result};
+use mokly_compare::move_types::MoveDetector;
 use mokly_compare::moves::Detector;
 use mokly_compare::source_failures::SourceFailures;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::cache::{Artifact, MemoryCache};
 use mokly_graph::error::GraphError;
 use mokly_graph::session::Session;
-use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
+use mokly_graph::workers::{DocumentWorker, RenderWorkers, ThreadWorkers, ValidatedView};
 use mokly_html::composition::Composer;
 use mokly_model::review_affected::ReviewSide;
 use mokly_source_interface::tree::SourceTree;
@@ -47,6 +48,27 @@ struct CleanSources;
 impl SourceFailures for CleanSources {
     fn failure(&self) -> Option<Arc<Error>> {
         None
+    }
+}
+
+/// Use a two-thread view pass with two read permits for each side.
+pub(super) struct SharedSlots(pub(super) ThreadWorkers);
+
+impl RenderWorkers for SharedSlots {
+    fn comparison_parallelism(&self) -> usize {
+        self.0.comparison_parallelism()
+    }
+
+    fn capture_parallelism(&self) -> usize {
+        4
+    }
+
+    fn run(
+        &self,
+        routes: &[String],
+        worker: &dyn DocumentWorker,
+    ) -> Vec<mokly_graph::error::Result<ValidatedView>> {
+        self.0.run(routes, worker)
     }
 }
 
@@ -110,6 +132,9 @@ pub(super) fn prepare_with_workers(
             workers.clone(),
         )
         .unwrap();
+        if side == ReviewSide::Before {
+            graph.cache = graph.cache.for_build_base();
+        }
         graph.composer = wrap(side, graph.composer);
         graph.prepare_session(config, catalogue, None).unwrap()
     };
@@ -125,12 +150,22 @@ pub(super) fn prepare_with_workers(
 /// Compare the two prepared sessions and send their writes to the fixture sink.
 pub(super) fn run_prepared(
     fixture: &Fixture,
-    [before, after]: &[Session; 2],
+    sides: &[Session; 2],
     sink: &dyn PassSink,
     steps: &Progress,
 ) -> std::result::Result<CompletedPass, GraphError> {
+    run_with_move_detector(fixture, sides, sink, steps, Arc::new(Detector))
+}
+
+pub(super) fn run_with_move_detector(
+    fixture: &Fixture,
+    [before, after]: &[Session; 2],
+    sink: &dyn PassSink,
+    steps: &Progress,
+    moves: Arc<dyn MoveDetector>,
+) -> std::result::Result<CompletedPass, GraphError> {
     let engine = Engine {
-        moves: Arc::new(Detector),
+        moves,
         css: Arc::new(MemoryParsedCss::new(1024 * 1024)),
     };
     engine.compare_pass(PassInput {

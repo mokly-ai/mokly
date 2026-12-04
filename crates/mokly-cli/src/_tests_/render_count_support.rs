@@ -11,6 +11,7 @@ use mokly_compare::comparison_types::Comparison;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::graph::Graph;
 use mokly_graph::key::NodeKey;
@@ -115,7 +116,7 @@ impl Command {
             )),
             composer: Arc::new(Pages(compose)),
             stylesheets: Arc::new(NoStylesheets),
-            cache: Arc::new(MemoryCache::new(0, 0)),
+            cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(0, 0))),
             workers: self.workers.clone(),
             version: "test".into(),
         };

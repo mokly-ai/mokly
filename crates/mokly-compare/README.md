@@ -283,7 +283,8 @@ The view pass runs its slots on twice the normal worker count and holds up
 to four slots per pass thread.
 Every slot gets its head input before it reads the base. Each side computes
 its own closure. For an equal-key view, the base read uses the shared render
-cache or the head composition that the slot holds.
+cache or the head composition that the slot holds. The head reads only head
+renders under the [build render rules](../../docs/protocol/mokly-build-pass.md#renders).
 
 Each view read takes a permit for its side. With two or more permits, the
 base takes half of `before.capture_parallelism()`, rounded down, and the head
@@ -631,6 +632,8 @@ dependencies, and no test uses the internet.
   for a static view pass and maps historical failures to the build's base policy.
 - [`src/build_comparison.rs`](./src/build_comparison.rs) streams uncaptured
   views to a `PassSink`, closes validation, and reduces the comparison.
+  Each side's generation supplies the render cache handle for its document
+  reads, including move pairing and generated documents read as resources.
 - [`src/pass_slot_reads.rs`](./src/pass_slot_reads.rs) reads both sides of a
   slot and hands off packed head inputs. [`src/pass_read_limit.rs`](./src/pass_read_limit.rs)
   runs the side scheduler with rules from [`src/pass_read_state.rs`](./src/pass_read_state.rs)

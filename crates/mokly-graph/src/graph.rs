@@ -13,7 +13,8 @@ use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::EntryContent;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::cache::{Artifact, RenderCache};
+use crate::cache::Artifact;
+use crate::cache_handle::RenderCacheHandle;
 use crate::comparison_input;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::Result;
@@ -39,8 +40,8 @@ pub struct Graph {
     pub composer: Arc<dyn Composer>,
     /// Stylesheet delivery with the matching source and PostCSS boundaries.
     pub stylesheets: Arc<dyn StylesheetBundler>,
-    /// Process-memory cache shared across generations and comparison sides.
-    pub cache: Arc<dyn RenderCache>,
+    /// The side's handle on the shared process-memory cache.
+    pub cache: RenderCacheHandle,
     /// Dedicated parallel worker scheduler.
     pub workers: Arc<dyn RenderWorkers>,
     /// Current Mokly package version in every config node key.
@@ -133,7 +134,7 @@ impl Graph {
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
             let document_key = stylesheet_keys::output(&bundle);
             stylesheet_text.keep(&bundle.route, &bundle.css);
-            self.cache.insert(
+            self.cache.insert_stylesheet(
                 document_key.clone(),
                 Arc::new(Artifact {
                     bytes: bundle.css.into_bytes(),

@@ -85,6 +85,8 @@ fn a_failed_base_view_discards_before_writes_and_completes_the_head() {
     );
 }
 
+#[path = "build_pass_tests/cache_sides.rs"]
+mod cache_sides;
 #[path = "build_pass_tests/closing_validation.rs"]
 mod closing_validation;
 #[path = "build_pass_tests/lead_reads.rs"]
