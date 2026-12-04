@@ -185,21 +185,39 @@ test("an arrow with Shift, Alt, Control or Meta does nothing, so the field edits
       );
 });
 
-test("Enter opens the active row with or without a modifier", () => {
-  const cases: Flags[] = [
-    {},
-    { shiftKey: true },
-    { altKey: true },
-    { ctrlKey: true },
-    { metaKey: true },
-  ];
-  for (const flags of cases)
-    assert.deepEqual(
-      rowKeyAction(press("Enter", flags)),
-      { kind: "open" },
-      "Enter " + JSON.stringify(flags),
-    );
+test("plain Enter opens the active row in the same tab", () => {
+  assert.deepStrictEqual(rowKeyAction(press("Enter")), {
+    kind: "open",
+    tab: "same",
+  });
 });
+
+for (const [key, flags] of [
+  ["Meta", { metaKey: true }],
+  ["Control", { ctrlKey: true }],
+] satisfies [string, Flags][]) {
+  test(`${key}+Enter opens the active row in a new tab`, () => {
+    assert.deepStrictEqual(rowKeyAction(press("Enter", flags)), {
+      kind: "open",
+      tab: "new",
+    });
+  });
+}
+
+for (const [keys, flags] of [
+  ["Shift", { shiftKey: true }],
+  ["Alt", { altKey: true }],
+  ["Shift+Meta", { shiftKey: true, metaKey: true }],
+  ["Shift+Control", { shiftKey: true, ctrlKey: true }],
+  ["Alt+Meta", { altKey: true, metaKey: true }],
+  ["Alt+Control", { altKey: true, ctrlKey: true }],
+] satisfies [string, Flags][]) {
+  test(`${keys}+Enter is reserved`, () => {
+    assert.deepStrictEqual(rowKeyAction(press("Enter", flags)), {
+      kind: "reserved",
+    });
+  });
+}
 
 test("no key acts while an input method composes", () => {
   const cases: [string, Flags][] = [

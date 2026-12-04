@@ -9,6 +9,7 @@ import { PanelKeys, usePanelClose } from "../panel";
 import type { RefRow } from "../switcher-row";
 
 import { useActiveRow } from "./active-row";
+import type { RowTab } from "./active-row";
 import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
 import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
@@ -92,7 +93,9 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
  * panel opened. Each edit of the search makes the first match active, the
  * arrows move it through the listed rows, and Enter opens it: a row that leads
  * somewhere is followed as a press on it is, and the reader's own row closes
- * the panel, because they are already there. The panel ends with these keys.
+ * the panel, because they are already there. Enter with Meta or Control opens
+ * a row that leads somewhere in a new tab, as a Command-click on its link
+ * does, and leaves the panel as it is. The panel ends with these keys.
  */
 export function SwitcherPanel({
   projectId,
@@ -147,9 +150,15 @@ export function SwitcherPanel({
   // The active row draws the focus, and the search names it, only while the
   // search holds the focus, so the panel never shows two focus indicators.
   const shownActive = searchFocused ? active : undefined;
-  const open = () => {
+  const open = (tab: RowTab) => {
     const row = rows.find((listedRow) => listedRow.id === active);
-    if (row?.current) close?.();
+    if (tab === "new") {
+      // The browser opens the row's address in a tab of its own, and the
+      // panel, the search's focus and the active row stay as they are. The
+      // desktop shell loads a popup to one of its own addresses in its one
+      // window, as it does for a Command-click on the row's link.
+      if (row?.href !== undefined) window.open(row.href, "_blank", "noopener");
+    } else if (row?.current) close?.();
     else row?.onFollow?.();
   };
   return (

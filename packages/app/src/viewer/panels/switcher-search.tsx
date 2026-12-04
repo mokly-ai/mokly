@@ -8,7 +8,7 @@ import { useCompact } from "../../layout/viewport";
 import { PanelLead } from "../panel";
 
 import { rowKeyAction } from "./active-row";
-import type { RowStep } from "./active-row";
+import type { RowStep, RowTab } from "./active-row";
 
 /** What the search finds, which names the field. */
 const searchLabel = "Find a branch or pull request";
@@ -53,7 +53,7 @@ export function SwitcherSearch({
   combobox: Parameters<typeof comboboxInputA11y>[0];
   onFocusChange: (focused: boolean) => void;
   onStep: (step: RowStep) => void;
-  onOpen: () => void;
+  onOpen: (tab: RowTab) => void;
 }) {
   const compact = useCompact();
   const [field, setField] = useState<Focusable | null>(null);
@@ -64,11 +64,11 @@ export function SwitcherSearch({
   const onKeyPress = (event: KeyPress) => {
     const action = rowKeyAction(event.nativeEvent);
     if (action === undefined) return;
-    // A step keeps the caret where it is, and an open keeps the field from
+    // A step keeps the caret where it is, and every Enter keeps the field from
     // blurring, as the single-line field does on an Enter whose default runs.
     event.preventDefault();
     if (action.kind === "step") onStep(action.step);
-    else onOpen();
+    else if (action.kind === "open") onOpen(action.tab);
   };
   return (
     <PanelLead>

@@ -15,8 +15,17 @@ export type RowStep = 1 | -1;
 export type ActiveRowChoice =
   { query: string; by: "start" } | { query: string; by: "reader"; id?: string };
 
-/** What a key press in a list's search does to its rows. */
-export type RowKeyAction = { kind: "step"; step: RowStep } | { kind: "open" };
+/** Where an open shows the row's address: in this tab, or in a new one. */
+export type RowTab = "same" | "new";
+
+/**
+ * What a key press in a list's search does to its rows: a step, an open, or
+ * a reserved key, which does nothing.
+ */
+export type RowKeyAction =
+  | { kind: "step"; step: RowStep }
+  | { kind: "open"; tab: RowTab }
+  | { kind: "reserved" };
 
 /**
  * The id of the active row among the listed ids, in their order: the start
@@ -85,29 +94,42 @@ function composing(press: { key: string }): boolean {
   );
 }
 
-/** Whether the press holds Shift, Alt, Control or Meta. */
-function modified(press: { key: string }): boolean {
-  return (
-    ("shiftKey" in press && press.shiftKey === true) ||
-    ("altKey" in press && press.altKey === true) ||
-    ("ctrlKey" in press && press.ctrlKey === true) ||
-    ("metaKey" in press && press.metaKey === true)
-  );
+/** The modifier keys that the press holds. */
+function heldKeys(press: { key: string }): {
+  shift: boolean;
+  alt: boolean;
+  control: boolean;
+  meta: boolean;
+} {
+  return {
+    shift: "shiftKey" in press && press.shiftKey === true,
+    alt: "altKey" in press && press.altKey === true,
+    control: "ctrlKey" in press && press.ctrlKey === true,
+    meta: "metaKey" in press && press.metaKey === true,
+  };
 }
 
 /**
- * What a key press in a list's search does to its rows: a plain arrow steps,
- * and Enter opens the active row with or without a modifier. An arrow with a
- * modifier is the field's own text command, such as a selection, so it does
- * nothing here, and no key acts while an input method composes. The field
- * hands over the browser's keyboard event, whose flags its typed key data
- * leaves out, so they are read only where the event carries them.
+ * What a key press in a list's search does to its rows. A plain arrow steps,
+ * and an arrow with a modifier is the field's own text command, such as a
+ * selection, so it does nothing here. A plain Enter opens the active row in
+ * this tab, and Enter with Meta or Control opens it in a new tab, as a
+ * Command-click on its link does. Enter with Shift or Alt is reserved and
+ * does nothing, because a Shift-click opens a link in a new window, so an
+ * open in this tab could leave the publication that the reader meant to
+ * keep. No key acts while an input method composes. The field hands over the
+ * browser's keyboard event, whose flags its typed key data leaves out, so
+ * they are read only where the event carries them.
  */
 export function rowKeyAction(press: { key: string }): RowKeyAction | undefined {
   if (composing(press)) return undefined;
-  if (press.key === "Enter") return { kind: "open" };
+  const held = heldKeys(press);
+  if (press.key === "Enter") {
+    if (held.shift || held.alt) return { kind: "reserved" };
+    return { kind: "open", tab: held.meta || held.control ? "new" : "same" };
+  }
   if (press.key !== "ArrowDown" && press.key !== "ArrowUp") return undefined;
-  if (modified(press)) return undefined;
+  if (held.shift || held.alt || held.control || held.meta) return undefined;
   return { kind: "step", step: press.key === "ArrowDown" ? 1 : -1 };
 }
 
