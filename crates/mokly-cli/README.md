@@ -24,8 +24,8 @@ other crate depends on it.
   classification.
 - Compose one rendering runtime, sidecar pool, bundle store, and render cache
   per command, and the render store in Serve.
-- Link a checkout to a host with the hidden `connect` command, and supervise
-  its serve process.
+- Link a checkout to a host with the hidden `connect` command, supervise its
+  serve process, and run the embedded agent runner over the link.
 
 ## What This Crate Does
 
@@ -356,12 +356,13 @@ and a snapshot test checks it. The
 [connect contract](../../docs/protocol/mokly-connect.md) and the
 [connect link](../../docs/protocol/mokly-connect-link.md) give its
 requirements. The `connect` module and its own dependencies, such as
-`mokly-link`, build only on Unix. On another platform, and on a Unix other
-than Linux and macOS, `mokly connect` fails at once with
-`connect-unsupported-platform`. The `mokly-link` crate holds the wire types,
-the socket, and the HTTP/2 roles. The command owns the exchange request, the
-reconnect loop and its delays, the serve supervision, the screen forwarding to
-serve, the branch watcher, the machine ID file, and the output lines.
+`mokly-link` and the agent-runner crates, build only on Unix. On another
+platform, and on a Unix other than Linux and macOS, `mokly connect` fails at
+once with `connect-unsupported-platform`. The `mokly-link` crate holds the
+wire types, the socket, and the HTTP/2 roles. The command owns the exchange
+request, the reconnect loop and its delays, the serve and runner supervision,
+the screen forwarding to serve, the fixed loopback origin, the branch watcher,
+the machine ID file, and the output lines.
 
 Serve runs as a child process in its own process tree. Its stderr reaches the
 terminal only through the redactor. The command runs the
@@ -370,8 +371,24 @@ serve of the checkout's CLI only when the `serve --help` of that CLI lists
 runs serve from its own binary. The command does not pass a host origin to
 serve yet. The `ServeReport` interface reads the startup report of serve. Its
 only implementation, `PlainReport`, selects plain output for serve and reads
-the `Mokly listening at` line. The command accepts the runner channel and keeps
-it open, but the binary holds no agent runner yet.
+the `Mokly listening at` line.
+
+The binary embeds the agent runner. On Unix, `mokly-cli` depends on the
+agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
+`runner-transport` at one pinned Git commit. The command runs the runner over
+the runner channel of the link. When the runner stops early, the command
+prints a warning and starts it again after a delay from 1 to 30 seconds. The
+runner starts helper processes of the same binary with the hidden arguments
+`connect --runner-helper mcp` and `connect --runner-helper git-credential`.
+The binary checks for these arguments before any other parsing. When the
+command starts, it opens one fixed loopback origin, which forwards each
+request to the current serve. It registers the Mokly MCP server as
+`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The binary has no `mcp`
+command yet. A `tracing` layer writes each warning and error of the runner
+crates and the Mokly crates as a redacted warning line. Before any thread
+starts, the command removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from its
+own environment, because the runner copies that environment into each agent
+process.
 
 ## Quick Start
 
@@ -675,15 +692,20 @@ changed.
 
 - [`src/base_render_admission.rs`](./src/base_render_admission.rs) defines the prerequisite before early rendering. Static commands verify source evidence, and Serve admits immediately.
 - [`src/entry_connect.rs`](./src/entry_connect.rs) composes the system services
-  of `connect`. Its `prepare` checks the settings and reads the configuration,
-  the checkout, and the machine ID before the exchange. The first `SIGINT` or
-  `SIGTERM` requests a stop, and the second forces it.
-  [`src/entry.rs`](./src/entry.rs) starts `connect` before `options::validate`,
-  so `Settings::new` checks the connect values.
+  of `connect`, installs the warning layer, and turns the first `SIGINT` or
+  `SIGTERM` into a stop request and the second into a forced stop. Its
+  `prepare` checks the settings and reads the configuration, the checkout, the
+  machine ID, and the runner inputs before the exchange.
+  [`src/entry.rs`](./src/entry.rs) runs a runner helper through `runner_cli`
+  when `Helper::parse` matches the arguments, before any other parsing. It
+  starts `connect` before `options::validate`, so `Settings::new` checks the
+  connect values, and its `take_connect_endpoint` removes `MOKLY_CONNECT_CODE`
+  and `MOKLY_ENDPOINT` from the process environment before any thread starts.
 - [`src/connect/run.rs`](./src/connect/run.rs) defines `Prepared`, the checked
-  inputs, `Services`, the injected boundaries, and `ConnectRun`. `Services`
-  implements `ConnectRun`. It exchanges the code, then runs the link, the serve
-  supervisor, and the branch watcher together.
+  inputs, `Services`, the injected boundaries, and `ConnectRun`, which
+  `Services` implements. `Services` opens the fixed origin and exchanges the
+  code, then runs the link, the serve and runner supervisors, and the branch
+  watcher together, so that serve stops only after the runner.
   [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
   the code, and the label.
   [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
@@ -693,16 +715,44 @@ changed.
   `HttpExchange`, which sends one bounded exchange request and classifies the
   answer as a link, a retry, or an `ExchangeFailure`.
   [`src/connect/backoff.rs`](./src/connect/backoff.rs) holds the delay sequence
-  of the retries and the serve restarts. Its `Pause` and `Jitter` boundaries
-  let tests skip real waits and fix the random part of each delay.
+  of the retries and of the serve and runner restarts. Its `Pause` and
+  `Jitter` boundaries let tests skip real waits and fix the random part of each
+  delay.
 - [`src/connect/link.rs`](./src/connect/link.rs) bounds each dial at 30
-  seconds. It dials again with the same link token after each loss, and it
-  orders the normal close after a stop request.
+  seconds, dials again with the same link token after each loss, and drops an
+  unclaimed runner channel when its socket ends. After a stop request, it sends
+  the goodbye and closes the socket only after serve stops.
   [`src/connect/handler.rs`](./src/connect/handler.rs) is the
-  `MachineHandler` of each socket. It keeps the runner channel open with no
-  runner. It passes each screen request to
-  [`src/connect/forward.rs`](./src/connect/forward.rs), which streams the
-  request to serve over its own loopback HTTP/1.1 connection.
+  `MachineHandler` of each socket. It offers each runner channel to the runner,
+  and it passes each screen request to `forward.rs`.
+  [`src/connect/forward.rs`](./src/connect/forward.rs) streams a request from
+  the link or from the fixed origin to serve over its own loopback HTTP/1.1
+  connection. A link request gets the loopback `Host` of serve, and a request
+  from the fixed origin keeps its `Host` and loses its hop-by-hop headers.
+- [`src/connect/origin.rs`](./src/connect/origin.rs) defines `OriginBinder`,
+  its `LoopbackOrigin`, and `Forwarding`, which shares the current serve
+  address with the link and owns the fixed loopback origin. The listener of
+  that origin serves HTTP/1.1 and passes each request to `forward.rs`.
+- [`src/connect/runner/`](./src/connect/runner/) embeds the agent runner.
+  [`supervisor.rs`](./src/connect/runner/supervisor.rs) defines
+  `EmbeddedRunner`, its `ComposedRunner` over `runner_cli::Composition`, and
+  `RunnerSupervisor`, which writes the MCP file once and starts the runner
+  again after each early stop.
+  [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
+  `PathClaude`, and `RunnerInputs`, the private folder of the run with the
+  state and MCP paths. It builds the runner `Settings` from `Prepared`.
+  [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
+  holds the newest unclaimed runner channel, and `LinkConnector`, the runner's
+  `Connector`. Its transport prints the `agent` line from the first `hello`.
+  [`helpers.rs`](./src/connect/runner/helpers.rs) defines `helper_commands`,
+  the one `HelperCommands` value of the hidden arguments, and `Helper::parse`,
+  which accepts exactly those arguments.
+  [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
+  `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
+- [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines
+  `WarningLayer`, which writes each WARN and ERROR event of a `runner_` or
+  `mokly_` target through the current `Reporter`. Its `WarningSink` switches to
+  the reporter with the link token after the exchange.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
@@ -723,8 +773,8 @@ changed.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
   the redacted output lines and refusal errors. Its `Reporter` holds the
   output, the style, and the redactor with the code and the link token. The
-  supervisor and each child process write their warnings and serve's stderr
-  through it.
+  serve and runner supervisors, the warning layer, and each child process write
+  their warnings and serve's stderr through it.
   [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, and
   [`src/connect/platform.rs`](./src/connect/platform.rs) maps the operating
   system to the exchange platform.
@@ -752,6 +802,7 @@ changed.
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
-- [Mokly Connect](../../docs/protocol/mokly-connect.md) and the
-  [connect link](../../docs/protocol/mokly-connect-link.md).
+- [Mokly Connect](../../docs/protocol/mokly-connect.md), the
+  [connect link](../../docs/protocol/mokly-connect-link.md), and the
+  [connect agents](../../docs/protocol/mokly-connect-agents.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

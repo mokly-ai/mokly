@@ -1,11 +1,11 @@
 //! Run the real binary and its bundled serve in one temporary checkout.
 
+#[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
+#[cfg(target_os = "linux")]
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::sync::Arc;
 
 use futures_util::StreamExt;
 use http::{Request, StatusCode};
@@ -14,14 +14,15 @@ use mokly_cli::version::VERSION;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
-use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree, SystemProcessGroups};
 use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
-use tokio::process::{ChildStderr, ChildStdout};
 
-use super::checkout_tests::{commit, git, init};
+use super::claude::{self, ClaudeMode};
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
+use super::process_fixture::{checkout_with_viewer, start};
+use super::process_path::Tool;
+use super::process_runner::exercise_helpers;
 use super::run_tests::next_serve;
 
 #[tokio::test]
@@ -29,20 +30,18 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
     guarded(async {
         let checkout = TempDir::new().unwrap();
         let state = TempDir::new().unwrap();
-        fixture(checkout.path());
-        init(checkout.path());
-        commit(checkout.path());
-        git(
-            checkout.path(),
-            &[
-                "remote",
-                "add",
-                "origin",
-                "https://git.example/team/site.git",
-            ],
-        );
+        let stub_bin = state.path().join("bin");
+        claude::install(&stub_bin, ClaudeMode::Helpers);
+        checkout_with_viewer(checkout.path());
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, stdout, stderr) = start(checkout.path(), state.path(), &host.endpoint, "rich");
+        let (child, stdout, stderr) = start(
+            checkout.path(),
+            state.path(),
+            &host.endpoint,
+            "rich",
+            Some(&stub_bin),
+            &[Tool::Git, Tool::Python],
+        );
         let mut stdout = BufReader::new(stdout).lines();
         let errors = tokio::spawn(async move {
             let mut stderr = stderr;
@@ -90,7 +89,10 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         );
         #[cfg(target_os = "linux")]
         {
-            let pids = matching_processes(checkout.path());
+            let pids: Vec<_> = matching_processes(checkout.path())
+                .into_iter()
+                .filter(|directory| is_child_of(directory, child.id()))
+                .collect();
             assert_eq!(pids.len(), 1, "{pids:?}");
             let environment = fs::read(pids[0].join("environ")).unwrap();
             for key in [
@@ -105,13 +107,9 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             }
         }
 
-        assert!(
-            Command::new("kill")
-                .args(["-TERM", &child.0.id().to_string()])
-                .status()
-                .unwrap()
-                .success()
-        );
+        exercise_helpers(link.link.as_ref(), checkout.path()).await;
+
+        child.terminate();
         while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}
         assert_eq!(
             link.ended.await,
@@ -121,11 +119,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             })
         );
         assert_eq!(status.next().await, None);
-        let process = child.0.clone();
-        let exit = tokio::task::spawn_blocking(move || process.wait())
-            .await
-            .unwrap()
-            .unwrap();
+        let exit = child.wait().await;
         let stderr = errors.await.unwrap();
         assert_eq!(exit.code(), Some(0), "{stderr}");
         while let Some(line) = stdout.next_line().await.unwrap() {
@@ -142,83 +136,16 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
     .await;
 }
 
-pub(super) struct Owned(pub(super) Arc<ProcessTree>);
-
-impl Drop for Owned {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-    }
-}
-
-fn fixture(root: &Path) {
-    write(root, "mokly.config.json", "{}");
-    write(
-        root,
-        "specs/home.screen.html",
-        "---\ntitle: Home\n---\n<h1>Home</h1>",
-    );
-    write(
-        root,
-        "viewer/browser.manifest.json",
-        r#"{"schemaVersion":1,"modules":["shell.js","frame-probe.js"]}"#,
-    );
-    for path in [
-        "viewer/browser/shell.js",
-        "viewer/browser/frame-probe.js",
-        "viewer/shell.css",
-        "viewer/assets/fonts/Geist-Variable.woff2",
-        "viewer/assets/fonts/GeistMono-Variable.woff2",
-        "viewer/assets/brand.svg",
-    ] {
-        write(root, path, "");
-    }
-}
-
-fn write(root: &Path, name: &str, contents: &str) {
-    let path = root.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
-}
-
-pub(super) fn start(
-    root: &Path,
-    home: &Path,
-    endpoint: &str,
-    output: &str,
-) -> (Owned, ChildStdout, ChildStderr) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
-    command
-        .args(["connect", "--name", "process-fixture"])
-        .current_dir(root)
-        .env("MOKLY_OUTPUT", output)
-        .env("MOKLY_CONNECT_CODE", CODE)
-        .env("MOKLY_ENDPOINT", endpoint)
-        .env("HOME", home)
-        .env("XDG_CACHE_HOME", home.join("cache"))
-        .env("XDG_STATE_HOME", home.join("state"))
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("MOKLY_VIEWER_DIST", root.join("viewer"))
-        .env(
-            "MOKLY_PACKAGE_ROOT",
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/mokly"),
-        )
-        .env_remove("MOKLY_NODE_EXECUTABLE")
-        .env_remove("MOKLY_SIDECARS")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let groups: &dyn ProcessGroups = &SystemProcessGroups;
-    groups.configure(&mut command).unwrap();
-    let mut child = command.spawn().unwrap();
-    let stdout = child.stdout.take().unwrap();
-    let stderr = child.stderr.take().unwrap();
-    let tree = Owned(Arc::new(groups.attach(child).unwrap()));
-    (
-        tree,
-        ChildStdout::from_std(stdout).unwrap(),
-        ChildStderr::from_std(stderr).unwrap(),
-    )
+#[cfg(target_os = "linux")]
+/// A child that has forked but has yet to execute still has its parent's arguments.
+fn is_child_of(directory: &Path, parent: u32) -> bool {
+    fs::read_to_string(directory.join("status")).is_ok_and(|status| {
+        status.lines().any(|line| {
+            line.strip_prefix("PPid:")
+                .and_then(|pid| pid.trim().parse::<u32>().ok())
+                == Some(parent)
+        })
+    })
 }
 
 #[cfg(target_os = "linux")]
