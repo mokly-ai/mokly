@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 use crate::agent_sessions::views::{
     AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
 };
+use crate::billing::agent_pool::AgentPool;
 use crate::billing::views::{Billing, HostedSession};
 use crate::builds::history::HistoryEntry;
 use crate::builds::views::{Build, Log};
@@ -41,6 +42,7 @@ pub(crate) struct Page<T> {
 #[serde(untagged)]
 pub(crate) enum Payload {
     Billing(Billing),
+    AgentPool(AgentPool),
     BillingSession(HostedSession),
     GitHubConnection(views::Connection),
     GitHubInstallations(Page<views::Installation>),

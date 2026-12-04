@@ -4963,7 +4963,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read the workspace's plan, seats and subscription.",
+        "summary": "Read the workspace's plan, seats, subscription and agent pool.",
         "description": "Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.",
         "operationId": "getBilling",
         "parameters": [
@@ -4996,6 +4996,85 @@
           }
         },
         "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/billing/agent-overage-limit": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Set the workspace's agent overage limit.",
+        "description": "Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.",
+        "operationId": "setAgentOverageLimit",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentOverageLimit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated agent pool.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPool"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
           "internal-error",
           "not-found",
           "operation-unavailable",
@@ -6010,6 +6089,110 @@
         },
         "additionalProperties": false
       },
+      "AgentPool": {
+        "type": "object",
+        "description": "Included agent use and overage of the current pool period.",
+        "required": [
+          "plan",
+          "periodStart",
+          "resetsAt",
+          "secondsIncluded",
+          "secondsUsed",
+          "minutesIncluded",
+          "minutesUsed",
+          "creditsIncludedCents",
+          "creditsUsedCents",
+          "creditsLeftCents",
+          "overageSpentCents",
+          "overageLimitCents",
+          "minutesSpent",
+          "creditsLow",
+          "creditsSpent"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "secondsUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsIncludedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsUsedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsLeftCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageSpentCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageLimitCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesSpent": {
+            "type": "boolean"
+          },
+          "creditsLow": {
+            "type": "boolean"
+          },
+          "creditsSpent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentSession": {
         "type": "object",
         "required": [
@@ -6338,6 +6521,7 @@
           "plan",
           "seats",
           "subscription",
+          "agentPool",
           "manageable",
           "checkoutAvailable"
         ],
@@ -6365,9 +6549,12 @@
               }
             ]
           },
+          "agentPool": {
+            "$ref": "#/components/schemas/AgentPool"
+          },
           "manageable": {
             "type": "boolean",
-            "description": "Whether the caller may start Checkout or open the Portal."
+            "description": "Whether the caller may start Checkout, open the Portal, or set the overage limit."
           },
           "checkoutAvailable": {
             "type": "boolean",
@@ -9353,6 +9540,22 @@
           },
           "returnTo": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetAgentOverageLimit": {
+        "type": "object",
+        "description": "The new limit in whole US dollars.",
+        "required": [
+          "limitUsd"
+        ],
+        "properties": {
+          "limitUsd": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0
           }
         },
         "additionalProperties": false

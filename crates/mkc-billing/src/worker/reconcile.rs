@@ -105,6 +105,7 @@ impl DatabaseBillingDeliveryWorker {
                 organization_id: organization,
                 provider_subscription_id: normalized.provider_subscription_id.clone(),
                 status: normalized.status,
+                current_period_start: normalized.period_start(matching_binding),
                 current_period_end: normalized.current_period_end,
                 trial_end: normalized.trial_end,
                 cancel_at_period_end: normalized.cancel_at_period_end,

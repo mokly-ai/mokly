@@ -33,6 +33,10 @@ fn live_subscription_normalizes_items_and_maximum_period() {
     assert_eq!(normalized.items.len(), 2);
     assert_eq!(normalized.items[0].seat_kind, SeatKind::Editor);
     assert_eq!(
+        normalized.period_start(None).unwrap().timestamp(),
+        1_799_999_100
+    );
+    assert_eq!(
         normalized.current_period_end.unwrap().timestamp(),
         1_800_000_100
     );
@@ -226,6 +230,7 @@ fn item(id: &str, price: &str, quantity: i64, period: i64) -> SubscriptionItem {
             extra: BTreeMap::new(),
         },
         quantity,
+        current_period_start: Some(period - 1_000),
         current_period_end: period,
         extra: BTreeMap::new(),
     }

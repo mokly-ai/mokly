@@ -170,7 +170,10 @@ pub(super) fn validate_identity(catalogue: &Catalogue) -> Result<(), ErrorLine> 
             | IdentityViolation::DuplicateLookupKey { .. } => "lookup-key",
             IdentityViolation::ProductPlanNotTeam { .. } => "product.plan",
             IdentityViolation::EmptyProductName => "product.name",
-            IdentityViolation::EmptyPriceNickname { .. } => "price.nickname",
+            IdentityViolation::EmptyPriceNickname { .. }
+            | IdentityViolation::EmptyOverageNickname => "price.nickname",
+            IdentityViolation::InvalidMeterEventName { .. } => "meter.event_name",
+            IdentityViolation::EmptyMeterDisplayName => "meter.display_name",
         };
         return Err(ErrorLine::InvalidCatalogueIdentity { field });
     }

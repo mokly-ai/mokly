@@ -15,6 +15,7 @@ pub(crate) struct Row {
     organization_id: Uuid,
     provider_subscription_id: String,
     status: String,
+    current_period_start: Option<DateTime<Utc>>,
     current_period_end: Option<DateTime<Utc>>,
     trial_end: Option<DateTime<Utc>>,
     cancel_at_period_end: bool,
@@ -34,6 +35,7 @@ impl Row {
                 .status
                 .parse()
                 .context("decode billing_subscriptions status")?,
+            current_period_start: self.current_period_start,
             current_period_end: self.current_period_end,
             trial_end: self.trial_end,
             cancel_at_period_end: self.cancel_at_period_end,
@@ -50,6 +52,7 @@ impl Row {
             organization_id: value.organization_id.0,
             provider_subscription_id: value.provider_subscription_id.clone(),
             status: value.status.as_str().to_owned(),
+            current_period_start: value.current_period_start,
             current_period_end: value.current_period_end,
             trial_end: value.trial_end,
             cancel_at_period_end: value.cancel_at_period_end,

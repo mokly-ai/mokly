@@ -3,6 +3,7 @@
 #![warn(unreachable_pub)]
 
 pub mod agent_sessions;
+pub mod agent_usage;
 pub mod auth_prune;
 pub mod billing_checkout;
 pub mod billing_customer;

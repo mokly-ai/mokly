@@ -218,6 +218,7 @@ service.
 - [viewer.rs](./src/viewer.rs) — `ViewerReads` and its `ViewerBranch`, `ViewerPullRequest`, `ViewerPublication`, `PublicationSummary` and `PublicationPullRequest` rows, with the `BranchKey`, `PullRequestKey` and `PublicationKey` cursor keys and `HistoryFilter`.
 - [build.rs](./src/build.rs), [build_log.rs](./src/build_log.rs) and [build_check.rs](./src/build_check.rs) — `Builds`, `BuildLogs` and `BuildChecks`: the build scheduling, lease and outcome queries, the bounded log chunks and the versioned build check outbox; [build_history.rs](./src/build_history.rs) and [build_grant.rs](./src/build_grant.rs) hold `BuildReads` and `BuildUploadGrants`.
 - [billing_subscription.rs](./src/billing_subscription.rs) — `BillingSubscriptions`, `BillingSubscription` and `BillingSubscriptionItem`, the subscription and seat-item rows with their separate lifecycle and payment clocks.
+- [agent_usage.rs](./src/agent_usage.rs) — `AgentUsageQueries` locks the workspace, reads or stores pool periods, and records usage, trial credit, limits, and billable overage.
 - [billing_delivery.rs](./src/billing_delivery.rs) — `BillingDeliveries` and `BillingDelivery`, the Stripe webhook queue with its leases and retry state.
 - [billing_customer.rs](./src/billing_customer.rs), [billing_checkout.rs](./src/billing_checkout.rs), [billing_seat_command.rs](./src/billing_seat_command.rs) and [billing_state.rs](./src/billing_state.rs) — `BillingCustomers`, `BillingCheckoutSessions`, `BillingSeatCommands` and the finite subscription and failure states.
 

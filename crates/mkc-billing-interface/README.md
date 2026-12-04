@@ -31,7 +31,8 @@ active and archived state. Runtime lookup and catalogue reads share the same
 enriched `objects::Price` DTO.
 
 Subscription items carry the embedded price identifier, optional lookup key,
-and metadata needed to recognize historical prices. Subscription reads model
+and metadata needed to recognize historical prices. They also carry the
+billing period start and end. Subscription reads model
 the expandable latest invoice and its payment-attempt state. Event payload
 objects remain raw only until the durable webhook handler selects the schema
 for the typed event kind. `Secret` redacts `Debug` and cannot be serialized.

@@ -24,7 +24,8 @@ caller's key, and catalogue writes derive the key that the
 defines from the run identifier and the sorted body. Lookup-key reads fetch up
 to ten active prices with their products expanded in one request; catalogue
 listings follow `starting_after` for at most 100 pages before failing closed;
-subscription reads expand the items and the latest invoice.
+subscription reads expand the items and the latest invoice. The items carry
+the billing period dates.
 
 `ReqwestFactory` builds a blocking client bound to one exact API origin with a
 caller-supplied timeout, no redirects, a 1 MiB response ceiling, bearer

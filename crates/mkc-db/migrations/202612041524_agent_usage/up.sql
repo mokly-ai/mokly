@@ -1,0 +1,61 @@
+ALTER TABLE organizations
+    ADD COLUMN agent_overage_limit_usd integer NOT NULL DEFAULT 0
+    CHECK (agent_overage_limit_usd >= 0);
+
+ALTER TABLE billing_subscriptions ADD COLUMN current_period_start timestamptz;
+
+CREATE TABLE agent_usage_entries (
+    id uuid PRIMARY KEY,
+    organization_id uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+    occurred_at timestamptz NOT NULL,
+    kind text NOT NULL CHECK (kind IN ('model', 'sandbox')),
+    turn_id text,
+    login_id text,
+    payer_user_id uuid,
+    model text,
+    input_tokens bigint,
+    output_tokens bigint,
+    cache_read_tokens bigint,
+    cache_write_tokens bigint,
+    cache_write_1h_tokens bigint,
+    provider_usage text,
+    partial boolean,
+    cost_nanocents bigint NOT NULL CHECK (cost_nanocents >= 0),
+    agent_branch_id uuid,
+    seconds bigint CHECK (seconds >= 0),
+    pool_seconds bigint NOT NULL DEFAULT 0 CHECK (pool_seconds >= 0),
+    pool_nanocents bigint NOT NULL DEFAULT 0 CHECK (pool_nanocents >= 0),
+    trial_nanocents bigint NOT NULL DEFAULT 0 CHECK (trial_nanocents >= 0),
+    overage_nanocents bigint NOT NULL DEFAULT 0 CHECK (overage_nanocents >= 0),
+    absorbed_nanocents bigint NOT NULL DEFAULT 0 CHECK (absorbed_nanocents >= 0)
+);
+
+CREATE INDEX agent_usage_entries_organization_time
+    ON agent_usage_entries (organization_id, occurred_at);
+
+CREATE TABLE agent_trial_credits (
+    user_id uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    spent_nanocents bigint NOT NULL DEFAULT 0 CHECK (spent_nanocents >= 0)
+);
+
+CREATE TABLE agent_pool_periods (
+    organization_id uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+    period_start timestamptz NOT NULL,
+    period_end timestamptz NOT NULL CHECK (period_end > period_start),
+    included_seconds bigint NOT NULL CHECK (included_seconds >= 0),
+    included_nanocents bigint NOT NULL CHECK (included_nanocents >= 0),
+    reported_cents bigint NOT NULL DEFAULT 0 CHECK (reported_cents >= 0),
+    PRIMARY KEY (organization_id, period_start)
+);
+
+CREATE TABLE agent_overage_reports (
+    id uuid PRIMARY KEY,
+    organization_id uuid NOT NULL,
+    period_start timestamptz NOT NULL,
+    cents bigint NOT NULL CHECK (cents > 0),
+    occurred_at timestamptz NOT NULL,
+    sent_at timestamptz,
+    attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    FOREIGN KEY (organization_id, period_start)
+        REFERENCES agent_pool_periods (organization_id, period_start) ON DELETE CASCADE
+);

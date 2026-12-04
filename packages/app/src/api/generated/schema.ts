@@ -958,11 +958,31 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the workspace's plan, seats and subscription.
+         * Read the workspace's plan, seats, subscription and agent pool.
          * @description Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.
          */
         get: operations["getBilling"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/billing/agent-overage-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the workspace's agent overage limit.
+         * @description Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.
+         */
+        put: operations["setAgentOverageLimit"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1224,6 +1244,35 @@ export interface components {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
         };
+        /** @description Included agent use and overage of the current pool period. */
+        AgentPool: {
+            plan: components["schemas"]["Plan"];
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            resetsAt: string;
+            /** Format: int64 */
+            secondsIncluded: number;
+            /** Format: int64 */
+            secondsUsed: number;
+            /** Format: int64 */
+            minutesIncluded: number;
+            /** Format: int64 */
+            minutesUsed: number;
+            /** Format: int64 */
+            creditsIncludedCents: number | null;
+            /** Format: int64 */
+            creditsUsedCents: number | null;
+            /** Format: int64 */
+            creditsLeftCents: number | null;
+            /** Format: int64 */
+            overageSpentCents: number | null;
+            /** Format: int64 */
+            overageLimitCents: number | null;
+            minutesSpent: boolean;
+            creditsLow: boolean;
+            creditsSpent: boolean;
+        };
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -1339,7 +1388,8 @@ export interface components {
             /** @description Exactly one entry per seat kind, editor then collaborator. */
             seats: components["schemas"]["SeatUsage"][];
             subscription: components["schemas"]["Subscription"] | null;
-            /** @description Whether the caller may start Checkout or open the Portal. */
+            agentPool: components["schemas"]["AgentPool"];
+            /** @description Whether the caller may start Checkout, open the Portal, or set the overage limit. */
             manageable: boolean;
             /** @description As defined in the billing protocol: both prices verified and no live subscription. */
             checkoutAvailable: boolean;
@@ -2199,6 +2249,11 @@ export interface components {
         SessionIssued: {
             session: components["schemas"]["Session"];
             returnTo: string;
+        };
+        /** @description The new limit in whole US dollars. */
+        SetAgentOverageLimit: {
+            /** Format: int32 */
+            limitUsd: number;
         };
         ShareLink: {
             /** Format: uri */
@@ -4690,6 +4745,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Billing"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    setAgentOverageLimit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAgentOverageLimit"];
+            };
+        };
+        responses: {
+            /** @description Updated agent pool. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentPool"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

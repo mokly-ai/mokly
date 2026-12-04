@@ -72,6 +72,24 @@ async fn configuration_reports_the_preview_account_when_a_verifier_is_configured
     );
 }
 
+#[tokio::test]
+async fn an_unconfigured_overage_limit_route_returns_unavailable_before_decoding_json() {
+    let mut request = Request::put(
+        "/v1/workspaces/00000000-0000-0000-0000-000000000001/billing/agent-overage-limit",
+    )
+    .header(header::CONTENT_TYPE, "application/json")
+    .body(Body::from("{"))
+    .unwrap();
+    request
+        .extensions_mut()
+        .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
+    let response = checked(router(None, None, None), request).await;
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let body: Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap()).unwrap();
+    assert_eq!(body["error"]["reason"], "operation-unavailable");
+}
+
 fn router(
     github: Option<Arc<dyn GitHubIntegration>>,
     billing: Option<Arc<dyn BillingService>>,

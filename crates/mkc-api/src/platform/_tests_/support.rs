@@ -24,7 +24,7 @@ pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(4));
 pub(super) const REPOSITORY: RepositoryId = RepositoryId(Uuid::from_u128(5));
 pub(super) const INSTALLATION: InstallationId = InstallationId(Uuid::from_u128(6));
 
-static ENTITLEMENTS: DatabaseEntitlements = DatabaseEntitlements;
+static ENTITLEMENTS: DatabaseEntitlements = DatabaseEntitlements::new(false);
 
 pub(super) fn now() -> DateTime<Utc> {
     "2026-09-16T12:00:00Z".parse().unwrap()

@@ -6,6 +6,8 @@ use mkc_store_interface::billing_state::SubscriptionStatus;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::agent_pool::AgentPool;
+
 /// The workspace's plan, seat usage and subscription facts, as
 /// docs/protocol/cloud/billing.md defines them. Amounts are the verified unit amounts of the
 /// catalogue-resolved prices in USD cents; the client computes the monthly total from
@@ -19,7 +21,8 @@ pub(crate) struct Billing {
     pub(super) seats: Vec<SeatUsage>,
     #[schema(required)]
     pub(super) subscription: Option<Subscription>,
-    /// Whether the caller may start Checkout or open the Portal.
+    pub(super) agent_pool: AgentPool,
+    /// Whether the caller may start Checkout, open the Portal, or set the overage limit.
     pub(super) manageable: bool,
     /// As defined in the billing protocol: both prices verified and no live subscription.
     pub(super) checkout_available: bool,

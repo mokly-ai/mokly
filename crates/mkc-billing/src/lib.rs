@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+pub mod agent_usage;
 pub mod entitlements;
 pub mod error;
 pub mod lifecycle;

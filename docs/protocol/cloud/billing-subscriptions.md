@@ -16,9 +16,9 @@ items use that kind's
 items can remain on a historical price as
 [Price Integrity](./billing-workers.md#price-integrity) defines. Checkout carries
 the Editor item at the live Editor count and the Collaborator item only when that
-count is positive. Under the pinned API version the billing period lives on the
-items, not the subscription, so the current period end is read from the items,
-which share one period.
+count is positive. Under the pinned API version, the items hold the start and
+end of their shared billing period. The workspace uses these dates for its
+[Team agent pool](./agent-usage.md#pools).
 
 The plan derives only from the subscription status Stripe reports; the
 [architecture doc](../../architecture/cloud-data-flows.md#billing) names the worker that applies
@@ -91,7 +91,8 @@ field, a second `mokly://` address and an operating-system prompt.
 `GET /v1/workspaces/{workspaceId}/billing` (owner, admin) returns the
 plan, both seat kinds' counts in use with their verified unit amounts, the
 subscription facts (status, trial end, the items' current period end, ending),
-whether the caller can manage billing, and `checkoutAvailable`. Every value
+the current `agentPool`, whether the caller can manage billing, and
+`checkoutAvailable`. Every value
 comes from the database or the verified catalogue; the pane computes the
 monthly total from the returned counts and amounts. `checkoutAvailable` is
 true only when both catalogue prices are verified and no subscription is live.
@@ -100,6 +101,15 @@ unavailable, and with `subscription-active` when a live subscription makes
 Checkout unavailable. Seat writes use the same verified price identities;
 failed verification starts neither Checkout nor the seat worker. Webhook
 recovery, Portal access and subscription cancellation remain available.
+
+## Agent Overage Limit
+
+`PUT /v1/workspaces/{workspaceId}/billing/agent-overage-limit` lets an owner
+save the workspace's limit in whole US dollars and returns its current
+`AgentPool`. The `limitUsd` value accepts integers from 0 to 2147483647.
+An invalid value returns `validation-failed`. An admin can read the limit
+with the Team pool. The Free pool ignores the saved limit. See
+[Agent usage](./agent-usage.md#overage-limit).
 
 Webhook processing and seat reconciliation are defined in
 [Billing workers](./billing-workers.md); startup price verification is defined
@@ -114,7 +124,7 @@ in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution).
 | `MKC_STRIPE_WEBHOOK_SECRET` | Signing secret of the registered webhook endpoint                     |
 | `MKC_STRIPE_API_ORIGIN`     | Defaults to `https://api.stripe.com`; loopback only under development |
 
-When `MKC_BILLING` is unset the four billing operations return
+When `MKC_BILLING` is unset the five billing operations return
 `operation-unavailable`, the Billing pane says billing opens soon where it
 says the same for GitHub, and the free plan's rules still apply except for
 workspaces created by the preview account with `MKC_PREVIEW_SIGN_IN_PLAN=team`.

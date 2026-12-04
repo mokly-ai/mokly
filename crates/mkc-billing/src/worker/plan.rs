@@ -8,7 +8,7 @@ use mkc_billing_interface::objects::{
 use mkc_domain::billing::{CATALOGUE, PRICE_SEAT_KIND_METADATA};
 use mkc_domain::values::{Plan, SeatKind};
 use mkc_store_interface::billing_state::SubscriptionStatus;
-use mkc_store_interface::billing_subscription::BillingSubscriptionItem;
+use mkc_store_interface::billing_subscription::{BillingSubscription, BillingSubscriptionItem};
 
 use crate::prices::VerifiedPriceIds;
 
@@ -24,11 +24,25 @@ pub(super) struct NormalizedItem {
 pub(super) struct NormalizedSubscription {
     pub(super) provider_subscription_id: String,
     pub(super) status: SubscriptionStatus,
+    current_period_start: Option<DateTime<Utc>>,
     pub(super) current_period_end: Option<DateTime<Utc>>,
     pub(super) trial_end: Option<DateTime<Utc>>,
     pub(super) cancel_at_period_end: bool,
     pub(super) items: Vec<NormalizedItem>,
     pub(super) plan: Plan,
+}
+
+impl NormalizedSubscription {
+    pub(super) fn period_start(
+        &self,
+        stored: Option<&BillingSubscription>,
+    ) -> Option<DateTime<Utc>> {
+        self.current_period_start.or_else(|| {
+            stored
+                .filter(|value| value.current_period_end == self.current_period_end)
+                .and_then(|value| value.current_period_start)
+        })
+    }
 }
 
 pub(super) fn normalize(
@@ -38,6 +52,7 @@ pub(super) fn normalize(
 ) -> Result<NormalizedSubscription, AttemptError> {
     let status = status(subscription.status)?;
     let mut items = Vec::new();
+    let mut current_period_start = None;
     let mut current_period_end: Option<DateTime<Utc>> = None;
     for item in &subscription.items.data {
         let seat_kind =
@@ -57,8 +72,15 @@ pub(super) fn normalize(
         let Some(period_end) = DateTime::from_timestamp(item.current_period_end, 0) else {
             return Err(AttemptError::Malformed);
         };
-        current_period_end =
-            Some(current_period_end.map_or(period_end, |current| current.max(period_end)));
+        if current_period_end.is_none_or(|current| current < period_end)
+            || (current_period_end == Some(period_end) && current_period_start.is_none())
+        {
+            current_period_end = Some(period_end);
+            current_period_start = item
+                .current_period_start
+                .and_then(|start| DateTime::from_timestamp(start, 0))
+                .filter(|start| *start < period_end);
+        }
         items.push(NormalizedItem {
             seat_kind,
             provider_item_id: item.id.clone(),
@@ -73,6 +95,7 @@ pub(super) fn normalize(
     Ok(NormalizedSubscription {
         provider_subscription_id: subscription.id.clone(),
         status,
+        current_period_start,
         current_period_end,
         trial_end,
         cancel_at_period_end: subscription.cancel_at_period_end,

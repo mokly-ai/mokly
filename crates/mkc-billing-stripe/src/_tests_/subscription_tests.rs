@@ -64,6 +64,10 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
     assert_eq!(subscription.status, SubscriptionStatus::Trialing);
     assert_eq!(subscription.items.data.len(), 2);
     assert_eq!(subscription.items.data[0].current_period_end, 1_790_596_800);
+    assert_eq!(
+        subscription.items.data[0].current_period_start,
+        Some(1_789_992_000)
+    );
     assert_eq!(subscription.items.data[1].current_period_end, 1_790_596_800);
     assert_eq!(
         subscription.items.data[0].price.lookup_key.as_deref(),

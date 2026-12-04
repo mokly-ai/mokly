@@ -17,6 +17,8 @@ pub struct BillingSubscription {
     pub provider_subscription_id: String,
     /// Latest typed provider status.
     pub status: SubscriptionStatus,
+    /// Period start shared by the subscription's items.
+    pub current_period_start: Option<DateTime<Utc>>,
     /// Period end shared by the subscription's items.
     pub current_period_end: Option<DateTime<Utc>>,
     /// Trial end when the subscription is trialing.

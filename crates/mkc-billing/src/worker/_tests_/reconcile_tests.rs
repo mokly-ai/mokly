@@ -146,6 +146,7 @@ fn bound_subscription(now: chrono::DateTime<Utc>) -> BillingSubscription {
         organization_id: organization(),
         provider_subscription_id: "sub_bound".into(),
         status: StoredSubscriptionStatus::Active,
+        current_period_start: Some(now),
         current_period_end: Some(now + Duration::days(30)),
         trial_end: None,
         cancel_at_period_end: false,

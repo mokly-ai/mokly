@@ -432,7 +432,8 @@ setting or test detection that selects the fake runner. The
 - [builds/history.rs](./src/builds/history.rs) — derives tagged history entries and closes their variant schemas without repeating their fields.
 - [build_providers.rs](./src/build_providers.rs) and [build_runtime.rs](./src/build_runtime.rs) — build composition and loops.
 - [check_runtime.rs](./src/check_runtime.rs) — check batches and their polling loop.
-- [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService`, the authorized billing read, the owner-only Checkout and Portal sessions and the durable webhook acceptance.
+- [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService` handle billing reads, owner-only Checkout and Portal sessions, and webhook acceptance.
+- [billing/agent_pool.rs](./src/billing/agent_pool.rs) — the pool returned by the billing read and the owner-only overage-limit write.
 - [billing_providers.rs](./src/billing_providers.rs) — `BillingProviderFactory` and `SystemBillingProviderFactory`, the composition of the Stripe transport, the short-deadline verification transport and the signature verifier.
 - [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins.
 - [github/policy.rs](./src/github/policy.rs) — flow-bound session rechecks for connected and installation flows; it compares the CSRF token in constant time with `subtle::ConstantTimeEq`.

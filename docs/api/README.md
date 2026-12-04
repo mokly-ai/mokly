@@ -125,8 +125,9 @@ each reason.
 
 The document defines `Workspace`, with its `plan` and
 `githubInstallationState` fields, `Project`, with `publishingAllowed`, and
-`Billing`, `CheckoutSession` and `PortalSession`, with the read, Checkout,
-Portal and webhook operations; read their shapes in the
+`Billing`, `AgentPool`, `SetAgentOverageLimit`, `CheckoutSession` and
+`PortalSession`. The billing operations cover the read, overage limit,
+Checkout, Portal and webhook. Read their shapes in the
 [OpenAPI document](./openapi.json). Their semantics are in
 [Platform model](../protocol/cloud/platform-model.md),
 [GitHub App](../protocol/cloud/github-app.md) and [Billing](../protocol/cloud/billing.md).

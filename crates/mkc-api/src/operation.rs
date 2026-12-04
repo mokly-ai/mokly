@@ -195,6 +195,8 @@ pub(crate) enum Operation {
     AcceptInvitation,
     #[serde(rename = "getBilling")]
     GetBilling,
+    #[serde(rename = "setAgentOverageLimit")]
+    SetAgentOverageLimit,
     #[serde(rename = "startCheckout")]
     StartCheckout,
     #[serde(rename = "openBillingPortal")]

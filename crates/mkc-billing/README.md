@@ -18,7 +18,13 @@ the role-derived seat counts, and requeue retained deliveries.
 ## What This Crate Does
 
 `Entitlements` answers plan questions with the caller's own `Queries`, so a plan
-gate and the write it protects share one transaction. `PriceVerifier` lists both
+gate and the write it protects share one transaction. It also reads agent pools
+and trial credit. Agent usage charges use a caller-supplied entry ID and time.
+Run each charge or pool read inside a serializable transaction. A charge applies
+the included amounts, the trial credit, and any billable overage. The same
+transaction records each whole cent in the meter outbox.
+
+`PriceVerifier` lists both
 catalogue lookup keys in one request and keeps only prices whose every field
 matches the typed catalogue in `mkc-domain`. `BillingLifecycle` cancels a live
 subscription at Stripe before the deletion transaction runs. The two workers
@@ -91,7 +97,8 @@ queries they call are tested in `mkc-store-pg`.
 
 ### Key Code
 
-- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements`, the plan reads and the `plan-required` refusal evaluated inside the caller's transaction.
+- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction.
+- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. `DatabaseEntitlements` takes the startup result for overage price verification.
 - [prices.rs](./src/prices.rs) — `PriceVerifier`, `ProviderPriceVerifier` and `VerifiedPrices`, the one startup listing that verifies both catalogue prices and records their identities.
 - [lifecycle.rs](./src/lifecycle.rs) — `BillingLifecycle` and `SubscriptionLifecycle`, the subscription cancellation that precedes organization deletion.
 - [worker/worker.rs](./src/worker/worker.rs) — `BillingDeliveryWorker` and `DatabaseBillingDeliveryWorker`, which claim one due delivery under a fenced lease and schedule its retry.

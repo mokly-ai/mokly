@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use mkc_auth::runtime::{Runtime, SystemRuntime};
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
-use mkc_billing::entitlements::DatabaseEntitlements;
+use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
 use mkc_billing::lifecycle::{BillingLifecycle, SubscriptionLifecycle};
 use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier};
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
@@ -167,6 +167,7 @@ impl ConfiguredApplicationFactory {
             store.clone(),
             runtime.clone(),
         )?;
+        let entitlements: Arc<dyn Entitlements> = Arc::new(DatabaseEntitlements::default());
         let mut billing = None;
         let mut billing_worker = None;
         let mut seat_worker = None;
@@ -186,6 +187,7 @@ impl ConfiguredApplicationFactory {
                 providers.provider.clone(),
                 providers.verifier,
                 prices.clone(),
+                entitlements.clone(),
                 BillingServiceConfig {
                     app_origin: settings.app_origin.clone(),
                 },
@@ -242,7 +244,7 @@ impl ConfiguredApplicationFactory {
             store: store.clone(),
             runtime: runtime.clone(),
             mailer,
-            entitlements: Arc::new(DatabaseEntitlements),
+            entitlements,
             billing: billing_lifecycle,
             preview_workspace: settings.preview_sign_in.as_ref().map(|config| {
                 PreviewWorkspacePlan {

@@ -53,6 +53,7 @@ fn customer_subscription_and_items_upsert_and_lookup() {
         let mut subscription = subscription(organization.id, now);
         queries.save_billing_subscription(&subscription)?;
         subscription.status = SubscriptionStatus::Active;
+        subscription.current_period_start = Some(now);
         subscription.current_period_end = Some(now + Duration::days(30));
         subscription.trial_end = None;
         subscription.cancel_at_period_end = true;
@@ -66,6 +67,7 @@ fn customer_subscription_and_items_upsert_and_lookup() {
             .unwrap();
         assert_eq!(saved_subscription.status, SubscriptionStatus::Active);
         assert_eq!(saved_subscription.version, 2);
+        assert_eq!(saved_subscription.current_period_start, Some(now));
         assert!(saved_subscription.cancel_at_period_end);
         assert_eq!(
             saved_subscription.payment_failed_at,
@@ -157,6 +159,7 @@ fn subscription(organization_id: OrganizationId, now: DateTime<Utc>) -> BillingS
         organization_id,
         provider_subscription_id: provider_id("sub"),
         status: SubscriptionStatus::Trialing,
+        current_period_start: None,
         current_period_end: None,
         trial_end: Some(now + Duration::days(7)),
         cancel_at_period_end: false,

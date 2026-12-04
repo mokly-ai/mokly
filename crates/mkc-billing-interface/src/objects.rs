@@ -90,6 +90,9 @@ pub struct SubscriptionItem {
     pub price: PriceRef,
     /// Licensed seat quantity.
     pub quantity: i64,
+    /// Item-level period start as Unix seconds under the pinned API version.
+    #[serde(default)]
+    pub current_period_start: Option<i64>,
     /// Item-level period end as Unix seconds under the pinned API version.
     pub current_period_end: i64,
     /// Forward-compatible fields not yet modeled by this API version.
