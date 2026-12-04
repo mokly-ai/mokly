@@ -198,14 +198,22 @@
   - **F.** Return the kept digest for a kept generated stylesheet.
     `Session::digest_resource` checks the kept text of its generation before
     it reads the CSS, at `crates/mokly-graph/src/resource_access.rs:23`. The
-    kept digest is the SHA-256 of the kept bytes. A byte read can return
-    other bytes on a render cache hit. All generations and both sides share
-    the render cache, at `crates/mokly-graph/src/graph.rs:43`. An insert
-    under the same stylesheet key replaces a different value, at
-    `crates/mokly-graph/src/cache.rs:190-210`. So bytes that another
-    generation stored equal the kept bytes only with deterministic plugins,
-    which the Bundling section makes the consumer's responsibility. F relies
-    on that rule, as G does. A digest-only read of a kept stylesheet then
+    kept digest is the SHA-256 of the kept bytes. All generations and both
+    sides share the render cache, at `crates/mokly-graph/src/graph.rs:43`. A
+    deterministic PostCSS plugin still gets a different physical `from` on
+    each side, so equal stylesheet input keys do not prove equal bytes. Since
+    2026-12-04, the render cache keys each shared stylesheet entry by its
+    output identity, `ResourcePlan.document_key`, a hash of the route, the
+    CSS, and the asset digests, at
+    `crates/mokly-graph/src/stylesheet_keys.rs:63-72`, after review finding 6
+    of round 2 of the branch `calummoore/screen-capture-optimization-dtjg`. So
+    a byte read returns the prepared bytes on a render cache hit. Only a
+    rebuild after an eviction can give other bytes: it delivers its bytes, and
+    it fills the cache only when its output matches the prepared identity, at
+    `crates/mokly-graph/src/evaluation.rs:30-55`. The bytes of that rebuild
+    equal the kept bytes only with deterministic plugins, which the Bundling
+    section makes the consumer's responsibility. F relies on that rule for
+    that rebuild only, as G does. A digest-only read of a kept stylesheet then
     decompresses nothing and puts no CSS into the render cache. Before
     2026-12-03, such a read compiled the stylesheet on a miss and put it into
     the render cache. A stylesheet past the bound still reads and hashes its

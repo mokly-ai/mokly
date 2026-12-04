@@ -1070,14 +1070,14 @@ Design of F, my calls of 2026-12-04 under Cal's choice:
 - Rejected: a separate lead thread, because the waiting threads already have
   the time, and a new thread needs its own cancellation and context.
 
-- [ ] Record Cal's decision in the plan and in
+- [x] Record Cal's decision in the plan and in
       `plans/follow-ups/view-pass-root-split.md`.
   - Done on 2026-12-04.
-- [ ] Implement the side scheduler, the lead buffer, and the validation API
+- [x] Implement the side scheduler, the lead buffer, and the validation API
       that packs a lead read and installs it in a slot, with unit tests of
       each rule and an engine test of a pass at one worker that buffers views
       and keeps the outputs of a pass without the buffer.
-- [ ] Make the docs changes of the "Done when" of
+- [x] Make the docs changes of the "Done when" of
       `plans/follow-ups/view-pass-root-split.md`, with
       `docs/architecture/rust-core-builds.md`, the review timings page, and
       the READMEs of `mokly-compare` and `mokly-graph`. Delete the item.

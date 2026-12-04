@@ -15,9 +15,13 @@ can pass every index. Each task bounds what it keeps for its index.
 
 `schedule_comparison_stream` runs a `ComparisonTask` as one ordered stream. Its
 `ComparisonConsumer` admits each index into a slot that the caller owns. The
-calling thread consumes the finished indexes in index order. At most twice
-`comparison_parallelism().max(1)` indexes are started and not yet consumed. Each
-consumption lets one more index start. A `false` from `admit` ends the stream.
+calling thread consumes the finished indexes in index order. On the render
+workers, at most twice `comparison_parallelism().max(1)` indexes are started
+and not yet consumed. A session from `Session::for_view_pass` with slot reads
+runs the stream of the view pass on its own `ThreadWorkers` instead, with twice
+the worker count of threads, and at most four indexes for each of those
+threads are started and not yet consumed: 32 on four CPUs. Each consumption
+lets one more index start. A `false` from `admit` ends the stream.
 A `false` from `consume`, or a task panic, stops new admission and
 consumption. The call still waits for every admitted task, and a task panic
 then reaches the caller. A stream that starts on a worker of the same pool

@@ -285,6 +285,16 @@
   the capture follows the same rule. It changes work only, and
   `eviction_after_key_probing_renders_the_missing_input_and_keeps_exact_bytes`
   in `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs` covers it.
+  Since 2026-12-04, the view pass of a build with Changes hands results to
+  their reader in two ways that do not depend on the render cache, under
+  `docs/protocol/mokly-build-pass.md#renders` and `#lead-reads`. First, the
+  slot of a view keeps a strong reference to its head composition, and an
+  equal-key base read that misses the render cache takes it, so that read
+  never renders the view again. This is a hold outside the render cache, as
+  the pins of option B here are. Second, a lead read keeps a packed head
+  view, an `EncodedComparisonDocument`, in a lead buffer with the 256 MiB
+  bound of a capture until the slot of that view takes it, as option D here
+  does for an early result.
 - **Related:**
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
     option B deletes the `prefetch_tasks` default body that option A here
@@ -311,11 +321,6 @@
     render report in `Jobs::run` of `crates/mokly-graph/src/collection_jobs.rs`.
     Option D here moves the encoding of that job into the early job. Neither
     item waits for the other.
-  - `plans/follow-ups/equal-key-reads-miss-render-cache.md`: the same class
-    in the view pass of a build. A second read of an equal-key view renders
-    again when the render cache evicts the first composition. Its option B
-    holds entries in the render cache, like option C here, and changes the
-    same eviction rule. Neither item waits for the other.
   - `plans/follow-ups/storybook-merge-small-costs.md`: shared evidence. Its
     older #709 build counted repeats when the base capture reached an early
     result that the render cache no longer held. Serve still uses that

@@ -93,6 +93,15 @@
     eviction rather than the immediate restore. D combines B and C after
     measurements establish the replacement policy. C and D can extend the B
     rank to the state that a root switch destroys.
+  - Since 2026-12-04, the view pass of a `build` or `publish` with Changes
+    also moves processes between the roots through `acquire`. With one
+    sidecar, the process changes root each time the one read passes to the
+    other side. With more, when one side has no reads left to start, the
+    other side gets one more read for each whole 220 reads that it still has
+    to start, and those reads can replace idle processes of the first root,
+    under
+    `docs/protocol/mokly-sidecar-root-scheduling.md#view-pass-reads`. So C and
+    D also choose which process the view pass replaces.
 - **Problem:** Under option B, the pool weighs the generation state that a
   call uses, but only among the idle processes of its root. It still chooses
   the process that changes root by queue order and the warm head process
@@ -150,7 +159,6 @@
     wait for the process that holds the new generation. Design the two
     together.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same kind of cause in the build's head capture, at the same `capture_weight.rs` file. A disk store for views outside the capture could serve both captures.
-  - `plans/follow-ups/view-pass-root-split.md`: the same code. Its options F and G move processes between the roots through `acquire`.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.

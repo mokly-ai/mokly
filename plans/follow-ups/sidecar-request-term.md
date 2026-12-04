@@ -21,7 +21,7 @@
     other process is available.
   - **Return pass:** the Serve work that replaces idle base processes with new
     head processes after each Changes publication
-    (`docs/protocol/mokly-sidecar-root-scheduling.md:43-55`).
+    (`docs/protocol/mokly-sidecar-root-scheduling.md:45-57`).
   - **Warm-up replay:** a render call that the pool sends again to a process
     that the return pass started, to warm it. The pool discards the result.
   - **Head preload:** a Serve experiment, never on `main`, that prepared each

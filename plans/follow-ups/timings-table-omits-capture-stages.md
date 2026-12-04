@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that a finding check of its second review round found outside the scope.
-- **Location:** `docs/protocol/mokly-review-timings.md:5-6`, the sentence that points to the core span table. `docs/protocol/mokly-timings.md:41-73`, the core span table. `crates/mokly-cli/src/serve_trace_stages.rs:50-53`, the four stage names that the table lacks.
+- **Location:** `docs/protocol/mokly-review-timings.md:7-8`, the sentence that points to the core span table. `docs/protocol/mokly-timings.md:41-73`, the core span table. `crates/mokly-cli/src/serve_trace_stages.rs:50-53`, the four stage names that the table lacks.
 - **Reason:** The gap is already on `origin/main`, and the branch that found it changes no timing doc.
 
 - **Source:** Review.
@@ -12,7 +12,7 @@
   - **Span:** one timed operation in the JSON records that `--debug-timings` writes on stderr. `docs/protocol/mokly-timings.md` gives the schema, and its stage names are diagnostic details, not a stable public API (`docs/protocol/mokly-timings.md:25-26`).
   - **Capture:** the bounded in-memory store of one side's rendered views, as `docs/protocol/mokly-comparison-capture.md` says. A `build` or `publish` without Changes fills one for its head, and Serve fills one for each base that it prepares. Since 2026-12-03, a build with Changes captures no side.
 - **Background:**
-  - `docs/protocol/mokly-review-timings.md:5-6` says that the core span table "names each `review.*` stage and what it measures".
+  - `docs/protocol/mokly-review-timings.md:7-8` says that the core span table "names each `review.*` stage and what it measures".
   - The table names `review.capture-side` and `review.capture`, but not the four stages that `crates/mokly-cli/src/serve_trace_stages.rs:50-53` accepts and the code emits:
     - `review.capture-validate`: the validation and collection pass of one capture side, `source.collect_comparison` in `crates/mokly-compare/src/comparison_capture.rs:110-113`. The other three stages nest under it.
     - `review.capture-document`: one view's document for validation and capture, which opens at `crates/mokly-graph/src/evaluation.rs:69` and `crates/mokly-graph/src/types.rs:220`. It takes a prefetched result, or it calls `Session::raw` (`evaluation.rs:83-86`), the `render.document` span of `crates/mokly-graph/src/session_render.rs:46-57`, which composes the document on a render cache miss.
@@ -26,7 +26,7 @@
 - **Root question:** How does each `review.*` stage that the binary emits get a documented meaning?
 - **Options:**
   - **A.** Add one row after the `review.capture-side` row of the core span table. It names the four stages and what each measures, in the way that the `index.build`, `detail.build` row names two. Change "base validation" in the `review.capture-side` row to the validation of either side. The page grows by one line. Effort: Small.
-  - **B.** Narrow the sentence in `docs/protocol/mokly-review-timings.md:5-6` to the stages that the table names, and describe the four capture stages in a short list on that page. Change the `review.capture-side` row as A does. Effort: Small.
+  - **B.** Narrow the sentence in `docs/protocol/mokly-review-timings.md:7-8` to the stages that the table names, and describe the four capture stages in a short list on that page. Change the `review.capture-side` row as A does. Effort: Small.
 - **Left out:**
   - A test or a check that compares the stage list of `serve_trace_stages.rs` with the table: the repository rules say that no test asserts the words of a protocol page.
   - One row for each stage: four rows bring the page to its cap for no gain over A.

@@ -52,7 +52,7 @@
   - **View comparison:** the `review.compare-views` step, declared at
     `crates/mokly-compare/src/comparison.rs:47-48`,
     `crates/mokly-compare/src/comparison_reuse.rs:128`, and, for the view
-    pass of a build, `crates/mokly-compare/src/build_comparison.rs:142`. It
+    pass of a build, `crates/mokly-compare/src/build_comparison.rs:102`. It
     reads both sides of every paired view.
 - **Background:**
   - Since 2026-12-03, a `mokly build` or `mokly publish` with Changes writes

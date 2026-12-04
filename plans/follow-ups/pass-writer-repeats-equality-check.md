@@ -2,11 +2,12 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, review finding 5 of round 1.
+- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, review finding 5 of round 1. Extended on 2026-12-04 with option D, the wider fix of review finding 7 of round 2 of the same branch.
 - **Location:**
-  - `crates/mokly-compare/src/comparison_consumer.rs:184-186`, where the comparison computes `same_document`.
-  - `crates/mokly-compare/src/comparison_pipeline.rs:31-39`, the `ViewSink` trait, and `:123-131`, where the stream hands each view's artifacts to the sink.
-  - The implementers of `ViewSink`: `ViewOutput` in `crates/mokly-static/src/assembly_pass.rs:94`, `Output` and its `write_head` in `crates/mokly-compare/src/build_comparison.rs:113-140`, `NoOutput` in `crates/mokly-cli/src/build_changes.rs:143-152`, and the test sink in `crates/mokly-compare/tests/build_pass_tests/support.rs:53`.
+  - `crates/mokly-compare/src/comparison_consumer.rs:185-187`, where the comparison computes `same_document`.
+  - `crates/mokly-compare/src/comparison_pipeline.rs:29-37`, the `ViewSink` trait, `:115` and `:128`, where `ViewStream::consume_view` counts `admittedViews`, and `:118-127`, where the stream hands each view's artifacts to the sink.
+  - `crates/mokly-compare/src/comparison_preparation.rs:37-38`, the `equal_document` flag of `PreparedView`.
+  - The implementers of `ViewSink`: `ViewOutput` in `crates/mokly-static/src/assembly_pass.rs:94`, `Output` and its `write_head` in `crates/mokly-compare/src/build_comparison.rs:66-99`, `NoOutput` in `crates/mokly-cli/src/build_changes.rs:143-152`, and the test sinks in `crates/mokly-compare/tests/build_pass_tests/support.rs:53` and `crates/mokly-compare/tests/build_pass_tests/lead_reads.rs:27`.
   - `crates/mokly-static/src/assembly_pass.rs:85-87`, where `ViewOutput::write` compares the route and the bytes again.
   - `crates/mokly-static/src/comparison_pass_files.rs:54-70`, where `BeforeFiles::write` uses the result, and `:88-107`, the delivery checks of `BeforeFiles::close`.
   - `crates/mokly-static/src/comparison_facts.rs`, `DocumentFacts`, and `crates/mokly-static/src/comparison_files.rs:68-104`, `same_document` with its `equal_bytes` parameter.
@@ -17,6 +18,7 @@
 - **Terms:**
   - **Before snapshot:** the historical document that a build writes for the base side of Changes.
   - **`same_document`:** the comparison fact that both sides hold the route with equal bytes.
+  - **`admittedViews`:** a count of the `review.compare-views` timing records: the compared views that the comparison prepared from one document, after it proved equal bytes and equal comparison metadata, under `docs/protocol/mokly-review-timings.md:59-62`. `PreparedView.equal_document` says that the comparison prepared a view in this one-tree mode.
   - **View pass:** the build step that reads, compares, and writes each view in one slot, `docs/protocol/mokly-build-pass.md`.
   - **Deferred snapshot:** a before snapshot with equal bytes that `BeforeFiles` holds in `DeferredDocuments`, up to 16 MiB in memory and the rest in the private stage, until the closing output knows whether a reader embeds it.
   - **Usage store:** `UsageStore`, which keeps the base usage of each view whose documents differ, up to 8 MiB in memory and the rest in the private stage, until the detail projection reads it.
@@ -28,24 +30,30 @@
   - `BeforeFiles::write` uses `equal` for three decisions: the embed scan of the before document, at `crates/mokly-static/src/comparison_pass_files.rs:54-60`; the save of the base usage of the view, at `:61-63`; and the deferral of the snapshot, at `:64-70`, which writes a snapshot that differs at once.
   - `projection_inputs::append` reads the kept base usage only for views that are not `same_document`, at `crates/mokly-compare/src/projection_inputs.rs:29-31`.
   - The closing output looks the fact up again through `DocumentFacts` in `comparison_facts.rs`, for the `sameDocument` marker and the delivery checks.
-- **Problem:** The writer repeats the route and full byte comparison of each paired view, and its handoff drops the fact that the comparison already holds. If the two predicates ever disagree, `projection_inputs::append` misses a usage record, because `UsageStore::read` returns `None` for a route that it did not save, and the build fails with `InternalError::MissingViewUsage`.
+  - Review finding 7 of round 2, on 2026-12-04, found the same kind of second derivation in the timing count. `ViewStream::consume_view` also counted a view in `admittedViews` when both reads of the view pass returned one cached composition. An accepted move elsewhere in the catalogue turns the one-tree mode off for every view, so such a view still built two match trees and ran the full comparison. Commit `a7806bbf8` had added that pointer clause.
+  - The branch `calummoore/screen-capture-optimization-dtjg` applied the direct fix of that finding on 2026-12-04: the count now reads `PreparedView.equal_document` alone, at `crates/mokly-compare/src/comparison_pipeline.rs:115`. The test `a_move_keeps_shared_renders_out_of_the_one_tree_count` in `crates/mokly-compare/tests/build_pass_tests.rs:153` holds it. The count is now right, but it still reads a separate flag beside the facts that the writer gets.
+- **Problem:** The writer repeats the route and full byte comparison of each paired view, and its handoff drops the fact that the comparison already holds. If the two predicates ever disagree, `projection_inputs::append` misses a usage record, because `UsageStore::read` returns `None` for a route that it did not save, and the build fails with `InternalError::MissingViewUsage`. The timing count reads the preparation mode from a separate flag, so the consumers of one view comparison read its facts from two places.
 - **Impact if no action:** Redundant work for each paired route, and two predicates that must stay in step for the deferred snapshots and the usage store to agree.
-- **Root question:** How do the deferred before snapshot, the base usage store, the `sameDocument` marker, and the projection's usage skip all read the one equality fact that the comparison records?
+- **Root question:** How do the deferred before snapshot, the base usage store, the `sameDocument` marker, the projection's usage skip, and the `admittedViews` count all read the facts that the comparison records for a view, with no second derivation?
 - **Options:**
   - **A.** Forward the comparison's `same_document` value with the artifact pair, false for a one-sided write, and keep the closing delivery checks. Effort: Small.
   - **B.** Pass one typed view write request that carries the comparison fact with its artifacts and has explicit one-sided cases. Store the compared equality with the deferred document, so that the closing output reads the same fact, and remove `comparison_facts.rs` and the `equal_bytes` parameter of `comparison_files::same_document`. Update every implementer of `ViewSink`. Effort: Medium.
   - **C.** Move the route-and-bytes predicate into one function in `mokly-compare`, next to `DocumentComparison`, and call it from `Consumer::consume` and `ViewOutput::write`. `ViewSink` does not change, but the second byte comparison stays. Effort: Small.
+  - **D.** Added by the check of review finding 7 of round 2, on 2026-12-04. Do B as one typed outcome for each view, which the stream builds from the comparison: the preparation mode, one shared match tree or two, and the compared equality. The `admittedViews` count reads the mode. The writer and the closing output read the equality. No consumer derives a fact from the artifacts again. Cost: one interface change that reaches the static writer and the preparation that Serve shares. Effort: Medium.
 - **Left out:**
   - Letting the writer own the fact: Serve compares with no sink, and it needs the fact too.
   - Deciding at close only: it breaks the rule of `docs/protocol/mokly-build-pass.md` that the pass writes the outputs of each view at its turn.
   - A test that only checks that the two predicates agree: both predicates stay.
-- **Wider fix:** B. The write request keeps the equality decision with the artifacts it describes.
-- **Previous examples:** Commit `90509eac9`, which made the snapshot writes use the equality that the comparison proved.
+- **Wider fix:** D, changed from B on 2026-12-04. One typed outcome covers both facts that consumers derived again: the equality of this item and the preparation mode of the timing count.
+- **Previous examples:** Commit `90509eac9`, which made the snapshot writes use the equality that the comparison proved. Commit `a7806bbf8` added the pointer clause of the `admittedViews` count, and the direct fix of 2026-12-04 removed it.
 - **Related:**
-  - `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: the same fact and its documented meaning, the comment of the usage skip at `projection_inputs.rs:13-17`.
+  - `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: the same fact and its documented meaning, the comment of the usage skip at `projection_inputs.rs:14-18`.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B removes the usage skip at `projection_inputs.rs:29-31`. That removes the `MissingViewUsage` risk here, and option B here then carries the fact only for the snapshots and the marker. Neither item waits for the other.
   - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `comparison_files::same_document` and `BeforeFiles::write`, and its option B keys the snapshot rule to the `sameDocument` marker, which option B here derives from the stored fact. A branch that does one should check the other.
   - `plans/follow-ups/stage-entries-before-install.md`: its option E removes the byte hold of `DeferredDocuments`, where option B here stores the compared equality. Under that option E, B stores the fact with the route alone.
   - `plans/follow-ups/embedded-document-closures.md`: a weak link, the same embed scan of `BeforeFiles::write` and the same `same_document` function.
-- **Recommendation:** B. It gives the output writer one authoritative fact and keeps the delivery decisions in the same layer.
-- **Action:** fix after merge, apply B, because the predicates agree today and the fix changes the comparison-to-writer interface.
+  - `plans/follow-ups/detail-view-match-copies.md`: the same function. B and D here remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match, at `crates/mokly-static/src/comparison_files.rs:95-97`, that item keeps.
+  - `plans/follow-ups/view-pass-timing-records.md`: a weak link, the same count. D here changes how `admittedViews` reads the preparation mode, and that item decides which span carries the counts of `review.compare-views`.
+  - `plans/follow-ups/pass-holds-head-usage-until-closing.md`: the same code. Its options B, C, and E change how `ViewOutput::write` in `crates/mokly-static/src/assembly_pass.rs` keeps the head usage, and options B and D here change the request of the same function. One change can do both, or the second change rebases on the first.
+- **Recommendation:** D. One typed outcome gives the writer, the closing output, and the timing count the facts of the comparison, so no consumer derives one again, and the delivery decisions stay in the same layer. The recommendation was B before 2026-12-04, when the check of review finding 7 added D.
+- **Action:** fix after merge, apply D, because the predicates agree today, the count is right since the direct fix, and the fix changes the comparison-to-writer interface.

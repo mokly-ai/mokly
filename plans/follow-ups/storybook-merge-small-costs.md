@@ -250,11 +250,6 @@
   - `plans/follow-ups/default-sidecar-count.md`: a weak link, the same code.
     Its open decision changes the default sidecar limit that the sidecar count
     here gives. Neither item waits for the other.
-  - `plans/follow-ups/equal-key-reads-miss-render-cache.md`: the same base
-    renders. The view pass of `build` and `publish` renders each equal-key
-    view once, so the earlier item on equal-key base renders is deleted. A
-    render cache miss inside a slot still renders a view again, which raises
-    the sidecar totals here. Neither item waits for the other.
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same read
     path. It records why the base capture renders a view again after the
     render cache evicted its early result. Neither item waits for the other.

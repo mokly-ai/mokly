@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 56 of review round 2.
-- **Location:** `crates/mokly-graph/src/collection_jobs.rs:94-98` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:250` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:24` to `:27` (the count rule).
+- **Location:** `crates/mokly-graph/src/collection_jobs.rs:94-98` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:250` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:31` to `:34` (the count rule).
 - **Reason:** The extra count shows only between an interrupt and its cancellation error, and the fix does not get harder after the merge.
 - **Category:** Product bug.
 
@@ -15,7 +15,7 @@
   - `Jobs::run` in `crates/mokly-graph/src/collection_jobs.rs` calls `observer.rendered()` as soon as the input of a document is `Ok`. Only then does it call `self.session.check_cancelled()`, before it encodes the document.
   - So a document whose input read returns after an interrupt still advances the count. The capture then fails with a cancellation error.
   - The first interrupt stops the sidecar pool, which turns an in-flight render into a cancellation error. So the late document is usually a render cache hit, or a render that ended just before the pool stopped.
-  - A build starts no early render (`crates/mokly-cli/src/changes_static.rs:26-31`). Serve starts early base renders, but Serve shows no render count (`docs/protocol/mokly-terminal-progress.md:10-11`).
+  - A build starts no early render (`crates/mokly-cli/src/changes_static.rs:26-31`). Serve starts early base renders, but Serve shows no render count (`docs/protocol/mokly-terminal-progress.md:12-13`).
   - Commit `7281122a8` moved the count into the graph so that a failed render does not count. It placed the report before the post-render cancellation check.
 - **Problem:** A probe interrupted the second of three documents before its renderer returned. The capture failed, but the count advanced from `1 of 3` to `2 of 3`.
 - **Screenshot:** None, because the count shows only for a moment between an interrupt and its error, and the probe is the evidence.

@@ -1,7 +1,5 @@
 # Build View Pass
 
-Status: How the view pass shares the sidecars between the head root and the base root at a sidecar capacity of one, and whether the share moves while the view pass runs, is not decided yet. The [root split item](../../plans/follow-ups/view-pass-root-split.md) holds that decision.
-
 This page defines the view pass of a build with Changes. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
 [publication option](./mokly-publication.md#publication-option). In the view
@@ -49,7 +47,7 @@ renders wait for the base preparation. Rejected: a base preparation beside the
 head preparation, because the head preparation already keeps the processors
 busy, so the overlap saves at most a few seconds. Rejected: head renders
 during the base preparation, because the window fills in seconds, and a longer
-head lead holds a whole side again.
+head start holds a whole side again.
 
 Decision: `build` and `publish` start no early base renders. Rejected: early
 renders, because no head view has rendered when the base preparation ends, so
@@ -57,36 +55,59 @@ they would also render the base side of each equal-key view.
 
 ## Renders
 
-The view pass reads the head and then the base in the same slot. For an
-equal-key view, the head read fills the render cache and the base read uses
-that composition. With this order, the published head page always comes from
-a head render. Each side resolves its resource closure from its own sources
-and keeps its own warnings and link facts. Move pairing can render
-a move candidate before the view pass. The pass renders that candidate again
-only when the [render cache](./mokly-runtime.md#render-graph-and-cache) no
-longer holds it.
+The view pass reads the head and then the base of each view. The slot of the
+view makes both reads, unless a [lead read](#lead-reads) already read the
+head. For an equal-key view, the head read fills the render cache and the base
+read uses that composition. When the render cache no longer holds it, the base
+read takes the head composition that the slot holds. So the base read of an
+equal-key view renders nothing. With this order, the published head page
+always comes from a head render. Each side resolves its resource closure from
+its own sources and keeps its own warnings and link facts. Move pairing can
+render a move candidate before the view pass. The pass renders that candidate
+again only when the
+[render cache](./mokly-runtime.md#render-graph-and-cache) no longer holds it.
+
+Decision: an equal-key base read that misses the render cache takes the head
+composition of its slot. Rejected: a hold of the documents of each slot in the
+render cache, because it changes the eviction rule of the render cache that
+Serve shares, and the held documents push other documents out.
 
 ## Window
 
-The window of the view pass holds a view from the start of its first read
-until the end of its writes. The pass runs its slots on twice the normal
-[worker count](./mokly-on-demand-background.md#window-and-lookup) of threads.
-The window holds at most four views per pass thread. Only the view count
-bounds the window. The size of each output file follows the
-[assembly rule](./mokly-export.md#assembly-and-installation).
+The window of the view pass holds a view from the moment the view enters it
+until the end of the writes of the view. Each view in the window has a slot.
+Views enter the window in stream order, which follows the entry pairs of move
+pairing. The worker count of a build is the core count, with no upper limit.
+The view pass runs its slots on twice that worker count of threads, the pass
+threads. The window holds at most four views per pass thread, so 32 views on
+four cores. Only the view count bounds the window. The size of each output
+file follows the [assembly rule](./mokly-export.md#assembly-and-installation).
 
 ## Slot Read Limits
 
-While the pool uses shared capacity, a slot with a base view holds a permit
-during each read. A slot without a base view reads with no permit. The base
-limit is half the smaller of the core count and the
-[sidecar capacity](./mokly-sidecar-memory.md#capacity), rounded down. The
-head limit is the rest of that number. Each limit is at least one. The build
-reads the capacity when the view pass starts, and the limits do not change
-while the view pass runs. When that number is two or more, both roots render
-at the same time, and the processes stay on their roots. The
+Each read of the view pass holds a permit of its side while it runs, also the
+head read of a view that has no base side. A read inside another read uses the
+permit of the outer read. The read capacity is the smaller of the core count
+and the [sidecar capacity](./mokly-sidecar-memory.md#capacity). The build reads
+it when the view pass starts. The reads that run never pass the read capacity.
+Of the waiting reads of one side, the read of the earliest view in stream
+order starts first. A [lead read](#lead-reads) counts as a head read. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-reads)
 give how a read finds a process.
+
+At a read capacity of one, one side owns the read at a time, and the head owns
+it first. The owner keeps the read while one of its reads waits or runs. The
+head also keeps it while a lead read can start. After that, when a read of the
+other side waits, the other side becomes the owner. So a process changes its
+root only when the owner changes.
+
+At a read capacity of two or more, the base limit is half the read capacity,
+rounded down, and the head limit is the rest. Both roots render at the same
+time, and the processes stay on their roots. When one side has no reads left
+to start, the limit of the other side grows by one for each whole 220 reads
+that the other side still has to start, up to the read capacity. One root change
+costs about 2.6 s of sidecar time, the time of about 220 renders, so a smaller
+rest does not pay for the change.
 
 Decision: the slot read limits split the sidecars of the view pass between
 the head root and the base root, and the pool holds no limit for each source
@@ -95,9 +116,44 @@ counts of views to render. On a build host with four CPUs the CPUs bound the
 view pass, so such limits add no speed there. The even split also fits the
 render work of a large catalogue better than the counts of views.
 
-Decision: the split does not change while the view pass runs. Rejected: a
-split that follows demand while the view pass runs, because it needs a
-time-based hysteresis.
+Decision: a limit grows only when the other side has no reads left to start,
+so processes move only to the side that still has reads, and never back.
+Rejected: a split that follows demand while the view pass runs, because it
+needs a time-based hysteresis. Rejected: a move each time the lead buffer
+passes a high or a low mark, because a move pays off only for a run of one
+side's work that is longer than a root change.
+
+Decision: at a read capacity of one, the sides take turns, and the head reads
+ahead into the lead buffer. Rejected: one read for each side at once, because
+the one process then changes its root for single views, at about 2.6 s for
+each change. Rejected: a second process above the capacity for the other root,
+because it breaks the exact size of `--sidecars 1` and can exhaust the memory
+of a host that admits one process. Rejected: the stage order at a read
+capacity of one, because it keeps a second flow for builds with Changes.
+
+## Lead Reads
+
+A lead read reads the head of a view before the view enters the window. A
+thread whose base read waits for its permit makes a lead read when a head read
+could start and no head read waits. It reads the earliest view in stream order
+that is beyond the window, has a head side, and has no lead read yet. The lead
+read validates the view as a slot read does, and it keeps the packed document
+and closure of the view in the lead buffer.
+
+The lead buffer has a bound of 256 MiB, and it charges each packed view as a
+[capture](./mokly-comparison-capture.md) charges a kept view. It starts no
+lead read while its charge is at the bound or above. A lead read that already
+runs can take the charge beyond the bound.
+
+When the view enters the window, its slot takes the packed read and does not
+read the head again. The slot uses the composition of the render cache when
+the cache holds the head document key. Otherwise it restores the packed
+document, and it puts that composition into the render cache when the base
+view has the same document key.
+
+Decision: the threads that wait for a base permit make the lead reads.
+Rejected: a separate lead thread, because the waiting threads already have the
+time, and a new thread needs its own cancellation and context.
 
 ## Writes
 
@@ -144,18 +200,20 @@ the published catalogue stay unchanged.
 
 ## Failures
 
-A head failure fails the build. After the first head failure, the view pass
-starts no more base reads and writes no more files. It still renders and
-validates every other head view, so that the closing head validation reports
-every head failure.
+A head failure fails the build. A failed [lead read](#lead-reads) is a head
+failure too. After the first head failure, the view pass starts no more base
+reads and writes no more files. It still renders and validates every other
+head view, so that the closing head validation reports every head failure.
 
 A base failure stops the comparisons and the comparison writes. The view pass
 still reads every other base view. From the full set of base failures, the
 [base failure policy](./mokly-base-preparation.md#shared-render-runtime)
 chooses between Changes unavailable and a failed build. When Changes is
-unavailable, the output still holds every head page. It has no comparison
-generation and no removed entry. A comparison failure for another reason fails
-the build. When both sides fail, the build reports the head failures.
+unavailable, the output still holds every head page. The head page of a view
+whose lead read no slot took comes from that packed read, with no second
+render. The output has no comparison generation and no removed entry. A
+comparison failure for another reason fails the build. When both sides fail,
+the build reports the head failures.
 
 A failed build removes its private stage, so the output directory and the
 published catalogue stay unchanged. Cancellation, the input check, and a

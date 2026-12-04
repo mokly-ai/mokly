@@ -74,7 +74,7 @@
   - The first base callback of a build then runs after the base preparation
     returns. Move pairing, which matches the moved entries of the two sides,
     can render a base candidate first
-    (`docs/protocol/mokly-build-pass.md:64-65`). The other base views are
+    (`docs/protocol/mokly-build-pass.md:65-66`). The other base views are
     read in the per-view pass of that page, which reads the head and then the
     base of each view.
   - Today the provided `admit`, which Serve uses, is the only production

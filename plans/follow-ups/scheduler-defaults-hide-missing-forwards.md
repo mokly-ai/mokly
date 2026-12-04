@@ -12,7 +12,7 @@
   `kept_stylesheet` case.
 - **Location:** `crates/mokly-graph/src/types.rs:184-215`,
   `crates/mokly-graph/src/workers.rs:112-169`,
-  `crates/mokly-graph/workers.md:34-62`,
+  `crates/mokly-graph/workers.md:38-66`,
   `crates/mokly-graph/src/types.rs:250-253` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and

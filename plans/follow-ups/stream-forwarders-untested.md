@@ -7,7 +7,7 @@
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
 - **Location:** `crates/mokly-graph/src/session.rs:203` and `:214`,
-  `crates/mokly-graph/src/view_validation.rs:241-256`,
+  `crates/mokly-graph/src/view_pass.rs:52-67`,
   `crates/mokly-cli/src/capture_workers.rs:71` and `:68` for
   `CaptureWorkers`, and `crates/mokly-cli/src/capture_workers.rs:130` and
   `:127` for `CountedWorkers`.
@@ -41,7 +41,7 @@
       build without Changes reads through it, as its head capture.
     - `Session` (`session.rs:203` and `:214`) calls its workers. Its stream
       has two paths. A session of the view pass forwards through
-      `ViewPass::schedule`, at `crates/mokly-graph/src/view_validation.rs:241-256`,
+      `ViewPass::schedule`, at `crates/mokly-graph/src/view_pass.rs:52-67`,
       and another session forwards at `session.rs:211`.
     - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:174-179`),
       `CountedWorkers` (`capture_workers.rs:127-132`), and the capture workers

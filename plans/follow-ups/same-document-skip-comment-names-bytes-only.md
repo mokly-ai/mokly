@@ -5,7 +5,7 @@
 - **Added:** 2026-12-03, from branch
   `calummoore/conductive-projection-skips-proven-base-am13`, finding 7 of its
   second review round.
-- **Location:** `crates/mokly-compare/src/projection_inputs.rs:13-17`.
+- **Location:** `crates/mokly-compare/src/projection_inputs.rs:14-18`.
 - **Reason:** The performance orchestrator, the agent session that runs the
   official performance checks and merges for Cal, measured commit
   `992dc9393`, and it required on 2026-12-03 that this product file stay
@@ -15,7 +15,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Same-document skip:** the guard at
-    `crates/mokly-compare/src/projection_inputs.rs:27-29`. It skips the base
+    `crates/mokly-compare/src/projection_inputs.rs:29-31`. It skips the base
     usage read of a view whose `DocumentComparison.same_document` holds.
 - **Background:**
   - `Consumer::consume` sets `same_document` only when both sides hold the

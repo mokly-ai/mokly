@@ -87,10 +87,6 @@
     span table of `docs/protocol/mokly-timings.md`. Its option A adds a row,
     which moves the lines `:131-133` and `:134-136` that this item cites.
     Update them in the same change. Neither item waits for the other.
-  - `plans/follow-ups/equal-key-reads-miss-render-cache.md`: its option A
-    counts renders to find a miss of the second read of a slot. B here would
-    print `cache_hit`, which shows each such miss. Neither item waits for the
-    other.
 - **Recommendation:** B. A field that already exists then reaches every
   record, and the protocol row states it.
 - **Action:** ask the user, because B and A change a protocol row of the

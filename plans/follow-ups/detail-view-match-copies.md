@@ -8,7 +8,7 @@
   `calummoore/comparison-copies-by-reference-nvrk` added a seventh copy.
   Updated again on 2026-12-02, when round 2 of the review of that branch
   replaced the seventh copy with a match by route, so six copies remain.
-- **Location:** `crates/mokly-static/src/assembly_views.rs:161-163`,
+- **Location:** `crates/mokly-static/src/assembly_views.rs:179-181`,
   `crates/mokly-compare/src/projection_removed.rs:129-131`,
   `crates/mokly-compare/src/projection_detail.rs:59`,
   `crates/mokly-compare/src/projection_inputs.rs:38-40`,
@@ -96,6 +96,8 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
   - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `same_document`, and its option B keys its snapshot rule to the `sameDocument` marker that `same_document` sets by the route match. A change there keeps that match. Neither item waits for the other.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 38-40, which B and C here move. Neither item waits for the other.
+  - `plans/follow-ups/pass-holds-head-usage-until-closing.md`: the same code. Its option B moves the match of `apply_usage` in `assembly_views.rs` into the view pass, where it fills each detail view as the pass stages its page. Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same function. Its options B and D remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match a change here keeps. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

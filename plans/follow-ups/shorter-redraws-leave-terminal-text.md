@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 3 of review round 1.
-- **Location:** `crates/mokly-cli/src/one_shot/redraw.rs:19` to `:44` (the `Terminal` implementation of `Redraw`), `crates/mokly-cli/src/one_shot/mode.rs:49` to `:55` (`ProgressMode::terminal`) and `:67` to `:79` (`command_output`), and `docs/protocol/mokly-terminal-progress.md:97` to `:111` (Redraw Mode).
+- **Location:** `crates/mokly-cli/src/one_shot/redraw.rs:19` to `:44` (the `Terminal` implementation of `Redraw`), `crates/mokly-cli/src/one_shot/mode.rs:49` to `:55` (`ProgressMode::terminal`) and `:67` to `:79` (`command_output`), and `docs/protocol/mokly-terminal-progress.md:103` to `:117` (Redraw Mode).
 - **Reason:** The defect needs plain output and redraw mode on an interactive terminal, and its fix does not get harder after the merge.
 - **Category:** Product bug.
 
@@ -15,7 +15,7 @@
   - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
 - **Background:**
   - Mokly Cloud sets redraw mode for `mokly publish` and reads the bytes through a pipe. Its build card applies carriage returns.
-  - A user can also select plain output on a terminal, with `MOKLY_OUTPUT=plain` or with `CI` set, and then set `MOKLY_PROGRESS=redraw`. `docs/protocol/mokly-terminal-progress.md:100` to `:101` says: "Plain output redraws only with it, also on a terminal."
+  - A user can also select plain output on a terminal, with `MOKLY_OUTPUT=plain` or with `CI` set, and then set `MOKLY_PROGRESS=redraw`. `docs/protocol/mokly-terminal-progress.md:106` to `:107` says: "Plain output redraws only with it, also on a terminal."
   - At a carriage return, a terminal moves the cursor to the start of the row. The next text overwrites the row from its start and leaves every later character in place.
   - The rich spinner avoids this. Each of its frames starts with `\r\x1b[2K`, a carriage return and the ANSI sequence that erases the line, as `docs/protocol/mokly-terminal-output.md:66` to `:69` requires.
   - A comparison in redraw mode writes `Comparing with origin/main · rendering base catalogue\r`, then `Comparing with origin/main · finding changes\r`, then `Changes ready · 0 changes (7.5s)` and a newline. Each shorter line leaves the end of the longer line before it.
@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/upload-retry-shows-old-count.md`: the same redraw writer. Its fix writes the shorter `Uploading catalogue…` line over a longer count line, and D erases that tail on a terminal. Fix this item before that one, or with it.
   - `plans/follow-ups/view-pass-progress-lines.md`: the same lines. Every option there changes the interim step lines that this item uses as evidence. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same lines. Its work prints the chosen lines in place of the interim step lines. Neither item waits for the other.
 - **Recommendation:** D. It fixes both symptoms in the one place that sees every stdout write, and pipes keep their exact bytes.
 - **Action:** fix after merge, apply D, because this Rare product bug is not High, and its fix does not get harder after the merge.

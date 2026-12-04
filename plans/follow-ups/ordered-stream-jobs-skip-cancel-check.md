@@ -8,10 +8,10 @@
 - **Location:** `crates/mokly-cli/src/cancelled_work.rs:155-179`,
   `crates/mokly-graph/src/workers.rs:26-28`,
   `crates/mokly-graph/src/workers.rs:133-144`,
-  `crates/mokly-graph/src/types.rs:200-201`,
+  `crates/mokly-graph/src/types.rs:202-203`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
-  `crates/mokly-graph/workers.md:26-27`, and the view pass task at
-  `crates/mokly-compare/src/build_comparison.rs:89-104`.
+  `crates/mokly-graph/workers.md:30-31`, and the view pass task at
+  `crates/mokly-compare/src/pass_slot_reads.rs:91-118`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, outside the files of the branch that found
   it, and that branch already fixed its own reads.
@@ -23,8 +23,11 @@
   - Ordered stream: `comparison_stream::parallel` in
     `crates/mokly-graph/src/comparison_stream.rs`. Workers run a window of
     twice the worker count of indices, and a consumer on the calling thread
-    consumes each index in order. A `false` from `consume` stops new
-    admission, but every admitted job still runs.
+    consumes each index in order. The view pass runs it on its own pass
+    threads, twice the worker count, with a window of four indices for each
+    pass thread: 32 on 4 CPUs (`crates/mokly-graph/src/view_pass.rs:27-45`).
+    A `false` from `consume` stops new admission, but every admitted job
+    still runs.
   - `CancellableWorkers`: the scheduler wrapper in
     `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
     before a background, closure, document, stylesheet, or validation job.
@@ -35,28 +38,34 @@
     `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
     a base lifetime, not Ctrl+C.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
-    Changes. Each slot of its ordered stream reads the base and the head of
-    one view, and the consumer compares and writes that view.
+    Changes. Each slot of its ordered stream reads the head and then the base
+    of one view, and the consumer compares and writes that view.
   - Head-only build: a build with `--no-changes`, a build without a base, or
     a build whose Changes became unavailable before the view pass.
 - **Background:**
   - The contract of the task schedulers leaves the checks to each task:
     `crates/mokly-graph/src/workers.rs:133-134`,
-    `crates/mokly-graph/src/types.rs:200-201`, and
-    `crates/mokly-graph/workers.md:26-27` say that the task or its caller
+    `crates/mokly-graph/src/types.rs:202-203`, and
+    `crates/mokly-graph/workers.md:30-31` say that the task or its caller
     keeps the cancellation checks.
   - The comparison slots check generation cancellation before they prepare a
     view (`crates/mokly-compare/src/comparison_slots.rs:102-103`). Only in
     Serve does that preparation restore a view from a capture.
   - The view pass task, `SlotReads::run` at
-    `crates/mokly-compare/src/build_comparison.rs:89-104`, reads the head and
-    then the base of each slot, and then runs the comparison slots. Each read
-    checks cancellation (`crates/mokly-graph/src/view_validation.rs:173-176`).
-    A failed read on either side stops the later reads, at line 83.
+    `crates/mokly-compare/src/pass_slot_reads.rs:91-118`, reads the head, or
+    takes the packed lead read of the head, then reads the base of each slot,
+    and then runs the comparison slots. Each read checks cancellation
+    (`crates/mokly-graph/src/view_validation.rs:260-262`). A failed read on
+    either side stops the later reads, at lines 101-103.
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:127-131` and
-    `:158-161`). The reads of the slots that the stream already admitted have
+    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
+    `:153-156`). The reads of the slots that the stream already admitted have
     no skip for it.
+  - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
+    runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
+    `crates/mokly-graph/src/view_pass.rs:58-63`. So a check in the
+    `CancellableWorkers` wrapper never sees a job of the view pass. Only a
+    stop skip inside `comparison_stream::parallel` reaches it.
   - Static assembly reads in `crates/mokly-static/src/assembly_views.rs` skip
     when the command signal is set or an earlier write failed (`Reads::run`,
     since commit `d2155653a`, #639). Since 2026-12-03, only a head-only build
@@ -76,7 +85,8 @@
   cancel check. The view pass task has no stop skip after a failed stage
   write.
 - **Impact if no action:** A new task can do queued work after Ctrl+C or after
-  its consumer failed, up to twice the worker count of jobs on the stream. The
+  its consumer failed, up to twice the worker count of jobs on the stream, and
+  up to eight times the worker count in the view pass: 32 on 4 CPUs. The
   build still ends with the right error, but spends CPU and memory first.
 - **Root question:** How does every queued job on the render workers skip work
   whose result can no longer be used, without each task repeating the check?
@@ -88,7 +98,8 @@
   - **B.** In `CancellableWorkers::comparison_stream`, wrap the task so that
     each job checks the command signal before it starts. A skipped job stores
     no result, and the consumer's own cancellation check returns the error.
-    Cost: covers only the stream, and it changes Serve's base lifetime too.
+    Cost: covers only the stream, does not reach the view pass, and changes
+    Serve's base lifetime too.
     Effort: Medium.
   - **C.** Do B for `comparison_stream`, `comparison_tasks`,
     `capture_window`, and `prefetch_tasks`, and let
@@ -96,8 +107,8 @@
     `false`. The view pass task then also skips after a failed stage write.
     Change the rule at `crates/mokly-graph/src/workers.rs:27` to
     "at most once, and a skipped index leaves no result". Change the same rule
-    at `workers.rs:133-134`, `workers.md:11-12`, `workers.md:26-27`, and
-    `crates/mokly-graph/src/types.rs:200-201`. Remove the task checks that
+    at `workers.rs:133-134`, `workers.md:11-12`, `workers.md:30-31`, and
+    `crates/mokly-graph/src/types.rs:202-203`. Remove the task checks that
     this makes redundant: the
     stop flag and cancel check in `Reads::run` of `assembly_views.rs`, and the
     checks at `comparison_slots.rs:102-103`. Rewrite the stop tests in

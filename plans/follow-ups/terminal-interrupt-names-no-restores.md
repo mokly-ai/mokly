@@ -36,7 +36,7 @@
     `d2155653a` (#639, 2026-12-01).
   - Since 2026-12-03, a build with Changes makes no capture restore. Its view
     pass checks cancellation before each read, at
-    `crates/mokly-graph/src/view_validation.rs:173-176`, and its writer reads
+    `crates/mokly-graph/src/view_validation.rs:260-262`, and its writer reads
     no document.
   - The comparison slots check cancellation at
     `crates/mokly-compare/src/comparison_slots.rs:102-103`. Only Serve

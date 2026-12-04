@@ -23,7 +23,7 @@ protocol documents own the exact rules.
 
 A build with Changes sends each view through every stage in one
 [view pass](../protocol/mokly-build-pass.md). That contract owns the order, the
-window, the slot read limits, and the failure outcomes.
+window, the slot read limits, the lead reads, and the failure outcomes.
 
 ```text
 head preparation -> base preparation -> move pairing
@@ -52,7 +52,14 @@ closing work: validation, catalogue-wide comparison, strict check,
    The view then leaves the window, and only the facts that the closing work
    needs stay in memory.
 5. While the view pass runs, its slot read limits split the sidecar reads
-   between the two source roots, so both sides render at the same time.
+   between the two source roots. With two or more reads at a time, both sides
+   render at the same time. When one side has no reads left to start, its idle
+   processes can move to the root of the other side, never back. With one read
+   at a time, the sides take turns, so a process changes its root only at a
+   turn, not for each view. The head can read ahead of the window: a thread
+   whose base read waits lets the head graph read a later head view. The
+   comparison engine keeps that view packed in its bounded lead buffer until
+   the slot of the view takes it.
 6. The closing work needs every view. The CLI runs the closing validation of
    both sides. The comparison engine computes the Changes result from the
    facts of every view. The CLI runs the strict check. The static output
@@ -60,9 +67,8 @@ closing work: validation, catalogue-wide comparison, strict check,
    details, and the index. The CLI then checks the inputs and installs the
    output.
 
-No component holds a whole side in memory, so the memory of the view pass does
-not grow with the catalogue. A failed build removes the private stage, so the
-output directory stays unchanged.
+The [memory section](#memory) says what the view pass holds. A failed build
+removes the private stage, so the output directory stays unchanged.
 
 ## Captures
 
@@ -102,8 +108,16 @@ Comparison works on trees, never on text offsets. The
 
 ## Memory
 
-- The window of the view pass holds a few views at once. A view count bounds
-  it.
+- The [window of the view pass](../protocol/mokly-build-pass.md#window) bounds
+  the views in flight by a view count, not by bytes. The
+  [lead buffer](../protocol/mokly-build-pass.md#lead-reads) adds up to
+  256 MiB of packed head views beyond the window.
+- The facts that the closing work needs stay in memory, at most until
+  installation: the validation records of both sides, the comparison facts of
+  each view, the usage of each head view, and the record of each written file.
+  So the memory of a build grows with the number of views and output files,
+  not with the bytes of their documents, as the
+  [output transaction](../protocol/mokly-export.md#output-transaction) says.
 - Each capture has its own byte bound, separate from the render cache. Serve
   keeps at most one base capture between classifications. Inputs above the
   bound of a side read the sources of that side: the pinned base sources for

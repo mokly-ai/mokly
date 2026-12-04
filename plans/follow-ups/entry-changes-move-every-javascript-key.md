@@ -62,7 +62,7 @@
     (`crates/mokly-render/src/runtime.rs:168-193`), so a fact that a head
     render records does not reach the base keys today. In the view pass, no
     head view renders before the base preparation ends
-    (`docs/protocol/mokly-build-pass.md:36`).
+    (`docs/protocol/mokly-build-pass.md:34`).
 - **Problem:** The view pass shares a composition only between views with
   equal document keys. On a pull request that adds, removes, or renames an
   entry, every opaque view gets a moved key, so the view pass composes it on
@@ -88,11 +88,13 @@
     both sides. The before document of such a view then comes from the head
     composition. So a difference in an input that no key covers stays hidden
     in the comparison, as it does for an equal-key view today. The published
-    head page still comes from a head render. B changes the "Renders" rule
-    at `docs/protocol/mokly-build-pass.md:60-62` and the key sharing rule at
+    head page still comes from a head render. Since 2026-12-04 the view pass
+    already makes this hand-over for an equal-key view whose base read misses
+    the render cache, so B widens its condition. B changes the "Renders" rule
+    at `docs/protocol/mokly-build-pass.md:58-63` and the key sharing rule at
     `docs/protocol/mokly-runtime.md:65`. It adds a count of these base reads to
-    the `review.compare-views` records at
-    `docs/protocol/mokly-review-timings.md:44-47`. Effort: Medium.
+    the `review.compare-views` records of a build at
+    `docs/protocol/mokly-review-timings.md:59-68`. Effort: Medium.
   - **C.** Key on observed link targets. Each render records the link targets
     that it resolves, from the logical link records of its composition, not
     only from the `MockLink asChild` markers. A key adds a target record only
@@ -132,12 +134,8 @@
     never match across sides (`docs/protocol/mokly-sidecar.md:101-102`). So
     the view pass never shares such a view, in any pull request. No option
     here covers it. Neither item waits for the other.
-  - `plans/follow-ups/equal-key-reads-miss-render-cache.md`: the same
-    mechanism. Its option B holds the slot's documents in the render cache
-    until the slot ends, and D here holds the head fragments of each slot
-    until the base read ends. Both change the eviction rule of the render
-    cache, so one hold can serve both. Neither item waits for the other.
   - `plans/follow-ups/view-pass-timing-records.md`: the same record. Its option A moves the counts of `review.compare-views` and adds a count of documents that took the render of the other side, beside the count of base reads of option B here.
+  - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same mechanism. Its option D skips both identity hashes of a pair whose sides share one composition, so B here, which lets more pairs share one, widens the reach of that D. Neither item waits for the other.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
   unchanged. C best protects the class.

@@ -70,7 +70,7 @@
     the private stage.
   - Since #639 merged on 2026-12-01, that assembly reads its views through a
     window of twice the worker count, under
-    `docs/protocol/mokly-comparison-capture.md:70-78`. That
+    `docs/protocol/mokly-comparison-capture.md:72-80`. That
     worker count is the number of logical CPUs that the process can use, at
     `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
     lower default limit does not change it.
@@ -83,25 +83,40 @@
     default limit can slow the assembly of a large catalogue whose head
     capture drops views.
   - Since 2026-12-03, `build` and `publish` with Changes use the view pass of
-    `docs/protocol/mokly-build-pass.md` with no captures. The pass has twice
-    the normal worker count and holds at most four views per pass thread.
-    Each slot reads the head view, then the base view, since commit
-    `6b6dfa06d`. The document key is the hash of the view's render inputs.
-    A view with the same key on both sides renders for the head. The base
-    takes that composition while the render cache holds it. Other JavaScript
-    reads can need their own sidecar render.
+    `docs/protocol/mokly-build-pass.md` with no captures. The pass runs on
+    twice the worker count of threads, where the worker count is the number
+    of logical CPUs that the process can use, with no upper limit, and it
+    holds at most four views per pass thread: 32 views on 4 CPUs. Each slot reads the head view, then the base
+    view, since commit `6b6dfa06d`. The document key is the hash of the
+    view's render inputs. A view with the same key on both sides renders for
+    the head. The base takes that composition from the render cache, or from
+    its slot when the render cache no longer holds it. Other JavaScript reads
+    can need their own sidecar render.
   - On Conductive pull request #709, an E2B build with Mokly at commit
     `3dea0cd2c` counted 9,596 sidecar renders: 6,868 base views and 2,728
     head views whose keys moved. That build read the base first.
-  - The view pass limits reads of slots that have a base view. It starts
-    with the smaller of the capture worker count and the sidecar capacity
-    (`crates/mokly-cli/src/capture_workers.rs:53-57`,
-    `crates/mokly-compare/src/build_comparison.rs:169`). The base gets half,
-    rounded down, and the head gets the rest. Each gets at least one read
-    (`crates/mokly-compare/src/pass_read_limit.rs:21-28`). Four slots give
-    each side two reads. Three give the head two reads and the base one.
-    A lower default limit can slow a build with Changes of a large
-    JavaScript catalogue.
+  - Since 2026-12-04, each read of the view pass holds a permit of its side.
+    The read capacity is the smaller of the capture worker count and the
+    sidecar capacity when the pass starts
+    (`crates/mokly-cli/src/capture_workers.rs:53-58`,
+    `crates/mokly-compare/src/pass_slot_reads.rs:54-59`). At a read capacity
+    of one, one side owns the one read at a time, and the head reads ahead
+    into a lead buffer of at most 256 MiB, so a sidecar changes root only
+    when the read passes to the other side
+    (`crates/mokly-compare/src/pass_read_state.rs:108-123`). At two or more,
+    the base gets half, rounded down, and the head gets the rest
+    (`pass_read_state.rs:36-54`). When one side has no reads left to start,
+    the other side gets one more read for each whole 220 reads that it still
+    has to start, up to the read capacity (`pass_read_state.rs:125-133`). A
+    read capacity of four gives each side two reads at the start. A read
+    capacity of three gives the head two reads and the base one. A lower
+    default limit can slow a build with Changes of a large JavaScript
+    catalogue on a host whose CPUs have room.
+  - On the E2B build template, with 4 vCPU, the CPUs bound the view pass at a
+    capacity of four. In a timed build of commit `2b0010e33` on 2026-12-04,
+    machine samples showed the four CPUs 92 to 98 % busy for most of the
+    pass, with the core using about 1.3 CPUs and the sidecars about 2.4. So
+    more sidecars do not shorten the view pass on such a host.
 - **Problem:** Machines with many logical CPUs and enough free memory still
   start one sidecar per logical CPU under load. Memory admission stops growth
   only when the memory estimate runs short. On the example catalogue of
@@ -121,7 +136,7 @@
     - Build `examples/basic` and the large React fixture.
     - Also build one catalogue whose head capture drops views. At its default
       size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-capture.md:66-68`. So
+      `docs/protocol/mokly-comparison-capture.md:68-70`. So
       it runs no second render. An example is Conductive at `3371d05f2` with
       `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
       contains #639, commit `d2155653a`.
@@ -177,14 +192,15 @@
       limit there from 4 to 2. Before you choose D, record the topology with
       `lscpu` in a sandbox of each template.
     - A lower limit also lowers the slot read limits of the view pass,
-      under `docs/protocol/mokly-build-pass.md:78-100`. They split the smaller
-      of the core count and N, the sidecar capacity when the view pass
-      starts, between the head and the base: half for the base, rounded
-      down, and the rest for the head, each at least one. An N of 4 gives
-      each side 2 reads. An N of 2 gives each side 1 read.
+      under `docs/protocol/mokly-build-pass.md#slot-read-limits`. They split
+      the smaller of the logical CPU count and N, the sidecar capacity when the view
+      pass starts, between the head and the base: half for the base, rounded
+      down, and the rest for the head. An N of 4 gives each side 2 reads at
+      the start. An N of 2 gives each side 1 read.
     - Under D, a host with 2 logical CPUs on 1 core gets a capacity of one.
-      The status line of `docs/protocol/mokly-build-pass.md` says that the
-      split of the view pass at a capacity of one is not decided yet.
+      Then one side of the view pass owns the one read at a time, and the
+      one sidecar changes root only when the read passes to the other side,
+      under the same section.
     - A capped count below 3 turns off eager base preparation in Serve, under
       `docs/protocol/mokly-eager-base-preparation.md#start`, at
       `crates/mokly-cli/src/serve_eager.rs:79` (`EagerAttempts::configure`).
@@ -238,8 +254,8 @@
   - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
     link, the same code. Its sidecar count gives the default limit that the
     decision here changes. Neither item waits for the other.
-  - `plans/follow-ups/view-pass-root-split.md`: the same capacity. The view pass splits its sidecar reads between the head root and the base root, and that item decides the case of a capacity of one, which a lower default makes more common. It also records that more sidecars do not shorten the pass on a four-CPU host, because the CPUs bound it.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
+  - `plans/follow-ups/view-pass-timing-records.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and options A and D there move the pass to `output.views`.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

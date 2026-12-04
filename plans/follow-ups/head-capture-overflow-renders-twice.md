@@ -15,7 +15,7 @@
   `crates/mokly-static/src/assembly_views.rs:88`,
   `docs/protocol/mokly-comparison-capture.md:5-16`, `:18-30`, `:55-68`, and
   `:70-78`, `docs/protocol/mokly-export.md:130-131`, and
-  `docs/protocol/mokly-build-pass.md:16-17`.
+  `docs/protocol/mokly-build-pass.md:14-15`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 Cal chose a parallel second render first and left this fix for
   later.
@@ -140,8 +140,8 @@
     `docs/protocol/mokly-comparison-capture.md:10-16`, which gives a build
     without Changes its own head capture. It changes the output window of
     such a build at `docs/protocol/mokly-comparison-capture.md:70-78`, and the
-    scope rule at `docs/protocol/mokly-build-pass.md:16-17`. It changes the
-    rule at `docs/protocol/mokly-build-pass.md:36-38`, under which a build
+    scope rule at `docs/protocol/mokly-build-pass.md:14-15`. It changes the
+    rule at `docs/protocol/mokly-build-pass.md:34-36`, under which a build
     whose base preparation makes Changes unavailable captures the head, and
     the output window of a build without Changes at
     `docs/protocol/mokly-export.md:139-140`. Since 2026-12-03, the capture
@@ -177,10 +177,6 @@
 - **Related:**
   - `plans/follow-ups/head-only-builds-view-pass.md`: the parent item. It
     holds the work of option C, which waits for this answer.
-  - `plans/follow-ups/view-pass-root-split.md`: the same kind of store. Its
-    option C keeps a packed buffer at the bound of the head capture, and its
-    option H writes held compositions to the private stage on disk, as option
-    B here does for dropped views.
   - `plans/follow-ups/stage-entries-before-install.md`: the same guarantee.
     A disk store of option B in the private stage needs the check that keeps
     scratch files out of the installed output.
@@ -230,6 +226,9 @@
     older #709 build counted renders after both captures, including views
     that a capture did not keep. The build predates the view pass. Neither
     item waits for the other.
+  - `plans/follow-ups/view-pass-timing-records.md`: the answer here decides
+    whether head-only builds get a pass, and so whether the head-only records
+    of its options A, B, and D apply.
 - **Recommendation:** C. It renders each head view once in the flow that
   builds with Changes already run. It costs less than B, and it removes the
   head capture and its code. B best protects the codebase, because one disk
