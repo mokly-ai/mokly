@@ -63,8 +63,7 @@ five screens, the most that a
 default screen holds the other states of Inspect on Welcome. Decision of the
 element inspection orchestrator on 2026-12-04: `highlight-nested-closed` shows
 the nested Action under the highlight with the phone's sheet closed, because
-the open sheet can cover the second Action and its moved label, and the
-product reaches a closed sheet at every phone height.
+the product reaches a closed sheet at every phone height.
 
 The [comparison pane designs](./mokly-comparison-pane-designs.md) list the
 artboards of the Changes tab.

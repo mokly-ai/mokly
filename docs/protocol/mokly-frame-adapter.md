@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: The frame's Inspect state is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds `inspect` to both built-in adapters.
+Status: The frame's Inspect state is not built, and the frame still listens for the click of a pick on its document, not on `window`. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds `inspect` to both built-in adapters, and it moves that listener to `window`.
 
 ## Public Interface
 
@@ -167,7 +167,7 @@ implementation outside the shell's React tree.
 
 Highlighting preserves consumer pixels/layout/styles, and `off` restores
 normal link activation unless the [Inspect state](#inspect-state) is on. Pick
-intercepts instance selection before product links; Escape emits `pick-end`.
+intercepts instance selection before product links, under the frame's [input listeners](./mokly-frame-canvas-input.md#input-listeners); Escape emits `pick-end`.
 Every adapter follows the hover rule of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use):
 `hover` names the instance that a `click` at the same point would report.

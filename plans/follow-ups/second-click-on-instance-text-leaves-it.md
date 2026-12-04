@@ -1,29 +1,29 @@
 # A second click on instance text leaves it
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: a problem outside the scope that the check of finding 7 of review round 2 of Milestone 27 of `plans/element-inspection.md` found.
-- **Location:** `docs/protocol/mokly-viewer-element-selection.md:37-46`, section "Clicks", with Cal's decision of 2026-12-02 at lines 54-61 and Cal's decision of 2026-12-01 at lines 67-77. `docs/protocol/mokly-viewer-element-selection.md:106-110`, the hover outline. `docs/protocol/mokly-frame-elements.md:76-82`, section "Element Under The Pointer". `docs/protocol/mokly-frame-adapter.md:146-147` (the boxes of text output). `packages/frame/src/probe/runtime_hit.ts:29-36`.
-- **Reason:** The rule is older than the change of Milestone 27, and the recommended option changes the click rule of the section "Clicks", which needs Cal's answer.
+- **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Clicks", which states option A beside Cal's decisions of 2026-12-02 and 2026-12-01, and the hover outline of its section "Escape And Hover". `docs/protocol/mokly-frame-elements.md`, section "Element Under The Pointer". `docs/protocol/mokly-frame-adapter.md:146-147` (the boxes of text output). `packages/frame/src/probe/runtime_hit.ts:29-36`. The viewer code of the rule: `packages/viewer/src/shell/use_canvas_selection.ts`, which turns a frame's `click` event into a selection, and `packages/viewer/src/shell/canvas_selection.ts`, the reducer of the canvas selection.
+- **Reason:** The work waits for Milestones 7 and 8 of `plans/element-inspection.md`, which build option A before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
   - **Inspect:** the tab of the right panel in which a click on a frame selects a component instance or an element of its page.
-  - **Element under the pointer:** the innermost element of the element map that holds the target of the browser's hit test. Text has no number of its own.
+  - **Element under the pointer:** the innermost element of the element map that holds the target of the browser's hit test; text has no number of its own.
   - **Holding component:** the innermost component instance whose region holds an element on the page.
   - **Top-level text:** text that an instance writes directly into its parent element, outside every element of the instance, such as the output of an instance that renders only text.
 - **Background:**
-  - In Inspect, the innermost component instance under the pointer decides each click. Cal decided on 2026-12-01: "the first click selects a component, and a second click selects one of its elements" (`docs/protocol/mokly-viewer-element-selection.md:67-68`).
-  - The section "Clicks" says: "A click selects the element under the pointer when that component is the selected component, or the holding component of the selected element." (lines 41-42). Otherwise the click selects that component.
-  - Cal decided on 2026-12-02 that the innermost component under the pointer decides each click (lines 54-61). That decision rejected "a rule that keeps every click inside a selected component on its elements", because a selected component that wraps the page would then stop every component click.
+  - In Inspect, the innermost component instance under the pointer decides each click. Cal decided on 2026-12-01: "the first click selects a component, and a second click selects one of its elements" (`docs/protocol/mokly-viewer-element-selection.md`, section "Clicks").
+  - Before Cal's answer of 2026-12-04, the section "Clicks" said: "A click selects the element under the pointer when that component is the selected component, or the holding component of the selected element." Otherwise the click selected that component.
+  - Cal decided on 2026-12-02 that the innermost component under the pointer decides each click (the same section). That decision rejected "a rule that keeps every click inside a selected component on its elements", because a selected component that wraps the page would then stop every component click.
   - The frame finds the instance under the pointer from the boxes of its ranges, and the boxes of text output count. The adapter contract says that a text instance or an instance with several roots can have several boxes in one range (`docs/protocol/mokly-frame-adapter.md:146-147`).
-  - The frame reports the innermost numbered element that holds the event's target (`docs/protocol/mokly-frame-elements.md:76-79`). For a click on text, `elementFromPoint` gives the element that holds the text node (`runtime_hit.ts:29-36`).
+  - The frame reports the innermost numbered element that holds the event's target (`docs/protocol/mokly-frame-elements.md`, section "Element Under The Pointer"). For a click on text, `elementFromPoint` gives the element that holds the text node (`runtime_hit.ts:29-36`).
   - An instance can write text directly into its parent element. The usage records allow text output (`docs/protocol/mokly-component-usage-records.md:53`), and the core adds no wrapper element around it.
-  - The hover outline "shows what a click at that point would select" (`docs/protocol/mokly-viewer-element-selection.md:106-110`).
+  - The hover outline "shows what a click at that point would select" (`docs/protocol/mokly-viewer-element-selection.md`, section "Escape And Hover").
   - The viewer can tell whether an instance holds an element. The map gives the element's owner region, and the usage ranges give the region around each region.
   - Milestones 7 and 8 of `plans/element-inspection.md` build the element selection, so no build makes this click yet.
-- **Problem:** A click on the top-level text of an instance gives that instance as the component under the pointer. The element under the pointer is then the parent element outside the instance. When that instance is selected, or holds the selected element, the rule selects that parent element, which the instance does not hold.
+- **Problem:** A click on the top-level text of an instance gives that instance as the component under the pointer, and the parent element outside the instance as the element under the pointer. Before Cal's answer, when that instance was selected, or held the selected element, the rule selected that parent element, which the instance does not hold. The section "Clicks" now states option A, and no build makes the click yet.
 - **Impact if no action:** A reader who clicks the text of a selected instance, such as an instance that renders only text, sees the selection jump to an element around the instance. The second click then leaves the component that the reader chose.
 - **Root question:** What does a click select when the pointer is on the own text of the selected instance, or of the instance that holds the selected element?
 - **Options:**
@@ -32,15 +32,18 @@
     - Over that text, the hover draws no outline, because a click there changes nothing.
     - A click on a nested component inside the selected component still selects the nested component, because the innermost component still decides each click. So A is not the rule that Cal rejected on 2026-12-02.
     - The viewer checks the condition with the map and the usage. It changes the rule of "Clicks" and the hover rule.
-    - Cost: the reader cannot reach the parent element by a click on the instance's text, only by Escape or a row of the Layers tree.
+    - Cost: the reader cannot reach the parent element by a click on the instance's text, only by a row of the Layers tree, or by clicks on a part of the parent element that the instance does not cover. Escape from the instance never selects an element outside it (`docs/protocol/mokly-viewer-element-selection.md:94-103`).
   - **B.** Keep the rule, and state its result in "Clicks": such a click selects the element that holds the text, outside the instance. The second click then leaves the component, against the aim of Cal's decision of 2026-12-01. Effort: Small.
 - **Left out:**
   - A frame that sends no element for a target outside the hit instance, because it changes the version 6 click event and the host events. A gives the same result from data that the viewer already has.
   - A click that selects an element of the instance near the pointer, because the reader did not click that element.
-  - So two distinct approaches remain: the selection stays, or the click selects the element that holds the text.
+  - A click on the own text that selects that instance, which differs from A only while the instance holds the selected element. The item did not offer it before Cal chose A on 2026-12-04, and A keeps one rule for both conditions of "Clicks".
+  - So three distinct approaches exist: the selection stays, the click selects the instance, or the click selects the element that holds the text.
 - **Wider fix:** None. The fix is one condition of one click rule, and no other rule selects an element outside the component that decides the click.
 - **Previous examples:** None found.
 - **Related:**
-  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same code. A click on the text of an instance that renders only text carries the parent element outside the instance. That item says which copy such a click gives: under its option D, which the orchestrator of `plans/element-inspection.md` chose on 2026-12-04, the click gives the first copy that lies directly in that parent element. This item asks what a second click selects. Neither answer depends on the other.
-- **Recommendation:** A. It keeps the second click inside the component that the reader chose, as Cal's decision of 2026-12-01 intends, with data that the viewer already reads.
-- **Action:** ask the user, because A changes the click rule of the section "Clicks", and no recorded decision says what such a click selects.
+  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same code. A click on the text of an instance that renders only text carries the parent element outside the instance. That item says which copy such a click gives: under its option D, which the orchestrator of `plans/element-inspection.md` chose on 2026-12-04, the click gives the first copy that lies directly in that parent element. This item asked what a second click selects, and Cal chose A here on 2026-12-04: the selection stays. Neither answer depends on the other.
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same rule, the section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`. Cal's answer A of 2026-12-04 there wrote its bullet on a click outside every component before the runtime check passes, and A here changed its first bullet. Neither answer depends on the other.
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same section "Escape And Hover". Under Cal's answer D of 2026-12-04 there and the orchestrator's call of the same day on option D of `plans/follow-ups/text-only-copies-lack-a-target.md`, the hover outline shows the copy that a click would give, and A here leaves no outline over the own text of the selected instance. The two answers meet on a click on the text of another copy of the selected instance: the selection stays, so the chosen copy stays too. Neither answer depends on the other.
+- **Recommendation:** A, which Cal chose on 2026-12-04. It keeps the second click inside the component that the reader chose, as Cal's decision of 2026-12-01 intends, with data that the viewer already reads.
+- **Action:** fix now, apply A, because Cal chose A on 2026-12-04, and so approved the change of the click rule of the section "Clicks" and of its hover. Milestone 27 of `plans/element-inspection.md` stated it in the section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`, with a status line that links the milestone that builds it. Milestone 7 gives the canvas selection the rule, and Milestone 8 wires the clicks and the hover outline to it and deletes this item.

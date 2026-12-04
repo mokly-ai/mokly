@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance and the pending state of element details. [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map the place of each region that holds no element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
+Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance, the pending state of element details, and the rows of a frame whose runtime check fails again. [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map the place of each region that holds no element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
@@ -75,8 +75,8 @@ while the viewer reads the frame's map or runs its checks.
 
 The tree reads three sources:
 
-- The [element map](./mokly-element-map.md) of the frame's document key gives
-  each element's tag, parent, owner region, `id`, and `class`.
+- [The frame's map](./mokly-element-map.md#reads) gives each element's tag,
+  parent, owner region, `id`, and `class`.
 - The map's region table gives each component region and each slot region.
 - The frame's [usage](./mokly-component-usage-records.md) gives each
   component's title and instance id, and each region's enclosing region.
@@ -97,7 +97,7 @@ Each row stands under the row of the innermost element, instance region, or
 slot region that holds it on the page. So slot content sits under its
 [holding component](./mokly-viewer-element-selection.md#terms), below its slot
 row. An instance that renders in several places has a component region for
-each [copy](./mokly-viewer-selection-canvas.md#instance-copies), so each copy
+each [copy](./mokly-viewer-instance-copies.md#chosen-copy), so each copy
 has its own component row. No row shows the page's text.
 
 An instance region or a slot region can hold no element, such as an instance
@@ -130,7 +130,7 @@ component row, the rows inside it follow the same rule.
 A selection opens each row on its path and its own row, whatever its kind. It
 marks its row and scrolls the row into view in the tree's scroll region. On an
 instance with copies, that path and that row are those of the
-[chosen copy](./mokly-viewer-selection-canvas.md#instance-copies). So a
+[chosen copy](./mokly-viewer-instance-copies.md#chosen-copy). So a
 selected component shows its top elements, and a selected element shows its
 children. Every other row stays as the reader left it.
 
@@ -161,11 +161,13 @@ tree still lists the frame that the reader opened the rows in.
 A press on a component row or an element row selects its component or element
 on the tree's frame. The frame becomes the
 [active frame](./mokly-shell-canvas-stage.md#active-frame), its page scrolls
-to the selection, and the details below the tree show it. A component row
+to the selection, and the details below the tree show it. On a phone, the
+[compact layout](./mokly-shell-device-chrome.md#compact-layout) says how the
+canvas then keeps the selection above the Inspect sheet. A component row
 gives the selection its own copy as the chosen copy, so the page scrolls to
 that copy. Before the frame's runtime check passes, and on a frame without
 element details, it gives the first copy, as
-[Instance Copies](./mokly-viewer-selection-canvas.md#instance-copies) says. A
+[Instance Copies](./mokly-viewer-instance-copies.md#chosen-copy) says. A
 slot row selects nothing, because a selection holds a frame, an instance, or
 an element. A press on a slot row opens or closes it, as a press on a
 [folder row](./mokly-folders.md#rows-and-clicks) of the catalogue tree does.
@@ -199,8 +201,9 @@ below its usage line. The rule covers these frames:
   [element methods](./mokly-frame-elements.md#public-interface).
 - A frame whose [read of the map](./mokly-element-map.md#reads) fails, or whose
   map is [invalid](./mokly-element-map.md#valid-maps).
-- A frame whose [runtime check](./mokly-frame-elements.md#runtime-check)
-  failed.
+- A frame whose last [runtime check](./mokly-frame-elements.md#runtime-check)
+  failed, until a later check under the
+  [map rules](./mokly-viewer-element-selection.md#maps) passes.
 
 During the [pending state](#head) of element details, the tree lists the same
 component rows, nested in the same way. A press on a component row selects its

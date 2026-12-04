@@ -7,7 +7,7 @@
   scope that the check of finding 17 of its second review found.
 - **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:84-90`
   (section "Selected Instance") and
-  `docs/protocol/mokly-viewer-element-selection.md:126-129` (section
+  `docs/protocol/mokly-viewer-element-selection.md:141-146` (section
   "Selected Element"), the rules that clear a selection; and the product in
   `packages/viewer/src/shell/canvas_selection.ts:107-108` and
   `packages/viewer/src/shell/canvas_compact.ts:101-109`.
@@ -31,9 +31,15 @@
     On a variant set, each of these two clears leaves the instance's frame
     selected (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`).
   - The element selection page clears an element selection when its frame is
-    replaced, when its frame's usage stops being ready, when the map of its
-    document key is not available, and when the runtime check fails
-    (`docs/protocol/mokly-viewer-element-selection.md:126-129`).
+    replaced, when its frame's usage stops being ready, when the frame's map
+    is not available, and when a runtime check of its frame fails
+    (`docs/protocol/mokly-viewer-element-selection.md:141-146`). Under Cal's
+    answer E of 2026-12-04 to
+    `plans/follow-ups/control-preview-map-has-no-address.md`, the frame's map
+    is the map of a saved view's document key, or the map at a control
+    preview's path under its render id. Milestone 25 of
+    `plans/element-inspection.md` adds that definition to the section "Reads"
+    of `docs/protocol/mokly-element-map.md`.
   - In the product, the reducer of the canvas selection clears a selection
     whose frame no longer shows
     (`packages/viewer/src/shell/canvas_selection.ts:107-108`). A frame stops
@@ -81,9 +87,10 @@
     (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`). A here
     adds its rule to the same paragraphs, beside that rule.
   - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
-    the same rule text. Its option E rewrites the paragraph that clears an
-    element selection, so that it names the frame's map. This item adds a
-    rule to that paragraph. Neither answer depends on the other.
+    the same rule text. Cal chose option E there, with the path of its
+    option A, on 2026-12-04, so the paragraph that clears an element
+    selection names the frame's map. This item adds a rule to that
+    paragraph. Neither answer depends on the other.
   - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
     the same reducer. Under Cal's answer D of 2026-12-04 to that item, the
     selection of `packages/viewer/src/shell/canvas_selection.ts` keeps a

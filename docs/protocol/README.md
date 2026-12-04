@@ -189,6 +189,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)
 - [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame Usage](./mokly-frame-usage.md)
+- [Instance Copies](./mokly-viewer-instance-copies.md)
 - [Layers Tree](./mokly-viewer-layers.md)
 - [Layers Tree Layout](./mokly-viewer-layers-layout.md)
 - [Logical Link Composition](./mokly-logical-links.md)

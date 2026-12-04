@@ -1,6 +1,6 @@
 # Component Workspace Design
 
-Status: The Browse tab, the Layers tree, and the label that moves below its box are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box.
+Status: The Browse tab, the Layers tree, and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
 
 ## Frames Filter And Highlighting
 
@@ -37,7 +37,15 @@ Highlight labels are separate rounded chips with a small gap above an intact
 rounded outline. A label is 19px high. Its place is 22px above the top edge of
 its instance's first box, at that box's left edge, with the label's height and
 width, so the place ends 3px above the box. The chip must not overlap the
-outline's corner or obscure the component.
+outline's corner or obscure the component. No clamp holds a label at the top
+edge of the layer that draws it, so a label whose place lies beyond that edge
+leaves the view with its box.
+
+Decision by Cal on 2026-12-04: no clamp holds a label at the top edge, because
+a held label would cover its own component, which the chip rule forbids, and
+the label rule then needs no exception. A clamp was rejected for that reason,
+and so was a label that moves below its box at that edge, because labels would
+then move while the reader pans.
 
 A label moves below its instance when its place above overlaps a box of
 another highlighted instance in the same frame. The moved label stands 3px
@@ -51,7 +59,7 @@ zoom. So a label that moves below at one zoom can stand above its box at a
 higher zoom. The static mockups draw each frame at one zoom and scale a label
 with its frame, so they place it in page pixels.
 
-An instance with [copies](./mokly-viewer-selection-canvas.md#instance-copies)
+An instance with [copies](./mokly-viewer-instance-copies.md#chosen-copy)
 has one label, at the copy whose box places it: the first copy that shows a
 box, which can be a later copy. Its place above and its place below use the
 boxes of that copy. These rules hold for every label at every depth, at outer

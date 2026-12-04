@@ -37,7 +37,8 @@ shows no host markers and runs no alignment of references.
 [Element Under The Pointer](./mokly-frame-elements.md#element-under-the-pointer).
 It is null when that event carries no number. The
 [map rules](./mokly-viewer-element-selection.md#maps) say when the viewer runs
-the runtime check of a frame in each tab. The events keep the rules of the
+the runtime check of a frame in each tab, also while a host listens to these
+events. The events keep the rules of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use),
 so a click event still has an instance. A host gets an element outside every
 component through the element pick.
@@ -49,12 +50,28 @@ view, and reads the map of each Current frame. While it is active, the hover
 outline shows the element under the pointer. The first accepted click on an
 element emits `onInstanceClick` when an instance is under the pointer, ends
 the pick, and emits `onPickEnd({ reason: "selected", element })`. The click's
-default action does not run, so a link in the page does not navigate. The
-other rules of the instance pick apply: activation, `onPickStart`, Escape,
-cancellation, and the end reasons. Concurrent calls with the same target share
-one activation. A call with the other target cancels the pending or active
-pick, as `cancelPick` does, before it starts. A frame without element details
-offers no element to pick.
+default action does not run, under the frame's
+[pick rules](./mokly-frame-elements.md#element-pick), so a link in the page
+does not navigate. The other rules of the instance pick apply: activation,
+`onPickStart`, Escape, cancellation, and the end reasons. Concurrent calls with
+the same target share one activation. A call with the other target cancels the
+pending or active pick, as `cancelPick` does, before it starts. A frame without
+element details offers no element to pick.
+
+While the pick is active, the viewer also runs the runtime check of each frame
+again under the [map rules](./mokly-viewer-element-selection.md#maps). A
+failed runtime check, the first or a later one, ends an active element pick
+once with `reason: "evidence"`.
+
+Decision by Cal on 2026-12-04: during a pick, the viewer checks each frame
+again after each `geometry` event, and a failed check ends the pick with
+`evidence`, because hosts already handle that reason, no frame message
+changes, and Inspect runs the same check again. These options were rejected:
+a pick that stays active while each click on a numbered element loses its
+default action and sends no event; a pick that lets a click with no element
+run its default action, so that a link leaves the page; a flag in the version
+6 click event; and element numbers that the frame binds at the first check, or
+that the published page carries.
 
 ## Markers, Highlights, And Scroll
 
@@ -82,8 +99,7 @@ frame of its document key, or whose number is at or above the map's count,
 rejects with `missing-instance`. A map that is not available rejects with
 `unavailable`, and a failed runtime check rejects with `invalid-boundary`.
 Element highlights, element markers, and an element pick follow the lifecycle
-of their instance forms. A failed runtime check ends an active element pick
-once with `reason: "evidence"`.
+of their instance forms.
 
 ## Related Docs
 

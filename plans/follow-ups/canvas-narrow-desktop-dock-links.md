@@ -223,8 +223,9 @@
     dock open `design/canvas/layers/default/highlight-nested`
     (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
     Under D here, the desktop render of that state draws its pill and its
-    dock as pictures. Under each option there, the closed state stays, so
-    neither answer depends on the other.
+    dock as pictures. Cal chose option C there on 2026-12-04, and under C
+    the closed state stays as the destination of Close panel, so neither
+    answer depends on the other.
   - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
     same kind of fix. Its options check the rules of the mockups over every
     artboard, as F here checks the dock controls and the selection pill, and

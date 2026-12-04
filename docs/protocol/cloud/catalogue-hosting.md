@@ -162,9 +162,9 @@ a move uses the detail's `before` path, which names the previous path.
 Removed pages and documents fetch `previews/<path>/index.json` there, with
 `schemaVersion: 3`, `baseRef`, `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
-resources. When a frame first shows in Inspect, or in another tab on its first
-element interaction, the package reads `mokly-viewer/elements/<document key>.json`,
-the element map of a current screen or component view. The standalone shell reads
+resources. The package reads `mokly-viewer/elements/<document key>.json`, the
+element map of a current screen or component view, when the
+[element map reads](../mokly-element-map.md#reads) say. The standalone shell reads
 the index, the details and `mokly-viewer/deployment.json` from the same origin. These are
 exact indexed files from the catalogue origin. No live Serve endpoint becomes
 a publication resource.

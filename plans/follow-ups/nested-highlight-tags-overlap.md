@@ -30,10 +30,10 @@
   `examples/basic/specs/design/library/canvas/selection.view.tsx` and
   `examples/basic/design-library/canvas/selection.css:69-95`. The pages are
   `docs/protocol/mokly-component-explorer.md:142-163`,
-  `docs/protocol/mokly-component-workspace-design.md:36-82`, and
+  `docs/protocol/mokly-component-workspace-design.md:36-90`, and
   `docs/protocol/mokly-viewer-selection-presentation.md:19-20` and lines
   39-82 in "Selected Instance". The last page gives the fixed label size at
-  lines 116-121. `docs/protocol/mokly-viewer-selection-canvas.md:171-173`
+  lines 116-121. `docs/protocol/mokly-viewer-instance-copies.md:17-19`
   gives the copy that a label selects. "Browse and Inspect", part
   "Highlight components", in `plans/element-inspection.md` records the
   Milestone 26 calls.
@@ -76,8 +76,13 @@
     Near that edge, a label stands less than 22px above its box. The label
     covers its box when the box's top is less than 19px below the edge.
     The top bar covers that edge in the standalone shell and embedded layout.
-    The decision about keeping the clamp is in
-    `plans/follow-ups/highlight-label-clamp-has-no-rule.md`.
+    On 2026-12-04 Cal chose option B of
+    `plans/follow-ups/highlight-label-clamp-has-no-rule.md`: no clamp holds a
+    label at the top edge of its layer, and a label whose place lies beyond
+    that edge leaves the view with its box. The label rule of the section
+    "Frames Filter And Highlighting" of
+    `docs/protocol/mokly-component-workspace-design.md` states it, and
+    Milestone 19 of `plans/element-inspection.md` removes the top clamp.
   - The 20px name tag ends 6px above the selection box, and the size tag starts
     8px below it. See `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
     and `docs/protocol/mokly-viewer-selection-presentation.md:19-20`.
@@ -91,7 +96,7 @@
   - The workspace design says that a label is a separate chip with a small
     gap above an intact outline, and that the chip must not overlap the
     outline's corner or obscure the component, at outer and nested regions
-    alike (`docs/protocol/mokly-component-workspace-design.md:36-60`). It
+    alike (`docs/protocol/mokly-component-workspace-design.md:36-68`). It
     now also states the places of option C with the Milestone 26 calls
     below: "A label is 19px high. Its place is 22px above the top edge of
     its instance's first box, at that box's left edge", and "A label moves
@@ -101,8 +106,8 @@
     the place below use the boxes of that copy. These rules hold for every
     label at every depth, and the canvas selection says when a label gives
     way to the name tag of a selection. Cal's decision of 2026-12-04 stands
-    at lines 62-68, and the decision lines of the move and of the drawn
-    sizes at lines 70-82.
+    at lines 70-76, and the decision lines of the move and of the drawn
+    sizes at lines 78-90.
   - A design call of 2026-12-03 kept today's places at the nested depth:
     each label stands 22px above its box, and the selection's tags draw as
     today. Reason: the highlight keeps today's rules in Inspect, under a
@@ -278,15 +283,20 @@
     which can be a later copy.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     the same artboard, and the moved label that the sheet hides. On a phone,
-    the open Inspect sheet
-    covers the label `Action · secondary` below the second Action. That item
-    asks whether the canvas pans a selection, with its tags and its labels,
-    above the open sheet.
+    the open Inspect sheet covers the label `Action · secondary` below the
+    second Action. Cal chose option C there on 2026-12-04: on a phone, the
+    canvas pans the selection, with its tags and the labels of its highlight
+    depth, above the open sheet, and a selection in an expanded sheet first
+    lowers the sheet to its compact height. Milestone 30 of
+    `plans/element-inspection.md` redraws the artboard, and Milestones 18
+    and 19 build the rule.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
     `workspace_inspection_labels.tsx:77` and `inspection_layer.tsx:236` for
-    option C here. That item decides whether the rewrite keeps the clamp
-    that holds a label at the top edge of its label layer.
+    option C here. That item asked whether the rewrite keeps the clamp that
+    holds a label at the top edge of its label layer. Cal chose option B
+    there on 2026-12-04, so the rewrite drops the clamp, and a label whose
+    place lies beyond that edge leaves the view with its box.
   - [canvas-covered-link-sweep.md](canvas-covered-link-sweep.md): the same
     label places. Both items rest on the design call of 2026-12-03 that a
     highlight label takes the clicks over its own area. Its option B checks
@@ -308,6 +318,17 @@
     (`docs/protocol/mokly-viewer-selection-presentation.md:51-55`), so C
     here reads that chosen copy. Milestone 21 builds D before Milestone 19
     builds C.
+  - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
+    the same marks. That item asks which part of a selection taller than
+    the strip above a phone's compact sheet the pan shows. C here sets where
+    the name tag and the labels stand, so it sets the top of the marks that
+    its option A keeps in view. It waits for Cal.
+  - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md):
+    the same copy. Under Cal's answer B of 2026-12-04 there and a call of
+    the orchestrator of Milestone 27 of the same day, a route selects the
+    first copy that shows a box, which is the copy whose box places the
+    label, so that label gives way to the name tag. Neither answer depends
+    on the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
   A. It places every stacked label, not only the selected instance's. The
   first recommendation was A, which kept today's label and tag rules in

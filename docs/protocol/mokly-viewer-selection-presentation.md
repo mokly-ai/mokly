@@ -13,8 +13,8 @@ A selected instance belongs to the frame where the reader selected it. Its box
 is the instance's border box from the
 [box model](./mokly-frame-adapter.md#box-model). An instance without a box
 model uses the smallest rectangle that holds its boxes in that frame. For an
-instance with [copies](./mokly-viewer-selection-canvas.md#instance-copies),
-these are the boxes of the range of the chosen copy. The canvas draws a signal
+instance with [copies](./mokly-viewer-instance-copies.md#chosen-copy), these
+are the boxes of the range of the chosen copy. The canvas draws a signal
 outline around that box, with eight square handles at its corners and at the
 middle of its sides. A name tag above the top-left corner names the instance's
 component, and a size tag below the middle gives the box's size. When the
@@ -29,11 +29,11 @@ A selected copy shows no padding redline, because the frame measures the box
 model of a whole key, and it gives none for a key with more than one range.
 Decision of the element inspection orchestrator on 2026-12-04: the outline and
 the size tag of a selected copy use the boxes of its range, because Cal's
-decision in
-[Instance Copies](./mokly-viewer-selection-canvas.md#instance-copies) settles
-the outline. A redline of one range was rejected, because the redline of a
-rare copy does not justify a new frame message. An outline on each copy with
-one name tag and no size tag was rejected, and so was the rectangle of all
+decision in the
+[instance copies contract](./mokly-viewer-instance-copies.md#chosen-copy)
+settles the outline. A redline of one range was rejected, because the redline
+of a rare copy does not justify a new frame message. An outline on each copy
+with one name tag and no size tag was rejected, and so was the rectangle of all
 copies with a mark of the copies.
 
 In Inspect, while Highlight components is on, the highlight draws no label for
@@ -158,6 +158,7 @@ that frame too.
 ## Related Docs
 
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
+- [Instance copies](./mokly-viewer-instance-copies.md)
 - [Viewer selection, events and shell state](./mokly-viewer-selection.md)
 - [Component pages and screen inspection](./mokly-component-explorer.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)

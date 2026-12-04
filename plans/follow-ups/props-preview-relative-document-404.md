@@ -39,10 +39,11 @@
 - **Previous examples:** None found.
 - **Related:**
   - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
-    the same path space. Its option A reserves a map path under
-    `/mokly-viewer/components/renders/{render-id}/`, and a route alias of A
-    here would sit in the same space. The alias and the map path must not
-    meet.
+    the same path space. Cal chose option E there, with the path of its
+    option A, on 2026-12-04, so a preview's map lives at
+    `/mokly-viewer/components/renders/{render-id}/elements.json`, outside
+    the `static/` prefix of the bundle's files. A route alias of A here would
+    sit in the same space. The alias and the map path must not meet.
 - **Recommendation:** A, after a reproduction. A preview then loads what the
   saved variant loads.
 - **Action:** ask the user after a reproduction, because the cause and its age

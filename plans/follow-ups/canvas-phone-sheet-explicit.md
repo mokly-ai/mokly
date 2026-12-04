@@ -203,6 +203,19 @@
   same props. Its option C checks the phone sheet rules over every
   artboard, and E here makes each artboard state its phone sheet, so that
   check can read the explicit sheet. Neither answer depends on the other.
+  [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+  the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
+  `plans/element-inspection.md` redraws the phone artboards that draw a
+  selection under an open sheet, such as those that set `sheet` at
+  `stories/parts/artboard.tsx:51` and `browse/variant.tsx:32`. The redraw
+  can change their Phone sheet column, which E here checks. Neither answer
+  depends on the other.
+  [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
+  the same artboard. That item asks which part of a selection taller than
+  the strip above the compact sheet the pan shows, and Milestone 30 of
+  `plans/element-inspection.md` redraws `design/canvas/stories/failed`
+  under its answer. That artboard sets `sheet` at
+  `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

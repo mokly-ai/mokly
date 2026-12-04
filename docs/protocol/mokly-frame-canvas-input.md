@@ -1,6 +1,6 @@
 # Frame Canvas Input
 
-Status: The press rule of the Inspect state is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+Status: The press rule of the Inspect state and the input listeners on `window` are not built: the frame still listens for the press, the click, and the wheel on its document, and its wheel stop is not the immediate stop. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
@@ -96,10 +96,10 @@ and at most 60 of each per second.
 
 While the subscription names `canvas-scroll`, the frame cancels each wheel
 without Ctrl or Command and reports it as `canvas-scroll`. The frame also stops
-the propagation of that wheel, so the document's own wheel listeners do not
-hear it. Decision: an inactive frame hides the wheel from its document, not
-only its scroll, because a map or a carousel in the page would otherwise move
-while the canvas pans.
+the propagation of that wheel, so the page's own wheel listeners do not hear
+it, except as the [input listeners](#input-listeners) say. Decision: an
+inactive frame hides the wheel from its document, not only its scroll, because
+a map or a carousel in the page would otherwise move while the canvas pans.
 
 `deltaX` and `deltaY` add the signed deltas of consecutive wheel events with
 the same `deltaMode`, as `canvas-wheel` does. When the mode changes, the
@@ -109,10 +109,11 @@ delta as horizontal, as the canvas's own wheel does. The frame sends at most
 one scroll report per animation frame and at most 60 per second.
 
 `canvas-press` reports each `pointerdown` in the document of the primary
-button, or of any touch or pen contact. The frame hears it before the
-document does and sends it immediately. Sending the report changes neither the
-press's default action nor its propagation. The frame sends no press while
-the subscription does not name `canvas-press`.
+button, or of any touch or pen contact. The frame hears it before every
+listener of the document, under the [input listeners](#input-listeners), and
+sends it immediately. Sending the report changes neither the press's default
+action nor its propagation. The frame sends no press while the subscription
+does not name `canvas-press`.
 
 While the [Inspect state](./mokly-frame-inspect-state.md#presses-and-clicks)
 is on, the frame stops the default action and the propagation of each
@@ -120,6 +121,37 @@ unmodified primary press. The press still reaches the canvas as
 `canvas-press` where the subscription names it. While the state is off, and
 on a mount without `inspect`, the press keeps its default action and its
 propagation.
+
+### Input Listeners
+
+The frame listens for the press, the click, and the wheel on its `window`, in
+the capture phase. A frame on a separate origin adds its press and click
+listeners at the
+[handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake). A
+same-origin mount adds them when its readiness installs inspection over its
+[authenticated document](./mokly-frame-adapter-same-origin.md#document-authentication).
+The wheel listener runs while the subscription names `canvas-wheel` or
+`canvas-scroll`, as [Events And Adapters](#events-and-adapters) says. Each stop
+of the propagation of such an input is the immediate stop, so no later
+listener hears it, also on `window`.
+
+So a listener of the page hears such an input before the frame only when it is
+a capture listener on `window` that the page added before the frame began to
+listen for that input. Such a listener keeps the frame from hearing the input
+only when it stops the immediate propagation. The frame then neither stops
+nor reports that input. Consumer scripts stay disabled in a same-origin
+document, under its
+[sandbox rule](./mokly-frame-adapter-same-origin.md#sandbox-and-viewer-owned-documents),
+so no listener of its page comes first.
+
+Decision by Cal on 2026-12-04: the frame listens on `window` in the capture
+phase, from the handshake on, and stops these inputs with the immediate stop,
+because the wheel rule and the press rule then hold for every listener of the
+document, with no wire change. Listeners on the document, with their limits
+stated on the pages, were rejected, because each gap would stay. A probe that
+starts first in the page's head and listens before the handshake was rejected,
+because it breaks the rule that the probe is inert before the handshake, and a
+page that was built earlier keeps its order until it is built again.
 
 ## Keys
 

@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A control render still returns its element map in its response, not as a file of its preview bundle, and the shell reads no map of a render, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) moves the map to the bundle and reads it there. The shell has no Browse tab yet, so Inspect alone shows the current frames while Changes holds a compare mode, until [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A control render still returns its element map in its response, not as a file of its preview bundle, and the shell reads no map of a render, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) moves the map to its path in the bundle and reads it there. The shell has no Browse tab yet, so Inspect alone shows the current frames while Changes holds a compare mode, until [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
 
 ## Scope And User Behaviour
 
@@ -139,15 +139,26 @@ Malformed or expired ids are rejected. The response never enters the
 catalogue model, the index, a detail, or a publication.
 
 A control render keeps the [element map](./mokly-element-map.md) of its
-temporary document as a file of its preview bundle, and its response carries
-no map. The bundle holds no map file for a view without a map, and none when
-adding the map would exceed the 32 MiB preview budget. The viewer reads the
-map file under the [load rule of element maps](./mokly-element-map.md#reads).
+temporary document as a file of its preview bundle, at the path of a control
+render's map that the [element map routes](./mokly-element-map-routes.md)
+give, and its response carries no map. That path lies outside the paths of the
+bundle's other files, so no other file of the bundle can take it. The bundle
+holds no map file for a view without a map, and none when adding the map would
+exceed the 32 MiB preview budget. A GET of the map's path then answers 404.
 
 Decision of the element inspection orchestrator on 2026-12-02: the map is a
 file of the bundle, not a field of the response, so that the viewer reads the
 map of a preview as it reads every other map. A response then never carries a
 map that the viewer does not read.
+
+Decision by Cal on 2026-12-04: a preview's map has one path under its render
+id, because the map then has one address and one identity, from the render id
+that Serve already issues. These options were rejected: a map URL in the
+render response, which adds a field and a check; a document key for each
+preview, which would then not come only from the catalogue index; the map back
+in the render response, which gives the viewer a second way to read a map; and
+the saved view's map, whose old classes would show after a prop edit, because
+the runtime check does not see a class.
 
 Preview documents stay script-disabled. The shell swaps only the matching
 preview frame and uses the returned usage and the map file for inspection,

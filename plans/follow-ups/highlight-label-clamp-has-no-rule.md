@@ -1,7 +1,7 @@
 # The highlight label clamp has no rule
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from the branch
   `calummoore/element-inspection-mockups-m26-5o23`: item 2 of the second
   round of the docs implementor of Milestone 26 of
@@ -11,11 +11,10 @@
   the clamp of the shell's label overlay;
   `packages/viewer/src/viewer/inspection_layer.tsx:236`, the clamp of the
   viewer's inspection layer; and
-  `docs/protocol/mokly-component-workspace-design.md:36-60`, the label rule
-  of the section "Frames Filter And Highlighting".
-- **Reason:** Every option either adds an exception to the workspace
-  design's rule that a chip must not obscure its component, or changes
-  shipped behaviour on `origin/main`, so the user decides.
+  `docs/protocol/mokly-component-workspace-design.md`, the label rule of the
+  section "Frames Filter And Highlighting", which states option B.
+- **Reason:** The work waits for Milestone 19 of `plans/element-inspection.md`,
+  which builds option B before that plan's branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -64,8 +63,8 @@
   - The workspace design says: "Highlight labels are separate rounded chips
     with a small gap above an intact rounded outline." It also says: "The
     chip must not overlap the outline's corner or obscure the component"
-    (`docs/protocol/mokly-component-workspace-design.md:36-40`). In that one
-    case, the clamp breaks this rule.
+    (`docs/protocol/mokly-component-workspace-design.md`, section "Frames
+    Filter And Highlighting"). In that one case, the clamp breaks this rule.
   - A design call of 2026-12-04 in `plans/element-inspection.md` settles
     option C of `plans/follow-ups/nested-highlight-tags-overlap.md`. It moves
     a label 3px below the smallest rectangle that holds the boxes of its
@@ -75,8 +74,7 @@
     whose box places it. It says that the dimmed page, the frame's edges,
     and the selection's tags never move a label. It does not name the top
     edge of a label layer. The section "Frames Filter And Highlighting" of
-    `docs/protocol/mokly-component-workspace-design.md` states it at lines
-    42-60.
+    `docs/protocol/mokly-component-workspace-design.md` states it.
   - Under a design call of 2026-12-02 in the same plan, a highlight label in
     the Browse tab is a control: it selects its component and selects
     Inspect.
@@ -86,14 +84,16 @@
     same plan, its documentation milestone, rewrote the label rule of the
     workspace design for that option on 2026-12-04, so option A here also
     changes that rule.
-- **Problem:** No rule states where a label stands when its place lies above
-  the top edge of its label layer. The shipped clamp then holds the label
-  over the top of its own box. The top bar hides this in the standalone
-  shell and in the embedded layout, but in an embedded viewer whose host
-  page scrolls the top bar away, the label obscures its component.
-- **Impact if no action:** Milestone 19 rewrites the two lines with no rule,
-  so it keeps or drops the clamp by chance, and the protocol pages stay
-  silent on the case.
+- **Problem:** Before Cal's answer of 2026-12-04, no rule stated where a
+  label stands when its place lies above the top edge of its label layer.
+  The shipped clamp then holds the label over the top of its own box. The
+  top bar hides this in the standalone shell and in the embedded layout, but
+  in an embedded viewer whose host page scrolls the top bar away, the label
+  obscures its component. The label rule now states option B, and the viewer
+  still ships the clamp.
+- **Impact if no action:** If Milestone 19 keeps the clamp, the viewer breaks
+  the label rule: in an embedded viewer whose host page scrolls the top bar
+  away, a clamped label obscures its component.
 - **Root question:** Where does a highlight label stand when its place above
   its box lies beyond the top edge of its label layer?
 - **Options:**
@@ -122,13 +122,15 @@
 - **Wider fix:** None among the options, because none of them shares the
   placement code of the two label layers. The layers already differ at
   other edges: only the shell's overlay clamps the left edge and skips a box
-  outside the frame's visible part.
+  outside the frame's visible part. One placement function for both label
+  layers would stop that drift, but each option of this item sets only where
+  a label stands at the top edge, so none of them offers it.
 - **Previous examples:** None found.
 - **Related:**
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same lines. Milestone 19 rewrites `workspace_inspection_labels.tsx:77`
-    and `inspection_layer.tsx:236` for that item's option C, so this answer
-    decides whether the rewrite keeps the clamp.
+    and `inspection_layer.tsx:236` for that item's option C, and under B
+    here, which Cal chose on 2026-12-04, the rewrite drops the clamp.
   - [viewer-label-click-shares-boxes.md](viewer-label-click-shares-boxes.md):
     the same function, `inspectionLabels` in
     `packages/viewer/src/viewer/inspection_layer.tsx`. That item copies the
@@ -139,19 +141,24 @@
     where the shell's overlay draws no label when the first box of a key
     lies outside the shown part of the frame. Its option A makes both label
     builders take the first box of the key that lies in that part. So the
-    box that places a label can change, and with it the place that this
-    item's clamp holds, and the viewer's inspection layer then skips such a
-    box too. Neither answer depends on the other.
-- **Recommendation:** B, because it keeps one label rule with no exception.
-  The top bar already covers a clamped label in the standalone shell and in
-  the embedded layout, so the reader sees no change there. In the one case
-  where the clamp shows, an embedded viewer whose host page scrolls the top
-  bar away, the clamped label covers its own component, which the workspace
-  design forbids. The orchestrator of Milestone 26, the mockup milestone of
-  `plans/element-inspection.md`, first recommended A, because A keeps a
-  shipped control in view. The fresh check of this item then found that the
-  top bar covers the clamped label in both layouts, so A keeps the control in
-  view only in that one case.
-- **Action:** ask the user, because every option either adds an exception to
-  the workspace design's rule that a chip must not obscure its component, or
-  changes shipped behaviour on `origin/main`.
+    box that places a label can change, and with it the label's place,
+    which no clamp holds under B here, which Cal chose on 2026-12-04. The
+    viewer's inspection layer then skips such a box too. Neither answer
+    depends on the other.
+- **Recommendation:** B, which Cal chose on 2026-12-04, because it keeps one
+  label rule with no exception. The top bar already covers a clamped label
+  in the standalone shell and in the embedded layout, so the reader sees no
+  change there. In the one case where the clamp shows, an embedded viewer
+  whose host page scrolls the top bar away, the clamped label covers its own
+  component, which the workspace design forbids. The orchestrator of
+  Milestone 26, the mockup milestone of `plans/element-inspection.md`, first
+  recommended A, because A keeps a shipped control in view. The fresh check
+  of this item then found that the top bar covers the clamped label in both
+  layouts, so A keeps the control in view only in that one case.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-04, and so
+  approved the change of shipped behaviour where the top bar does not cover
+  the edge. Milestone 27 of `plans/element-inspection.md` stated it in the
+  label rule of the section "Frames Filter And Highlighting" of
+  `docs/protocol/mokly-component-workspace-design.md`, with a status line
+  that links the milestone that builds it. Milestone 19 removes the clamp of
+  both label layers and deletes this item.

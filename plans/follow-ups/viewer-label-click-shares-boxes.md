@@ -26,6 +26,7 @@
 - **Related:**
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its fix also edits `host_bridge_events.ts`.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): its options B and C move the labels that `inspection_layer.tsx` draws. This item changes the boxes that a label click passes, on other lines.
+  - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md): the same function, `inspectionLabels` in `packages/viewer/src/viewer/inspection_layer.tsx`. Cal chose option B there on 2026-12-04, so Milestone 19 of `plans/element-inspection.md` removes the clamp of the label's top at line 236. This item copies the boxes that a label click passes, at line 216. The two changes touch other lines.
   - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. Its option A adds a failed-list path through `inspection_layer.tsx` and `host_bridge_events.ts`, the files that the options here edit.
   - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same code. Its option A takes the label's box from the box list of `inspection_layer.tsx:216` at line 217, the list that a label click passes here. Neither answer depends on the other.
 - **Recommendation:** B. One place covers both instance callbacks, where A misses hover and C must know each callback's shape.
