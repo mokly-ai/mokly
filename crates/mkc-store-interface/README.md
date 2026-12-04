@@ -44,6 +44,15 @@ traits (`MagicLinks`, `DesktopGrants`, `Sessions`, `RateLimits`) hold the one-us
 the sessions and the admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`.
 
+The connect traits (`ConnectCodes`, `ConnectLinks`) hold the one-use connect
+code digests and the links of branch sandboxes, each bound to an opaque
+sandbox ID, its project and its branch. `ConnectCodes::connect_code` locks the
+code row until the transaction ends, and `consume_connect_code` reports
+whether it used an unused, unexpired code. `ConnectLinks` inserts a link
+offline, marks the current link of a sandbox replaced and reads the current
+link as `LinkState`. Apart from the replacement, no query changes a link after
+its insert yet.
+
 The GitHub traits own installation and repository bindings, one-use OAuth
 flow hashes, stable user identities, current branch and pull request
 observations, check identities and the durable webhook delivery queue with
@@ -197,6 +206,7 @@ service.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one magic link, desktop grant, session or counter delete; the store caps them at 1,000 rows and five seconds.
+- [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — `ConnectCodes`, the insert, locking read and conditional consumption of one-use connect code digests, and `ConnectLinks`, the link insert, the replacement of the current link of a sandbox and the `LinkState` read with its typed `ServeState`.
 - [organization.rs](./src/organization.rs) — `Organizations` with `OrganizationLookup`, the slug-resolved read that reports a retired spelling, and `seat_counts`, the per-kind count of distinct billable users that the billing read and the seat worker share.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.
 - [integration.rs](./src/integration.rs) and [github_installation.rs](./src/github_installation.rs) — `Integrations`, the persisted provider account of a user or organization, and `GitHubInstallations` with `InstallationState`.
@@ -218,6 +228,7 @@ service.
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)

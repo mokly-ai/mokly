@@ -763,17 +763,41 @@ Depends on: 3, 5
 
 Depends on: 2
 
-- [ ] Add the tables of the connect codes and the links to `mkc-db`, with
+- [x] Add the tables of the connect codes and the links to `mkc-db`, with
       their store in `mkc-store-pg`. A link belongs to one branch sandbox
       record of the agents panel. Until that record exists, it belongs to an
       opaque sandbox ID.
-- [ ] Add a store function that creates the code of a sandbox start, and a
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] Add a store function that creates the code of a sandbox start, and a
       read of a sandbox's link state. Needed by agents-panel Milestone 9.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [ ] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
       check, the project and branch check, the close of an earlier link of
       the sandbox, and the rate window of decision 19 E through
       `crates/mkc-store-pg/src/rate_limit.rs`.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [x] Build the exchange handler with each check in the order of the
+        connected machines page, the replacement of the earlier link and the
+        rate window, and add the operation to the OpenAPI document as
+        deferred, so that the router answers it with 503
+        `operation-unavailable`.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [ ] Give the unaccepted link version and the refused code the reasons
+        of decision 201, connect the handler to the router, and mark the
+        operation implemented. Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [ ] Test the route and each refusal against Postgres.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [x] Test each check of the exchange handler against Postgres, a code
+        used by two exchanges at the same time, and the replacement of an
+        earlier link.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [ ] Test the answers of the route over HTTP, the two refusals of
+        decision 201 included. Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+
+Evidence of the branch: `.context/mokly-connect/m7/checks.md` in its
+workspace.
 
 ## Milestone 8: Link listener
 

@@ -91,6 +91,19 @@ origin. The `desktop_origin_tests` integration suite checks both flag states
 against the running binary, Postgres and log mailer. It also checks that an
 invalid desktop grant returns `desktop-grant-invalid` with the desktop CORS echo.
 
+The public `connect` module holds `ConnectService`. `create_code` stores the
+SHA-256 of a new one-use code for one sandbox start and returns its plaintext
+once. `exchange` takes the raw body and the selected peer IP of an exchange,
+runs the checks of
+[connected machines](../../docs/protocol/cloud/connected-machines.md#exchange)
+in their order, replaces the earlier link of the sandbox and returns a new
+link token, the link URL on the API origin, the app origin as the host origin
+and the app URL of the branch. An unaccepted link version and a refused code
+have no [REST reason](../../docs/protocol/cloud/rest-api.md#connect-routes)
+yet, so the OpenAPI document marks `exchangeConnectCode` deferred and the
+router answers it with 503 `operation-unavailable`. No route calls
+`exchange`, and no production code calls `create_code`, yet.
+
 The optional GitHub integration adds PKCE sign-in, installation linking and
 listing, repository listing and signed webhook acceptance; the durable
 delivery worker runs in the API process and coordinates across replicas
@@ -392,6 +405,10 @@ setting or test detection that selects the fake runner. The
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
 - [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.
+- [connect/service.rs](./src/connect/service.rs) — `ConnectApi` and `ConnectService`: `create_code` issues the code of one sandbox start, and `exchange` parses the body, takes admission from the persistent peer window in [admission.rs](./src/connect/admission.rs), checks the link version and runs the exchange transaction; its refusals are `connect::error::Error`, which `ApiError` does not map yet.
+- [connect/exchange.rs](./src/connect/exchange.rs) — the one transaction that locks and checks the code, checks the project and the branch of the checkout, replaces the earlier link of the sandbox, stores the new link and uses the code.
+- [connect/input.rs](./src/connect/input.rs), [connect/views.rs](./src/connect/views.rs) and [contract/connect.rs](./src/contract/connect.rs) — `ExchangeRequest`, the strict exchange body, `LinkGrant`, its answer, and the deferred `exchangeConnectCode` contract that takes its schemas from both.
+- [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once and the replacement of the earlier link.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
 - [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub and build outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs) and [build_error.rs](./src/build_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.
@@ -436,6 +453,7 @@ setting or test detection that selects the fake runner. The
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md), the [Mokly connect link](../../docs/protocol/mokly-connect-link.md) and the [connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes)
 - [GitHub App](../../docs/protocol/cloud/github-app.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md), [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md) and [Cloud build API](../../docs/protocol/cloud/cloud-build-api.md)
