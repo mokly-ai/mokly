@@ -18,6 +18,7 @@ use crate::build_log::BuildLogs;
 use crate::connect_code::ConnectCodes;
 use crate::connect_link::ConnectLinks;
 use crate::connect_replica::ConnectReplicas;
+use crate::connect_retention::ConnectRetention;
 use crate::connect_socket::ConnectSockets;
 use crate::desktop_grant::DesktopGrants;
 use crate::error::Result;
@@ -61,6 +62,7 @@ pub trait Queries:
     + ConnectCodes
     + ConnectLinks
     + ConnectReplicas
+    + ConnectRetention
     + ConnectSockets
     + Sessions
     + RateLimits
