@@ -1,0 +1,48 @@
+# Public port changes drop old pods early
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the review of branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, outside the scope.
+- **Location:** `infra/helm/mokly-cloud/templates/network-policy.yaml:5-10` and `:19-24`, `infra/helm/mokly-cloud/templates/network-preview.yaml:17`, `infra/helm/mokly-cloud/templates/services.yaml:37-40`, `infra/helm/mokly-cloud/templates/workloads.yaml:26` and `:67`, `infra/scripts/render-values.py:130-132`, `infra/helm/tests/network_contract.py:38-55` (`allows`), and the five goldens under `infra/helm/tests/golden/`.
+- **Reason:** Commit `5cba4dc4b` added the hook policy and the fixed health check port on 2026-11-20, and both are on `origin/main`, so the fix needs its own branch.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Stable environment:** `main-preview` or `production`, which use `database.mode: cloudsql`, the GCE Ingress and container-native load balancing.
+  - **Container-native load balancing:** GKE sends load balancer traffic straight to the IP and the port of each pod, through network endpoint groups.
+  - **Pre-upgrade hook:** a Helm resource with `helm.sh/hook: pre-install,pre-upgrade`, which Helm creates before it changes the other resources of an install or an upgrade.
+  - **BackendConfig:** the GKE resource that sets the load balancer health check of a Service, in `services.yaml`.
+- **Background:**
+  - In a stable environment, the Services target the named port `http`, at `services.yaml:25`. So each load balancer endpoint uses the port of its own pod. The pod probes use the named port `http` too, at `workloads.yaml:79-90`.
+  - The `mokly-cloud` NetworkPolicy is a pre-upgrade hook in that mode, at `network-policy.yaml:5-10`. It admits the load balancer and health check ranges 130.211.0.0/22 and 35.191.0.0/16 only on the numbers of `api.port`, `app.port` and `catalogue.port`, at `network-policy.yaml:19-24`.
+  - Each BackendConfig health check probes the number of its workload port, at `services.yaml:40`. The API has three BackendConfigs: `api`, `api-live` and `api-connect`.
+  - Commit `5cba4dc4b` added the hook policy and the health check port on 2026-11-20. Commit `10b8cdcbc` of the branch that found this problem added the `api-connect` Service and its BackendConfig, whose health check also probes `api.port`. It also added the `/v1/connect/` routes of `ingress.yaml`.
+  - The Deployments roll out with `maxUnavailable: 0, maxSurge: 1`, at `workloads.yaml:26`. So old pods serve until their replacements are ready, and Kubernetes keeps old pods ready.
+  - The API port is 8080 in `infra/helm/mokly-cloud/values.yaml:74`, and no environment overrides it.
+  - `infra/scripts/render-values.py:130-132` takes the port of the app and of the catalogue from `MKC_APP_CONFIG` and `MKC_CATALOGUE_CONFIG`. The release jobs set them from the repository variables of the same names and run `infra/scripts/rollout.sh`, at `.github/workflows/deploy.yml:566-567` for the main preview and `:909-910` for production.
+  - The plan jobs set them from `MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_MAIN_PREVIEW_CATALOGUE_CONFIG`, at `deploy.yml:303-304`, and from `MKC_PRODUCTION_APP_CONFIG` and `MKC_PRODUCTION_CATALOGUE_CONFIG`, at `:641-642`. PR previews take `MKC_APP_CONFIG` and `MKC_CATALOGUE_CONFIG`, at `.github/workflows/preview.yml:459-460`. The repository does not show the values of these variables.
+  - Helm runs a `pre-upgrade` hook on an upgrade, not on a rollback. `infra/scripts/rollout.sh:91` adds `--rollback-on-failure` to each normal upgrade, and `:106-110` runs `helm rollback` when the smoke check after a normal rollout fails.
+  - The `allows` helper of `infra/helm/tests/network_contract.py:38-55` compares port numbers only. The chart check compares each render with its golden under `infra/helm/tests/golden/`: `main-preview.yaml`, `main-preview-builds-disabled.yaml`, `production.yaml`, `production-builds-disabled.yaml` and `preview-pr.yaml`. `python3 infra/helm/tests/check.py --update` writes them again, as `infra/README.md:118-120` says.
+  - PR previews use namespace mode, which has no hook policy and no BackendConfig. So only the main preview can show the health check part of a fix live.
+  - In namespace mode, the plain policy at `network-preview.yaml:17` admits the preview ingress controller only on the number of each public port. `mkc.validate` keeps the preview API port at 8080, at `infra/helm/mokly-cloud/templates/_helpers.tpl:74-76`, but the app and catalogue ports can change.
+- **Problem:**
+  - A change of a public port replaces the hook policy with a rule for the new number before the rollout starts. The health checks then probe the new number on every endpoint. Old pods still serve on the old number, so the load balancer cannot reach them, and it marks them unhealthy before any new pod is ready.
+  - After a rollback across the change, the hook policy keeps the newer number, because Helm does not run the hook again. So the pods of the rollback stay out of the load balancer until the next upgrade.
+  - In a PR preview, a change of the app or catalogue port cuts off the old pods of that workload in the same way, until the new pods are ready.
+- **Impact if no action:** During a rollout that changes a public port, the load balancer has no healthy backend for that workload until new pods pass its health checks, so every request to that host fails. After a rollback across the change, the outage can last until the next upgrade.
+- **Root question:** How can old and new pods both stay in the load balancer while a public port changes?
+- **Options:**
+  - **A.** Name the port `http` in the ingress rule of the `mokly-cloud` policy and in the ingress rule at `network-preview.yaml:17`. Remove the fixed `port` of each BackendConfig health check, so that GKE probes each endpoint on its serving port. Check in the GKE documentation that a health check without a port does this for container-native load balancing. Teach `allows` to resolve a named port, and add a contract case for a pod with another public port. Write the five goldens again with `python3 infra/helm/tests/check.py --update`, and inspect each diff. After the merge, check the health checks once in the main preview. Effort: Medium.
+  - **B.** Make 8080 the only public port of each workload. Remove the `port` setting of the app and catalogue configs in `render-values.py`, and fail a render with another port. A port then never changes. It removes a setting that exists on `origin/main` and adds a render rejection, so the user must approve it. Effort: Small.
+  - **C.** Change a public port only through a second Deployment and Service with the new port. Move the Ingress to them, then remove the old pair. It keeps both versions reachable, but it adds a release procedure and twice the pods for a time. Effort: Large.
+- **Left out:**
+  - Make the policy a plain chart resource: it then goes back with a rollback, but a forward change still cuts off old pods at once, so it fails the goal.
+  - Read the live port with Helm `lookup` and admit both numbers: a BackendConfig health check takes one number only, so old or new pods still fail it.
+  - A runbook step that accepts the outage during a port change: it fails the goal.
+- **Wider fix:** A. The policies and the health checks follow the port of each pod, so a later port change cannot cut off a revision.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-port-change-cuts-old-replicas.md`: the same class of problem for the connect port, where a rule with only the new number cuts off old pods. Both fixes name the port, and both need the named-port support of `allows`.
+  - `plans/follow-ups/connect-port-can-stop-api-startup.md`: the same values and the same helper. Option B here makes 8080 the only public port with a render rejection, which includes `api.port`. Option D there compares `api.connectPort` with `api.port` in `mkc.validate`, so one branch can add both rejections.
+- **Recommendation:** A. It keeps old and new pods in the load balancer through a port change and a rollback, with no new release step.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the branch that found it, and only the main preview can prove the health checks after the merge.

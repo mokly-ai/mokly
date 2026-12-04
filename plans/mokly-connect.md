@@ -1270,10 +1270,11 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
   reads none of them today. The method passes unchanged, so the list adds no
   refusal.
 - A socket counts toward the cap from its admission, before the 101, until
-  its task ends. So while a new socket of a link replaces an earlier socket
-  on the same replica, both count until the earlier socket closes. Reason:
-  one count under the registry lock, so that no path lets the count pass the
-  cap.
+  its task ends. The task ends after the socket closes and after its cleanup:
+  the release of its claim and the goodbye save. So while a new socket of a
+  link replaces an earlier socket on the same replica, both count until the
+  task of the earlier socket ends. Reason: one count under the registry lock,
+  so that no path lets the count pass the cap.
 - The default cap is 14. One busy link costs the API process 35.85 MiB, with
   one 8 MiB runner message held in each direction, the 16 MiB receive window
   full of unread screen data, and the 1 MiB stream windows. The links of a
@@ -1282,8 +1283,8 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
   default is floor(512 / 35.85), which is 14. Reason: the other half stays
   for the rest of the API. The API memory estimate of
   `docs/ops/environment.md` leaves less room than this rule assumes, so the
-  rule and the default wait for the user, as item 300 of the branch report
-  asks.
+  rule and the default wait for the user, as the follow-up item
+  `plans/follow-ups/connect-link-cap-memory-room.md` asks.
 - `MKC_CONNECT_INTERNAL_ADDRESS` defaults to `127.0.0.1:0`, and Helm sets
   `$(MKC_POD_IP):8090`. Reason: local servers and tests then need no setting.
 - The two connect NetworkPolicies are plain chart resources in both modes,
