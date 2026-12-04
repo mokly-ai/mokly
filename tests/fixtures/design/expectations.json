@@ -54,6 +54,7 @@
       "element",
       "slot",
       "hover",
+      "loading",
       "components",
       "waiting",
       "unavailable",
@@ -1568,6 +1569,39 @@
       "within": "cv-ptabs",
       "name": "Browse",
       "target": "design/canvas/browse/highlight"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/layers/default/highlight-nested-closed"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested-closed",
+      "viewports": ["mobile"],
+      "within": "cv-dock",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default/highlight-nested"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested-closed",
+      "viewports": ["mobile"],
+      "within": "cv-pill-place",
+      "namePattern": "^Action",
+      "target": "design/canvas/layers/default/highlight-nested"
+    },
+    {
+      "source": "design/canvas/layers/default/loading",
+      "within": "cv-layers",
+      "name": "Action · details",
+      "target": "design/canvas/layers/default/loading-selected"
+    },
+    {
+      "source": "design/canvas/layers/default/loading-selected",
+      "viewports": ["mobile"],
+      "within": "[data-cv-copy=cleared]",
+      "name": "Action · details",
+      "target": "design/canvas/layers/default/loading-selected"
     },
     {
       "source": "design/canvas/inspect/frames",

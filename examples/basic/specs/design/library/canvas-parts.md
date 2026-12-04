@@ -55,7 +55,8 @@ its content size inside the border and the padding; and
 `inspector/layers-tree`, the Layers tree of one frame's page: its head with
 the label `Layers`, the frame's label, and the count line, or the line of a
 view whose usage waits or cannot be inspected, and the line of a frame
-without element details; then one row for each element, component, and slot
+without element details, or the polite status of a frame whose element
+details load; then one row for each element, component, and slot
 under an open row, in a region of its own that scrolls both ways, each row
 indented 12px for each level from an 8px root inset with one faint guide for
 each ancestor level, a name that never wraps, and a hover or selected fill
@@ -64,11 +65,13 @@ picture of its grip, which a phone's panel sheet does not draw, and where the
 reader dragged it, the tree takes up to that share of the panel's height.
 One prop holds the tree's state, as the shipped instance tree's usage does:
 waiting or unavailable with nothing to count, or listed, with the rows and
-the counts of the same tree. With nothing selected, the head holds the
-label of each frame that the compact frame picker offers, also in a desktop
-render, which turns compact below the shell's breakpoint: the wide canvas
-names the first one, the first shown frame, and in the compact form the
-frame's own picker rule shows the picked frame's label with the frame. The
+the counts of the same tree: element rows, or component rows alone while the
+frame's element details load or where it gives none. With nothing selected,
+the head holds the label of each frame that the compact frame picker offers,
+also in a desktop render, which turns compact below the shell's breakpoint:
+the wide canvas names the first one, the first shown frame, and in the
+compact form the frame's own picker rule shows the picked frame's label with
+the frame. The
 `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
 their sample root the Canvas palette scope that a Canvas artboard's root
 carries. A static artboard runs no script, so each control links to the
@@ -84,10 +87,11 @@ entry without Changes, Variants, and the Frames filter with Highlight
 components. Inspect draws the selection: the Layers tree at its top, and under
 the separator the details in a scroll region of their own, the Selection
 section, which draws the selected instance's props in metadata rows, its box
-model, and its source, with the line that says a frame gives no element
-details where it gives none, a selected element's owner chip, tag, `id`,
-classes, box model, and source, or the selected frame's size, variant, and
-scheme;
+model, and its source, with the line under its head that says the frame's
+element details load, or that the frame gives none, a selected element's
+owner chip, tag, `id`, classes, box model, and source, the selected frame's
+size, variant, and scheme, or, with nothing selected, the hint, with the
+loading line above it while the element details load;
 Props, which holds the entry's edit form with its prop fields; and Usage,
 which draws the shipped usage list. A page, a Markdown document, a use case,
 and a removed screen's previous version show Browse alone, with Changes where
@@ -100,7 +104,9 @@ on a phone its frame of the scheme that the artboard renders in.
 `../canvas/parts/instance_records.ts` holds each entry's instance records,
 with each instance's frame, outer box, border, and padding, from which the
 box model and the samples of `inspector/box-model` and `canvas/selection`
-derive their sizes. `../canvas/elements/parts/records.ts` holds the element
+derive their sizes. A record can also name the artboard that shows its
+instance selected while the frame's element details load, which the
+instance's Layers row opens whenever the tree shows them loading. `../canvas/elements/parts/records.ts` holds the element
 records of the Element selection states in the same form, with each element's
 owner and source. `../canvas/parts/layer_screens.ts` and
 `../canvas/parts/layer_components.ts` hold the Layers trees of the depicted
@@ -113,14 +119,16 @@ of it into the tree's prop, the rows with the counts of the same nodes: at
 the default depth only the element and slot rows that hold a component stand
 open, so the paths down to the outermost components show, every other row
 stands closed, and a selection opens each row on its path and its own row,
-whatever its kind. A frame without element details lists its component rows
-alone. A static artboard opens the panel, or Inspect's details, scrolled to
-the section that its state is about, the selection or an unfolded section, and
-the tree's region scrolled to the selected row. The Canvas family shows each
-component as the example defines it: `../canvas/parts/component_identity.ts`
-reads the title, the description, and the tags from the definitions under
-`examples/basic/src/components`, and every head, selection, chip, source
-line, usage row, and tree row reads that record.
+whatever its kind. A frame without element details, or whose element details
+load, lists its component rows alone. `../canvas/parts/element_details.tsx`
+holds the two lines that say why, which the Layers head and the Selection
+section share. A static artboard opens the panel, or Inspect's details,
+scrolled to the section that its state is about, the selection or an
+unfolded section, and the tree's region scrolled to the selected row. The
+Canvas family shows each component as the example defines it:
+`../canvas/parts/component_identity.ts` reads the title, the description, and
+the tags from the definitions under `examples/basic/src/components`, and every
+head, selection, chip, source line, usage row, and tree row reads that record.
 
 ## Changes tab
 
@@ -182,9 +190,14 @@ and scheme, so the filter keeps one row per scheme when it hides a
 viewport. They take the destination, the viewport, the catalogue's
 filter and row, the entry's title, path, and status, a render of each
 frame's sketch by viewport and scheme, and the body of the selected tab.
-`ScreenSelection` composes them for a screen with an instance selected, and
-`VariantSetArtboard` for a variant set with or without a selection; Browse
-keeps an instance's selection without drawing it. The
+`CanvasStage` draws the selection of the instance that a state gives it over
+the frame that holds it, as Inspect draws it, and lights that frame's label.
+That frame's highlight draws no label for the instance, because the
+selection's name tag takes its place, while the size tag keeps its place below
+the selection. `ScreenSelection` composes them for a screen with an instance
+selected, and `VariantSetArtboard` for a variant set with or without a
+selection; Browse and Changes keep an instance's selection without drawing it,
+so their highlights keep every label. The
 catalogue's selected row, which the shipped tree marks as the current page,
 opens the artboard that renders it. Every other row keeps the right panel's
 tab: unless the state names the row's artboard, it opens the link that the

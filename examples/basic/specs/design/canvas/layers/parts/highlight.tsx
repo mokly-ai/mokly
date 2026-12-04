@@ -44,10 +44,10 @@ function regions(list: readonly HighlightRegion[]): PreviewRegions {
  * Welcome's highlight at the nested depth of its Toolbar, as the explorer
  * contract draws it while a nested Action is selected: the masks cut out
  * the Toolbar's two Actions, the component rows that the Toolbar's row
- * holds in the Layers tree, and their labels name them, while the rest of
- * the page dims. A phone frame marks each at its instance record's box, and
- * a desktop frame stands them in one row, as the desktop sketch lays out the
- * Toolbar's Actions.
+ * holds in the Layers tree, each region with the label that names it, while
+ * the rest of the page dims. A phone frame marks each at its instance
+ * record's box, and a desktop frame stands them in one row, as the desktop
+ * sketch lays out the Toolbar's Actions.
  */
 export function welcomeNestedHighlight(): DepictedView {
   const records = heldComponents(WELCOME_LAYERS.toolbar).map((node) => {
@@ -132,25 +132,36 @@ export function HighlightInspect({ viewport }: { viewport: ArtboardViewport }) {
  * while Highlight components is on: the highlight moves to the Toolbar's two
  * Actions, the selection's outline marks the first, the tree opens its path
  * and its own row, and the details open at the Selection section. On a
- * phone, the Inspect sheet holds the tree and the selection.
+ * phone, the Inspect sheet holds the tree and the selection, or, once the
+ * reader closes the sheet, the canvas shows the selection under the
+ * highlight, and the pill above the dock names it. A desktop shows the same
+ * Inspect in both states.
  */
-export function NestedHighlight({ viewport }: { viewport: ArtboardViewport }) {
+export function NestedHighlight({
+  closed = false,
+  viewport,
+}: {
+  /** The phone's Inspect sheet is closed. */
+  closed?: boolean;
+  viewport: ArtboardViewport;
+}) {
   const instance = WELCOME_INSTANCES.primary;
+  const design = closed ? L.layersNestedClosed : L.layersNested;
   return (
     <ScreenSelection
       catalogue={{ filter: "all", activeKey: "welcome" }}
-      design={L.layersNested}
+      design={design}
       entry={CANVAS_ENTRIES.welcome}
       frames={welcomeFrames()}
       instance={instance}
       panel={
         <WelcomeInspect
-          design={L.layersNested}
+          design={design}
           initial="selection"
           selected="primary"
         />
       }
-      sheet="panel"
+      sheet={closed ? undefined : "panel"}
       view={welcomeNestedHighlight()}
       viewport={viewport}
     />

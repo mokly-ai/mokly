@@ -1,6 +1,6 @@
 # CSS Evidence In The Shell
 
-Status: The shell has no Browse tab yet, so it shows the evidence of an entry without Changes in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+Status: A move between two whole-document pages that list the same file can keep the reader's card state. The [page card state item](../../plans/follow-ups/evidence-cards-keep-state-across-pages.md) makes each page start its cards by the rule below. The shell shows evidence for entries without Changes in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) moves that evidence to Browse.
 
 ## Shell Presentation
 
@@ -30,13 +30,31 @@ explorer, `design/canvas/components/affected`, recorded in the
 completes it. These designs draw the comparison details and the evidence of
 the Browse tab that these presentation rules fix:
 
-- The files lead names each retained file once, as one list item. That item
-  holds the file's outcome sentences, each followed by its selector list, so
-  no list mixes two stylesheets. A file without analysed outcomes, such as a
-  font or image, is its path alone. Excluded stylesheets keep their separate
-  "Examined and excluded" list after the files list. The shell renders the
-  structure of the approved designs: one files list whose items hold the path
-  text, then each sentence paragraph and its list of selector code chips.
+- The files list, under its lead sentence, names each retained file once, as
+  one item. That item holds the file's outcome sentences, each followed by its
+  selector list, so no list mixes two stylesheets. Each item is a card. The
+  card's header names the file: its name over its folder. A changed resource
+  without outcomes, such as a font or an image, is a static card with its name
+  over its folder, and nothing to open. Excluded stylesheets keep their
+  separate "Examined and excluded" list after the files list. Each excluded
+  stylesheet is a static card too.
+- A file with outcomes is a card that opens and closes. Its whole header is
+  the toggle. Its body holds each outcome sentence, then that sentence's
+  selector list, with one selector on each line. The header counts the
+  selectors across the file's outcomes, and a selector that two outcomes list
+  counts once. Assistive technology reads the count as words, such as
+  "1 changed style" or "3 changed styles". A file without selectors shows no
+  count.
+- When the files list holds one stylesheet with outcomes, its card starts
+  open. When it holds several, every card starts closed, so the evidence of
+  each file stays hidden until the reader opens its card. Decision: the list
+  shows closed cards with counts for several stylesheets and an open card for
+  a lone stylesheet, not every file's evidence at all times. With several
+  stylesheets, the closed cards keep each file to one short header, and each
+  count shows how much evidence its card holds.
+- A folder wraps only after a `/`. A selector wraps only before `.`, `:`,
+  `[`, `>`, `~` or `+`, or after `(` or a space. Text between two of these
+  break points that alone is wider than the line wraps where it must.
 - A screen whose page selectors come from rules that also changed a component
   reads "These changed styles also apply outside the changed components on
   this screen:" under that stylesheet, and its comparison details link those
@@ -70,10 +88,11 @@ the Browse tab that these presentation rules fix:
   Details in the same branch: the Details row of the catalogue in the Excluded
   styles opens it, and its evidence stays in the Browse tab after the head.
 - The evidence container and the approved designs both render eight pixels
-  above each paragraph or list and fourteen pixels between a list and the
-  paragraph that follows it, including the sentences and lists nested in a
-  file's item. The designs render that spacing as authored, in the Changes
-  tab and in the Browse tab, whatever other stylesheets the design page loads.
+  above each paragraph or list outside the cards, and fourteen pixels between
+  such a list and the paragraph that follows it. The cards of a list stand ten
+  pixels apart. Inside each card, the spacing follows the approved designs.
+  The designs render that spacing in the Changes and Browse tabs, whatever
+  other stylesheets the design page loads.
 - A screen or component that only changed components affect stays
   Unmodified with no Changes row, and its compare modes stay available. Its
   comparison details keep the full matched styles of each file, link each

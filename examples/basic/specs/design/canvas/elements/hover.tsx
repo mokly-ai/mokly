@@ -11,7 +11,7 @@ import {
   WELCOME_INSTANCES,
   type WelcomeInstanceId,
 } from "../parts/instance_records.js";
-import { HoverOutline, StageSelection } from "../parts/selection.js";
+import { HoverOutline } from "../parts/selection.js";
 
 import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS } from "./parts/records.js";
@@ -49,26 +49,23 @@ function Hover({
       design={design}
       expanded
       overlay={
-        <>
-          <StageSelection instance={WELCOME_INSTANCES[selected]} />
-          {viewport === "desktop" ? (
-            selected === "primary" ? (
-              <HoverOutline
-                box={BUTTON.box}
-                kind="element"
-                name={elementName(BUTTON)}
-                to={BUTTON.page}
-              />
-            ) : (
-              <HoverOutline
-                box={PRIMARY.box}
-                kind="instance"
-                name={PRIMARY.component}
-                to={PRIMARY.page}
-              />
-            )
-          ) : null}
-        </>
+        viewport === "desktop" ? (
+          selected === "primary" ? (
+            <HoverOutline
+              box={BUTTON.box}
+              kind="element"
+              name={elementName(BUTTON)}
+              to={BUTTON.page}
+            />
+          ) : (
+            <HoverOutline
+              box={PRIMARY.box}
+              kind="instance"
+              name={PRIMARY.component}
+              to={PRIMARY.page}
+            />
+          )
+        ) : null
       }
       panel={
         <WelcomeInspect
@@ -77,6 +74,7 @@ function Hover({
           selected={selected}
         />
       }
+      selection={WELCOME_INSTANCES[selected]}
       sheet="panel"
       viewport={viewport}
     />

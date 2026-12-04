@@ -10,11 +10,7 @@ import type { CanvasEntry } from "./entries.js";
 import type { CanvasFrameSpec } from "./frames.js";
 import type { CanvasInstance } from "./instances.js";
 import type { PanelTab } from "./panel.js";
-import {
-  SelectionPill,
-  frameSelectionOverlays,
-  selectionOverlays,
-} from "./selection.js";
+import { SelectionPill, frameSelectionOverlays } from "./selection.js";
 import { CanvasShell, type CanvasSheet } from "./shell.js";
 import type { SetFit } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
@@ -100,14 +96,11 @@ export function VariantSetArtboard({
         entry={entry}
         frames={frames}
         overlays={
-          frame !== undefined
-            ? frameSelectionOverlays(frame)
-            : drawn !== undefined
-              ? selectionOverlays(drawn)
-              : undefined
+          frame === undefined ? undefined : frameSelectionOverlays(frame)
         }
         picked={picked}
-        selected={frame?.id ?? drawn?.frame.id}
+        selected={frame?.id}
+        selection={drawn}
         view={view}
         zoom={fit.zoom}
       />

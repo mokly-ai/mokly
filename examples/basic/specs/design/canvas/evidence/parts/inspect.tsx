@@ -25,7 +25,7 @@ import {
  */
 export function InspectEvidence({ facts }: { facts: EvidenceFacts }) {
   return (
-    <div className="cv-sec cv-evidence cv-ev-inspect">
+    <div className="cv-sec cv-evidence">
       <ComparisonEvidence
         base="origin/main"
         mark="data-workspace-evidence"

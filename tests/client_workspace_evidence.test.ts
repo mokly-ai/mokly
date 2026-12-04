@@ -4,6 +4,11 @@ import test from "node:test";
 import type { WorkspaceData } from "../packages/viewer/dist/shell/workspace_data.js";
 
 import {
+  changedFileList,
+  evidenceCard,
+  examinedFiles,
+} from "./helpers/evidence_card_markup.js";
+import {
   entry,
   record,
   renderEvidence,
@@ -56,13 +61,15 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
       '<p class="mbk-reset">Compared with the branch point on main.</p>' +
       '<p class="mbk-reset">Rendered content changed.</p>' +
       '<p class="mbk-reset">Changes to these files may affect this screen:</p>' +
-      `<ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">${SHARED}` +
-      '<p class="mbk-reset">Changed styles that apply to this screen:</p>' +
-      '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">.auth</code></li></ul>' +
-      "</li></ul>" +
+      changedFileList(
+        evidenceCard(SHARED, {
+          open: true,
+          count: 1,
+          outcomes: [["Changed styles that apply to this screen:", [".auth"]]],
+        }),
+      ) +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
-      '<p class="mbk-reset">Examined and excluded:</p>' +
-      `<ul class="mbk-reset"><li class="mbk-reset">${TOKENS}</li></ul>` +
+      examinedFiles(TOKENS) +
       "</section>",
   );
 });
