@@ -3,6 +3,8 @@
 use std::result;
 
 use internal_error::InternalError;
+use mkc_store_interface::error;
+use mkc_store_interface::store::TransactionError;
 use thiserror::Error;
 
 /// Code creation and exchange outcomes.
@@ -29,6 +31,15 @@ pub enum Error {
     /// A query or dependency failure kept for server diagnostics.
     #[error("[mkc-api/connect/error] internal: {0:?}")]
     Internal(#[from] InternalError),
+}
+
+impl TransactionError for Error {
+    fn into_refusal(self) -> error::Result<Self> {
+        match self {
+            Self::Internal(source) => Err(error::Error::Internal(source)),
+            refusal => Ok(refusal),
+        }
+    }
 }
 
 /// Result of code creation or exchange.

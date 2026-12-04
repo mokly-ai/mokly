@@ -6,7 +6,7 @@ use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{Runtime, hash};
 use mkc_domain::ids::ProjectId;
 use mkc_store_interface::connect_code::ConnectCode;
-use mkc_store_interface::store::Store;
+use mkc_store_interface::store::{Store, run_transaction};
 use uuid::Uuid;
 
 use super::credentials;
@@ -76,11 +76,15 @@ impl ConnectApi for ConnectService {
             expires_at: now + Duration::minutes(10),
             used_at: None,
         };
-        self.transact(&mut |queries| {
-            queries
-                .insert_connect_code(&record)
-                .context("store connect code")
-        })?;
+        run_transaction(
+            self.store.as_ref(),
+            "run connect transaction",
+            &mut |queries| {
+                queries
+                    .insert_connect_code(&record)
+                    .context("store connect code")
+            },
+        )?;
         Ok(IssuedCode {
             code,
             expires_at: record.expires_at,
@@ -108,6 +112,10 @@ impl ConnectApi for ConnectService {
             link_id: self.runtime.id(),
             now,
         };
-        self.transact(&mut |queries| exchange.run(self, queries))
+        run_transaction(
+            self.store.as_ref(),
+            "run connect transaction",
+            &mut |queries| exchange.run(self, queries),
+        )
     }
 }

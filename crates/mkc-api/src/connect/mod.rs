@@ -12,7 +12,6 @@ mod grammar;
 pub(crate) mod input;
 mod locations;
 pub mod service;
-mod transaction;
 pub mod views;
 
 #[cfg(test)]

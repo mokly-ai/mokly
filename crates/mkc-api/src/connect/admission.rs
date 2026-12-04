@@ -3,6 +3,7 @@
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::hash;
 use mkc_store_interface::rate_limit::RateLimit;
+use mkc_store_interface::store::{Queries, run_transaction};
 
 use super::error::{Error, ErrorResultExt, Result};
 use super::service::ConnectService;
@@ -10,7 +11,7 @@ use super::service::ConnectService;
 impl ConnectService {
     pub(super) fn admit(&self, peer: &str, now: DateTime<Utc>) -> Result<()> {
         let key = hash(&format!("connect-exchange:{peer}"));
-        self.transact(&mut |queries| {
+        let mut update_window = |queries: &mut dyn Queries| {
             let old = queries
                 .rate_limit(&key)
                 .context("read connect admission window")?;
@@ -41,6 +42,11 @@ impl ConnectService {
                     .insert_rate_limit(&record)
                     .context("insert connect admission window")
             }
-        })
+        };
+        run_transaction(
+            self.store.as_ref(),
+            "run connect transaction",
+            &mut update_window,
+        )
     }
 }
