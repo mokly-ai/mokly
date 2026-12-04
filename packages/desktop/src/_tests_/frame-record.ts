@@ -25,20 +25,26 @@ export function frameRecordErrors(): ReadonlyMap<string, string> {
 /**
  * Write the frame events of each later document of the application to
  * `file`, one JSON line each, so that a frame whose state becomes `error`
- * shows the way that it took. The viewer catches a mount rejection and
- * keeps only the state, so the lines before that change name its cause.
+ * shows the path that it took. The viewer catches a mount rejection and
+ * keeps only the state, so the record holds no code of the rejection.
  *
  * - `"in":"window"`: each document of the window, with its address without
  *   the fragment, each frame element that it adds or removes, each `load`
  *   event of a frame, each change of a frame's state, sandbox or source, and
- *   each message that a frame sends.
+ *   each message from a frame that arrives in the window.
  * - `"in":"frame"`: each document of a frame, with its address and its
- *   response status, and each message that the window sends to it.
+ *   response status, and each message from the window that arrives in it.
  * - `"in":"playwright"`: each navigation of a frame, also of a document
  *   that runs no script.
  *
- * A failure of the record never ends the test or replaces its error. It
- * warns once, and `frameRecordErrors` keeps the first one.
+ * A message line records an arrival, so a message that Chromium drops leaves
+ * no line. The handshake posts `hello` at the `load` of a frame and gives the
+ * reply five seconds, so `error` five seconds after `load` with no `ready`
+ * line shows a post that got no reply.
+ *
+ * A failure of the record, in its setup or in a callback, never ends the
+ * test or replaces its error. It warns once, and `frameRecordErrors` keeps
+ * the first one.
  */
 export async function recordFrames(
   electron: ElectronApplication,
@@ -72,17 +78,21 @@ export async function recordFrames(
         url: frame.url(),
       });
   });
-  for (const page of electron.windows()) page.on("framenavigated", navigated);
-  electron.on(
-    "window",
-    guarded((page: Page) => page.on("framenavigated", navigated)),
-  );
-  const context = electron.context();
-  await context.exposeBinding(
-    binding,
-    guarded((_source: unknown, entry: object) => write(entry)),
-  );
-  await context.addInitScript(observeFrames, keptCharacters);
+  try {
+    for (const page of electron.windows()) page.on("framenavigated", navigated);
+    electron.on(
+      "window",
+      guarded((page: Page) => page.on("framenavigated", navigated)),
+    );
+    const context = electron.context();
+    await context.exposeBinding(
+      binding,
+      guarded((_source: unknown, entry: object) => write(entry)),
+    );
+    await context.addInitScript(observeFrames, keptCharacters);
+  } catch (error) {
+    failed(error);
+  }
 }
 
 /** Runs in each document before its own scripts, as `recordFrames` says. */

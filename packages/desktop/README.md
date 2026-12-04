@@ -141,16 +141,19 @@ profile. The record starts after the first document of the launch. It has
 one JSON line for each frame event: a frame element that the window adds or
 removes, a `load` event, a change of a frame's state, sandbox or source, a
 navigation or a document of a frame with its address and response status,
-and a message between the window and a frame. The viewer does not report
-why a mount failed, so the lines before a frame's change to `error` show the
-way that the frame took. A failure of the record itself only warns, and it
-never changes the result of the test. When the offline check of the global
-setup or the test fails, also by a timeout, the run keeps its Electron profile
-under `.context/m5/`. Before it closes the shell, it prints the path of each
-Chromium log and frame record, the first error of the record, and the last 200
-lines of each frame record. A run that passes removes its profile after the
-shell closes. A failed close keeps the profile, and it never replaces the
-first error of the run.
+and a message that arrives in the window or in a frame. A message that
+Chromium drops leaves no line. The viewer does not report why a mount
+failed, so the lines before a frame's change to `error` show the way that
+the frame took. For example, `error` five seconds after `load` with no
+`ready` line shows a handshake that got no reply. A failure of the record
+itself only warns, and it never changes the result of the test. When the
+offline check of the global setup or the test fails, the run keeps its
+Electron profile under `.context/m5/`. This also holds for a timeout and for
+a failed close. The run prints the path of each Chromium log and frame
+record, the first error of the record, and the last 200 lines of each frame
+record. A failed test prints them before it closes the shell. A passed run
+removes its profile only after its shell closed and its result is final. A
+failed close never replaces the first error of the run.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the complete stack when the default ports are busy. Rebuild after
 changing ports because Expo bakes the API origin into the export.
