@@ -44,8 +44,6 @@
     - `:52`, the paragraph of the reset class;
     - `:507`, the rule that the reset class is last in each class list;
     - `:569`, the file entry of `src/reset/reset.css`.
-  - `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, the contract fixture
-    whose `mokly-viewer/shell.css` holds `.mbk-external-link-note`.
 - **Reason:** The shared class changes the markup and the styles of controls
   besides the link, outside the diff of the branch that found it.
 
@@ -95,9 +93,11 @@
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
     and expects the same pixels. So the spec fails when the label shows.
-  - The contract fixture holds the built viewer. `cargo xtask mokly-fixtures`
-    regenerates it, and the drift check of the gate fails until its output is
-    committed.
+  - The cloud contract fixtures under `crates/mkc-mokly-contract/fixtures/`
+    carry a frozen copy of the browser build of `@mokly/viewer`, in
+    `viewer-client.tar.gz`. So a change of the viewer markup or styles, as in
+    each option of this item, leaves them unchanged, and
+    `cargo xtask mokly-fixtures` needs no run.
 - **Problem:** Each hidden label carries its own copy of the clipping rule, in
   its own component stylesheet. So the label shows as visible text in each view
   that misses that one stylesheet. Each new hidden label adds one more copy.
@@ -126,7 +126,6 @@
     - Update the expected markup of the four package tests. Update the
       paragraph of the reset class and the file entry of
       `packages/ui/README.md`.
-    - Run `cargo xtask mokly-fixtures`, and commit its output.
     - Cost: a component rule for the same element wins over the class,
       because `reset.css` loads before the component stylesheets. So give such
       an element no other rule for these properties.
@@ -166,8 +165,8 @@
     inside one package row, and C changes only the class of the hidden label.
     They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same README,
-    `packages/ui/README.md`, and the same contract fixture. Each item edits
-    another paragraph and another rule, so they do not conflict.
+    `packages/ui/README.md`. Each item edits another paragraph and another
+    rule, so they do not conflict.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.
