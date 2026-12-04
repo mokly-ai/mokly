@@ -107,8 +107,10 @@ Replaced ways:
     `crates/mkc-mokly-contract/fixtures/`
   - the Rust tests, the frame tests, and the example of
     `crates/mokly-element-match/README.md` that pin checksum values
-- The region tuple with `placement` → the tuple without it. Cal chose this on
-  2026-12-04, as option D of
+- The region tuple `[kind, key, placement]` → the tuple `[kind, key, place]`.
+  `place` is null for a region that holds an element, and `[parent, position]`
+  for a region that holds none, under Cal's answer B to item 125. Cal chose
+  the removal of `placement` on 2026-12-04, as option D of
   [the item `region-placement-repeats-region-order.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/region-placement-repeats-region-order.md). Milestone 25
   moves every consumer in one change and keeps no converter. Consumers:
   - the writer's `region_table` in `crates/mokly-html/src/element_map.rs`
@@ -912,7 +914,7 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - **Severity:** Low. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
 - **Category:** UX wording.
-- **Location:** `docs/protocol/README.md:158`, `docs/guides/catalogue/browse.md:2`, `packages/ui/src/empty-state/empty-state.tsx:223`, and `packages/ui/src/panel-tabs/panel-tabs.tsx:15`.
+- **Location:** `docs/protocol/README.md:162`, `docs/guides/catalogue/browse.md:2`, `packages/ui/src/empty-state/empty-state.tsx:223`, and `packages/ui/src/panel-tabs/panel-tabs.tsx:15`.
 - **Background:**
   - Cal called the mode "view/browse". Its label shows in the tab strip and in the phone's dock, beside Inspect and Changes.
   - The protocol docs use "Browse" 102 times in 56 pages, mostly as the name of the whole shell, such as "the Browse shell". Four shipped guides use it too, and the guide titled "Browse" covers the whole shell.
@@ -1051,8 +1053,8 @@ docs say "the Browse tab", so that they do not mean the whole shell.
     rules use the frame's map, not always the map of a document key (item
     137). The section "Maps" of
     `docs/protocol/mokly-viewer-element-selection.md` states the rules, and
-    Milestone 25 adds the frame's map and the read moment of item 139 to the
-    section "Reads" of `docs/protocol/mokly-element-map.md`.
+    the section "Reads" of `docs/protocol/mokly-element-map.md` states the
+    frame's map and the read moment of item 139. Milestone 25 wrote them.
 - On 2026-12-03 Cal chose option A of review finding 95: a frame names an
   element only after a runtime check passes. The first show in Inspect then
   replaced the first element interaction of Inspect, so that the first click
@@ -1524,9 +1526,9 @@ the five questions that the answers left open with design calls on
       `plans/follow-ups/control-preview-map-has-no-address.md`, the tree
       reads the frame's map: the map of a saved view's document key, or the
       map at a control preview's path under its render id. The section
-      "Rows" of `docs/protocol/mokly-viewer-layers.md` states it, and
-      Milestone 25 adds the definition of the frame's map to the section
-      "Reads" of `docs/protocol/mokly-element-map.md`.
+      "Rows" of `docs/protocol/mokly-viewer-layers.md` states it, and the
+      section "Reads" of `docs/protocol/mokly-element-map.md` defines the
+      frame's map. Milestone 25 wrote that definition.
   - The map's region table gives each component region and each slot region.
   - The frame's usage records give each component's title and instance id.
 - Design call (2026-12-02): the tree has these rows, and no row shows text.
@@ -2145,9 +2147,9 @@ in `.context/element-inspection/m17/`.
     `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`, adds
     a load moment: while a host listens to hover or click, the viewer reads
     the map of each frame that shows, in every tab. The section "Maps" of
-    `docs/protocol/mokly-viewer-element-selection.md` states it, and
-    Milestone 25 adds it to the section "Reads" of
-    `docs/protocol/mokly-element-map.md`.
+    `docs/protocol/mokly-viewer-element-selection.md` states it, and the
+    section "Reads" of `docs/protocol/mokly-element-map.md` states it too.
+    Milestone 25 wrote it there.
 - An instance that renders nothing has a component row at the place of its
   empty region on the page. The row holds no element row, only the rows of
   the regions inside it, as the section "Rows" of
@@ -3178,8 +3180,8 @@ as their TODOs below say.
       routes page `docs/protocol/mokly-element-map-routes.md` states the path.
       The section "Rendering Boundary" of the controls contract
       `docs/protocol/mokly-component-controls.md` states the delivery of the
-      file and links the routes page for the path. Milestone 25 adds the
-      definition to the section "Reads" of
+      file and links the routes page for the path. Milestone 25 wrote the
+      definition in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
   - [ ] Serve the map file of a preview bundle at that path, in
         `crates/mokly-server/src/preview_route.rs` and `get` of
@@ -3208,7 +3210,7 @@ as their TODOs below say.
       the section "Events" of
       `docs/protocol/mokly-viewer-element-host-features.md` state the rule,
       and `docs/protocol/cloud/catalogue-hosting.md` links the read rule.
-      Milestone 25 adds the read moment to the section "Reads" of
+      Milestone 25 wrote the read moment in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
   - [ ] Add a viewer test with a test host that listens to hover, such as
         the host of `packages/viewer/tests/browser_entry.tsx`. In the Browse
@@ -5418,8 +5420,8 @@ orchestrator chose that this milestone builds option C, and that pull request
 #712 does not wait for it. Reason: the fix changes a shared trait in 15
 implementers outside Milestone 28, so it gets its own branch. It still lands
 before this plan's branch merges into `main`, as the fix rule says for a High
-finding. `plans/follow-ups/windows-base-names-skip-the-path-rule.md` holds the
-evidence and the options.
+finding. [`windows-base-names-skip-the-path-rule.md`](https://github.com/mokly-ai/mokly/blob/06443c5be/plans/follow-ups/windows-base-names-skip-the-path-rule.md),
+which #720 deleted on 2026-12-04, held the evidence and the options.
 
 The Linux suites of CI run on Linux. The CI job "Native" also runs the Rust
 tests of the native test scope on `windows-2025` and `macos-26` runners. The
