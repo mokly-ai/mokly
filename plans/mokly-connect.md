@@ -534,8 +534,8 @@ where it says so.
   that has no install yet, as cloud builds fall back to a CLI of their own.
   Decision 200 asks who builds `--host-origin`.
 - **Serve supervision.** `connect` starts serve again after a crash, with a
-  delay from 1 second up to 30 seconds. The status channel reports each serve
-  state. Needed by agents-panel Milestone 12.
+  delay from 1 second up to 30 seconds. The status channel gives the current
+  serve state. Needed by agents-panel Milestone 12.
 - **The embedded runner.** The runner roots hold the checkout root only. Its
   state file is in the user's state folder under the checkout identity.
   Self-update, ports, skills, the context folder, secret runs and backend
