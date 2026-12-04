@@ -11,7 +11,7 @@
 - **Terms:**
   - **Recovery focus rule:** the rule in the "Package And Props" section of `docs/protocol/mokly-viewer.md`. After Try again, focus moves to the status that replaces the button, and then to the content that replaces the status. The user chose it on 2026-11-20.
   - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the rule. `content` is the ref callback of the content.
-  - **Frames filter:** the Mobile, Desktop, Light, and Dark toggles of a screen in Inspect. A frame that it hides stays mounted on the canvas. The compact layout keeps each frame that it does not pick mounted in the same way.
+  - **Frames filter:** the Mobile, Desktop, Light, and Dark toggles of a screen in the Browse tab. Cal chose on 2026-12-02 and 2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes, and that the Browse tab holds the Frames filter. Until the shell builds the Browse tab, the filter stays in Inspect. A frame that it hides stays mounted on the canvas. The compact layout keeps each frame that it does not pick mounted in the same way.
 - **Background:**
   - After Try again on the routed stage ("This screen could not be shown"), the rule sends focus to "Loading preview…" and then to the first preview frame.
   - `screenFrames` puts a screen's Desktop frame before its Mobile frame, and its Light row before its Dark row. Each frame offers its `<iframe>` through `useRetryContent` in `useViewFrame`.

@@ -1,5 +1,7 @@
 # Moves
 
+Status: The shell has no Browse tab yet, so the Variants list sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## Candidates And Uniqueness
 
 Pairing runs once per comparison after the base and current catalogues are
@@ -181,8 +183,10 @@ Affected-consumer evidence keeps each side's context and chain paths. Its
 canonical consumer and changed-component identity use the accepted current path.
 
 The viewer labels a paired entry `Moved` in Changes rows, and a paired variant
-in Inspect's Variants list under Changes, and in details, and shows the
-previous path in details; the [variant navigation](./mokly-variant-navigation.md)
+in the Variants list of the
+[Browse tab](./mokly-component-inspector-design.md#browse) under Changes, and
+in details, and shows the previous path in details; the
+[variant navigation](./mokly-variant-navigation.md)
 and [catalogue changes](./mokly-catalogue-changes.md) contracts own the rows.
 Mokly Cloud may use `previousPath` to move comment anchors on publish; that is
 outside this repository.

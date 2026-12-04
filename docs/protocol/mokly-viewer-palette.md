@@ -1,5 +1,7 @@
 # Viewer Semantic Palette
 
+Status: The shell still draws the component tree of Inspect's Components section, whose selected instance keeps a `--chrome-border` hairline. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) deletes that tree.
+
 The shell draws in Canvas, the look of a design file: a dot-grid canvas,
 white frames and panels with hairlines, near-black ink, one signal green, and
 Geist with Geist Mono. Dark uses neutral graphite with a lighter signal green.
@@ -195,17 +197,16 @@ validation alert are labels rather than controls: each names its own state in
 information and is held to the decorative hairline standard. The badges draw
 `--chrome-border`, and the alert draws `--mbk-danger-edge`.
 
-Seven controls keep a hairline boundary. These draw `--chrome-border`: the
+Six controls keep a hairline boundary. These draw `--chrome-border`: the
 segmented control group of the All/Changes filter; the compare-mode tiles and
 frame chips of the Changes tab; a pressed icon control, such as an embedded
-document's Dark preview toggle; a resting tag chip; and a selected instance of
-the component tree. The resting resize grip on the floating catalogue's edge
-draws `--chrome-border-strong`. The group fills its selected segment, a
-selected tile and a chosen frame chip draw a `--mbk-accent-deep` edge, the chip
-also fills with `signalSoft`, and the grip draws the accent while hovered,
-focused or dragged. A pressed icon control and a selected instance fill with
-the accent tint and draw their glyph or text in the accent, and a selected tag
-chip fills with the accent. Decision: the shipped hairlines, not the
+document's Dark preview toggle; and a resting tag chip. The resting resize grip
+on the floating catalogue's edge draws `--chrome-border-strong`. The group
+fills its selected segment, a selected tile and a chosen frame chip draw a
+`--mbk-accent-deep` edge, the chip also fills with `signalSoft`, and the grip
+draws the accent while hovered, focused or dragged. A pressed icon control
+fills with the accent tint and draws its glyph in the accent, and a selected
+tag chip fills with the accent. Decision: the shipped hairlines, not the
 control edge, because each control already shows its state through a fill or
 the accent, a frame chip's label also names its frame, and the design mockups
 render them. No other boundary may claim these exceptions; a control state that

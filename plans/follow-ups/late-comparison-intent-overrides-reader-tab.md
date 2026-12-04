@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/store_actions.ts:170-174`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:33-34`, which adds the
-  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:25-32`,
+  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:41-59`,
   the tab rule.
 - **Reason:** The tab rule does not say which tab wins over a pick that the
   reader makes before the details arrive, so a fix adds a requirement that the
@@ -30,7 +30,9 @@
     An Affected link opens a consumer that the component's change affects.
   - **Right panel:** the panel beside the canvas, with the tab Inspect and,
     where the entry has it, the tab Changes. The store holds the selected tab
-    as `panelTab`.
+    as `panelTab`. Cal chose on 2026-12-03 that the tabs are Browse, Inspect,
+    and Changes, as `docs/protocol/mokly-component-inspector-design.md:11-15`
+    says, but the shell does not have the Browse tab yet.
   - **Standalone shell:** the Browse shell that Serve and the static build
     deliver, not a React host of `MoklyViewer`.
 - **Background:**
@@ -58,7 +60,7 @@
     "Loading preview…". A destination that the Changes filter lists has its
     Changes tab at once. An affected-only destination gets it only when its
     details arrive.
-  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:25-32`
+  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:41-59`
     says that in-shell navigation selects Changes when the destination
     honours a comparison intent. Its decision: an honoured intent selects
     Changes, not Inspect or the kept tab, because the link exists to show the
@@ -95,7 +97,7 @@
     - The honoured intent selects Changes when the destination's details
       arrive, also over a tab that the reader picked since the navigation.
     - Add this precedence to the tab rule in
-      `docs/protocol/mokly-component-inspector-design.md:25-32`.
+      `docs/protocol/mokly-component-inspector-design.md:41-59`.
     - The product code does not change.
     - Test: hold the destination's details, pick Changes and then Inspect,
       release the details, and expect Changes.
@@ -124,7 +126,7 @@
 - **Shared assumptions:**
   - Without a reader's pick, an honoured intent ends with Side by side on the
     Changes tab. Source: the decision of the tab rule at
-    `docs/protocol/mokly-component-inspector-design.md:30-32`. Every option
+    `docs/protocol/mokly-component-inspector-design.md:54-56`. Every option
     keeps it.
   - The reader can pick a tab while the details load. Source: the code at
     `right_panel.tsx:62`, and the tab rule. Every option keeps it.
@@ -155,7 +157,7 @@
     which applies only the newest answer through
     `packages/app/src/data/request-sequence.ts`. That case and this item share
     a class, a late answer that replaces newer state, but no code.
-  - `docs/protocol/mokly-changes-controls.md:69` says that navigation must
+  - `docs/protocol/mokly-changes-controls.md:71` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Recommendation:** B. It keeps the reader's newest pick, and the

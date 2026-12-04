@@ -8,7 +8,7 @@
   - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:36`, the `SubjectRows` function of screen pages.
   - The 11 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:103` and `:166`, `parts/inspect_entries.tsx:99`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:50`, and `props/parts/inspect.tsx:67`.
   - `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows.
-  - `docs/protocol/mokly-shell-design.md:155-166`, the list of Details rows and the rule of the Changed views row.
+  - `docs/protocol/mokly-shell-design.md:128-140`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
 
 - **Source:** Review.
@@ -18,17 +18,21 @@
     rows and its frames.
   - **Canvas family:** the design mockups of the product's Browse screens
     under `examples/basic/specs/design/canvas`. Its shared head parts draw
-    the head of Inspect on each page.
+    the head of the Browse tab on each page.
   - **Changed views:** the Details row that names the views, a viewport and
     a colour scheme each, that the comparison marked as changed.
 - **Background:**
-  - The shell design page lists the Details rows of Inspect's head: "Path,
-    Source, Story, Storybook, Address, Moved from, Schemes, Changed views,
-    Tags, Related docs, Dependencies and Used by, in that order", at
-    `docs/protocol/mokly-shell-design.md:155-158`.
+  - The shell design page lists the Details rows of the head of the Browse
+    tab: "Path, Source, Story, Storybook, Address, Moved from, Schemes,
+    Changed views, Tags, Related docs, Dependencies and Used by, in that
+    order", at `docs/protocol/mokly-shell-design.md:128-132`. Cal chose on
+    2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
+    Inspect, and Changes, and that the Browse tab holds the head with its
+    Details rows. The page's status line says that the shell has no Browse
+    tab yet, so the viewer's Inspect still holds the head.
   - The same page says that the Changed views row names each view as
     `Viewport · Scheme`, mobile before desktop and light before dark, and
-    that the row is hidden while it names no view, at lines 163-166.
+    that the row is hidden while it names no view, at lines 137-140.
   - The viewer draws Schemes for a screen, when the catalogue has dark
     fragments, and Changed views for a screen or a component, at
     `inspect_head.tsx:104-109`. It draws `Variant of` for a variant, at
@@ -98,10 +102,6 @@
     same class for the three story pages that the branch added. Its options
     D and E are B and C here, and they fix both items. Its option C is E
     here.
-  - [canvas-inventory-after-storybook-stories.md](./canvas-inventory-after-storybook-stories.md):
-    the same list of Details rows at `mokly-shell-design.md:155-158`. Its
-    copy of that list is older than the Story and Storybook rows. One edit
-    of the list can serve both items.
   - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md):
     separate copies of the Story and Storybook rows. C here also closes it.
   - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md):

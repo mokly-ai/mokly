@@ -17,7 +17,7 @@
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:32-37`: the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:97-103`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 
@@ -35,7 +35,9 @@
     not compare, but another shown row does.
   - **Shown tab:** the tab of the right panel that the workspace draws, Inspect
     or Changes. `shownPanelTab` in `packages/viewer/src/shell/right_panel.tsx`
-    shows Changes only where the workspace has a Changes tab.
+    shows Changes only where the workspace has a Changes tab. Cal chose on
+    2026-12-03 that the tabs are Browse, Inspect, and Changes, but the shell
+    does not have the Browse tab yet.
 - **Background:**
   - A click on a canvas frame selects an instance only while Inspect shows. In
     Changes, a click on a frame selects nothing, and the canvas draws no

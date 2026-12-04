@@ -18,7 +18,7 @@
     drafts.
   - `examples/basic/specs/design/components/controls/parts/copy.ts`,
     `CONTROLS_COPY.failedSavedBody` and `CONTROLS_COPY.invalidSaved`.
-  - `docs/protocol/mokly-component-controls-design.md:50-62`, the rules of
+  - `docs/protocol/mokly-component-controls-design.md:55-67`, the rules of
     the edit states.
 - **Reason:** B changes the shared state shape of every Props edit state,
   beyond the later-edit states that the branch fixed.

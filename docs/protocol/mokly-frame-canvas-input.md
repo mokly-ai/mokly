@@ -1,5 +1,7 @@
 # Frame Canvas Input
 
+Status: The press rule of the Inspect state is not built. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds it.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters
@@ -42,11 +44,13 @@ zoom, its limits and its speed.
 
 `FrameMount.canvasScroll: true` asks a mount with `canvasInput` to forward
 `canvas-scroll` from the start. `MountedFrame.canvasScroll(forward)` turns the
-forwarding on or off for a mounted frame, and resolves when the frame applies
-the choice. Without `canvasInput`, both are ignored. A mount of a version 4
-probe never forwards `canvas-scroll`, and its `canvasScroll` resolves without a
-change. Decision: the host turns the scroll forwarding on and off, not the
-frame itself, because only the host knows which frame is active.
+forwarding on or off for a mounted frame. In `postMessageAdapter`, a call
+settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel).
+Without `canvasInput`, both are ignored. A mount of a version 4 probe never
+forwards `canvas-scroll`, and its `canvasScroll` resolves without a change.
+Decision: the host turns the scroll forwarding on and off, not the frame
+itself, because only the host knows which frame is active.
 
 The frame holds no wheel or gesture listener while the subscription names
 none of `canvas-wheel`, `canvas-pinch` and `canvas-scroll`. A wheel or gesture
@@ -106,9 +110,15 @@ one scroll report per animation frame and at most 60 per second.
 
 `canvas-press` reports each `pointerdown` in the document of the primary
 button, or of any touch or pen contact. The frame hears it before the
-document does and sends it immediately. The press keeps its default action
-and its propagation. The frame sends no press while the subscription does not
-name `canvas-press`.
+document does and sends it immediately. The report changes neither the
+press's default action nor its propagation. The frame sends no press while
+the subscription does not name `canvas-press`.
+
+While the [Inspect state](./mokly-frame-inspect-state.md#presses-and-clicks)
+is on, the frame stops the default action of each unmodified primary press.
+The press still reaches the canvas as `canvas-press` where the subscription
+names it. While the state is off, and on a mount without `inspect`, the press
+keeps its default action.
 
 ## Keys
 
@@ -166,7 +176,7 @@ forwards such an Escape, because no listener handled it.
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
 same key pressed in the shell, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
-[search keys](./mokly-shell-design.md#layout).
+[search keys](./mokly-shell-design-top-bar.md#search-keys).
 
 ## Focus
 
@@ -201,4 +211,5 @@ the mount.
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Canvas pan, zoom and fit](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)

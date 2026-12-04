@@ -24,7 +24,7 @@
     `NARROW_PANELS`. The `@mokly/ui` stylesheets repeat both queries, and
     the viewer's styles test holds them to both. The 560px container query
     has no named constant.
-  - `docs/protocol/mokly-shell-device-chrome.md:100-101` names the layout
+  - `docs/protocol/mokly-shell-device-chrome.md:103-104` names the layout
     breakpoint at 900px and the panel step at 1180px, and
     `docs/protocol/mokly-viewer.md:186-190` names the compact top bar at a
     container width of 560px. So the comment and the README also contradict

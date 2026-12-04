@@ -33,11 +33,11 @@
   - **Listed row:** a variant, or a folder member, that an entry row
     discloses under it.
 - **Background:**
-  - The viewer selection contract in
-    `docs/protocol/mokly-viewer-selection.md`, section "Active Catalogue
-    Visibility", says a route change clears a search query only when it
-    would hide the destination, and keeps filters and search when the
-    destination is already visible.
+  - The active catalogue visibility contract in
+    `docs/protocol/mokly-viewer-catalogue-visibility.md`, sections "Active
+    Row" and "Filters And Disclosure", says a route change clears a search
+    query only when it would hide the destination, and keeps filters and
+    search when the destination is already visible.
   - The tree keeps an entry row visible when one of its listed rows matches
     the search, also when the entry itself does not match.
   - The route reveal first compared the query with the entry alone. Commit

@@ -1,5 +1,7 @@
 # CSS Evidence In The Shell
 
+Status: The shell has no Browse tab yet, so it shows the evidence of an entry without Changes in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+
 ## Shell Presentation
 
 The inspector groups kept selectors by stylesheet and rule outcome, including
@@ -25,8 +27,8 @@ variant, `design/canvas/evidence/page` with its `inspect` variant, and
 `design/canvas/evidence/ignored`. The affected screen of the component
 explorer, `design/canvas/components/affected`, recorded in the
 [component design inventory](./mokly-component-design-inventory.md),
-completes it. These designs draw the comparison details and the Inspect
-evidence that these presentation rules fix:
+completes it. These designs draw the comparison details and the evidence of
+the Browse tab that these presentation rules fix:
 
 - The files lead names each retained file once, as one list item. That item
   holds the file's outcome sentences, each followed by its selector list, so
@@ -66,12 +68,12 @@ evidence that these presentation rules fix:
   excluded file. They add no explanatory sentence that the viewer does not
   show. `design/canvas/evidence/unchanged` depicts the excluded-only state for
   Details in the same branch: the Details row of the catalogue in the Excluded
-  styles opens it, and its evidence stays in Inspect after the head.
+  styles opens it, and its evidence stays in the Browse tab after the head.
 - The evidence container and the approved designs both render eight pixels
   above each paragraph or list and fourteen pixels between a list and the
   paragraph that follows it, including the sentences and lists nested in a
   file's item. The designs render that spacing as authored, in the Changes
-  tab and in Inspect, whatever other stylesheets the design page loads.
+  tab and in the Browse tab, whatever other stylesheets the design page loads.
 - A screen or component that only changed components affect stays
   Unmodified with no Changes row, and its compare modes stay available. Its
   comparison details keep the full matched styles of each file, link each

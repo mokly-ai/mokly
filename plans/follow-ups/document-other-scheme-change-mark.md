@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-23, from the branch
   `calummoore/canvas-redesign-m12-right-panel-and-fo8u`.
-- **Location:** `docs/protocol/mokly-viewer-appearance.md:57-60`, the
+- **Location:** `docs/protocol/mokly-viewer-appearance.md:60-63`, the
   standalone Appearance control and the embedded Dark preview control in
   `packages/viewer/src/shell`
 - **Reason:** Milestone 12 found it while it moved the change marks to the

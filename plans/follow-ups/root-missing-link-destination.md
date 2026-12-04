@@ -12,7 +12,7 @@
   - **Standalone root:** the Browse shell that Serve and the static build deliver as their whole page.
   - **Embedded root:** the Browse shell that a React host renders with the `MoklyViewer` component.
   - **Controlled host:** a React host that passes the selection as a prop and commits each change itself.
-- **Background:** `docs/protocol/mokly-navigation.md:205-209` gives the rule for a link inside a preview frame whose destination is missing: the standalone and uncontrolled roots show the missing view, and a controlled root reports an error and keeps its display.
+- **Background:** `docs/protocol/mokly-navigation.md:146-150`, section "Enhanced Navigation And Safe Degradation", gives the rule for a link inside a preview frame whose destination is missing: the standalone and uncontrolled roots show the missing view, and a controlled root reports an error and keeps its display.
 - **Problem:** For a link in the shell's own markup to an absent entry, the standalone root shows the missing view and announces "Loaded Not found · Mokly". The embedded root, also when it is not controlled, reports "The requested catalogue selection is unavailable." and keeps its display.
 - **Impact if no action:** An uncontrolled embedded viewer treats the same missing destination in two ways, by where the link sits.
 - **Root question:** What does a root show when a shell link names an entry that the catalogue does not hold?

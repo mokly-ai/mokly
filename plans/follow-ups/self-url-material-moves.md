@@ -7,7 +7,7 @@
   finding 2.
 - **Location:** `crates/mokly-compare/src/material_urls.rs:8-16`,
   `crates/mokly-model/src/routes.rs:51-59`, and
-  `docs/protocol/mokly-moves.md:76-77`.
+  `docs/protocol/mokly-moves.md:78-79`.
 - **Reason:** The check found the problem in code that the branch did not
   change, and the fix changes a rule of the move contract.
 

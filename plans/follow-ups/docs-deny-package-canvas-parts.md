@@ -5,7 +5,7 @@
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: a problem outside the
   scope that the check of finding 19 of its second review found.
-- **Location:** `docs/protocol/mokly-design-component-library-canvas.md:8-9`,
+- **Location:** `docs/protocol/mokly-design-component-library-canvas.md:6-8`,
   `docs/protocol/mokly-design-components.md:14-23`,
   `examples/basic/specs/design/library/README.md:11-14`, and
   `examples/basic/README.md:189-194`; the package
@@ -33,10 +33,11 @@
     render a package component in this way.
   - Four places say that `@mokly/ui` does not provide the Canvas viewer
     parts, so each part implements its own markup and stylesheet:
-    - `docs/protocol/mokly-design-component-library-canvas.md:8-9`, about
-      the eleven parts that its lines 5-7 list;
-    - `docs/protocol/mokly-design-components.md:21-23`, about "the eleven
-      Canvas viewer parts";
+    - `docs/protocol/mokly-design-component-library-canvas.md:6-8`, about
+      the parts that the table of its section "Components And Saved
+      Examples" lists;
+    - `docs/protocol/mokly-design-components.md:20-22`, about "the Canvas
+      viewer parts";
     - `examples/basic/specs/design/library/README.md:11-14`, about "the
       twelve parts of the Canvas viewer" and the pointer;
     - `examples/basic/README.md:189-194`, about "thirteen shared parts",
@@ -59,10 +60,11 @@
   - The Canvas artboards and the design tests address the parts by their own
     classes. For example, `tests/fixtures/design/expectations.json` scopes
     link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
-  - The sentences at `mokly-design-component-library-canvas.md:5-9` and
-    `mokly-design-components.md:20-23` also give the totals and the member
-    lists of the library. A change that removes those totals keeps the
-    clause on the package, which this item corrects.
+  - The sentences at `mokly-design-component-library-canvas.md:5-8` and
+    `mokly-design-components.md:20-23` no longer give the totals or the
+    member lists of the library, so the inventory tables are the only list.
+    The change that removed the totals kept the clause on the package, which
+    this item corrects.
   - The package components and the statements both came with the Canvas
     redesign, commit `6d4f4f6cf` of 2026-11-24. No record says why the parts
     keep their own markup.
