@@ -16,7 +16,7 @@
     `MENU_FITS`, and
     `examples/basic/specs/design/canvas/outcomes/parts/invoice.tsx:24`,
     `INVOICE_FIT`.
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:249` and
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:250` and
     `examples/basic/specs/design/canvas/parts/stage_frame.tsx:76`, where
     `CanvasStage` sets the tags rule and each frame takes its scale from the
     stage's `zoom`.
@@ -76,6 +76,11 @@
     much of each outer frame the panels cover, at each side of the section.
     The values follow from the frame sizes, the gaps of 40 px and 44 px, and
     the padding. At 1440 px no panel covers a frame.
+  - The section's other sizes, which B needs, keep their size at every zoom.
+    They are in `examples/basic/design-canvas.css`: the top padding of a
+    section of 64 px, at line 131, the row gap of 48 px between the rows of a
+    screen, at lines 190-195, and the row gap of 64 px between the rows of a
+    variant set, at lines 256-259.
 
     | Artboard                                                                                       | Zoom | Frame width       | At 1280 px | At 1024 px |
     | ---------------------------------------------------------------------------------------------- | ---- | ----------------- | ---------- | ---------- |
@@ -150,6 +155,14 @@
 - **Previous examples:** Every fitted artboard since commit `6d4f4f6cf`.
   Commit `477767fc8` checked a narrow stage by the bounds of the stage and
   its frames, for another layout rule.
+- **Related:**
+  - [canvas-side-by-side-pair-rules.md](canvas-side-by-side-pair-rules.md):
+    the same stage. Both items come from the review of the branch
+    `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, and both
+    rewrite `CanvasStage` in
+    `examples/basic/specs/design/canvas/parts/stage.tsx`. Both use the Side
+    by side pairs. B here must fit only the pair that the stage shows, which
+    option B there marks.
 - **Recommendation:** B. The shared stage then fits each artboard at the
   width of the reader's window, as the product does.
 - **Action:** fix after merge, apply B, because B changes the shared stage

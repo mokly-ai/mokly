@@ -12,7 +12,7 @@
   active highlight) and `:183-184` (no phone sheet in the closed state);
   `tests/browser/design_sheet_pan_cases.ts`, the phone case of the sheet
   pan, with the row of `loading-selected` in
-  `tests/browser/design_sheet_pan_states.ts:94-97`; and
+  `tests/browser/design_sheet_pan_states.ts:100-103`; and
   `tests/design_catalogue.test.ts`, which has 296 lines. The inputs of the
   rules, under `examples/basic/specs/design/canvas`:
   `parts/layers.ts:131-132`, where `rowState` marks the selected row;
@@ -22,9 +22,8 @@
   `parts/navigation_states.ts:50-51`, the `close` field of a state's links.
   The sheets: `examples/basic/design-canvas-compact.css:12-20` and `:39-41`.
   The pages that option C asks more than:
-  `docs/protocol/mokly-shell-canvas-inventory.md:27-31`, its Phone sheet
-  column, with the row of `design/canvas/inspect/sections` at `:62`; and
-  `docs/protocol/mokly-shell-design-catalogue.md:172-180`.
+  `docs/protocol/mokly-component-inspector-mockups.md`, section "Navigation
+  And Metadata", and `docs/protocol/mokly-shell-design-catalogue.md:172-180`.
 - **Reason:** Each option but A adds a test for a whole class of defect, and
   the user approves each such test.
 
@@ -60,7 +59,7 @@
       Milestone 30 of `plans/element-inspection.md`, that state is a row of
       the sheet pan case, `tests/browser/design_sheet_pan_cases.ts`, which
       keeps its marks 8px or more above the sheet
-      (`tests/browser/design_sheet_pan_states.ts:94-97`).
+      (`tests/browser/design_sheet_pan_states.ts:100-103`).
     - The label checks read only
       `design/canvas/layers/default/highlight-nested`. With the highlight
       turned off in the four documents of `highlight-nested-closed`, every
@@ -109,41 +108,49 @@
     picture. So the first or the third phone rule failed on 12 artboards.
   - Milestone 30 of `plans/element-inspection.md` redrew these artboards on
     2026-12-04, under Cal's answer C to
-    `plans/follow-ups/phone-selection-under-open-sheet.md`. Eight of the nine
-    now draw the compact sheet. Where the sheet would cover the marks of a
-    selection, the canvas pans them above it, also on `browse/variant`. In a
-    build of commit `64a8aa7c8` at 390 × 844, three phone artboards still
-    break a phone sheet rule, and C must exempt or redraw them:
-    - The first rule fails on `design/canvas/inspect/sections`. It keeps the
-      expanded sheet over its selected View details Action on purpose, as
-      the later state in which the reader expanded the sheet again to read
-      Usage. Its Close panel links to `design/canvas/inspect/selection`, so
-      it keeps the third rule.
+    `plans/follow-ups/phone-selection-under-open-sheet.md`. All nine now draw
+    the compact sheet. `design/canvas/inspect/sections` did so last, in fix
+    round 1 of the review of pull request #727 on 2026-12-04, and its phone
+    details open at the Usage section. Where the sheet would cover the marks
+    of a selection that fits, the canvas pans them above it, also on
+    `browse/variant`. No phone artboard now draws a selection under the
+    expanded sheet, so the first phone sheet rule holds on every artboard.
+    In a build after that fix round, at 390 × 844, only two phone artboards
+    still break a phone sheet rule, and C must exempt or redraw them:
     - The third rule fails on `design/canvas/stories/failed` and
       `design/canvas/stories/failed/inspect`. They still draw the compact
       sheet over 17.4px of the selected frame's size tag, with Close panel as
-      a picture. Their redraw waits for Cal's answer to
+      a picture. Their marks do not fit above the sheet there, so the fit
+      test of the shared pan leaves them at rest. From a phone of about
+      390 × 879, their marks fit, and the canvas pans them above the sheet.
+      Their redraw waits for Cal's answer to
       `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+  - These counts hold at 390 × 844. At 390 × 664,
+    `design/canvas/browse/variant` also breaks the third rule. Its marks do
+    not fit there, so it stays at rest, with 66.6px of its marks under the
+    compact sheet. Its Close panel is a picture, because
+    `examples/basic/specs/design/canvas/browse/parts/navigation.ts:36` gives
+    its state no `close`.
   - To repeat these counts, run `npm run build`, then the strict build
     `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
     Then open the mobile documents of the states at 390 × 844, and compare
     the marks of each selection with the top of the open sheet.
   - The browser case `tests/browser/design_sheet_pan_cases.ts`, with its
-    table `tests/browser/design_sheet_pan_states.ts:45-113`, checks the
+    table `tests/browser/design_sheet_pan_states.ts:48-129`, checks the
     marks against the open panel sheet for each phone state that Milestone
     30 of `plans/element-inspection.md` changed. It also checks the rest
-    place of `loading-selected`, `components/usage`, and
-    `layers/element/hover`, a shorter phone, and the rest place of the two
-    story states. It is a direct check of named states, not a check over
-    every artboard.
+    place of `loading-selected`, `components/usage`, `layers/element/hover`,
+    and `inspect/sections`, a shorter phone, and the two story states: at
+    rest at 390 × 844 and panned at 390 × 884. It is a direct check of named
+    states, not a check over every artboard.
   - The pages describe these artboards as they are. The Phone sheet column
     of `docs/protocol/mokly-shell-canvas-inventory.md` says "Inspect,
-    expanded" for `design/canvas/inspect/sections`. A control
-    without an artboard of its outcome is a picture of itself
-    (`docs/protocol/mokly-component-inspector-mockups.md`, section
+    expanded" for no state with a selection, so the first phone rule matches
+    every row. A control without an artboard of its outcome is a picture of
+    itself (`docs/protocol/mokly-component-inspector-mockups.md`, section
     "Navigation And Metadata", and
-    `docs/protocol/mokly-shell-design-catalogue.md:172-180`). So the first
-    and the third phone rule ask more than these pages.
+    `docs/protocol/mokly-shell-design-catalogue.md:172-180`). So the third
+    phone rule asks more than these pages.
   - `tests/design_catalogue.test.ts` has 296 lines, and the gate caps a
     changed TypeScript file at 300 lines, so a new check goes into a helper
     under `tests/helpers/` or into a new file.
@@ -169,9 +176,11 @@
     opens its sheet at the compact height unless the state is about the
     sheet, each Close panel link opens a design whose phone documents draw
     no sheet, and an open sheet over selection marks needs a Close panel
-    destination. It needs an exemption list for the older artboards, and its
-    rules depend on the answer to
-    `plans/follow-ups/phone-selection-under-open-sheet.md`. It also asks
+    destination. It needs an exemption list for the older artboards. Its
+    rules follow Cal's answer C of 2026-12-04 to
+    `plans/follow-ups/phone-selection-under-open-sheet.md`, and the drawing of
+    the two failed story states waits for
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`. It also asks
     more than the design pages, which then change too. Effort: Medium.
   - **D.** B and C. Effort: Large.
 - **Left out:** A selection state in the shared row comparison of the Layers
@@ -202,7 +211,7 @@
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same states and checks. It covers the two loading states that the
     `LOADING_COPIES` table checks, and it cites the same row of
-    `loading-selected` at `tests/browser/design_sheet_pan_states.ts:94-97`
+    `loading-selected` at `tests/browser/design_sheet_pan_states.ts:100-103`
     and the same parts, `canvas/parts/layers.ts` and
     `canvas/parts/inspect_screen.tsx`. A check over every Inspect copy here
     also covers its pending states. Neither answer depends on the other.
@@ -210,6 +219,12 @@
     same checks. The label check of `tests/helpers/design_label_places.ts`
     checks the two nested states of that item,
     `design/canvas/layers/default/highlight-nested` and its closed state.
+    Neither answer depends on the other.
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
+    the same Inspect copies. Option B here checks every Inspect copy, which
+    includes the cleared copy that a phone shows after a frame pick. Option
+    A there rebuilds that copy, which `ScreenInspect` draws at
+    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
     Neither answer depends on the other.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     the same links. It records Close panel links that opened the wrong state

@@ -21,6 +21,9 @@ export const PHONE: Phone = { width: 390, height: 844, sheetTop: 334.56 };
 /** A shorter phone: the sheet's top stands at 48 + 0.36 × 616. */
 export const SHORT_PHONE: Phone = { width: 390, height: 664, sheetTop: 269.76 };
 
+/** A taller phone: the sheet's top stands at 48 + 0.36 × 836. */
+export const TALL_PHONE: Phone = { width: 390, height: 884, sheetTop: 348.96 };
+
 /**
  * A phone state that draws a selection with the panel sheet open at its
  * first height: the selection by its accessible name, and the highlight
@@ -79,7 +82,10 @@ export const PANNED: readonly SheetState[] = [
   },
 ];
 
-/** A selected frame whose marks stand 8px above the sheet at rest. */
+/**
+ * A selected frame whose marks stand 8px or more above the sheet at rest on
+ * the catalogue's phone.
+ */
 export const USAGE: SheetState = {
   path: "design/canvas/components/usage",
   selection: "Default · Light selected, 234 by 114",
@@ -87,8 +93,8 @@ export const USAGE: SheetState = {
 };
 
 /**
- * The states whose marks already stand 8px above the sheet at rest on the
- * catalogue's phone. A shorter phone pans them.
+ * The states whose marks already stand 8px or more above the sheet at rest
+ * on the catalogue's phone. A shorter phone pans them.
  */
 export const AT_REST: readonly SheetState[] = [
   {
@@ -100,10 +106,20 @@ export const AT_REST: readonly SheetState[] = [
     path: "design/canvas/layers/element/hover",
     selection: "a.firna-view selected, 112 by 30",
   },
+  {
+    path: "design/canvas/inspect/sections",
+    selection: "Action selected, 112 by 30",
+  },
 ];
 
-/** The failed story's states, whose canvas stays at rest under the sheet. */
-export const NO_PAN: readonly SheetState[] = [
+/**
+ * The failed story's states. Their marks need 239px: the selected frame's
+ * label 19px above the frame, the frame's 192px, and the size tag 28px below
+ * it. On the catalogue's phone the strip from the entry bar's bottom at
+ * y 100 to 8px above the sheet holds 226.56px, so the canvas stays at rest.
+ * On the taller phone it holds 240.96px, so the canvas pans them.
+ */
+export const STORIES: readonly SheetState[] = [
   "design/canvas/stories/failed",
   "design/canvas/stories/failed/inspect",
 ].map((path) => ({

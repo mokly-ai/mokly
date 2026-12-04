@@ -12,12 +12,21 @@
     `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
     compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:63`, the optional
+  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:61`, the optional
     `sheet` prop of `VariantSetArtboard`.
-  - The wrappers with an optional sheet of their own:
+  - The six wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
-    `examples/basic/specs/design/canvas/components/affected.tsx:67`, and
-    `examples/basic/specs/design/canvas/flows/tour.tsx:33`.
+    `examples/basic/specs/design/canvas/components/affected.tsx:67`,
+    `examples/basic/specs/design/canvas/flows/tour.tsx:33`,
+    `WelcomeBrowseStage` at
+    `examples/basic/specs/design/canvas/browse/parts/stage.tsx:38`,
+    `ScreenSelection` at
+    `examples/basic/specs/design/canvas/parts/selection_stage.tsx:48`, and
+    `WelcomeElementStage` at
+    `examples/basic/specs/design/canvas/elements/parts/stage.tsx:40`. Their
+    callers pass `undefined` on one branch of a condition, as at
+    `examples/basic/specs/design/canvas/layers/element.tsx:62` and
+    `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:166`.
   - Every use of `CanvasShell` and `VariantSetArtboard` under
     `examples/basic/specs/design/canvas/`.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
@@ -67,7 +76,7 @@
     2026-12-04, after the merge of Milestone 26. That merge added the use at
     `layers/parts/loading.tsx:27`, which passes `sheet="panel"`.
   - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
-    and the failed story comparison at `stories/failed.tsx:84`.
+    and the failed story comparison at `stories/failed.tsx:81`.
   - Eight more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`: the `CanvasShell`
     uses at `flows/tour.tsx:105`, `layers/default.tsx:39`,
@@ -143,11 +152,14 @@
       default. The typecheck then names every use that states no sheet.
     - Give `"none"` to the twelve uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
-    - Give the same required prop to the three wrappers with an optional
+    - Give the same required prop to the six wrappers with an optional
       sheet:
       - `PreviousArtboard` in `outcomes/parts/removed_artboard.tsx`
       - the Side by side screen of `components/affected.tsx`
       - the tour artboard of `flows/tour.tsx`, whose prop is a boolean today
+      - `WelcomeBrowseStage` in `browse/parts/stage.tsx`
+      - `ScreenSelection` in `parts/selection_stage.tsx`
+      - `WelcomeElementStage` in `elements/parts/stage.tsx`
     - The generated views do not change. Compare a build before and after
       the change.
     - Check each value against the Phone sheet column of its entry. A wrong
@@ -207,12 +219,14 @@
   the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
   `plans/element-inspection.md` redrew the phone artboards that drew a
   selection under an open sheet. The redraw removed the `expanded` prop of
-  eight states and kept their `sheet` prop, so no value that E here checks
+  nine states and kept their `sheet` prop, so no value that E here checks
   changed. Their Phone sheet changed from "Inspect, expanded" to
-  "Inspect": seven rows in `docs/protocol/mokly-shell-canvas-inventory.md`
-  and one in `docs/protocol/mokly-component-design-inventory.md`. The
+  "Inspect": eight rows in `docs/protocol/mokly-shell-canvas-inventory.md`
+  and one in `docs/protocol/mokly-component-design-inventory.md`. The last
+  of them, `design/canvas/inspect/sections`, changed in fix round 1 of the
+  review of pull request #727 on 2026-12-04. The
   panned artboard of `browse/variant.tsx:33` sets its `sheet`. The failed
-  story states set theirs at `stories/parts/artboard.tsx:55`, and they
+  story states set theirs at `stories/parts/artboard.tsx:51`, and they
   wait for `selection-taller-than-sheet-strip.md`. Neither answer depends
   on the other.
   [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
@@ -220,7 +234,7 @@
   the strip above the compact sheet the pan shows, and Milestone 30 of
   `plans/element-inspection.md` redraws `design/canvas/stories/failed`
   under its answer. That artboard sets `sheet` at
-  `stories/parts/artboard.tsx:55`. Neither answer depends on the other.
+  `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

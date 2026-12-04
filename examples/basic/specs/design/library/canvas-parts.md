@@ -197,8 +197,9 @@ label for a selected instance, because the selection's name tag takes its
 place, while the size tag keeps its place below the selection. In a mobile
 render, while the panel sheet of the Browse tab or Inspect is open, the stage
 moves that frame up the least distance that puts the selection's marks 8px
-above the sheet at its first height. A state can keep that pan with the sheet
-closed, or keep the frame at rest. `ScreenSelection` composes them for a screen with an instance
+above the sheet at its first height. It moves the frame only while the marks
+fit between the entry bar and that place, and otherwise keeps it at rest. A
+state can keep that pan with the sheet closed. `ScreenSelection` composes them for a screen with an instance
 selected, and `VariantSetArtboard` for a variant set with or without a
 selection; Browse and Changes keep an instance's selection without drawing it,
 so their highlights keep every label. The

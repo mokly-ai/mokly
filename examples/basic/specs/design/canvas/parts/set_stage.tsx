@@ -11,7 +11,6 @@ import type { CanvasFrameSpec } from "./frames.js";
 import type { CanvasInstance } from "./instances.js";
 import type { PanelTab } from "./panel.js";
 import { SelectionPill, type DrawnSelection } from "./selection.js";
-import type { SheetPan } from "./sheet_pan.js";
 import { CanvasShell, type CanvasSheet } from "./shell.js";
 import type { SetFit } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
@@ -43,7 +42,6 @@ export function VariantSetArtboard({
   panel,
   selection,
   sheet,
-  sheetPan,
   tab,
   view,
   viewport,
@@ -61,8 +59,6 @@ export function VariantSetArtboard({
   panel: ReactNode;
   selection?: SetSelection | undefined;
   sheet?: CanvasSheet | undefined;
-  /** How the canvas pans otherwise than by default, on a phone. */
-  sheetPan?: SheetPan | undefined;
   /** The right panel's selected tab, whose body the panel holds. */
   tab: PanelTab;
   /** The set's depicted view, where its frames render registered instances. */
@@ -108,7 +104,6 @@ export function VariantSetArtboard({
         frames={frames}
         picked={picked}
         selection={marks}
-        sheetPan={sheetPan}
         view={view}
         zoom={fit.zoom}
       />

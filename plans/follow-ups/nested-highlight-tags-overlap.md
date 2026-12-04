@@ -18,7 +18,7 @@
   gives `HighlightLayer`, which skips the selected instance's label at
   line 64. `examples/basic/specs/design/parts/depicted_view.tsx:83-119`
   gives `selected`, `FrameLabelsScope`, and `useFrameLabels`.
-  `examples/basic/specs/design/canvas/parts/stage.tsx:130-139` gives the
+  `examples/basic/specs/design/canvas/parts/stage.tsx:131-140` gives the
   `selection` prop of `CanvasStage`.
   `examples/basic/specs/design/canvas/parts/stage_frame.tsx:31-100`
   gives `StageFrame`.

@@ -230,6 +230,12 @@
   kept the hidden frame, until commit `d871af327`, the second fix round of
   the branch, drew a cleared copy.
 - **Related:**
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same Inspect copies. Its option B checks the Layers mark of every
+    Inspect copy, which includes the cleared copy that A here rebuilds, at
+    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
+    That check must hold for the rebuilt copy too. It waits for Cal, and
+    neither answer depends on the other.
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same cleared copy. The pending views of that item include the copy
     of Inspect with the selection cleared, in `ScreenInspect` at

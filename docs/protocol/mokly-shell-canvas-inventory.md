@@ -59,7 +59,7 @@ compact height unless the column says expanded.
 | `design/canvas/inspect/selection/toolbar`                    | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
 | `design/canvas/inspect/selection/primary`                    | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
 | `design/canvas/inspect/selection/secondary`                  | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
-| `design/canvas/inspect/sections`                             | Browse and Inspect           | Usage unfolded below the selected View details Action                  | Inspect | Inspect, expanded |
+| `design/canvas/inspect/sections`                             | Browse and Inspect           | Usage unfolded below the selected View details Action                  | Inspect | Inspect           |
 | `design/canvas/inspect/props`                                | Browse and Inspect           | Props unfolded with Welcome's one prop, below the Layers tree          | Inspect | Inspect           |
 | `design/canvas/inspect/frames`                               | Browse and Inspect           | Frames filter with Dark off and the highlight on                       | Browse  | None              |
 | `design/canvas/layers/default`                               | Layers                       | Nothing selected: the Layers tree at its default depth                 | Inspect | Inspect, expanded |

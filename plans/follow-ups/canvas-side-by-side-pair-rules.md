@@ -7,8 +7,8 @@
   finding 1. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:210`, where
-    `CanvasStage` sets `data-cv-chosen`, and `:214-224`, the `StageFrame`
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:211`, where
+    `CanvasStage` sets `data-cv-chosen`, and `:215-225`, the `StageFrame`
     slot of each frame.
   - `examples/basic/design-canvas-components.css:93-100` and
     `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,
@@ -151,6 +151,17 @@
     evidence type rules at lines 90-125 and shifts the wide hide rules at
     lines 136-145. Update those line pointers after that change. The options
     can land in either order.
+  - [canvas-fitted-zooms-ignore-stage-width.md](canvas-fitted-zooms-ignore-stage-width.md):
+    the same stage. Both items come from the same review, both rewrite
+    `CanvasStage`, and both use the Side by side pairs. Option B there
+    computes the fitted zoom from the frames that the stage shows, so it must
+    fit only the pair that B here marks.
+  - [evidence-paired-props-unstyled.md](evidence-paired-props-unstyled.md):
+    the same stylesheet. Its option A deletes
+    `examples/basic/design-canvas-components.css:111-140`, which moves the
+    compact picker rules that this item cites at `:167-188` and `:266-280`.
+    Update those line pointers after that change. The options can land in
+    either order.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection

@@ -1913,28 +1913,24 @@ the five questions that the answers left open with design calls on
     differ only in the place of the canvas, and a Close panel drawn as a
     picture, because it deletes links that work. The orchestrator of Milestone
     30 made this call. Milestone 30 draws it.
-  - Design call (2026-12-04): eight artboards that drew a selection under the
+  - Design call (2026-12-04): nine artboards that drew a selection under the
     expanded sheet now draw the compact sheet: `layers/components`,
     `elements/path`, `elements/path/actions`, `elements/unavailable`,
-    `components/usage`, `elements/hover`, `elements/hover/nested`, and
-    `layers/element/hover`, under `design/canvas`. Reason: each shows the
-    selection right after the reader made it, and under the answer the product
-    then shows the compact sheet. At the compact height, each sheet still
-    shows the point of its state: the tree, the Selection section, and for
-    `components/usage` the Usage list. Rejected: the later state, in which the
-    reader expanded the sheet again, because the compact sheet already shows
-    the point of each state. The orchestrator of Milestone 30 made this call.
+    `components/usage`, `elements/hover`, `elements/hover/nested`,
+    `layers/element/hover`, and `inspect/sections`, under `design/canvas`. On
+    a phone, `inspect/sections` opens its details at the Usage section.
+    Reason: each state shows the selection right after the reader made it or
+    opened the sheet over it, and a sheet then opens at its compact height.
+    At that height, each sheet still shows the point of its state: the tree,
+    the Selection section, or the Usage section. Rejected: a new compact saved
+    state beside an expanded `inspect/sections`, because it adds a state and
+    its links for what the compact sheet already shows. This call replaced,
+    on 2026-12-04, the call that kept the expanded sheet of
+    `inspect/sections` as the later state. Finding 1 of the review of pull
+    request #727 showed that the pill and the dock of
+    `design/canvas/inspect/selection` opened that state, though a sheet opens
+    at its compact height. The orchestrator of Milestone 30 made this call.
     Milestone 30 draws it.
-  - Design call (2026-12-04): `design/canvas/inspect/sections` keeps the
-    expanded sheet, as the later state of the answer. In it, the reader
-    expanded the sheet again to read the sections below the selection, and
-    the expanded sheet covers the selected View details Action. Reason: its
-    point, Usage below Selection, shows only in the expanded sheet. At the
-    compact height, no part of Usage shows. At 390 × 844 its marks need no pan
-    above the compact sheet, so the canvas stays at rest, and its Close panel
-    destination `inspect/selection` matches it. Rejected: the compact height,
-    because the phone then shows no part of the point of the state. The
-    orchestrator of Milestone 30 made this call. Milestone 30 draws it.
   - Design call (2026-12-04): a tap on the canvas above the open panel sheet
     does not pan. The rule names a selection in the open sheet and a sheet
     that opens over a selection. A tap selects at a point that the reader
@@ -1948,22 +1944,27 @@ the five questions that the answers left open with design calls on
     of `docs/protocol/mokly-shell-device-chrome.md` states it. Milestones 18
     and 19 build it.
   - Design call (2026-12-04): `design/canvas/stories/failed` and its saved
-    state `design/canvas/stories/failed/inspect` stay as they are. In a build
-    of commit `f44456779` at 390 × 844, their selected frame needs 239.0px
-    with its label and its size tag. The label starts at y 113.0, the box
-    spans y 132 to y 324, and the size tag ends at y 352.0. The strip holds
-    234.6px, so the marks do not fit, even with no gap. Reason: no answer says
-    which part of such a selection the pan shows, and
+    state `design/canvas/stories/failed/inspect` state nothing about the pan.
+    The fit test of the shared pan, in the call below, leaves them at rest at
+    390 × 844, where their marks do not fit, and pans them where they fit. In
+    a build of commit `f44456779` at 390 × 844, their selected frame needs
+    239.0px with its label and its size tag. The label starts at y 113.0, the
+    box spans y 132 to y 324, and the size tag ends at y 352.0. The strip
+    holds 234.6px, so the marks do not fit, even with no gap. They fit from a
+    phone of about 390 × 879. Reason: no answer says which part of a selection
+    that does not fit the pan shows, and
     `plans/follow-ups/selection-taller-than-sheet-strip.md` asks Cal.
     Rejected: a pan under one option of that item, because Cal's answer can
-    choose another. The orchestrator of Milestone 30 made this call.
-    Milestone 30 draws it.
+    choose another. This call replaced, on 2026-12-04, the statement of the
+    two states that they draw no pan at any phone height. Finding 2 of the
+    review of pull request #727 showed that they then stayed at rest also on
+    a phone where their marks fit. The orchestrator of Milestone 30 made this
+    call. Milestone 30 draws it.
   - Design call (2026-12-04): in the mockups, the shared stage draws the pan
     by default. Each stage that draws a selection pans it in a mobile render
     while the panel sheet of the Browse tab or Inspect is open, at every phone
     height. Only `highlight-nested-closed` states that its canvas keeps the
-    pan with the sheet closed. Only the two story states of the call above
-    state that they draw no pan. At 390 × 844 the default pans only the ten
+    pan with the sheet closed. At 390 × 844 the default pans only the ten
     states that need it. Reason: the product pans by its rule wherever the
     sheet would cover the marks, so a default draws the rule in each state,
     also in a state that a later milestone adds. A first build in which each
@@ -1971,8 +1972,20 @@ the five questions that the answers left open with design calls on
     the compact sheet then covered 3.3px to 3.7px of their size tags.
     Rejected: a statement in each artboard that needs the pan, because a state
     that needs no pan at 390 × 844 then breaks the rule on a shorter phone,
-    and a new artboard can forget it. The orchestrator of Milestone 30 made
-    this call. Milestone 30 draws it.
+    and a new artboard can forget it. On 2026-12-04 the default also got a
+    fit test. It applies the least pan only while the selection's marks fit
+    between the bottom of the entry bar and 8px above the compact sheet, at
+    the current phone height. Marks that do not fit keep the canvas at rest
+    until Cal answers `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+    Reason: no rule moves the canvas for such a selection, as no rule moves
+    it when the sheet closes. The section "Compact Layout" of
+    `docs/protocol/mokly-shell-device-chrome.md` states the pan only for a
+    selection that fits. Rejected: a pan of every selection, which at
+    390 × 664 moved the top 61.6px of the marks of
+    `design/canvas/browse/variant` above the bottom of the entry bar, and a
+    fit height in each artboard, which must change with the frame or its
+    tags. Finding 2 of the review of pull request #727 led to the fit test.
+    The orchestrator of Milestone 30 made this call. Milestone 30 draws it.
 
 ### Public API
 
@@ -4084,9 +4097,10 @@ rule. Milestones 18 and 19 build it after this milestone.
         `design/canvas/layers/element/hover`. Under answer 144, the product
         reaches these states only after the reader expands the sheet again.
         So redraw each at the compact height, or keep it as that later state.
-        Eight now draw the compact sheet, and `design/canvas/inspect/sections`
-        stays as the later state, under the design calls of 2026-12-04 in
-        "Phone and compact layout".
+        All nine now draw the compact sheet, and on a phone
+        `design/canvas/inspect/sections` opens its details at the Usage
+        section, under the design call of 2026-12-04 in "Phone and compact
+        layout".
         Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
   - [x] The mockups' compact stage gives a pan no effect: in
         `examples/basic/design-canvas-compact.css`, `.cv-view[data-cv-pan]`
@@ -4098,7 +4112,8 @@ rule. Milestones 18 and 19 build it after this milestone.
         an element, or a frame. The hook `useSheetPan` of the new
         `examples/basic/specs/design/canvas/parts/sheet_pan.ts` gives the area
         of its marks to the stage's view, and the new
-        `examples/basic/design-canvas-pan.css` moves the selection's frame.
+        `examples/basic/design-canvas-pan.css` moves the selection's frame
+        while its marks fit above the sheet.
         Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
   - [ ] The item computes that the selected frame of
         `design/canvas/stories/failed` needs about 246px with its tags, more
@@ -4106,7 +4121,10 @@ rule. Milestones 18 and 19 build it after this milestone.
         A build of commit `f44456779` at 390 × 844 measures 239.0px, from the
         frame's label at y 113.0 to the end of the size tag at y 352.0. The
         strip between the entry bar and the compact sheet holds 234.6px there,
-        so the marks do not fit, even with no gap. No answer says which part
+        so the marks do not fit, even with no gap. The fit test of the shared
+        pan leaves the two states at rest where their marks do not fit, as at
+        390 × 844. It pans them from a phone of about 390 × 879, where they
+        fit, and at 390 × 884 it pans them 11.0px. No answer says which part
         of such a selection the pan keeps in view, and
         `plans/follow-ups/selection-taller-than-sheet-strip.md` asks Cal.
         Draw the artboard and its saved state
@@ -4121,7 +4139,7 @@ rule. Milestones 18 and 19 build it after this milestone.
       `docs/protocol/mokly-shell-canvas-inventory.md` and of
       `docs/protocol/mokly-component-design-inventory.md`. No saved state is
       new or renamed, so the two inventory files and the snapshots stay. Only
-      the Phone sheet columns of the eight states that now draw the compact
+      the Phone sheet columns of the nine states that now draw the compact
       sheet change, and `examples/basic/design-library/README.md` names the
       new `design-canvas-pan.css`.
       Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.

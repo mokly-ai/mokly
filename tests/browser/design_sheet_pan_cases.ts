@@ -5,10 +5,11 @@ import type { DesignDocument } from "./design_canvas_cases.js";
 import {
   AT_REST,
   NESTED,
-  NO_PAN,
   PANNED,
   PHONE,
   SHORT_PHONE,
+  STORIES,
+  TALL_PHONE,
   USAGE,
   type Phone,
   type SheetState,
@@ -148,9 +149,9 @@ function edges(drawn: readonly [string, Extent][] | undefined) {
  * On a phone, the open panel sheet stands below every mark of the
  * selection: where it would cover a mark, the canvas pans the least
  * distance that puts the lowest mark 8px above the sheet at its first
- * height, at every phone height, and otherwise it stays at rest. The closed
- * state that Close panel opens keeps the pan, and the failed story keeps its
- * canvas at rest.
+ * height, at every phone height, and otherwise it stays at rest. Marks that
+ * do not fit between the entry bar and that place keep the canvas at rest.
+ * The closed state that Close panel opens keeps the pan.
  */
 export function registerSheetPanCases(
   test: typeof baseTest,
@@ -160,10 +161,19 @@ export function registerSheetPanCases(
     page,
   }) => {
     await page.setViewportSize({ width: PHONE.width, height: PHONE.height });
-    for (const state of NO_PAN) {
+    // Marks that do not fit above the sheet keep the canvas at rest.
+    for (const state of STORIES) {
       await page.goto(design(state.path, "mobile"));
       expect(await frameTop(page, state), `${state.path} frame`).toBeCloseTo(
         REST_TOP,
+        1,
+      );
+    }
+    // A taller phone fits the same marks, so the canvas pans them.
+    for (const state of STORIES) {
+      const tall = await expectMarksAboveSheet(page, design, state, TALL_PHONE);
+      expect(tall.lowest, `${state.path} lowest mark`).toBeCloseTo(
+        tall.sheetTop - GAP,
         1,
       );
     }

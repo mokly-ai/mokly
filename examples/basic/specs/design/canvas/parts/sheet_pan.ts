@@ -14,24 +14,51 @@ import { drawnFrame, type DrawnSelection } from "./selection.js";
 
 /**
  * A stage whose canvas pans otherwise than by default: `kept` keeps the pan
- * while the panel sheet is closed, as after Close panel, and `none` keeps
- * the canvas at rest under the open sheet.
+ * while the panel sheet is closed, as after Close panel.
  */
-export type SheetPan = "kept" | "none";
+export type SheetPan = "kept";
+
+/**
+ * The name tag of an instance or an element stands 6px above its box and
+ * is 20px high, as `selection.css` draws it.
+ */
+const NAME_TAG_ABOVE = 26;
+
+/**
+ * A selected frame's label stands 7px above the frame and is 12px high, as
+ * `canvas-frame.css` and the compact form draw it.
+ */
+const FRAME_LABEL_ABOVE = 19;
+
+/**
+ * The size tag stands 8px below the box and is 20px high, as `selection.css`
+ * draws it.
+ */
+const SIZE_TAG_BELOW = 28;
+
+/**
+ * The extent of a drawn selection's marks from its frame's top. The box and
+ * the highlight labels count in the frame's own pixels and scale with it.
+ * The tags above and below the box count in pixels that keep their size at
+ * every zoom.
+ */
+interface PanArea {
+  boxTop: number;
+  boxBottom: number;
+  tagAbove: number;
+  tagBelow: number;
+  labelsTop: number;
+  labelsBottom: number;
+}
 
 /**
  * The attributes of a stage's view that pans: the view's mark, `kept` where
- * the pan stays with the sheet closed, and the area of the drawn selection
- * that the pan keeps above the sheet. Each edge counts in the frame's own
- * pixels from the frame's top. The selection's box ends at `--cv-pan-box`,
- * and the size tag below it keeps its size at every zoom. The lowest
- * highlight label at the selection's depth ends at `--cv-pan-labels`, 0
- * without one, and scales with the frame. `design-canvas-pan.css` moves the
- * selection's frame by them.
+ * the pan stays with the sheet closed, and the extent of the drawn
+ * selection's marks, which `design-canvas-pan.css` reads.
  */
 interface SheetPanView {
   "data-cv-sheet-pan": "" | "kept";
-  style: CSSProperties & Record<"--cv-pan-box" | "--cv-pan-labels", number>;
+  style: CSSProperties & Record<`--cv-pan-${string}`, number>;
 }
 
 /**
@@ -43,62 +70,83 @@ function sketchViewport(frame: CanvasFrameSpec): ArtboardViewport {
 }
 
 /**
- * The bottom of the lowest highlight label that a frame draws while the
- * shell highlights the view: a label of each region at the view's depth,
- * apart from the selected instance's, whose place the selection's name tag
- * takes. Each label stands at its place above or below its box. A frame
- * without a label gives 0.
+ * The top of the highest and the bottom of the lowest highlight label that a
+ * frame draws while the shell highlights the view: a label of each region
+ * at the view's depth, apart from the selected instance's, whose place the
+ * selection's name tag takes. Each label stands at its place above or below
+ * its box. A frame without a label gives none.
  */
-function labelsBottom(
+function labelsExtent(
   view: DepictedView | undefined,
   frame: CanvasFrameSpec | undefined,
   selected: string | undefined,
-): number {
+): { top: number; bottom: number } | undefined {
   if (view === undefined || view.highlight !== "on" || frame === undefined)
-    return 0;
-  const bottoms = placeLabels(view.regions[sketchViewport(frame)]).flatMap(
+    return undefined;
+  const placed = placeLabels(view.regions[sketchViewport(frame)]).flatMap(
     (label) => {
       const bottom = labelBottom(label);
-      return label.region.label === selected || bottom === undefined
+      return label.region.label === selected ||
+        typeof label.top !== "number" ||
+        bottom === undefined
         ? []
-        : [bottom];
+        : [{ top: label.top, bottom }];
     },
   );
-  return Math.max(0, ...bottoms);
+  if (placed.length === 0) return undefined;
+  return {
+    top: Math.min(...placed.map(({ top }) => top)),
+    bottom: Math.max(...placed.map(({ bottom }) => bottom)),
+  };
 }
 
 /**
- * The bottom edges of a drawn selection's marks that scale with its frame:
- * the selection's box, and the highlight labels at its depth. A selected
- * frame's labels stand inside the frame, which clips them, so its box holds
- * them.
+ * The extent of a drawn selection's marks: its box, the tag above the box,
+ * the size tag below it, and the highlight labels at its depth. A selected
+ * frame's label is its name tag, and its highlight labels stand inside the
+ * frame, which clips them, so its box holds them. Without a label, the
+ * labels take the box's edges.
  */
 function panArea(
   selection: DrawnSelection,
   frames: readonly CanvasFrameSpec[],
   view: DepictedView | undefined,
-): { box: number; labels: number } {
-  if ("frame" in selection) return { box: selection.frame.height, labels: 0 };
+): PanArea {
+  if ("frame" in selection) {
+    const { height } = selection.frame;
+    return {
+      boxTop: 0,
+      boxBottom: height,
+      tagAbove: FRAME_LABEL_ABOVE,
+      tagBelow: SIZE_TAG_BELOW,
+      labelsTop: 0,
+      labelsBottom: height,
+    };
+  }
   const frame = frames.find(({ id }) => id === drawnFrame(selection));
   const { box } =
     "instance" in selection ? selection.instance : selection.element;
   const selected =
     "instance" in selection ? instanceLabel(selection.instance) : undefined;
+  const labels = labelsExtent(view, frame, selected);
   return {
-    box: box.y + box.height,
-    labels: labelsBottom(view, frame, selected),
+    boxTop: box.y,
+    boxBottom: box.y + box.height,
+    tagAbove: NAME_TAG_ABOVE,
+    tagBelow: SIZE_TAG_BELOW,
+    labelsTop: labels?.top ?? box.y,
+    labelsBottom: labels?.bottom ?? box.y + box.height,
   };
 }
 
 /**
  * The pan of a stage's canvas above the panel sheet, on a phone: the
- * attributes of the stage's view, with the area of the drawn selection, on
- * the Browse tab and on Inspect, or none. By default the stylesheet pans the
- * selection while the panel sheet is open, at either height. One rule moves
- * every kind of selection, an instance, an element, or a whole frame, so no
- * artboard places its own. The area holds the selection's box, its tags,
- * and the highlight labels at its depth on its frame. The Changes tab, a
- * stage without a drawn selection, and a stage that keeps its canvas at rest
+ * attributes of the stage's view, with the extent of the drawn selection's
+ * marks, on the Browse tab and on Inspect, or none. By default the
+ * stylesheet pans the selection while the panel sheet is open, at either
+ * height, where the marks fit above the sheet. One rule moves every kind of
+ * selection, an instance, an element, or a whole frame, so no artboard
+ * places its own. The Changes tab and a stage without a drawn selection
  * take no pan.
  */
 export function useSheetPan(
@@ -108,11 +156,18 @@ export function useSheetPan(
   pan: SheetPan | undefined,
 ): SheetPanView | Record<string, never> {
   const tab = useDepictedTab();
-  if (selection === undefined || pan === "none") return {};
+  if (selection === undefined) return {};
   if (tab !== "browse" && tab !== "inspect") return {};
   const area = panArea(selection, frames, view);
   return {
-    "data-cv-sheet-pan": pan === "kept" ? "kept" : "",
-    style: { "--cv-pan-box": area.box, "--cv-pan-labels": area.labels },
+    "data-cv-sheet-pan": pan ?? "",
+    style: {
+      "--cv-pan-box-top": area.boxTop,
+      "--cv-pan-box-bottom": area.boxBottom,
+      "--cv-pan-tag-above": area.tagAbove,
+      "--cv-pan-tag-below": area.tagBelow,
+      "--cv-pan-labels-top": area.labelsTop,
+      "--cv-pan-labels-bottom": area.labelsBottom,
+    },
   };
 }

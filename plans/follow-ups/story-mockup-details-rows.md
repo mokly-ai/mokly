@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
-- **Location:** `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `examples/basic/specs/design/canvas/stories/failed.tsx:41-69`, the `FailedStory` function of the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:128-140`, the Details rows of the Browse tab.
+- **Location:** `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `examples/basic/specs/design/canvas/stories/failed.tsx:39-66`, the `FailedStory` function of the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:128-140`, the Details rows of the Browse tab.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The mockup and the viewer show different Details rows, and the fix decides which side is right.
 
 - **Source:** Review.
@@ -30,7 +30,7 @@
     Menu parent page in `MenuPage`, its Expanded variant on the Failed story
     artboard, and its added Disabled variant in `AddedStory`.
   - The Failed story artboard draws Expanded, a variant of Menu whose Light
-    and Dark renders fail on the branch, at `failed.tsx:41-69`
+    and Dark renders fail on the branch, at `failed.tsx:39-66`
     (`FailedStory`).
   - The viewer draws these Details rows, at `inspect_head.tsx:89-130`:
     Source, then Story and Storybook, then Address for a screen, Moved from,
@@ -121,14 +121,15 @@ Desktop · Dark`.
     the same artboards. That item asks what the pan shows when a selection
     is taller than the strip above the phone's compact sheet, and its answer
     redraws `design/canvas/stories/failed` and
-    `design/canvas/stories/failed/inspect` in the same `FailedStory`, whose
-    canvas stays at rest at `stories/failed.tsx:63` until then. Neither
-    answer depends on the other.
+    `design/canvas/stories/failed/inspect` in the same `FailedStory`. Until
+    then, the fit test of the shared pan leaves their canvas at rest at
+    390 × 844, where their marks do not fit. Neither answer depends on the
+    other.
   - [canvas-mockup-texts-misdescribe-panels.md](./canvas-mockup-texts-misdescribe-panels.md):
     the same `StoryHead` rows. That item rewords two comments that say
     which rows the head of each story state holds, at
     `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15`
-    and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:15-17`.
+    and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:14-16`.
     Those comments must name the rows that the answer here keeps. Neither
     answer depends on the other.
 - **Recommendation:** A. It matches the viewer's existing Details rules on
