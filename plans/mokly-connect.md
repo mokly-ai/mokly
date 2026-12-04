@@ -5,9 +5,8 @@ no pull request yet. The pull request that completes the work deletes this
 plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
-members' own machines need are under "Later work". Cal answered decision
-202 on 2026-12-04. Decisions 200, 201, 203,
-204, 205, 206 and 207 are open.
+members' own machines need are under "Later work". Cal answered decisions
+200 and 202 on 2026-12-04. Decisions 201 and 203 to 209 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -217,91 +216,47 @@ Changed on 2026-12-04: decision 175 C replaced 31 C, so no session ends. The
 call above on offline sessions waits with the cap, for the later plan of
 members' own machines.
 
-### 200. Who builds the local mode work that v1 needs (open)
+### 200. Who builds the local mode work that v1 needs: F
 
-- **Severity:** High. **Effort:** Medium.
-- **Source:** Implementation.
-- **Category:** Process.
-- **Location:** Milestones 4 and 5 of `plans/desktop-local-mode.md` on
-  branch `calummoore/local-mode-desktop-support-3cij`.
-- **Terms:**
-  - **Host origin:** the flag `mokly serve --host-origin {origin}`. Serve
-    then answers that origin with CORS, allows it to frame its pages, and
-    puts the frame probe in each page, so that a viewer on another origin
-    can show the screens.
-  - **Hosted live source:** the `live` prop of `@mokly/viewer` and
-    `serveLiveSource`, which let the embedded viewer follow a serve on
-    another origin.
-- **Background:**
-  - `connect` starts serve with `--host-origin`, so that the cloud viewer
-    can frame the live screens through the session host.
-  - The desktop local mode plan designs the flag and its JSON reporter in its
-    Milestone 4, and the hosted live source in its Milestone 5. That plan's
-    workspace is stopped. Its Milestone 3 merged in #633 on 2026-12-01.
-  - Only serve can put in the frame probe, because the probe's map comes from
-    the composition. Today serve does not put it in
-    (`crates/mokly-server/tests/http/live_tests.rs:59`).
-  - Agents-panel Milestone 12 waits for local mode Milestones 4 and 5.
-- **Problem:** No plan builds the serve contract and the viewer prop that the
-  v1 live screens need.
-- **Impact if no action:** v1 has no live screens, and the agents panel's
-  sandbox milestones wait without an end date.
-- **Root question:** Which plan builds the local mode work that the v1 live
-  screens need, so that no v1 milestone waits for a stopped plan? The
-  options check of 2026-12-04 rewrote this question, because the first one
-  covered only the serve flag.
-- **Options:**
-  - **A.** Wait for the desktop local mode plan. Effort: Small for this plan.
-  - **B.** This plan builds local mode Milestone 4 as written there: the flag,
-    CORS, `frame-ancestors`, the frame probe in served pages, the JSON
-    reporter, and `docs/protocol/mokly-serve-host.md`. A sub-workspace makes
-    it from `main` and opens its own pull request. The local mode plan then
-    ticks its Milestone 4. Local mode Milestone 5 keeps no owner. Effort:
-    Medium.
-  - **C.** `connect`'s own forwarder adds the CORS and `frame-ancestors`
-    headers and puts the frame probe in each HTML answer. Serve stays as it
-    is. The forwarder has no composition data for the probe's map, and it
-    must rewrite `Origin`, which removes serve's render check. Effort:
-    Medium.
-  - **D.** B, plus local mode Milestone 5 in the same sub-workspace. It also
-    changes `packages/viewer/src/standalone/live_source.ts`, which
-    agents-panel Milestone 12 changes for its credentialed transport. Added
-    by the options check. Effort: Large.
-  - **E.** Serve runs inside the `connect` process with one typed host
-    setting in `mokly-server`, and no public flag or JSON reporter in v1.
-    Local mode later adds the flag over the same setting. Serve then always
-    has the `connect` version. Added by the options check. Effort: Medium.
-  - **F.** B for local mode Milestone 4. Agents-panel Milestone 12 builds
-    local mode Milestone 5 together with its credentialed transport, because
-    both change the same viewer files. That plan's orchestrator must agree.
-    Added by the options check. Effort: Medium here, and Medium in the
-    agents panel plan.
-  - **G.** This plan drops the dependency: `connect` passes `--host-origin`
-    only when its serve has it. Agents-panel Milestone 12 builds local mode
-    Milestones 4 and 5. Added by the options check. Effort: Small here, and
-    Large in the agents panel plan.
-- **Left out:** Screens without the frame probe, because the viewer cannot
-  show a frame without it. A static build after each turn, because decision
-  180 asks for live screens.
-- **Assumptions:**
-  - All options keep the session host and the credentialed viewer transport
-    of agents-panel decision 2 F.
-  - In the cloud path the browser talks only to the session host. So the
-    session host must replace serve's CORS and CSP with the catalogue
-    delivery rules, under every option.
-  - B, D and F add serve's refusal of other origins, as local mode Milestone 4
-    tests it. The answer covers that new refusal too.
-- **Wider fix:** F. Serve holds one host contract for the desktop and the
-  cloud, and each part goes to the plan that already changes its files. The
-  plan first named B. The options check changed it to F.
-- **Previous examples:** Local mode decision 1 C, which gives cloud and local
-  one way to show screens.
-- **Recommendation:** F. It takes v1's critical path off a stopped plan, and
-  it builds the same contract that local mode needs. The plan first
-  recommended B. The options check changed it to F, because B leaves local
-  mode Milestone 5 with no owner.
-- **Action:** ask the user, because F moves work and a new public serve flag
-  from another plan into this one and into the agents panel plan.
+Decided 2026-12-04, Cal: **F**, with the goal "get the sandbox serve to show
+up in cloud browser and desktop". The orchestrator of the agents panel plan
+passed the answer on.
+
+- This plan builds local mode Milestone 4 of `plans/desktop-local-mode.md`
+  (branch `calummoore/local-mode-desktop-support-3cij`) as written there, in
+  Milestone 14: `mokly serve --host-origin {origin}` with its CORS,
+  `frame-ancestors` and render authorization, the frame probe in served
+  documents when a host origin is set, the JSON reporter for the listening,
+  ready, failed and stopped states, HTTP tests for each admitted and refused
+  origin, the CLI README and `docs/guides/cli/serve.md`.
+- Agents-panel Milestone 12 builds local mode Milestone 5, the `live` prop of
+  `@mokly/viewer` and `serveLiveSource`, with its credentialed transport.
+  The agents panel plan records this in `bbb852414`. This plan does not
+  build the viewer change.
+- `docs/protocol/mokly-serve-host.md` states the host serve contract, with
+  a status line that links Milestone 14. Serve's refusal of every other
+  origin is part of the contract.
+- The local mode plan is not told now. Its orchestrator notes it when its
+  work resumes.
+
+Not chosen:
+
+- **A.** Wait for the local mode plan, which is stopped.
+- **B.** Local mode Milestone 4 only, from `main`. It left local mode
+  Milestone 5 with no owner.
+- **C.** `connect`'s forwarder adds the headers and the probe. It has no
+  composition data for the probe's map, and it removes serve's render
+  check.
+- **D.** Local mode Milestones 4 and 5 here. Milestone 5 changes the viewer
+  files that agents-panel Milestone 12 changes.
+- **E.** Serve inside the `connect` process with a typed host setting and no
+  public flag in v1.
+- **G.** `connect` passes the flag only when its serve has it, and the
+  agents panel builds both local mode milestones.
+
+Left out: screens without the frame probe, and a static build after each
+turn. The options check of 2026-12-04 is in
+`.context/mokly-connect/options-check-200-2026-12-04.md`.
 
 ### 201. The REST reasons of three connect refusals (open)
 
@@ -686,6 +641,109 @@ code still keeps its row.
 - **Action:** ask the user, because the finding can lose data after both
   fix rounds of Milestone 6, and A changes agent-runner.
 
+### 208. The connect port can stop API startup (open)
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Review, item 301 of the Milestone 9 review.
+- **Category:** Product bug.
+- **Location:** `infra/helm/mokly-cloud/values.schema.json:255`,
+  `infra/helm/mokly-cloud/templates/_runtime.tpl:10`,
+  `infra/helm/mokly-cloud/templates/_helpers.tpl:58`, and
+  `crates/mkc-api/src/application_server.rs:26`.
+- **Background:** The API pod binds the public listener on `api.port` (8080)
+  and then the internal screen route on `api.connectPort` (8090). A failed
+  second bind stops the API. In Cloud SQL mode, the Cloud SQL proxy sidecar
+  listens on 9090 and declares no container port. The values schema cannot
+  compare two values. `mkc.validate` already rejects a PR preview whose
+  public port is not 8080.
+- **Problem:** The chart accepts an `api.connectPort` equal to `api.port`, or
+  9090 in Cloud SQL mode. The API then stops at startup with `AddrInUse`.
+- **Impact if no action:** New API pods restart in a loop, and a rollout
+  stalls. No environment overrides the port today.
+- **Root question:** How does the API pod get a connect port that no other
+  listener of the pod holds?
+- **Options:**
+  - **A.** Name both settings in the startup error, and document that the
+    ports must differ. Effort: Small.
+  - **B.** Stop the render when `api.connectPort` equals `api.port`. It
+    misses the proxy port. Effort: Small.
+  - **C.** One chart helper gives out the ports, with the configured port as
+    a preference. Effort: Medium.
+  - **D.** Stop the render in `mkc.validate` when `api.connectPort` equals
+    `api.port`, or 9090 in Cloud SQL mode, with one helper for 9090 and one
+    rejection case for each port. Effort: Small.
+  - **E.** Bind the internal route on port 0, remove `api.connectPort`, and
+    let both connect policies allow the ephemeral range through `endPort`.
+    It widens both policies, and GKE enforcement of `endPort` is unproven.
+    Effort: Medium.
+  - **F.** Bind the first free port of a small chart range, and allow that
+    range. Same `endPort` risk as E. Effort: Medium.
+- **Left out:** A warning alone, a fallback port after `AddrInUse`, the
+  route on the public listener, a schema rule, and a cluster admission rule.
+  Each fails the goal or breaks a requirement.
+- **Wider fix:** E.
+- **Previous examples:** None found.
+- **Related:** Follow-up `connect-port-change-cuts-old-replicas.md` (item
+  303): its option G makes 8090 a chart constant, so decide it together.
+  Follow-up `public-port-change-drops-old-pods.md`: its option B adds a
+  rejection for `api.port` in the same helper.
+- **Recommendation:** D. It stops the failed rollout for both colliding
+  listeners at small cost. E best protects the codebase, but it widens both
+  policies.
+- **Action:** ask the user, because D adds a new Helm render rejection.
+
+### 209. The default link cap can pass the API memory limit (open)
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Implementation, item 300 of Milestone 9.
+- **Category:** Performance.
+- **Location:** `crates/mkc-config/src/connect.rs:7`,
+  `infra/helm/mokly-cloud/values.yaml:63`, "API Upload Memory Sizing" of
+  `docs/ops/environment.md`, and "Limits" of
+  `docs/protocol/cloud/connected-machines.md`.
+- **Background:** The API container requests 512 MiB and has a 1,536 MiB
+  limit. The ops page estimates about 1.4 GiB for upload and index-read
+  peaks. One busy link costs 35.85 MiB, so the cap of 14 adds about 502 MiB.
+  GKE Autopilot reserves and bills only the request.
+- **Problem:** All peaks together need about 1.9 GiB, about 370 MiB above the
+  limit.
+- **Impact if no action:** When the peaks meet, the kernel stops the API
+  container or the node evicts the pod. Its requests fail, and its links
+  reconnect elsewhere. No link opens in production until decision 201.
+- **Root question:** How does the API hold a link for each unpaused branch
+  sandbox, while each pod keeps its peak memory within memory that it can
+  count on?
+- **Options:**
+  - **A.** Keep the cap and the memory, add the links to the memory table,
+    and accept the risk. Effort: Small.
+  - **B.** Lower the default cap to 3. Two replicas then hold 6 sandboxes.
+    Effort: Small.
+  - **C.** Raise the memory limit to 2,048 MiB and keep the cap. The node may
+    not have the memory free. Effort: Small.
+  - **D.** One process budget for upload bodies and link windows, with a
+    refusal when it is full. Effort: Large.
+  - **E.** Set the memory request and limit to 2,048 MiB and keep the cap.
+    About $5.40 a month for each API pod, about $11 at two replicas, and at
+    least about 0.31 vCPU. Effort: Small.
+  - **F.** Keep both now, and measure a busy link again in the first
+    agents-panel milestone that adds a runner handler or screen reads.
+    Effort: Medium.
+  - **G.** Keep the cap as a ceiling, and refuse an upgrade with 503 while
+    the process memory passes a threshold. Adds a refusal condition. Effort:
+    Medium.
+- **Left out:** A cap of busy links only, window credit from a process
+  budget, and a lower cap with more replicas.
+- **Wider fix:** G.
+- **Previous examples:** None found.
+- **Related:** Follow-ups `serving-memory-limits-not-tuned.md`,
+  `index-parse-copies-titles.md`, `screen-page-memory-bound.md` and
+  `connect-link-cap-memory-room.md`.
+- **Recommendation:** E. Only E reserves the memory of both estimates and
+  keeps 14 links on each replica, at a small price. F is right if you prefer
+  to wait for the real cost of the agents panel.
+- **Action:** ask the user, because the options trade money against link
+  capacity and the risk of a stopped pod, and no option is clearly best.
+
 ## Design
 
 ### Design calls of the brainstorm, 2026-12-02
@@ -854,7 +912,8 @@ where it says so.
   the desktop local mode plan. It logs which CLI serves. The fallback is my
   call of 2026-12-04. Reason: a sandbox must show screens also for a checkout
   that has no install yet, as cloud builds fall back to a CLI of their own.
-  Decision 200 asks who builds `--host-origin`.
+  Milestone 14 builds `--host-origin` and the JSON reporter, by decision
+  200 F.
 - **Serve supervision.** `connect` starts serve again after a crash, with a
   delay from 1 second up to 30 seconds. The status channel gives the current
   serve state. Needed by agents-panel Milestone 12.
@@ -1124,7 +1183,7 @@ Depends on: 2
 ## Milestone 5: The connect command with serve
 
 Depends on: 4. Only the TODO that passes `--host-origin` waits for
-decision 200.
+Milestone 14.
 
 - [x] Add `connect` to the grammar in `crates/mokly-cli`, with the help
       snapshot and the refusal on Windows.
@@ -1135,8 +1194,8 @@ decision 200.
 - [x] Find the checkout's CLI, fall back to the own binary, and supervise
       serve. Needed by agents-panel Milestone 12.
       Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
-- [ ] Pass `--host-origin` to serve, when decision 200 has given serve the
-      flag.
+- [ ] Pass `--host-origin` and the JSON reporter to serve, after Milestone
+      14 has given serve the flag. Unblocked by decision 200 F.
       Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
 - [x] Exchange the code, take the code and the endpoint from the
       environment too, hold the link, and reconnect with a delay from 1
@@ -1585,7 +1644,7 @@ logins moved to "Later work" on 2026-12-04 (decision 180). The number stays.
 
 ## Milestone 12: Live proof
 
-Depends on: 5, 6, 8, 9
+Depends on: 5, 6, 8, 9, 14
 
 - [ ] Run `mokly connect` from the workspace build against the cloud dev
       stack of `npm run dev:cloud`. Create a code, see the link online, read
@@ -1656,3 +1715,30 @@ them up.
 - [ ] After the npm release with `connect`, the session template of
       agents-panel Milestone 9 pins that release (D5), and a branch sandbox
       in production shows its live screens.
+
+## Milestone 14: Serve admits a host origin
+
+Depends on: 2. Decision 200 F moved local mode Milestone 4 here. Each TODO
+follows that milestone as written in `plans/desktop-local-mode.md`.
+
+- [ ] Add `--host-origin` and the JSON reporter mode to the grammar in
+      `crates/mokly-cli/src/parsing.rs`, with the help snapshot.
+- [ ] Add the CORS on every response, the `frame-ancestors` and the render
+      authorization of the host origin in `crates/mokly-server`, next to
+      `security.rs`.
+- [ ] Inject the frame probe into served documents when a host origin is set.
+- [ ] Write the JSON report lines for the listening, ready, failed and stopped
+      states.
+- [ ] Add HTTP tests under `crates/mokly-server/tests/http` for each admitted
+      and each refused origin.
+- [ ] Update `crates/mokly-cli/README.md`, `docs/guides/cli/serve.md`, and
+      the status line of `docs/protocol/mokly-serve-host.md`.
+
+My calls of 2026-12-04, made when `docs/protocol/mokly-serve-host.md` stated
+the contract: documents carry `frame-ancestors 'self' {origin}`, so that
+Serve's own Browse shell keeps framing them while a host origin is set. A
+render call from the host origin still needs the render token, because
+decision 200 rejected option C for removing Serve's render check. This
+milestone names the option that selects the JSON reporter and the fields of
+its lines, and it updates `docs/protocol/mokly-terminal-help.md` with the
+new help text.

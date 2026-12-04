@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: The host origin for serve is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan. A forced stop does not yet wait for each agent process to end before it deletes the private folder of the run and exits. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) of that plan records the fix.
+Status: The [host origin](./mokly-serve-host.md) for serve is not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds it, by [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-f), and [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) then passes it to serve. A forced stop does not yet wait for each agent process to end before it deletes the private folder of the run and exits. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) of that plan records the fix.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
@@ -107,9 +107,9 @@ can, because serve then keeps the pinned version of the checkout. The fallback
 lets a checkout with no install still show screens.
 
 The command passes the configuration, port 0, and the `hostOrigin` of the
-exchange to serve. Serve must admit that origin: it answers the requests of
+exchange to serve. Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of
 that origin and lets that origin frame its pages. The command learns the loopback address of serve from the
-startup report of serve. It sends screen requests to that address only.
+[startup report](./mokly-serve-host.md#json-reporter) of serve. It sends screen requests to that address only.
 
 When serve exits, the command sends a `stopped` status line and starts serve
 again after a delay. The first delay is 1 second. Each exit doubles it, up to

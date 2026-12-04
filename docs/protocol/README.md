@@ -130,7 +130,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md)
 - [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) and its [agents](./mokly-connect-agents.md)
-- [On-demand Serve](./mokly-on-demand.md) and its [background pass](./mokly-on-demand-background.md)
+- [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md) and its [host origin](./mokly-serve-host.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
 - [Watched Catalogue Development](./mokly-watch.md) and its [denial rules](./mokly-watch-denial.md)
