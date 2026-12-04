@@ -784,7 +784,9 @@ Depends on: 2
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
   - [ ] Give the unaccepted link version and the refused code the reasons
         of decision 201, connect the handler to the router, and mark the
-        operation implemented. Waits for decision 201.
+        operation implemented. Waits for decision 201. First make the
+        exchange read its clock after its lock waits, as review finding 235
+        of the branch says, so that no wait keeps an expired code valid.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [ ] Test the route and each refusal against Postgres.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.

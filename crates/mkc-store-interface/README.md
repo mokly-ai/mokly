@@ -24,7 +24,11 @@ policy errors to the store contract. Because a callback may run again,
 generate identifiers, credentials and ordinary event timestamps before it and
 deliver email after the commit. Build ownership queries are the exception:
 they read the live `BuildClock` guard after their locks, on each attempt.
-`Callback` adapts a closure that always commits.
+`Callback` adapts a closure that always commits. `run_transaction` runs a
+closure that can refuse: it returns the value of the attempt that commits,
+rolls back and returns a policy refusal, and gives a store failure back to
+the store for its retry. The service error tells the two apart through
+`TransactionError`.
 
 Queries return `Error::Internal` with the source chain kept, plus the one
 handled write conflict `SlugTaken`; an absent row is `Ok(None)` and a list may
@@ -192,8 +196,8 @@ cargo clippy -p mkc-store-interface --all-targets -- -D warnings
 An insert with a domain uniqueness constraint pre-checks that constraint
 inside the callback, so a retry after a uniqueness race observes the winner
 and returns the typed policy outcome instead of a store error. A callback
-that needs `Decision::Rollback` implements `Transaction` directly; `Callback`
-always commits. Add a query to the trait of the table it reads, and keep the
+that can refuse runs through `run_transaction` with an error type that
+implements `TransactionError`; `Callback` always commits. Add a query to the trait of the table it reads, and keep the
 trait query-only: policy, hashing, clocks and provider calls stay in the
 service.
 
@@ -201,7 +205,7 @@ service.
 
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 
-- [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error.
+- [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error; `run_transaction` and `TransactionError`, the shared runner that returns a committed value or a policy refusal and lets the store retry a store failure.
 - [error.rs](./src/error.rs) — `Error::Internal`, which keeps the source chain of a database, pool or decoding failure, and `SlugTaken`, the one handled write conflict.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
