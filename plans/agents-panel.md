@@ -2209,8 +2209,10 @@ cloud code changes in this milestone.
 
 - [x] Add a width to the host tab option of `@mokly/viewer`, and let the
       right panel of `@mokly/ui` take it while the host tab is current, with
-      tests: 440px, and 412px below 73.75rem.
-- [x] State the width in `docs/protocol/mokly-viewer-api.md`.
+      tests: 440px, and 412px below 73.75rem. Branch:
+      `calummoore/agents-panel-m36-wider-right-panel-4vfa`.
+- [x] State the width in `docs/protocol/mokly-viewer-api.md`. Branch:
+      `calummoore/agents-panel-m36-wider-right-panel-4vfa`.
 
 The check logs, the break checks of the new tests and the screenshots are in
 `.context/agents-panel/m36/`.
