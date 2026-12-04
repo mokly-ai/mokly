@@ -966,6 +966,14 @@ Depends on: 7, and the merge of the live-channel foundation
 - [x] Test the notices against Postgres, a rolled-back write included.
       Branch: `calummoore/mokly-connect-m10-link-notices-739d`.
 
+The task message of the branch, of 2026-12-04, sent in Cal's name by the
+orchestrator of this plan, set the writes that send a notice: "Which columns
+are a change: the online flag, the replica, the serve state columns, the
+checkout branch, the goodbye, the end, and the replacement. Insert also
+notifies." So the creation of a link, a move to another replica and the
+replacement send notices, beside the six changes that the connected machines
+page named before. Review finding 280 of the branch asked for this record.
+
 My calls of 2026-12-04: the link record keeps its notice sequence itself. An
 insert sets 0, a change adds one, and every other write keeps the stored
 value. Reason: no writer can move the sequence back, and a notice goes out

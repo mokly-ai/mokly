@@ -5,8 +5,9 @@ use mkc_domain::ids::ProjectId;
 use mkc_live_interface::messages::Notice;
 use mkc_live_interface::relay::{InboundEvent, LiveRelay};
 use mkc_test_pg::scratch_schema::ScratchSchema;
+use tokio::sync::broadcast;
 use tokio_postgres::types::ToSql;
-use tokio_postgres::{Client, GenericClient};
+use tokio_postgres::{Client, GenericClient, Transaction};
 use uuid::Uuid;
 
 use super::{Database, notice, ready_relay, receive_project};
@@ -18,10 +19,13 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
     };
     DieselMigrations.migrate(schema.scoped_url()).unwrap();
     let relay = ready_relay(schema.scoped_url()).await;
-    let mut inbound = relay.subscribe();
+    let project = ProjectId(Uuid::now_v7());
+    let mut notices = LinkNotices {
+        inbound: relay.subscribe(),
+        project,
+    };
     let mut database = Database::connect(schema.scoped_url()).await;
     let client = &mut database.client;
-    let project = ProjectId(Uuid::now_v7());
     let sandbox = Uuid::now_v7();
     let link = Uuid::now_v7();
     let replacement = Uuid::now_v7();
@@ -37,43 +41,97 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
         .await
         .unwrap();
     insert_link(client, project, sandbox, link, "a").await;
+    notices
+        .assert_after_write(client, "insert first link", Some((link, 0)))
+        .await;
 
-    update_link(
-        client,
-        "online = true, replica_id = $2",
-        &[&link, &first_replica],
-    )
-    .await;
-    update_link(client, "replica_id = $2", &[&link, &second_replica]).await;
-    for assignments in [
-        "serve_state = 'starting'",
-        "serve_state = 'ready', serve_source = 'bundled', serve_version = '0.1.0'",
-        "serve_source = 'checkout'",
-        "serve_version = '0.2.0'",
-        "serve_state = 'stopped', serve_source = NULL, serve_version = NULL, serve_retry_seconds = 0",
-        "serve_retry_seconds = 30",
-        "serve_state = 'stopped', serve_retry_seconds = 30",
-        "online_changed_at = online_changed_at + interval '1 second'",
-        "notice_sequence = 900",
+    for (assignments, replica, sequence) in [
+        ("online = true, replica_id = $2", first_replica, 1),
+        ("replica_id = $2", second_replica, 2),
+    ] {
+        update_link(client, assignments, &[&link, &replica]).await;
+        notices
+            .assert_after_write(client, assignments, Some((link, sequence)))
+            .await;
+    }
+    for (assignments, sequence) in [
+        ("serve_state = 'starting'", Some(3)),
+        (
+            "serve_state = 'ready', serve_source = 'bundled', serve_version = '0.1.0'",
+            Some(4),
+        ),
+        ("serve_source = 'checkout'", Some(5)),
+        ("serve_version = '0.2.0'", Some(6)),
+        (
+            "serve_state = 'stopped', serve_source = NULL, serve_version = NULL, serve_retry_seconds = 0",
+            Some(7),
+        ),
+        ("serve_retry_seconds = 30", Some(8)),
+        ("serve_state = 'stopped', serve_retry_seconds = 30", None),
+        (
+            "online_changed_at = online_changed_at + interval '1 second'",
+            None,
+        ),
+        ("notice_sequence = 900", None),
     ] {
         update_link(client, assignments, &[&link]).await;
+        notices
+            .assert_after_write(
+                client,
+                assignments,
+                sequence.map(|sequence| (link, sequence)),
+            )
+            .await;
     }
 
     let transaction = client.transaction().await.unwrap();
     update_link(&transaction, "checkout_branch = 'feature'", &[&link]).await;
+    let checkout_marker = notices.mark(&transaction).await;
     update_link(&transaction, "goodbye_at = now()", &[&link]).await;
+    let goodbye_marker = notices.mark(&transaction).await;
     transaction.commit().await.unwrap();
+    notices
+        .assert_until(checkout_marker, "change checkout_branch", Some((link, 9)))
+        .await;
+    notices
+        .assert_until(goodbye_marker, "change goodbye_at", Some((link, 10)))
+        .await;
 
     let rollback = client.transaction().await.unwrap();
     update_link(&rollback, "checkout_branch = 'rolled-back'", &[&link]).await;
     rollback.rollback().await.unwrap();
+    notices
+        .assert_after_write(client, "roll back checkout_branch update", None)
+        .await;
     update_link(client, "ended_at = now()", &[&link]).await;
+    notices
+        .assert_after_write(client, "change ended_at", Some((link, 11)))
+        .await;
 
     let exchange = client.transaction().await.unwrap();
     update_link(&exchange, "replaced_at = now()", &[&link]).await;
+    let replaced_marker = notices.mark(&exchange).await;
     insert_link(&exchange, project, sandbox, replacement, "b").await;
+    let inserted_marker = notices.mark(&exchange).await;
     exchange.commit().await.unwrap();
+    notices
+        .assert_until(replaced_marker, "replace first link", Some((link, 12)))
+        .await;
+    notices
+        .assert_until(
+            inserted_marker,
+            "insert replacement link",
+            Some((replacement, 0)),
+        )
+        .await;
     update_link(client, "checkout_branch = 'next'", &[&replacement]).await;
+    notices
+        .assert_after_write(
+            client,
+            "change replacement checkout_branch",
+            Some((replacement, 1)),
+        )
+        .await;
 
     assert_eq!(
         client
@@ -82,44 +140,55 @@ async fn connect_link_notices_follow_committed_changes_in_sequence() {
             .unwrap(),
         1
     );
-    let fence = Uuid::now_v7();
-    let transaction = client.transaction().await.unwrap();
-    notice(&transaction, project, fence, 0).await;
-    transaction.commit().await.unwrap();
+    notices
+        .assert_after_write(client, "delete first link", None)
+        .await;
+}
 
-    let mut actual = Vec::new();
-    loop {
-        let InboundEvent::Notice(event) = receive_project(&mut inbound, project).await else {
-            panic!("expected a project notice");
-        };
-        if event.notice.id == fence {
-            break;
-        }
-        actual.push(event.notice);
+struct LinkNotices {
+    inbound: broadcast::Receiver<InboundEvent>,
+    project: ProjectId,
+}
+
+impl LinkNotices {
+    async fn mark(&self, transaction: &Transaction<'_>) -> Uuid {
+        let marker = Uuid::now_v7();
+        notice(transaction, self.project, marker, 0).await;
+        marker
     }
-    let expected = [
-        (link, 0),
-        (link, 1),
-        (link, 2),
-        (link, 3),
-        (link, 4),
-        (link, 5),
-        (link, 6),
-        (link, 7),
-        (link, 8),
-        (link, 9),
-        (link, 10),
-        (link, 11),
-        (link, 12),
-        (replacement, 0),
-        (replacement, 1),
-    ]
-    .map(|(id, sequence)| Notice {
-        kind: "connect-link".into(),
-        id,
-        sequence,
-    });
-    assert_eq!(actual, expected);
+
+    async fn assert_after_write(
+        &mut self,
+        client: &mut Client,
+        write: &str,
+        expected: Option<(Uuid, i64)>,
+    ) {
+        let transaction = client.transaction().await.unwrap();
+        let marker = self.mark(&transaction).await;
+        transaction.commit().await.unwrap();
+        self.assert_until(marker, write, expected).await;
+    }
+
+    async fn assert_until(&mut self, marker: Uuid, write: &str, expected: Option<(Uuid, i64)>) {
+        let mut actual = Vec::new();
+        loop {
+            let InboundEvent::Notice(event) =
+                receive_project(&mut self.inbound, self.project).await
+            else {
+                panic!("expected a project notice after {write}");
+            };
+            if event.notice.id == marker {
+                break;
+            }
+            actual.push(event.notice);
+        }
+        let expected = expected.map(|(id, sequence)| Notice {
+            kind: "connect-link".into(),
+            id,
+            sequence,
+        });
+        assert_eq!(actual.as_slice(), expected.as_slice(), "{write}");
+    }
 }
 
 async fn insert_project(client: &Client, project: ProjectId) {
