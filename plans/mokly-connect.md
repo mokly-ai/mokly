@@ -6,7 +6,8 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
-200 and 202 on 2026-12-04. Decisions 201 and 203 to 209 are open.
+200, 201, 202 and 207 on 2026-12-04. Decisions 203 to 206, 208 and 209
+are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -258,74 +259,37 @@ Left out: screens without the frame probe, and a static build after each
 turn. The options check of 2026-12-04 is in
 `.context/mokly-connect/options-check-200-2026-12-04.md`.
 
-### 201. The REST reasons of three connect refusals (open)
+### 201. The REST reasons of three connect refusals: D
 
-- **Severity:** Medium. **Effort:** Small.
-- **Source:** Implementation.
-- **Category:** Docs or spec.
-- **Location:** The "Exchange" and "Link Upgrade" tables of
-  `docs/protocol/cloud/connected-machines.md`.
-- **Terms:**
-  - **Reason:** the machine-readable name of an API refusal, in the reason
-    catalogue of `docs/protocol/cloud/rest-api.md`. Each reason has one
-    code and one HTTP status.
-- **Background:**
-  - The MIT link page classifies the host's answers by HTTP status only: 426
-    for a link version that the host does not accept, 401 at the upgrade for
-    a token that it no longer accepts, and any other refusal for a bad code.
-  - The catalogue has `desktop-grant-invalid` (400) for a bad one-use grant,
-    `upload-unsupported-version` (426) for an upload version, and
-    `unauthenticated` (401), whose text names only sessions.
-  - Agents-panel decision 150 D chose a dedicated reason for its limit.
-- **Problem:** Three refusals have no reason: an unknown, used or expired
-  connect code, a link version that the API does not accept, and a link
-  token that the API does not accept.
-- **Impact if no action:** Milestones 7 and 8 cannot finish their refusals,
-  and the OpenAPI document cannot list them.
-- **Root question:** Which catalogue reason does the API give to each of the
-  three refusals, so that the OpenAPI document, the logs and other clients
-  name each one, while the machine still reads only the HTTP status? The
-  options check of 2026-12-04 rewrote this question.
-- **Options:**
-  - **A.** Three new reasons: `connect-code-invalid` (`bad-request`, 400), as
-    `desktop-grant-invalid` is, `connect-unsupported-version`
-    (`failed-precondition`, 426), as `upload-unsupported-version` is, and
-    `connect-token-invalid` (`unauthenticated`, 401). The nearest model for
-    the token is `upload-unauthorized`, the 401 of another command-line
-    bearer. The status overrides of the renderer, two tests and the REST
-    page list then name four reasons. Effort: Small.
-  - **B.** No new reason. A bad code gets `not-found` (404). The text of
-    `upload-unsupported-version` widens to the link version. The text of
-    `unauthenticated` widens to a link token. Each reused reason then holds
-    two meanings, and its fixed message is wrong for a link, such as "Sign in
-    to continue". Effort: Small.
-  - **C.** Two new reasons. `connect-unauthorized` (`unauthenticated`, 401)
-    covers both a bad code and a bad link token, as `upload-unauthorized`
-    covers every bad publishing bearer. `connect-unsupported-version` is as
-    in A. A one-use code then gets 401, while the other one-use codes of the
-    catalogue get 400. Added by the options check. Effort: Small.
-  - **D.** A, plus one function that gives the HTTP status of each reason.
-    The renderer and both tests use it, and the REST page says "these
-    reasons carry their own status" in place of a fixed list. Behaviour
-    does not change. Added by the options check. Effort: Small.
-- **Left out:**
-  - One reason, such as `connect-refused`, with a cause in its data, because
-    a reason has one HTTP status, and the MIT page needs 426 and 401 apart.
-    Cal rejected the same form as option C of agents-panel decision 150.
-  - A reason each for an unknown, a used and an expired code, because the
-    sandbox recovers from each in the same way.
-- **Assumptions:** Both options keep the HTTP statuses of the MIT link page,
-  which a machine reads without the cloud's error envelope.
-- **Wider fix:** D. The status overrides then live in one function, for
-  every later reason that does not use its code's status. The plan first
-  named none. The options check named D.
-- **Previous examples:** `desktop-grant-invalid`, `upload-unsupported-version`,
-  and agents-panel decision 150 D.
-- **Recommendation:** A, with D. A follows the nearest reasons of the
-  catalogue, and each reason keeps one meaning. D keeps the status list in
-  one place and changes no behaviour, so it goes in with A.
-- **Action:** ask the user, because each option adds or widens a reason of
-  the REST API, which is a requirement at the API boundary.
+Decided 2026-12-04, Cal: **D**. The orchestrator of the agents panel plan
+passed the answer on.
+
+- Three new reasons: `connect-code-invalid` (`bad-request`, 400) for an
+  unknown, used or expired connect code, as `desktop-grant-invalid` is;
+  `connect-unsupported-version` (`failed-precondition`, 426) for a link
+  version that the API does not accept, as `upload-unsupported-version` is;
+  and `connect-token-invalid` (`unauthenticated`, 401) for a link token that
+  the API does not accept, the token of a replaced link included.
+- One function gives the HTTP status of each reason. The renderer and both
+  tests use it in place of their own lists, and
+  `docs/protocol/cloud/rest-api.md` says that these reasons carry their own
+  status in place of a fixed list. Behaviour does not change.
+- Milestones 7 and 8 build the deferred refusals with these reasons, connect
+  both handlers to the router, and mark both operations implemented.
+
+Not chosen:
+
+- **A.** The three reasons without the one status function. It was the
+  first recommendation, with D.
+- **B.** No new reason: `not-found` for a bad code, and wider texts of
+  `upload-unsupported-version` and `unauthenticated`. Each reused reason
+  then holds two meanings.
+- **C.** Two new reasons, with one `connect-unauthorized` (401) for both a
+  bad code and a bad link token.
+
+Left out: one reason with a cause in its data, and a reason each for an
+unknown, a used and an expired code. The options check of 2026-12-04 is in
+`.context/mokly-connect/options-check-201-2026-12-04.md`.
 
 ### 202. When the API deletes connect codes and links: D
 
@@ -603,43 +567,34 @@ code still keeps its row.
 - **Action:** ask the user, because the finding is a security problem after
   both fix rounds of Milestone 6, so a third fix round needs the user.
 
-### 207. Runner cleanup can kill an unrelated process (open)
+### 207. Runner cleanup can kill an unrelated process: A
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
-- **Source:** Review, item 307 of the Milestone 6 re-review.
-- **Category:** Product bug.
-- **Location:** agent-runner `runner-agents/src/process.rs:64-88` at
-  `ae0c8c4`, from `crates/mokly-cli/src/connect/runner/supervisor.rs:50`.
-- **Background:** The runner starts each Claude process in its own process
-  group and sends that group a final `SIGKILL` at each stop.
-- **Problem:** The runner reaps the group leader before the final signal.
-  A new process group of the same user can take the same number before
-  that signal.
-- **Impact if no action:** Rarely, a stop kills an unrelated process of the
-  member, which can lose unsaved work.
-- **Root question:** How does `connect` make each stop of an agent reach
-  only that agent's processes, on every stop path?
-- **Options:**
-  - **A.** In agent-runner, keep the leader unreaped until the final group
-    signal (`waitid` with `WNOWAIT`), then move the pin. One runner change
-    and one pin move also carry the force-stop follow-up of 301. Effort:
-    Medium.
-  - **B.** The runner uses Mokly's process-tree guard through a new launcher
-    interface. Effort: Large.
-  - **C.** One shared Unix process-ownership library for Mokly and
-    agent-runner. Effort: Large.
-  - **D.** In Mokly, start Claude through a hidden `mokly` holder process
-    that leads the group. One more process per turn. Effort: Large.
-- **Left out:** A check of the group just before the signal, because a race
-  stays. No group signal after the leader exits, because it leaves orphans.
-- **Wider fix:** C.
-- **Previous examples:** `63f827c2b` fixed the same reap order in Mokly's
-  own process code.
-- **Related:** 206.
-- **Recommendation:** A, in the agent-runner change that the follow-up of
-  301 already plans.
-- **Action:** ask the user, because the finding can lose data after both
-  fix rounds of Milestone 6, and A changes agent-runner.
+Decided 2026-12-04, Cal: **A**. The orchestrator of the agents panel plan
+passed the answer on.
+
+- In `Firna-AI/agent-runner`, the runner keeps the group leader of each
+  agent unreaped until the final group signal (`waitid` with `WNOWAIT`),
+  with a new end condition for its empty-group loop. So each stop reaches
+  only that agent's processes, on every stop path.
+- It goes in the agent-runner change that the follow-up of item 301 already
+  plans: a force-stop operation that owns each agent's process group. Then
+  `connect` moves its pin to the new commit. Cal's go-ahead of 2026-12-01
+  allows the change and its merge in agent-runner.
+- The source is item 307 of the Milestone 6 re-review, at
+  `runner-agents/src/process.rs:64-88` of `ae0c8c4`.
+
+Not chosen:
+
+- **B.** The runner uses Mokly's process-tree guard through a new launcher
+  interface.
+- **C.** One shared Unix process-ownership library for Mokly and
+  agent-runner. It was the wider fix.
+- **D.** A hidden `mokly` holder process that leads each agent's group.
+
+Left out: a check of the group just before the signal, because a race
+stays, and no group signal after the leader exits, because orphans stay.
+Previous example: `63f827c2b` fixed the same reap order in Mokly's own
+process code.
 
 ### 208. The connect port can stop API startup (open)
 
@@ -1317,6 +1272,12 @@ The plan orchestrator's calls of 2026-12-04, on items of the branch:
 
 Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
 
+- [ ] Decision 207 A: in `Firna-AI/agent-runner`, keep each agent's group
+      leader unreaped until the final group signal, in one change with the
+      force-stop operation of item 301's follow-up, test it, and merge it
+      there. Then move the pin of the four runner crates in `Cargo.toml` and
+      `Cargo.lock` to the merged commit, and run the connect tests.
+
 ## Milestone 7: Codes and links in Postgres
 
 Depends on: 2
@@ -1340,9 +1301,13 @@ Depends on: 2
         deferred, so that the router answers it with 503
         `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [ ] Add the three reasons of decision 201 D to the reason catalogue,
+        `docs/protocol/cloud/rest-api.md` and the OpenAPI document, and
+        replace the three lists of status overrides with one function that
+        gives the HTTP status of each reason. Behaviour does not change.
   - [ ] Give the unaccepted link version and the refused code the reasons
-        of decision 201, connect the handler to the router, and mark the
-        operation implemented. Waits for decision 201. First make the
+        of decision 201 D, connect the handler to the router, and mark the
+        operation implemented. First make the
         exchange read its clock after its lock waits, as review finding 235
         of the branch says, so that no wait keeps an expired code valid.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
@@ -1353,7 +1318,7 @@ Depends on: 2
         earlier link.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
   - [ ] Test the answers of the route over HTTP, the two refusals of
-        decision 201 included. Waits for decision 201.
+        decision 201 D included.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [x] Add the connect step of `mkc-api prune` of decision 202 D: delete
       codes at their expiry, links at their replacement or their sandbox's
@@ -1392,13 +1357,13 @@ Depends on: 4, 7
         `openConnectLink` to the OpenAPI document as deferred, so that the
         router answers it with 503 `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
-  - [ ] Give the refused link token the reason of decision 201, connect the
+  - [ ] Give the refused link token the reason of decision 201 D, connect the
         handler to the router, mark the operation implemented, and test the
         answers of the route over HTTP. In the same change, refuse a method
         other than `GET` before the token lookup, and make the shutdown wait
         cover the upgrades that are still in progress, because both become
         reachable when the router calls the handler (review findings 266 and
-        263 of the branch). Waits for decision 201.
+        263 of the branch).
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
 - [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
@@ -1460,7 +1425,7 @@ My calls of 2026-12-04, made while Milestone 8 built the listener:
 Calls of the primary branch orchestrator of 2026-12-04, from the Milestone 7
 work on decision 202 D: the upgrade refuses the token of a replaced link with
 the same refusal as any token that the API does not accept, whose reason
-still waits for decision 201. The heartbeat write of each replica is an
+is `connect-token-invalid` by decision 201 D. The heartbeat write of each replica is an
 upsert, so it creates the row of a replica again after the prune step deleted
 it. They replace my call of the same day under which a replaced link's token
 still opened a socket that closed at once with 4409.
