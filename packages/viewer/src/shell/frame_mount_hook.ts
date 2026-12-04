@@ -17,6 +17,7 @@ import { sameJsonValue } from "../catalogue/json_values.js";
 
 import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
+import type { FrameElementMapIdentity } from "./frame_element_cache.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
@@ -36,6 +37,7 @@ import { hostCleanup, useHostCleanupMark } from "./host_cleanup.js";
 interface MountedFrameInput {
   adapter?: FrameAdapter;
   enabled: boolean;
+  elementMapIdentity?: FrameElementMapIdentity | undefined;
   /** Advances when the frame element is replaced to load changed bytes. */
   generation?: number;
   identity: ShellFrameIdentity;
@@ -125,6 +127,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       appliedUsageRevision: 0,
       controller,
       element,
+      ...(input.elementMapIdentity
+        ? { elementMapIdentity: input.elementMapIdentity }
+        : {}),
       generation: registry.nextGeneration(),
       identity: latestIdentity.current,
       ...(latestLayout.current ? { layout: latestLayout.current } : {}),
@@ -222,6 +227,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     hostMark,
     input.adapter,
     input.enabled,
+    input.elementMapIdentity,
     input.generation,
     input.source,
     registry,

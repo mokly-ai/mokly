@@ -3130,8 +3130,9 @@ as their TODOs below say.
       rules of `docs/protocol/mokly-element-map.md`, section "Reads", and
       `docs/protocol/mokly-viewer-element-selection.md`, section "Maps", to
       match.
-- [ ] Send the map's count and checksum to the adapter, and handle a failed
+- [x] Send the map's count and checksum to the adapter, and handle a failed
       runtime check.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [ ] Add the element selection to the reducer in
       `packages/viewer/src/shell/canvas_selection.ts`, with its clearing
       rules.
@@ -3160,7 +3161,7 @@ as their TODOs below say.
       with the usage." of `crates/mokly-server/README.md`, section "What This
       Crate Does", still describes the map in the response. Change it with
       the code.
-- [ ] Apply option B of item 130,
+- [x] Apply option B of item 130,
       `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, in
       the viewer. Run the runtime check of a frame again after each
       `geometry` event of that frame while it shows in Inspect. Until a check
@@ -3171,9 +3172,11 @@ as their TODOs below say.
       frame message changes, and each `geometry` event of such a frame costs
       one check request. Milestone 21 builds the Layers part and deletes the
       item.
-  - [ ] Add a viewer test in which a page change after a passed check fails
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] Add a viewer test in which a page change after a passed check fails
         the next check, and a later check passes. The frame loses its element
         details at the failed check, and it gets them back at the passed one.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [ ] Apply option E of item 137,
       `plans/follow-ups/control-preview-map-has-no-address.md`, with the path
       of its option A. A control preview's map lives at one path under its
@@ -3195,13 +3198,15 @@ as their TODOs below say.
         Serve answers 404 when the bundle has no map file, and 410 when the
         bundle has expired.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-  - [ ] In the viewer, read and keep a preview's map by that URL, and keep a
+  - [x] In the viewer, read and keep a preview's map by that URL, and keep a
         404 or a 410 answer for the render, because neither changes for one
         render. `stageDocumentKey` of
         `packages/viewer/src/shell/stage_sources.ts` gives a preview no
         document key, so the viewer takes the path from the render id.
-  - [ ] Add a Serve test for the map, the 404, and the 410 at that path, and
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] Add a Serve test for the map, the 404, and the 410 at that path, and
         a viewer test in which a preview frame reads its map there.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option C of item 139,
       `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`. While

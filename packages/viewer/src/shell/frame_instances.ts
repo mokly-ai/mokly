@@ -11,6 +11,13 @@ import type {
 } from "./frame_registry.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
+/** Whether the shell draws this frame in its current canvas. */
+export function frameIsShown(session: ShellFrameSession): boolean {
+  return (
+    session.element.isConnected && session.element.getClientRects().length > 0
+  );
+}
+
 /** Whether one session's complete identity matches a public instance reference. */
 export function matchesFrameInstance(
   session: ShellFrameSession,

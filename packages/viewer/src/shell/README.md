@@ -752,6 +752,19 @@ mounts it again when the reader presses Try again after a failed load, and
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner.
+The registry's `frame_element_controller.ts` owns element details for each
+frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
+or while a host listens to instance hover or click. Idle marks a frame that
+waits for its first read moment. In Inspect, pending can start while a frame
+with ready usage waits for its mount. `frame_element_cache.ts`
+shares reads at the catalogue origin by document key or control render id.
+`frame_element_session.ts`
+checks the map against the frame's ready usage and calls the adapter's runtime
+check. It publishes a snapshot for each session. Element interactions await
+`prepare`. An element pick registers its sessions and failure callback with
+`watchPick`. Geometry events run the check again in Inspect and for those pick
+sessions. See the [map read rules](../../../../docs/protocol/mokly-element-map.md#reads)
+and the [runtime check rules](../../../../docs/protocol/mokly-viewer-element-selection.md#maps).
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
@@ -1012,6 +1025,8 @@ frame adapter.
 
 ### Key Code
 
+- [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
+  frame registry its element state, interaction preparation, and pick checks.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their

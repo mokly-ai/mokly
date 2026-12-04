@@ -14,6 +14,7 @@ import {
   captureFrame,
   currentFrameCapture,
   frameEntryKeys,
+  frameIsShown,
   frameTargetKeys,
   matchFrameInstances,
   validFrameUsage,
@@ -70,13 +71,7 @@ export class ShellInspectionController {
   }
 
   visibleSessions(): readonly ShellFrameSession[] {
-    return this.registry
-      .values()
-      .filter(
-        (session) =>
-          session.element.isConnected &&
-          session.element.getClientRects().length > 0,
-      );
+    return this.registry.values().filter(frameIsShown);
   }
 
   claim(kind: ShellInspectionKind): ShellInspectionClaim {

@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { FrameError } from "@mokly/frame/internal";
+
+import {
+  addFrame,
+  elementMount,
+  elementRegistry,
+  elementStateChanges,
+  readyUsage,
+} from "./frame_elements_fixture.js";
+import { deferred, settled } from "./frame_inspection_fixture.js";
+
+test("an Inspect frame loses element details after a page change and regains them after a later check", async (t) => {
+  const { registry, reads } = elementRegistry();
+  const changedPage = deferred<void>();
+  const restoredPage = deferred<void>();
+  const answers = [
+    Promise.resolve(),
+    changedPage.promise,
+    restoredPage.promise,
+  ];
+  let checks = 0;
+  const mounted = elementMount(() => answers[checks++]!);
+  registry.elements.setDemand({ inspect: true, hostListens: false });
+  const { session } = addFrame(registry, { mounted });
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  const { states, unsubscribe } = elementStateChanges(registry, session);
+  t.after(unsubscribe);
+
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 2);
+  assert.equal(registry.elements.getState(session).kind, "ready");
+  changedPage.reject(new FrameError("invalid-boundary"));
+  await changedPage.promise.catch(() => undefined);
+  assert.deepEqual(registry.elements.getState(session), {
+    kind: "unavailable",
+    reason: "check",
+  });
+
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 3);
+  assert.equal(registry.elements.getState(session).kind, "unavailable");
+  restoredPage.resolve();
+  await restoredPage.promise;
+  assert.equal(registry.elements.getState(session).kind, "ready");
+  assert.deepEqual(
+    states.map(({ kind }) => kind),
+    ["unavailable", "ready"],
+  );
+  assert.equal(reads.length, 1);
+});
+
+test("Changes ignores geometry outside a pick and reports a failed check to the active pick", async () => {
+  const { registry } = elementRegistry();
+  const changedPage = deferred<void>();
+  let checks = 0;
+  const mounted = elementMount(() =>
+    ++checks === 1 ? Promise.resolve() : changedPage.promise,
+  );
+  const { session } = addFrame(registry, { mounted });
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 1);
+  registry.elements.setDemand({ inspect: true, hostListens: false });
+  assert.equal(checks, 1);
+  registry.elements.setDemand({ inspect: false, hostListens: false });
+  const failures: number[] = [];
+  const stop = registry.elements.watchPick([session], (frame) => {
+    failures.push(frame.generation);
+    stop();
+  });
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 2);
+  changedPage.reject(new FrameError("invalid-boundary"));
+  await changedPage.promise.catch(() => undefined);
+  assert.deepEqual(failures, [session.generation]);
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 2);
+});
+
+test("geometry during an outstanding runtime check requires one later check", async () => {
+  const { registry } = elementRegistry();
+  const recheck = deferred<void>();
+  let checks = 0;
+  const mounted = elementMount(() =>
+    ++checks === 2 ? recheck.promise : Promise.resolve(),
+  );
+  registry.elements.setDemand({ inspect: true, hostListens: false });
+  const { session } = addFrame(registry, { mounted });
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  registry.emit(session, { type: "geometry" });
+  registry.emit(session, { type: "geometry" });
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 2);
+  recheck.resolve();
+  await recheck.promise;
+  assert.equal(checks, 3);
+});
+
+test("a usage revision invalidates an outstanding check and reuses the held map when ready", async () => {
+  const { registry, reads } = elementRegistry();
+  const checkStarted = deferred<void>();
+  const oldCheck = deferred<void>();
+  let checks = 0;
+  const mounted = elementMount(() => {
+    if (++checks > 1) return Promise.resolve();
+    checkStarted.resolve();
+    return oldCheck.promise;
+  });
+  registry.elements.setDemand({ inspect: true, hostListens: false });
+  const { session } = addFrame(registry, { mounted });
+  const oldState = registry.elements.prepare(session);
+  assert.equal(registry.elements.getState(session).kind, "pending");
+  await checkStarted.promise;
+
+  session.usage = { status: "unavailable" };
+  session.usageRevision++;
+  registry.changed();
+  assert.deepEqual(await settled(oldState), {
+    kind: "unavailable",
+    reason: "usage",
+  });
+  session.usage = readyUsage;
+  session.usageRevision++;
+  registry.changed();
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  oldCheck.reject(new FrameError("invalid-boundary"));
+  await oldCheck.promise.catch(() => undefined);
+
+  assert.equal(registry.elements.getState(session).kind, "ready");
+  assert.equal(checks, 2);
+  assert.equal(reads.length, 1);
+});
