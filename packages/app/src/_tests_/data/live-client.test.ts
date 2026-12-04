@@ -5,6 +5,7 @@ import type { TestContext } from "node:test";
 import type { LiveNotice } from "../../api/types";
 import { createLiveClient } from "../../data/live-client";
 import type { LiveState } from "../../data/live-client";
+import type { ProjectReadListener } from "../../data/project-reads";
 
 class Socket extends EventTarget {
   closes = 0;
@@ -43,7 +44,8 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
   const delays: number[] = [];
   const tab = new EventTarget();
   let visible = true;
-  let projectRead: ((projectId: string) => void) | undefined;
+  let sent = 0;
+  let projectRead: ProjectReadListener = () => undefined;
   const client = createLiveClient({
     apiOrigin,
     visible: () => visible,
@@ -51,11 +53,14 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
       tab.addEventListener("visibilitychange", wake);
       return () => tab.removeEventListener("visibilitychange", wake);
     },
-    onProjectRead: (read) => {
-      projectRead = read;
-      return () => {
-        projectRead = undefined;
-      };
+    projectReads: {
+      listen(read) {
+        projectRead = read;
+        return () => {
+          projectRead = () => undefined;
+        };
+      },
+      sent: () => sent,
     },
     openSocket: (url) => {
       attempts.push(url.href);
@@ -76,7 +81,7 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
     sockets,
     attempts,
     delays,
-    read: (projectId: string) => projectRead?.(projectId),
+    read: (projectId: string) => projectRead(projectId, ++sent),
     show(next: boolean) {
       visible = next;
       tab.dispatchEvent(new Event("visibilitychange"));

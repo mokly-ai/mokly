@@ -10,15 +10,15 @@ import { observeProjectReads } from "../../data/project-reads";
 
 const apiOrigin = "https://api.example";
 
-function restFixture() {
+function restFixture(fetch?: (request: Request) => Promise<Response>) {
   let status = 200;
   const rest = createClient<paths>({
     baseUrl: apiOrigin,
-    fetch: async () => Response.json({}, { status }),
+    fetch: fetch ?? (async () => Response.json({}, { status })),
   });
   return {
     rest,
-    onProjectRead: observeProjectReads(rest),
+    projectReads: observeProjectReads(rest),
     readProject: (projectId: string) =>
       rest.GET("/v1/projects/{projectId}", { params: { path: { projectId } } }),
     replyWith(next: number) {
@@ -28,9 +28,9 @@ function restFixture() {
 }
 
 test("only successful project GETs report a read", async () => {
-  const { rest, onProjectRead, readProject, replyWith } = restFixture();
+  const { rest, projectReads, readProject, replyWith } = restFixture();
   const reads: string[] = [];
-  const stop = onProjectRead((projectId) => reads.push(projectId));
+  const stop = projectReads.listen((projectId) => reads.push(projectId));
   await readProject("first");
   const path = { projectId: "second", buildId: "build" };
   await rest.GET("/v1/projects/{projectId}/builds/{buildId}", {
@@ -64,9 +64,9 @@ test("only successful project GETs report a read", async () => {
   assert.deepEqual(reads, ["first", "second"]);
 });
 
-function refusedSocket(t: TestContext) {
+function openProjectSocket(t: TestContext, rest = restFixture()) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { onProjectRead, readProject } = restFixture();
+  const { projectReads, readProject } = rest;
   const sockets: EventTarget[] = [];
   const tab = new EventTarget();
   let visible = true;
@@ -88,16 +88,18 @@ function refusedSocket(t: TestContext) {
       tab.addEventListener("visibilitychange", update);
       return () => tab.removeEventListener("visibilitychange", update);
     },
-    onProjectRead,
+    projectReads,
     random: () => 0,
   });
   const leave = live.subscribe("project", { onState: () => undefined });
   t.after(leave);
   sockets[0].dispatchEvent(new Event("open"));
-  sockets[0].dispatchEvent(new CloseEvent("close", { code: 4403 }));
   return {
     sockets,
     readProject,
+    refuse() {
+      sockets[0].dispatchEvent(new CloseEvent("close", { code: 4403 }));
+    },
     show(next: boolean) {
       visible = next;
       tab.dispatchEvent(new Event("visibilitychange"));
@@ -106,7 +108,8 @@ function refusedSocket(t: TestContext) {
 }
 
 test("a 4403 close waits for a new read of that project after backoff", async (t) => {
-  const { sockets, readProject, show } = refusedSocket(t);
+  const { sockets, readProject, refuse, show } = openProjectSocket(t);
+  refuse();
   t.mock.timers.tick(500);
   assert.equal(sockets.length, 1);
   show(false);
@@ -124,8 +127,33 @@ test("a 4403 close waits for a new read of that project after backoff", async (t
   assert.equal(sockets.length, 3);
 });
 
+test("a read sent before a 4403 close cannot release its retry wait", async (t) => {
+  const sent = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<Response>();
+  let holdResponse = true;
+  const rest = restFixture(async () => {
+    if (!holdResponse) return Response.json({});
+    holdResponse = false;
+    sent.resolve();
+    return response.promise;
+  });
+  const { sockets, readProject, refuse } = openProjectSocket(t, rest);
+  const earlierRead = readProject("project");
+  await sent.promise;
+  refuse();
+  t.mock.timers.tick(500);
+  assert.equal(sockets.length, 1);
+
+  response.resolve(Response.json({}));
+  await earlierRead;
+  assert.equal(sockets.length, 1);
+  await readProject("project");
+  assert.equal(sockets.length, 2);
+});
+
 test("a project read during backoff waits for the timer", async (t) => {
-  const { sockets, readProject, show } = refusedSocket(t);
+  const { sockets, readProject, refuse, show } = openProjectSocket(t);
+  refuse();
   await readProject("project");
   assert.equal(sockets.length, 1);
   show(false);
@@ -137,7 +165,8 @@ test("a project read during backoff waits for the timer", async (t) => {
 });
 
 test("a hidden tab keeps its project read and waits for visibility to open", async (t) => {
-  const { sockets, readProject, show } = refusedSocket(t);
+  const { sockets, readProject, refuse, show } = openProjectSocket(t);
+  refuse();
   show(false);
   t.mock.timers.tick(500);
   await readProject("project");

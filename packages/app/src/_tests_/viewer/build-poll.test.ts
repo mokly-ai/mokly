@@ -32,7 +32,7 @@ function fixture(
     },
     visible: () => visible,
     onVisibilityChange,
-    onProjectRead: () => () => undefined,
+    projectReads: { listen: () => () => undefined, sent: () => 0 },
     random: () => 0,
   });
   let polls = 0;

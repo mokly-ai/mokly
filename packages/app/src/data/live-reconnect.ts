@@ -7,12 +7,12 @@ const failedOpenLimit = 5;
 /**
  * When a project socket may open again. A refused upgrade hides its status, so
  * after a 4403 close or a run of failed opens each open also waits for a
- * successful REST read of the project that came after the last failure.
+ * successful REST read of the project sent after the last failure.
  */
 export class LiveReconnect {
   private retryDelay = firstRetryMs;
   private failedOpens = 0;
-  private readWait: "off" | "waiting" | "seen" = "off";
+  private readWait?: { sentAtFailure: number; seen: boolean };
   private cancelRetry?: () => void;
 
   constructor(
@@ -21,25 +21,31 @@ export class LiveReconnect {
   ) {}
 
   get ready(): boolean {
-    return !this.cancelRetry && this.readWait !== "waiting";
+    return !this.cancelRetry && (!this.readWait || this.readWait.seen);
   }
 
-  acceptRead(): boolean {
-    if (this.readWait !== "waiting") return false;
-    this.readWait = "seen";
+  acceptRead(requestNumber: number): boolean {
+    const wait = this.readWait;
+    if (!wait || wait.seen || requestNumber <= wait.sentAtFailure) return false;
+    wait.seen = true;
     return true;
   }
 
-  failed(reason: LiveFailure, canConnect: boolean, retry: () => void) {
+  failed(
+    reason: LiveFailure,
+    sentAtFailure: number,
+    canConnect: boolean,
+    retry: () => void,
+  ) {
     if (reason === "failed-open") this.failedOpens += 1;
     if (
       reason === "access-lost" ||
       this.failedOpens >= failedOpenLimit ||
-      this.readWait !== "off"
+      this.readWait
     ) {
-      this.readWait = "waiting";
+      this.readWait = { sentAtFailure, seen: false };
     }
-    if (!canConnect && this.readWait === "off") return;
+    if (!canConnect && !this.readWait) return;
 
     const delay = this.retryDelay;
     const jitter = Math.floor(delay * this.random() * 0.2);
@@ -53,12 +59,12 @@ export class LiveReconnect {
   opened() {
     this.retryDelay = firstRetryMs;
     this.failedOpens = 0;
-    this.readWait = "off";
+    this.readWait = undefined;
   }
 
   pause() {
     // Keep the timer in a read wait so showing the tab cannot bypass it.
-    if (this.readWait === "off") this.cancel();
+    if (!this.readWait) this.cancel();
   }
 
   cancel() {

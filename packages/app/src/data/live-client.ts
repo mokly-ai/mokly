@@ -4,7 +4,8 @@ import { liveProjectPath } from "../navigation/paths";
 
 import { LiveReconnect } from "./live-reconnect";
 import type { LiveFailure } from "./live-reconnect";
-import { onProjectRead } from "./project-reads";
+import { projectReads } from "./project-reads";
+import type { ProjectReads } from "./project-reads";
 
 export type LiveState = "down" | "up";
 
@@ -33,7 +34,7 @@ interface LiveClientOptions {
   schedule: (delayMs: number, run: () => void) => () => void;
   visible: () => boolean;
   onVisibilityChange: (update: () => void) => () => void;
-  onProjectRead: (read: (projectId: string) => void) => () => void;
+  projectReads: ProjectReads;
   random: () => number;
 }
 
@@ -136,15 +137,19 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       updateConnection(projectId, project);
   }
 
-  function projectRead(projectId: string) {
+  function projectRead(projectId: string, requestNumber: number) {
     const project = projects.get(projectId);
-    if (project?.reconnect.acceptRead()) updateConnection(projectId, project);
+    if (project?.reconnect.acceptRead(requestNumber))
+      updateConnection(projectId, project);
   }
 
   function connect(projectId: string, project: ProjectSocket) {
     const failed = (reason: LiveFailure) => {
-      project.reconnect.failed(reason, canConnect(project), () =>
-        updateConnection(projectId, project),
+      project.reconnect.failed(
+        reason,
+        options.projectReads.sent(),
+        canConnect(project),
+        () => updateConnection(projectId, project),
       );
     };
     let socket: Socket;
@@ -226,7 +231,7 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       project.subscribers.add(subscriber);
       if (!existing) projects.set(projectId, project);
       cancelVisibility ??= options.onVisibilityChange(updateVisibility);
-      cancelProjectRead ??= options.onProjectRead(projectRead);
+      cancelProjectRead ??= options.projectReads.listen(projectRead);
       subscriber.onState?.(project.state);
       updateConnection(projectId, project);
       return () => {
@@ -265,6 +270,6 @@ export const liveClient = createLiveClient({
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   },
-  onProjectRead,
+  projectReads,
   random: Math.random,
 });

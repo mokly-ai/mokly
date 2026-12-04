@@ -39,7 +39,6 @@ Only a signed-in reader with [member access](./cloud-build-api.md#access) to the
 project gets a socket. For an anonymous reader, the client opens no socket and
 keeps polling. Decision: members only, because a notice can name a member-only
 record, such as a build, and each client event reaches the other readers.
-
 The server checks an upgrade in the order below. The first failed check refuses
 it with the `rpc-error` envelope of [REST transport](./rest-transport.md).
 
@@ -59,9 +58,8 @@ A cookie that is present fails as on a project read. A missing cookie fails as
 on every operation that requires the session. Without member access, the upgrade
 fails as the member-only build reads do, so it does not tell an unknown project
 from an inaccessible one. The operation's `x-reasons` lists these reasons and
-`internal-error`. A page cannot see the status of a refused upgrade, so after a
-4403 close or a run of failed opens, the client learns the status from a REST
-read of the project, as [Shutdown and reconnect](#shutdown-and-reconnect) says.
+`internal-error`. A page cannot see the status of a refused upgrade. See
+[Shutdown and reconnect](#shutdown-and-reconnect) for how the client retries.
 
 ## Access Checks
 
@@ -226,10 +224,12 @@ visible or an active subscriber requests background delivery. An open fails when
 it ends before the socket opens. The first wait is 0.5 seconds. Each later wait
 doubles, up to 15 seconds, and each wait has a random jitter. The wait goes back
 to 0.5 seconds after a socket opens. After a 4403 close or five failed opens in
-a row, and until a socket opens, each open also waits for a successful REST read
-of the project after the last failure. Such a read is a GET of the project or of
-a record under it, such as a build. Decision: a REST read decides when a refused
-socket reopens, because it gives the status that a refused upgrade hides.
+a row, and until a socket opens, each open also waits for a successful REST
+read, sent after the last failure. Such a read is a GET of the project by its
+ID, or of a record under it, such as a build. It permits one more try after the
+wait. It does not show the relay's state, or member access on a public project.
+Decision: a refused socket waits for a REST read, because the page cannot see
+why an upgrade failed, and a reader whose reads fail cannot get a socket either.
 Rejected: one reopen after 4403, because a reader whose access comes back gets
 no live updates until the view mounts again. Rejected: a longer cap after many
 failures, because the client still asks the server while no try can succeed.
