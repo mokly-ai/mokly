@@ -12,7 +12,9 @@
   fix of that branch had made them stale. On 2026-12-04 the branch
   `calummoore/process-answers-rules-references-matrix-lxlr` updated the
   facts about when the matrix runs, because the matrix workflow then started
-  to run on pull requests.
+  to run on pull requests. The same branch added the top bar line that #664
+  left out, corrected the counts, and added option G, after the user chose
+  that answer on 2026-12-04.
 - **Location:**
   - `tests/fixtures/design/inventory.json:2`
   - `tests/fixtures/design/expectations.json:2`
@@ -60,7 +62,7 @@
   - The Node test file `tests/design_catalogue.test.ts` uses these inputs. The
     Viewer CI job runs it:
     - `tests/fixtures/design/inventory.json` holds the design screen paths in
-      `screens`, now 114, all under `design/canvas/`. `inventoryViolations`
+      `screens`, now 115, all under `design/canvas/`. `inventoryViolations`
       in `tests/helpers/design_catalogue_checks.ts:27` compares the served
       design screens with them, path by path. The test "design screens match
       the frozen inventory in both viewports" runs it.
@@ -80,7 +82,7 @@
       keep their route scopes" runs it. Since 2026-11-28 it pins no count.
   - The Playwright specs use one list:
     - `tests/fixtures/design-library/browser-inventory.json` holds a record for
-      each design entry, now 211 records. Each record gives the kind of its
+      each design entry, now 212 records. Each record gives the kind of its
       entry, screen or component. It also gives the path, the color schemes,
       and the variant parent.
     - `designCatalogue` in `tests/browser/design_catalogue.ts` compares these
@@ -103,7 +105,7 @@
       two snapshots hold the same lines:
       - `design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
       - `design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
-    - Each snapshot holds 111 design screens and 8 attribution fixtures.
+    - Each snapshot holds 112 design screens and 8 attribution fixtures.
       Every design screen draws the top bar, except the three startup pages
       `design/canvas/loading/catalogue`, its `failed` state, and its
       `version` state.
@@ -189,7 +191,8 @@
   source branch. Its option B, a list for the Node and browser runners only,
   is under **Left out**. Its option C applied option A to the three new
   screens, and the branch chose C. Option F removed the copied counts that an
-  equality already covers, and it needs no more work:
+  equality already covers, and it needs no more work. Option G came later,
+  from the review of pull request #705 on 2026-12-04:
   - The Canvas redesign removed the screen counts.
   - On 2026-11-28 the Rust saved-variant count became an equality with
     `sharedComponents`, and the Node count went without a replacement.
@@ -212,6 +215,16 @@
     reviews each change of the list as a snapshot. The author reads each
     changed value and accepts it on its own. CI never writes the list. E adds
     one more script. Effort: Medium.
+  - **G.** Derive the expected top bar list of the Rust matrix from the one
+    approved screen list: each design screen, except the three startup pages
+    that draw no top bar. The two top bar snapshots then keep no screen list
+    of their own. Today `scopes.rs` reads the approved screens from `screens`
+    of `tests/fixtures/design/inventory.json`, and after D it reads the one
+    list of D. G needs one shared list of the three startup pages, which
+    `tests/helpers/design_expectations.ts:116` and
+    `tests/helpers/design_appearance_views.ts:17-21` each keep today. G
+    replaces live test expectations. The user chose it on 2026-12-04 as the
+    wider fix for the top bar lists. Effort: Medium.
 - **Left out:**
   - A list that the tests take from the live catalogue: it passes when a
     screen is lost.
@@ -221,8 +234,9 @@
     review finding. D does the same and also covers the Rust tests.
   - A list that the tests parse from the protocol docs: `AGENTS.md` forbids a
     test that asserts the words of a protocol page.
-- **Wider fix:** D. One list that every runner reads removes the screen lists
-  that go stale.
+- **Wider fix:** D for the screen lists of the three runners, and G for the
+  two top bar snapshots. One list that every runner reads removes the screen
+  lists that go stale, and G removes the last hand-kept list of screens.
 - **Previous examples:**
   - On 2026-11-20, commit `3e09c615` on `main` added the saved variant
     `design/library/preview/device-frame/failed`. It updated the Node count
@@ -235,6 +249,12 @@
     Rust count stayed 75. The branch
     `calummoore/storybook-track-g-storybook-links-gkdf` then removed both
     counts.
+  - On 2026-12-03, #664 (commit `e7631becf`) added 8 design screens to
+    `inventory.json`, but only 6 lines to each top bar snapshot. It left out
+    `design/library/chrome/top-bar -> design/canvas/stories/storybook/changes-filter`,
+    and it wrote the counts 114, 211, and 111 before it added that screen.
+    The first pull request run of the matrix, on #705, failed on the
+    snapshot `top_bar_shared_rules`. #705 added the line on 2026-12-04.
 - **Related:**
   - `plans/follow-ups/design-library-variant-single-list.md`: the same
     browser inventory and a shared fix. Its option B derives the library
@@ -245,7 +265,8 @@
     adoption table. Its options check the drawn shared link with no page
     list. A new screen that draws the link then needs no adoption edit for
     that rule.
-- **Recommendation:** D. One list replaces the separate screen lists, so a
-  new screen changes one list, not a copy in each runner.
-- **Action:** fix after merge, apply D, because it reaches three test
-  harnesses and serves every branch that adds a design screen.
+- **Recommendation:** D and G. One list replaces the separate screen lists,
+  so a new screen changes one list, not a copy in each runner. G removes the
+  top bar lists, which the user chose on 2026-12-04.
+- **Action:** fix after merge, apply D and G, because they reach three test
+  harnesses and serve every branch that adds a design screen.
