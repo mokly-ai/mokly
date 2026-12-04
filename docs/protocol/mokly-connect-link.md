@@ -1,6 +1,6 @@
 # Mokly Connect Link
 
-Status: No machine or host speaks this protocol yet. [Milestone 4](../../plans/mokly-connect.md#milestone-4-link-crate) builds both roles of the link, [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the exchange, the status lines and the screen requests of `mokly connect`, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its runner channel.
+Status: No machine or host speaks this protocol yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the exchange, the status lines and the screen requests of `mokly connect`, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its runner channel.
 
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
@@ -44,7 +44,7 @@ body is one JSON object with exactly these fields:
 | `checkoutId`   | The checkout identity: 16 lowercase hexadecimal characters             |
 | `repository`   | `{host, owner, name}` of the checkout's remote                         |
 | `configPath`   | The path from the repository root to the configuration                 |
-| `branch`       | The current branch, or `null` for a detached checkout                  |
+| `branch`       | The branch, or `null` when detached or its name breaks the grammar     |
 | `headSha`      | The commit of `HEAD`: 40 or 64 lowercase hexadecimal characters        |
 
 `repository`, `configPath` and a non-null `branch` use the grammar of the
@@ -72,7 +72,8 @@ loopback host. The machine treats a 200 answer that breaks these rules as a
 refusal.
 
 The exchange times out after 30 seconds, the read of the answer included. It
-follows no redirect. HTTPS verifies certificates as the upload exchange does.
+follows no redirect. Every TLS connection of the machine, the socket included,
+verifies certificates as the upload exchange does.
 
 | Answer                                    | Meaning                                | The machine           |
 | ----------------------------------------- | -------------------------------------- | --------------------- |
@@ -83,12 +84,11 @@ follows no redirect. HTTPS verifies certificates as the upload exchange does.
 | 500, 502, 503, 504, a timeout, no answer  | The host cannot answer now             | Retries after a delay |
 | Any other status                          | The host refuses the exchange          | Ends with a refusal   |
 
-A checkout does not match its code when its `repository` or `configPath`
-names another project of the host than the code, or when the host binds the
-code to a branch and `branch` differs. A host refuses an unknown, used or
-expired code. The refusal does not tell these three apart. A code works for
-one 200 answer only. A refused exchange does not use the code. A host sets the
-life of its codes.
+A checkout does not match its code when its `repository` or `configPath` names
+another project of the host than the code, or when the host binds the code to a
+branch and `branch` differs. A host refuses an unknown, used or expired code.
+The refusal does not tell them apart. A code works for one 200 answer only. A
+refused exchange does not use the code. A host sets the life of its codes.
 
 A host can allow one link for each checkout, or for each slot that it
 defines. A 200 answer that replaces an earlier link of the same checkout or
@@ -108,13 +108,13 @@ URLs reach logs. The machine keeps the link token in memory only.
 
 Each WebSocket message is binary. It carries the next bytes of the HTTP/2
 connection, in order. A side closes the socket with code 1003 when it gets a
-text message, and with 1009 when a message passes the
-[limit](#limits).
+text message, and with 1009 when a message passes the [limit](#limits).
 
 The host sends a ping every 25 seconds. The machine answers each ping with a
-pong. The host closes a socket with code 4408 when no pong came for 60
-seconds. The machine closes a socket and opens a new one when no frame came
-from the host for 60 seconds.
+pong. The host ignores a pong that answers none of its pings. A pong that
+answers a ping also answers each older ping. The host closes a socket with code
+4408 when no answer to its pings came for 60 seconds. The machine closes a
+socket and opens a new one when no frame came from the host for 60 seconds.
 
 | Close code | Sent when                                   | The machine |
 | ---------- | ------------------------------------------- | ----------- |
@@ -123,7 +123,7 @@ from the host for 60 seconds.
 | 1003       | A side got a text message                   | Reconnects  |
 | 1009       | A side got a message above the limit        | Reconnects  |
 | 4403       | The host ended the link                     | Ends        |
-| 4408       | No pong came for 60 seconds                 | Reconnects  |
+| 4408       | No answer to a ping came for 60 seconds     | Reconnects  |
 | 4409       | A newer exchange replaced the link          | Ends        |
 
 The machine reconnects after any other close and after a lost connection.
@@ -137,25 +137,25 @@ open socket sets the delay back to 1 second. After a 429 or 503 answer with
 
 ## HTTP/2
 
-Each socket starts a new HTTP/2 connection with prior knowledge and no TLS,
-because the socket already uses TLS. The host sends the client connection
-preface first. The host sends `SETTINGS_ENABLE_PUSH` 0. Both sides set the
-stream windows and the connection window to the [limits](#limits). When a
-socket closes, every stream of its connection ends. A reset stream cancels
-the request that it carries.
+Each socket starts a new HTTP/2 connection with prior knowledge and no TLS of
+its own. When the link uses TLS, the TLS belongs to the socket. The host sends
+the client connection preface first. The host sends `SETTINGS_ENABLE_PUSH` 0.
+Both sides set the stream windows and the connection window to the
+[limits](#limits). When a socket closes, every stream of its connection ends.
+A reset stream cancels the request that it carries.
 
 Decision: HTTP/2 inside one WebSocket. HTTP/2 gives streams, flow control for
-each stream, and cancellation, so a screen request stays an HTTP request from
-end to end. Yamux was rejected, because it adds a dependency and still needs
-HTTP on each stream. A framing of our own was rejected, because it needs its
-own flow control. Two sockets were rejected, because a machine then holds two
-links.
+each stream, and cancellation, so a screen request stays HTTP from end to end.
+Yamux was rejected, because it adds a dependency and still needs HTTP on each
+stream. A framing of our own was rejected, because it needs its own flow
+control. Two sockets were rejected, because a machine then holds two links.
 
 ## Channels
 
-The `:authority` of a stream names its channel, so that no serve path is
-reserved. The `:scheme` is `http`. The machine answers 421 to any other
-`:authority`.
+The `:authority` of a stream alone selects its channel, not the method or the
+path, so that no serve path is reserved. The `:scheme` is `http`. The machine
+answers 421 to any other `:authority`. It answers 405 to `CONNECT` on every
+channel, because a successful `CONNECT` turns an HTTP/2 stream into a tunnel.
 
 | `:authority` | Request                            | Channel        |
 | ------------ | ---------------------------------- | -------------- |
@@ -186,21 +186,30 @@ The machine answers the status request with 200 and
 open. Each line is one JSON object in UTF-8, ended by LF. One link holds at
 most one status channel. The machine answers 409 to a second one. On each new
 status channel, the machine first sends its current `serve` line and its
-current `branch` line.
+current `branch` line. The latest line of each type gives the current value of
+that type. A host can miss values between two lines of a type. The second line
+can repeat the value of the first. Decision: current values, not each change,
+so that a slow host neither delays the machine nor grows its memory.
 
 | Line                                                      | Meaning                                       |
 | --------------------------------------------------------- | --------------------------------------------- |
 | `{"type":"serve","state":"starting"}`                     | Serve is starting                             |
 | `{"type":"serve","state":"ready","source":S,"version":V}` | Serve answers screen requests                 |
 | `{"type":"serve","state":"stopped","retryInSeconds":N}`   | Serve stopped and starts again in `N` seconds |
-| `{"type":"branch","branch":B}`                            | The current branch changed to `B`, or `null`  |
+| `{"type":"branch","branch":B}`                            | The branch `B`, or `null`, as in the exchange |
 | `{"type":"goodbye"}`                                      | The machine ends the link                     |
 
 `S` is `"checkout"` when the CLI of the checkout serves, and `"bundled"` when
 `mokly connect` serves from its own binary. `V` is the SemVer of the serving
-CLI. After the goodbye, the machine closes the socket with code 1000. The
-host ignores a line with an unknown `type` or unknown fields. Decision: ignore,
-not refuse, so that a machine and a host of different versions keep working.
+CLI, with the grammar of [`moklyVersion`](#exchange). `B` has the grammar of
+the exchange field [`branch`](#exchange). The host ignores a line with an
+unknown `type`, and it ignores an unknown field of a known line. It also ignores
+a line whose `V` or `B` breaks its grammar. Decision: ignore, not refuse, so
+that a machine and a host of different versions keep working.
+
+No line follows the goodbye on a status channel. A status channel that opens
+after the goodbye gets the current lines and then the goodbye. After the
+goodbye, the machine closes the socket with code 1000.
 
 ### Screen Requests
 
@@ -219,14 +228,18 @@ send a reader's credentials to serve.
 | ------------------------------------------- | ------------------ |
 | Concurrent streams that the machine accepts | 100                |
 | Window of each stream, on each side         | 1 MiB              |
-| Connection window, on each side             | 1 MiB              |
+| Connection window, on each side             | 16 MiB             |
 | Header list                                 | 64 KiB             |
 | One WebSocket message                       | 1 MiB              |
 | One status line, LF included                | 4 KiB              |
 | One runner message                          | The runner's limit |
 
 Decision: a window for each stream, so that a slow reader slows only its own
-stream.
+stream. The connection window holds 16 stream windows, so up to 15 stalled
+streams do not stop the other streams of the link. The connection window
+bounds the unread data of one link in each direction. Equal windows were
+rejected, because one stalled stream then stops all other streams. A 100 MiB
+window was rejected for its memory on a host that holds many links.
 
 ## Versions
 
