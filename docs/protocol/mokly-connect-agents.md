@@ -34,8 +34,11 @@ no runner. The link and serve keep working.
 
 ## Agent Programs
 
-The command finds `claude` on its `PATH` and gives its path to the runner. The
-runner offers an agent program only at the version that the runner checks.
+The command finds `claude` on its `PATH` and gives its path to the runner. It
+searches only the absolute entries of `PATH`. Decision: relative and empty
+entries are skipped, because they resolve into the work tree, whose files come
+from the branch and from agents, and the program gets each turn's credentials.
+The runner offers an agent program only at the version that the runner checks.
 The command offers no other agent program. It prints one line for each agent
 program, as [Output](./mokly-connect.md#output) says.
 

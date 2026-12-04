@@ -15,19 +15,32 @@ pub(super) enum ClaudeMode {
     Helpers,
     /// Keep the turn open until the runner stops the stub.
     Hold,
+    /// Ignore SIGTERM and keep the turn open after stdin closes.
+    HoldAfterEof(u16),
 }
 
 /// Make an executable stub with the requested turn behavior.
 pub(super) fn install(bin: &Path, mode: ClaudeMode) -> PathBuf {
     fs::create_dir_all(bin).unwrap();
     let path = bin.join("claude");
+    let monitor_port = match mode {
+        ClaudeMode::HoldAfterEof(port) => port.to_string(),
+        _ => "None".to_owned(),
+    };
     let source = include_str!("fixtures/claude.py")
         .replace("@CLAUDE_VERSION@", CLAUDE_VERSION)
         .replace(
             "@EXERCISE_HELPERS@",
             python_bool(matches!(mode, ClaudeMode::Helpers)),
         )
-        .replace("@HOLD_TURN@", python_bool(matches!(mode, ClaudeMode::Hold)));
+        .replace(
+            "@HOLD_TURN@",
+            python_bool(matches!(
+                mode,
+                ClaudeMode::Hold | ClaudeMode::HoldAfterEof(_)
+            )),
+        )
+        .replace("@MONITOR_PORT@", &monitor_port);
     fs::write(&path, source).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
     path

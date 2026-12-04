@@ -7,6 +7,8 @@
 mod checkout_tests;
 #[path = "connect/claude.rs"]
 mod claude;
+#[path = "connect/claude_lookup_tests.rs"]
+mod claude_lookup_tests;
 #[path = "connect/doubles.rs"]
 mod doubles;
 #[path = "connect/exchange_tests.rs"]
@@ -17,10 +19,14 @@ mod host;
 mod http;
 #[path = "connect/origin_tests.rs"]
 mod origin_tests;
+#[path = "connect/process_fixture.rs"]
+mod process_fixture;
 #[path = "connect/process_path.rs"]
 mod process_path;
 #[path = "connect/process_runner.rs"]
 mod process_runner;
+#[path = "connect/process_shutdown_tests.rs"]
+mod process_shutdown_tests;
 #[path = "connect/process_state_tests.rs"]
 mod process_state_tests;
 #[path = "connect/process_tests.rs"]

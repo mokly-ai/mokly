@@ -1,6 +1,7 @@
 //! Prepare the run's private paths and configure the runner from the checkout.
 
 use std::env;
+use std::ffi::OsStr;
 use std::fs::Permissions;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
@@ -20,15 +21,15 @@ use super::mcp::MOKLY_SERVER;
 /// Find the Claude executable to pass to the runner.
 pub trait ClaudeLookup {
     /// Return the first executable on the absolute entries of PATH.
-    fn find(&self) -> Option<PathBuf>;
+    fn find(&self, path: &OsStr) -> Option<PathBuf>;
 }
 
-/// Look for Claude in the command's process environment.
+/// Look for Claude on the supplied PATH.
 pub struct PathClaude;
 
 impl ClaudeLookup for PathClaude {
-    fn find(&self) -> Option<PathBuf> {
-        env::split_paths(&env::var_os("PATH")?)
+    fn find(&self, path: &OsStr) -> Option<PathBuf> {
+        env::split_paths(path)
             .filter(|directory| directory.is_absolute())
             .map(|directory| directory.join("claude"))
             .find(|program| program.is_file() && access(program, Access::EXEC_OK).is_ok())

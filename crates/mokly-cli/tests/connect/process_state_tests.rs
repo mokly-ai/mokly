@@ -13,7 +13,8 @@ use tokio::io::AsyncReadExt;
 use super::claude::{self, ClaudeMode};
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
 use super::http::guarded;
-use super::process_tests::{checkout_with_viewer, start};
+use super::process_fixture::{checkout_with_viewer, start};
+use super::process_path::Tool;
 use super::runner_backend::{hello, open, ready, turn, turn_end, welcome};
 use super::runner_fixture::UNUSED_GATEWAY;
 
@@ -56,7 +57,14 @@ async fn run_turn(
     stub: &Path,
     turn_id: &str,
 ) -> (Hello, TurnContext) {
-    let (child, _stdout, mut stderr) = start(checkout, home, &host.endpoint, "plain", Some(stub));
+    let (child, _stdout, mut stderr) = start(
+        checkout,
+        home,
+        &host.endpoint,
+        "plain",
+        Some(stub),
+        &[Tool::Git, Tool::Python],
+    );
     let HostConnection { link, ended } = host.opened.recv().await.unwrap();
     let transport = open(link.as_ref()).await;
     let hello = hello(transport.as_ref()).await;
@@ -68,6 +76,7 @@ async fn run_turn(
         .unwrap();
     let (turn, state) = turn_end(transport.as_ref()).await;
     assert_eq!(state, TurnEndState::Finished);
+    let run_folder = child.run_folder();
 
     child.terminate();
     assert_eq!(
@@ -80,5 +89,9 @@ async fn run_turn(
     let mut errors = String::new();
     stderr.read_to_string(&mut errors).await.unwrap();
     assert_eq!(child.wait().await.code(), Some(0), "{errors}");
+    assert!(
+        !run_folder.try_exists().unwrap(),
+        "Connect left its run folder at {run_folder:?}"
+    );
     (hello, turn)
 }

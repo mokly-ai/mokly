@@ -4,6 +4,8 @@
 import json
 import os
 from pathlib import Path
+import signal
+import socket
 import subprocess
 import sys
 
@@ -68,6 +70,10 @@ if sys.argv[1:] == ["--version"]:
     print("@CLAUDE_VERSION@ (Claude Code)")
     sys.exit(0)
 
+monitor_port = @MONITOR_PORT@
+if monitor_port is not None:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+
 initialize = json.loads(sys.stdin.readline())
 send(
     "control_response",
@@ -91,4 +97,11 @@ Path(".claude-launch.json").write_text(json.dumps(record))
 
 if not @HOLD_TURN@:
     send("result", subtype="success", user_message_uuid=prompt["uuid"])
-sys.stdin.read()
+
+if monitor_port is None:
+    sys.stdin.read()
+else:
+    # The socket stays open until the runner kills the stub or the test releases it.
+    with socket.create_connection(("127.0.0.1", monitor_port)) as monitor:
+        sys.stdin.read()
+        monitor.recv(1)

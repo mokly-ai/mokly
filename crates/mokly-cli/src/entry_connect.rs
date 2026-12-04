@@ -165,7 +165,7 @@ pub(super) fn run(
             AbortOnDropHandle::new(tokio::spawn(listen(interrupt, terminate, stop.clone())));
         ExitCode::from(command.run(&prepared, style, redactor, output, &stop).await)
     });
-    runtime.shutdown_background();
+    runtime.shutdown_timeout(Duration::from_secs(1));
     exit
 }
 
@@ -235,7 +235,10 @@ fn prepare(
         source: ServeSource::Bundled,
     };
     let lookup: &dyn ClaudeLookup = &PathClaude;
-    let runner = match RunnerInputs::new(lookup.find()) {
+    let claude = env::var_os("PATH")
+        .as_deref()
+        .and_then(|path| lookup.find(path));
+    let runner = match RunnerInputs::new(claude) {
         Ok(inputs) => Some(inputs),
         Err(error) => {
             let detail = redactor.safe(&format!(

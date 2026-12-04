@@ -626,6 +626,15 @@ where it says so.
   each agent: offered, or not offered with the version that works. My call
   of 2026-12-04. Reason: a template with a wrong version then shows in the
   log at once. Codex waits for later work (decision 180).
+  Changed on 2026-12-04 from item 304 of Milestone 6, the plan
+  orchestrator's call: the lookup searches only the absolute entries of
+  `PATH`, and the agents page states the rule. Reason: a relative or empty
+  entry resolves into the work tree, whose files come from the branch and
+  from agents, and the program gets each turn's credentials. Not chosen:
+  **A**, relative entries as the shell searches them, which is less safe;
+  **F**, an explicit Claude program input, which v1 does not need; **G**, one
+  absolute-only lookup helper in `mokly-platform` for every Mokly program
+  search, which becomes a follow-up item.
 - **The runner helpers.** The runner starts `{program} mcp` and
   `{program} git-credential` for each agent process. `mokly` must not take
   these names as top-level commands. So agent-runner lets the host program
@@ -903,6 +912,19 @@ Depends on: 3, 5
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.
       Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [ ] Fix after merge: `connect` treats `SIGHUP` as it treats `SIGTERM`, as
+      serve does, and the Ends section of `docs/protocol/mokly-connect.md`
+      says so. `connect` keeps its own signal handling and never calls
+      `runner_cli::shutdown_signal()`. Today a closed terminal's `SIGHUP`
+      ends `connect` with no drop guard, so agent process groups and the
+      serve session can outlive it. The plan orchestrator's call of
+      2026-12-04, from the checks of review round 2 of Milestone 6.
+- [ ] Fix after merge: `connect` deletes the run folder itself at the end, and
+      it prints the cause of a failed deletion as a warning, by the decision
+      that each recovered failure prints its cause. Today only the drop of
+      the folder deletes it, and the drop ignores every error. The plan
+      orchestrator's call of 2026-12-04, from the checks of review round 2
+      of Milestone 6.
 
 ## Milestone 7: Codes and links in Postgres
 
