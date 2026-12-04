@@ -2644,6 +2644,7 @@ name = "mkc-api"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.23.1",
  "bytes",
  "chrono",
  "clap",
@@ -2684,6 +2685,7 @@ dependencies = [
  "rpc-error",
  "sandbox-e2b",
  "sandbox-interface",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

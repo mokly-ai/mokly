@@ -9,6 +9,7 @@ mod builds;
 mod catalogue_access;
 mod comments;
 mod configuration;
+mod connect;
 pub(crate) mod deferred;
 pub mod document;
 mod enum_values;

@@ -61,6 +61,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test scripts/cloud/db-sc
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs \
+  --only-tables connect_codes connect_links connect_replicas \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
 cargo xtask migration-immutability
 ```
 
@@ -95,6 +99,8 @@ the existing rows are preserved.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the fifteen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
+- [connect schema](./src/schema/connect.rs) — the independent `connect_codes`, `connect_links` and `connect_replicas` group, generated with its separate `diesel print-schema` command above.
+- [migrations/202612041200_connect_links](./migrations/202612041200_connect_links/) — `connect_codes`, the SHA-256 digest of each one-use connect code with its opaque sandbox ID, project, branch, expiry and use time; `connect_links`, one row for each successful exchange with its token digest, machine description, replacement time and online state columns, and a partial unique index that keeps one current link for each sandbox; and `connect_replicas`, one heartbeat row for each API replica. Codes and links cascade with their project. Apart from the replacement time, no query changes a link after its insert, and no query writes `connect_replicas`, yet.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
@@ -118,6 +124,7 @@ the existing rows are preserved.
 - [Repository Rust workspace](../../docs/protocol/cloud/repository-rust-workspace.md#dependencies-and-migrations) — the migration lock.
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) — the connect codes, the links and the replica heartbeats that the connect tables hold.
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.

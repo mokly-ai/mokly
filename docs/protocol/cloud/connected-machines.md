@@ -97,14 +97,14 @@ socket of that link.
 
 ## The Link's Own Check
 
-Every 30 seconds, the API checks that the sandbox record of each link still
-runs and that its project still exists. When a check fails, the API closes
+Every 30 seconds, the replica that holds a socket checks that the sandbox
+record of its link still runs and that its project still exists. When a check fails, the API closes
 the link with code 4403. Its close reason is `sandbox ended` or
 `project deleted`. A check that cannot read the database keeps the link open. The next
 check runs 30 seconds later.
 
 The API sends a ping every 25 seconds and closes a socket with code 4408
-after 60 seconds with no pong. On `SIGTERM`, a replica closes each of its
+after 60 seconds with no answer to its pings. On `SIGTERM`, a replica closes each of its
 sockets with code 1001, so that each machine reconnects to another replica.
 
 ## Online State
@@ -122,8 +122,10 @@ branch sandbox as starting, live or reconnecting, and to find a lost sandbox.
 
 Offline alone never ends a link. A paused sandbox has no socket, and its
 resume brings the same link back. The agents panel decides when a sandbox is
-lost, under agents-panel decision 151 A, and ends its record. The link's own
-check then ends the link.
+lost, under agents-panel decision 151 A, and ends its record. The sweeper
+also ends each link whose sandbox record ended, online or offline, so that a
+link with no socket also ends. Decision: the sweeper ends offline links,
+because only the replica that holds a socket runs the link's own check.
 
 ## Notices
 

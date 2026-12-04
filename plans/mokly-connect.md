@@ -5,8 +5,8 @@ no pull request yet. The pull request that completes the work deletes this
 plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
-members' own machines need are under "Later work". Decisions 200 and 201
-are open.
+members' own machines need are under "Later work". Decisions 200, 201 and
+202 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -364,6 +364,78 @@ moved to "Later work", because the limit of two unpaused branch sandboxes
 - **Action:** ask the user, because each option adds or widens a reason of
   the REST API, which is a requirement at the API boundary.
 
+### 202. When the API deletes connect codes and links (open)
+
+- **Severity:** Low. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `crates/mkc-db/migrations/202612041200_connect_links/up.sql`,
+  and the "Codes" and "Link Tokens" sections of
+  `docs/protocol/cloud/connected-machines.md`.
+- **Terms:**
+  - **Authentication pruning job:** the `prune` command of `mkc-api`. It
+    deletes expired magic links, desktop grants and sessions after
+    `MKC_AUTH_LINK_RETENTION_SECONDS`, seven days by default.
+- **Background:** Each sandbox start stores one row in `connect_codes`. Each
+  successful exchange stores one row in `connect_links`. A used or expired
+  code keeps its row, and a replaced or ended link keeps its row. Only a
+  project deletion removes them, through the cascade. Milestone 7 found this
+  in its implementation.
+- **Problem:** No protocol page says when the API deletes a code or a link
+  that can no longer work, and no job deletes them.
+- **Impact if no action:** The two tables gain about two rows for each
+  sandbox start, with no end. Growth is slow, because a workspace has at most
+  two unpaused sandboxes.
+- **Root question:** Which owner deletes each row of the connect tables, the
+  codes, the links and the replica heartbeats, and which event starts each
+  delete? The options check of 2026-12-04 rewrote this question, because
+  `connect_replicas` also has no end and gains a row with each process start.
+- **Options:**
+  - **A.** Add both tables to the authentication pruning job. A code goes at
+    its expiry plus the retention window, used codes included. A link goes at
+    its replacement or its end plus the same window. The "Authentication
+    Retention" section of `docs/protocol/cloud/persistence-transactions.md`
+    and the connected machines page state the rule. Effort: Medium.
+  - **B.** A foreign-key cascade from the agents panel's sandbox record. A
+    cascade runs when the record is deleted, not when it ends, and the record
+    feeds the minute pools, so the rows can stay long after the end. Effort:
+    Medium, in the agents panel plan.
+  - **C.** Change nothing, and accept rows with no end. Effort: Small.
+  - **D.** A, widened: a separate connect step of `mkc-api prune`, as builds
+    have, not inside the auth pruner. It deletes a code at its expiry plus
+    `MKC_AUTH_LINK_RETENTION_SECONDS`, a link at its replacement or the end
+    of its sandbox record plus the same window, and a replica row whose
+    heartbeat is older than the window and that no link names. It deletes in
+    bounded batches, with partial indexes in the connect migration, which is
+    not on `main` yet. `persistence-transactions.md`,
+    `connected-machines.md` and `docs/ops/maintenance.md` state the rule.
+    Added by the options check. Effort: Medium.
+  - **E.** The agents panel deletes the codes and links of a sandbox in the
+    transaction that ends its sandbox record, with no time window. Every end
+    path must call it, the last link state loses its row, and the replica
+    rows stay without a rule. Added by the options check. Effort: Medium, in
+    the agents panel plan.
+  - **F.** Each table of `mkc-db` gets a stated end in a reviewed retention
+    map: pruned by a named job, a cascade from a named parent, or kept with
+    its reason. A `mkc-db` test fails when a migration adds a table that the
+    map does not name. It is a new gate. Added by the options check. Effort:
+    Medium.
+- **Left out:** Deleting a code during its exchange, because an expired,
+  unused code still keeps its row.
+- **Assumptions:**
+  - All options keep the cascade from a project deletion.
+  - A row has no product use after its code is used or expired, or after its
+    link is replaced or ended. Its only use is diagnostics.
+- **Wider fix:** F. It catches the next table with no end, whatever its
+  shape. The plan first named A. The options check changed it to F.
+- **Previous examples:** Desktop grants have their retention rule in the
+  "Desktop Grants" section of `docs/protocol/cloud/auth-sessions.md`.
+- **Recommendation:** D. It keeps the precedent of the auth pruning job, and
+  it covers the replica rows and the links of lost sandboxes that A misses.
+  The plan first recommended A. The options check changed it to D.
+- **Action:** ask the user, because option A adds a retention requirement
+  that no protocol page states.
+
 ## Design
 
 ### Design calls of the brainstorm, 2026-12-02
@@ -585,14 +657,16 @@ where it says so.
   `BackendConfig` of `timeoutSec: 3600`, as the live channel plan did for its
   socket. Previews get the same prefix on an nginx Ingress with 3,600-second
   read and send timeouts. The host pings every 25 seconds and closes a link
-  with no pong for 60 seconds. Reason: on a GCP load balancer the timeout
+  with no answer to its pings for 60 seconds. Reason: on a GCP load balancer the timeout
   also ends a WebSocket, so each link reconnects at least once an hour, and
   the reconnect path is then always in use.
 - **The online state.** The replica that accepts a link marks the link row
   online and names itself in the row. Each replica writes one heartbeat row
   for itself every 30 seconds. A closed link is offline at once. A sweeper
-  marks offline each link whose replica heartbeat is older than 90 seconds. A
-  trigger sends a notice through `mkc_live_notice` for each change of a link.
+  marks offline each link whose replica heartbeat is older than 90 seconds,
+  and ends each link whose sandbox record ended, online or offline (my call
+  of 2026-12-04: a lost sandbox has no socket, so its link's own check never
+  runs). A trigger sends a notice through `mkc_live_notice` for each change of a link.
   Reason: database writes then grow with the replicas, not with the links.
   The agents panel plan reads the state to show a branch sandbox as starting,
   live or reconnecting, and to find a lost sandbox.
@@ -629,7 +703,7 @@ which now state them: the endpoint is the exchange URL, and the link URL
 keeps its origin. The exchange and answer field names reuse the upload
 manifest grammar. A refused exchange does not use its code, and the host does
 not tell unknown, used and expired codes apart. The close codes are 4403 for
-an end, 4408 for a lost pong and 4409 for a replaced link. The retry delay is
+an end, 4408 for unanswered pings and 4409 for a replaced link. The retry delay is
 random between half and the whole delay. The status lines are NDJSON
 `serve`, `branch` and `goodbye` lines. The command exits with status 0 after
 an end from the host, so that a supervisor does not start it again. The new
@@ -775,17 +849,50 @@ Depends on: 3, 5
 
 Depends on: 2
 
-- [ ] Add the tables of the connect codes and the links to `mkc-db`, with
+- [x] Add the tables of the connect codes and the links to `mkc-db`, with
       their store in `mkc-store-pg`. A link belongs to one branch sandbox
       record of the agents panel. Until that record exists, it belongs to an
       opaque sandbox ID.
-- [ ] Add a store function that creates the code of a sandbox start, and a
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [x] Add a store function that creates the code of a sandbox start, and a
       read of a sandbox's link state. Needed by agents-panel Milestone 9.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [ ] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
       check, the project and branch check, the close of an earlier link of
       the sandbox, and the rate window of decision 19 E through
       `crates/mkc-store-pg/src/rate_limit.rs`.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [x] Build the exchange handler with each check in the order of the
+        connected machines page, the replacement of the earlier link and the
+        rate window, and add the operation to the OpenAPI document as
+        deferred, so that the router answers it with 503
+        `operation-unavailable`.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [ ] Give the unaccepted link version and the refused code the reasons
+        of decision 201, connect the handler to the router, and mark the
+        operation implemented. Waits for decision 201. First make the
+        exchange read its clock after its lock waits, as review finding 235
+        of the branch says, so that no wait keeps an expired code valid.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
 - [ ] Test the route and each refusal against Postgres.
+      Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [x] Test each check of the exchange handler against Postgres, a code
+        used by two exchanges at the same time, and the replacement of an
+        earlier link.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+  - [ ] Test the answers of the route over HTTP, the two refusals of
+        decision 201 included. Waits for decision 201.
+        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+
+My call of 2026-12-04, from review finding 237 of the branch: until the
+agents panel adds the sandbox record, the exchange treats a sandbox as ended
+when its current link has an end time. Reason: no other data records the end
+of a sandbox yet. Limit: the code of a sandbox that ends before its first
+exchange keeps working until it expires, at most 10 minutes. The record check
+of agents-panel Milestone 9 replaces this stand-in.
+
+Evidence of the branch: `.context/mokly-connect/m7/checks.md` in its
+workspace.
 
 ## Milestone 8: Link listener
 
@@ -795,7 +902,10 @@ Depends on: 4, 7
       start the host role of `mokly-link`.
 - [ ] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
-      replicas.
+      replicas. The sweeper also ends each link whose sandbox record ended,
+      online or offline, because only the replica that holds a socket runs
+      the link's own check. A lost sandbox has no socket (my call of
+      2026-12-04, from the options check of decision 202).
 - [ ] Check every 30 seconds that the link's sandbox record runs, and close
       the link with its reason when the record ends. Needed by agents-panel
       Milestone 9.

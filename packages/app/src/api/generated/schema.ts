@@ -159,6 +159,23 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/v1/connect/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a branch sandbox's code for a link grant. */
+        post: operations["exchangeConnectCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/github": {
         parameters: {
             query?: never;
@@ -1292,6 +1309,57 @@ export interface components {
                 /** Format: email */
                 account: string;
             } | null;
+        };
+        /** @description Code and checkout description sent by the machine. */
+        ConnectExchangeRequest: {
+            /** @description One-use connect code. */
+            code: string;
+            /**
+             * Format: int64
+             * @description Requested link protocol version. The exchange accepts version 1.
+             */
+            linkVersion: number;
+            /** @description Exact SemVer of the CLI, at most 255 UTF-8 bytes. */
+            moklyVersion: string;
+            /** @description Operating system of the machine. */
+            platform: components["schemas"]["ConnectPlatform"];
+            /** @description Machine label, at most 100 UTF-8 bytes. */
+            machineLabel: string;
+            /** @description Checkout identity in lowercase hexadecimal. */
+            checkoutId: string;
+            /** @description Identity of the checkout's remote repository. */
+            repository: components["schemas"]["ConnectRepository"];
+            /** @description Portable path from the repository root, at most 1024 UTF-8 bytes. */
+            configPath: string;
+            /** @description Current branch, at most 255 UTF-8 bytes, or null for a detached checkout. */
+            branch: string | null;
+            /** @description Commit of HEAD in lowercase hexadecimal. */
+            headSha: string;
+        };
+        /** @description Credential and locations returned once by a successful exchange. */
+        ConnectLinkGrant: {
+            /** @description Bearer token that the machine uses to open the socket. */
+            linkToken: string;
+            /** @description Absolute WebSocket URL on the API origin. */
+            linkUrl: string;
+            /** @description App origin allowed to frame the machine's screens. */
+            hostOrigin: string;
+            /** @description Absolute app URL for the sandbox's branch. */
+            viewerUrl: string;
+        };
+        /**
+         * @description Operating system named by the connecting machine.
+         * @enum {string}
+         */
+        ConnectPlatform: "linux" | "macos";
+        /** @description Repository identity in the checkout's exchange body. */
+        ConnectRepository: {
+            /** @description Lowercase host with no port. */
+            host: string;
+            /** @description Owner or slash-separated group path. */
+            owner: string;
+            /** @description Repository name. */
+            name: string;
         };
         Connection: {
             /** Format: uri */
@@ -2632,6 +2700,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    exchangeConnectCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Bearer token and locations for the sandbox link. */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectLinkGrant"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until another attempt can be admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
