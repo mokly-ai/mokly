@@ -191,7 +191,6 @@ const BASE_SHEETS = new Set([
   "design-canvas-search.css",
   "design-canvas-components.css",
   "design-canvas-props.css",
-  "design-canvas-evidence.css",
 ]);
 
 /** A design view's stylesheet links, relative to the example directory. */

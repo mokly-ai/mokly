@@ -9,6 +9,8 @@ import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { ComparisonEvidence } from "../src/comparison-evidence/comparison-evidence.js";
 import { ComparisonHeading } from "../src/comparison-evidence/evidence-files.js";
 
+import { CHEVRON, part, staticItem, title } from "./evidence-card-fixture.js";
+
 const HEADING = '<h3 class="mbk-reset">Comparison details</h3>';
 
 const FILES = {
@@ -104,8 +106,15 @@ test("the facts follow the designs' order with the shell's text nodes", () => {
       '<p class="mbk-reset">The previous version is at<!-- --> <code class="mbk-code mbk-reset">old/place</code>, where it was before the move.</p>' +
       '<p class="mbk-reset">Added to this branch.</p><p class="mbk-reset">Rendered content changed.</p>' +
       '<p class="mbk-reset">Changes to these files may affect this component:</p>' +
-      '<ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">styles/a.css<p class="mbk-reset">Changed styles that apply to this component:</p><ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">.a</code></li><li class="mbk-reset"><code class="mbk-code mbk-reset">.z</code></li></ul><p class="mbk-reset">Changed styles that apply to this variant.</p></li><li class="mbk-reset">styles/c.css</li></ul>' +
-      '<p class="mbk-reset">These stylesheets changed, but none of the changed styles apply to this variant.</p><p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">styles/x.css</li><li class="mbk-reset">styles/y.css</li></ul>' +
+      '<ul class="mbk-evidence-list mbk-evidence-files mbk-reset" role="list"><li class="mbk-reset"><details class="mbk-evidence-file mbk-reset" open="">' +
+      `<summary class="mbk-evidence-file-head mbk-reset">${CHEVRON} ${title("a.css", "styles/")} ` +
+      '<span class="mbk-evidence-count mbk-reset"><span aria-hidden="true" class="mbk-reset">2</span><span class="mbk-evidence-count-text mbk-reset">2 changed styles</span></span></summary>' +
+      '<div class="mbk-evidence-file-body mbk-reset"><p class="mbk-reset">Changed styles that apply to this component:</p>' +
+      `<ul class="mbk-evidence-list mbk-evidence-selectors mbk-reset" role="list"><li class="mbk-reset"><code class="mbk-reset">${part(".a")}</code></li><li class="mbk-reset"><code class="mbk-reset">${part(".z")}</code></li></ul>` +
+      '<p class="mbk-reset">Changed styles that apply to this variant.</p></div></details></li>' +
+      `${staticItem("c.css", "styles/")}</ul>` +
+      '<p class="mbk-reset">These stylesheets changed, but none of the changed styles apply to this variant.</p><p class="mbk-reset">Examined and excluded:</p>' +
+      `<ul class="mbk-evidence-list mbk-evidence-excluded mbk-reset" role="list">${staticItem("x.css", "styles/")}${staticItem("y.css", "styles/")}</ul>` +
       '<h3 class="mbk-reset">Action<!-- --> · <!-- -->footer<!-- --> · <!-- -->desktop<!-- --> ·<!-- --> <!-- -->light</h3><p class="mbk-reset">Before</p><pre class="mbk-reset">{&quot;label&quot;: &quot;Go&quot;}</pre><p class="mbk-reset">Current</p><pre class="mbk-reset">{&quot;label&quot;: &quot;Get started&quot;}</pre>' +
       '<p class="mbk-reset">Changed component:<!-- --> <a class="mbk-reset" href="/view/components/action/">Action</a></p>' +
       '<p class="mbk-reset">Excluded content: <!-- -->clock, ad<!-- -->.</p>' +
@@ -157,7 +166,8 @@ test("a page's evidence is the heading, its files, its exclusions, and its termi
         noChanges="No changes to this page."
       />,
     ),
-    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">${HEADING}<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p><p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">mockups/page.css</li></ul><p class="mbk-reset">No changes to this page.</p></section>`,
+    `<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">${HEADING}<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p><p class="mbk-reset">Examined and excluded:</p>` +
+      `<ul class="mbk-evidence-list mbk-evidence-excluded mbk-reset" role="list">${staticItem("page.css", "mockups/")}</ul><p class="mbk-reset">No changes to this page.</p></section>`,
   );
 });
 
@@ -237,7 +247,7 @@ test("a use case's changed steps follow the reason sentences, each a link with i
       '<p class="mbk-reset">Changed step: <a class="mbk-reset" href="/view/screens/welcome/">Open the welcome screen</a></p>' +
       '<p class="mbk-reset">Changed step: <a class="mbk-reset" href="/view/screens/details/">Read the details</a></p>' +
       '<dl class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">Saved variant</dt><dd class="mbk-reset">Default</dd></div></dl>' +
-      '<p class="mbk-reset">Changes to these files may affect this screen:</p><ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">styles/a.css</li></ul></section>',
+      `<p class="mbk-reset">Changes to these files may affect this screen:</p><ul class="mbk-evidence-list mbk-evidence-files mbk-reset" role="list">${staticItem("a.css", "styles/")}</ul></section>`,
   );
 });
 

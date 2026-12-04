@@ -44,23 +44,26 @@ The `design/canvas/**` route links the Canvas viewer's shared sheets in this
 order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and
-the stage. Then come
-`design-canvas-inspect.css`, the right panel's sections;
-`design-canvas-sections.css`, Inspect's split between the Layers tree and the
-details, the copy of a screen's Inspect with its selection cleared, which the
-compact form shows after a pick of another frame, and the sections that a
-selection and an unfolded section fill,
-which imports the package stylesheets of the supplied props, the usage list,
-and the props form, and then `design-canvas-elements.css`, a selected
-element's source line and the line that says a frame's element details load
-or are not available; and `design-canvas-changes.css`, the Changes tab's
-Compared rail and comparison details and Side by side on the stage. One sheet
-for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
+the stage.
+
+`design-canvas-inspect.css` styles the right panel's sections.
+`design-canvas-sections.css` splits Inspect between the Layers tree and the
+details. It also lays out the selection and unfolded sections. The compact
+form uses its copy of Inspect with a cleared selection after a pick of
+another frame. The sheet imports the package stylesheets of the supplied
+props, the usage list, and the props form. It also imports
+`design-canvas-elements.css`, which styles the selected element's source line
+and the loading and unavailable states of the frame's element details.
+
+`design-canvas-changes.css` comes next. It styles the Changes tab's Compared
+rail, the comparison details, and Side by side on the stage. It imports the
+package stylesheet of the comparison evidence. The sheets for individual
+Canvas folders follow in order. They are `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
-`design-canvas-search.css`, `design-canvas-components.css`,
-`design-canvas-props.css` and `design-canvas-evidence.css`. The Element
-selection, Browse, and Layers folders need no sheet of their own, because
-their states draw only the selection, the pointer, and the panel's sections.
+`design-canvas-search.css`, `design-canvas-components.css`, and
+`design-canvas-props.css`. The Element selection, Browse, and Layers folders
+need no sheet of their own, because their states draw only the selection,
+the pointer, and the panel's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
@@ -82,9 +85,11 @@ shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the
 same mix of `--cv-signal-deep` where no package element passes that property
 down, and a 2px `Highlight` outline in forced colours.
 
-`design-canvas-changes.css` sets the shipped comparison evidence in the right
-panel's type without the evidence's package stylesheet. No design sheet imports that
-stylesheet.
+The package stylesheet of the comparison evidence draws each file's card and
+spaces the evidence's own paragraphs and lists. `design-canvas-changes.css`
+adds only the type of the evidence's own heading, sentences, outcome lines,
+code chip and links, and the frame of its section, so each card keeps the
+package's spacing and type.
 
 Keep shared host resets at zero specificity so component styles render
 identically in standalone samples and in-screen compositions.
