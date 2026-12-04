@@ -804,10 +804,11 @@ merged commit.
       `Firna-AI/agent-runner`.
 - [x] Record the merged commit for Mokly to pin: `ae0c8c4`, the merge of
       [PR #21](https://github.com/Firna-AI/agent-runner/pull/21) on
-      2026-12-04. The host API is `runner_cli::Composition::new(settings,
-    connector, helpers)`, `runner_core::HelperCommands` with
-      `with_mcp_args` and `with_git_credential_args`,
-      `runner_cli::serve_mcp()`, `runner_cli::git_credential(operation)`, and
+      2026-12-04. The host API is
+      `runner_cli::Composition::new(settings, connector, helpers)`,
+      `runner_core::HelperCommands` with `with_mcp_args` and
+      `with_git_credential_args`, `runner_cli::serve_mcp()`,
+      `runner_cli::git_credential(operation)`, and
       `runner_agents::CLAUDE_VERSION`. Milestone 6 adds the dependency at this
       commit. Items 217 to 219 of that review wait for Cal.
 
