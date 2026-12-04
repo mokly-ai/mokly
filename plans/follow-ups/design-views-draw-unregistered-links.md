@@ -127,6 +127,17 @@
     `packages/ui/src/reset/reset.css`, which every design view loads. A view
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: options that
+    conflict. Its option B makes the presence views draw the package
+    `RowReaders` inside the instance range of `chrome/catalogue-navigation`,
+    and they stop recording `chrome/row-readers`. D here must then accept a
+    package part inside the range of a registered component that renders it,
+    as for `MetadataRow`.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: a shared
+    wider fix, in part. Its option D checks that a design view renders the
+    package part where `@mokly/ui` provides one. D here checks that each
+    shared component lies in the range of its registered part. Both checks
+    need a map from design parts to package parts.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

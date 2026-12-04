@@ -47,7 +47,7 @@
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
-    `docs/protocol/mokly-design-component-library.md:129-132` say that the static
+    `docs/protocol/mokly-design-component-library.md:130-132` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
   - `keyboardStopViolations` checks each served design screen. The test at
     `tests/design_catalogue.test.ts:209` runs it over one Serve of the example.
@@ -124,6 +124,12 @@
     `docs/protocol/mokly-design-links.md`. Its option D draws the controls of
     the dock as pictures in a desktop render. B here then checks that such a
     picture takes no keyboard stop. They do not conflict.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    check. Its options C and D make the design swipe divider render the
+    package `SwipeDivider`, whose grip at `swipe-divider.tsx:156` takes
+    `tabIndex={0}`. Its option B keeps the design divider. The `tabindex`
+    branch of `keyboardStopViolations` then reports that grip on the Swipe
+    screen, so C and D need a grip without a tab stop. They do not conflict.
 - **Recommendation:** B. It closes the gap in both checks at the effort of A,
   and it keeps the native controls that the contract allows.
 - **Action:** fix after merge, apply B, because the check is outside the diff

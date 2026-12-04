@@ -23,7 +23,7 @@
     and `stageTags`, which hide the tags of the frames below 60%.
   - `examples/basic/specs/design/canvas/parts/shell.tsx:167-178`, where
     `CanvasShell` prints its own `zoom` in the zoom pill.
-  - `examples/basic/design-canvas-shell.css:42-51` and `:140-158`, the stage
+  - `examples/basic/design-canvas-shell.css:42-51` and `:147-165`, the stage
     between the panels.
   - `docs/protocol/mokly-shell-canvas-stage.md:115-133`, the section "Pan,
     Zoom And Fit".
@@ -148,6 +148,11 @@
 - **Previous examples:** Every fitted artboard since commit `6d4f4f6cf`.
   Commit `477767fc8` checked a narrow stage by the bounds of the stage and
   its frames, for another layout rule.
+- **Related:** `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same
+  component. Its option B makes `CanvasStage` mark the chosen pair of a Side
+  by side stage, which holds every pair. B here must then fit the chosen pair
+  only, as the example of the Expanded pair does, so it can read that mark.
+  They do not conflict.
 - **Recommendation:** B. The shared stage then fits each artboard at the
   width of the reader's window, as the product does.
 - **Action:** fix after merge, apply B, because B changes the shared stage

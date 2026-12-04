@@ -23,7 +23,7 @@
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
     `examples/basic/specs/design/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:102-110`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:105-113`, the
     Phone sheet column and its family rule.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
@@ -77,7 +77,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:102-103`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:105-106`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -153,7 +153,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:102-110`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:105-113`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
@@ -179,12 +179,19 @@
   tab to their own artboard too, as
   [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md)
   records.
-- **Related:** [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md)
-  records the dock links of narrow desktop documents. Its option B is F of
-  this item. Its recommended D draws those links as pictures in a desktop
-  render, and F would make them open documents that show the sheet. So F
-  replaces D. If F lands first, its branch also closes that item. If D lands
-  first, the branch of F restores the desktop links that D removes.
+- **Related:**
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md)
+    records the dock links of narrow desktop documents. Its option B is F of
+    this item. Its recommended D draws those links as pictures in a desktop
+    render, and F would make them open documents that show the sheet. So F
+    replaces D. If F lands first, its branch also closes that item. If D lands
+    first, the branch of F restores the desktop links that D removes.
+  - [design-canvas-parts-copy-package-parts.md](design-canvas-parts-copy-package-parts.md)
+    changes the same code. Its options C and D make the design floating panel
+    render the package `FloatingPanel`, which writes `data-sheet-open` in
+    place of the `data-sheet` of `floating-panel.view.tsx:45-63`. The compact
+    rules at `design-canvas-compact.css:7-37` then move to that hook. They do
+    not conflict.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

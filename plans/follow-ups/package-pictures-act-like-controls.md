@@ -71,6 +71,11 @@
 - **Wider fix:** B.
 - **Previous examples:** Commits `e4c6d2c8` and `14c6f9ec`, and the tag chip
   and tag button fixes of 2026-10-30.
+- **Related:** `plans/follow-ups/design-canvas-parts-copy-package-parts.md`:
+  the same picture forms. Its options B, C and D make the design views draw
+  the picture forms of `@mokly/ui`, such as the compare modes with
+  `interactive={false}`. The one picture rule of B here then styles them in
+  the design views too. They do not conflict.
 - **Recommendation:** B. One rule then covers every picture, also the ones
   that later components add.
 - **Answer:** On 2026-10-31 the user chose B.

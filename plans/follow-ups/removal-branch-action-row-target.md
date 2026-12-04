@@ -13,10 +13,10 @@
     where the two Farewell artboards use those targets.
   - `examples/basic/specs/design/canvas/components/removed.tsx:31-91`, where
     both Compact artboards select Compact.
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:62-85` and
+  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:99-122` and
     `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-109`,
     which assign the row's link and derive its current state.
-  - `tests/fixtures/design/expectations.json:1381-1412`, the Action links from
+  - `tests/fixtures/design/expectations.json:1383-1414`, the Action links from
     both Farewell artboards and the related navigation.
   - [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows),
     [Tree](../../docs/protocol/mokly-shell-design-navigation.md#tree),
@@ -89,7 +89,7 @@
     `tests/fixtures/design-library/browser-inventory.json:86-103`.
     Update the link expectations and the Component Explorer table in
     `docs/protocol/mokly-component-design-inventory.md:37-40`. Recount the
-    family in `docs/protocol/mokly-shell-canvas-inventory.md:81-82` and
+    family in `docs/protocol/mokly-shell-canvas-inventory.md:84-85` and
     `examples/basic/README.md:173-174`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.
@@ -121,6 +121,10 @@
   tracks the family totals that B updates.
   [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
   covers the pointer cursor and hover styling of the pictures in A.
+  [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
+  changes the same code: its option B merges readers into the row mapping of
+  `CanvasCatalogue` that assigns these links. The two items do not conflict,
+  so one branch rebases on the other.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
 - **Action:** ask the user, because A and B replace the removal mockup links

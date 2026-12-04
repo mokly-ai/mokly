@@ -17,18 +17,20 @@
   - In the app, each row shows the name and the role only. The app's waiting row draws bars for those two.
   - The grant read returns `id`, `userId`, `name`, `role`, `inherited` and `version` for each row. `GrantViewFields` in `grants.rs` has no address and denies unknown fields.
   - The member read of the Members pane returns each address, and it needs workspace administration. The grant read needs only project administration, which a project-only guest with an admin grant also has.
+  - A new account's name is its email, at `crates/mkc-auth/src/sessions.rs:174`. The grant read returns that name, at `crates/mkc-api/src/platform/grants.rs:24` and `:50`, and the app shows it as the row's title, at `packages/app/src/settings/panes/access-pane.tsx:115` and `:131`. So the app already shows the address of each person who kept that default name, as the name.
   - The parity suite in `docs/mockups/src/_tests_/app-parity.test.ts` compares control labels, pending labels and state titles. It does not read the detail line of a row, so it did not report this.
-- **Problem:** The drawing shows each person's address on the Access pane, but the API gives the app no address, and the app shows none.
+- **Problem:** The drawing shows each person's address on the Access pane as a detail line. The API gives the app no address field, so the app shows no detail line. The app shows an address only as the name of a person who kept the default name.
 - **Impact if no action:** The design specifies text that the product cannot show. A change that follows the drawing needs an API change first.
 - **Root question:** Does the Access pane show each person's email address?
 - **Options:**
   - **A.** Remove the address from the Access drawing: the detail line of each grant row and inherited row, and the address bar of its waiting row. The drawing then matches the app and the API. It removes drawn content that is on `origin/main`. Effort: Small.
-  - **B.** Add the address to the grant read, regenerate the OpenAPI document and the app's types, and show it in the app's rows and waiting row. A project-only guest with an admin grant then reads the address of each workspace member, which that guest cannot read today. Effort: Large.
+  - **B.** Add the address to the grant read, regenerate the OpenAPI document and the app's types, and show it in the app's rows and waiting row. A project-only guest with an admin grant then reads the address of each workspace member. Today that guest reads only the addresses that are default names. Effort: Large.
 - **Left out:** Keep both sides as they are. The drawing then keeps specifying text that the product cannot show, so it fails the goal. Fewer than three approaches are real, because the pane either shows the address or does not.
 - **Wider fix:** None in this item. `plans/follow-ups/parity-skips-pane-facts-and-links.md` holds the open choice to compare more text in the parity suite. A row's detail line needs the same widening.
 - **Previous examples:** `plans/follow-ups/access-pane-section-title-mismatch.md`, another difference between the same drawing and the app.
 - **Related:**
   - `plans/follow-ups/access-pane-section-title-mismatch.md`: the same pane, the section title.
   - `plans/follow-ups/parity-skips-pane-facts-and-links.md`: the same class. The parity suite does not compare this text.
-- **Recommendation:** A. The app ships without addresses, and B widens what a project-only guest can read.
+  - `plans/follow-ups/display-name-defaults-to-email.md`: the same grant read and the same access rule. A new account's display name is its email. The grant read gives that name to each project admin, also to a project-only guest. So such a guest already reads the address of each workspace member who kept the default name. A here keeps addresses out of the drawing, and that item decides how a name stops being an address.
+- **Recommendation:** A. The app ships without an address line, and B widens what a project-only guest can read.
 - **Action:** ask the user, because each option decides which side of a mismatch between the drawing and the app is right, and A removes drawn content that is on `origin/main`.

@@ -37,7 +37,7 @@
     `packages/ui/src/shell-layout/shell-layout.tsx:86`.
   - The three copies that hide their element in some states only, which
     stay: `packages/ui/src/appearance-selector/appearance-selector.css:85`,
-    `packages/ui/src/catalogue-tree/catalogue-tree.css:205-210`, and
+    `packages/ui/src/catalogue-tree/catalogue-tree.css:216-221`, and
     `packages/ui/src/entry-bar/entry-bar.css:62`.
   - `examples/basic/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at
@@ -119,7 +119,7 @@
     `examples/basic/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:518` says that the reset class is last in the class
+  - `packages/ui/README.md:548` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -185,7 +185,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:518` requires, and authors find it among the
+      `packages/ui/README.md:548` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,7 +209,7 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:518`.
+  `packages/ui/README.md:548`.
 - **Previous examples:**
   - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
     same visible label in a design view that misses the link stylesheet.
@@ -262,6 +262,12 @@
     `packages/ui/src/canvas-frame/canvas-frame.css`. C deletes the rule
     `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295 that
     that item cites. Update that pointer with C. They do not conflict.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    code. Its options C and D make the design frame render the package
+    `CanvasFrame`, which removes the mockup copy `.cv-frame-step-word` at
+    `examples/basic/design-library/canvas/canvas-frame.css:94`. C here then
+    covers the step word through the package copy only. They do not
+    conflict.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

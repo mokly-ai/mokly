@@ -4,30 +4,42 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #243 and its completed plan, the follow-up
   of finding 1 of its first review.
-- **Location:** the 27 repository-path imports of `@mokly/ui` in the 22
+- **Location:** the 35 repository-path imports of `@mokly/ui` in the 29
   files of the design library:
+  `examples/basic/specs/design/library/canvas/cursor.view.tsx:1`,
   `examples/basic/specs/design/library/canvas/frame_compare.tsx:7-8`,
   `examples/basic/specs/design/library/chrome/appearance-selector.view.tsx:3`,
   `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:8`,
   `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:8`,
+  `examples/basic/specs/design/library/chrome/row-readers.view.tsx:1`,
   `examples/basic/specs/design/library/chrome/top-bar.view.tsx:5`,
   `examples/basic/specs/design/library/controls/change-status.view.tsx:4`,
+  `examples/basic/specs/design/library/controls/external-link.view.tsx:1`,
   `examples/basic/specs/design/library/controls/tag-chip.view.tsx:3`,
   `examples/basic/specs/design/library/controls/tag-picker.view.tsx:5`,
   `examples/basic/specs/design/library/inspector/metadata-row.tsx:6`,
   `examples/basic/specs/design/library/inspector/metadata-row.view.tsx:1`,
   `examples/basic/specs/design/library/inspector/prop-field.view.tsx:1`,
   `examples/basic/specs/design/library/preview/empty-state.view.tsx:3`,
+  `examples/basic/specs/design/library/schemas.ts:7`,
   `examples/basic/design-library/canvas/canvas-frame.css:8-9`,
+  `examples/basic/design-library/canvas/cursor.css:3`,
   `examples/basic/design-library/chrome/appearance-selector.css:3-4`,
   `examples/basic/design-library/chrome/catalogue-navigation.css:3-4`,
+  `examples/basic/design-library/chrome/row-readers.css:3-4`,
   `examples/basic/design-library/chrome/top-bar.css:4`,
   `examples/basic/design-library/controls/change-status.css:2`,
+  `examples/basic/design-library/controls/external-link.css:3`,
   `examples/basic/design-library/controls/tag-chip.css:2`,
   `examples/basic/design-library/controls/tag-picker.css:4`,
   `examples/basic/design-library/inspector/metadata-row.css:4-5`,
   `examples/basic/design-library/inspector/prop-field.css:3`, and
-  `examples/basic/design-library/preview/empty-state.css:3`. The
+  `examples/basic/design-library/preview/empty-state.css:3`. Outside the
+  library, 57 more lines in 39 files: 18 lines in 10 shared
+  `examples/basic/design*.css` sheets, such as
+  `examples/basic/design.css:16-17`, and 39 lines in 29 design screen files
+  under `examples/basic/specs/design`, such as
+  `examples/basic/specs/design/canvas/components/parts/changes.tsx:8`. The
   decision in force is at `docs/protocol/mokly-design-components.md:75-78`.
 - **Reason:** On 2026-10-28 the user chose repository-path imports for now,
   and no choice approves the switch, which needs the core fix for built
@@ -49,12 +61,24 @@
     and the catalogue navigation with its tree through the package. It also
     renders the change status, the tag chip, the tag picker, the metadata
     row, the prop field, the empty state, and the comparison panes through
-    the package. The appearance selector sheet also imports the CSS of the
-    change mark, which the selector renders. The views
+    the package. Since PR #664 of 2026-12-03, it renders the external link
+    through the package. Since the live presence branch of 2026-12-04, it
+    renders the cursor and the row readers through the package, and its
+    schemas read the people colours of the package palette. The appearance
+    selector sheet also imports the CSS of the change mark, which the
+    selector renders. The views
     import the package sources by repository path, such as
     `../../../../../../packages/ui/src/appearance-selector/appearance-selector.js`.
     The sheets import the package CSS by repository path too. These imports
-    grew from 5 lines at `f93afcea` to 27 lines in 22 files.
+    grew from 5 lines at `f93afcea` to 35 lines in 29 files.
+  - Outside the design library, the shared design sheets and the design
+    screens import 57 more lines by repository path, in 39 files.
+    `origin/main` has the same 57 lines. These commands list them:
+    `git grep -n packages/ui/src -- ':(glob)examples/basic/design*.css'` and
+    `git grep -n packages/ui/src -- examples/basic/specs/design ':!examples/basic/specs/design/library'`.
+  - The decision in force names the sheets of the design library. Its reason,
+    that the base side of a comparison renders from Git, holds for every
+    design file.
   - On 2026-10-28 the user chose this repository-path import, option A,
     "for now". A package-name import resolves to `dist`, and the base side
     of a later Changes comparison renders from Git, which has no `dist`. The
@@ -84,7 +108,8 @@
     package-name import resolves to its sources. The CSS keeps the relative
     import. Effort: Medium.
   - **D.** After the core fix for built repository packages lands, import
-    `@mokly/ui` by package name in the design library. Update the design
+    `@mokly/ui` by package name in the design library, the shared design
+    sheets and the design screens: all 92 lines. Update the design
     components contract. Effort: Large.
 - **Left out:** None. The options keep the letters of the user's decision of
   2026-10-28.
@@ -92,9 +117,18 @@
   workspace package be imported by name on both sides.
 - **Previous examples:** The Rust design fixtures and the packed consumer
   smoke test both copy `packages/ui/src`.
-- **Related:** `plans/follow-ups/storybook-row-rule-single-source.md`: its
-  option B adds design library files that import a new `@mokly/ui` row by
-  repository path. The answer here decides the form of those imports.
+- **Related:**
+  - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B adds
+    design library files that import a new `@mokly/ui` row by repository
+    path. The answer here decides the form of those imports.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: its option
+    B makes five design parts and the design glyphs render `@mokly/ui`
+    parts, and its options C and D make all eleven parts do so. Each moved
+    part adds at least one view import and one sheet import by repository
+    path. The answer here decides the form of those imports.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: its option B
+    adds the readers and avatar stylesheets of `@mokly/ui` to the catalogue
+    navigation sheet by repository path. The answer here decides their form.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

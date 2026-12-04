@@ -8,8 +8,8 @@
   because it adds a test for the class. It also holds the problem that the
   check found outside the scope: no test checks the 18 older canvas glyphs.
 - **Location:**
-  - `packages/ui/src/icons/canvas-icons.tsx:13`, `CanvasIconName`, and
-    `:35`, `STROKES`, the 19 canvas glyphs.
+  - `packages/ui/src/icons/canvas-icons.tsx:14`, `CanvasIconName`, and
+    `:39`, `STROKES`, the 22 canvas glyphs.
   - `packages/ui/tests/icons.test.tsx`, the glyph tests of the 24-unit icon
     set.
   - `examples/basic/specs/design/library/canvas/glyphs.tsx`, the design
@@ -26,13 +26,15 @@
     The `decisions-and-findings` skill of the shared skills lists such a
     test as a blocked option, so its choice waits for the user.
 - **Background:**
-  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 19 names:
+  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 22 names:
     `branch`, `changes`, `chevron`, `close`, `component`, `dark`, `desktop`,
-    `document`, `external`, `fit`, `frame`, `grip`, `highlight`, `inspect`,
-    `layers`, `light`, `mobile`, `zoom-in`, and `zoom-out`. `STROKES` maps
-    each name to its strokes.
-  - The base branch `calummoore/mokly-storybook-integration` had the other 18
-    names. On 2026-11-28 track G added `external` for the Storybook link.
+    `document`, `external`, `fit`, `follow`, `frame`, `go-to`, `grip`,
+    `highlight`, `inspect`, `layers`, `light`, `mobile`, `retry`, `zoom-in`,
+    and `zoom-out`. `STROKES` maps each name to its strokes.
+  - The base branch `calummoore/mokly-storybook-integration` had 18 of these
+    names. On 2026-11-28 track G added `external` for the Storybook link. On
+    2026-12-04 the live presence branch added `follow`, `go-to` and `retry`,
+    for its Go to and Follow controls and the retry of a reconnect.
   - `packages/ui/src/icons/icons.tsx:15` exports `CanvasIcon` and
     `CanvasIconName` from the icons entry of `@mokly/ui`.
   - `packages/ui/tests/icons.test.tsx` checks the 24-unit icons:
@@ -51,9 +53,16 @@
     under test.
   - The design mockups draw most glyphs from their own copy,
     `CanvasGlyph` in `examples/basic/specs/design/library/canvas/glyphs.tsx`,
-    with 20 names. Only `external`, through `ExternalLink`, and `branch`,
-    through `CatalogueNavigation`, come from `CanvasIcon`. So a broken
-    package glyph does not show in most mockups.
+    with 20 names. Four glyphs come from `CanvasIcon`:
+    - `external`, through `ExternalLink`.
+    - `branch`, through `CatalogueNavigation`.
+    - `chevron` and `document`, through the file cards of
+      `ComparisonEvidence`, at
+      `packages/ui/src/comparison-evidence/file-card.tsx:90` and `:125`. The
+      design screens render `ComparisonEvidence` at
+      `examples/basic/specs/design/canvas/components/parts/changes.tsx:78` and
+      `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:41`.
+  - So a broken package glyph does not show in most mockups.
 - **Problem:** No test fails when a canvas glyph other than `external` draws
   nothing, or draws the same shape as another glyph.
 - **Impact if no action:** A broken or swapped glyph can remove a visible cue
@@ -76,9 +85,9 @@
     - No two glyphs give the same inner markup, as the workspace icon test
       checks.
     - It catches an empty or a repeated glyph, not a wrong shape.
-  - **E.** Give each of the 19 glyphs an expected drawing that does not come
+  - **E.** Give each of the 22 glyphs an expected drawing that does not come
     from the code under test, as the branch did for `external`. It also
-    catches a wrong shape. Cost: 19 expected drawings to keep, and each
+    catches a wrong shape. Cost: 22 expected drawings to keep, and each
     glyph edit then changes two places. Effort: Medium.
 - **Left out:**
   - A, an expected drawing in the link test only. B already puts the shape
@@ -94,6 +103,10 @@
     workspace icons.
   - The review of 2026-11-28 found that the external link test accepted an
     empty `external` glyph.
+- **Related:** `plans/follow-ups/design-canvas-parts-copy-package-parts.md`:
+  the same cause. Its options B, C and D replace `CanvasGlyph` with
+  `CanvasIcon` in the design mockups. A broken package glyph then shows in the
+  mockups too, and a shape test here covers the glyphs that they draw.
 - **Recommendation:** D. One small table test covers every glyph, and its
   type makes each new glyph join the table. E best protects the shapes, at a
   higher cost of upkeep.

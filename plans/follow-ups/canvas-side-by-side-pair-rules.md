@@ -17,8 +17,8 @@
     which writes the frame name to `data-cv-frame`.
   - The compact picker rules: `examples/basic/design-canvas-compact.css:115-132`
     and `:160-193`, and `examples/basic/design-canvas-components.css:167-188`
-    and `:284-298`.
-  - `examples/basic/design-canvas-shell.css:133`, the wide container query.
+    and `:269-280`, with the comment of the last range at `:266-268`.
+  - `examples/basic/design-canvas-shell.css:134`, the wide container query.
   - `tests/browser/component_design_cases.ts`, the regression case of the
     direct fix.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
@@ -134,16 +134,35 @@
   - Generated per-frame rules: a generated stylesheet needs a drift check,
     which is a new gate, and B removes the list without one.
   - A test or a lint for the class: B is structural and needs no guard.
-- **Wider fix:** B.
+- **Wider fix:** B. It is a structural fix: one mark in the shared stage and
+  one generic rule cover every chosen pair, so a new comparison needs no rule
+  of its own and no guard.
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf`, added
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
   `expanded-light`.
-- **Related:** `plans/follow-ups/evidence-type-in-package-sheet.md`: the same
-  `examples/basic/design-canvas-changes.css`. Its option C deletes the type
-  rules of the evidence at lines 90-125, which moves the wide hide rules that
-  this item cites at lines 136-145. Update these pointers after that change.
-  They do not conflict.
+- **Related:**
+  - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same
+    `examples/basic/design-canvas-changes.css`. Its option C deletes the type
+    rules of the evidence at lines 90-125, which moves the wide hide rules that
+    this item cites at lines 136-145. Update these pointers after that change.
+    They do not conflict.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the same class.
+    Its drawings key one CSS anchor rule to each catalogue row with readers,
+    because the shared navigation part takes no readers.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    code. Its options C and D make the design frame render the package
+    `CanvasFrame`, which replaces the markup at `canvas-frame.view.tsx:100-113`.
+    Its option B keeps the design frame. The package frame writes
+    `data-canvas-frame` with the frame's kind only, not the frame name. So C
+    and D must keep the frame name that B here derives, and the branch that
+    lands second moves the derivation.
+  - `plans/follow-ups/canvas-fitted-zooms-ignore-stage-width.md`: the same
+    component. Its option B makes `CanvasStage` derive the fitted zoom from
+    the frames that it holds, at `stage.tsx:224` and `:273`. A Side by side
+    stage holds every pair, so that zoom must count only the chosen pair. B
+    here marks that pair in the same component, so that item can read the
+    mark. They do not conflict.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection
