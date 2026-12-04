@@ -10,8 +10,14 @@
   `calummoore/storybook-track-g-storybook-links-gkdf` updated its stale
   paths, lines, and counts. The Canvas redesign of 2026-11-24 and the count
   fix of that branch had made them stale. On 2026-12-03 the branch
-  `calummoore/element-inspection-mockups-m16-a9kk` added option G, the
+  `calummoore/element-inspection-mockups-m16-a9kk` added option H, the
   blocked wider fix of finding 10 of its second review.
+  On 2026-12-04 the branch
+  `calummoore/process-answers-rules-references-matrix-lxlr` updated the
+  facts about when the matrix runs, because the matrix workflow then started
+  to run on pull requests. The same branch added the top bar line that #664
+  left out, corrected the counts, and added option G, after the user chose
+  that answer on 2026-12-04.
 - **Location:**
   - `tests/fixtures/design/inventory.json:2`
   - `tests/fixtures/design/expectations.json:2`
@@ -26,8 +32,8 @@
   - `crates/mokly-cli/tests/design_support/matrix.rs:76`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
   - `crates/mokly-cli/tests/design_support/snapshots/design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
-  - `.github/workflows/design-attribution.yml:2-5`, the triggers, and
-    `docs/protocol/ci-workflow.md:214-223`, for option G
+  - `.github/workflows/design-attribution.yml:2-19`, the triggers, and
+    `docs/protocol/ci-workflow.md:214-223`, for option H
 - **Reason:** The fix reaches three test harnesses and serves every branch
   that adds a design screen, so one later branch does it for all.
 
@@ -46,7 +52,7 @@
   - Mokly's example catalogue under `examples/basic` holds design mockups of
     Mokly's own screens. Its design library holds the shared mockup
     components, under `design/library/`.
-  - The 89 saved variants are the library components that have a variant
+  - The 90 saved variants are the library components that have a variant
     parent. The top bar is the library component
     `design/library/chrome/top-bar`.
   - The protocol docs list the approved design entries, for example
@@ -61,7 +67,7 @@
   - The Node test file `tests/design_catalogue.test.ts` uses these inputs. The
     Viewer CI job runs it:
     - `tests/fixtures/design/inventory.json` holds the design screen paths in
-      `screens`, now 152, all under `design/canvas/`. `inventoryViolations`
+      `screens`, now 155, all under `design/canvas/`. `inventoryViolations`
       in `tests/helpers/design_catalogue_checks.ts:27` compares the served
       design screens with them, path by path. The test "design screens match
       the frozen inventory in both viewports" runs it.
@@ -81,7 +87,7 @@
       keep their route scopes" runs it. Since 2026-11-28 it pins no count.
   - The Playwright specs use one list:
     - `tests/fixtures/design-library/browser-inventory.json` holds a record for
-      each design entry, now 264 records. Each record gives the kind of its
+      each design entry, now 268 records. Each record gives the kind of its
       entry, screen or component. It also gives the path, the color schemes,
       and the variant parent.
     - `designCatalogue` in `tests/browser/design_catalogue.ts` compares these
@@ -104,7 +110,7 @@
       two snapshots hold the same lines:
       - `design_attribution_tests__design_support__matrix__top_bar_shared_rules.snap`
       - `design_attribution_tests__design_support__matrix__top_bar_implementation.snap`
-    - Each snapshot holds 149 design screens and 8 attribution fixtures.
+    - Each snapshot holds 152 design screens and 8 attribution fixtures.
       Every design screen draws the top bar, except the three startup pages
       `design/canvas/loading/catalogue`, its `failed` state, and its
       `version` state.
@@ -112,12 +118,15 @@
       `top_bar_shared_rules` first, so a failure there hides the second
       snapshot. A third snapshot, `nested_tag_chip_implementation`, lists the
       consumers of the tag chip.
-    - The nightly workflow `.github/workflows/design-attribution.yml` runs
+    - The workflow `.github/workflows/design-attribution.yml` runs
       `scopes.rs` and the snapshots. They run in the test
       `design_catalogue_attribution_acceptance_matrix`, with the
       `design-matrix` feature.
-    - The scheduled workflow runs on the default branch. Pull request CI does
-      not run the test. The complete gate only lints it.
+    - The workflow runs nightly on the default branch and on manual request.
+      It also runs on each pull request that changes the design mockups, their
+      styles and fixtures, the `@mokly/ui` sources, the matrix test, or the
+      workflow. Its check is optional, because `Required CI` does not depend
+      on it. The CI workflow and the complete gate only lint the test.
     - The history of the nightly runs on `main` shows how long a failure
       stays. `gh run list --workflow design-attribution.yml` lists the runs.
       Each line number below is a line of the code at that run.
@@ -154,7 +163,7 @@
     - `cargo test -p mokly-cli --test design_behaviour_tests` runs the Rust
       design behaviour tests.
     - `cargo test -p mokly-cli --features design-matrix --test design_attribution_tests`
-      runs the nightly matrix.
+      runs the design attribution matrix.
     - The two Rust commands need `npm run build` first, because these tests
       render through the sidecar.
     - To update an `insta` snapshot, rerun its test with
@@ -196,7 +205,9 @@
   must change these copies by hand.
 - **Impact if no action:** Each branch that adds a design screen must find
   and edit the copies in three runners, and a missed copy fails CI. A missed
-  top bar snapshot fails only the nightly run after the merge.
+  top bar snapshot fails the optional matrix check of the pull request. That
+  check does not block the merge, so the nightly run fails after a merge
+  that ignores it.
 - **Root question:** How does each test runner learn the approved design
   screens, so that it tests new screens and catches screens added or lost by
   mistake?
@@ -227,22 +238,32 @@
     reviews each change of the list as a snapshot. The author reads each
     changed value and accepts it on its own. CI never writes the list. E adds
     one more script. Effort: Medium.
-  - **G.** Run `.github/workflows/design-attribution.yml` also on each pull
-    request that changes the design sources, the design fixtures, or the
-    matrix test. The design sources are `examples/basic/specs/design/`,
-    `examples/basic/design*.css`, `examples/basic/design-library/`, and the
-    `packages/ui/src/` files that the design library renders. The design
-    fixtures are `tests/fixtures/design/` and `tests/fixtures/design-library/`.
-    The matrix test is `crates/mokly-cli/tests/design_support/`. Update the
-    section "Design Attribution Matrix" of `docs/protocol/ci-workflow.md`. A
-    missed snapshot then fails the pull request, not the nightly run after
-    the merge. The workflow builds the workspace before the test. Its guards
-    allow at least three times a typical run, so a typical run takes at most
-    30 minutes (`docs/protocol/ci-workflow.md:219-222`). A local run of the
-    test on commit `bb430c1b7` took 5 minutes 13 seconds. G changes the CI
-    contract, which makes the workflow optional and runs it only nightly and
-    by hand, so G needed the user's approval. Cal approved G on 2026-12-04.
-    G joins D or E. Effort: Small.
+  - **G.** Derive the expected top bar list of the Rust matrix from the one
+    approved screen list: each design screen, except the three startup pages
+    that draw no top bar. The two top bar snapshots then keep no screen list
+    of their own. Today `scopes.rs` reads the approved screens from `screens`
+    of `tests/fixtures/design/inventory.json`, and after D it reads the one
+    list of D. G needs one shared list of the three startup pages, which
+    `tests/helpers/design_expectations.ts:116` and
+    `tests/helpers/design_appearance_views.ts:17-21` each keep today. G
+    replaces live test expectations. The review of #705 proposed it. Cal
+    chose it on 2026-12-04 as the wider fix for the top bar lists. Effort: Medium.
+  - **H.** Run `.github/workflows/design-attribution.yml` on each pull request
+    that changes the design sources, the design fixtures, the matrix test, or
+    the workflow. The design sources are `examples/basic/specs/design/`,
+    `examples/basic/design*.css`, `examples/basic/design-library/`, and
+    `packages/ui/src/`. The design fixtures are `tests/fixtures/design/` and
+    `tests/fixtures/design-library/`. The matrix test lives in
+    `crates/mokly-cli/tests/design_attribution_tests.rs` and
+    `crates/mokly-cli/tests/design_support/`. The pull request check catches a
+    missed snapshot before the merge. The workflow builds the workspace before
+    the test. Its guards allow at least three times a typical run, so a typical
+    run takes at most 30 minutes (`docs/protocol/ci-workflow.md:219-222`). A
+    local run of the test on commit `bb430c1b7` took 5 minutes 13 seconds. H
+    needed Cal's approval, because the CI contract ran the optional workflow
+    only nightly and by hand. Cal chose H on 2026-12-04 to join D or E. #705
+    applied H and updated the section "Design Attribution Matrix" of
+    `docs/protocol/ci-workflow.md`. Effort: Small.
 - **Left out:**
   - A list that the tests take from the live catalogue: it passes when a
     screen is lost.
@@ -252,8 +273,10 @@
     review finding. D does the same and also covers the Rust tests.
   - A list that the tests parse from the protocol docs: `AGENTS.md` forbids a
     test that asserts the words of a protocol page.
-- **Wider fix:** D. One list that every runner reads removes the screen lists
-  that go stale. G only detects a missed snapshot earlier.
+- **Wider fix:** D for the screen lists of the three runners, and G for the
+  two top bar snapshots. One list that every runner reads removes the screen
+  lists that go stale, and G removes the last hand-kept list of screens.
+  H detects a missed snapshot earlier.
 - **Previous examples:**
   - On 2026-11-20, commit `3e09c615` on `main` added the saved variant
     `design/library/preview/device-frame/failed`. It updated the Node count
@@ -277,6 +300,12 @@
     lines. The tag chip snapshot gained 10 Browse states and lost 41
     screens that show Inspect, because the head with its Tags row moved to
     Browse. The matrix then passed 27 of 27 tests.
+  - On 2026-12-03, #664 (commit `e7631becf`) added 8 design screens to
+    `inventory.json`, but only 6 lines to each top bar snapshot. It left out
+    `design/library/chrome/top-bar -> design/canvas/stories/storybook/changes-filter`,
+    and it wrote the counts 114, 211, and 111 before it added that screen.
+    The first pull request run of the matrix, on #705, failed on the
+    snapshot `top_bar_shared_rules`. #705 added the line on 2026-12-04.
 - **Related:**
   - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
     its option B adds entries to `tests/fixtures/design/inventory.json` and
@@ -291,10 +320,9 @@
     adoption table. Its options check the drawn shared link with no page
     list. A new screen that draws the link then needs no adoption edit for
     that rule.
-- **Recommendation:** D. One list replaces the separate screen lists, so a
-  new screen changes one list, not a copy in each runner. Cal chose G on
-  2026-12-04 to join D.
-- **Action:** fix after merge, apply D, because it reaches three test
-  harnesses and serves every branch that adds a design screen. A separate
-  pull request into `main` applies G, because Cal chose G on 2026-12-04, and
-  so approved the change of the CI contract.
+- **Recommendation:** D and G. One list replaces the separate screen lists,
+  so a new screen changes one list. G removes the top bar lists, which the
+  user chose on 2026-12-04.
+- **Action:** fix after merge, apply D and G, because they reach three test
+  harnesses and serve every branch that adds a design screen. #705 applied H
+  after Cal approved the CI contract change on 2026-12-04.

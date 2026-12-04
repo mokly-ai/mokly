@@ -9,6 +9,7 @@
 - [Production](./production.md) — provisioned resources, GitHub App and release evidence.
 - [Environments](./environment.md) — domains, runtime settings and retention boundaries.
 - [Previews](./preview.md) — review a labelled PR, retrieve sign-in links, read test evidence and retry cleanup.
+- [Preview costs](./preview-costs.md) — the cost drivers of the preview environments and their certificate limits.
 - [Preview verification record](./preview-verification.md) — operator-run proofs of the preview environments.
 - [GitHub App smoke](./github-app-smoke.md) — App registration values and the live sign-in, connect and installation walkthrough.
 - [Stripe billing catalogue](../protocol/cloud/billing-catalogue.md) — product and price identity, reconciliation and runtime resolution.

@@ -42,7 +42,9 @@
 - **Impact if no action:** A defect in the merged preview workflow stays hidden until a reviewer meets it on a real pull request. An example is a missing permission for `kubectl create job --from`.
 - **Needs:** A same-repository pull request that contains the current `main` and may carry the `preview` label.
 - **Done when:** `docs/ops/preview-verification.md` holds every result above with its run IDs and date. The first run and the rerun both pass, and the sample project opens.
-- **Related:** `plans/follow-ups/preview-pull-request-target-startup-failure.md`: work that waits. Since 2026-12-02 23:45 UTC, every `pull_request_target` run of the preview workflow fails at startup. So the label, push, rerun, unlabel and close runs of this task wait for its fix.
+- **Related:**
+  - [preview-pull-request-target-startup-failure.md](preview-pull-request-target-startup-failure.md): the label, push, rerun, unlabel and close proofs need `pull_request_target` runs of **Preview**. These runs failed at startup from 2026-12-02 23:45 UTC through 2026-12-04 11:14 UTC. [Run 47325384945](https://github.com/mokly-ai/mokly/actions/runs/47325384945) started its jobs at 11:27 UTC.
+  - [runbooks-state-manual-settings-as-live.md](runbooks-state-manual-settings-as-live.md): its option A sends dated checks of manual settings to `docs/ops/preview-verification.md`, the file of this task.
 
 The seed and the capture may change before this proof. Prove the workflow that is on `main` at the time.
 
