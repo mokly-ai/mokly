@@ -1,0 +1,42 @@
+/* The pan of a phone's canvas above the panel sheet, in every mobile render.
+   A stage that draws a selection on the Browse tab or on Inspect carries the
+   area of that selection on its view, which `sheet_pan.ts` takes from the
+   selection: the bottom of the selection's box and the bottom of the lowest
+   highlight label at its depth, in the frame's own pixels. While the panel
+   sheet is open, at its first height or expanded, the frame that holds the
+   selection, which the compact form shows alone, moves up the least
+   distance that puts the selection's marks 8px above the top of the sheet
+   at its first height. Marks that already stand 8px or more above that top
+   keep the frame at rest. A stage that keeps its pan with the sheet closed
+   carries `kept`. A desktop render below the breakpoint opens no sheet, so
+   it keeps its rest position. */
+@container cv (width < 56.25rem) {
+  /* The canvas of a stage that pans fills the work area, so it measures the
+     work area's height for the frame. */
+  .cv-root[data-cv-layout="compact"]
+    .cv-work:has(> .cv-float[data-sheet][data-side="right"])
+    > .cv-canvas:has(> .cv-view[data-cv-sheet-pan]),
+  .cv-root[data-cv-layout="compact"]
+    .cv-canvas:has(> .cv-view[data-cv-sheet-pan="kept"]) {
+    container-type: size;
+  }
+
+  /* The sheet at its first height takes the lower 64% of the work area, so
+     its top stands at 36cqh, at every phone height. The compact stage's
+     84px top padding places the frame's top. The marks end at the size tag,
+     28px below the selection's box at every zoom, or at the lowest label,
+     which scales with the frame. */
+  .cv-root[data-cv-layout="compact"]
+    .cv-work:has(> .cv-float[data-sheet][data-side="right"])
+    .cv-view[data-cv-sheet-pan]
+    .cv-frame[data-cv-selected],
+  .cv-root[data-cv-layout="compact"]
+    .cv-view[data-cv-sheet-pan="kept"]
+    .cv-frame[data-cv-selected] {
+    --cv-pan-marks: max(
+      var(--cv-pan-box) * var(--cv-frame-scale) * 1px + 28px,
+      var(--cv-pan-labels) * var(--cv-frame-scale) * 1px
+    );
+    translate: 0 min(0px, 36cqh - 84px - 8px - var(--cv-pan-marks));
+  }
+}

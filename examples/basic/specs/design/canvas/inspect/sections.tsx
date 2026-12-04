@@ -49,7 +49,7 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
         entry={entry}
         frames={welcomeFrames()}
         pan="end"
-        selection={instance}
+        selection={{ instance }}
         view={WELCOME_VIEW}
         zoom={100}
       />

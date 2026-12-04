@@ -69,7 +69,10 @@ reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
 shell's layout, the package parts that it restyles, and the highlight of a
 view that the shell highlights where no switch is drawn, and
-`design-canvas-compact.css` holds its compact form.
+`design-canvas-compact.css` holds its compact form. `design-canvas-pan.css`
+comes last: in a mobile render, while the panel sheet is open on the Browse
+tab or on Inspect, it moves the selected frame up until the selection's
+marks stand above the sheet at its first height.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
 `inspector/box-model.css`, and `inspector/layers-tree.css` read the `--cv-*`

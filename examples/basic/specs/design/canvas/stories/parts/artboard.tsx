@@ -4,6 +4,7 @@ import type { ArtboardViewport } from "../../../parts/artboards.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
 import { VariantSetArtboard } from "../../parts/set_stage.js";
+import type { SheetPan } from "../../parts/sheet_pan.js";
 
 import type { MenuStory } from "./branch.js";
 import type { StoryDestination } from "./destinations.js";
@@ -23,6 +24,7 @@ export function StoryArtboard({
   frame,
   frames,
   panel,
+  sheetPan,
   story,
   tab,
   viewport,
@@ -34,6 +36,8 @@ export function StoryArtboard({
   frames: readonly CanvasFrameSpec[];
   /** The body of the right panel's selected tab. */
   panel: ReactNode;
+  /** How the canvas pans otherwise than by default, on a phone. */
+  sheetPan?: SheetPan | undefined;
   story: MenuStory;
   /** The right panel's selected tab. */
   tab: "browse" | "inspect";
@@ -49,6 +53,7 @@ export function StoryArtboard({
       panel={panel}
       selection={frame === undefined ? undefined : { frame }}
       sheet="panel"
+      sheetPan={sheetPan}
       tab={tab}
       viewport={viewport}
     />

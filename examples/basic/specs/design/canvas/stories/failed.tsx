@@ -34,7 +34,9 @@ const EXPANDED = MENU_STORIES.expanded;
  * frame of the appearance's scheme alone. Each of Expanded's frames holds
  * the error document in its own scheme. Browse shows the story's head with
  * its Storybook link, and Inspect the error document's Layers tree and the
- * story's args in Props. A phone opens the panel sheet over the frame.
+ * story's args in Props. A phone opens the panel sheet over the frame, and
+ * its canvas stays at rest: at 390 × 844, the selected frame with its label
+ * and its size is taller than the canvas above the sheet.
  */
 function FailedStory({
   tab,
@@ -58,6 +60,7 @@ function FailedStory({
           <FailedStoryInspect frame={frame} />
         )
       }
+      sheetPan="none"
       story={EXPANDED}
       tab={tab}
       viewport={viewport}

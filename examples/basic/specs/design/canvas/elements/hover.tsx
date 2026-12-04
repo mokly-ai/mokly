@@ -30,8 +30,9 @@ const PRIMARY = WELCOME_INSTANCES.primary;
  * element that the next click selects. With the Toolbar selected, the
  * Action is not the selection, so the outline and the tag name the Action,
  * which the next click selects. The tag opens that selection. A phone has
- * no pointer to rest, so its open sheet shows the selection's row in the
- * Layers tree and its Selection section.
+ * no pointer to rest, so its Inspect sheet at its first height shows the
+ * selection's row in the Layers tree and its Selection section, and the
+ * canvas pans the selection and its tags above the sheet.
  */
 function Hover({
   selected,
@@ -47,7 +48,6 @@ function Hover({
   return (
     <WelcomeElementStage
       design={design}
-      expanded
       overlay={
         viewport === "desktop" ? (
           selected === "primary" ? (
@@ -74,7 +74,7 @@ function Hover({
           selected={selected}
         />
       }
-      selection={WELCOME_INSTANCES[selected]}
+      selection={{ instance: WELCOME_INSTANCES[selected] }}
       sheet="panel"
       viewport={viewport}
     />
@@ -84,7 +84,7 @@ function Hover({
 export const elementHoverScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "The Toolbar's first Action selected, with the pointer on its button: the Action is the innermost component under the pointer and the selection, so a thin outline and a tag name the button, the element that the next click selects. Inspect marks the Action's row in the Layers tree and keeps its Selection section. On a phone, which has no hover, the open sheet shows the same tree and section.",
+    "The Toolbar's first Action selected, with the pointer on its button: the Action is the innermost component under the pointer and the selection, so a thin outline and a tag name the button, the element that the next click selects. Inspect marks the Action's row in the Layers tree and keeps its Selection section. On a phone, which has no hover, the Inspect sheet at its first height shows the same tree and section, and the canvas pans the selected Action and its tags above the sheet.",
   ...artboardStates(
     {
       state: "element",
@@ -96,7 +96,7 @@ export const elementHoverScreen = defineScreen({
       {
         colorSchemes: elementDesignMetadata.colorSchemes,
         description:
-          "The Toolbar selected, with the pointer on its first Action's button: the innermost component under the pointer is that Action, which is not the selection, so the outline and the tag name the Action, which the next click selects. A click on the Action's button then selects the button. On a phone, the open sheet shows the Toolbar's row and its Selection section.",
+          "The Toolbar selected, with the pointer on its first Action's button: the innermost component under the pointer is that Action, which is not the selection, so the outline and the tag name the Action, which the next click selects. A click on the Action's button then selects the button. On a phone, the Inspect sheet at its first height shows the Toolbar's row and its Selection section, and the canvas pans the selected Toolbar and its tags above the sheet.",
         desktop: <Hover selected="toolbar" viewport="desktop" />,
         mobile: <Hover selected="toolbar" viewport="mobile" />,
         slug: "nested",

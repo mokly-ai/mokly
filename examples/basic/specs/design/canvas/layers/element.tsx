@@ -8,11 +8,7 @@ import { WELCOME_ELEMENTS } from "../elements/parts/records.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_LAYERS } from "../parts/layer_screens.js";
-import {
-  ElementPill,
-  ElementSelection,
-  HoverOutline,
-} from "../parts/selection.js";
+import { ElementPill, HoverOutline } from "../parts/selection.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
 import { layersMetadata } from "./parts/metadata.js";
@@ -33,7 +29,8 @@ const NAV = { x: 20, y: 18, width: 350, height: 28.25 } as const;
  * takes the hover fill, and the canvas draws the navigation's hover outline
  * and its tag, which no artboard opens, so it is a picture. On a phone, the
  * pill above the dock names the link, and in the hover state, which a phone
- * cannot show, the expanded sheet holds the tree and the Selection section.
+ * cannot show, the Inspect sheet at its first height holds the tree and the
+ * Selection section, below the selected link and its tags.
  */
 function Element({
   hover,
@@ -47,14 +44,10 @@ function Element({
   return (
     <WelcomeElementStage
       design={design}
-      expanded={hover}
       overlay={
-        <>
-          <ElementSelection element={LINK} />
-          {hover && desktop ? (
-            <HoverOutline box={NAV} kind="element" name="nav" />
-          ) : null}
-        </>
+        hover && desktop ? (
+          <HoverOutline box={NAV} kind="element" name="nav" />
+        ) : null
       }
       panel={
         <WelcomeInspect
@@ -65,6 +58,7 @@ function Element({
         />
       }
       pill={hover ? undefined : <ElementPill element={LINK} />}
+      selection={{ element: LINK }}
       sheet={hover ? "panel" : undefined}
       viewport={viewport}
     />
@@ -86,7 +80,7 @@ export const layersElementScreen = defineScreen({
       {
         colorSchemes: layersMetadata.colorSchemes,
         description:
-          "The pointer on the navigation's row while the link stays selected: the row takes the hover fill, and the canvas draws the navigation's thin outline and its tag, as a hover on the frame does. On a phone, which has no hover, the expanded sheet holds the tree and the Selection section.",
+          "The pointer on the navigation's row while the link stays selected: the row takes the hover fill, and the canvas draws the navigation's thin outline and its tag, as a hover on the frame does. On a phone, which has no hover, the Inspect sheet at its first height holds the tree and the Selection section, below the selected link and its tags.",
         desktop: <Element hover viewport="desktop" />,
         mobile: <Element hover viewport="mobile" />,
         slug: "hover",

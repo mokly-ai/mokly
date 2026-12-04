@@ -17,6 +17,24 @@ import {
   type SketchBox,
 } from "./instances.js";
 
+/**
+ * The selection that a stage draws over one of its frames: an instance's,
+ * as Inspect draws it, an element's, or the whole frame's, as choosing a
+ * variant selects it.
+ */
+export type DrawnSelection =
+  | { instance: CanvasInstance }
+  | { element: CanvasElement }
+  | { frame: CanvasFrameSpec };
+
+/** The id of the frame that holds a drawn selection. */
+export function drawnFrame(selection: DrawnSelection): string {
+  if ("frame" in selection) return selection.frame.id;
+  return "instance" in selection
+    ? selection.instance.frame.id
+    : selection.element.frame.id;
+}
+
 /** The box of a selection over a frame, in the sketch's pixels. */
 function SelectionPlace({
   box,
@@ -44,7 +62,7 @@ function SelectionPlace({
  * The canvas is zoomed far enough for the padding to read, so the selection
  * draws its redline inside the instance's border.
  */
-export function StageSelection({ instance }: { instance: CanvasInstance }) {
+function StageSelection({ instance }: { instance: CanvasInstance }) {
   return (
     <SelectionPlace box={instance.box}>
       <selection.Component
@@ -64,7 +82,7 @@ export function StageSelection({ instance }: { instance: CanvasInstance }) {
  * tag and first class. It draws the redline where the element has a left
  * padding.
  */
-export function ElementSelection({ element }: { element: CanvasElement }) {
+function ElementSelection({ element }: { element: CanvasElement }) {
   const padding = element.padding.left;
   return (
     <SelectionPlace box={element.box}>
@@ -78,11 +96,6 @@ export function ElementSelection({ element }: { element: CanvasElement }) {
       />
     </SelectionPlace>
   );
-}
-
-/** The overlays of a stage that shows one element selected. */
-export function elementSelectionOverlays(element: CanvasElement) {
-  return { [element.frame.id]: <ElementSelection element={element} /> };
 }
 
 /**
@@ -248,7 +261,11 @@ function FrameSelection({ frame }: { frame: CanvasFrameSpec }) {
   );
 }
 
-/** The overlays of a stage that shows one frame selected. */
-export function frameSelectionOverlays(frame: CanvasFrameSpec) {
-  return { [frame.id]: <FrameSelection frame={frame} /> };
+/** The marks of a drawn selection, of the kind that it selects. */
+export function SelectionMarks({ selection }: { selection: DrawnSelection }) {
+  if ("instance" in selection)
+    return <StageSelection instance={selection.instance} />;
+  if ("element" in selection)
+    return <ElementSelection element={selection.element} />;
+  return <FrameSelection frame={selection.frame} />;
 }

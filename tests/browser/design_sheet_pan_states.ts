@@ -1,0 +1,113 @@
+/*
+ * The phones and the Canvas states that the sheet pan cases open: each
+ * state's selection by its accessible name, as `design_sheet_pan_cases.ts`
+ * reads it.
+ */
+
+/**
+ * A phone's viewport and the top of its panel sheet at its first height,
+ * worked out by hand: the work area spans from y 48, under the top bar, to
+ * the viewport's bottom, and the sheet takes the lower 64% of it.
+ */
+export interface Phone {
+  width: number;
+  height: number;
+  sheetTop: number;
+}
+
+/** The catalogue's phone: the sheet's top stands at 48 + 0.36 × 796. */
+export const PHONE: Phone = { width: 390, height: 844, sheetTop: 334.56 };
+
+/** A shorter phone: the sheet's top stands at 48 + 0.36 × 616. */
+export const SHORT_PHONE: Phone = { width: 390, height: 664, sheetTop: 269.76 };
+
+/**
+ * A phone state that draws a selection with the panel sheet open at its
+ * first height: the selection by its accessible name, and the highlight
+ * label at the selection's depth on its frame that counts as a mark. A
+ * selected frame has its frame's label as its name tag.
+ */
+export interface SheetState {
+  path: string;
+  selection: string;
+  frame?: true;
+  label?: string;
+}
+
+/** The nested Action under the highlight, whose label below counts. */
+export const NESTED: SheetState = {
+  path: "design/canvas/layers/default/highlight-nested",
+  selection: "Action selected, 107 by 26",
+  label: "Action · secondary",
+};
+
+/** The states whose canvas pans the selection above the sheet. */
+export const PANNED: readonly SheetState[] = [
+  NESTED,
+  {
+    path: "design/canvas/layers/sheet",
+    selection: "Action selected, 120 by 26",
+  },
+  {
+    path: "design/canvas/browse/variant",
+    selection: "Default · Light selected, 401 by 196",
+    frame: true,
+  },
+  {
+    path: "design/canvas/layers/components",
+    selection: "Action selected, 107 by 26",
+  },
+  {
+    path: "design/canvas/elements/path",
+    selection: "section.example-toolbar selected, 350 by 128",
+  },
+  {
+    path: "design/canvas/elements/path/actions",
+    selection: "div.example-toolbar-actions selected, 324 by 58",
+  },
+  {
+    path: "design/canvas/elements/unavailable",
+    selection: "Toolbar selected, 350 by 128",
+  },
+  {
+    path: "design/canvas/elements/hover",
+    selection: "Action selected, 107 by 26",
+  },
+  {
+    path: "design/canvas/elements/hover/nested",
+    selection: "Toolbar selected, 350 by 128",
+  },
+];
+
+/** A selected frame whose marks stand 8px above the sheet at rest. */
+export const USAGE: SheetState = {
+  path: "design/canvas/components/usage",
+  selection: "Default · Light selected, 234 by 114",
+  frame: true,
+};
+
+/**
+ * The states whose marks already stand 8px above the sheet at rest on the
+ * catalogue's phone. A shorter phone pans them.
+ */
+export const AT_REST: readonly SheetState[] = [
+  {
+    path: "design/canvas/layers/default/loading-selected",
+    selection: "Action selected, 112 by 30",
+  },
+  USAGE,
+  {
+    path: "design/canvas/layers/element/hover",
+    selection: "a.firna-view selected, 112 by 30",
+  },
+];
+
+/** The failed story's states, whose canvas stays at rest under the sheet. */
+export const NO_PAN: readonly SheetState[] = [
+  "design/canvas/stories/failed",
+  "design/canvas/stories/failed/inspect",
+].map((path) => ({
+  path,
+  selection: "Expanded · Light selected, 360 by 192",
+  frame: true,
+}));

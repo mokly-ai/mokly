@@ -10,11 +10,7 @@ import { INVOICE, invoiceFrames } from "../outcomes/parts/invoice.js";
 import { InvoiceInspect } from "../outcomes/parts/invoice_inspect.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
-import {
-  ElementPill,
-  ElementSelection,
-  elementSelectionOverlays,
-} from "../parts/selection.js";
+import { ElementPill } from "../parts/selection.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -36,7 +32,6 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <WelcomeElementStage
       design={CANVAS_PAGES.elementOutside}
-      overlay={<ElementSelection element={HEADING} />}
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.elementOutside}
@@ -45,6 +40,7 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
         />
       }
       pill={<ElementPill element={HEADING} />}
+      selection={{ element: HEADING }}
       viewport={viewport}
     />
   );
@@ -80,10 +76,9 @@ function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
       <CanvasStage
         entry={INVOICE}
         frames={invoiceFrames()}
-        overlays={elementSelectionOverlays(INVOICE_PAY)}
         pan="end"
         picked={INVOICE_PAY.frame.id}
-        selected={INVOICE_PAY.frame.id}
+        selection={{ element: INVOICE_PAY }}
         zoom={100}
       />
     </CanvasShell>
