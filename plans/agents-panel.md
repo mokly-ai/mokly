@@ -1400,6 +1400,11 @@ My calls of 2026-12-04, from the questions of the docs implementor:
   approved draft of the start shows a ready composer, and the stored events
   already reach the runner later.
 - Milestone 5 sends an `agent-branch` notice when an agent branch changes.
+- The Start from list holds only the branches of the selector that are on
+  GitHub, because a start needs a branch that exists.
+- While a sandbox is lost, the stage shows what it shows for a paused
+  sandbox, as the pill does. While a paused or lost sandbox resumes or starts
+  again, the stage keeps that publication until serve is ready.
 
 **Replaced design calls**
 
@@ -1704,6 +1709,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
       start steps, and the composer with its model menu.
 - [ ] Add the + joined to the branch selector, and the New branch dialog
       with its Start from list, to the app's bar.
+- [ ] List every agent branch of the project in the branch selector.
 - [ ] Add the app container that reads the agent branch, the sessions and the
       notices, and fills the Agent tab of Milestone 25. It polls every 3
       seconds until Milestone 5 lands.
