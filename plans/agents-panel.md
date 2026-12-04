@@ -1225,6 +1225,29 @@ corrected options A to C. Its report is in
 - **Action:** ask the user, because it adds behaviour at a boundary that no
   requirement covers.
 
+### 200. Showing the sandbox serve in the app: F
+
+Decided 2026-12-04, Cal: **F**. The goal, in his words: "get the sandbox
+serve to show up in cloud browser and desktop". The work splits by owner:
+
+- The plan `mokly-connect` builds the `mokly serve` change: the public
+  `--host-origin` flag, which admits the Mokly app's origin, frames its pages
+  and adds the frame probe, and the JSON report of serve's states. `connect`
+  starts serve, so that plan owns it.
+- Milestone 12 of this plan builds the viewer change: the `live` prop of
+  `@mokly/viewer` and `serveLiveSource`, which follow a serve on another
+  origin and take each new revision. Milestone 12 already changes those
+  viewer files.
+- Both reuse the design of Milestones 4 and 5 of `plans/desktop-local-mode.md`
+  on branch `calummoore/local-mode-desktop-support-3cij`, so desktop local
+  mode later uses the same contract.
+
+Not chosen: **A**, wait for desktop local mode. **B**, the serve change only.
+**C**, `connect` adds the headers and the probe. **D**, the connect plan
+builds both. **E**, serve inside the `connect` process with no public flag.
+**G**, Milestone 12 builds both. The item was asked in the plan `mokly-connect`
+as its decision 200.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -2074,10 +2097,16 @@ Depends on: 8, 10, 19, 32
 
 ## Milestone 12: Session screens
 
-Depends on: 10, and the release of local mode milestones 3 to 5
+Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
+`mokly-connect` (decision 200 F)
 
 - [ ] Reach each branch's serve through the internal screen route of
       `mokly-connect`, with the session host on the catalogue domain.
+- [ ] Add the `live` prop to `MoklyViewer` and export `serveLiveSource`, as
+      Milestone 5 of `plans/desktop-local-mode.md` designs it: follow a serve
+      on another origin, adopt each revision, and switch comparisons to live
+      delivery, with viewer tests against a test serve with a host origin
+      (decision 200 F).
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
