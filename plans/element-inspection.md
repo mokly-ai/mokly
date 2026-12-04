@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. Nine items stay open and wait for Cal: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/design-catalogue-rule-checks.md`, `plans/follow-ups/page-change-outside-inspect-skips-check.md`, `plans/follow-ups/selection-taller-than-sheet-strip.md`, `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, `plans/follow-ups/defining-module-paths-break-the-index.md`, and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. The fourth is item 146, and its option C waits for the redraw of Milestone 30 under item 144. The fifth and the sixth ask about cases that the answers to items 130, 140, and 144 leave open, and Milestone 30 draws the case of the sixth under its answer. Under option A of the seventh, the checksum of Milestone 25 changes a second time. The eighth is item 135, which holds one step of Milestone 28. The ninth is item 136, and its recommended option changes the viewer, outside the test-only scope of Cal's answer to item 115.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. Eleven items stay open and wait for Cal: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/design-catalogue-rule-checks.md`, `plans/follow-ups/page-change-outside-inspect-skips-check.md`, `plans/follow-ups/selection-taller-than-sheet-strip.md`, `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, `plans/follow-ups/defining-module-paths-break-the-index.md`, `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`. The fourth is item 146, and its option C waits for the redraw of Milestone 30 under item 144. The fifth and the sixth ask about cases that the answers to items 130, 140, and 144 leave open, and Milestone 30 draws the case of the sixth under its answer. Under option A of the seventh, the checksum of Milestone 25 changes a second time. The eighth is item 135, which holds one step of Milestone 28. The ninth is item 136, and its recommended option changes the viewer, outside the test-only scope of Cal's answer to item 115. Milestone 29 recorded the last two outside its scope. The tenth recommends a stricter check of Storybook folder names. Each option of the eleventh changes or confirms a rule of the root discovery page.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -2576,7 +2576,8 @@ open. Those answers approved the new build error and the new rejection.
 
 The orchestrator of the Milestone 29 workspace made these calls on
 2026-12-04, unless a call names another source. Each settles a detail of
-option C, the Windows base fix that Milestone 29 builds.
+option C, the Windows base fix that Milestone 29 builds, or of the follow-up
+items that the decisions of the milestone touch.
 
 - On 2026-12-04 the orchestrator of the parent workspace W-440 decided that
   the new `SourceTree` method is required, with no default body. Reason:
@@ -2585,6 +2586,22 @@ option C, the Windows base fix that Milestone 29 builds.
   that lacks it. That is a compile-time contract of the code, not a build
   error, rejection, or gate of the product, which the always-on rules
   reserve for Cal. So no test checks that each wrapper forwards the method.
+- On 2026-12-04 the orchestrator of the parent workspace W-440 extended that
+  decision. Each compile-time check of internal code that no product input
+  can reach is a contract of the code. It is not a build error, rejection,
+  gate, or stricter validation of the product. The call covers required trait
+  methods, exhaustive destructures, exhaustive matches, and derived traits. A
+  lint and a test for the class still need Cal, as the outcome rules say.
+  Reason: the compiler enforces such a check on internal code, and no input
+  of a Mokly user meets it. The branch `calummoore/json-data-views-mm0d`,
+  after the merge of Milestone 29, applies the call to two items:
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md` no longer waits
+    for Cal. Its options B and D need no answer, so a later branch applies
+    its recommended option D.
+  - `plans/follow-ups/contract-violation-table-test.md` still waits for Cal,
+    because its options A and D add a test for the class. Its recommendation
+    changes from A to D, because the exhaustive `match` of D is no longer a
+    rejection.
 - The method is `SourceTree::non_native_paths`. It lists the regular files
   below a directory that `children` leaves out, because the host cannot hold
   their names as native paths. Each path is relative to the directory, in
@@ -2646,7 +2663,7 @@ option C, the Windows base fix that Milestone 29 builds.
   moves to a sibling test module. Reason: the new mock clause brings the file
   to 303 lines, and the Rust file length lint has no override. The branch of
   Milestone 25 does not edit that helper.
-- `plans/follow-ups/stream-forwarders-untested.md` and
+- [`plans/follow-ups/stream-forwarders-untested.md`](https://github.com/mokly-ai/mokly/blob/49416ef4873c5648458dbefff2734fd3fad049a7/plans/follow-ups/stream-forwarders-untested.md) and
   `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` stay two
   items, after the W-440 decision above gave both the same fix. Reason: the
   brief of this milestone asks to correct their facts, and a merge
@@ -2654,6 +2671,14 @@ option C, the Windows base fix that Milestone 29 builds.
   own. Their **Related** lines say that the branch that applies the fix
   closes both. The final report of this milestone names the merge for the
   W-440 orchestrator.
+- On 2026-12-04 the orchestrator of the parent workspace W-440 replaced the
+  call above. The branch `calummoore/json-data-views-mm0d`, after the merge
+  of Milestone 29, merges the stream item into
+  `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`, with each
+  of its facts, locations, and **Related** lines, and deletes the stream item.
+  Reason: both items now recommend the same fix, the removal of the default
+  bodies of the scheduler methods of `RenderGeneration` and `RenderWorkers`.
+  The scheduler item stays, because it also covers `kept_stylesheet`.
 - Applying on Windows a rule that Linux and macOS already apply is not a new
   rejection. So the shared walk, option B of
   `plans/follow-ups/windows-base-names-bypass-the-walk.md`, and its option
@@ -5217,8 +5242,9 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       wrapper forwards it.
       Settled on 2026-12-04 by the W-440 orchestrator: the method is
       required. The section "Design calls of Milestone 29" gives the reason.
-      Those two items and `plans/follow-ups/stream-forwarders-untested.md` no
-      longer call such a method a new build error.
+      Those two items and
+      [`plans/follow-ups/stream-forwarders-untested.md`](https://github.com/mokly-ai/mokly/blob/49416ef4873c5648458dbefff2734fd3fad049a7/plans/follow-ups/stream-forwarders-untested.md)
+      no longer call such a method a new build error.
       Branch: `calummoore/element-inspection-windows-base-names-kku0`.
 - [x] Build option C: a `SourceTree` method in
       `crates/mokly-source-interface/src/tree.rs` that lists the repository

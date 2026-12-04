@@ -48,6 +48,13 @@
   unused value protects nothing.
 - **Wider fix:** B. Each command then has one place that sets the value.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak
+    link, the same code. The Background here relies on the `prefetch_tasks`
+    default, which asks the outer wrapper for the workers of each batch.
+    Option B of that item gives `CaptureWorkers` an explicit `prefetch_tasks`
+    body in place of that default, so the branch that lands second checks
+    that fact again. Neither item waits for the other.
 - **Recommendation:** B. It removes the setting that has no effect, so the
   next change edits the right place.
 - **Action:** fix after merge, apply B, because the two values agree today and

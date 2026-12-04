@@ -119,7 +119,7 @@
 - **Previous examples:** Three items record the same class, wiring that a
   change can remove while every test still passes:
   `plans/follow-ups/api-worker-pause-wiring-untested.md`,
-  `plans/follow-ups/stream-forwarders-untested.md`, and
+  `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`, and
   `plans/follow-ups/projection-hint-forwarding-untested.md`.
 - **Related:**
   - [sidecar-watchdog-rejects-v8-flags.md](./sidecar-watchdog-rejects-v8-flags.md):

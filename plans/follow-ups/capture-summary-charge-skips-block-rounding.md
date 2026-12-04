@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its second review round listed outside the scope.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its second review round listed outside the scope. Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`, after a call on the compile-time checks of internal code.
 - **Location:** `crates/mokly-compare/src/capture_weight.rs:41-66`, `summary` and `warnings`. Their callers: `crates/mokly-compare/src/capture_collection.rs:67`, `Collector::summary`, which charges the summary while the capture window runs, and `crates/mokly-compare/src/comparison_capture.rs:117`, which reserves the same charge in the finished capture's budget.
 - **Reason:** The branch that found it changed only the charge of kept views, and `capture_weight.rs` is outside its diff.
 
@@ -27,7 +27,7 @@
   - A fixed allowance for each warning string, like the 256 bytes for each closure path: it still misses the 25% rounding of a long message.
   - Reuse `packed_records::warning_bytes` as it is: it charges the slice length, so a vector with spare capacity stays uncharged. B builds on its form instead.
   - A measurement before the fix: the code and the allocator rule show the gap, and each option is Small.
-  - A derived heap-size trait for the kept types: `plans/follow-ups/kept-view-charge-misses-new-fields.md` holds that choice, and it needs a user decision.
+  - A derived heap-size trait for the kept types: `plans/follow-ups/kept-view-charge-misses-new-fields.md` holds that choice. Since 2026-12-04 its outcome is `fix after merge, apply D`, which derives the charge of the kept types of Serve's reuse bound and needs no user decision. A call of that day made such a derive a contract of the code, because the compiler enforces it on internal code and no input of a Mokly user meets it.
 - **Wider fix:** B. One helper charges each owned buffer by its block, whatever buffer a later charge adds.
 - **Previous examples:** The document payloads of the capture, which commit `406de1f5f` (#681) moved from lengths to allocator blocks. `plans/follow-ups/capture-style-buffers-charge-length.md`, the style buffers of the same capture.
 - **Related:**
