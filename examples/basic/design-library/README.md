@@ -52,8 +52,8 @@ compact form shows after a pick of another frame, and the sections that a
 selection and an unfolded section fill,
 which imports the package stylesheets of the supplied props, the usage list,
 and the props form, and then `design-canvas-elements.css`, a selected
-element's source line and the line that says a frame gives no element
-details; and `design-canvas-changes.css`, the Changes tab's
+element's source line and the line that says a frame's element details load
+or are not available; and `design-canvas-changes.css`, the Changes tab's
 Compared rail and comparison details and Side by side on the stage. One sheet
 for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,

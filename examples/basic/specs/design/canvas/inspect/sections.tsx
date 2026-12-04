@@ -9,7 +9,6 @@ import {
   type WelcomeInstanceId,
 } from "../parts/instance_records.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
-import { selectionOverlays } from "../parts/selection.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -49,9 +48,8 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
       <CanvasStage
         entry={entry}
         frames={welcomeFrames()}
-        overlays={selectionOverlays(instance)}
         pan="end"
-        selected={instance.frame.id}
+        selection={instance}
         view={WELCOME_VIEW}
         zoom={100}
       />

@@ -25,8 +25,8 @@ const row = {
 /**
  * The tree's state, as the shipped instance tree's usage holds it: waiting
  * or unavailable with nothing to count, or listed, with the frame's counts
- * and its rows, element rows, or component rows alone where the frame gives
- * no element details.
+ * and its rows: element rows, or component rows alone where the frame gives
+ * no element details or while they load.
  */
 const tree = {
   anyOf: [
@@ -47,7 +47,7 @@ const tree = {
       additionalProperties: false,
       required: ["status", "instances", "components", "rows"],
       properties: {
-        status: { enum: ["elements", "components"] },
+        status: { enum: ["elements", "components", "loading"] },
         instances: { type: "integer", minimum: 0 },
         components: { type: "integer", minimum: 0 },
         rows: { type: "array", items: row },
@@ -134,6 +134,11 @@ export const layersTree = defineComponent({
         ...welcome,
         tree: frameLayers(nodes, "elements", { hover: toolbar }),
       },
+    },
+    {
+      slug: "loading",
+      title: "Element details loading",
+      props: { ...welcome, tree: frameLayers(nodes, "loading") },
     },
     {
       slug: "components",

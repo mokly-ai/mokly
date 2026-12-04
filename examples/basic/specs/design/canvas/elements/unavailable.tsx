@@ -4,7 +4,6 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
-import { StageSelection } from "../parts/selection.js";
 
 import { elementDesignMetadata } from "./parts/metadata.js";
 import { WelcomeElementStage } from "./parts/stage.js";
@@ -22,15 +21,15 @@ function Unavailable({ viewport }: { viewport: ArtboardViewport }) {
     <WelcomeElementStage
       design={CANVAS_PAGES.elementUnavailable}
       expanded
-      overlay={<StageSelection instance={WELCOME_INSTANCES.toolbar} />}
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.elementUnavailable}
           initial="selection"
           selected="toolbar"
-          unavailable
+          elementDetails="unavailable"
         />
       }
+      selection={WELCOME_INSTANCES.toolbar}
       sheet="panel"
       viewport={viewport}
     />

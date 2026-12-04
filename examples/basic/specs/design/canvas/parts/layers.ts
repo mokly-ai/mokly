@@ -24,6 +24,12 @@ export interface LayerNode {
   /** A component's instance id, or the region that wrote slot content. */
   detail?: string | undefined;
   to?: CanvasDestination | undefined;
+  /**
+   * The artboard that shows the node selected while the frame's element
+   * details load, where one exists. A row opens it in place of `to` while
+   * the tree shows the loading status.
+   */
+  loadingTo?: CanvasDestination | undefined;
   children: readonly LayerNode[];
 }
 
@@ -38,11 +44,13 @@ export function layerElement(
 
 /**
  * A component row above the top elements of an instance's region, which
- * opens the artboard that shows the instance selected, where one exists.
+ * opens the artboard that shows the instance selected, where one exists, or
+ * the one that shows it selected while the element details load.
  */
 export function layerComponent(
   instance: Pick<CanvasInstance, "component" | "id"> & {
     page?: CanvasDestination | undefined;
+    loadingPage?: CanvasDestination | undefined;
   },
   children: readonly LayerNode[],
 ): LayerNode {
@@ -51,6 +59,7 @@ export function layerComponent(
     name: instance.component,
     detail: instance.id,
     to: instance.page,
+    loadingTo: instance.loadingPage,
     children,
   };
 }
@@ -133,15 +142,19 @@ function rowState(node: LayerNode, view: LayersView) {
  * component that the reader opens, the rows follow the same rule. A
  * selection opens each row on its path and its own row, whatever its kind,
  * so the selected row shows what it holds, and a hovered row keeps its path
- * open. With component rows only, as a frame without element details lists
- * them, each component stands under the component that holds it on the
- * page, as the usage ranges nest.
+ * open. With component rows only, as a frame lists them while its element
+ * details load or where it gives none, each component stands under the
+ * component that holds it on the page, as the usage ranges nest. While the
+ * element details load, a row opens the artboard that shows its node
+ * selected while they load, where one exists.
  */
 function layerRows(
   nodes: readonly LayerNode[],
   view: LayersView,
-  componentsOnly: boolean,
+  status: Exclude<LayersStatus, "unavailable" | "waiting">,
 ): LayersTreeRow[] {
+  const componentsOnly = status !== "elements";
+  const loading = status === "loading";
   const opened = new Set([
     ...pathOf(nodes, view.selected),
     ...pathOf(nodes, view.hover).slice(0, -1),
@@ -161,7 +174,9 @@ function layerRows(
     const to =
       node === view.selected
         ? (view.design ?? node.to)
-        : (view.links?.get(node) ?? node.to);
+        : (view.links?.get(node) ??
+          (loading ? node.loadingTo : undefined) ??
+          node.to);
     rows.push({
       kind: node.kind,
       depth,
@@ -200,9 +215,9 @@ export type LayersStatus = LayersTreeState["status"];
 /**
  * The tree of one frame, as the Layers part takes it: waiting or
  * unavailable with nothing to list, or the frame's rows with the counts of
- * the same nodes. A frame without element details lists its component rows
- * alone, so no tree shows that status above element rows, and no rows go
- * without their counts.
+ * the same nodes. A frame whose element details load, or that gives none,
+ * lists its component rows alone, so no tree shows either status above
+ * element rows, and no rows go without their counts.
  */
 export function frameLayers(
   nodes: readonly LayerNode[],
@@ -213,6 +228,6 @@ export function frameLayers(
   return {
     status,
     ...layerCounts(nodes),
-    rows: layerRows(nodes, view, status === "components"),
+    rows: layerRows(nodes, view, status),
   };
 }

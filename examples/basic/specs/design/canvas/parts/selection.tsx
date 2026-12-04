@@ -58,11 +58,6 @@ export function StageSelection({ instance }: { instance: CanvasInstance }) {
   );
 }
 
-/** The overlays of a stage that shows one instance selected. */
-export function selectionOverlays(instance: CanvasInstance) {
-  return { [instance.frame.id]: <StageSelection instance={instance} /> };
-}
-
 /**
  * The selection of one element over the frame it was picked on: the
  * registered selection's element form, whose name tag reads the element's

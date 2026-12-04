@@ -1048,7 +1048,9 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   element details are loading until the check passes. A click outside every
   component selects its element only after the check passes. Milestones 26
   and 27 draw and state this pending state, and Milestones 18, 19, and 21
-  build it.
+  build it. Design calls of 2026-12-04 in the section "Browse and Inspect",
+  part "The Layers tree", settle its details. They give the line
+  `Loading element details…`, its places, its end, and the rows meanwhile.
 - Design call (2026-11-30): one file per document key, not a field of the
   entry detail. A detail loads on each navigation, and the maps are needed
   only for element work. The detail format and the cloud readers then stay as
@@ -1175,7 +1177,10 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   outline with a soft tag. A phone draws no hover.
 - While nothing is selected, the Selection section reads "Click an element
   on a frame to inspect it." Design call (2026-12-01): one hint that is
-  true for every click, because an element has no props.
+  true for every click, because an element has no props. While element
+  details load, the line `Loading element details…` stands directly below
+  the section's head, above the hint, under a design call of 2026-12-04 in
+  "Browse and Inspect".
 - Design calls of 2026-12-01 from the mockups: the element states live on
   the Canvas page `design/canvas/elements`, beside Inspect, because the
   Inspect page already holds five screens. Invoice becomes an HTML screen
@@ -1336,6 +1341,110 @@ the five questions that the answers left open with design calls on
     neighbour. Milestone 26 draws the new places on
     `design/canvas/layers/default/highlight-nested`, Milestone 27 states them,
     and Milestone 19 builds them.
+  - Design call (2026-12-04): in Inspect, on the frame that holds the
+    selection, while Highlight components is on, the highlight draws no label
+    for the selected instance. The selection's name tag stands in the label's
+    place, above the top-left corner of the box, where the canvas selection
+    draws it. It still names the instance's component. Every other frame
+    keeps the instance's label, because a selection belongs to one frame. The
+    Browse tab and Changes draw no component selection, so they keep the
+    selected instance's label. The name tag does not move below its box.
+    Reason: Cal's answer C gives the name tag the label's place. The canvas
+    selection already draws its name tag there. So the selection keeps one
+    place for its tags at every depth, with or without the highlight. The
+    orchestrator of Milestone 26 made this call. Milestone 27 states it, and
+    Milestone 19 builds it.
+    - Design call (2026-12-04), which refines the call above: an instance
+      with several copies has one label, at its first copy. The label gives
+      way only when the reader selected that copy, wherever the label
+      stands, above its box or moved below it. When the reader selects
+      another copy, the label at the first copy stays, unless the name tag of
+      a selection covers it under the call on any selection's name tag below.
+      The docs implementor of Milestone 26 asked on 2026-12-04 whether the
+      label gives way when the name tag stands above another copy. Its
+      options were A, which removes the label whenever its instance is
+      selected, B, which lets the overlap test of the call on any selection's
+      name tag decide every label, and C, this refinement. Reason: C keeps
+      Cal's "the selection's name tag takes the place of the selected
+      instance's label" for the copy that the label marks, also where the
+      label moved below. So the selected instance never shows its name twice,
+      and no other copy loses its name. B would keep a label that moved below
+      beside the name tag of the same selected instance. The orchestrator of
+      Milestone 26 chose C. Milestone 27 states it, and Milestone 19 builds
+      it.
+  - Design call (2026-12-04): a label moves below its instance when its place
+    above would overlap a box of another highlighted instance in the same
+    frame. That place is 22px above the top edge of the instance's first box,
+    at that box's left edge, as the viewer places a label today. It has the
+    label's height and width. A label is 19px high, so its place ends 3px
+    above the box. The moved label stands 3px below the smallest rectangle
+    that holds all the boxes of its instance, at that rectangle's left edge.
+    So it never covers its own instance, and its gap mirrors the 3px between
+    a label above and its box. Only the boxes of the other highlighted
+    instances of the same frame count. The dimmed page, the frame's edges, and
+    the selection's tags never move a label. A moved label stays below its
+    instance also where a box below would hide it. Reason: Cal's rule names
+    one move, and with boxes above and below, either place covers a
+    neighbour. The test and the gap make the rule exact enough to draw and to
+    state. The orchestrator of Milestone 26 made this call. Milestone 27
+    states it, and Milestone 19 builds it.
+    - The test uses the sizes that the canvas draws: the label at its own
+      size, which stays the same at every zoom, against the other boxes at
+      the canvas's zoom. So a label can stand above its box again at a high
+      zoom, where the boxes then leave it room. The stacked Actions of the
+      phone frame stand 6px apart, so their label moves below up to about
+      367% zoom. The static mockups draw each frame at one zoom and scale a
+      label with its frame, so they place it in page pixels. Reason: the
+      rule exists to stop an overlap that the reader sees, and only the drawn
+      sizes show it. The other reading, a label of 19 page pixels at every
+      zoom, would let a drawn label cover a neighbour at a low zoom. The
+      docs implementor of Milestone 26 asked this question on 2026-12-04,
+      and the orchestrator of Milestone 26 made this call.
+  - Design call (2026-12-04): the selection's size tag keeps its place below
+    the middle of the selected box at every depth. It keeps that place also
+    where it covers a stacked neighbour. On the phone frame Mobile · Light of
+    `design/canvas/layers/default/highlight-nested`, the Toolbar stacks its
+    two Actions 6px apart. The size tag stands 8px below the selected first
+    Action, so it covers the second Action. Reason: Cal's answer C moves the
+    labels and gives the name tag the label's place, and no option of the
+    item moved the size tag. The canvas selection draws the size tag there
+    with or without the highlight. `design/canvas/layers/components` shows it
+    over the second Action with the highlight off. The orchestrator of
+    Milestone 26 made this call. Milestone 27 states it, and Milestone 19
+    builds it.
+  - Design call (2026-12-04): a label gives way to the name tag of any
+    selection that would cover it. When the reader selects an element, such
+    as the top element of a nested component, the element's name tag stands
+    above the element's top-left corner. The label of its holding component
+    can stand there, and that label then draws no chip, as the selected
+    instance's label draws none under the call on the name tag above. The
+    test: the name tag's place, with its height and width, overlaps the
+    label at the label's own place, above its box or moved below it. The
+    Selection section's chip still names the holding component. No artboard
+    shows an element selected under the highlight, so the mockups draw
+    nothing for it. Reason: it applies Cal's answer C to item 123 to the
+    same overlap for an element, with one rule for every selection. Option C
+    of the question, a label that moves below its box, would put the label
+    on the size tag below a small box, such as an Action, and on a stacked
+    neighbour on the phone. The orchestrator of Milestone 27 asked this
+    question on 2026-12-04. Its options were no rule as A, this call as B,
+    and a label that moves below its box as C, and it recommended B. The
+    orchestrator of Milestone 26 made this call. Milestone 27 states it, and
+    Milestone 19 builds it.
+  - Design call (2026-12-04): the nested highlight has a second saved state,
+    `design/canvas/layers/default/highlight-nested-closed`, "Nested Action
+    with the sheet closed": the same selection with the phone's Inspect sheet
+    closed. On a phone it shows the name tag, the size tag, the label
+    `Action · secondary` below the second Action, and the selection pill
+    above the dock. Its desktop artboard is the same as `highlight-nested`.
+    Close panel of `highlight-nested`'s phone sheet opens it, and its pill
+    and its dock open `highlight-nested` again. Reason: review finding 1 of
+    the Milestone 26 branch showed that at 390 × 844 the open sheet covers
+    the second Action and its moved label. A closed sheet is a state that the
+    product reaches at every phone height. No rule pans the canvas above an
+    open sheet, and `plans/follow-ups/phone-selection-under-open-sheet.md`
+    asks Cal for one. The orchestrator of Milestone 26 made this call, and
+    Milestone 27 lists the state.
   - Opening or closing a Layers row selects nothing, so it does not focus.
   - Browse shows no tree, so its highlight draws the outermost components. A
     label in Browse selects its component and selects Inspect.
@@ -1439,11 +1548,88 @@ the five questions that the answers left open with design calls on
 - Under decision 15's C, the tree's head holds the label `Layers`, which
   every option of decision 14 needs, the frame's label, and today's
   Components count line, such as "12 instances · 5 components". The head
-  also takes the waiting and unavailable states of the Components section,
-  so the tree needs no new copy beyond its label. Cal's answer A of 2026-12-04
-  to `plans/follow-ups/inspect-first-click-before-map.md` adds one line to the
-  head, which says that element details are loading. Milestone 26 writes its
-  copy.
+  also takes the waiting and unavailable states of the Components section.
+  Cal's answer A of 2026-12-04 to
+  `plans/follow-ups/inspect-first-click-before-map.md` adds one line to the
+  head, which says that element details are loading. The three design calls
+  of 2026-12-04 below give its copy, `Loading element details…`, and its
+  places. They also give the rows while it shows and the saved states of
+  this pending state. So the tree needs no new copy beyond its label and
+  that line.
+- Design call (2026-12-04): the line of Cal's answer A reads
+  `Loading element details…`, as the product's other loading lines read,
+  such as `Loading props…`, `Loading usage…`, and `Loading preview…`. It
+  stands in the Layers head and in the Selection section. Reason: Cal's
+  answer A puts the line in both places, and the line
+  `Element details aren’t available for this frame.` already gives its
+  place. The orchestrator of Milestone 26 made this call. Milestone 27
+  states it. Milestone 19 builds the line in the Layers head, and Milestone
+  18 builds it in the Selection section. Milestone 21 gives its state in the
+  Layers model.
+  - In the Layers head, the line stands where the line
+    `Element details aren’t available for this frame.` stands, below the
+    usage line. It shows while the usage is ready and the frame's element
+    details load, from the frame's first show in Inspect. It is a polite
+    status, as the waiting line `Waiting for the component preview.` is.
+  - The line ends when the frame has element details. It also ends when the
+    frame has none, for any reason that `docs/protocol/mokly-viewer-layers.md`
+    lists for a frame without element details. These reasons are no element
+    methods, a missing map, a map that fails the map checks, and a failed
+    runtime check. The line `Element details aren’t available for this frame.`
+    then replaces it. A later read of the map, after a failed read that can
+    pass, shows the loading line again until that read ends. So the line
+    shows only while the viewer reads the frame's map or runs its checks.
+  - The Selection section shows the line whenever the Layers head shows it,
+    in every state of the section: with nothing selected, with an instance
+    selected, and with a frame of a variant set selected. Both lines then
+    describe the frame that the tree lists. The line stands directly below
+    the section's head in each state, so with nothing selected it stands
+    above the hint `Click an element on a frame to inspect it.`, which stays.
+    It is a plain note, so a screen reader announces the loading once.
+    Reason: one place and one condition serve every state of the section. A
+    reader whose click selected nothing looks at the Selection section and
+    reads the reason first. A selected frame needs the line too, because a
+    click in that frame outside every component also waits for the check.
+    The orchestrator of Milestone 27 asked where the line stands on
+    2026-12-04. The options were the line with an instance selected only as
+    A, also with nothing selected above the hint as B, and B with a selected
+    frame of a variant set as C. The orchestrator of Milestone 26 chose C.
+- Design call (2026-12-04): while element details load, the tree lists the
+  component rows alone, below the count line, as for a frame without element
+  details.
+  - The component rows nest as the usage ranges nest on the page. Each row
+    selects its component at once. With nothing selected, every component
+    row stands closed.
+  - When the check passes, the element rows join the tree. Each row that the
+    reader opened stays open, and the element rows open at the default depth
+    and on the selection's path.
+  - When the loading line ends without element details, the line
+    `Element details aren’t available for this frame.` replaces it, and the
+    rows stay.
+  - Reason: the element rows come from the map, whose numbers can point at
+    the wrong elements until the check passes. The usage records give the
+    component rows, so component clicks and component rows work at once. The
+    rows on the same frame stay as the reader left them, under the design
+    call of 2026-12-03 above on the tree's frame. The orchestrator of
+    Milestone 26 made this call. Milestone 27 states it, Milestone 21 builds
+    it in the Layers model, and Milestone 19 shows it in the tree.
+- Design call (2026-12-04): the pending state is two saved states of the
+  Layers page's default screen, in both viewports.
+  - `design/canvas/layers/default/loading`: Welcome on Inspect with nothing
+    selected, right after Inspect opens, when every frame first shows in
+    Inspect and loads its element details. Only a runtime transition reaches
+    it, as for `design/canvas/components/inspection`. The section "Loading
+    State Retries" of `docs/protocol/mokly-shell-design-inventory.md` lists
+    such states.
+  - `design/canvas/layers/default/loading-selected`: the View details Action
+    selected on Mobile · Light while element details load. The row
+    `Action · details` of the first state opens it.
+  - Reason: the Layers page `design/canvas/layers` holds five screens, the
+    cap of the `mockups` skill: `default`, `element`, `slot`, `components`,
+    and `sheet`. The default screen already holds the other states of
+    Inspect on Welcome. The orchestrator of Milestone 26 made this call.
+    Milestone 26 draws the states, and Milestone 27 lists them. Milestones
+    18, 19, and 21 build the state that they show.
 - Design call (2026-12-03): a view without a registered component shows the
   line "No registered components are used in this view." in the tree's head,
   above its element rows. Reason: decision 15's C gives the head the
@@ -2000,7 +2186,10 @@ in `.context/element-inspection/m17/`.
 ### Design calls of 2026-12-04
 
 The orchestrator made this call on 2026-12-04. It settles a detail that Cal's
-answers of 2026-12-04 leave open.
+answers of 2026-12-04 leave open. The orchestrator of Milestone 26 made more
+calls on the same day. They settle the places of the highlight labels and the
+pending state of element details. They stand in the design section "Browse
+and Inspect", in its parts "Highlight components" and "The Layers tree".
 
 - The outline of a selected instance with copies follows option B of
   `plans/follow-ups/instance-copies-share-one-outline.md`, without the wire
@@ -3276,11 +3465,16 @@ draw and state them first.
         browser spec with a slow replacement in Inspect.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option A of item 127,
-      `plans/follow-ups/inspect-first-click-before-map.md`. Below the
-      Selection head, show that element details are loading, with the copy
-      that Milestone 26 draws. The line shows from the frame's first show in
-      Inspect until its runtime check passes. Component clicks keep working
-      meanwhile. Milestone 19 shows the same state in the Layers head.
+      `plans/follow-ups/inspect-first-click-before-map.md`. In the Selection
+      section, show the line `Loading element details…` as a plain note
+      whenever the Layers head shows it: with nothing selected, with an
+      instance selected, and with a frame of a variant set selected. It
+      stands directly below the section's head in each state, so with
+      nothing selected it stands above the hint "Click an element on a frame
+      to inspect it.", which stays. The line shows and ends as the design
+      call of 2026-12-04 on the line in "The Layers tree" says. Component
+      clicks keep working meanwhile. Milestone 19 shows the same state in the
+      Layers head.
 - [ ] Apply option B of item 128,
       `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
       middle click on a marked link opens the canonical URL in a new tab,
@@ -3372,9 +3566,18 @@ draw and state them first.
       page (design calls of 2026-12-03 in "The Layers tree").
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`, in the head. The
-      head shows the line of Milestone 26 that says that element details are
-      loading. The line shows from the frame's first show in Inspect until its
-      runtime check passes. The model of Milestone 21 gives this state. This
+      head shows the line `Loading element details…` as a polite status,
+      where the line "Element details aren’t available for this frame."
+      stands. The line starts at the frame's first show in Inspect, while the
+      usage is ready. It ends when the frame has element details. It also
+      ends when the frame has none, for any reason of a frame without element
+      details, and that other line then replaces it. A later read of the map,
+      after a failed read that can pass, shows the loading line again until
+      that read ends. Meanwhile the tree lists the component rows alone, and
+      each row selects its component at once. When the check passes, the
+      element rows join the tree. When the loading line ends without element
+      details, the rows stay (design calls of 2026-12-04 in "The Layers
+      tree"). The model of Milestone 21 gives this state and these rows. This
       milestone builds the last part of the answer, so delete the item, and
       fix the links to it.
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
@@ -3410,12 +3613,24 @@ draw and state them first.
       tag takes the place of the selected instance's label, so the two never
       cover each other. A label moves below its box when the box above it
       would hide the label. The rule holds for every label at every depth, as
-      the mockups of Milestone 26 draw it.
+      the mockups of Milestone 26 draw it and the design calls of 2026-12-04
+      in "Highlight components" give it.
   - [ ] Change the label places in
         `packages/viewer/src/shell/workspace_inspection_labels.tsx` and
-        `packages/viewer/src/viewer/inspection_layer.tsx`. Change the tags of
-        `packages/ui/src/canvas-selection/canvas-selection.css` where the
-        mockups need it. Add tests for both rules.
+        `packages/viewer/src/viewer/inspection_layer.tsx`. The highlight draws
+        no label for the selected instance on the frame whose selection
+        Inspect draws, above its box or moved below it. An instance with
+        several copies has one label, at its first copy, and that label gives
+        way only when the reader selected that copy. A label also draws no
+        chip where the name tag of any selection, such as a selected
+        element's or another copy's, overlaps the label at its own place,
+        above its box or moved below it. The name tag keeps the canvas
+        selection's place, and
+        `packages/ui/src/canvas-selection/canvas-selection.css` keeps both
+        tags. For the clamp that holds a label at the top edge of its label
+        layer, apply the user's answer to
+        `plans/follow-ups/highlight-label-clamp-has-no-rule.md`. Add tests
+        for these rules.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Measure the tree on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
@@ -3534,8 +3749,19 @@ changes only the boxes that the viewer gives the canvas selection. Milestone
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. The model gives the
       head's pending state, which says that element details are loading. The
-      state holds from the frame's first show in Inspect until its runtime
-      check passes. Milestone 19 shows it in the head and deletes the item.
+      state starts at the frame's first show in Inspect, while the usage is
+      ready. It ends when the frame has element details. It also ends when
+      the frame has none, for any reason of a frame without element details.
+      The head's state then turns to the line "Element details aren’t
+      available for this frame." A later read of the map, after a failed read
+      that can pass, gives the pending state again until that read ends.
+      Meanwhile the model gives the component rows alone, nested as the usage
+      ranges nest, and with nothing selected every component row stands
+      closed. When the check passes, the element rows join. Each row that the
+      reader opened stays open, and the element rows open at the default
+      depth and on the selection's path. When the state ends without element
+      details, the rows stay (design calls of 2026-12-04 in "The Layers
+      tree"). Milestone 19 shows it in the head and deletes the item.
 - [ ] Add viewer tests for the Layers model, for the rules of decisions 16's
       B and 17's C, and for the answers of 2026-12-04 above.
 
@@ -3668,44 +3894,66 @@ the highlight labels and of the selection's tags, and the pending state of
 element details. The item numbers are those of Cal's answers, and each TODO
 names its follow-up item.
 
-- [ ] Apply option C of item 123,
+- [x] Apply option C of item 123,
       `plans/follow-ups/nested-highlight-tags-overlap.md`. The selection's name
       tag takes the place of the selected instance's label, so the two never
       cover each other. A label moves below its box when the box above it
       would hide the label. The rule holds for every label at every depth.
-  - [ ] Draw it on the highlight artboards in both viewports, such as
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+  - [x] Draw it on the highlight artboards in both viewports, such as
         `design/canvas/layers/default/highlight-nested`. Change the mockups'
         highlight and selection parts:
         `examples/basic/specs/design/canvas/layers/parts/highlight.tsx`,
         `examples/basic/specs/design/components/parts/highlight.tsx`,
         `examples/basic/specs/design/library/canvas/selection.view.tsx`, and
-        `examples/basic/design-library/canvas/selection.css`.
-  - [ ] Before this answer, the phone frame of
+        `examples/basic/design-library/canvas/selection.css`. Under the design
+        calls of 2026-12-04, the selection part and
+        `canvas/layers/parts/highlight.tsx` needed no change, and these parts
+        under `examples/basic/specs/design` changed instead:
+        `components/parts/highlight.tsx` with the new
+        `components/parts/label_places.ts`, `parts/depicted_view.tsx`,
+        `canvas/parts/stage.tsx` with the new `canvas/parts/stage_frame.tsx`,
+        and `canvas/parts/frame_labels.tsx`.
+        Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+  - [x] Before this answer, the phone frame of
         `design/canvas/layers/default/highlight-nested`, Mobile · Light,
         showed three overlaps. The name tag covered the label
         `Action · primary`. The label `Action · secondary` covered the selected
         Action, and the size tag covered the second Action. Save a picture of
         that phone frame with the new places under
         `.context/element-inspection/milestone-26/`.
-  - [ ] Update the **Location** and the **Background** of the item for the new
+        Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+  - [x] Update the **Location** and the **Background** of the item for the new
         mockup places. The item stays until Milestone 19 builds the places in
         the viewer, because only the viewer's places end its problem.
-- [ ] Apply option A of item 127,
+        Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+- [x] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. Component clicks
       work at once. The Layers head and the Selection section show that
       element details are loading until the frame's runtime check passes.
       Draw this pending state as new saved states under `design/canvas/layers`,
       in both viewports. Write its copy under the copy rules of the
       `product-ui` skill.
-- [ ] Add the new saved states to `tests/fixtures/design/inventory.json`,
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+- [x] Add the new saved states to `tests/fixtures/design/inventory.json`,
       `tests/fixtures/design-library/browser-inventory.json`, and the two top
       bar snapshots of the nightly matrix under
       `crates/mokly-cli/tests/design_support/snapshots/`.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+- [x] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
       through `npm run dev`.
-- [ ] Update the READMEs next to the changed mockups.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+- [x] Update the READMEs next to the changed mockups.
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. Milestone 27 runs in its own workspace, so its additions
+      go to its orchestrator, not into this branch.
+      Branch: `calummoore/element-inspection-mockups-m26-5o23`.
+
+Evidence: `.context/element-inspection/milestone-26/ledger.md`, `reports/`,
+`highlight-nested-mobile-light.png`, the screenshots under
+`.context/element-inspection/milestone-26/screenshots/`, and the review folder
+`.context/reviews/calummoore/element-inspection-mockups-m26-5o23/`.
 
 ## Milestone 27: Documentation of the answers of 2026-12-04
 
