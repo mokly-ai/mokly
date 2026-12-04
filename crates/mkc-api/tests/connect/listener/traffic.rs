@@ -54,11 +54,6 @@ pub(super) async fn check_traffic(database: &Harness) {
             version: "2.1.0".into()
         })
     );
-    assert!(matches!(
-        peer.runners.try_recv(),
-        Err(mpsc::error::TryRecvError::Empty)
-    ));
-
     let empty = || Empty::new().map_err(|never| match never {}).boxed_unsync();
     let unknown = Request::new(empty());
     assert!(matches!(
@@ -155,6 +150,10 @@ pub(super) async fn check_traffic(database: &Harness) {
             reason: String::new()
         })
     );
+    assert!(matches!(
+        peer.runners.try_recv(),
+        Err(mpsc::error::TryRecvError::Empty | mpsc::error::TryRecvError::Disconnected)
+    ));
     let offline = wait_link(
         database,
         SANDBOX,
@@ -162,9 +161,21 @@ pub(super) async fn check_traffic(database: &Harness) {
         |row| !row.online,
     )
     .await;
+    let goodbye = wait_link(
+        database,
+        SANDBOX,
+        "goodbye saved after normal close",
+        |row| row.goodbye_at.is_some(),
+    )
+    .await;
+    let mut writes = [offline.online_changed_at, goodbye.goodbye_at.unwrap()];
+    writes.sort_unstable();
     assert_eq!(
-        offline.goodbye_at,
-        Some(time("2026-12-04T12:01:00.000001Z"))
+        writes,
+        [
+            time("2026-12-04T12:01:00.000001Z"),
+            time("2026-12-04T12:01:00.000002Z"),
+        ]
     );
     assert_eq!(offline.replica_id, None);
     guarded(server.listener.shut_down()).await;

@@ -1,12 +1,12 @@
 //! Token reads, versioned socket ownership and status writes.
 
 use chrono::{DateTime, Utc};
-use diesel::dsl::sql;
+use diesel::dsl::{And, Eq, Filter, Find, sql};
 use diesel::prelude::*;
 use diesel::sql_types::{self, Bool, Nullable, Timestamptz};
 use mkc_db::schema::connect::connect_links;
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
-use mkc_store_interface::connect_socket::{ConnectSockets, LinkCheck, TokenLink};
+use mkc_store_interface::connect_socket::{ConnectSockets, LinkCheck, SocketClaim, TokenLink};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
@@ -23,6 +23,19 @@ diesel::define_sql_function! {
 struct ClaimRow {
     #[diesel(sql_type = Timestamptz)]
     online_changed_at: DateTime<Utc>,
+}
+
+type ClaimedLink = Filter<
+    Find<connect_links::table, Uuid>,
+    And<Eq<connect_links::replica_id, Uuid>, Eq<connect_links::online_changed_at, DateTime<Utc>>>,
+>;
+
+fn claimed_link(claim: SocketClaim) -> ClaimedLink {
+    connect_links::table.find(claim.link_id).filter(
+        connect_links::replica_id
+            .eq(claim.replica_id)
+            .and(connect_links::online_changed_at.eq(claim.since)),
+    )
 }
 
 impl ConnectSockets for PgQueries<'_> {
@@ -106,30 +119,20 @@ impl ConnectSockets for PgQueries<'_> {
         Ok(row.map(|row| row.online_changed_at))
     }
 
-    fn release_connect_socket(
-        &mut self,
-        link_id: Uuid,
-        replica_id: Uuid,
-        since: DateTime<Utc>,
-        now: DateTime<Utc>,
-    ) -> Result<bool> {
-        let changed = diesel::update(
-            connect_links::table
-                .find(link_id)
-                .filter(connect_links::replica_id.eq(replica_id))
-                .filter(connect_links::online_changed_at.eq(since)),
-        )
-        .set((
-            connect_links::online.eq(false),
-            connect_links::replica_id.eq(None::<Uuid>),
-            connect_links::online_changed_at.eq(greatest(now, connect_links::online_changed_at)),
-        ))
-        .execute(self.connection)
-        .context("release connect socket")?;
+    fn release_connect_socket(&mut self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool> {
+        let changed = diesel::update(claimed_link(claim))
+            .set((
+                connect_links::online.eq(false),
+                connect_links::replica_id.eq(None::<Uuid>),
+                connect_links::online_changed_at
+                    .eq(greatest(now, connect_links::online_changed_at)),
+            ))
+            .execute(self.connection)
+            .context("release connect socket")?;
         Ok(changed == 1)
     }
 
-    fn record_connect_serve(&mut self, link_id: Uuid, serve: &ServeState) -> Result<()> {
+    fn record_connect_serve(&mut self, claim: SocketClaim, serve: &ServeState) -> Result<bool> {
         let (state, source, version, retry) = match serve {
             ServeState::Starting => ("starting", None, None, None),
             ServeState::Ready { source, version } => {
@@ -146,7 +149,7 @@ impl ConnectSockets for PgQueries<'_> {
                 Some(i32::try_from(*retry_in_seconds).context("encode serve retry seconds")?),
             ),
         };
-        diesel::update(connect_links::table.find(link_id))
+        let changed = diesel::update(claimed_link(claim))
             .set((
                 connect_links::serve_state.eq(state),
                 connect_links::serve_source.eq(source),
@@ -155,15 +158,15 @@ impl ConnectSockets for PgQueries<'_> {
             ))
             .execute(self.connection)
             .context("store connect serve state")?;
-        Ok(())
+        Ok(changed == 1)
     }
 
-    fn record_connect_branch(&mut self, link_id: Uuid, branch: Option<&str>) -> Result<()> {
-        diesel::update(connect_links::table.find(link_id))
+    fn record_connect_branch(&mut self, claim: SocketClaim, branch: Option<&str>) -> Result<bool> {
+        let changed = diesel::update(claimed_link(claim))
             .set(connect_links::checkout_branch.eq(branch))
             .execute(self.connection)
             .context("store connect checkout branch")?;
-        Ok(())
+        Ok(changed == 1)
     }
 
     fn record_connect_goodbye(&mut self, link_id: Uuid, now: DateTime<Utc>) -> Result<()> {

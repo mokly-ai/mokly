@@ -4,46 +4,12 @@ use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::connect::{connect_links, connect_replicas};
 use mkc_store_interface::connect_link::{LinkState, ServeSource, ServeState};
-use mkc_store_interface::connect_socket::{LinkCheck, TokenLink};
-use mkc_store_interface::error::Result;
-use mkc_store_interface::store::{Callback, Queries, Store};
+use mkc_store_interface::connect_socket::{LinkCheck, SocketClaim, TokenLink};
 use uuid::Uuid;
 
 use crate::fixture::{
-    FIRST_LINK, PROJECT, REPLICA, SANDBOX, SECOND_LINK, database, link, now, time,
+    FIRST_LINK, PROJECT, REPLICA, SANDBOX, SECOND_LINK, database, end, link, now, read, time, write,
 };
-
-fn read<T>(store: &dyn Store, mut query: impl FnMut(&mut dyn Queries) -> Result<T>) -> T {
-    let mut output = None;
-    store
-        .read(&mut Callback(&mut |queries| {
-            output = Some(query(queries)?);
-            Ok(())
-        }))
-        .unwrap();
-    output.unwrap()
-}
-
-fn write<T>(store: &dyn Store, mut query: impl FnMut(&mut dyn Queries) -> Result<T>) -> T {
-    let mut output = None;
-    store
-        .autocommit(&mut Callback(&mut |queries| {
-            output = Some(query(queries)?);
-            Ok(())
-        }))
-        .unwrap();
-    output.unwrap()
-}
-
-fn end(connection: &mut PgConnection, id: Uuid, at: DateTime<Utc>) {
-    assert_eq!(
-        diesel::update(connect_links::table.find(id))
-            .set(connect_links::ended_at.eq(at))
-            .execute(connection)
-            .unwrap(),
-        1
-    );
-}
 
 #[test]
 fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
@@ -75,6 +41,11 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
     });
     let since = time("2026-12-04T12:01:00.123457Z");
     assert_eq!(second_claim, Some(since));
+    let claim = SocketClaim {
+        link_id: FIRST_LINK,
+        replica_id: REPLICA,
+        since,
+    };
     assert_eq!(
         read(store, |q| q.check_connect_link(FIRST_LINK)),
         Some(LinkCheck {
@@ -84,23 +55,38 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
             ended: false,
         })
     );
-    let offline = time("2026-12-04T12:02:00Z");
-    for (replica, version) in [(REPLICA, first_claim.unwrap()), (SANDBOX, since)] {
-        assert!(!write(store, |q| q
-            .release_connect_socket(FIRST_LINK, replica, version, offline)));
-    }
     assert!(write(store, |q| q
-        .release_connect_socket(FIRST_LINK, REPLICA, since, offline)));
+        .record_connect_serve(claim, &ServeState::Starting)));
+    assert!(write(store, |q| q
+        .record_connect_branch(claim, Some("topic/current"))));
+    let old = SocketClaim {
+        since: first_claim.unwrap(),
+        ..claim
+    };
+    let other_replica = SocketClaim {
+        replica_id: SANDBOX,
+        ..claim
+    };
+    assert!(!write(store, |q| {
+        q.record_connect_serve(
+            old,
+            &ServeState::Stopped {
+                retry_in_seconds: 86,
+            },
+        )
+    }));
+    assert!(!write(store, |q| {
+        q.record_connect_branch(other_replica, Some("topic/stale"))
+    }));
+    let stored = read(store, |q| q.connect_link_state(SANDBOX)).unwrap();
     assert_eq!(
-        read(store, |q| q.check_connect_link(FIRST_LINK)),
-        Some(LinkCheck {
-            replica_id: None,
-            online_changed_at: offline,
-            replaced: false,
-            ended: false,
-        })
+        (stored.serve, stored.checkout_branch.as_deref()),
+        (Some(ServeState::Starting), Some("topic/current")),
+        "a stale claim cannot change serve or branch",
     );
-
+    let offline = time("2026-12-04T12:02:00Z");
+    assert!(!write(store, |q| q.release_connect_socket(old, offline)));
+    assert!(!write(store, |q| q.release_connect_socket(other_replica, offline)));
     for state in [
         ServeState::Ready {
             source: ServeSource::Checkout,
@@ -115,7 +101,7 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
         },
         ServeState::Starting,
     ] {
-        write(store, |q| q.record_connect_serve(FIRST_LINK, &state));
+        assert!(write(store, |q| q.record_connect_serve(claim, &state)));
         assert_eq!(
             read(store, |q| q.connect_link_state(SANDBOX))
                 .unwrap()
@@ -123,9 +109,8 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
             Some(state)
         );
     }
-    write(store, |q| {
-        q.record_connect_branch(FIRST_LINK, Some("topic/next"))
-    });
+    assert!(write(store, |q| q
+        .record_connect_branch(claim, Some("topic/next"))));
     assert_eq!(
         read(store, |q| q.connect_link_state(SANDBOX))
             .unwrap()
@@ -133,7 +118,23 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
             .as_deref(),
         Some("topic/next")
     );
-    write(store, |q| q.record_connect_branch(FIRST_LINK, None));
+    assert!(write(store, |q| q.record_connect_branch(claim, None)));
+    assert!(write(store, |q| q.release_connect_socket(claim, offline)));
+    assert_eq!(
+        read(store, |q| q.check_connect_link(FIRST_LINK)),
+        Some(LinkCheck {
+            replica_id: None,
+            online_changed_at: offline,
+            replaced: false,
+            ended: false,
+        })
+    );
+    assert_eq!(
+        read(store, |q| q.connect_link_state(SANDBOX))
+            .unwrap()
+            .goodbye_at,
+        None
+    );
     write(store, |q| q.record_connect_goodbye(FIRST_LINK, claim_at));
     write(store, |q| q.record_connect_goodbye(FIRST_LINK, offline));
     assert_eq!(

@@ -3,14 +3,17 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use diesel::prelude::*;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
+use mkc_db::schema::connect::connect_links;
 use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::connect_code::ConnectCode;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
+use mkc_store_interface::error::Result;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
-use mkc_store_interface::store::{Callback, Store};
+use mkc_store_interface::store::{Callback, Queries, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
@@ -94,4 +97,42 @@ pub(super) fn link(id: Uuid, created_at: DateTime<Utc>) -> ConnectLink {
         checkout_branch: Some("topic/work".into()),
         created_at,
     }
+}
+
+pub(super) fn read<T>(
+    store: &dyn Store,
+    mut query: impl FnMut(&mut dyn Queries) -> Result<T>,
+) -> T {
+    let mut output = None;
+    store
+        .read(&mut Callback(&mut |queries| {
+            output = Some(query(queries)?);
+            Ok(())
+        }))
+        .unwrap();
+    output.unwrap()
+}
+
+pub(super) fn write<T>(
+    store: &dyn Store,
+    mut query: impl FnMut(&mut dyn Queries) -> Result<T>,
+) -> T {
+    let mut output = None;
+    store
+        .autocommit(&mut Callback(&mut |queries| {
+            output = Some(query(queries)?);
+            Ok(())
+        }))
+        .unwrap();
+    output.unwrap()
+}
+
+pub(super) fn end(connection: &mut PgConnection, id: Uuid, at: DateTime<Utc>) {
+    assert_eq!(
+        diesel::update(connect_links::table.find(id))
+            .set(connect_links::ended_at.eq(at))
+            .execute(connection)
+            .unwrap(),
+        1
+    );
 }

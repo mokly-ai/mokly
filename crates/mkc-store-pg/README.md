@@ -54,13 +54,16 @@ of a sandbox, and the state read maps the stored serve columns to the typed
 
 `connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox. No
 sandbox record exists yet, so a sandbox counts as ended when its current link
-has an end time. No production code sets the end time of a link yet. The token lookup, the check, the claim and the end step take
-the end of a sandbox only from this predicate. The claim refreshes the replica
-heartbeat and claims the link row in one statement. Each claim stores a later
-change time than the row holds, also when the clock moves back. The release
-changes the row only when the replica and the claim time still match. The
-serve write replaces the four serve columns, and the goodbye write keeps the
-first goodbye time. A heartbeat never moves the stored heartbeat back. The
+has an end time. No production code sets the end time of a link yet. The
+token lookup, the check, the claim and the end step take the end of a sandbox
+only from this predicate. The claim refreshes the replica heartbeat and
+claims the link row in one statement. Each claim stores a later change time
+than the row holds, also when the clock moves back. The release and the serve
+and branch writes share one condition: they change the row only when the
+replica and the claim time still match. The serve write replaces the four
+serve columns. The goodbye write takes the link ID alone, also after the
+release, and keeps the first goodbye time. A heartbeat never moves the stored
+heartbeat back. The
 sweep locks the stale heartbeat rows before it marks their links offline. The
 end step sets the end time on each link of an ended sandbox that has none yet.
 

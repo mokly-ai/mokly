@@ -991,6 +991,18 @@ My calls of 2026-12-04, made while Milestone 8 built the listener:
   link that shows offline could get its sandbox treated as lost.
 - On `SIGTERM`, the API waits at most 10 seconds for the closes, beside the
   build hand-off.
+- Until the agents panel adds its sandbox record, the token lookup, the
+  claim, the link's own check and the end step of the sweeper read the end
+  of a sandbox from the stand-in of Milestone 7, through one SQL predicate
+  in `mkc-store-pg`. No production code ends a sandbox yet. Reason: no other
+  data records the end of a sandbox, and one predicate gives the record one
+  place to replace.
+- Serve and branch writes change the link row only under the claim of their
+  socket. A write that finds the claim gone closes the socket with code 1001.
+  The goodbye is written on the link alone, as its first goodbye.
+  Reason: the command exits after its goodbye, so a goodbye from any socket
+  of a link is true, and a fenced goodbye would be lost after a sweep. From
+  review finding 261 of the branch.
 
 Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
 workspace.

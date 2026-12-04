@@ -37,6 +37,17 @@ pub struct LinkCheck {
     pub ended: bool,
 }
 
+/// Identifies one version of a link's socket ownership.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SocketClaim {
+    /// Link ID assigned at exchange.
+    pub link_id: Uuid,
+    /// Replica that claimed the socket.
+    pub replica_id: Uuid,
+    /// Stored change time returned by the claim.
+    pub since: DateTime<Utc>,
+}
+
 /// Queries for the socket of a connect link.
 #[unimock::unimock(api = ConnectSocketsMock)]
 pub trait ConnectSockets {
@@ -52,18 +63,13 @@ pub trait ConnectSockets {
         replica_id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
-    /// Mark a link offline only if the replica and claim still match.
-    fn release_connect_socket(
-        &mut self,
-        link_id: Uuid,
-        replica_id: Uuid,
-        since: DateTime<Utc>,
-        now: DateTime<Utc>,
-    ) -> Result<bool>;
-    /// Store the latest serve state received on a link.
-    fn record_connect_serve(&mut self, link_id: Uuid, serve: &ServeState) -> Result<()>;
-    /// Store the latest checkout branch received on a link.
-    fn record_connect_branch(&mut self, link_id: Uuid, branch: Option<&str>) -> Result<()>;
-    /// Record the first goodbye received on a link.
+    /// Mark the link offline. Return false if the claim is no longer current.
+    fn release_connect_socket(&mut self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool>;
+    /// Store the serve state. Return false if the claim is no longer current.
+    fn record_connect_serve(&mut self, claim: SocketClaim, serve: &ServeState) -> Result<bool>;
+    /// Store the checkout branch. Return false if the claim is no longer current.
+    fn record_connect_branch(&mut self, claim: SocketClaim, branch: Option<&str>) -> Result<bool>;
+    /// Record the first goodbye received on a link, even after the socket releases its claim.
+    /// The protocol makes goodbye final for the link.
     fn record_connect_goodbye(&mut self, link_id: Uuid, now: DateTime<Utc>) -> Result<()>;
 }

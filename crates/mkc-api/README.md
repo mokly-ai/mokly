@@ -122,10 +122,15 @@ OpenAPI document marks `openConnectLink` deferred and the router answers it
 with 503 `operation-unavailable`. No router branch calls `upgrade` yet.
 
 Each socket claims its link row for its replica. The stored replica and
-change time of the row are the version of the claim. The socket writes the
-serve, branch and goodbye lines of its status channel to the row. It opens the
-runner channel only when the listener has a `RunnerHandler`. The production
-composition sets no handler yet. Every 30 seconds, the socket runs
+change time of the row are the version of the claim. The socket saves the
+serve and branch lines of its status channel to the row only under its claim.
+A save that finds the claim gone closes the socket with 1001. The socket keeps
+the latest unsaved value of each type and retries a failed save until it
+saves or the listener stops. It saves the goodbye on the link alone, also
+after it released its claim. The runner channel and the status channel start
+independently. The socket opens the runner channel only when the listener has
+a `RunnerHandler`. The production composition sets no handler yet. Every 30
+seconds, the socket runs
 [the link's own check](../../docs/protocol/cloud/connected-machines.md#the-links-own-check).
 The check closes the socket with 4403 `sandbox ended` or `project deleted`,
 with 4409 `replaced by a newer exchange`, or with 1001 when another socket or
@@ -139,10 +144,13 @@ heartbeat of the replica. It then marks offline the links of each replica
 with no heartbeat for 90 seconds, and it ends the links whose sandbox ended.
 
 `screen` sends one screen request to a link that this replica holds. It
-removes the `Cookie`, `Authorization`, `Forwarded`, `Proxy-*` and `Host`
-headers and the connection-specific headers, but it keeps `TE: trailers`. A
-link that this replica does not hold gets `ScreenError::NotHeld`. No
-production code calls `screen` yet.
+removes the `Cookie`, `Authorization`, `X-CSRF-Token`, `Forwarded`,
+`X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`,
+`Proxy-*` and `Host` headers and the connection-specific headers, but it
+keeps `TE: trailers` for the response. It forwards only the data of the
+request body, so no request trailer reaches the machine. A link that this
+replica does not hold gets `ScreenError::NotHeld`. No production code calls
+`screen` yet.
 
 The optional GitHub integration adds PKCE sign-in, installation linking and
 listing, repository listing and signed webhook acceptance; the durable
@@ -455,7 +463,7 @@ setting or test detection that selects the fake runner. The
 - [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — direct `ConnectService` exchanges against Postgres: the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink` and `LinkTimings`, and `ConnectLinkListener`: `from_store` builds the listener, and `upgrade` checks the request, looks up the token, answers 101 and starts the socket task; [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
 - [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server` and runs it from the host connection to the release of its claim, the local registry that closes the earlier socket of a link, and the periodic check that chooses the close code.
-- [connect/link/status.rs](./src/connect/link/status.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that writes changed status lines to the link row, and the runner channel, with the backoff that both channels use before they open again.
+- [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the writer that keeps the latest unsaved value of each type and saves it under the socket's claim with retries, and the runner channel, with the backoff that both channels use before they open again.
 - [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat, stale sweep and end step every 30 seconds, and `shut_down`, the bounded close of every socket.
 - [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which removes the reader and connection headers and sends the request on a held link.
 - [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.

@@ -3,7 +3,6 @@
 use std::time::Duration;
 
 use mokly_link::host::{ChannelError, HostLink};
-use tokio::sync::oneshot;
 use tokio::time;
 
 use super::{HeldLink, LinkTimings, RunnerHandler};
@@ -38,17 +37,11 @@ pub(super) async fn run_runner(
     link: &dyn HostLink,
     handler: &dyn RunnerHandler,
     held: HeldLink,
-    first_open: oneshot::Sender<()>,
     timings: LinkTimings,
 ) {
-    let mut first_open = Some(first_open);
     let mut backoff = Backoff::new(timings);
     loop {
-        let result = link.open_runner().await;
-        if let Some(signal) = first_open.take() {
-            let _ = signal.send(());
-        }
-        match result {
+        match link.open_runner().await {
             Ok(channel) => {
                 backoff.reset();
                 handler.serve(held.clone(), channel).await;

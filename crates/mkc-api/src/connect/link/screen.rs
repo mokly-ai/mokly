@@ -1,8 +1,14 @@
-//! Forward screen requests without reader credentials or hop-by-hop headers.
+//! Forward screen request data and filter reader and hop-by-hop fields.
+
+use std::pin::Pin;
+use std::task::{Context, Poll, ready};
 
 use axum::http::header::{self, HeaderName, HeaderValue};
 use axum::http::{HeaderMap, Request, Response};
-use mokly_link::channel::LinkBody;
+use bytes::Bytes;
+use http_body_util::BodyExt;
+use hyper::body::{Body, Frame, SizeHint};
+use mokly_link::channel::{BodyError, LinkBody};
 use mokly_link::host::ChannelError;
 use uuid::Uuid;
 
@@ -16,6 +22,7 @@ impl State {
     ) -> Result<Response<LinkBody>, ScreenError> {
         let link = self.registry.get(link_id).ok_or(ScreenError::NotHeld)?;
         strip_headers(request.headers_mut());
+        let request = request.map(|body| ScreenBody(body).boxed_unsync());
         match link.screen(request).await {
             Ok(response) => Ok(response),
             Err(ChannelError::Closed) => Err(ScreenError::Closed),
@@ -45,6 +52,11 @@ fn strip_headers(headers: &mut HeaderMap) {
         header::COOKIE,
         header::AUTHORIZATION,
         header::FORWARDED,
+        HeaderName::from_static("x-csrf-token"),
+        HeaderName::from_static("x-forwarded-for"),
+        HeaderName::from_static("x-forwarded-host"),
+        HeaderName::from_static("x-forwarded-proto"),
+        HeaderName::from_static("x-real-ip"),
         header::HOST,
         header::CONNECTION,
         HeaderName::from_static("keep-alive"),
@@ -66,3 +78,34 @@ fn strip_headers(headers: &mut HeaderMap) {
         headers.insert(header::TE, HeaderValue::from_static("trailers"));
     }
 }
+
+struct ScreenBody(LinkBody);
+
+impl Body for ScreenBody {
+    type Data = Bytes;
+    type Error = BodyError;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, BodyError>>> {
+        loop {
+            match ready!(Pin::new(&mut self.0).poll_frame(cx)) {
+                Some(Ok(frame)) if !frame.is_data() => {}
+                frame => return Poll::Ready(frame),
+            }
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.0.is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.0.size_hint()
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/screen_tests.rs"]
+mod tests;

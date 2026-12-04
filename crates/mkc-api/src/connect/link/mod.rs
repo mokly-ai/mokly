@@ -23,6 +23,7 @@ mod records;
 mod registry;
 mod screen;
 mod status;
+mod status_writes;
 mod task;
 
 #[cfg(test)]

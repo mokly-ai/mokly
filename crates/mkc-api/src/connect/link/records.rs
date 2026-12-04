@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use mkc_store_interface::connect_link::ServeState;
-use mkc_store_interface::connect_socket::{LinkCheck, TokenLink};
+use mkc_store_interface::connect_socket::{LinkCheck, SocketClaim, TokenLink};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use mkc_store_interface::store::{Callback, Queries, Store};
 use tokio::task::spawn_blocking;
@@ -21,16 +21,10 @@ pub(super) trait LinkRecords: Send + Sync {
         replica_id: Uuid,
         now: DateTime<Utc>,
     ) -> Result<Option<DateTime<Utc>>>;
-    fn release(
-        &self,
-        link_id: Uuid,
-        replica_id: Uuid,
-        since: DateTime<Utc>,
-        now: DateTime<Utc>,
-    ) -> Result<bool>;
+    fn release(&self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool>;
     fn check(&self, link_id: Uuid) -> Result<Option<LinkCheck>>;
-    fn record_serve(&self, link_id: Uuid, serve: &ServeState) -> Result<()>;
-    fn record_branch(&self, link_id: Uuid, branch: Option<&str>) -> Result<()>;
+    fn record_serve(&self, claim: SocketClaim, serve: &ServeState) -> Result<bool>;
+    fn record_branch(&self, claim: SocketClaim, branch: Option<&str>) -> Result<bool>;
     fn record_goodbye(&self, link_id: Uuid, now: DateTime<Utc>) -> Result<()>;
     fn heartbeat(&self, replica_id: Uuid, now: DateTime<Utc>) -> Result<()>;
     fn sweep_stale(
@@ -59,26 +53,20 @@ impl LinkRecords for StoreLinkRecords {
         self.write(|queries| queries.claim_connect_socket(link_id, replica_id, now))
     }
 
-    fn release(
-        &self,
-        link_id: Uuid,
-        replica_id: Uuid,
-        since: DateTime<Utc>,
-        now: DateTime<Utc>,
-    ) -> Result<bool> {
-        self.write(|queries| queries.release_connect_socket(link_id, replica_id, since, now))
+    fn release(&self, claim: SocketClaim, now: DateTime<Utc>) -> Result<bool> {
+        self.write(|queries| queries.release_connect_socket(claim, now))
     }
 
     fn check(&self, link_id: Uuid) -> Result<Option<LinkCheck>> {
         self.read(|queries| queries.check_connect_link(link_id))
     }
 
-    fn record_serve(&self, link_id: Uuid, serve: &ServeState) -> Result<()> {
-        self.write(|queries| queries.record_connect_serve(link_id, serve))
+    fn record_serve(&self, claim: SocketClaim, serve: &ServeState) -> Result<bool> {
+        self.write(|queries| queries.record_connect_serve(claim, serve))
     }
 
-    fn record_branch(&self, link_id: Uuid, branch: Option<&str>) -> Result<()> {
-        self.write(|queries| queries.record_connect_branch(link_id, branch))
+    fn record_branch(&self, claim: SocketClaim, branch: Option<&str>) -> Result<bool> {
+        self.write(|queries| queries.record_connect_branch(claim, branch))
     }
 
     fn record_goodbye(&self, link_id: Uuid, now: DateTime<Utc>) -> Result<()> {

@@ -14,7 +14,7 @@ use tokio::time;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::test_support::held;
-use super::{ChannelError, LinkTimings, oneshot, run_runner};
+use super::{ChannelError, LinkTimings, run_runner};
 
 #[tokio::test(start_paused = true)]
 async fn runner_backs_off_after_refusals_and_stops_on_closed() {
@@ -37,16 +37,8 @@ async fn runner_backs_off_after_refusals_and_stops_on_closed() {
             })),
     );
     let handler = Unimock::new(());
-    let (opened, mut first) = oneshot::channel();
-    let mut runner = pin!(run_runner(
-        &host,
-        &handler,
-        held(),
-        opened,
-        LinkTimings::default()
-    ));
+    let mut runner = pin!(run_runner(&host, &handler, held(), LinkTimings::default()));
     assert!(poll!(runner.as_mut()).is_pending());
-    assert_eq!(first.try_recv(), Ok(()));
     assert_eq!(attempts.load(Ordering::SeqCst), 1);
 
     time::advance(Duration::from_millis(999)).await;

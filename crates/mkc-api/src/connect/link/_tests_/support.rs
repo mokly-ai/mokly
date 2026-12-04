@@ -9,6 +9,7 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::RuntimeMock;
 use mkc_domain::ids::ProjectId;
+use mkc_store_interface::connect_socket::SocketClaim;
 use tokio::time;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -33,6 +34,14 @@ pub(super) fn held() -> HeldLink {
         sandbox_id: SANDBOX,
         project_id: PROJECT,
         branch: "main".into(),
+    }
+}
+
+pub(super) fn claim() -> SocketClaim {
+    SocketClaim {
+        link_id: LINK,
+        replica_id: REPLICA,
+        since: now(),
     }
 }
 

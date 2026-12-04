@@ -2,17 +2,14 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
 use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
-use mkc_store_interface::connect_socket::TokenLink;
+use mkc_store_interface::connect_socket::{SocketClaim, TokenLink};
 use mokly_link::host::{HostClose, HostConnection};
 use mokly_link::socket;
-use tokio::sync::oneshot;
 use tokio::time;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
-use uuid::Uuid;
 
 use super::channels::{Backoff, run_runner};
 use super::check::{replaced, verdict};
@@ -61,16 +58,16 @@ impl State {
             link.close(replaced());
         } else if let Some(entry) = self.registry.insert(held, link.clone()) {
             let claim = self.claim(&entry).await;
-            if let Some(since) = claim {
-                let (runner, status_ended, status) = self.start_channels(&entry);
-                let end = self.watch(link_id, link.as_ref(), ended, since).await;
+            if let Some(claim) = claim {
+                let (runner, status_ended, status) = self.start_channels(&entry, claim);
+                let end = self.watch(link_id, link.as_ref(), ended, claim.since).await;
                 drop(runner);
                 status_ended.cancel();
-                if let Err(error) = status.await {
+                self.registry.remove(&entry);
+                let ((), status_result) = tokio::join!(self.release(claim), status);
+                if let Err(error) = status_result {
                     tracing::warn!(%link_id, ?error, "connect status task failed");
                 }
-                self.registry.remove(&entry);
-                self.release(link_id, since).await;
                 tracing::info!(%link_id, ?end, "connect link ended");
                 return;
             }
@@ -82,7 +79,7 @@ impl State {
         tracing::info!(%link_id, ?end, "connect link ended");
     }
 
-    async fn claim(&self, entry: &Entry) -> Option<DateTime<Utc>> {
+    async fn claim(&self, entry: &Entry) -> Option<SocketClaim> {
         let _gate = entry.claim_gate.lock().await;
         if !self.registry.is_current(entry) {
             entry.link.close(HostClose::ShuttingDown);
@@ -97,7 +94,11 @@ impl State {
             })
             .await
         {
-            Ok(Some(since)) => Some(since),
+            Ok(Some(since)) => Some(SocketClaim {
+                link_id,
+                replica_id,
+                since,
+            }),
             Ok(None) => {
                 let close = verdict(self.check(link_id).await, replica_id, None);
                 entry.link.close(close.unwrap_or(HostClose::ShuttingDown));
@@ -114,55 +115,40 @@ impl State {
     fn start_channels(
         self: &Arc<Self>,
         entry: &Entry,
+        claim: SocketClaim,
     ) -> (
         Option<AbortOnDropHandle<()>>,
         CancellationToken,
         AbortOnDropHandle<()>,
     ) {
-        let (runner, first_runner_open) = match &self.runner {
-            Some(handler) => {
-                let (ready, waiting) = oneshot::channel();
-                let handler = handler.clone();
-                let entry = entry.clone();
-                let timings = self.timings;
-                let runner = tokio::spawn(async move {
-                    run_runner(
-                        entry.link.as_ref(),
-                        handler.as_ref(),
-                        entry.held,
-                        ready,
-                        timings,
-                    )
-                    .await;
-                });
-                (Some(AbortOnDropHandle::new(runner)), Some(waiting))
-            }
-            None => (None, None),
-        };
+        let runner = self.runner.as_ref().map(|handler| {
+            let handler = handler.clone();
+            let entry = entry.clone();
+            let timings = self.timings;
+            AbortOnDropHandle::new(tokio::spawn(async move {
+                run_runner(entry.link.as_ref(), handler.as_ref(), entry.held, timings).await;
+            }))
+        });
         let status_ended = CancellationToken::new();
         let status = tokio::spawn({
             let state = self.clone();
             let ended = status_ended.clone();
-            let link_id = entry.held.link_id;
             let link = entry.link.clone();
             async move {
-                if let Some(waiting) = first_runner_open {
-                    let _ = waiting.await;
-                }
-                state.run_status(link_id, link.as_ref(), ended).await;
+                state.run_status(claim, link.as_ref(), ended).await;
             }
         });
         (runner, status_ended, AbortOnDropHandle::new(status))
     }
 
-    async fn release(&self, link_id: Uuid, since: DateTime<Utc>) {
+    async fn release(&self, claim: SocketClaim) {
         let mut backoff = Backoff::new(self.timings);
-        let replica_id = self.replica_id;
+        let link_id = claim.link_id;
         loop {
             let now = self.runtime.now();
             match self
                 .query("release connect socket", move |records| {
-                    records.release(link_id, replica_id, since, now)
+                    records.release(claim, now)
                 })
                 .await
             {
@@ -179,3 +165,7 @@ impl State {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/task_tests.rs"]
+mod tests;
