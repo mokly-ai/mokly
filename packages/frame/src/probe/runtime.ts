@@ -31,6 +31,7 @@ export const probeRuntime = (
     keys: readonly string[] = [];
   let active = false,
     pickingElement = false,
+    inspecting = false,
     pending = 0,
     last = 0,
     dirty = false;
@@ -114,7 +115,12 @@ export const probeRuntime = (
         : { type: "canvas-focus", visible },
     );
   };
-  const canvas = canvasPointerInput(doc, schedule, emit);
+  const canvas = canvasPointerInput(
+    win,
+    environment.AbortController,
+    schedule,
+    emit,
+  );
   const subscribe = (subscribed: readonly ProbeSubscription[]) => {
     if (controller.signal.aborted) return;
     canvas.__subscribe(subscribed);
@@ -131,6 +137,12 @@ export const probeRuntime = (
     dirty = true;
     schedule();
   };
+  const takesInput = (event: MouseEvent) =>
+    inspecting && !event.metaKey && !event.ctrlKey && !event.shiftKey;
+  const stop = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
   const activate = (event: MouseEvent) => {
     if (event.type === "auxclick" && event.button === 2) return;
     let hit: ReturnType<typeof point>[0] | undefined;
@@ -144,10 +156,13 @@ export const probeRuntime = (
       error = inspectionError(failure);
     }
     let navigation: FrameNavigation | undefined;
-    if ((hit?.key && active) || (pickingElement && numbered !== undefined)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    } else navigation = navigate(event);
+    if (
+      (event.type === "click" && takesInput(event)) ||
+      (hit?.key && active) ||
+      (pickingElement && numbered !== undefined)
+    )
+      stop(event);
+    else navigation = navigate(event);
     if (navigation && events.includes("navigation")) event.preventDefault();
     try {
       if (error) fail(error);
@@ -175,14 +190,17 @@ export const probeRuntime = (
   };
   on("pointermove", move);
   on("pointerleave", () => move(null));
-  // A press reports at once and keeps its default action, so the press still
-  // reaches the page. A mouse press counts with its primary button only.
-  on("pointerdown", (event) => {
-    if (event.pointerType !== "mouse" || event.button === 0)
+  win.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (takesInput(event)) stop(event);
       emit({ type: "canvas-press" });
-  });
-  on("click", activate);
-  on("auxclick", activate);
+    },
+    options,
+  );
+  win.addEventListener("click", activate, options);
+  win.addEventListener("auxclick", activate, options);
   on("keydown", (event) => {
     if (event.key === "Escape" && (active || pickingElement)) {
       event.preventDefault();
@@ -269,6 +287,9 @@ export const probeRuntime = (
       if (!enabled) pickingElement = false;
       elementRequest().checked();
       pickingElement = enabled;
+    },
+    __inspect(on: boolean) {
+      inspecting = on;
     },
     __subscribe: subscribe,
     __dispose: dispose,

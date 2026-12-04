@@ -1,0 +1,46 @@
+# No test walks the runtime's wheel rule
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-frame-inspect-state-jjan`, pull request #724, review round 1 of Milestone 20 of `plans/element-inspection.md`, the blocked wider fix of findings 3 and 4.
+- **Location:** `packages/frame/src/probe/canvas_input.ts:80-108` (the wheel handler) and lines 149-159 (the wheel listener on `window`, with its abort at line 151 and its reset at line 152). `packages/frame/src/probe/runtime.ts:124-134` (`subscribe`), lines 261-274 (`__highlight`), lines 286-290 (`__pickElements`), and lines 291-293 (`__inspect`). The tests "unsubscribing clears pending canvas input before the next subscription" in `packages/frame/tests/canvas_pointer_input.test.ts` and "canvas scroll takes a plain wheel from the page, sums it per mode, and turns Shift horizontal" in `packages/frame/tests/canvas_scroll_input.test.ts`, with the fixture `packages/frame/tests/canvas_input_fixture.ts`. The rules: `docs/protocol/mokly-frame-canvas-input.md:53-57` (section "Events And Adapters"), lines 95-100 (section "Scroll And Press"), and lines 131-134 (section "Input Listeners"), and `docs/protocol/mokly-frame-inspect-state.md:61`.
+- **Reason:** The recommended test covers a whole defect class, and the `testing` skill and the blocked options of the `decisions-and-findings` skill leave such a test to the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document.
+  - **State call:** a direct method of the shared runtime that changes its state: `__subscribe`, `__inspect`, `__highlight`, or `__pickElements`.
+  - **Subscription:** the list of event names that the newest `__subscribe` call gives the shared runtime.
+  - **Plain wheel:** a wheel event without Ctrl or Command, which the frame cancels, stops, and reports as `canvas-scroll` while the subscription names `canvas-scroll`.
+  - **Test for the class:** a test that catches every case of a defect class, which the `testing` skill and the `decisions-and-findings` skill leave to the user's approval.
+- **Background:**
+  - The frame forwards a plain wheel to the canvas while the subscription names `canvas-scroll` (`docs/protocol/mokly-frame-canvas-input.md:95-100`). It holds a wheel listener only while the subscription names `canvas-wheel` or `canvas-scroll` (lines 53-57 and lines 131-134).
+  - Milestone 20 of `plans/element-inspection.md` moved the wheel listener to `window`. The listener has its own `AbortController`. When the subscription names no wheel event, the frame aborts the listener and resets it, so the next subscription installs a fresh listener (`canvas_input.ts:149-159`).
+  - Milestone 20 also added the Inspect state, which stops no wheel (`docs/protocol/mokly-frame-inspect-state.md:61`). On 2026-12-03 Cal chose that the wheel keeps today's rules in every mode of the viewer, Inspect included.
+  - The Mokly viewer subscribes once for each mount. So a lost wheel listener needs another host of the public adapters, or a host that subscribes again.
+  - Without the reset at `canvas_input.ts:152`, the listener stays detached after a new subscription. The lifecycle test in `canvas_pointer_input.test.ts` subscribed again, but it checked only that the old reports stayed cleared.
+  - The line `if (on) canvas.__subscribe([]);` in `__inspect` clears the canvas subscription when Inspect turns on. The test "Inspect leaves the other events of a gesture to the page" in `packages/frame/tests/probe_inspect_state.test.ts` sent a plain `Event("wheel")` with no wheel subscription, and no scroll test turned Inspect on.
+- **Problem:** Two test gaps let breaks of the wheel rule pass: with each break above, the tests in `packages/frame/tests/` still passed. In-memory changes in review round 1 of pull request #724 showed the gaps, and the code had no defect. Each test checks the wheel after a fixed order of state calls only.
+- **Impact if no action:** A later change of a state call can break the wheel rule while every test passes. A reader then cannot pan the canvas over a frame, or a map in the page moves while the canvas pans.
+- **Root question:** How do tests prove that the frame forwards a plain wheel exactly while the newest subscription names `canvas-scroll`, after any order of the state calls?
+- **Options:**
+  - **A.** One table-driven test beside the lifecycle test in `packages/frame/tests/canvas_pointer_input.test.ts`. It takes one runtime through every ordered change between four wheel subscriptions, such as none, `canvas-wheel`, `canvas-scroll`, and both. After each step, it checks the cancellation and the reports. A throwaway copy ran in about 25 ms. It failed without the reset, also after a split of the zoom and pan listeners. Cost: it walks the subscriptions only, so it misses the gap of the Inspect call. Effort: Small.
+  - **B.** One shared-runtime test in a new file, such as `packages/frame/tests/canvas_wheel_state_walk.test.ts`, that walks the state calls: subscriptions with and without `canvas-scroll`, `inspect` on and off, the highlight modes, and the element pick. After each step, it checks that the frame cancels and reports a plain wheel only while the newest subscription names `canvas-scroll`. It closes both gaps. Cost: each later state call must join the walk. The fixture `canvasInputFixture` of `packages/frame/tests/canvas_input_fixture.ts` must also pass element inspection to `runtimeFixture`, because the element pick needs it. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the two extended tests check only the two orders that the review broke.
+  - A property test, because the repository has no property-test library, and B covers each step with fixed steps.
+  - A browser spec, such as `tests/browser/frame_canvas_scroll.spec.ts` with `inspect(true)`, because it is not the lowest level, and the happy-dom runtime fails first.
+  - Separate zoom and pinch cases, because one plain-wheel case fails under each break above.
+  - A wheel listener that stays from the start, because it breaks the rule that the frame holds no wheel listener while the subscription names no wheel event. That rule exists because a non-passive wheel listener can delay scrolling.
+- **Wider fix:** B. It is a detection fix. No structural fix meets the rules, because a listener that stays from the start breaks the rule of the section "Events And Adapters".
+- **Previous examples:**
+  - Two test gaps of this class that review round 1 of pull request #724 found: a wheel listener lost after a resubscription, and a wheel rule untested while Inspect is on. In-memory changes showed them, and the code had no defect. The branch closes them by extending two existing tests: `packages/frame/tests/canvas_pointer_input.test.ts:116-123` and `packages/frame/tests/canvas_scroll_input.test.ts:31-39`.
+  - Pull request #642, commit `30f5f86d7`, added the plain-wheel forwarding, with tests that turn it on and off.
+- **Related:**
+  - [state-channel-reference-model-test.md](./state-channel-reference-model-test.md): the same cause in the process. In each item, a break of a rule that Milestone 20 added or changed passed the frame tests until review round 1 of pull request #724. Here it is the wheel rule after a resubscription or an Inspect call, and there it is the place of a replaced call. Neither answer depends on the other.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same code. Its option A adds a non-passive `touchmove` listener to `packages/frame/src/probe/canvas_input.ts` under the `canvas-pinch` subscription. The walk of B can then check that listener too. Neither answer depends on the other.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same state calls. Its option B makes the click stop of a pick or a highlight depend on the subscription (`packages/frame/src/probe/runtime.ts:152`). The walk of B here steps through the same subscriptions, highlights, and picks, so it can check that rule too. Neither answer depends on the other.
+  - [frame-input-listener-order-table-test.md](./frame-input-listener-order-table-test.md): the same process cause, and a test of the same kind. That table checks the listener order of each input, and the walk here checks the wheel rule after each state call. Both need the user's approval, so one answer can cover both. Neither answer depends on the other.
+- **Recommendation:** B. It closes both gaps, and it also covers the highlight and the pick, at Medium effort. A is the option if a walk over the subscriptions alone is enough.
+- **Action:** ask the user, because the recommended option adds a test for a whole defect class, and such a test needs the user's approval.

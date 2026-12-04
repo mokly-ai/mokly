@@ -210,32 +210,9 @@ adds.
 
 ## Earlier Probes
 
-After each load, the adapter sends `hello` for versions 6, 5, 4, and 3 in
-that order, followed by the version 3 `dispose`. All use the same nonce. A
-probe ignores messages of another version. Only a `ready` with the mount's
-nonce, from the exact frame and origin, counts.
-
-- A version 6 `ready` starts a session with element inspection.
-- A version 5 `ready` starts a version 5 session with canvas scroll and press.
-- A version 4 `ready` starts a version 4 session. Its subscription omits
-  `canvas-scroll` and `canvas-press`, so the plain wheel scrolls the document.
-- A version 3 `ready` rejects the pending mount with `version`. The version 3
-  probe has already stopped its work, because the `dispose` follows its
-  `hello`.
-
-Every message after `ready` uses the version of that session. Versions 5 and 4
-keep component inspection and omit the five
-[element methods](./mokly-frame-elements.md#public-interface). Hover and click
-omit `element`. Each click has an instance key. Each list reply is one message
-under the message cap. A list whose reply does not fit rejects with `limit`.
-
-The adapter runs earlier sessions to preserve component inspection. It rejects
-a version 3 page and names it as built by an earlier Mokly, because a version 3
-session would lose measurement and canvas input.
-
-Static builds and catalogues served by React hosts keep the probe from the
-CLI that built them. Mokly Cloud serves the probe of its own deploy to stored
-publications. See [Catalogue Hosting](./cloud/catalogue-hosting.md#frame-probe).
+The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
+page defines how the adapter runs a probe of an earlier wire version, and which
+probe rules a page of an earlier release keeps.
 
 ## Frame Probe Script
 
@@ -245,5 +222,6 @@ inert metadata, presentation, and the size budget.
 ## Related Docs
 
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

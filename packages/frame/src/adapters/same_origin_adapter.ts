@@ -32,14 +32,15 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
+      let inspecting = false;
       view.signal?.throwIfAborted();
       const mounting = mountLocalDocument(
         frame,
         url,
         (doc, emit) => {
           const elements = elementInspection(doc);
-          const start = () =>
-            probeRuntime(
+          const start = () => {
+            const runtime = probeRuntime(
               doc.defaultView,
               usage,
               win,
@@ -47,6 +48,9 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
               emit,
               { elements },
             );
+            runtime.__inspect(inspecting);
+            return runtime;
+          };
           let runtime = start();
           let subscribed = false;
           const subscribe = (enabled: boolean) => {
@@ -70,6 +74,10 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             canvasScroll(forward) {
               canvasScroll = forward;
               subscribe(subscribed);
+            },
+            inspect(on) {
+              inspecting = on;
+              runtime.__inspect(on);
             },
             updateUsage(next) {
               const metadata = frameUsage(next);

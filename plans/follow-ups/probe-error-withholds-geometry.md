@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/frame/src/probe/runtime.ts:79-87`
+- **Location:** `packages/frame/src/probe/runtime.ts:80-88`
 - **Reason:** The `catch` that holds back `geometry` is older than the branch whose review found it, `calummoore/page-unresponsive-3p0k`, and a fix changes when the host lists again.
 
 - **Terms:**
@@ -12,19 +12,19 @@
   - **Box model readout:** the viewer's display of one instance's margins and padding, which moves on `geometry` (`packages/viewer/src/shell/instance_box_model.ts:126`).
 - **Background:**
   - A measurement fails with `limit` when one range has more than 64 boxes or one list has more than 8,192 boxes (`packages/frame/src/probe/box_budget.ts:1-11`, called at `packages/frame/src/probe/inspection.ts:41` and `:47-48`). An instance hit also fails with `limit` when the instance under the pointer has more than 64 boxes in all its ranges (`inspection.ts:107`).
-  - During an element pick, the pointer read handles a box limit before it reaches the tick's `catch` (`packages/frame/src/probe/runtime_hit.ts:37-42`). When the active measurement throws a box limit in the tick, `fail` ends instance mode and keeps the element pick active (`runtime.ts:51-61` and `:83-87`).
+  - During an element pick, the pointer read handles a box limit before it reaches the tick's `catch` (`packages/frame/src/probe/runtime_hit.ts:37-42`). When the active measurement throws a box limit in the tick, `fail` ends instance mode and keeps the element pick active (`runtime.ts:52-62` and `:84-88`).
   - The kept failed result stays until the next geometry event, `list`, or `highlight`. A pointer exit reads no measurement, so it cannot fail.
-- **Problem:** When the hit test or the active measurement at `runtime.ts:80-82` throws, the `catch` calls `fail` and returns before `geometry`. `dirty` stays set, and the tick waits for another event. After a scroll over a failing page, the host can miss `geometry`.
+- **Problem:** When the hit test or the active measurement at `runtime.ts:81-83` throws, the `catch` calls `fail` and returns before `geometry`. `dirty` stays set, and the tick waits for another event. After a scroll over a failing page, the host can miss `geometry`.
 - **Impact if no action:** The box model readout and other host overlays that follow `geometry` can stay in their old place after a scroll over a failing page.
 - **Root question:** How does a failed measurement leave the other events of its frame intact?
 - **Options:**
   - **A.** In the `catch`, call `fail` and continue so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Small.
-  - **B.** Send `geometry` before the hit test. `geometry` precedes hover today (`runtime.ts:89-93`). With B, it also precedes the error of the same frame. The wire protocol allows one `geometry` and one hover per animation frame and gives no order ("Wire Protocol v3" in `docs/protocol/mokly-frame-probe-wire.md`). After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Small.
+  - **B.** Send `geometry` before the hit test. `geometry` precedes hover today (`runtime.ts:90-94`). With B, it also precedes the error of the same frame. The wire protocol allows one `geometry` and one hover per animation frame and gives no order ("Wire Protocol v3" in `docs/protocol/mokly-frame-probe-wire.md`). After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Small.
 - **Left out:** Only two approaches are real, because `geometry` must go out either before or after the failing call.
 - **Wider fix:** A. No failure of one event can drop another.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` stopped a kept error from dropping the null hover of a pointer exit.
 - **Related:**
-  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same code, the failing tick. Its option C sends a null hover from the `catch` at `runtime.ts:83-87`, which A here also changes. The change that lands second rebases on the first and measures the probe again.
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same code, the failing tick. Its option C sends a null hover from the `catch` at `runtime.ts:84-88`, which A here also changes. The change that lands second rebases on the first and measures the probe again.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: it changes the same `try` block.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same probe budget. Every option of both items changes the built probe, whose size `packages/frame/tests/probe_budget.test.ts:11` checks. So the change that lands second measures the probe again and regenerates the cloud contract fixtures.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also adds probe bytes under the same budget rule.

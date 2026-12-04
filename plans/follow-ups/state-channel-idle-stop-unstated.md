@@ -1,0 +1,47 @@
+# Pages omit when a pick stop sends nothing
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-frame-inspect-state-jjan`, pull request #724, review round 2 of Milestone 20 of `plans/element-inspection.md`: a problem outside the scope that the check of finding 7 found.
+- **Location:** `docs/protocol/mokly-frame-adapter-cross-origin.md:20-22` (`pickElements` and `updateUsage` send through the channel), lines 28-29 (the reply rule), lines 38-39 (the case of `canvasScroll`), and line 54 (a usage update sends its stop). `docs/protocol/mokly-frame-elements.md:141-146` (section "Element Pick") and lines 168-179 (version 6 adds `pick-elements`). `docs/protocol/mokly-frame-probe-wire-earlier.md:24-26` (versions 5 and 4 omit the element methods). `packages/frame/src/adapters/message_elements.ts:85` (the stop that sends nothing) and lines 17-55 (`elementPickState`). `packages/frame/src/adapters/message_state_channel.ts:47` and lines 63-66 (when an idle stop settles). The tests at `packages/frame/tests/post_message_state_pick.test.ts:6` and line 16, `packages/frame/tests/post_message_pick_lifecycle.test.ts:19`, line 51, and line 72, and `packages/frame/tests/post_message_version.test.ts:146`.
+- **Reason:** The base of the branch has the same text and the same code, so the gap is older than Milestone 20, and a new sentence adds a requirement that the user reviews.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **State channel:** the part of `postMessageAdapter` that sends four kinds of state change: the instance highlight, the element pick, the subscription, and the Inspect state.
+  - **Usage update:** `updateUsage` on a mounted frame, which queues a pick stop, a highlight clear, and a subscription change, in that order, as one group.
+  - **Request slot:** one of the 16 places for an unanswered request to a frame on a separate origin.
+  - **Pick stop:** a `pickElements(false)` call, or the stop that each usage update queues first.
+  - **Idle stop:** a pick stop that sends no request, because no element pick can be active.
+- **Background:**
+  - The section "State Channel" says that `pickElements` and `updateUsage` send their state changes through the channel (lines 20-22). It says: "A usage update sends its stop, its highlight, and its subscription in that order." (line 54).
+  - It also says: "When the reply comes, the channel sends the newest waiting state of that kind, also when it equals the state of that reply." (lines 28-29).
+  - The section states one case in which a call sends no request: "While the mount has no listener, a `canvasScroll` call sends no request and resolves at once." (lines 38-39).
+  - A pick stop sends no request in a session whose probe speaks the messages of version 5 or 4, or while no element pick can be active (`message_elements.ts:85`). A pick can be active while a start request is out, or after a start succeeded and before a stop, a `pick-end` event, or an error reply that ends it (`elementPickState`, lines 17-55).
+  - An idle stop still waits in the queue. It waits for the reply to an earlier pick request (`message_state_channel.ts:47`), and it settles only when the loop reaches it (lines 63-66). When no pick request is out, it settles at once.
+  - A trace showed the wait. A pick started as request 1, and the frame acknowledged it. Then two `pickElements(false)` calls followed. The first stop went out as request 2. The second stop stayed pending until the reply to request 2, and it then resolved with no request.
+  - Commit `0ceecd705` of 2026-12-02 added the rule. A stored version 5 page dropped the unknown stop with no reply, so the usage update timed out and ended the mount.
+  - Six tests check the rule:
+    - Two check an idle stop that waits: "replacing a waiting pick start with an idle stop resolves both without a request" and "a waiting pick stop sends nothing when Escape has already ended the pick" (`post_message_state_pick.test.ts:6` and line 16).
+    - Three check idle stops that do not wait: "usage updates and idle stops send no pick stop on an idle version 6 mount", "an authenticated Escape ends a pick before the next usage update", and "a marker error from an instance list ends a pick before the next explicit stop" (`post_message_pick_lifecycle.test.ts:19`, line 51, and line 72).
+    - One checks that a usage update of a version 5 session sends no stop: "a version 5 probe keeps component inspection and canvas scroll and press" (`post_message_version.test.ts:146`).
+  - The pages imply the case of version 5 and 4: those versions omit the element methods (`docs/protocol/mokly-frame-probe-wire-earlier.md:24-26`), and version 6 adds the message `pick-elements` (`docs/protocol/mokly-frame-elements.md:168-179`). But line 54 still says that a usage update sends its stop, with no limit of version.
+  - The section "Element Pick" says that `pickElements(false)` ends a pick without an event, and that a `pickElements` call settles under the rules of the state channel (`docs/protocol/mokly-frame-elements.md:141-146`).
+  - The base of the branch has the same text and the same code.
+- **Problem:** Lines 20-22, 28-29, and 54 of the section "State Channel" say that a pick stop goes out through the channel. A pick stop sends nothing while no pick can be active, and no page states this case. So a reader cannot check this behaviour of the code against the pages.
+- **Impact if no action:** A host or a reviewer can expect a stop request that never goes out. A test written from the page, such as the reference model of `plans/follow-ups/state-channel-reference-model-test.md`, would then expect a request that the code never sends.
+- **Root question:** Where does the contract say when a pick stop settles with no request to the frame?
+- **Options:**
+  - **A.** Add one sentence to the section "State Channel", beside the case of `canvasScroll`: "In a session of version 5 or 4, or while no element pick can be active, a pick stop sends no request: it settles when the reply to an earlier pick request comes, or at once when no pick request is out." The clause of version stays, because line 54 says that a usage update sends its stop in each session. Cost: a new requirement, which the user reviews. Effort: Small.
+  - **B.** Add the same sentence to the section "Element Pick" of `docs/protocol/mokly-frame-elements.md`, with a link from the section "State Channel". Cost: the exception then lives apart from the rules that it limits. Effort: Small.
+  - **C.** Send each waiting stop in a version 6 session, so that the reply rule holds there with no exception. Cost: a stop then spends a request slot and a round trip on a pick that the frame already ended, and it changes the two tests of a waiting stop. A stop that does not wait still sends nothing, so line 54 still needs a sentence. A session of version 5 or 4 must still send nothing, because its probe drops the message with no reply. Effort: Small.
+- **Left out:** Change nothing, because the pages then stay silent on a behaviour at the boundary, so a review cannot check it.
+- **Wider fix:** None. The `documentation` skill already requires a page for each behaviour at a boundary.
+- **Previous examples:** `plans/follow-ups/frame-pick-cancels-unreported-clicks.md` records an earlier behaviour at the boundary that no page states: a pick cancels a click also while no listener receives it, and no page says what then happens.
+- **Related:**
+  - [state-channel-no-message-step-order.md](./state-channel-no-message-step-order.md): the same idle stop. The bug there happens because an idle stop settles late. Option A here states that an idle stop settles when the reply to an earlier pick request comes, and option E there would change that rule. The recommended options, A here and A there, agree.
+  - [state-channel-reference-model-test.md](./state-channel-reference-model-test.md): the same section. The reference model there is written from the section "State Channel", so it needs this case. With an answer here first, the model takes the case from the page. Otherwise it must take it from the code.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same section and the same stop rule. Both items write in the section "Element Pick" of `docs/protocol/mokly-frame-elements.md`: option B here, and options B and C there. Its Background states the same rule, that a stop goes out only while a pick could be active. Its option C adds a stop when the last listener goes, and the sentence of A here then covers that stop too. Neither answer depends on the other.
+- **Recommendation:** A. The section already states the case of `canvasScroll` beside the rules that it limits, and A puts this case in the same place.
+- **Action:** ask the user, because a sentence that states a behaviour no page covers adds a requirement, which the user reviews.

@@ -30,6 +30,7 @@ export type ElementRequest =
   | { type: "list-elements"; elements: readonly number[] }
   | { type: "measure-element" | "scroll-to-element"; element: number }
   | { type: "pick-elements"; active: boolean };
+export type InspectRequest = { type: "inspect"; on: boolean };
 export type MessageBody =
   | {
       type: "hello";
@@ -53,7 +54,7 @@ export type MessageBody =
       boundaries: readonly InstanceBoundary[];
       more?: true;
     }
-  | (ElementRequest & { requestId: number })
+  | ((ElementRequest | InspectRequest) & { requestId: number })
   | {
       type: "element-boundaries";
       requestId: number;
@@ -111,6 +112,7 @@ export type HostMessage = Message & {
     | "measure"
     | "measure-content"
     | "subscribe"
+    | InspectRequest["type"]
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
@@ -164,6 +166,7 @@ export const validHostMessage = (
     if (type === "measure-element" || type === "scroll-to-element")
       return elementNumber(value.element);
     if (type === "pick-elements") return typeof value.active === "boolean";
+    if (type === "inspect") return typeof value.on === "boolean";
   }
   return (
     type === "subscribe" &&

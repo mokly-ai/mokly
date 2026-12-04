@@ -2,8 +2,18 @@ import type { TestContext } from "node:test";
 
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
-export function canvasInputFixture(t: TestContext) {
-  const fixture = runtimeFixture(t);
+export function canvasInputFixture(
+  t: TestContext,
+  beforeStart?: (doc: Document) => void,
+) {
+  const fixture = runtimeFixture(
+    t,
+    undefined,
+    undefined,
+    undefined,
+    false,
+    beforeStart,
+  );
   const { doc, win } = fixture;
   const button = doc.createElement("button");
   doc.body.append(button);

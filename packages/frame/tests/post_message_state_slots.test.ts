@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { frameView, instanceKey } from "../../../tests/helpers/fake_frame.js";
 import type { MountedFrame } from "../dist/frame_adapter.js";
@@ -82,6 +83,30 @@ test("waiting state kinds use call order and a replacement takes its newer posit
   });
   fake.mounted.dispose();
   off();
+});
+
+test("a replacement usage stop takes the first free slot ahead of Inspect", async (t) => {
+  const fake = await stateFixture(t);
+  const frame = fake.mounted;
+  const picking = watch(frame.pickElements!(true));
+  fake.ack(1);
+  fake.fill(16);
+
+  watch(frame.updateUsage!(frameView.usage));
+  watch(frame.inspect!(true));
+  const stop = watch(frame.pickElements!(false));
+  assert.equal(fake.requests().length, 17);
+  fake.read(2);
+  assert.deepEqual(fake.bodies().slice(17), [
+    { type: "pick-elements", active: false, requestId: 18 },
+  ]);
+
+  await setImmediate();
+  assert.equal(picking.status(), "fulfilled");
+  assert.equal(stop.status(), "pending");
+  fake.ack(18);
+  await setImmediate();
+  assert.equal(stop.status(), "fulfilled");
 });
 
 test("usage updates stop a pick and settle their calls with 14, 15, or 16 pending reads", async (t) => {

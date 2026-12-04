@@ -159,3 +159,31 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
   );
   assert.equal(fixture.pointer("click"), false);
 });
+
+test("the built probe applies and acknowledges Inspect even with no usable map", (t) => {
+  for (const [name, map] of [
+    ["missing", ""],
+    [
+      "error",
+      '<template data-mokly-frame-probe>{"ranges":[],"links":[],"error":"limit"}</template>',
+    ],
+  ] as const) {
+    const { doc, win } = probeDocument(t);
+    doc.head.innerHTML = map;
+    const { assertReply } = probeWire(t, win);
+    const click = () =>
+      doc.body.dispatchEvent(
+        new win.MouseEvent("click", { bubbles: true, cancelable: true }),
+      );
+    assertReply(
+      { type: "inspect", requestId: 1, on: true },
+      { type: "ack", requestId: 1 },
+    );
+    assert.equal(click(), false, name);
+    assertReply(
+      { type: "inspect", requestId: 2, on: false },
+      { type: "ack", requestId: 2 },
+    );
+    assert.equal(click(), true, name);
+  }
+});

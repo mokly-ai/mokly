@@ -564,8 +564,8 @@ adapter, to forward the plain wheel while the frame is not active.
 A click on the empty canvas, the Escape of `canvas_escape.ts`, which the
 selection shares, and a change of layout end the active frame, and in the
 compact layout every frame is active. A wheel that the canvas takes never
-claims the scroll owner of a comparison, because `comparison_layer_listeners.ts`
-hears the wheel in the bubble phase, after the document stops it.
+claims the scroll owner of a comparison: the frame cancels it, and it stops a
+plain wheel on its window, so `comparison_layer_listeners.ts` never acts on it.
 `canvas_reading.tsx` shows a page or a Markdown document as one reading frame,
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under

@@ -1,0 +1,60 @@
+# Inspect jumps ahead of an older clear
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-frame-inspect-state-jjan`, pull request #724, review round 2 of Milestone 20 of `plans/element-inspection.md`, finding 7.
+- **Location:** `packages/frame/src/adapters/message_state_channel.ts:38-94` (`flush`), with its loop over the waiting calls at lines 45-89, `call.build()` at line 53, the reject path of a `build` that throws at lines 54-59, and the call that sends no request at lines 63-66. Lines 101-112 (a newer call takes over the place of a waiting call of a group) and lines 124-125 (a new call goes to the end of the queue). `packages/frame/src/adapters/message_elements.ts:85` (a pick stop that sends no request). `packages/frame/src/adapters/post_message_adapter.ts:159-171` (`updateUsage`) and lines 226-231 (`inspect`). `docs/protocol/mokly-frame-adapter-cross-origin.md:35-38` (states that wait for a slot go out in the order of their calls) and lines 54-67 (the order of a usage update, the takeover, and its decision). The place of the test: beside "a replacement usage stop takes the first free slot ahead of Inspect" at `packages/frame/tests/post_message_state_slots.test.ts:88`.
+- **Reason:** The viewer runs usage updates one at a time and calls no `inspect` yet, so no product path meets the bug before the merge.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Usage update:** `updateUsage` on a mounted frame, which queues a pick stop, a highlight clear, and a subscription change, in that order, as one group.
+  - **Element pick:** a mode in which a click selects an element in a preview.
+  - **Inspect state:** the frame state that `MountedFrame.inspect(on)` turns on and off, which keeps the page from acting on each unmodified primary press and click.
+  - **Request slot:** one of the 16 places for an unanswered request to a frame on a separate origin.
+  - **Idle stop:** a pick stop that sends no request, because no element pick can be active.
+- **Background:**
+  - The state channel of `postMessageAdapter` sends four kinds of state change: the instance highlight, the element pick, the subscription, and the Inspect state. The section "State Channel" of `docs/protocol/mokly-frame-adapter-cross-origin.md` gives its rules.
+  - States that wait for a slot go out in the order of their calls (lines 35-38). A usage update sends its stop, its highlight, and its subscription in that order (lines 54-59).
+  - On 2026-12-04 Cal chose that a newer call that replaces a waiting call of a usage update takes over its place (lines 61-67). A design call of the same day added that the kept call also waits for the call before it in its own update (`message_state_channel.ts:105-112`).
+  - A pick stop sends no request while no element pick can be active (`message_elements.ts:85`). A stop that goes out ends that state, so the stop of a second usage update right after it is an idle stop.
+  - `flush` takes the waiting calls in queue order (`message_state_channel.ts:45-89`). It sends the first call that is ready and has a free slot. It learns that a call sends no request only when `call.build()` returns `undefined` (lines 53 and 63). Such a call settles only when the loop reaches it, and the loop then starts again (lines 63-66).
+  - The base of the branch had neither the Inspect kind nor the takeover, so the bug is new in this branch. The viewer runs usage updates one at a time and has no `inspect` call, but `@mokly/frame` exports `postMessageAdapter` to other hosts.
+  - The setup of the trace, through `postMessageAdapter` and the fake frame of `packages/frame/tests/post_message_state_fixture.ts`:
+    - Start a pick, and acknowledge it as request 1.
+    - Fill 15 reads as requests 2 to 16, so that one slot is free.
+    - Call `updateUsage`. Its stop goes out as request 17.
+    - Call `inspect(true)`. For the second case, call `updateUsage` again.
+    - Acknowledge request 17, and then each later request.
+  - With one usage update, the requests were 17 the pick stop, 18 the highlight `off`, 19 the subscription, and 20 Inspect.
+  - With two usage updates, the requests were 17 the pick stop, 18 Inspect, 19 the highlight `off`, and 20 the subscription.
+- **Problem:** While the first update's stop takes the only free slot, an `inspect` call and a second usage update join the queue. The second update's clear keeps the older clear's place before Inspect, but it waits for the second update's idle stop, which settles only when the loop reaches it (`message_state_channel.ts:63-66`). So in the trace, Inspect went out as request 18, and the clear went out as request 19, after the reply to Inspect.
+- **Impact if no action:** A host can turn Inspect on while the highlight from before the usage update stays active for an extra round trip.
+- **Root question:** When a newer usage update takes over the place of an earlier update's waiting call, which of the newer update's own calls can hold that place back behind an older call of another kind?
+- **Options:**
+  - **A.** Settle the ready steps that send no request before the loop chooses the oldest ready request. The loop learns that a step sends no request only from `call.build()` (lines 53 and 63), and a `build` can throw (lines 54-59), so the first pass keeps that reject path. Add the overlap to the request slot tests, beside "a replacement usage stop takes the first free slot ahead of Inspect" in `packages/frame/tests/post_message_state_slots.test.ts:88`. Cost: the loop can scan the waiting calls twice. In a scratch copy, A sent the clear as request 18, before Inspect, and the state channel and pick tests passed. Effort: Small.
+  - **B.** Check the earlier steps of each waiting request in queue order, and settle the ready steps that send no request during that check. Cost: it adds a walk over the links of each call to the queue. Effort: Medium.
+  - **C.** Keep a list of the ready requests in their original queue order. Update it when each earlier step sends a request or finishes without one. Cost: it changes how the queue stores the groups. Effort: Medium.
+  - **D.** Keep the queue in wait order: move the newer update's own new calls to just before the place that it takes over, with one sentence in the section "State Channel". Cost: it changes a requirement. Effort: Small.
+  - **E.** A stop of a usage update that sends no request settles at once, also while an earlier pick request is out. Cost: it changes the rule that a later call of a kind waits for the reply to the request of that kind (lines 25-26). With option A of `plans/follow-ups/state-channel-idle-stop-unstated.md`, it also changes the sentence that that option adds. Effort: Small.
+- **Shared assumptions:**
+  - Cal's takeover rule stays. Source: Cal's choice of 2026-12-04, at lines 61-67. It stays.
+  - A new call of the newer update keeps its own place at the end of the queue. Source: the code, at `message_state_channel.ts:124-125`. D drops it.
+  - An idle stop still waits for the reply to an earlier pick request. Source: the rule at lines 25-26. E drops it.
+  - A stop sends no request while no pick can be active. Source: the code at `message_elements.ts:85`, since commit `0ceecd705` of 2026-12-02. It stays. No page states it, as `plans/follow-ups/state-channel-idle-stop-unstated.md` records.
+  - No slot is kept back for state changes. Source: the decision at lines 45-48, which rejected reserved slots. It stays.
+- **Left out:**
+  - Sending the second stop, because it spends the free slot on a pick that the frame already stopped, so it fails the goal.
+  - Keeping the current order, because it narrows Cal's takeover rule and leaves the clear waiting for Inspect.
+  - Holding Inspect behind each older waiting call of a usage update, because A gives the same order without the delay.
+- **Wider fix:** A. Steps that send no request then can no longer let later requests take the slot of an earlier request.
+- **Previous examples:**
+  - `plans/follow-ups/state-channel-reference-model-test.md` records two earlier order defects of the channel. A newer call that replaced a waiting call of a usage update broke the update's order, which a review found on 2026-12-03. Two overlapping usage updates broke it too, which a proof of Milestone 20 found.
+  - Commit `06a69c6e9` made waiting state changes take free slots, after a full request window could drop a highlight clear.
+- **Related:**
+  - [state-channel-reference-model-test.md](./state-channel-reference-model-test.md): the same code. Option A here is the structural fix for the shape of this bug, and the reference model test there would also catch it. That item counts this bug as its third order defect. Neither answer depends on the other.
+  - [state-channel-idle-stop-unstated.md](./state-channel-idle-stop-unstated.md): the same idle stop. The bug here happens because an idle stop settles late. Option A there states that an idle stop settles when the reply to an earlier pick request comes, and option E here would change that rule. The recommended options, A here and A there, agree.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same state channel. Its option C ends the pick and clears the highlight when the last listener goes, as a usage update does. In `postMessageAdapter`, that is a second group whose stop can be an idle stop, so the same overlap can happen there, and option A here covers it. Neither answer depends on the other.
+- **Recommendation:** A. It keeps the order of each usage update and the place of its waiting calls, it keeps every rule of the section "State Channel", and it needs no decision.
+- **Action:** fix after merge, apply A, because the bug is Rare and Low: the viewer runs usage updates one at a time and calls no `inspect` yet, and the fix needs no wire change.
