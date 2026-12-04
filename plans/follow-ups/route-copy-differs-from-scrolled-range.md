@@ -1,0 +1,48 @@
+# A route's copy can differ from its scroll
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: a problem inside the scope that the check of finding 10 of review round 2 of Milestone 27 of `plans/element-inspection.md` found. It stays open, because no review round follows round 2.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:176-178`, section "Instance Copies", with Cal's decision at lines 189-194. `docs/protocol/mokly-frame-adapter.md:144-148` (the boxes of a range) and lines 153-154 (`scrollTo`). `docs/protocol/mokly-viewer-selection-presentation.md:15-17`, section "Selected Instance". `packages/frame/src/probe/inspection.ts:131-143` (`__scroll`). `packages/frame/src/probe/schema.ts:119` (`WIRE_VERSION`). `packages/viewer/src/shell/workspace_usage.tsx:24-36` (`usageHref`, the route of a Used by link, which names the instance key in `instance`). `packages/viewer/src/host/types.ts:89` (`scrollToInstance`). `plans/element-inspection.md:3514-3533`, the TODO of Milestone 21 that applies option D of `plans/follow-ups/layers-instance-copies-selection.md`.
+- **Reason:** Each option changes a recorded rule: the first copy of a route under Cal's answer D of 2026-12-04, or the `scrollTo` rule of the adapter contract.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Copy:** one rendered region of a component instance, which a slot can render in several places with one instance key. Each copy has its own range `r-n` in the usage records.
+  - **Chosen copy:** the copy that the selection keeps beside the instance key. The marked row, the opened path, the outlines, the scroll of the frame's page, and Escape use it.
+  - **Route:** an address of the shell that names an instance by its key, such as the target of a Used by link.
+  - **Host call:** a call of an application that embeds the viewer, such as `scrollToInstance`, which names an instance by its key.
+  - **Boundary list:** the list that the frame reports of each instance key, with the boxes of each range of the key inside the frame's visible viewport.
+- **Background:**
+  - On 2026-12-04 Cal chose option D of `plans/follow-ups/layers-instance-copies-selection.md`. The selection keeps the instance key and the chosen copy beside it, and no frame message changes. "A route and a host call take the first copy on the page." (`docs/protocol/mokly-viewer-selection-canvas.md:176`). Cal rejected a range id for the frame's `scrollTo` in wire version 6, and copy identity in the frame events (lines 189-194).
+  - Under a design call of 2026-12-04, the outline and the size tag of a selected copy use the boxes of the chosen copy's range (`docs/protocol/mokly-viewer-selection-presentation.md:15-17`).
+  - The frame scrolls by instance key only: "`scrollTo` scrolls the first rendered range into nearest view" (`docs/protocol/mokly-frame-adapter.md:153-154`). The probe takes the first range of the key that has a client rectangle (`inspection.ts:131-143`).
+  - A range that renders no box has an empty box list (`docs/protocol/mokly-frame-adapter.md:146-147`). A copy under a `display: none` rule of a media query has no client rectangle, so `scrollTo` passes over it to a later copy.
+  - A copy that renders but lies outside the frame's viewport has a client rectangle and no box. So the boundary list cannot tell such a copy from a copy that renders nothing.
+  - Version 6 of the frame messages is not on `origin/main` yet. `origin/main` has `WIRE_VERSION = 5` in `packages/frame/src/probe/schema.ts`, and the branch head has 6 at line 119. A change of the frame messages after the release window of version 6 waits for the next window (`docs/protocol/mokly-format-versions.md:41-47`).
+  - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
+  - Milestone 21 of `plans/element-inspection.md` builds the chosen copy.
+- **Problem:** When the first copy of an instance renders no box, a route or a host call selects that copy, while the frame scrolls to a later copy. The selection then shows no outline, and the marked row and Escape use a copy that the reader cannot see.
+- **Impact if no action:** A reader who follows a Used by link to such an instance sees the page scroll to one copy, with no outline on it. A later Escape steps up from the hidden copy.
+- **Root question:** How do a route and a host call choose a copy that the selection and the scroll of the frame's page both name?
+- **Options:**
+  - **A.** Keep the first copy, and let `scrollTo` scroll only to the first range of the key. A first range that renders nothing gives a successful no-op, as null output does today. The selection and the scroll then always name the first copy. Cost: a route to an instance whose first copy is hidden shows no outline and no scroll, although a later copy shows. It changes the `scrollTo` rule of `docs/protocol/mokly-frame-adapter.md` for every caller, hosts included. Effort: Small.
+  - **B.** Keep the scroll, and give a route and a host call the copy that the scroll brings into view. After the scroll, the chosen copy is the first copy whose range shows a box in the next boundary list, else the first copy. No frame message changes. Effort: Medium.
+    - Cost: the chosen copy can change one measurement after the route, and a copy that renders but stays clipped can still differ from the scroll.
+    - It changes the rule of Cal's answer D of 2026-12-04 that a route and a host call take the first copy.
+  - **C.** The reply of the frame's `scrollTo` names the range that the frame scrolled to, and the viewer keeps that range as the chosen copy. It is exact in every case. It changes the version 6 reply, so it must merge with version 6 before that version reaches `origin/main`. It adds copy identity to a frame message, which Cal's answer D of 2026-12-04 kept out. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the selection and the scroll keep naming different copies.
+  - The first copy that shows a box before the scroll, because a copy that renders but lies outside the viewport has no box, while `scrollTo` scrolls to it. The two can still differ.
+- **Wider fix:** C. Only the frame knows which range it scrolled to, so a reply that names that range keeps the selection and the scroll on one copy in every case.
+- **Previous examples:** The review of 2026-12-04 found the same case for a highlight label. Its copy is the copy of the range whose box places the label, and that can be a later copy when the first copy shows no box (`plans/follow-ups/layers-instance-copies-selection.md`, Background).
+- **Related:**
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same section "Instance Copies". That item holds Cal's answer D of 2026-12-04, with the first copy of a route and of a host call. Its option E, a range id for `scrollTo`, is an option that Cal rejected. Milestone 21 builds that answer, so the answer here joins the same build.
+  - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same cause. A rule takes the first copy or the first box, whether or not it shows. B here and A there apply the same fix: the first copy or box that shows.
+  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): a shared wider fix. Its option C lets the adapter scroll to a range, which also lets a route scroll to the copy that it selects.
+  - [instance-copies-share-one-outline.md](./instance-copies-share-one-outline.md): the same code. Its design call of 2026-12-04 outlines the boxes of the chosen copy's range, so a chosen copy with no box shows no outline. Under B here, the chosen copy is a copy that shows a box after the scroll.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): the same code. Its option D changes `scrollFirstBox`, which `__scroll` calls. A and C here change `__scroll`. Neither answer depends on the other.
+  - [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md): the same code. It changes how `scrollFirstBox` scrolls under a transform, and `__scroll` calls it. A and C here change `__scroll`. Neither answer depends on the other.
+- **Recommendation:** B. It keeps the wire and the scroll of today, and the reader sees the outline on the copy that the page shows. C best protects the codebase, but it changes the version 6 reply.
+- **Action:** ask the user, because each option changes a rule that a recorded decision or a contract states, and the options trade the wire against an exact copy.

@@ -78,6 +78,10 @@
     instance that leaves the ready usage clears the instance and keeps its
     frame selected, and no page says so. Both items add a rule to the
     paragraphs that clear a selection, so answer the two together.
+  - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
+    the same rule text. Its option E rewrites the paragraph that clears an
+    element selection, so that it names the frame's map. This item adds a
+    rule to that paragraph. Neither answer depends on the other.
 - **Recommendation:** A. It states what the product already does, so that the
   pages, the product, and the mockups agree.
 - **Action:** ask the user, because A adds a requirement for a behaviour at

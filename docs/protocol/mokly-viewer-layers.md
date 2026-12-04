@@ -83,17 +83,17 @@ in this order:
    - Otherwise, the count line of the frame's view, such as
      `12 instances · 5 components`.
 2. While the usage is ready, the element-details line, which is one of these:
-   - During the frame's pending state of element details: a line that says
-     that element details are loading.
+   - During the frame's pending state of element details: the loading line,
+     which says that element details are loading.
    - While the frame has no [element details](#frames-without-element-details):
-     `Element details aren’t available for this frame.`
+     the unavailable line, `Element details aren’t available for this frame.`
 
 A frame with element details shows no element-details line. The pending state
 of element details starts when the frame first shows in Inspect, under the
-[map rules](./mokly-viewer-element-selection.md#maps). It ends when the frame
-has element details, or has none for a reason that
-[Frames Without Element Details](#frames-without-element-details) lists, and a
-later [read of the map](./mokly-element-map.md#reads) starts it again. The
+[map rules](./mokly-viewer-element-selection.md#maps), or with a later
+[read of the map](./mokly-element-map.md#reads). It ends when that read and any
+runtime check after it settle, whatever the result. When they settle without
+element details, the unavailable line replaces the loading line. The
 [Selection](./mokly-component-inspector-design.md#selection) section shows the
 same lines below its head.
 
@@ -105,7 +105,7 @@ The tree reads three sources:
   each element's tag, parent, owner region, `id`, and `class`.
 - The map's region table gives each component region and each slot region.
 - The frame's [usage](./mokly-component-usage-records.md) gives each
-  component's title and instance id.
+  component's title and instance id, and each region's enclosing region.
 
 The tree reads the map that the viewer loads under the
 [element selection contract](./mokly-viewer-element-selection.md#maps). The
@@ -119,30 +119,31 @@ tree has three kinds of row:
   [writer](./mokly-viewer-element-selection.md#terms) of the content, such as
   `children · from Welcome`.
 
-The rows nest as the elements nest on the page. So slot content sits under its
+Each row stands under the row of the innermost element, instance region, or
+slot region that holds it on the page. So slot content sits under its
 [holding component](./mokly-viewer-element-selection.md#terms), below its slot
 row. An instance that renders in several places has a component region for
 each [copy](./mokly-viewer-selection-canvas.md#instance-copies), so each copy
 has its own component row. No row shows the page's text.
 
-An instance region or a slot region can hold no element: an instance that
-renders nothing, or a slot that holds only text. Its row, a component row or a
-slot row, has no children. The row stands at the place that the
-[element map](./mokly-element-map.md#format) records for the region: its
-parent element, and its position among the children of that parent. A region
-whose own content is only nested regions with elements needs no record,
-because its row stands above its first element.
+An instance region or a slot region can hold no element, such as an instance
+that renders nothing or only text, or a slot that holds only text. Its row
+stands at the place that the [map](./mokly-element-map.md#format) records: its
+parent element, and its position among that parent's children. Rows at one
+place keep region order. The row holds no element row, only the rows of the
+regions inside it. A region whose own content is only nested regions with
+elements needs no record, because its row stands above its first element.
 
 Decision of the element inspection orchestrator on 2026-12-02: no row shows
 text, because the map holds no text, and no text leaves the frame. Decision of
 the element inspection orchestrator on 2026-12-03: a component instance with
 no element keeps a row, so that every instance that the count line counts has
-a row. No click on the canvas can select such an instance. Decision by Cal on
-2026-12-04: the map records the place of each region that holds no element,
-because the tree then places its row exactly from build data. A row after the
-element rows of its enclosing region was rejected, because it can stand away
-from its true place on the page. A position that each frame adapter reports
-was rejected, because it adds a reply to the cross-origin wire.
+a row. No click on the canvas can select an instance that renders nothing.
+Decision by Cal on 2026-12-04: the map records the place of each region that
+holds no element, because the tree then places its row exactly from build data.
+A row after the element rows of its enclosing region was rejected, because it
+can stand away from its true place on the page. A position that each frame
+adapter reports was rejected, because it adds a reply to the cross-origin wire.
 
 ## Open Rows
 
@@ -222,8 +223,8 @@ below its usage line. The rule covers these frames:
 
 - A mount whose adapter has no
   [element methods](./mokly-frame-elements.md#public-interface).
-- A frame whose map is missing or fails the
-  [map checks](./mokly-element-map.md#valid-maps).
+- A frame whose [read of the map](./mokly-element-map.md#reads) fails, or whose
+  map is [invalid](./mokly-element-map.md#valid-maps).
 - A frame whose [runtime check](./mokly-frame-elements.md#runtime-check)
   failed.
 

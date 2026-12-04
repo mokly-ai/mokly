@@ -2047,13 +2047,14 @@ in `.context/element-inspection/m27/`.
   section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` links
   it, and Milestone 21 builds it.
 - A selection through a highlight label keeps the copy at whose box the label
-  stands. Today the highlight draws one label for each instance key, at the
-  first copy, so the label gives the first copy today. Reason: the selection
-  keeps the copy where the reader clicked, as a row and a canvas click do, and
-  the rule still holds if the highlight draws one label for each copy.
-  Rejected: always the first copy, as a route does. The section "Instance
-  Copies" of `docs/protocol/mokly-viewer-selection-canvas.md` states the rule,
-  and Milestone 21 builds it.
+  stands. The label's copy is the copy of the range whose box places the
+  label. A copy that shows no box places no label, so this can be a later
+  copy. Reason: the selection keeps the copy where the reader clicked, as a
+  row and a canvas click do, and the rule still holds if the highlight draws
+  one label for each copy. Rejected: always the first copy, as a route does.
+  The section "Instance Copies" of
+  `docs/protocol/mokly-viewer-selection-canvas.md` states the rule, and
+  Milestone 21 builds it.
 
 The orchestrator of Milestone 27 made the next six calls on 2026-12-04, and
 the orchestrator of this plan accepted them on the same day. Each states a
@@ -3919,6 +3920,15 @@ Milestone 26 mockups after Milestone 26 merges.
         end of the loading line and the places of the name tag and the size
         tag, get decision lines on the pages, with the reasons that the merged
         design calls record.
+  - [ ] The decision line for the end of the loading line states the rule of
+        the section "Head" of the Layers page, not a list of reasons: the
+        line ends when the read of the map and any runtime check after it
+        settle, whatever the result. A list of reasons can leave out an
+        outcome, such as a failed read that a later read can fix.
+  - [ ] Where the pages state the design calls of Milestone 26 on the label
+        of an instance with copies, they name the copy whose box places the
+        label, not "the first copy". This holds also in the rule on when that
+        label gives way.
 - [x] Keep each changed protocol page under the 250-line cap, and split a page
       that passes it. Keep each heading that another page or a README links.
       Branch: `calummoore/element-inspection-docs-m27-66bx`.

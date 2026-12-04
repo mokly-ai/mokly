@@ -1,0 +1,66 @@
+# Text-only copies lack a selection target
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: finding 7 of review round 2 of Milestone 27 of `plans/element-inspection.md`, which states the answers of 2026-12-04 in the protocol pages.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:163-207`, section "Instance Copies", with the copy of a row and of a label at lines 171-173, and the copy of a click at lines 174-175. `docs/protocol/mokly-viewer-layers.md:176-200`, section "Pointer And Keys", where a row gives its own copy and the page scrolls to it. `docs/protocol/mokly-viewer-layers.md:129-135`, the place of a region that holds no element. `docs/protocol/mokly-viewer-element-selection.md:106-110`, the hover outline. `docs/protocol/mokly-frame-elements.md:76-82`, section "Element Under The Pointer", and line 125 (`scrollToElement`). `docs/protocol/mokly-frame-adapter.md:153-154` (`scrollTo`). `packages/frame/src/probe/runtime_hit.ts:29-36`. `packages/frame/src/probe/inspection.ts:106` (the boxes of a hover or a click) and lines 131-143 (`__scroll`). `packages/frame/src/probe/schema.ts:119` (`WIRE_VERSION`). `plans/element-inspection.md:3514-3533`, the TODO of Milestone 21 that applies option D of `plans/follow-ups/layers-instance-copies-selection.md`.
+- **Reason:** Each option adds a copy rule for a click, a hover, or a row that no recorded answer covers, and options C and F change the version 6 frame messages.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Copy:** one rendered region of a component instance, which a slot can render in several places with one instance key. Each copy has its own range `r-n` in the usage records.
+  - **Chosen copy:** the copy that the selection keeps beside the instance key. The marked row, the opened path, the outlines, the scroll, and Escape use it.
+  - **Numbered element:** an element of the page body that the element map numbers. Text has no number of its own.
+  - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
+  - **Boundary list:** the list that the frame reports of each instance key, with the boxes of each range of the key inside the frame's visible viewport.
+- **Background:**
+  - On 2026-12-04 Cal chose option D of `plans/follow-ups/layers-instance-copies-selection.md`. The selection keeps the instance key and the chosen copy beside it, and no frame message changes. A row of the Layers tree gives its own copy, and the frame's page scrolls to that copy. A canvas click gives "the copy that holds the clicked element". A route, a host call, and a frame without element details take the first copy.
+  - The section "Instance Copies" of `docs/protocol/mokly-viewer-selection-canvas.md` states these rules, and Milestone 21 of `plans/element-inspection.md` builds them.
+  - The usage records allow text output: "Multi-root or text output is one region." (`docs/protocol/mokly-component-usage-records.md:53`). The core marks a region with comment markers and adds no wrapper element (`packages/frame/src/probe/ranges.ts`). Highlighting keeps the consumer's pixels, layout, and styles (`docs/protocol/mokly-frame-adapter.md:168`).
+  - The element under the pointer is "the innermost numbered element that holds the event's target" (`docs/protocol/mokly-frame-elements.md:76-79`). The frame takes that target from `elementFromPoint` (`runtime_hit.ts:29-36`). For the text of a copy that renders only text, that element is the parent element outside the copy.
+  - A hover or a click event carries the instance key and the boxes of every copy of that key (`inspection.ts:106`).
+  - The frame scrolls by instance key to the first rendered range of the key (`docs/protocol/mokly-frame-adapter.md:153-154`), or to a numbered element (`docs/protocol/mokly-frame-elements.md:125`).
+  - The hover outline shows what a click at that point would select (`docs/protocol/mokly-viewer-element-selection.md:106-110`). No rule says which copy it outlines.
+  - The Layers page places the row of a region that holds no element at a place that the map records. That place is the region's parent element, and its position among that parent's children (`docs/protocol/mokly-viewer-layers.md:129-135`). Milestone 25 of `plans/element-inspection.md` adds this place to the map, under Cal's answer B of 2026-12-04 to `plans/follow-ups/layers-region-without-elements.md`.
+  - Two more clicks name no copy under the rule. One is a click on the top-level text of a copy that also holds elements. The other is a click on the text of a copy that stands directly in `body`, which carries no element.
+  - Version 6 of the frame messages is not on `origin/main` yet. `origin/main` has `WIRE_VERSION = 5` in `packages/frame/src/probe/schema.ts`, and the branch head has 6 at line 119. A change of the frame messages after the release window of version 6 waits for the next window (`docs/protocol/mokly-format-versions.md:41-47`).
+  - No view of the strict example build of 2026-12-03 at commit `630bd1b7f` repeats a region, so the example catalogue has no copies.
+- **Problem:** Two copies that render only text under one parent element give the same element, the same instance key, and the same boxes for a click. So the rule "the copy that holds the clicked element" names no copy. The row of a later copy with no numbered element has no scroll target, because the frame scrolls by key only to the first rendered copy.
+- **Impact if no action:** A reader can click the second copy and get the first. The row of a later copy can select it, but leave its text out of view.
+- **Root question:** How does Inspect find the copy that a click or a hover hits, and bring the copy of a pressed row into view, when no numbered element of that copy is under the pointer or inside the copy?
+- **Options:**
+  - **A.** Give an ambiguous click the first copy. Keep the row's exact selection, and leave the page still when the copy has no numbered element to scroll to. Cost: a click on a later copy that holds only text gives the first copy, and the row of a later copy leaves its text out of view. Effort: Small.
+  - **B.** Give an ambiguous click the first copy, as A does. A row of a copy with no numbered element scrolls to the copy's numbered parent or to an element beside the copy. The scroll can land away from the text. Effort: Medium.
+  - **C.** The frame reports the hit range in its click event, and the adapter scrolls to a range. The host keeps the instance key. It changes the version 6 frame messages, so it must merge with version 6 before that version reaches `origin/main`. It reopens two options that Cal rejected on 2026-12-04: copy identity in the frame events, and a range id for `scrollTo`. Effort: Large.
+  - **D.** One copy rule from the event's data, with no frame message change. Effort: Medium.
+    - A click or a hover gives the copy that holds its element.
+    - Else it gives the first copy whose nearest numbered ancestor is that element. The parents of the map and the place of each region that holds no element give this.
+    - Else, with no element, it gives the first copy.
+    - The hover outline shows that copy.
+    - A row keeps its own copy. For a later copy with no numbered element, the frame scrolls to the numbered element beside the copy's place, else to the copy's parent element.
+    - The same fallback says which copy a click takes after a page change.
+    - Cost: copies that share one element still give the first copy on a click. The scroll can stop near the text, not on it.
+  - **E.** A, and a row of a copy with no numbered element gives the first copy. A row does so already before the frame's runtime check, its comparison of the map with the page, passes. The reason of that design call of 2026-12-04 then holds for good: the frame can scroll to a later copy only through an element request. Cost: the reader presses the row of a later copy and sees the row of the first copy marked. Effort: Small.
+  - **F.** The frame reports in `hover` and `click` only the boxes of the hit range, and the viewer gives the copy whose range in the boundary list holds those boxes. Rows scroll as in D. Effort: Medium.
+    - No field changes, but the boxes mean something new for the viewer and for a host's `onInstanceHover` and `onInstanceClick`. So F needs Cal and the release window of version 6, as C does.
+    - The match can miss when the event and the list come from two measurements.
+- **Left out:**
+  - The copy from the event boxes, because each event carries the boxes of every copy (`inspection.ts:106`). It fails the goal.
+  - The pointer position in the click event, because C is better on every point. It is the same wire change, and its exact range needs no match against an older list.
+  - One row for copies that share one element, because it breaks Cal's answer D of 2026-12-04, which gives each copy its own row.
+  - A click that keeps no copy and outlines every copy, because it breaks Cal's answer D. That answer keeps one chosen copy for the marked row, the outlines, the scroll, and Escape.
+  - A wrapper element around text output, because it changes the consumer's layout and selectors. A scroll anchor in the map, because it repeats the place that the map already records.
+- **Wider fix:** C. Only a range in the events and in the scroll names every copy exactly, whatever the copy holds.
+- **Previous examples:** `plans/follow-ups/instance-copies-share-one-outline.md` records that the viewer joins the boxes of every copy of a key into one selection outline (`boundaryBox` in `packages/viewer/src/shell/instance_box_model.ts:49-63`).
+- **Related:**
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. That item holds Cal's answer D of 2026-12-04, and this item extends its copy rules to copies with no numbered element. Milestone 21 of `plans/element-inspection.md` builds that answer, so the answer here joins the same build.
+  - [layers-region-without-elements.md](./layers-region-without-elements.md): the same data. A copy that renders only text is a region that holds no element. Its row stands at the place that the map records under Cal's answer B of 2026-12-04 to that item. Option D here uses that place for the copy of a click and for the scroll of a row. So D needs Milestone 25, which adds the place to the map.
+  - [instance-copies-share-one-outline.md](./instance-copies-share-one-outline.md): the same build. Its design call of 2026-12-04 outlines the range of the chosen copy, and Milestone 21 builds it with the copy rules here. So a click on text that gets the first copy also puts the outline on the first copy.
+  - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause. After a page change, a component click carries no element, and no rule names its copy. The fallback of D here answers that part too.
+  - [second-click-on-instance-text-leaves-it.md](./second-click-on-instance-text-leaves-it.md): the same code. A click on the text of an instance that renders only text carries the parent element outside the instance. That item asks what a second click selects there, and this item asks which copy a click gives. Neither answer depends on the other.
+  - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md): a shared wider fix. C here lets the adapter scroll to a range, which also lets a route scroll to the copy that it selects.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): the same code. Its option D changes `scrollFirstBox`, which `__scroll` and `scrollToElement` call. C here changes `__scroll`, and the row scroll of D here uses `scrollToElement`. Neither answer depends on the other.
+  - [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md): the same code. It changes how `scrollFirstBox` scrolls under a transform. C here changes `__scroll`, and the row scroll of D here uses `scrollToElement`, which calls `scrollFirstBox`. Neither answer depends on the other.
+- **Recommendation:** D. It names the exact copy when copies lie in different elements, gives every other click one defined copy, and changes no frame message. C best protects the codebase, at Large effort and with a change of the version 6 messages.
+- **Action:** ask the user, because each option adds a copy rule that no recorded answer covers, and options C and F change the version 6 frame messages.

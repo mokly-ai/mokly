@@ -1,0 +1,47 @@
+# Labels vanish when the first box is off-stage
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: a problem outside the scope that the check of finding 10 of review round 2 of Milestone 27 of `plans/element-inspection.md` found.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:53-79` (`workspaceHighlightLabels`, with the first box at line 55 and the dropped label at lines 60-66). `packages/viewer/src/shell/component_geometry.ts:21-33` (`visibleFrameBox`). `packages/viewer/src/viewer/inspection_layer.tsx:214-217` (`inspectionLabels`, the label builder of the React viewer, with its box list at line 216 and its first box at line 217). `docs/protocol/mokly-component-explorer.md:135`. `docs/protocol/mokly-frame-adapter.md:144-148`, the boxes of a range.
+- **Reason:** The shell has dropped such a label since pull request #95, outside the files that Milestone 27 changes, and Milestone 19 rewrites the same label code.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Highlight label:** the chip that names a component beside a box that the frame reports, while Highlight components is on. A click on the label selects its component.
+  - **Stage:** the area of the canvas that the shell shows. A frame can lie partly outside it when the reader pans or zooms the canvas.
+  - **Box:** a rectangle of one rendered range that the frame reports, inside the frame's visible content viewport.
+  - **Copy:** one rendered region of a component instance, which a slot can render in several places with one instance key.
+- **Background:**
+  - While Highlight components is on, the shell draws a mask and one label for each highlighted instance key, from the boxes that the frame reports for that key.
+  - An instance can have several boxes: several roots, text on several lines, or several copies. The adapter contract says that an instance with several roots or with text output can have several boxes in one range, and that a hidden range has no box (`docs/protocol/mokly-frame-adapter.md:146-147`). The frame leaves out each box outside its own viewport.
+  - `workspaceHighlightLabels` takes the first box across the ranges of the key (line 55). It then drops the label when that box lies wholly outside the part of the frame that the stage shows (lines 60-66, with `visibleFrameBox`). It tries no later box.
+  - The React viewer's label builder `inspectionLabels` also takes the first box (`inspection_layer.tsx:216-217`). It has no stage check, so it draws the label at that box.
+  - The explorer contract says: "Outlines and labels identify visible regions." (`docs/protocol/mokly-component-explorer.md:135`).
+  - A design call of 2026-12-04 of the orchestrator of `plans/element-inspection.md` says that a selection through a label keeps the copy of the range whose box places the label. The section "Instance Copies" of `docs/protocol/mokly-viewer-selection-canvas.md` states it, and Milestone 21 of that plan builds it.
+  - Under Cal's answer C of 2026-12-04 to `plans/follow-ups/nested-highlight-tags-overlap.md`, Milestone 19 of the same plan rewrites the label places in both label builders. A label then moves below its box when the box above it would hide the label.
+  - The Milestone 26 branch of the same plan, `calummoore/element-inspection-mockups-m26-5o23`, is not merged yet. It records a design call of 2026-12-04: "an instance with several copies has one label, at its first copy". The open Milestone 27 TODO "After Milestone 26 merges" of that plan asks the pages to name the copy whose box places the label instead. The orchestrator of the plan decides which copy a label marks when the first copy shows no box.
+- **Problem:** The shell draws no label for a key whose first box lies outside the part of the frame that the stage shows. This also holds when a later box of the key shows.
+- **Screenshot:** None, because the docs task that added this item does not run the viewer and may not save a picture. A picture would show a highlighted instance, partly off the stage, with its outline and no label.
+- **Impact if no action:** After the reader pans or zooms the canvas, an outlined instance can show no label. The reader then cannot read its name or select it from the highlight.
+- **Root question:** Which box places the label of a key whose first box lies outside the part of the frame that the stage shows?
+- **Options:**
+  - **A.** Both label builders take the first box of the key that lies in the shown part of the frame. For the React viewer, that part is the frame's visible part in the host page. Effort: Small.
+    - A label then shows whenever a box of its key shows, and its copy is the copy of that box's range.
+    - Both builders then give the same box, so a label click gives the same copy in the shell and in the React viewer.
+    - Cost: the label and its copy can move to another box while the reader pans.
+    - Risk: A can put the label at a later copy, against the design call of the Milestone 26 branch on one label at the first copy.
+  - **B.** Keep the first box, and move the label into the shown part of the frame when its box lies outside that part. The label then stands away from its box, and it can name a copy that the reader cannot see. Effort: Small.
+  - **C.** Draw one label for each copy that shows a box. It changes which labels appear, so it needs a call of the orchestrator of the plan or of Cal, and a mockup state with copies. Within one copy, it still needs A or B to choose among the boxes of that copy. Effort: Large.
+- **Left out:** Change nothing, because a visible instance keeps losing its label, against the explorer contract. No other approach places the label from the boxes that the frame reports.
+- **Wider fix:** A. One rule for the box of a label, the first box that shows, holds for several roots, for text on several lines, and for copies.
+- **Previous examples:** `plans/follow-ups/instance-copies-share-one-outline.md` records a related case: the viewer joins the boxes of every copy of a key into one outline.
+- **Related:**
+  - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. Under the design call of 2026-12-04 that it records, a label gives the copy of the range whose box places the label. Under A here, a later box can place the label, so the label gives that later copy.
+  - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md): the same cause. A rule takes the first box or the first copy, whether or not it shows. A here and B there apply the same fix: the first box or copy that shows.
+  - [instance-copies-share-one-outline.md](./instance-copies-share-one-outline.md): the same cause. The viewer joins the boxes of every range of a key into one list, as `boundaryBox` does for the outline and the `flatMap` at `workspace_inspection_labels.tsx:55` does for the label.
+  - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same code. That item asks how a label click gives a host boxes that the host owns, and the label click passes the box list of `inspection_layer.tsx:216`. A here takes the label's box from that list at line 217. Neither answer depends on the other.
+  - [nested-highlight-tags-overlap.md](./nested-highlight-tags-overlap.md): the same code. Under Cal's answer C of 2026-12-04 to that item, Milestone 19 rewrites the label places in `workspace_inspection_labels.tsx` and `inspection_layer.tsx`. Make the box choice of A in that rewrite, or after it.
+- **Recommendation:** A. It keeps a label beside a box that the reader sees, and the copy rule of 2026-12-04 then gives the copy of that box.
+- **Action:** fix after merge, apply A, because the defect is older than this branch and outside its files, and A waits for a call of the plan's orchestrator.

@@ -29,5 +29,6 @@
 - **Previous examples:** `plans/follow-ups/selection-rules-omit-hidden-frame.md` records another rule that the reducer follows and the pages omit: a selection clears when its frame leaves the canvas.
 - **Related:**
   - [selection-rules-omit-hidden-frame.md](./selection-rules-omit-hidden-frame.md): the same lines and the same reducer. That item adds a frame that leaves the canvas to the rules that clear a selection, at the same lines of the section "Selected Instance" and of the section "Selected Element". Answer the two together, because both change the same paragraphs.
+  - [control-preview-map-has-no-address.md](./control-preview-map-has-no-address.md): the same rule text. Its option E rewrites the paragraph that clears an element selection (`docs/protocol/mokly-viewer-element-selection.md:126-131`), so that it names the frame's map. This item adds a rule to that paragraph. Neither answer depends on the other.
 - **Recommendation:** A. It states what the product and its test already do, and it keeps the variant's Props open after each prop edit.
 - **Action:** ask the user, because A adds a requirement for a behaviour at the boundary that no protocol page states.

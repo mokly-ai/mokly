@@ -1,0 +1,86 @@
+# A control preview's map has no address
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: finding 6 of review round 2 of Milestone 27 of `plans/element-inspection.md`, which states the answers of 2026-12-04 in the protocol pages. The orchestrator of that plan sent the question to Cal on 2026-12-04 as his item 137.
+- **Location:** `docs/protocol/mokly-element-map-routes.md:8-11` (the map path of a document key) and lines 31-35 (the map of a control render). `docs/protocol/mokly-component-controls.md:3` (the status line), lines 114-120 (`RenderSuccess`), lines 134-137 (the preview URL beneath the render id), lines 141-145 (the map file of the preview bundle), and lines 147-150 (the design call). `docs/protocol/mokly-component-control-requests.md:3` (the status line), lines 64-65 (the bundle), and lines 71-75 (the budget and the expiry). `docs/protocol/mokly-element-map.md:173-192`, section "Reads". `docs/protocol/mokly-viewer-element-selection.md:126-128` (the clearing rule) and lines 155-162, section "Maps". `docs/protocol/mokly-viewer-layers.md:104-105`, section "Rows". `docs/protocol/mokly-frame-elements.md:52-53`, section "Runtime Check". `docs/protocol/mokly-element-references.md:23-36`. `packages/viewer/src/shell/stage_sources.ts:97-112` (`temporaryView` and `stageDocumentKey`). `packages/viewer/src/components/render_types.ts:23-31` (`ComponentRenderSuccess`). `packages/viewer/src/standalone/live_render.ts:89`. `crates/mokly-server/src/preview.rs:180-184`, lines 227-249 (`get`), and lines 259-269 (`encode_response`). `crates/mokly-server/src/preview_route.rs:17-20`. `crates/mokly-server/src/backend_preview.rs:26-27`, line 62, and line 81 (the file paths of a bundle). `crates/mokly-model/src/namespace.rs:28-30` (`generated`). `crates/mokly-server/README.md:110-111`. `plans/element-inspection.md:2505-2517`, the TODO of Milestone 7 on the map of a control render.
+- **Reason:** The address and the identity of a preview's map are new behaviour between Serve and the viewer, and the question went to Cal on 2026-12-04.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Control preview:** the temporary document that Serve renders when a reader edits the props of an entry in the controls panel. Serve keeps its files as a bundle in memory, under a render id.
+  - **Element map:** the JSON file that lists the numbered elements of one view, with the tag, the parent, the owner region, the `id`, and the `class` of each.
+  - **Document key:** the key that the catalogue index gives each saved view. The map of a saved view lives at `mokly-viewer/elements/{documentKey}.json`.
+  - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document, before the frame names any element.
+- **Background:**
+  - On 2026-12-02 the orchestrator of the plan made a design call on review item 80 of the core maps branch. The call says: "A control render keeps its element map as a file of its preview bundle, and its response carries no map." Its first reason: the response carried, and the viewer copied, a map that no code read. Its second reason: the viewer reads every map through one path.
+  - Under Cal's answer B of 2026-12-04 to `plans/follow-ups/protocol-pages-lag-recorded-calls.md`, three pages state this delivery now:
+    - the controls contract, `docs/protocol/mokly-component-controls.md:141-145`
+    - the routes page, `docs/protocol/mokly-element-map-routes.md:31-35`
+    - the control requests page, `docs/protocol/mokly-component-control-requests.md:64-65` and lines 71-73, whose memory budget counts the map file
+  - The status lines of the three pages link Milestone 7 of `plans/element-inspection.md`, which builds the delivery. The viewer reads the map file "under the load rule of element maps", which is the section "Reads" of `docs/protocol/mokly-element-map.md`.
+  - Today Serve still sends the map in the field `elements` of the render response (`preview.rs:180-184`, `encode_response` at lines 259-269). The viewer copies the whole response (`live_render.ts:89`), but its type `ComponentRenderSuccess` has no `elements` field (`render_types.ts:23-31`). So the viewer reads no map of a render.
+  - The Serve README still says: "A successful control render carries the map of its temporary document with the usage." (`crates/mokly-server/README.md:110-111`). The Milestone 7 TODO changes that sentence with the code.
+  - The pages give one map address: `mokly-viewer/elements/{documentKey}.json`, where the document key comes from the catalogue index (`docs/protocol/mokly-element-map-routes.md:8-11`). A control preview has no document key. `stageDocumentKey` gives none for a view under `/mokly-viewer/components/renders/` (`stage_sources.ts:97-112`).
+  - Six rules name the map of a frame's document key:
+    - the address above
+    - the read and the cache of "Reads", which keeps each map "for its document key" (`docs/protocol/mokly-element-map.md:175-177`), and the map rules of "Maps" (`docs/protocol/mokly-viewer-element-selection.md:155-162`)
+    - the unavailable state and the kept 404 of "Reads" (`docs/protocol/mokly-element-map.md:184-192`)
+    - the source list of the Layers rows (`docs/protocol/mokly-viewer-layers.md:104-105`)
+    - the clearing rule of an element selection (`docs/protocol/mokly-viewer-element-selection.md:126-128`)
+    - the runtime check (`docs/protocol/mokly-frame-elements.md:52-53`)
+  - The element reference rules also name "the map of that document key" (`docs/protocol/mokly-element-references.md:23-36`). They need no answer for a preview. An `ElementRef` carries the document key of a view of the catalogue index. The viewer accepts it only on a frame with the same document key, and a preview frame has no document key.
+  - The runtime check compares only the element count and the tag checksum (`docs/protocol/mokly-element-map.md:52-54`). So a prop edit that changes only a class passes a check against the saved view's map.
+  - A preview URL is `/mokly-viewer/components/renders/{render-id}/` and the path of the document (`docs/protocol/mokly-component-controls.md:134-136`). Serve splits the path after `renders/` into the render id and the rest, and it looks up the rest as given (`preview_route.rs:17-20`, `get` in `preview.rs:227-249`).
+  - Every file of a bundle has a path under `static/`. The document and each generated resource sit under `static/mokly-generated/` (`generated` in `namespace.rs:28-30`, used at `backend_preview.rs:26-27` and line 62). Each public file sits under `static/` (line 81).
+  - A preview GET needs the authenticated render id (`docs/protocol/mokly-component-control-requests.md:36-37`). Serve answers 410 for an expired id, and 404 for a malformed or foreign id (lines 74-75).
+  - Only the standalone shell that Serve delivers builds controls (`docs/protocol/mokly-component-controls.md:159-160`). Preview documents stay script-disabled, and they keep the composition of a catalogue render (lines 129-131 and line 152).
+  - The head of the Layers tree shows that element details are loading from each later read of the map, until that read and any runtime check after it settle. When they settle without element details, the head shows `Element details aren’t available for this frame.` A failed read of the map gives that result.
+  - The sections "Head" and "Frames Without Element Details" of `docs/protocol/mokly-viewer-layers.md` state these rules, and they link "Reads". So a new answer of a preview's map in "Reads" needs no edit of the Layers page.
+- **Problem:** The pages give the viewer no address and no identity for the map of a control preview. The only map address needs a document key, which a control preview does not have. Five more rules name the map of the frame's document key.
+- **Impact if no action:** Milestone 7 has no address from which to read a preview's map. A viewer that uses the saved view's map for a preview can show old classes after a prop edit. The runtime check passes when the edit keeps the element count and the tags.
+- **Root question:** What identifies the element map of a control preview, which has no document key, in its address, in the viewer's cache, and in each Inspect rule that names the map of a frame's document key?
+- **Options:**
+  - **A.** Reserve one map path under the render id, outside the `static/` prefix of the bundle's files, such as `/mokly-viewer/components/renders/{render-id}/elements.json`. Effort: Medium.
+    - No bundle file can take that path, because every file of a bundle has a path under `static/`.
+    - The viewer reads and keeps the preview's map by that URL.
+    - Serve answers 404 when the bundle has no map file, and 410 when the bundle has expired. "Reads" names both answers.
+    - The sentence of the Serve README on the map in the response changes, as the Milestone 7 TODO says.
+    - Cost: four rules still name the map of the frame's document key, with no answer for a preview. The grade counts the build in Milestone 7.
+  - **B.** Return a map URL in the render response. The viewer checks that the URL belongs to the same preview bundle before it reads the map. It adds a response field and a check. Effort: Medium.
+  - **C.** Give each control preview a document key, and resolve its map by that key inside the authenticated preview bundle. A document key then no longer comes only from the catalogue index. Effort: Large.
+  - **D.** Keep the map in the render response, as Serve sends it today, and revise the design call of 2026-12-02. Effort: Small.
+    - `RenderSuccess` of the controls contract gets back `elements: ElementMapV1 | null`, with its sentence: "The `elements` field is null for a view without a map and when adding the map would exceed the 32 MiB preview budget."
+    - The routes page names the controls contract again as the owner of how a temporary render delivers its map, as it did before 2026-12-04.
+    - The bundle and budget rules of the control requests page name the map in the response, not a map file.
+    - The viewer's type `ComponentRenderSuccess` gets the field. The viewer checks the map under "Valid Maps" of `docs/protocol/mokly-element-map.md`, and it keeps the map with its render result.
+    - The Milestone 7 TODO drops the move, and so do the status lines of the three pages. The sentence of the Serve README stays.
+    - Gain: no address, no cache key, no second request, and no 404 or 410 answer. After an edit, the loading line covers only the runtime check.
+    - Cost: each response carries the map, and the viewer copies it. The viewer gets a second read path beside the GET of every other map.
+    - Risk: it reverses a recorded design call, so the orchestrator of the plan or Cal must decide.
+  - **E.** A, and one definition of the frame's map in "Reads" of `docs/protocol/mokly-element-map.md`. Effort: Medium.
+    - For a saved view, the frame's map is the map of its document key. For a control preview, it is the map of its render, at A's path, which the viewer keeps while that preview shows.
+    - Each rule that names the map of the frame's document key then names the frame's map. These rules are "Maps" and the clearing rule of `docs/protocol/mokly-viewer-element-selection.md`, "Rows" of `docs/protocol/mokly-viewer-layers.md`, the runtime check of `docs/protocol/mokly-frame-elements.md`, and "Reads" itself.
+    - "Reads" keeps a 404 or a 410 for the render, because neither answer changes for one render.
+    - If D replaces A, the definition names the map of the render result.
+    - Cost: about six sentences in four pages, and the Milestone 7 TODO. The grade counts the build in Milestone 7.
+- **Left out:**
+  - The saved view's map for a preview, because it fails the goal. An edit that changes only a class passes the runtime check, and the old classes show.
+  - A map URL template in the live descriptor, because only the standalone shell that Serve delivers builds controls. So A's reserved path gives the same address with no new descriptor field.
+  - The map inside the preview document, or a map that the frame reports, because preview documents stay script-disabled and keep the composition of a catalogue render. The frame is not trusted either.
+  - A route below `mokly-viewer/elements/` keyed by the render id, because it is A under another prefix. Only `components/renders/{render-id}/` checks the id and expires with the bundle.
+- **Wider fix:** E. One definition of the frame's map answers every rule that names a map, for a saved view and for a preview. So no rule names a key that a preview does not have. C covers the class too, at Large effort and with a new meaning of the document key.
+- **Previous examples:** Commit `c128a77ed` of 2026-12-03 pointed the Milestone 7 TODO on the preview map at the routes page, and it left the address open.
+- **Related:**
+  - [protocol-pages-lag-recorded-calls.md](./protocol-pages-lag-recorded-calls.md): the same design call. Under its option B, which Cal chose on 2026-12-04, Milestone 27 of `plans/element-inspection.md` made three pages state the map file of the preview bundle. Option D here reverses that delivery, so those pages and their status lines change back.
+  - [large-preview-maps-evict-sibling-previews.md](./large-preview-maps-evict-sibling-previews.md): the same design call and the same code. Its options charge or evict the map file of a bundle. Under A, B, C, or E here, a bundle without its map file answers 404 at the map's address, and the frame shows no element details. Under D here, the response keeps the map, and the problem of that item stays as it is today.
+  - [preview-store-keeps-uncharged-bytes.md](./preview-store-keeps-uncharged-bytes.md): the same code. That item makes the preview store own the bytes that its budget charges, and its buffer rule also covers the map file of a bundle. A, B, C, and E here keep that map file. D here keeps the map in the response instead.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md): options that conflict. Its option A says that nothing needs the map insert of `encode_response` once the map leaves the response. Under D here, the map stays in the response, so that insert stays too.
+  - [props-preview-relative-document-404.md](./props-preview-relative-document-404.md): the same path space. Its option A can add a route alias under `/mokly-viewer/components/renders/{render-id}/`, and A here reserves a map path in that space. The alias and the map path must not meet.
+  - [host-hover-names-no-element-outside-inspect.md](./host-hover-names-no-element-outside-inspect.md): the same sections. Its options B and C rewrite "Maps" of `docs/protocol/mokly-viewer-element-selection.md` and "Reads" of `docs/protocol/mokly-element-map.md`, and E here rewrites both sections too. Neither answer depends on the other.
+  - [variant-set-replacement-keeps-frame-selected.md](./variant-set-replacement-keeps-frame-selected.md): the same rule text. That item adds a rule to the paragraph that clears an element selection (`docs/protocol/mokly-viewer-element-selection.md:126-131`), and E here rewrites that paragraph too. Neither answer depends on the other.
+  - [selection-rules-omit-hidden-frame.md](./selection-rules-omit-hidden-frame.md): the same rule text. That item adds a rule to the paragraph that clears an element selection, and E here rewrites that paragraph too. Neither answer depends on the other.
+  - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-controls.md:3` links that item in its first sentence, and D here rewrites the sentence of the line on the map. Keep the other sentences when either item edits the line.
+- **Recommendation:** E, with A's path. It gives a preview's map one address and one identity for every rule, from the render id that Serve already issues.
+- **Action:** ask the user, because each option adds behaviour between Serve and the viewer that no requirement covers, and option D reverses a recorded design call.
