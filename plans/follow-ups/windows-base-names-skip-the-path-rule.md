@@ -9,7 +9,7 @@
   - The check: `crates/mokly-catalogue/src/discovery.rs:201-219` (the discovery check of the source path rule and its issue).
   - The trait: `crates/mokly-source-interface/src/tree.rs:49` (the generated mock `SourceTreeMock`), line 50 (`SourceTree`), and line 79 (`children`), with 15 implementers, such as `crates/mokly-compare/src/git_tree.rs:82` (`GitTree`), `crates/mokly-catalogue/src/working_tree.rs:16` (`WorkingTree`), `crates/mokly-cli/src/cancelled_work.rs:49` (`CancellableTree`), and `crates/mokly-catalogue/tests/support/memory.rs:57` (`FixtureTree`, with its fixture reader at lines 18-50).
   - The globs: `crates/mokly-catalogue/src/globs.rs:90` (`literal_separator(true)`).
-  - The rules: `docs/protocol/mokly-git.md:120-122`, `docs/protocol/mokly-root-discovery.md:10-11`, `docs/protocol/mokly-paths.md:85` and lines 181-182, and the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
+  - The rules: `docs/protocol/mokly-git.md:122-124`, `docs/protocol/mokly-root-discovery.md:10-11`, `docs/protocol/mokly-paths.md:87` and lines 183-184, and the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
   - The test scope: the rule at `docs/protocol/ci-verification-repository.md:110-127` (section "Native Test Scope") and in `xtask/src/check/native_scope.rs`, the lists in `xtask/src/check/native_scope/neutral.rs` and `xtask/src/check/native_scope/stress.rs`, and the job `native` at `.github/workflows/ci.yml:368-462`.
 - **Reason:** On 2026-12-04 the orchestrator of the element inspection work chose that Milestone 29 of `plans/element-inspection.md` builds option C in its own branch, before that plan's branch merges into `main`, because C changes a shared trait in 15 implementers outside Milestone 28. That milestone first settles the open question of C, whether the new method may be required, and it deletes this item.
 
@@ -27,10 +27,10 @@
   - The walk builds a native path for each child: it joins the name that `SourceTree::children` gives to the native path of its directory (`crates/mokly-catalogue/src/discovery_walk.rs:101-105`).
   - `GitTree::relative` turns a native path back into a Git name. It strips the root of the tree, replaces the main separator of the platform with `/`, and parses the result (`crates/mokly-compare/src/git_tree.rs:52-72`). On Windows the main separator is `\`, and one part of a native path cannot hold a `\` or a drive prefix such as `c:`.
   - Three protocol lines already require the same result on every platform:
-    - `docs/protocol/mokly-git.md:120-122`: "Colons and literal backslashes remain ordinary Git name characters; the catalogue validates matched source names."
+    - `docs/protocol/mokly-git.md:122-124`: "Colons and literal backslashes remain ordinary Git name characters; the catalogue validates matched source names."
     - `docs/protocol/mokly-root-discovery.md:10-11`: "The same root rules, globs, and diagnostics apply to both trees."
-    - `docs/protocol/mokly-paths.md:85`: "The same files produce the same paths on every platform."
-  - `docs/protocol/mokly-paths.md:181-182` says: "On Linux and macOS, a backslash or a colon in a name breaks the rule."
+    - `docs/protocol/mokly-paths.md:87`: "The same files produce the same paths on every platform."
+  - `docs/protocol/mokly-paths.md:183-184` says: "On Linux and macOS, a backslash or a colon in a name breaks the rule."
   - The root globs use `literal_separator(true)` (`crates/mokly-catalogue/src/globs.rs:90`). On Windows, both public constructors of a globset path, `Candidate::new` and `Candidate::from_bytes`, change each `\` to `/` before the match, and no public API stops that. In globset 0.4.20, the version of `Cargo.lock`, both call `from_cow` at lines 617-638 of `src/lib.rs`, which calls `normalize_path` (`src/pathutil.rs:64-77`). So `*.screen.html` matches the name `report\2026.screen.html` on Linux, but not on Windows.
   - `SourceTree` has 15 implementers:
     - Two base trees: `GitTree` and `WorkingTree`.
@@ -52,7 +52,7 @@
     - `GitTree` answers from its index, and the working tree returns an empty list. `FixtureTree` returns the fixture paths that a test marks as names that the host cannot hold, and leaves them out of `children`, so that the discovery part of C runs on every platform. The other test trees return an empty list. Each wrapper forwards the call. `SideTree` and `LeasedTree` each hold two inner trees, so Milestone 29 chooses which of them answers.
     - Discovery applies the root rules to each listed path in its Git spelling, counts the matched paths for the empty-root check, and adds their issues in the same UTF-16 order, with the one builder of the `invalid-source-path` issue. It covers directories too.
     - When the root globs match a listed path, C must keep a `\` as a character of a name, because globset turns it into `/` on Windows. One way matches each part of the Git name on its own. Milestone 29 chooses the way.
-    - C makes the sentence of `docs/protocol/mokly-paths.md:181-182` incomplete for a base commit on Windows, so that sentence changes.
+    - C makes the sentence of `docs/protocol/mokly-paths.md:183-184` incomplete for a base commit on Windows, so that sentence changes.
     - Cost: one method in 15 implementers, and a clause for the new method in each test of the 23 test files that mock `SourceTreeMock::children` and run discovery.
     - Tests: a test with `FixtureTree` of `crates/mokly-catalogue/tests/support/memory.rs`, whose fixture marks a name that the host cannot hold, which runs on every platform. A `#[cfg(windows)]` test with a Git fixture whose tree holds a name with a backslash, which may need `git mktree`. The CI job "Native" on `windows-2025` runs the second test, because a Linux machine cannot.
     - Open question: a required method makes each implementer without it fail to compile. Option C of `plans/follow-ups/projection-hint-forwarding-untested.md` and option B of `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` call that effect a new build error that only the user can approve. Milestone 29 settles it before it builds C: either Cal approves the required method, or the method gets a default body that returns an empty list, with a test that each wrapper forwards it.

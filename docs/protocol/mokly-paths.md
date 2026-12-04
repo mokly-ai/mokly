@@ -1,5 +1,7 @@
 # Paths, Roots, And Identity
 
+Status: On Windows, Mokly does not report `invalid-source-path` for a name with a `\` or a drive prefix in a base commit yet. It drops a file or a directory whose name holds a `\`, with no diagnostic, and a name with a drive prefix fails the whole base with `config-invalid`. [Milestone 29 of the element inspection plan](../../plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule) reports each such name with `invalid-source-path`.
+
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with
@@ -143,9 +145,9 @@ beneath `view/`, `static/`, and comparison generations, and the
 
 ## Diagnostics
 
-Every message below is a build failure attributed to the files it names. A
-location is a repository-relative POSIX path, followed by ` export <name>` for
-an entry module export.
+Every message below is a build failure attributed to the files it names. In a
+base commit, the same failures make Changes unavailable under the [comparison contract](./mokly-comparison.md#javascript-package-selection). A location is a
+repository-relative POSIX path, followed by ` export <name>` for an entry module export.
 
 | Code                  | Exact text                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -185,9 +187,11 @@ its repository path alone, with no export, line, or column.
 One build failure lists one issue for each such file, in the UTF-16 order of
 the repository path. When another discovery check fails, the build reports
 that failure and none of these issues. Decision: such a file fails the build,
-because a published source path is the literal repository path, and every
-reader applies one rule. Rejected: a path rule that allows a colon inside a
-segment, and an escaped published path.
+because a published source path is the literal repository path, and the source
+path rule forbids a backslash and a colon in it. Rejected: a path rule that
+allows a colon inside a segment, because a first segment such as `my:specs`
+reads as a URL scheme, and an escaped published path, because it is no longer
+the literal repository path.
 
 ## Related Docs
 

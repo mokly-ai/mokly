@@ -2073,6 +2073,27 @@ open. Those answers approved the new build error and the new rejection.
   changes a shared trait in 15 implementers outside Milestone 28, so it gets
   its own branch. It still lands before this plan's branch merges into `main`,
   as the fix rule says for a High finding.
+- On 2026-12-04 the orchestrator of the parent workspace W-440 answered three
+  items of the second review round:
+  - A of item 9: this branch adds status lines to
+    `docs/protocol/mokly-git.md`, `docs/protocol/mokly-terminal-errors.md`,
+    and `docs/protocol/mokly-comparison.md`, and widens the status line of
+    `docs/protocol/mokly-root-discovery.md`. Reason: each page states a
+    behaviour that Milestone 29 or
+    `plans/follow-ups/serve-hides-base-diagnostics.md` builds later, and the
+    `documentation` skill asks for a status line on such a page. The status
+    line of `docs/protocol/mokly-paths.md` comes from the final call on
+    finding 7 of that round.
+  - A of item 10: the source path rule of `docs/protocol/mokly-instances.md`,
+    section "Optional Invocation Source", names the colon next to the
+    backslash. Reason: every code copy of the rule rejects every colon, and
+    the paths page says that a colon breaks the rule.
+  - A of item 11: the rule that a moved finding gets the status line of each
+    page that states its behaviour is recorded only, in
+    `plans/follow-ups/moved-findings-leave-pages-without-status-lines.md`.
+    Nothing is built in `Firna-AI/skills`. Reason: the rule changes the
+    shared skills of every repository that uses them, and a branch of this
+    repository does not change that repository.
 
 ### Size and cost
 
@@ -4056,7 +4077,7 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       the three paths with `invalid-source-path`. The CI job "Native" on
       `windows-2025` runs it, because a Linux machine cannot. Check that the
       lists of the native test scope do not leave it out.
-- [ ] C makes the sentence of `docs/protocol/mokly-paths.md:181-182`, "On
+- [ ] C makes the sentence of `docs/protocol/mokly-paths.md:183-184`, "On
       Linux and macOS, a backslash or a colon in a name breaks the rule.",
       incomplete for a base commit on Windows. State the changed rule in the
       section "Diagnostics" of that page.
@@ -4067,6 +4088,10 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       `plans/follow-ups/defining-module-paths-break-the-index.md`.
 - [ ] Describe the new method in `crates/mokly-source-interface/README.md`,
       which describes each `SourceTree` operation.
+- [ ] Remove the status lines that link this milestone from
+      `docs/protocol/mokly-paths.md` and `docs/protocol/mokly-git.md`. In the
+      status line of `docs/protocol/mokly-root-discovery.md`, remove the
+      Windows part and its link to this milestone, and keep each other part.
 - [ ] Delete `plans/follow-ups/windows-base-names-skip-the-path-rule.md`, fix
       the links to it, and record its wider fix B as a new follow-up item for
       after the merge.

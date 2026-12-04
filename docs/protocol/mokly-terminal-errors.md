@@ -1,5 +1,7 @@
 # CLI Terminal Compatibility And Errors
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue.
+
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, and `publish`.

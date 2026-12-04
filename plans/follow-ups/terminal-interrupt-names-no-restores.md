@@ -8,7 +8,7 @@
   `calummoore/comparison-copies-by-reference-nvrk`: the former head read of
   `same_document` ran on the calling thread. The comparison result now
   supplies the byte equality and the writer makes no head read.
-- **Location:** `docs/protocol/mokly-terminal-errors.md:68-69`.
+- **Location:** `docs/protocol/mokly-terminal-errors.md:70-71`.
 - **Reason:** The wording changes a requirement of a protocol doc, which needs
   the user's decision.
 
@@ -21,7 +21,7 @@
   - Render-key job: `ExporterKeys::run` in
     `crates/mokly-graph/src/render_exporters.rs`, which computes the key of a
     module's inputs during graph preparation.
-- **Background:** `docs/protocol/mokly-terminal-errors.md:68-69` says: "The first
+- **Background:** `docs/protocol/mokly-terminal-errors.md:70-71` says: "The first
   interrupt cancels source reads, graph preparation, and queued renders, then
   drains the sidecar pool." The queued jobs of a build and their checks today:
   `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs`) checks

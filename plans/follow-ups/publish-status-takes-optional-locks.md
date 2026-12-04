@@ -3,13 +3,13 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
-- **Location:** `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`, `crates/mokly-git/src/system_command.rs:7-37`, and `docs/protocol/mokly-git.md:91`.
+- **Location:** `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`, `crates/mokly-git/src/system_command.rs:7-37`, and `docs/protocol/mokly-git.md:96-97`.
 - **Reason:** The defect is outside the scope of the change that found it.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Background:**
-  - `docs/protocol/mokly-git.md:91` says that no Git command refreshes the index through optional locks.
+  - `docs/protocol/mokly-git.md:96-97` says that no Git command refreshes the index through optional locks.
   - The shared repository command of `crates/mokly-git/src/repository_command.rs:52` adds `--no-optional-locks` to each command that it runs.
   - The checkout check of `mokly publish` runs `git status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none --renames` through its own `run_with_mode`, in `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`. That path adds no `--no-optional-locks`. `git_command` in `crates/mokly-git/src/system_command.rs:7-37` sets no `GIT_OPTIONAL_LOCKS`.
   - `git status` refreshes the index and rewrites `.git/index` when it can take the lock. The Mokly 0.18.0 upgrade of the cloud saw that rewrite right after a commit.

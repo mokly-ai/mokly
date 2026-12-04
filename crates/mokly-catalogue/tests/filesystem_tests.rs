@@ -197,7 +197,11 @@ fn rejects_authored_colon_paths_including_excluded_files_in_utf16_order() {
     support::write(
         directory.path(),
         "mokly.config.json",
-        r#"{"roots":[{"dir":"specs/Ｚ"},{"dir":"specs/𝒜"}]}"#,
+        r#"{"roots":[
+            {"dir":"specs/Ｚ"},
+            {"dir":"specs/𝒜"},
+            {"dir":"specs/archive:2026"}
+        ]}"#,
     );
     support::write(
         directory.path(),
@@ -215,9 +219,18 @@ fn rejects_authored_colon_paths_including_excluded_files_in_utf16_order() {
         "specs/𝒜/ignored:2026.screen.html",
         "<p>Ignored</p>",
     );
+    support::write(
+        directory.path(),
+        "specs/archive:2026/home.screen.html",
+        "---\ntitle: Archive home\npath: archive-home\n---\n<p>Archive home</p>\n",
+    );
     assert_invalid_source_paths(
         directory.path(),
         json!([
+            {"code":"invalid-source-path",
+                "message":"specs/archive:2026/home.screen.html: the path has a backslash or a colon; rename the file or its directory",
+                "location":{"path":"specs/archive:2026/home.screen.html","line":0,"column":0},
+                "message_has_location":true},
             {"code":"invalid-source-path",
                 "message":"specs/𝒜/ignored:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
                 "location":{"path":"specs/𝒜/ignored:2026.screen.html","line":0,"column":0},

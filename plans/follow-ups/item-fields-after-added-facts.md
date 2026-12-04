@@ -183,6 +183,13 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md):
+    the same class, a status line that does not show the state of the work,
+    and the same page, `skills/plans/references/follow-up-items.md`. That item
+    adds a rule for a moved finding to that page and to the
+    `implementation-review` skill, and options C and E here add a rule to the
+    section "Status lines" of the `documentation` skill. One pull request to
+    the skills repository can carry both.
 - **Recommendation:** E for the open question. It gives readers the gap in
   the rule and keeps exact cases in the follow-up item.
 - **Action:** ask the user, because the open question concerns a change to

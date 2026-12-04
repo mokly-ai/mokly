@@ -113,15 +113,15 @@
     - `docs/protocol/mokly-base-preparation.md:105-108`: a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:156-157`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
-    - `docs/protocol/mokly-root-discovery.md:26` to line 28: other read or
+    - `docs/protocol/mokly-root-discovery.md:28` to line 30: other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
-    - `docs/protocol/mokly-terminal-errors.md:106` to line 113: a rich error
+    - `docs/protocol/mokly-terminal-errors.md:108` to line 115: a rich error
       shows the original safe detail. `MOKLY_DIAGNOSTIC=1` appends the core
       cause chain, which an issue built from text does not have.
-    - `docs/protocol/mokly-terminal-errors.md:128`: the hint of
+    - `docs/protocol/mokly-terminal-errors.md:130`: the hint of
       `config-invalid` is "Fix the reported configuration value and retry."
 - **Problem:** A catalogue caller reduces a failed base read to "unknown".
   For a conversion failure, `build`, `publish`, and Serve then show no cause.
@@ -143,8 +143,8 @@
     - A user then sees the conversion message under `config-invalid`.
     - A Git failure in a test still shows "unknown", because the text of
       `Internal` names the private source path.
-    - It changes the text that `docs/protocol/mokly-root-discovery.md:26` to
-      line 28 specifies for a walk error.
+    - It changes the text that `docs/protocol/mokly-root-discovery.md:28` to
+      line 30 specifies for a walk error.
     - Effort: Medium.
   - **C.** Keep the typed `SourceError` inside the catalogue error, not only
     its code.
@@ -155,8 +155,8 @@
     - A compare test then shows the Git cause in its error.
     - It changes the code and the reason that a user sees for a failed
       conversion of a base catalogue file.
-    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:26`
-      to line 28 specifies.
+    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:28`
+      to line 30 specifies.
     - Effort: Medium.
 - **Shared assumptions:**
   - Public JSON keeps a source-tree path private. Source: the comment at

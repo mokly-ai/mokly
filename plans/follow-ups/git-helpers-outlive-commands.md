@@ -6,7 +6,7 @@
   `conductor/rust-rebuild-150-process-tree-stops`. The work on
   `plans/follow-ups/macos-stop-mid-walk-orphans.md` found it outside the diff
   of that branch.
-- **Location:** `docs/protocol/mokly-git.md:32` to line 33,
+- **Location:** `docs/protocol/mokly-git.md:40` to line 41,
   `docs/protocol/mokly-runtime.md:227` to line 228,
   `crates/mokly-git/src/system.rs:68` to line 72 and line 165, and
   `crates/mokly-platform/src/unix_process_tree/group.rs:57` to line 64.

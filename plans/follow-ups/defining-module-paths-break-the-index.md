@@ -12,7 +12,7 @@
   - **Entry `sourcePath`:** the field `details.sourcePath` of each entry of the catalogue index `mokly-viewer/index.json`. It names the authored file of the entry by its repository path, and the generated type requires it (`packages/model/src/generated/catalogue/CatalogueDetails.ts:20`).
   - **Defining module:** the module that calls the definition function of a JavaScript entry, such as `defineScreen`. It can be a helper module that the exporting entry module imports.
   - **Matched file:** a file that the `files` globs of a configured root select. Discovery lists each one, also a file that a folder record excludes.
-  - **Path rule:** the rule for a source path in `docs/protocol/mokly-instances.md`, section "Optional Invocation Source". It permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape. `is_repository_path` applies it, and it rejects every colon.
+  - **Path rule:** the rule for a source path in `docs/protocol/mokly-instances.md`, section "Optional Invocation Source". It permits no absolute path, drive prefix, URL, backslash, colon, NUL, empty or dot segment, or `..` escape. `is_repository_path` applies it.
   - **Receiver:** a service that accepts an uploaded build, such as Mokly Cloud.
 - **Background:**
   - On 2026-12-04 Cal chose to check the repository path of each authored file at discovery. A file that breaks the rule fails the build with a diagnostic that names the file. That choice was option A of the follow-up item `colon-source-paths-break-the-index.md`, which the same branch deleted when it built the check.

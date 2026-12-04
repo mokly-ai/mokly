@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
-  - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md`, section "Optional Invocation Source").
+  - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, colon, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md`, section "Optional Invocation Source").
   - **Privacy scan:** `public_privacy::validate`, which the lenient readers `index_lenient` and `detail_lenient` run on the JSON value before they decode it. It rejects a `path` key, or a key that ends in `Path`, whose value is not a safe relative path, with `ContractViolation::PublicPath`.
 - **Background:**
   - The branch that found this problem put the rule of the invocation source in one public predicate, `mokly_model::paths::is_repository_path`. A path passes when it is not empty, does not start with `/`, holds no `\`, `:`, or NUL, and has no empty, `.`, or `..` segment.

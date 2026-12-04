@@ -8,7 +8,7 @@
   - `crates/mokly-cli/src/changes_policy.rs:14-30` (`unavailable`, the kinds that make Changes unavailable).
   - The Serve calls: `crates/mokly-cli/src/serve_changes.rs:223-228` (the error block) and lines 229-235 (the reason line), `crates/mokly-cli/src/serve_errors.rs:63-65` and lines 89-95 (`changes_reason`).
   - `crates/mokly-cli/src/changes_output.rs:117-121` (the base lines of `build` and `publish`).
-  - `docs/protocol/mokly-terminal-errors.md:144-146` and lines 159-167.
+  - `docs/protocol/mokly-terminal-errors.md:146-148` and lines 161-169.
 - **Reason:** The bug is Medium and Rare, and the fix spans Serve's comparison output outside the diff of the branch that found it.
 
 - **Source:** Review.
@@ -18,12 +18,12 @@
   - **Changes:** the comparison of the catalogue with an earlier commit, the base commit.
   - **Base line:** a line that `build` and `publish` print for each diagnostic of a base that makes Changes unavailable, such as `base <commit>: [mokly/build-invalid] <detail>`.
 - **Background:**
-  - `docs/protocol/mokly-terminal-errors.md:144-146` says: "A base commit whose sources fail validation makes Changes unavailable with those diagnostics in every command".
+  - `docs/protocol/mokly-terminal-errors.md:146-148` says: "A base commit whose sources fail validation makes Changes unavailable with those diagnostics in every command".
   - Discovery keeps one `invalid-source-path` issue for each matched file whose repository path breaks the source path rule. Each other catalogue failure of a base keeps its issues in the same way.
   - `build` and `publish` print one base line for each diagnostic of the list that `changes_diagnostics::unavailable` gives (`crates/mokly-cli/src/changes_output.rs:117-121`). They keep a location list on its following lines.
   - For a comparison limit, `unavailable` builds that list from `limit_detail` (`crates/mokly-cli/src/changes_diagnostics.rs:85-98`). For each other kind that `changes_policy::unavailable` accepts, it takes the list of `details` (line 104).
   - `details` keeps its own fallback `_ => error.to_string()` at lines 56-60. It catches a base `ConfigMissing` and a Git conversion failure, which `changes_policy::unavailable` accepts (`crates/mokly-cli/src/changes_policy.rs:17-25`), and a comparison limit. Their text keeps internal tags, such as `[mokly-compare/catalogue]`.
-  - `details` adds the scripts hint as its last diagnostic (line 62). In Serve, the scripts hint is the recovery action of the error (`docs/protocol/mokly-terminal-errors.md:159-167`).
+  - `details` adds the scripts hint as its last diagnostic (line 62). In Serve, the scripts hint is the recovery action of the error (`docs/protocol/mokly-terminal-errors.md:161-169`).
   - Serve prints a failed comparison as an error block through `serve_errors::failure` and `changes_diagnostics::failure` (`crates/mokly-cli/src/serve_changes.rs:223-228` and `crates/mokly-cli/src/serve_errors.rs:63-65`). Its detail comes from `failure_detail`, whose fallback `_ => error.to_string()` at line 181 gives the text of the error type, not its issues. For a base graph failure, it joins several diagnostics with line feeds at lines 175-179, and the one-line error escapes them.
   - Rich Serve also prints a `Changes unavailable · {reason}` line, whose reason comes from the same `failure_detail` (`crates/mokly-cli/src/serve_errors.rs:89-95`, called at `crates/mokly-cli/src/serve_changes.rs:229-235`).
 - **Problem:**
@@ -44,7 +44,7 @@
     - Serve does not print the scripts hint, the last diagnostic of `details`, as a base line. It stays the recovery action of the error.
     - The rich `Changes unavailable · {reason}` line takes its reason from the same `failure_detail`, so C changes that line too, and it then holds no internal tags.
     - C removes the internal tags and the escaped line feeds from these lines. No protocol changes. Add regression tests in plain and rich Serve.
-  - **D.** Serve prints a recoverable base failure as `build` and `publish` do, with no error block. It changes the Serve hint rule of `docs/protocol/mokly-terminal-errors.md:159-167`, so it needs the user. Effort: Medium.
+  - **D.** Serve prints a recoverable base failure as `build` and `publish` do, with no error block. It changes the Serve hint rule of `docs/protocol/mokly-terminal-errors.md:161-169`, so it needs the user. Effort: Medium.
 - **Left out:**
   - Every issue in the error string of the library, because it loses the structure that the terminal uses for codes and line breaks.
   - Change nothing, because Serve then keeps hiding the files that make Changes unavailable, against the terminal contract.
@@ -59,3 +59,4 @@
   - `plans/follow-ups/base-read-cause-unknown.md`: the same code. Its lines 77-86 describe the same Serve block and say that only `crates/mokly-cli/src/build_changes.rs:59` reaches `changes_policy::unavailable`. C here changes both facts, because Serve then takes its list from `changes_diagnostics::unavailable`. No option of either item depends on the other.
 - **Recommendation:** C. It shows in Serve the diagnostics that `build` and `publish` print, for every failure that makes Changes unavailable, with the effort of B and no protocol change. B keeps Serve's own strings for graph and limit failures.
 - **Action:** fix after merge, apply C, because the bug is Medium and Rare, and the fix spans Serve's comparison output outside the diff.
+- **Done when:** For every failure that `changes_diagnostics::unavailable` accepts, Serve prints one `[mokly/review-invalid] base <commit>: <diagnostic>` line for each diagnostic that `build` and `publish` print, with location lists on following lines: each issue of a base catalogue that fails validation, each base graph diagnostic, and the list of a comparison limit. A base `ConfigMissing` and a Git conversion failure get their own text in Serve and in the base lines of `build` and `publish`, in place of the `error.to_string()` fallbacks. No such line, and no rich `Changes unavailable · {reason}` line, holds an internal tag such as `[mokly-compare/catalogue]` or an escaped line feed. The scripts hint stays the recovery action of the Serve error. The status lines of `docs/protocol/mokly-terminal-errors.md` and `docs/protocol/mokly-comparison.md` no longer name this item.
