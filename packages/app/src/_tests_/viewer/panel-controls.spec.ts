@@ -58,6 +58,19 @@ test("one overlay is one entry, and the projects panel lists what the reader can
     await expect(page).toHaveURL((url) =>
       /^\/[^/]+\/-\/new$/.test(url.pathname),
     );
+
+    // The next workspace starts at the workspace step of setup.
+    await open(page, here);
+    await page.getByTestId("viewer-project").click();
+    await page.getByTestId("projects-create-workspace").click();
+    await expect(page).toHaveURL((url) => url.pathname === "/new");
+
+    // The device remembers this project, so Back and the mark return to it.
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === here);
+    await open(page, "/new");
+    await page.getByRole("link", { name: "Mokly home" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === here);
   });
 });
 

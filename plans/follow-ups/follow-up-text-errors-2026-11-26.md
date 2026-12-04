@@ -25,6 +25,13 @@
 - **Left out:** Fewer than three approaches are real, because each text is right or wrong, and the grade rule is already written. Change nothing: it keeps the errors.
 - **Wider fix:** B. The script stops a likelihood on another category from lowering a score, whoever writes the item.
 - **Previous examples:** `plans/follow-ups/follow-up-text-errors-2026-11-22.md` holds an earlier set of text errors in follow-up items.
-- **Related:** [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same files. That item rewrites the numbered reason of `browser-integrity-check-unmanaged.md` and `rollout-skips-secret-shape-checks.md`, whose line 3 this item changes, so one branch can fix both.
+- **Related:**
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same files. That item rewrites the numbered reason of `browser-integrity-check-unmanaged.md` and `rollout-skips-secret-shape-checks.md`, whose line 3 this item changes, so one branch can fix both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C changes "Writing an item" of `references/follow-up-items.md` in the shared `plans` skill, the reference whose Likelihood row of "The priority score" B here changes. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes how `follow-ups.sh` scores the effort of an item, and B here changes how it scores the likelihood. One change of the script can carry both. Neither item waits for the other.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its option D changes the effort points of the score of `follow-ups.sh`, and B here changes its likelihood points. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): a weak link, the same script. Its option B changes the list of `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a weak link, the same script. Its option B adds a report mode to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a weak link, the same script. Its option B adds a report to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
 - **Recommendation:** B. Six items broke the likelihood rule, so the written rule alone does not hold.
 - **Action:** ask the user, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.

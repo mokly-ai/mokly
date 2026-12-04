@@ -10,6 +10,8 @@ export function handoffToken(address: string): string | undefined {
 export interface HandoffWindow {
   load(url: string): Promise<unknown>;
   focus(): void;
+  /** Forget the pages before the landing, the blank reset page included. */
+  clearHistory(): void;
 }
 
 export interface HandoffExchange {
@@ -39,6 +41,8 @@ export function createHandoff(dependencies: {
     await window.load("about:blank");
     attempt.phase = "loading";
     await window.load(`${DESKTOP_ORIGIN}${callback}`);
+    // Back must not return to the blank reset page or to the signed-out pages.
+    window.clearHistory();
   };
   return {
     receive(address: string): boolean {

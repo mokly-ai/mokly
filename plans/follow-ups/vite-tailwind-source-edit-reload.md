@@ -73,7 +73,7 @@
     `packages/mokly/src/sidecar/vite-css-transform.ts:89`. Change the reload
     rule at `docs/protocol/mokly-vite-adapter-inputs.md:37-40` for these files,
     the README sentences at `packages/mokly/src/sidecar/README.md:793`, the
-    in-process replacement of the server, and lines 959-962, the entry of
+    in-process replacement of the server, and lines 968-971, the entry of
     `vite-watch-events.ts`, and the process assertion at
     `tests/vite_stylesheet_watch.test.ts:71`. Cost: Tailwind's candidate set
     keeps the utilities of a removed class until a reload, so the Serve CSS

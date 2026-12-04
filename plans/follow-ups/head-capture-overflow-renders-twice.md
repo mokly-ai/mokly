@@ -181,6 +181,10 @@
     collector that this item cites at `capture_collection.rs:78-82`. Option B
     here changes where dropped views live, beside that store. Neither item
     waits for the other.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: a weak link, the same
+    read path. Its render counts of a #709 build include the renders of the
+    views that a capture did not keep, after both captures. Neither item
+    waits for the other.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a
