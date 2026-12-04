@@ -8,7 +8,7 @@
   chose fix after merge with option A, in the render store area.
 - **Location:** `crates/mokly-graph/src/session_persistence.rs:33-59`,
   `crates/mokly-render/src/persistent_identity.rs:6-25`,
-  `crates/mokly-render/src/graph.rs:262-273`,
+  `crates/mokly-render/src/graph.rs:263-274`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:203-219`,
   `packages/mokly/src/sidecar/config-inputs.ts:118-133`,
   `packages/mokly/src/sidecar/physical-inputs.ts:87-95`,
@@ -40,7 +40,7 @@
     its document key, the identity of the native core build, and the
     generation's persistence identity
     (`crates/mokly-graph/src/session_persistence.rs:33-59`).
-    `crates/mokly-render/src/graph.rs:262-273` passes that identity in.
+    `crates/mokly-render/src/graph.rs:263-274` passes that identity in.
   - The identity of the native core build keeps two builds at one Mokly
     version from sharing a document.
   - The identity of the installed sidecar program, the toolchain identity in

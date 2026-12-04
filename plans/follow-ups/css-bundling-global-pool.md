@@ -56,7 +56,7 @@
   - `ThreadWorkers::new` gives the render pool an explicit thread count. So
     `RAYON_NUM_THREADS` changes only the global Rayon pool.
   - Graph preparation bundles stylesheet roots through
-    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:121`
+    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:122`
     (`prepare_generation`).
     `ThreadWorkers::stylesheets` runs each root inside the render pool. So the
     parallel import loads of `lightningcss` stay on that pool.
@@ -98,9 +98,9 @@
     - `prepare_roots` calls `closure_bundle` for the renderer root and each
       preview root at `crates/mokly-render/src/bundle_style_roots.rs:84`.
       The class-map pass calls it, and so does graph preparation at
-      `crates/mokly-render/src/graph.rs:227`.
+      `crates/mokly-render/src/graph.rs:228`.
     - Under the Vite adapter, graph preparation first bundles each local root
-      at `bundle_styles.rs:123`, from `crates/mokly-render/src/graph.rs:152`.
+      at `bundle_styles.rs:123`, from `crates/mokly-render/src/graph.rs:153`.
     - Stylesheet resource evaluation calls the compiler at
       `crates/mokly-graph/src/evaluation.rs:35` only when neither the render
       cache nor the generation's kept stylesheet text holds the stylesheet.

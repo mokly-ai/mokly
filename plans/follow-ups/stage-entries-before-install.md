@@ -226,7 +226,7 @@
       `.before-usage`.
     - E changes two requirements: the hold of
       `docs/protocol/mokly-export.md:142-146`, and the decision at
-      `docs/protocol/mokly-build-pass.md:180-183`. That decision rejects base
+      `docs/protocol/mokly-build-pass.md:187-190`. That decision rejects base
       reads after the view pass, because they render views again. E also
       replaces the byte hold, an implementation call of 2026-12-02 in the
       plan of the branch above. So E needs the user and a one-time

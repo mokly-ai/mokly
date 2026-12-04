@@ -227,7 +227,7 @@
       Storybook setup, and `__mocks__` files, so D must name those that take
       part, and G must say that the absent `main.*` candidates are checked.
       Undefined terms: the side tree, the dependency tree, and the pool are
-      fields of `Runtime` at `crates/mokly-render/src/runtime.rs:45-53`. The
+      fields of `Runtime` at `crates/mokly-render/src/runtime.rs:46-54`. The
       recipe and its metadata inputs are `CompiledGeneration` and its
       `metadata_inputs`, at `crates/mokly-sidecar/src/compiled.rs:115-160`.
     - `vite-storybook-setup-file-reads.md`: "plain options" is undefined. A

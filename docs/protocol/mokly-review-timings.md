@@ -1,6 +1,6 @@
 # Review Timing Records
 
-Status: The timing records of `build` and `publish` with Changes are interim. The [view pass timing records item](../../plans/follow-ups/view-pass-timing-records.md) decides their final form.
+Status: The timing records of `build` and `publish` with Changes are interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds their final form.
 
 These records use the schema and privacy rules in
 [startup diagnostics](./mokly-timings.md#opt-in-timings). The

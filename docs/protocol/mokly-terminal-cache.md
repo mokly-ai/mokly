@@ -1,6 +1,6 @@
 # Cache Output
 
-Status: The cache line rule of `build` and `publish` with Changes is interim. The [view pass progress lines item](../../plans/follow-ups/view-pass-progress-lines.md) decides the final rule.
+Status: The cache line rule of `build` and `publish` with Changes is interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds the final rule.
 
 The [terminal output contract](./mokly-terminal-output.md) owns modes and width.
 

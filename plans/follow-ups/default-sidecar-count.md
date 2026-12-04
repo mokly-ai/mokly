@@ -265,7 +265,7 @@
     link, the same code. Its sidecar count gives the default limit that the
     decision here changes. Neither item waits for the other.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
-  - `plans/follow-ups/view-pass-timing-records.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and options A and D there move the pass to `output.views`.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and that work moves the pass to `output.views`, under the timing records that Cal chose on 2026-12-04.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture.
 - **Recommendation:** B. It removes most of the idle memory with a small

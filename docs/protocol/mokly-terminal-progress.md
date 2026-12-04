@@ -1,6 +1,6 @@
 # CLI Progress
 
-Status: The progress lines of `build` and `publish` with Changes are interim. The [view pass progress lines item](../../plans/follow-ups/view-pass-progress-lines.md) decides their final form.
+Status: The progress lines of `build` and `publish` with Changes are interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds their final form.
 
 This contract defines the progress that `build` and `publish` report while
 they run: the counts, the plain progress lines, and the redraw mode. The

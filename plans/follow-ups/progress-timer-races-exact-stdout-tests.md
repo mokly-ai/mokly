@@ -30,6 +30,6 @@
 - **Previous examples:** Commit `b343edfbc` replaced timing races in the render writer tests and the hanging Git checkout filter tests with an explicit readiness signal. The cancellation test fix of the branch that found this item did the same for one test.
 - **Related:**
   - `plans/follow-ups/upload-retry-shows-old-count.md`: the same file, `crates/mokly-cli/src/one_shot/progress.rs`. The two fixes do not conflict.
-  - `plans/follow-ups/view-pass-progress-lines.md` and `plans/follow-ups/view-pass-progress-and-timings.md`: the same tests. That work changes the progress lines of builds with Changes, which the exact stdout tests assert.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same tests. That work changes the progress lines of builds with Changes, which the exact stdout tests assert, to the four phases that Cal chose on 2026-12-04.
 - **Recommendation:** G. It keeps each assertion exact and removes the race for every current and later test.
 - **Action:** fix after merge, apply G, because it adds a test seam to the native CLI and reaches the Node helpers and the Rust process tests outside the branch that found the class.

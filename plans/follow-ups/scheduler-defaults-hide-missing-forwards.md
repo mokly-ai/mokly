@@ -69,7 +69,7 @@
   - `RenderGeneration::kept_stylesheet`, at
     `crates/mokly-graph/src/types.rs:250-253`, has a default body that gives
     no kept text. `Session` gives the kept text of its generation, at
-    `crates/mokly-graph/src/session.rs:263-265`.
+    `crates/mokly-graph/src/session.rs:262-264`.
   - The comparison capture, the bounded store of the inputs of one side of
     Changes, asks its source for that text before each stylesheet read, at
     `crates/mokly-compare/src/capture_styles.rs:96`. When the call gives
@@ -201,7 +201,7 @@
       `review.resource-graph`, and it admitted only 4,140 of 6,868 views by
       their identity.
     - That commit added both bodies, at
-      `crates/mokly-graph/src/session.rs:137-144`. A local #709 build then
+      `crates/mokly-graph/src/session.rs:138-145`. A local #709 build then
       spent 1.7 s in `review.resource-graph` and admitted all 6,868 views.
     - No option here would have caught this case at compile time. The
       per-view pass is a mode of `Session`, and `Session` needs a body for

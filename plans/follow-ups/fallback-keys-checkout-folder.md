@@ -6,10 +6,10 @@
   `conductor/rust-rebuild-133-folder-keys`. The final call split the
   finding: that branch applied option D, and this item holds option A.
 - **Location:** `crates/mokly-graph/src/render_preparation.rs:153-167`,
-  `crates/mokly-render/src/graph.rs:182-198`,
+  `crates/mokly-render/src/graph.rs:183-199`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:187-202`,
-  `crates/mokly-graph/src/graph.rs:263-265`,
-  `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:101-103`,
+  `crates/mokly-graph/src/graph.rs:264-266`,
+  `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:97-98`,
   and `docs/protocol/mokly-shell-delivery.md:3` and `:70-72`.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
@@ -73,9 +73,9 @@
     configured path reaches through symbolic links. The module graph names a
     linked renderer by that path, so a linked renderer no longer sends entry
     modules to the fallback key.
-  - `crates/mokly-render/src/graph.rs:182-194` builds the fallback
+  - `crates/mokly-render/src/graph.rs:183-195` builds the fallback
     key from `generation.id`, the class maps digest, and the binding table.
-    Under the Vite adapter, lines 190-193 also add `generation.environment`,
+    Under the Vite adapter, lines 191-194 also add `generation.environment`,
     the bundle environment digest.
     Lines 194-198 pass its fingerprint to the render-key builder.
   - `generationId`, at `packages/mokly/src/sidecar/compiled.ts:38-46`, hashes
@@ -84,16 +84,19 @@
     `params.sourceRoot`, the dependency roots, and the
     repository roots. These are physical paths.
   - The live generation key also hashes `RenderKeys::fallback` at
-    `crates/mokly-graph/src/graph.rs:263-265`. Decision 5 A of PR #227,
+    `crates/mokly-graph/src/graph.rs:264-266`. Decision 5 A of PR #227,
     2026-10-27, keeps the bundle fingerprint in the live generation, so that
     the shell and the Changes identity keep their behaviour. Only Serve has
     a live generation. A static build has no `live` field.
   - The side identity, at `crates/mokly-render/src/side.rs:124-136`,
     is `head` for the head and the base commit for a base. Neither depends
-    on the folder. `docs/protocol/mokly-sidecar.md:101-103` says that the
-    whole-bundle key contains the generation id, so it never matches across
-    sides. Render input keys hold no side marker. The decision on that page
-    is that equal inputs share render cache entries across sides.
+    on the folder. `docs/protocol/mokly-sidecar.md:97-98` says that the
+    whole-bundle key contains the generation id, so it differs on each side.
+    Render input keys hold no side marker. The decision at
+    `docs/protocol/mokly-build-pass.md:65-68` is that render sharing in a
+    build with Changes goes one way, from the head to the base, and it
+    rejects a side marker in every key. Serve shares equal keys in both
+    directions.
   - The two-folder probe of 2026-11-01 built `examples/basic` with
     `build --no-changes`. 0 of 594 key records differed, and the two
     `deploymentId` values were equal. That catalogue has no linked preview
@@ -148,15 +151,15 @@
         generation. Only its parameters carry the entries, as
         `storybookEntries`.
     - Change only the whole-bundle key that document and fragment keys use.
-      The live generation at `crates/mokly-graph/src/graph.rs:263-265` keeps the
+      The live generation at `crates/mokly-graph/src/graph.rs:264-266` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
     - Keep a folder-independent side identity in the new key: `head`, or the
       base commit, from `crates/mokly-render/src/side.rs:124-136`. Without it,
       equal content can match across sides. That is a behaviour change that
       needs the user.
-    - Rewrite `docs/protocol/mokly-sidecar.md:101-103`. It says that the
-      whole-bundle key contains the generation id and so never matches
-      across sides.
+    - Rewrite `docs/protocol/mokly-sidecar.md:97-98`. It says that the
+      whole-bundle key contains the generation id and so differs on each
+      side.
   - **B.** Make the sidecar's compilation identity folder-independent, with
     a separate identity for each live evaluation. Update its consumers, its
     tests, and its identity contract. This reaches more cache and worker

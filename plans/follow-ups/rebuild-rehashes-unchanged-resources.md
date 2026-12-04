@@ -19,7 +19,7 @@
   (`Session::digest_resource`), `crates/mokly-graph/src/stylesheet_text.rs`
   (`StylesheetTexts` and `KeptStylesheet`),
   `crates/mokly-graph/src/types.rs:53` (`ResourcePlan`),
-  `crates/mokly-graph/src/graph.rs:144-163` and
+  `crates/mokly-graph/src/graph.rs:145-164` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:48-58` (where preparation keeps
   the text and builds each `ResourcePlan`),
   `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:185` (the test
@@ -93,7 +93,7 @@
     and the SHA-256 digest of each generated stylesheet, up to 64 MiB of
     compressed text. `StylesheetTexts` in
     `crates/mokly-graph/src/stylesheet_text.rs` holds this kept text, and
-    graph preparation fills it at `crates/mokly-graph/src/graph.rs:144`. A
+    graph preparation fills it at `crates/mokly-graph/src/graph.rs:145`. A
     text past the bound stays out. The section "Kept Stylesheet Text" of
     `docs/protocol/mokly-imported-styles-assets.md` states these rules.
   - The kept digest comes from `mokly_model::material::digest`, the same
@@ -199,7 +199,9 @@
     `Session::digest_resource` checks the kept text of its generation before
     it reads the CSS, at `crates/mokly-graph/src/resource_access.rs:23`. The
     kept digest is the SHA-256 of the kept bytes. All generations and both
-    sides share the render cache, at `crates/mokly-graph/src/graph.rs:43`. A
+    sides share the stylesheet entries of the render cache, at
+    `crates/mokly-graph/src/graph.rs:44` and
+    `crates/mokly-graph/src/cache_handle.rs:97-103`. A
     deterministic PostCSS plugin still gets a different physical `from` on
     each side, so equal stylesheet input keys do not prove equal bytes. Since
     2026-12-04, the render cache keys each shared stylesheet entry by its
@@ -306,7 +308,7 @@
     stylesheet a map lookup. Neither item waits for the other.
   - `plans/follow-ups/generated-asset-media-types.md`: the same struct. G
     adds a field to `ResourcePlan` at `crates/mokly-graph/src/types.rs:53`
-    and changes both of its builders, `crates/mokly-graph/src/graph.rs:156`
+    and changes both of its builders, `crates/mokly-graph/src/graph.rs:157`
     and `crates/mokly-graph/src/stylesheet_jobs.rs:50`. That item changes the
     asset `ResourcePlan`. Neither item waits for the other.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same reader. It
@@ -314,7 +316,7 @@
     `FrozenResources::closure`, one of the digest-only reads here. Neither
     item waits for the other.
   - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same
-    loop, `crates/mokly-graph/src/graph.rs:129-203`. G here adds a hash of
+    loop, `crates/mokly-graph/src/graph.rs:130-204`. G here adds a hash of
     every root to that loop. Option A there checks cancellation at the top of
     each pass, so it also stops that hash. Neither item waits for the other.
   - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same

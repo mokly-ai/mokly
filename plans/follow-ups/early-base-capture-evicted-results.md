@@ -13,8 +13,8 @@
 - **Added:** 2026-11-21, from the branch
   `calummoore/mokly-first-changes-1-integration-93f7`, the large React
   measurements of the step 1 integration.
-- **Location:** `crates/mokly-graph/src/prefetch_state.rs:96` to line 109 and
-  line 128 to line 137, `crates/mokly-graph/src/session_prefetch.rs:26` to
+- **Location:** `crates/mokly-graph/src/prefetch_state.rs:100` to line 117 and
+  line 136 to line 146, `crates/mokly-graph/src/session_prefetch.rs:26` to
   line 36, `crates/mokly-graph/src/evaluation.rs:72` to line 86,
   `crates/mokly-graph/src/workers.rs:125`,
   `crates/mokly-graph/src/capture_window.rs:24`, and
@@ -82,7 +82,7 @@
   - In Serve, the early window and the ordered window both run on the base
     capture pool, through `prefetch_tasks` and
     `Session::schedule_capture_window` at
-    `crates/mokly-graph/src/session.rs:194-202`.
+    `crates/mokly-graph/src/session.rs:195-203`.
   - That pool has as many threads as the smaller of the comparison parallelism
     and the sidecar limit, at `serve_capture_workers.rs:25` to line 27. Each
     window limit is at most that size, at

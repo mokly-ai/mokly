@@ -34,6 +34,6 @@
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same code, when a job calls the observer. Do both in one branch, so that the observer interface changes once.
   - `plans/follow-ups/stream-forwarders-untested.md`: the same class as the Impact here, a trait default that hides a dropped forward.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It deletes the capture observers and `CountedComparison::capture_head` of `crates/mokly-cli/src/render_counts.rs` when head-only builds join the view pass.
-  - `plans/follow-ups/view-pass-progress-and-timings.md` and `plans/follow-ups/view-pass-progress-lines.md`: the same count. Each option there adds a count of the view pass, which needs the start and the total of a count pass that this item decides.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same count. Its work prints the progress lines that Cal chose on 2026-12-04, with one count of both sides of the view pass under `Rendering catalogue`. That count needs the start and the total of a count pass that this item decides.
 - **Recommendation:** A. One parameter of an existing graph method removes the second total, the slot, and its guard, and the output of `build` and `publish` stays the same.
 - **Action:** fix after merge, apply A, because the change reaches both the graph and the composition of the CLI, and the current output is right.

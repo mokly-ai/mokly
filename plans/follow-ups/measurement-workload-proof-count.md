@@ -92,6 +92,12 @@
     measurement rule. That item applies Cal's memory bars of 2026-12-03 to
     the heap growth factor of the sidecars, and the factor 1.75 fails both
     bars. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same page lines.
+    Its work adds a row for the new `output.views` span to the core span
+    table of `docs/protocol/mokly-timings.md`, which moves line 183 that
+    option C here cites. It can also change the `review.capture-side` row at
+    line 65, which **Left out** here cites. Update the lines in the same
+    change. Neither item waits for the other.
 - **Recommendation:** B. A count costs little, and it voids a result that
   measured nothing.
 - **Action:** ask the user, because B changes Cal's rule for performance

@@ -1,6 +1,6 @@
 # Build And Publish Send Each View Through All Stages In One Pass
 
-Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. Cal chose F for Decision 5 on 2026-12-04. Decisions 2, 3, and 4 wait for Cal, and they become follow-up items.
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. On 2026-12-04 Cal chose F for Decision 5, C for Decision 2, and D for Decision 3. The work of Decisions 2 and 3 moved to `plans/follow-ups/view-pass-progress-and-timings.md`, after the merge. Decision 4 waits for Cal in `plans/follow-ups/head-only-builds-view-pass.md`. Milestone 6d waits for Cal's answer to the orchestrator's item 33, the lead reads at four sidecars.
 
 `mokly build` and `mokly publish` run stage by stage. With Changes, the build
 renders every head view into a head capture. Then it prepares the base,
@@ -195,6 +195,7 @@ Open branches of the performance orchestrator change the same code.
 - **Related:** Decision 3: option C here and option D there time the same work, the pass. Milestones 1 and 6c wait for this answer.
 - **Recommendation:** C. Each end line of C measures the work that it names, and Changes builds keep the `Rendering catalogue` line of head-only builds. The first draft recommended B. The options check found that B times the whole pass under `Comparing with origin/main`, shows head preparation failures under that phase, and needs a second phase after a base failure.
 - **Action:** ask the user, because each option changes the progress lines that users see, and no requirement covers lines for the pass.
+- **Decision:** C, by Cal, on 2026-12-04: "D2 = C". On the same day the performance orchestrator decided for Cal that this work happens after the merge, in a later branch, because it changes the progress lines, the mockups, and the timing records, not speed. `plans/follow-ups/view-pass-progress-and-timings.md` holds the work.
 
 ### 3. Timing records of the pass
 
@@ -224,6 +225,7 @@ Open branches of the performance orchestrator change the same code.
 - **Related:** Decision 2: option D here and option C there time the same work. Decision 5: option D here records each root change of its options F and G. Milestone 6c waits for this answer.
 - **Recommendation:** D. One span name holds the pass of every build, its sums give the stage split that the performance checks use, and its root fields give the evidence that the fixed root split of the design waits for. The first draft recommended A, which has no record of idle sidecars.
 - **Action:** ask the user, because each option adds timing records that no requirement covers.
+- **Decision:** D, by Cal, on 2026-12-04: "D3 = D". The work happens after the merge, with the work of Decision 2, in `plans/follow-ups/view-pass-progress-and-timings.md`.
 
 ### 4. Head-only builds and the pass
 
@@ -517,6 +519,9 @@ The cloud build log mockup shows the publish progress lines of a Changes
 build. It changes to the lines that Decision 2 chooses. This milestone starts
 after Cal answers Decision 2.
 
+Moved on 2026-12-04 to `plans/follow-ups/view-pass-progress-and-timings.md`,
+with the work of Decision 2, after the merge.
+
 - [ ] Read the `mockups` skill.
 - [ ] Update `publishingOutput`, `publishStoppedOutput`, and `publishedOutput`
       in `docs/mockups/src/fixtures/build-publish-output.ts` to the lines of
@@ -567,9 +572,12 @@ head-only builds wait for Decisions 2, 3, and 4.
 - The report of the docs work is in
   `.context/per-view-build-pass/reports/m2-docs-agent.md`.
 - [ ] After Decision 2: update the progress pages with its lines.
+  - Moved on 2026-12-04 to `plans/follow-ups/view-pass-progress-and-timings.md`.
 - [ ] After Decision 3: update the timing pages with its records.
+  - Moved on 2026-12-04 to `plans/follow-ups/view-pass-progress-and-timings.md`.
 - [ ] After Decision 4: state the rules of head-only builds on the new page,
       in the capture contract, and in the strict rule.
+  - Moved on 2026-12-04 to `plans/follow-ups/head-only-builds-view-pass.md`.
 
 ## Milestone 3: Engine, graph, and stage seams
 
@@ -657,6 +665,9 @@ Depends on: 3
 each view in one pass. Changes builds keep the old flow until Milestone 6.
 This milestone runs only when Decision 4 chooses B. Under its option A, it
 drops out, and Milestone 6 keeps the head capture for head-only builds.
+
+Moved on 2026-12-04 to `plans/follow-ups/head-only-builds-view-pass.md`, which
+holds Decision 4.
 
 - [ ] Write the failing tests first: the event order with stage writes during
       the pass, the strict failure that abandons the stage, the report of every
@@ -1015,6 +1026,9 @@ Depends on: 6
 Changes builds print the progress lines of Decision 2 and emit the timing
 records of Decision 3.
 
+Moved on 2026-12-04 to `plans/follow-ups/view-pass-progress-and-timings.md`,
+after the merge.
+
 - [ ] Print the progress lines of Decision 2. Update
       `infra/scripts/catalogue_recording_streams.py` and its test.
 - [ ] Emit the timing records of Decision 3.
@@ -1112,8 +1126,19 @@ Design of F, my calls of 2026-12-04 under Cal's choice:
     three options: keep F, lead reads only at a read capacity of one, or
     lead reads only when the read capacity is below the core count, which I
     recommend.
-- [ ] Send the orchestrator the SHA only after Cal answers its item 32, with
-      the fix of its option D first when Cal chooses D.
+- [x] Apply option D of review finding 1, the orchestrator's item 32, which
+      Cal chose on 2026-12-04: "F1 = D". In a build with Changes, each side
+      has its own handle on the one render cache. A base read takes a head
+      render under an equal key first and keeps its own renders under a base
+      marker, so a head read never takes a base render. Serve keeps two-way
+      sharing.
+  - Commit `4c2638698`.
+- [ ] Implement Cal's answer to the orchestrator's item 33, the lead reads at
+      four sidecars, in one round with D.
+- [ ] Measure the lead-read variant in one E2B sandbox: four sidecars against
+      the core of `2b0010e33`, and one and two sidecars against `main`.
+- [ ] Merge the newest `main` right before the SHA. Send the orchestrator one
+      SHA, and name the `main` commit that it contains.
 
 ## Milestone 7: Proof on Conductive with E2B
 

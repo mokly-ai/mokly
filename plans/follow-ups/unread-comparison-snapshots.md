@@ -22,7 +22,7 @@
   `docs/protocol/mokly-comparison-serving.md:62-92` (Before Side Of A Build),
   `docs/protocol/mokly-changes-serving.md:50-53`,
   `docs/protocol/mokly-export.md:142-146`, and
-  `docs/protocol/mokly-build-pass.md:167-183`.
+  `docs/protocol/mokly-build-pass.md:174-190`.
 - **Reason:** Each fix changes the before side rule of a protocol page, and
   the user has not chosen an option.
 
@@ -252,12 +252,12 @@
       and decide there. On a pull request whose views all change, B holds
       every before document: 16 MiB in memory and the rest as spill files.
     - A render again after the view pass would keep no bytes. But the
-      decision at `docs/protocol/mokly-build-pass.md:180-183` rejects base
+      decision at `docs/protocol/mokly-build-pass.md:187-190` rejects base
       reads after the view pass, because they render views again.
     - So B changes the same rules as D: the before side rule of
       `docs/protocol/mokly-comparison-serving.md`, the hold rule of
       `docs/protocol/mokly-export.md:142-144`, and the write rule of
-      `docs/protocol/mokly-build-pass.md:169-178`. It changes the last two
+      `docs/protocol/mokly-build-pass.md:176-185`. It changes the last two
       because it holds the bytes of documents that differ from their current
       pages.
     - Test it with a screen whose mobile view is Changed by a mobile-only
@@ -293,11 +293,11 @@
       rest in the private stage.
     - A render again at the end, when a reader embeds the document, would
       keep no bytes. But the decision at
-      `docs/protocol/mokly-build-pass.md:180-183` rejects base reads after
+      `docs/protocol/mokly-build-pass.md:187-190` rejects base reads after
       the view pass, because they render views again.
     - `docs/protocol/mokly-export.md:142-144` allows the hold only for before
       documents that repeat a current document.
-      `docs/protocol/mokly-build-pass.md:169-178` writes every other before
+      `docs/protocol/mokly-build-pass.md:176-185` writes every other before
       document while its view is in the window. So D changes both rules. D
       also changes the page and Markdown document case at
       `docs/protocol/mokly-comparison-serving.md:68-70`.

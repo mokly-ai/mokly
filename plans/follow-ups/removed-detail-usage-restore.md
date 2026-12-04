@@ -8,8 +8,8 @@
 - **Location:** `crates/mokly-compare/src/projection_removed.rs:120` and
   line 132, `crates/mokly-server/src/comparison_metadata.rs:53`,
   `crates/mokly-compare/src/base_reader.rs:176-186`,
-  `crates/mokly-graph/src/session.rs:217` and line 236,
-  `crates/mokly-graph/src/session_render.rs:150-153`,
+  `crates/mokly-graph/src/session.rs:218` and line 235,
+  `crates/mokly-graph/src/session_render.rs:149-152`,
   `crates/mokly-server/src/comparison_graph.rs:213-222`, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs` and `capture_with_bound` in
@@ -79,13 +79,13 @@
     `BaseReader` reads its own checked `comparison_document`.
   - On a base without a capture, `render` checks more than
     `comparison_document`:
-    - `Session::render` at `crates/mokly-graph/src/session.rs:236` runs the
-      document job at `crates/mokly-graph/src/session_render.rs:150-153` on the
+    - `Session::render` at `crates/mokly-graph/src/session.rs:235` runs the
+      document job at `crates/mokly-graph/src/session_render.rs:149-152` on the
       render worker pool. The job walks the public closure of the view again
       and checks the links. It wraps a closure or link failure in
       `GraphError::Attempt` with the document warnings.
     - `Session::comparison_document` at
-      `crates/mokly-graph/src/session.rs:217` checks only the links. It
+      `crates/mokly-graph/src/session.rs:218` checks only the links. It
       returns a link failure without that wrapper.
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:213-222`.
@@ -162,7 +162,7 @@
     option D skips the base usage read of a removed view, whose usage this
     item copies. Neither item waits for the other.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same document job,
-    `Session::artifact` at `crates/mokly-graph/src/session_render.rs:150-153`.
+    `Session::artifact` at `crates/mokly-graph/src/session_render.rs:149-152`.
     Its closure walk and its `GraphError::Attempt` wrapper are the checks that
     option B here drops for a base without a capture. That item names this
     one. Neither item waits for the other.

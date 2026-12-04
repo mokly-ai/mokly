@@ -10,7 +10,7 @@
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
   `docs/protocol/mokly-comparison-capture.md:72-80`, and
-  `docs/protocol/mokly-build-pass.md:77-84`.
+  `docs/protocol/mokly-build-pass.md:84-91`.
 - **Reason:** Every option that removes the block changes a window rule of a
   protocol doc, and the measured gain is small.
 
@@ -121,7 +121,7 @@
   - **D.** Do C inside the shared `comparison_stream::parallel`, so that the
     view comparison gains too. In a build with Changes, that is the view pass.
     D changes the window rules of C and the window rule of
-    `docs/protocol/mokly-build-pass.md:77-84`. It also changes the view
+    `docs/protocol/mokly-build-pass.md:84-91`. It also changes the view
     comparison and its memory, which nobody measured. The slot read limits
     still cap the reads of each side in the view pass. Effort: Large.
 - **Left out:** A larger count window, because its memory grows with document
@@ -156,6 +156,11 @@
     question of write order. Its option D writes each recovered head page of
     the view pass when its read ends, so it decides this question for those
     pages before the user answers here. Its option B keeps route order.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same measure.
+    Its work emits the timing records that Cal chose for the view pass on
+    2026-12-04, with the time that the window stayed full on the new
+    `output.views` span. That time shows the loss of the view pass that the
+    Impact here says nobody measured. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build

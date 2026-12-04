@@ -6,8 +6,8 @@
   `calummoore/conductive-stylesheet-compilations-once-3nk2`, review round 1:
   a new problem inside the scope, which the checks of findings 1 and 3
   found.
-- **Location:** `crates/mokly-graph/src/graph.rs:122-200` (the bundle
-  registration loop, which calls `StylesheetTexts::keep` at line 135),
+- **Location:** `crates/mokly-graph/src/graph.rs:123-201` (the bundle
+  registration loop, which calls `StylesheetTexts::keep` at line 136),
   `crates/mokly-graph/src/stylesheet_text.rs` (`StylesheetTexts::keep`),
   `crates/mokly-graph/src/evaluation.rs:32` (the read of the kept text),
   `crates/mokly-graph/src/stylesheet_jobs.rs:15` (the root job),
@@ -150,7 +150,7 @@
     changes its reader at `crates/mokly-compare/src/capture_styles.rs:98`,
     the sharing test in
     `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`, and the graph
-    tests at `crates/mokly-graph/tests/stylesheet_text_tests.rs:113` and
+    tests at `crates/mokly-graph/tests/stylesheet_text_tests.rs:114` and
     `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:36`. The
     sentence "compressed and with their digests" of that section may then need to
     say when the digest exists. Effort: Small.
@@ -220,7 +220,7 @@
     Medium.
   - **F.** One ordered job compresses and admits the texts in root order,
     while the preparing thread plans the documents. The planning and policy
-    steps at `crates/mokly-graph/src/graph.rs:201-266` do not read the kept
+    steps at `crates/mokly-graph/src/graph.rs:202-267` do not read the kept
     text, and the job ends before `Session::new` takes it. Admission keeps
     root order and the exact space that is left. Cost: `RenderWorkers` has
     no call that runs a job beside its caller. So F needs a new worker call,
@@ -233,7 +233,7 @@
     stylesheet key did not change. The previous head is still installed
     while Serve prepares the next one. The render cache already keys the CSS
     of each root by this key across generations, at
-    `crates/mokly-graph/src/graph.rs:136-144`. So G adds no new trust in the
+    `crates/mokly-graph/src/graph.rs:137-145`. So G adds no new trust in the
     key. An edit that changes no stylesheet then compresses nothing, but
     startup still compresses every root. Cost: a hand-off of the previous
     kept text into `Graph::prepare`, through `ServePreparation::prepare` and

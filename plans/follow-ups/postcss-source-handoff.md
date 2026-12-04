@@ -11,7 +11,7 @@
   `crates/mokly-render/src/stylesheet_compiler.rs:56`,
   `crates/mokly-render/src/postcss.rs:41` and line 66,
   `crates/mokly-css/src/_tests_/compiler_tests.rs:149`, and
-  `crates/mokly-render/README.md:629`, in the entry that starts
+  `crates/mokly-render/README.md:632`, in the entry that starts
   "`src/stylesheet_compiler.rs` defines `RootCompiler`", where it names
   `PostCss::for_root`.
 - **Reason:** Option C changes the shared `CssProcessor` trait and its mocks
@@ -70,7 +70,7 @@
     - Update `IdentityProcessor`, the `CssProcessorMock` expectation at
       `crates/mokly-css/src/_tests_/compiler_tests.rs:149`, each test that
       calls `process` or `for_root`, and the README entry of
-      `src/stylesheet_compiler.rs` at `crates/mokly-render/README.md:629`,
+      `src/stylesheet_compiler.rs` at `crates/mokly-render/README.md:632`,
       where it names `PostCss::for_root`.
     - Keep every test and every assertion. Keep the nested-import check on
       each call and the PostCSS cache key.

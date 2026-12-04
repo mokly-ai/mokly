@@ -13,7 +13,7 @@
   `crates/mokly-cli/src/changes_base_sources.rs:24-46`,
   `crates/mokly-graph/src/types.rs:125`,
   `crates/mokly-graph/src/document_composition.rs:18`,
-  `crates/mokly-graph/src/session_lookup.rs:66`,
+  `crates/mokly-graph/src/session_lookup.rs:73`,
   `crates/mokly-graph/src/temporary.rs:135`,
   `docs/protocol/mokly-export-fingerprint.md:43-44`, and
   `docs/protocol/mokly-base-preparation.md:70-71`.
@@ -74,7 +74,7 @@
   - The first base callback of a build then runs after the base preparation
     returns. Move pairing, which matches the moved entries of the two sides,
     can render a base candidate first
-    (`docs/protocol/mokly-build-pass.md:65-66`). The other base views are
+    (`docs/protocol/mokly-build-pass.md:61-62`). The other base views are
     read in the per-view pass of that page, which reads the head and then the
     base of each view.
   - Today the provided `admit`, which Serve uses, is the only production
@@ -87,7 +87,7 @@
     new policy can override it and skip `check`. `StaticBase` overrides it
     and calls `check` itself.
   - Every static base callback passes the composition function. The saved
-    view calls `document` at `crates/mokly-graph/src/session_lookup.rs:66`.
+    view calls `document` at `crates/mokly-graph/src/session_lookup.rs:73`.
     The temporary preview also calls it at
     `crates/mokly-graph/src/temporary.rs:135`. Only Serve uses the separate
     background path at `crates/mokly-graph/src/background_render.rs:60`.

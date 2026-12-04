@@ -8,14 +8,14 @@
   problem outside the scope that its check found in the watch-rules pass.
   Option F is the blocked wider fix of the class, finding 10 of the same
   round.
-- **Location:** `crates/mokly-graph/src/graph.rs:122-200` (the bundle
-  registration loop, which calls `StylesheetTexts::keep` at line 135),
+- **Location:** `crates/mokly-graph/src/graph.rs:123-201` (the bundle
+  registration loop, which calls `StylesheetTexts::keep` at line 136),
   `crates/mokly-graph/src/watch_rules.rs:112-160` (the walk of the watch
-  rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:214-215`
+  rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:215-216`
   (the call of that walk), `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`
   (the check of each root job), `crates/mokly-graph/src/workers.rs:268-280`
   (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:108-119` (the
-  checks of the source tree), `crates/mokly-graph/src/_tests_/cancellation_tests.rs:131`,
+  checks of the source tree), `crates/mokly-graph/src/_tests_/cancellation_tests.rs:132`,
   `crates/mokly-graph/src/_tests_/watch_rules_tests.rs`,
   `crates/mokly-graph/delivery.md:29-31`,
   `docs/protocol/mokly-base-preparation.md:192-194`, and
@@ -54,7 +54,7 @@
     `crates/mokly-cli/src/serve_eager_native.rs:166` and
     `crates/mokly-cli/src/serve_changes_native.rs:159`.
   - Preparation checks before each catalogue entry, at
-    `crates/mokly-graph/src/graph.rs:72-73`. Each root job checks before it
+    `crates/mokly-graph/src/graph.rs:73-74`. Each root job checks before it
     bundles its root, at `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`.
     After a failed root, `ThreadWorkers::stylesheets` starts no later root.
   - After the root jobs return, the bundle registration loop at
@@ -117,7 +117,7 @@
     text holds about 12 MB. A cancelled preparation drops that text when it
     returns its error. Nobody measured the walk.
 - **Problem:** When cancellation comes after the last root job has passed its
-  check, the registration loop at `crates/mokly-graph/src/graph.rs:122-200`
+  check, the registration loop at `crates/mokly-graph/src/graph.rs:123-201`
   still compresses, hashes, and caches each root, 632 passes on
   Conductive #709. Neither that loop nor the walk calls `check_cancelled`.
   The walk stops only at its next folder read that the source snapshot has
@@ -148,7 +148,7 @@
       loop.
     - Add a regression test for the loop to
       `crates/mokly-graph/src/_tests_/cancellation_tests.rs`, beside
-      `preparation_stops_before_the_next_stylesheet_root` at line 131. Give it
+      `preparation_stops_before_the_next_stylesheet_root` at line 132. Give it
       the roots `a.css` and `b.css` and an empty catalogue, as that test does.
       The cancellation mock gives false before each root job, both roots
       bundle, and the next read gives true. Assert the cancellation error with

@@ -39,7 +39,7 @@
     still holds it, or in Serve the render store, Serve's disk store of
     rendered documents. Since 2026-12-03, only Serve keeps a base capture.
     The capture pass puts each base view that it reads in that cache
-    (`crates/mokly-graph/src/evaluation.rs:85` and `:119-121`), but the cache
+    (`crates/mokly-graph/src/evaluation.rs:85` and `:120-122`), but the cache
     is bounded, so a large catalogue loses most of them before the
     projection reads them.
   - **Same-document view:** a paired view whose two sides have one route and
@@ -102,7 +102,7 @@
     (`crates/mokly-compare/src/capture_generation.rs:113-117`). For a view
     that the capture dropped, the read composes the document unless the render
     cache or the render store still holds it, and puts it in the render cache
-    (`crates/mokly-graph/src/session.rs:217-229`).
+    (`crates/mokly-graph/src/session.rs:218-228`).
     - Serve has no comparison writer step. Each Changes publication of Serve
       projects every detail (`crates/mokly-server/src/changes_detail.rs:28-98`),
       so its projection reads the base usage of every changed view. Only the
@@ -137,7 +137,7 @@
     80.3 s. With the skip, the same build ran 5,882 sidecar renders and 5,882
     `render.document` spans there, in 44.6 s. A `render.document` span also
     opens for a render cache hit
-    (`crates/mokly-graph/src/session_render.rs:46-57`). A timed build of the same `main` on
+    (`crates/mokly-graph/src/session_render.rs:47-58`). A timed build of the same `main` on
     the E2B template, the cloud sandbox of Mokly Cloud builds, counted 5,882
     base compositions and 4,096 sidecar renders for these reads. An earlier timed run of #709 before the skip
     used 4 vCPU, 7.9 GB and four sidecars. It spent 96.2 s on these reads,
@@ -350,6 +350,12 @@
     differ, by its own equality check, so a disagreement with the skip at
     `projection_inputs.rs:29-31` fails the build with `MissingViewUsage`. B
     here removes the skip and that risk. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same records.
+    Its work emits the timing records that Cal chose for the view pass on
+    2026-12-04. They put the counts of the pass on a new `output.views` span,
+    and `changes.classify` keeps the `counts` record of
+    `review.compare-views`. The counters of B here then sit beside those
+    records. Neither item waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

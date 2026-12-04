@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 56 of review round 2.
-- **Location:** `crates/mokly-graph/src/collection_jobs.rs:94-98` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:250` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:31` to `:34` (the count rule).
+- **Location:** `crates/mokly-graph/src/collection_jobs.rs:94-98` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:251` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:31` to `:34` (the count rule).
 - **Reason:** The extra count shows only between an interrupt and its cancellation error, and the fix does not get harder after the merge.
 - **Category:** Product bug.
 
@@ -36,7 +36,7 @@
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same class, capture work that goes on after an interrupt. Its option C changes the `capture_window` forward of `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs`, and option C here changes `capture_observer` in the same file.
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same lines, `collection_jobs.rs:94-100`. Its option C changes the encode call at line 99. A and B here move the report after that call. Whichever lands second adapts to the first. Neither item waits for the other.
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same `Jobs::run`. Its option D lets the capture job take an encoded document from an early render instead of encoding it. B here must then report that handed-off document too. Neither item waits for the other.
-  - `plans/follow-ups/view-pass-progress-lines.md` and `plans/follow-ups/view-pass-progress-and-timings.md`: the same count. Each option there adds a count of the view pass, which needs the rule of this item for a cancelled read.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same count. Its work prints the progress lines that Cal chose on 2026-12-04, with one count of both sides of the view pass under `Rendering catalogue`. That count needs the rule of this item for a cancelled read.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It deletes the capture observers of `crates/mokly-cli/src/render_counts.rs`, so the head-only count then comes from the view pass.
 - **Recommendation:** B. It removes the wrong case instead of checking for it, and the class has now occurred twice.
 - **Action:** fix after merge, apply B, because this Rare product bug is Low, and its fix does not get harder after the merge.

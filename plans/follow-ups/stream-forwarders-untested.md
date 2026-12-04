@@ -6,7 +6,7 @@
   outside the scope of its review, from the check of finding 6. Widened on
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
-- **Location:** `crates/mokly-graph/src/session.rs:203` and `:214`,
+- **Location:** `crates/mokly-graph/src/session.rs:204` and `:215`,
   `crates/mokly-graph/src/view_pass.rs:52-67`,
   `crates/mokly-cli/src/capture_workers.rs:71` and `:68` for
   `CaptureWorkers`, and `crates/mokly-cli/src/capture_workers.rs:130` and

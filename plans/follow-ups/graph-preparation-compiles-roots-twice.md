@@ -13,10 +13,10 @@
   behind that choice: a hand-off needs a memory design first, and the capture
   compilations, which the stylesheet-compilations branch removed, were three
   quarters of the repeated work.
-- **Location:** `crates/mokly-graph/src/graph.rs:121` and
+- **Location:** `crates/mokly-graph/src/graph.rs:122` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:15-23` (graph preparation and its
-  root jobs), `crates/mokly-render/src/graph.rs:82`, `:93`, `:132-144`,
-  `:150-152`, `:227`, and `:283` (the attempt of graph preparation),
+  root jobs), `crates/mokly-render/src/graph.rs:82`, `:93`, `:133-145`,
+  `:151-153`, `:228`, and `:284` (the attempt of graph preparation),
   `crates/mokly-render/src/bundle.rs:90-91`, `:98`, and `:139`,
   `crates/mokly-render/src/bundle_styles.rs:116-232` (`local_input_digest`,
   `prepare`, and `fill_uncovered`),
@@ -26,7 +26,7 @@
   `crates/mokly-render/src/stylesheet_cache.rs:81-116`
   (`CachedStylesheets::lookup`), `:178` (the `css.bundle` span of
   `CachedStylesheets::compile`), and `:189-209` (`CachedStylesheets::bundle`),
-  `crates/mokly-render/src/runtime.rs:232`,
+  `crates/mokly-render/src/runtime.rs:204`,
   `crates/mokly-render/src/stylesheet_closures.rs:30-48` (the kept compilations),
   `crates/mokly-render/src/stylesheet_commit.rs:16-41` (`CachedStylesheets::key`
   and `CachedStylesheets::commit`),
@@ -78,11 +78,11 @@
     `stylesheet_commit.rs:27`. Graph preparation then uses the ordinary
     stores to look up the committed record.
   - Graph preparation takes the same attempt for that CSS context, at
-    `crates/mokly-render/src/graph.rs:132-144`, and bundles through it, at
-    `:283`, from the root jobs of `crates/mokly-graph/src/graph.rs:121`. It ends
+    `crates/mokly-render/src/graph.rs:133-145`, and bundles through it, at
+    `:284`, from the root jobs of `crates/mokly-graph/src/graph.rs:122`. It ends
     when `graph.prepare` returns, at `crates/mokly-render/src/graph.rs:82`.
     Under the Vite adapter, `local_input_digest` first bundles each local root
-    on the same attempt, at `:150-152`.
+    on the same attempt, at `:151-153`.
   - `CachedStylesheets::lookup` checks the local store first at
     `stylesheet_cache.rs:81-84`. A local record came from an earlier
     validated lookup or from this attempt's own commit. Shared and head
@@ -158,7 +158,7 @@
     preparation of its Changes run the class-map pass and then graph
     preparation on the same attempt (`crates/mokly-render/src/graph.rs:82-94`).
     Each runtime starts its own 64 MiB store
-    (`crates/mokly-render/src/runtime.rs:232`). Nobody measured these
+    (`crates/mokly-render/src/runtime.rs:204`). Nobody measured these
     compilations in Serve.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build

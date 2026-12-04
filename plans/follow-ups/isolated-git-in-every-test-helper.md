@@ -123,7 +123,7 @@
       pipe deadlock. Seventeen test files of `mokly-compare` include
       `mod support;`.
     - The local helper `git` at
-      `crates/mokly-compare/tests/engine_support/mod.rs:233` is private, and
+      `crates/mokly-compare/tests/engine_support/mod.rs:234` is private, and
       it sends no input. Other local helpers are at
       `crates/mokly-compare/tests/deep_tree_tests.rs:43`,
       `crates/mokly-cli/tests/changes_failures_tests.rs:9`,

@@ -284,6 +284,7 @@
     the same measurement rule. Its option B must pass Cal's rule of
     2026-12-03, which that item copies. Neither item waits for the other.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same sidecar memory. The sidecars of the view pass live through the whole pass, and the heap growth factor sets how fast they grow toward the recycle limit.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same phases and spans. Its work prints the progress lines and emits the timing records that Cal chose for builds with Changes on 2026-12-04: four phases, and one pass span, `output.views`. Option C here times the plain phase lines and splits the timed build into the base preparation, the view pass, and the output stage, so a run before that work and a run after it do not compare the same parts. Neither item waits for the other.
 - **Recommendation:** C. It shows which mechanism decides on the template
   before a branch spends a template check on B, whose effect the earlier
   diagnosis contradicts.

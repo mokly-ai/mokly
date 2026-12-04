@@ -414,6 +414,11 @@
     Base work that runs beside the background pass of Serve competes with it
     for CPU, which limits the gain of option D there. Neither item waits for
     the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: a weak link, the
+    same page. Its work adds a row for the new `output.views` span to the
+    core span table of `docs/protocol/mokly-timings.md`, which moves the line
+    `:185` that step 1 of **Measurement** changes. Update the line number in
+    the same change. Neither item waits for the other.
 - **Recommendation:** B. The calm rounds come first in every option, and no
   calm round yet shows a regression that A or C would remove. C best protects
   the codebase, because it covers all eager base work.

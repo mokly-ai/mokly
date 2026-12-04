@@ -226,9 +226,11 @@
     older #709 build counted renders after both captures, including views
     that a capture did not keep. The build predates the view pass. Neither
     item waits for the other.
-  - `plans/follow-ups/view-pass-timing-records.md`: the answer here decides
-    whether head-only builds get a pass, and so whether the head-only records
-    of its options A, B, and D apply.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the answer here
+    decides whether head-only builds get a pass, and so whether the head-only
+    records that Cal chose for the view pass on 2026-12-04 apply. Those
+    records give the pass of every build one `output.views` span, and that
+    item holds the work that emits them.
 - **Recommendation:** C. It renders each head view once in the flow that
   builds with Changes already run. It costs less than B, and it removes the
   head capture and its code. B best protects the codebase, because one disk

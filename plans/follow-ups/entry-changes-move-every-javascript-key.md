@@ -54,12 +54,13 @@
     targets (`crates/mokly-render/src/fragments.rs:141`). Plain `mock:` links
     stay in the HTML until the composition records them.
   - The render cache memoizes each sidecar fragment by a fragment key that
-    holds no routing records, so equal fragment requests share one render
-    across sides (`crates/mokly-graph/src/fragments.rs:14-18`). The base read
-    of a slot can then take a fragment that the head read of the same slot
-    put in the cache, while the cache still holds it.
+    holds no routing records (`crates/mokly-graph/src/fragments.rs:15-19`).
+    In a build with Changes, the base read of a slot can take a fragment that
+    the head read of the same slot put in the cache, while the cache still
+    holds it. A head read never takes a fragment that a base read made
+    (`crates/mokly-graph/src/cache_handle.rs:58-80`).
   - A one-shot build starts the base runtime with its own empty stores
-    (`crates/mokly-render/src/runtime.rs:168-193`), so a fact that a head
+    (`crates/mokly-render/src/runtime_base.rs:45-71`), so a fact that a head
     render records does not reach the base keys today. In the view pass, no
     head view renders before the base preparation ends
     (`docs/protocol/mokly-build-pass.md:34`).
@@ -91,8 +92,8 @@
     head page still comes from a head render. Since 2026-12-04 the view pass
     already makes this hand-over for an equal-key view whose base read misses
     the render cache, so B widens its condition. B changes the "Renders" rule
-    at `docs/protocol/mokly-build-pass.md:58-63` and the key sharing rule at
-    `docs/protocol/mokly-runtime.md:65`. It adds a count of these base reads to
+    at `docs/protocol/mokly-build-pass.md:58-63` and `:70-75` and the key
+    sharing rule at `docs/protocol/mokly-runtime.md:65`. It adds a count of these base reads to
     the `review.compare-views` records of a build at
     `docs/protocol/mokly-review-timings.md:59-69`. Effort: Medium.
   - **C.** Key on observed link targets. Each render records the link targets
@@ -131,10 +132,10 @@
     they let the base take the head composition.
   - `plans/follow-ups/fallback-keys-checkout-folder.md`: a view on the
     whole-bundle fallback key holds its side's generation id, so its keys
-    never match across sides (`docs/protocol/mokly-sidecar.md:101-102`). So
+    never match across sides (`docs/protocol/mokly-sidecar.md:97-98`). So
     the view pass never shares such a view, in any pull request. No option
     here covers it. Neither item waits for the other.
-  - `plans/follow-ups/view-pass-timing-records.md`: the same record. Its option A moves the counts of `review.compare-views` and adds a count of documents that took the render of the other side, beside the count of base reads of option B here.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same records. Its work emits the timing records that Cal chose for the view pass on 2026-12-04. They put the counts of the pass on a new `output.views` span, a count of documents that took the render of the other side among them, and `changes.classify` keeps the `review.compare-views` counts record. Option B here adds its count of base reads to the `review.compare-views` records, so the change that lands second places its count beside the counts of the other.
   - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same mechanism. Its option D skips both identity hashes of a pair whose sides share one composition, so B here, which lets more pairs share one, widens the reach of that D. Neither item waits for the other.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
