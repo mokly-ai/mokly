@@ -145,6 +145,10 @@ impl SourceTree for WorkingTree {
         Ok(children)
     }
 
+    fn non_native_paths(&self, _path: &Path) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+
     fn open_stream(&self, path: &Path) -> Result<Box<dyn SourceStream>> {
         working_tree_stream::open(path)
     }

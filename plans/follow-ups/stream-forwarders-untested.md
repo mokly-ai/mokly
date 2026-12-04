@@ -1,17 +1,23 @@
 # No test catches a dropped scheduler forwarder
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   outside the scope of its review, from the check of finding 6. Widened on
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
-  a test finding of its review, to the indexed task forwards.
-- **Location:** `crates/mokly-graph/src/session.rs:181` and `:188`,
+  a test finding of its review, to the indexed task forwards. Updated on
+  2026-12-04 from the branch
+  `calummoore/element-inspection-windows-base-names-kku0`, Milestone 29 of
+  `plans/element-inspection.md`, after a decision on the required methods of
+  internal traits.
+- **Location:** `crates/mokly-graph/src/session.rs:184-190` and `:191-193`,
   `crates/mokly-cli/src/capture_workers.rs:88` and `:85`,
-  `crates/mokly-compare/src/capture_generation.rs:134`.
+  `crates/mokly-compare/src/capture_generation.rs:137-139`.
 - **Reason:** The forwarders predate both branches that found them, and they
   live in three crates outside those branches' files.
 
+- **Source:** Review.
+- **Category:** Test.
 - **Terms:**
   - Conductive: the repository `Firna-AI/conductive`, a large Mokly catalogue
     that the team uses to measure build time.
@@ -19,19 +25,19 @@
     with 4 vCPU and 8,192 MiB of memory (`infra/e2b/build/e2b.toml`).
   - Ordered stream: `RenderGeneration::schedule_comparison_stream`. Its trait
     default runs every index on the calling thread
-    (`crates/mokly-graph/src/types.rs:215`), and so does the default of
+    (`crates/mokly-graph/src/types.rs:217`), and so does the default of
     `RenderWorkers::comparison_stream`
     (`crates/mokly-graph/src/workers.rs:150`). `ThreadWorkers` overrides it
     to run a window on the worker pool.
   - Indexed tasks: `RenderGeneration::schedule_comparison_tasks`. Its trait
     default also runs every index on the calling thread
-    (`crates/mokly-graph/src/types.rs:208`), and so does the default of
+    (`crates/mokly-graph/src/types.rs:210`), and so does the default of
     `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:143`).
     `ThreadWorkers` runs the indexes on the worker pool.
 - **Background:** A build reaches the worker pool through a chain of
-  forwarders: `CapturedGeneration` (`capture_generation.rs:127` for the
-  stream, `:134` for the tasks) forwards to its source; `Session`
-  (`session.rs:181` and `:188`) calls its workers; `CancellableWorkers`
+  forwarders: `CapturedGeneration` (`capture_generation.rs:130-136` for the
+  stream, `:137-139` for the tasks) forwards to its source; `Session`
+  (`session.rs:184-190` and `:191-193`) calls its workers; `CancellableWorkers`
   (`crates/mokly-cli/src/cancelled_work.rs`) and the capture workers wrapper
   (`capture_workers.rs:88` and `:85`) forward to their inner workers. The
   comparison and, since 2026-12-01 (#639, `d2155653a`), the static page writes
@@ -42,7 +48,7 @@
   `CancellableWorkers`, `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs`
   covers `ThreadWorkers`, and
   `crates/mokly-compare/src/_tests_/scheduling/window_tests.rs:54-58` and
-  `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:70` assert
+  `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:72` assert
   the `CapturedGeneration` stream forward. The render-key jobs of
   `RenderKeys::build_with_workers` (`crates/mokly-graph/src/render_inputs.rs:81-87`)
   also run through `comparison_tasks` and the `CancellableWorkers` and capture
@@ -63,7 +69,7 @@
   - **A.** Add one test for each untested link. Each double runs the indexes in
     reverse, so the sequential default fails an order assertion:
     - `CapturedGeneration`, the task forward: use `captured` in
-      `crates/mokly-compare/src/_tests_/capture_usage/support.rs:31`, beside
+      `crates/mokly-compare/src/_tests_/capture_usage/support.rs:40`, beside
       `source_tests.rs`.
     - `Session`, both methods: use `collection_support::probe` in
       `crates/mokly-graph/src/_tests_/collection_support.rs` and a
@@ -83,10 +89,21 @@
     `RenderGeneration` and `RenderWorkers`, as
     `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` describes:
     the tasks, the stream, the capture window, the prefetch tasks, the
-    background lookup, the stylesheets, the closure, the document, and the
-    parallelism reads. Each implementer must then write the method, and the
-    compiler catches a missing forwarder. Cost: it adds a build error, which needs the
-    user's approval. Effort: Medium.
+    early-render workers, the background lookup, the stylesheets, the closure,
+    the document, and the parallelism reads. Each implementer must then write
+    the method, and the compiler catches a missing forwarder. Cost: the
+    implementations and the test doubles that use the defaults change, as that
+    item lists. Effort: Medium.
+    - Each new mock test and test double adds work to B. On 2026-12-03, 101
+      test files used `RenderGenerationMock` and 33 used `RenderWorkersMock`,
+      against 91 and 30 on 2026-12-02.
+    - On 2026-12-04 the orchestrator of the parent workspace W-440 of the
+      element inspection work decided that a required method of an internal
+      trait needs no approval. Such a method is a compile-time contract of the
+      code, not a new build error, when each implementer of the trait lives in
+      this repository. `RenderGeneration` and `RenderWorkers` are such traits:
+      their crate `mokly-graph` is not published, and each of their
+      implementations is in this repository. So B needs no approval.
   - **C.** An ast-grep rule under `rules/rust` that rejects an
     `impl RenderGeneration for` or `impl RenderWorkers for` block outside the
     test folders without the scheduler forwards. Cost: it adds a lint, which
@@ -103,15 +120,17 @@
     (`crates/mokly-cli/src/serve_eager_workers.rs:72` and `:69`), because they
     are not on the build path.
 - **Wider fix:** B, because a missing forwarder then fails to compile, for
-  every scheduler method and every new wrapper. It needs the user's approval,
-  so `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` holds it as
-  an open decision. A branch that applies A keeps that item.
+  every scheduler method and every new wrapper.
+  `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` holds B, with
+  `kept_stylesheet` too, so the branch that applies B there also closes this
+  item. A branch that applies only A keeps that item.
 - **Previous examples:**
   `plans/follow-ups/projection-hint-forwarding-untested.md`, the same class of
   untested forwarder.
 - **Related:**
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the open
-    decision on the wider fix B.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
+    fix. Its option B is the wider fix B here, with `kept_stylesheet` too, so
+    the branch that applies it closes both items.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class, a trait default, `RenderWorkers::capture_observer`, that hides a dropped forward.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the
     same class, a wrapper duty that fails with no sign.
@@ -128,8 +147,32 @@
     before documents of the comparison writer through
     `schedule_comparison_stream` of the base capture, so it relies on the
     stream forwards that A tests. Neither item waits for the other.
-- **Recommendation:** A. It is the best option that needs no approval. B
-  removes the silent fallback, but it needs the user's approval first.
-- **Action:** fix after merge, apply A, because the forwarders are outside the
-  branches that found them, and one branch can test the stream and the task
-  forwards with the same fixtures.
+  - `plans/follow-ups/early-base-capture-evicted-results.md`: its option A
+    edits the `prefetch_tasks` default body that B here deletes.
+  - `plans/follow-ups/css-bundling-global-pool.md`: it names
+    `SerialStylesheets` (`crates/mokly-cli/src/serial_stylesheets.rs:20`),
+    which bundles on the calling thread through the `stylesheets` default. B
+    here gives that struct an explicit serial body.
+  - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: its
+    option E keeps the serial `stylesheets` default that B here removes, and
+    its option F adds a new `RenderWorkers` call, whose forward a wrapper can
+    miss, as this item describes. Neither item waits for the other.
+  - `plans/follow-ups/background-base-render-pool.md`: it names
+    `CaptureWorkers`, whose early renders in Serve reach the capture pool
+    through the `prefetch_tasks` default. B here gives `CaptureWorkers` an
+    explicit `prefetch_tasks` body.
+  - `plans/follow-ups/indexed-results-helper.md`: its option C moves
+    `ThreadWorkers::stylesheets` onto a new helper, and its stylesheet test
+    uses the `Serial` double of
+    `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`, which B here
+    gives the scheduler bodies that it lacks.
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: its option E
+    adds a stage on the render workers and changes their wrappers. A new
+    scheduler call with a default body can miss a forward, as this item
+    describes. Neither item waits for the other.
+- **Recommendation:** B. A missing forwarder then fails to compile, for every
+  scheduler method and every new wrapper, while A catches only a dropped
+  forward.
+- **Action:** fix after merge, apply B, because the forwarders are outside the
+  branches that found them, and one branch can apply B here and in
+  `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`.

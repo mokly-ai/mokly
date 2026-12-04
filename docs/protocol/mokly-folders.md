@@ -1,5 +1,7 @@
 # Folders
 
+Status: On Windows, discovery does not read the folder records below a base directory whose Git name holds a `\` or a drive prefix yet, so their checks and exclusions do not apply there. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) reads them.
+
 ## Folder Record
 
 A folder record describes exactly one folder, keyed by its path:

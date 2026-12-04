@@ -80,6 +80,10 @@ impl SourceTree for MemoryTree {
             .collect())
     }
 
+    fn non_native_paths(&self, _path: &Path) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         self.files
             .lock()

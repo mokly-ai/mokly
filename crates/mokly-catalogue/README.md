@@ -93,6 +93,17 @@ Each file that breaks that path rule fails the build with the
 `invalid-source-path` issue of the
 [path diagnostics](../../docs/protocol/mokly-paths.md#diagnostics).
 
+After the walk of each root, `Discoverer` also checks each path that the tree
+lists through `SourceTree::non_native_paths`. It applies the rules of the walk
+to the path in its Git spelling: the `_folder.json` and Storybook kind rules,
+the denied directories, the output directory, the globs, and the owner rule.
+The globs match the bytes of the Git name, so a `\` stays a character of a
+name on every platform. A matched listed path counts for the empty-root check
+as a file that no folder record excludes. The path check covers it with the
+walked files, in one UTF-16 order. Discovery reads no folder record in a
+directory whose name the host cannot hold, and it adds no pruned directory
+below such a directory to the `not searched` list.
+
 A root that names a Storybook folder and has no `dir` needs its `main.*`
 before discovery. `storybook_roots::expand` replaces each such root with one
 root for each `stories` entry, in order. It reads the entries through the
@@ -315,6 +326,10 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
   [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.
+  [`src/discovery_non_native.rs`](./src/discovery_non_native.rs) applies the
+  rules of the walk to the paths that `SourceTree::non_native_paths` lists,
+  and builds the `invalid-source-path` issues of both lists. It repeats the
+  root rules of the walk, so a change to one of those rules changes both files.
   [`src/discovery_folders.rs`](./src/discovery_folders.rs) applies exclusions
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and

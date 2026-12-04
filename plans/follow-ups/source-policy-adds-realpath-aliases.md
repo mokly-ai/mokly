@@ -50,7 +50,7 @@
     worker records the resolved name of each read, and the core projects
     each present input as a fallback.
   - The base side needs no alias. `GitTree::project` at
-    `crates/mokly-compare/src/git_tree.rs:83` returns a link entry under its
+    `crates/mokly-compare/src/git_tree.rs:99` returns a link entry under its
     own path, and the Git reader rejects a link.
 - **Problem:** Nothing in the file policy protects the target of a source that
   a producer lists only under its written path. The next producer, or a new

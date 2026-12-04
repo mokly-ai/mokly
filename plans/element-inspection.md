@@ -2284,6 +2284,70 @@ open. Those answers approved the new build error and the new rejection.
     shared skills of every repository that uses them, and a branch of this
     repository does not change that repository.
 
+### Design calls of Milestone 29
+
+The orchestrator of the Milestone 29 workspace made these calls on
+2026-12-04, unless a call names another source. Each settles a detail of
+option C, the Windows base fix that Milestone 29 builds.
+
+- On 2026-12-04 the orchestrator of the parent workspace W-440 decided that
+  the new `SourceTree` method is required, with no default body. Reason:
+  `SourceTree` is an internal trait of this workspace, and every implementer
+  lives here. A required method makes the compiler name each implementer
+  that lacks it. That is a compile-time contract of the code, not a build
+  error, rejection, or gate of the product, which the always-on rules
+  reserve for Cal. So no test checks that each wrapper forwards the method.
+- The method is `SourceTree::non_native_paths`. It lists the regular files
+  below a directory that `children` leaves out, because the host cannot hold
+  their names as native paths. Each path is relative to the directory, in
+  its Git spelling. Reason: discovery checks only regular files, and a
+  symbolic link entry of a Git tree never matches. A relative path needs no
+  change in a wrapper that maps a path to another tree.
+- `GitTree::children` leaves out each child whose name the host cannot hold
+  as one native path component. On Windows, these are the names with a `\`
+  or a drive prefix. One public function of `mokly-source-interface`,
+  `tree::is_native_name`, decides it for `GitTree` and for discovery. Reason:
+  the walk joins each child name into a native path. A `\` then becomes a
+  separator, and a drive prefix fails the whole base with `config-invalid`.
+- `SideTree` and `LeasedTree` answer the method from the inner tree that
+  answers `children`. Reason: the method lists what `children` leaves out.
+- Discovery matches a listed path against the regular expression of each
+  root glob, on the bytes of its Git name. Reason: globset changes each `\`
+  to `/` on Windows, and no public API of globset stops that. Rejected: a
+  match of each part of the Git name on its own, and a substitute character
+  for `\`, because both differ from the Linux result for a class range that
+  holds `\`, such as `[A-z]`.
+- Discovery counts a matched listed path as a file that no folder record
+  excludes, for the empty-root check. It reads no folder record in a
+  directory whose name the host cannot hold. It adds no pruned directory
+  below such a directory to the list of directories that it did not search.
+  Reason: every listed path breaks the path rule, so the build fails in each
+  case. The wider fix B of the review finding removes these differences.
+  `plans/follow-ups/windows-base-names-bypass-the-walk.md` records it. The
+  status lines of `docs/protocol/mokly-root-discovery.md` and
+  `docs/protocol/mokly-folders.md` name these differences and link that
+  item, because the first page states the same rules and diagnostics for
+  both trees, and the second states that discovery reads each folder record.
+- The Windows CLI test is a module of the `changes_build_tests` test binary.
+  Reason: `changes_build_tests.rs` would pass 300 lines, and a new test
+  binary adds link time on every CI platform.
+- The memory tree fixture uses root globs that fail when a `\` turns into a
+  separator, and a root whose only matches are listed paths. Reason: the
+  default glob `**/*.screen.html` matches both spellings, so it would hide
+  the Windows defect.
+- The source-tree mock setup of `crates/mokly-html/src/_tests_/support.rs`
+  moves to a sibling test module. Reason: the new mock clause brings the file
+  to 303 lines, and the Rust file length lint has no override. The branch of
+  Milestone 25 does not edit that helper.
+- `plans/follow-ups/stream-forwarders-untested.md` and
+  `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` stay two
+  items, after the W-440 decision above gave both the same fix. Reason: the
+  brief of this milestone asks to correct their facts, and a merge
+  restructures items of the performance work, which this milestone does not
+  own. Their **Related** lines say that the branch that applies the fix
+  closes both. The final report of this milestone names the merge for the
+  W-440 orchestrator.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -4263,7 +4327,7 @@ The rule of the native test scope is in `xtask/src/check/native_scope.rs`, and
 its lists are in `xtask/src/check/native_scope/neutral.rs` and
 `xtask/src/check/native_scope/stress.rs`.
 
-- [ ] Before the code changes, settle the open question of option C: may the
+- [x] Before the code changes, settle the open question of option C: may the
       new `SourceTree` method be required? A required method makes each
       implementer without it fail to compile. Option C of
       `plans/follow-ups/projection-hint-forwarding-untested.md` and option B of
@@ -4272,20 +4336,28 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       reading holds, ask Cal. Else, or when Cal does not approve it, give the
       method a default body that returns an empty list, with a test that each
       wrapper forwards it.
-- [ ] Build option C: a `SourceTree` method in
+      Settled on 2026-12-04 by the W-440 orchestrator: the method is
+      required. The section "Design calls of Milestone 29" gives the reason.
+      Those two items and `plans/follow-ups/stream-forwarders-untested.md` no
+      longer call such a method a new build error.
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Build option C: a `SourceTree` method in
       `crates/mokly-source-interface/src/tree.rs` that lists the repository
       paths below a directory that the host cannot hold as native paths, so
       that discovery checks them in their Git spelling. On Windows, these are
       the names with a `\` or a drive prefix.
-  - [ ] `GitTree` in `crates/mokly-compare/src/git_tree.rs` answers from its
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] `GitTree` in `crates/mokly-compare/src/git_tree.rs` answers from its
         index, and `WorkingTree` in
         `crates/mokly-catalogue/src/working_tree.rs` returns an empty list.
-  - [ ] `FixtureTree` in `crates/mokly-catalogue/tests/support/memory.rs`
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] `FixtureTree` in `crates/mokly-catalogue/tests/support/memory.rs`
         returns the fixture paths that a test marks as names that the host
         cannot hold, and leaves them out of `children`, so that the discovery
         part runs on every platform. The other five test trees return an empty
         list.
-  - [ ] Each of the seven wrappers forwards the call: `SourceSnapshot` in
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] Each of the seven wrappers forwards the call: `SourceSnapshot` in
         `crates/mokly-graph/src/source_snapshot.rs`, `SideTree` in
         `crates/mokly-render/src/sources.rs`, `LeasedTree` in
         `crates/mokly-render/src/source_lease.rs`, `RecordingTree` in
@@ -4294,20 +4366,24 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
         `crates/mokly-cli/src/cancelled_work.rs`, and `InjectedTree` in
         `crates/mokly-cli/src/test_faults/mod.rs`. `SideTree` and `LeasedTree`
         each hold two inner trees, so choose which of them answers.
-  - [ ] Discovery applies the root rules to each listed path in its Git
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] Discovery applies the root rules to each listed path in its Git
         spelling, counts the matched paths for the empty-root check, and adds
         their issues in the same UTF-16 order. It covers directories too. One
         builder makes the `invalid-source-path` issue of a walked path and of a
         listed path.
-  - [ ] When the root globs match a listed path, keep a `\` as a character of
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] When the root globs match a listed path, keep a `\` as a character of
         a name. On Windows, both public constructors of a globset path change
         each `\` to `/`, and no public API stops that, so `*.screen.html`
         matches `report\2026.screen.html` on Linux but not on Windows. Choose
         the way, for example a match of each part of the Git name on its own.
-  - [ ] Add a clause for the new method to each strict `Unimock::new` test of
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+  - [x] Add a clause for the new method to each strict `Unimock::new` test of
         `SourceTreeMock` that runs discovery. 23 test files mock
         `SourceTreeMock::children` today.
-- [ ] Add a memory tree test that runs on every platform: a fixture under
+        Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Add a memory tree test that runs on every platform: a fixture under
       `crates/mokly-catalogue/tests/fixtures/identity/`, run from
       `crates/mokly-catalogue/tests/identity_3_tests.rs`. Its input: a fixture
       that marks `specs/report\2026.screen.html`, `specs/a\b/home.screen.html`,
@@ -4317,7 +4393,8 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       `specs/c:2026.screen.html`, and `specs/report\2026.screen.html` in that
       UTF-16 order, each with the text of the section "Diagnostics" of
       `docs/protocol/mokly-paths.md`.
-- [ ] Add a `#[cfg(windows)]` test in `crates/mokly-cli/tests/`, beside
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Add a `#[cfg(windows)]` test in `crates/mokly-cli/tests/`, beside
       `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
       of `changes_build_tests.rs`, or in a new file when that file would pass
       300 lines. Its input: a Git fixture whose base commit holds
@@ -4328,24 +4405,31 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       the three paths with `invalid-source-path`. The CI job "Native" on
       `windows-2025` runs it, because a Linux machine cannot. Check that the
       lists of the native test scope do not leave it out.
-- [ ] C makes the sentence of `docs/protocol/mokly-paths.md:183-184`, "On
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] C makes the sentence of `docs/protocol/mokly-paths.md:183-184`, "On
       Linux and macOS, a backslash or a colon in a name breaks the rule.",
       incomplete for a base commit on Windows. State the changed rule in the
       section "Diagnostics" of that page.
-- [ ] When that sentence changes, update each follow-up item that cites the
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] When that sentence changes, update each follow-up item that cites the
       section "Diagnostics" of `docs/protocol/mokly-paths.md`. Today these are
       `plans/follow-ups/backslash-conversions-split-file-names.md`,
       `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`, and
       `plans/follow-ups/defining-module-paths-break-the-index.md`.
-- [ ] Describe the new method in `crates/mokly-source-interface/README.md`,
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Describe the new method in `crates/mokly-source-interface/README.md`,
       which describes each `SourceTree` operation.
-- [ ] Remove the status lines that link this milestone from
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Remove the status lines that link this milestone from
       `docs/protocol/mokly-paths.md` and `docs/protocol/mokly-git.md`. In the
       status line of `docs/protocol/mokly-root-discovery.md`, remove the
       Windows part and its link to this milestone, and keep each other part.
-- [ ] Delete `plans/follow-ups/windows-base-names-skip-the-path-rule.md`, fix
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+- [x] Delete `plans/follow-ups/windows-base-names-skip-the-path-rule.md`, fix
       the links to it, and record its wider fix B as a new follow-up item for
       after the merge.
+      `plans/follow-ups/windows-base-names-bypass-the-walk.md` records B.
+      Branch: `calummoore/element-inspection-windows-base-names-kku0`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

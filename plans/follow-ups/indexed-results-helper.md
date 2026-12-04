@@ -34,7 +34,7 @@
   (`crates/mokly-graph/src/workers.rs:239-264`) runs `par_iter` on its own
   pool and repeats the same index and skip for stylesheet roots. Its
   cancellation check comes from `CancellableWorkers::stylesheets`
-  (`crates/mokly-cli/src/cancelled_work.rs:198-210`), which wraps each job.
+  (`crates/mokly-cli/src/cancelled_work.rs:202-214`), which wraps each job.
 - **Problem:** A caller can get the stop wrong in ways that its tests miss.
   Replacing `fetch_min` with a plain `store` lets a later failure overwrite an
   earlier one, so a path between them still runs. Since 2026-12-02 the

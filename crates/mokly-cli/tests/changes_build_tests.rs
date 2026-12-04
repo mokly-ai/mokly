@@ -6,6 +6,10 @@ use std::process::Command;
 use tempfile::TempDir;
 
 mod changes_support;
+#[cfg(windows)]
+#[path = "changes_support/windows_base_names_tests.rs"]
+mod windows_base_names_tests;
+
 use changes_support::{base, run, run_with_environment, run_with_node, write};
 
 fn storybook_base() -> TempDir {

@@ -62,6 +62,9 @@ fn vanished_or_replaced_only_candidates_are_listed_under_not_searched() {
             SourceTreeMock::project
                 .next_call(matching!((path) if *path==Path::new("/repo/specs/home.screen.html")))
                 .returns(Ok(node)),
+            SourceTreeMock::non_native_paths
+                .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+                .returns(Ok(Vec::new())),
         )));
         let discovery: &dyn Discovery = &Discoverer { tree: mock };
         error(
@@ -114,6 +117,9 @@ fn vanished_directories_are_benign_and_denied_directory_names_are_not_opened() {
                 path: "/repo/specs/gone".into(),
                 source: io::Error::from(io::ErrorKind::NotADirectory),
             })),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .returns(Ok(Vec::new())),
     )));
     let discovery: &dyn Discovery = &Discoverer { tree: mock };
     error(
@@ -173,6 +179,9 @@ fn an_escaping_story_names_the_configured_root_and_stories_entry() {
                 kind: FileKind::File,
                 lexical_kind: FileKind::File,
             }))),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if path.ends_with("specs")))
+            .returns(Ok(Vec::new())),
     )));
     let reader = Unimock::new(
         StorybookReaderMock::read
@@ -230,6 +239,9 @@ fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
         SourceTreeMock::children
             .next_call(matching!(_))
             .returns(Ok(children())),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .returns(Ok(Vec::new())),
     )));
     let mut config = config();
     config.roots.push(config.roots[0].clone());

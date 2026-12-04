@@ -12,6 +12,7 @@ use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree};
 
 use crate::error::Error;
+use crate::git_directories::{self, DirectoryIndex, kind};
 use crate::source_cache::SourceCache;
 use crate::sources::{Sources, TreeIndex};
 
@@ -25,13 +26,6 @@ pub struct GitTree {
     pub(crate) unavailable: Mutex<BTreeMap<RepoPath, String>>,
     children: Mutex<DirectoryIndex>,
     pub(crate) digests: Mutex<BTreeMap<RepoPath, String>>,
-}
-
-/// Metadata only grows within a commit; rebuild child lists once per index expansion.
-#[derive(Default)]
-struct DirectoryIndex {
-    entries: usize,
-    children: BTreeMap<String, Vec<Child>>,
 }
 
 impl GitTree {
@@ -77,6 +71,28 @@ impl GitTree {
             Err(source) => Err(self.failed("index", path, source)),
         }
     }
+
+    fn directory_index(
+        &self,
+        path: &Path,
+        operation: &'static str,
+    ) -> Result<(Arc<TreeIndex>, Option<RepoPath>)> {
+        let relative = self.relative(path)?;
+        if let Err(source) = self.sources.expand(relative.as_ref()) {
+            return Err(self.failed(operation, path, source));
+        }
+        let index = self.index(path)?;
+        if let Some(relative) = &relative {
+            match index.entries.get(relative) {
+                None => return Err(failure(operation, path, io::ErrorKind::NotFound)),
+                Some(entry) if entry.mode != Mode::Directory => {
+                    return Err(failure(operation, path, io::ErrorKind::NotADirectory));
+                }
+                _ => {}
+            }
+        }
+        Ok((index, relative))
+    }
 }
 
 impl SourceTree for GitTree {
@@ -102,45 +118,19 @@ impl SourceTree for GitTree {
     }
 
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
-        let relative = self.relative(path)?;
-        if let Err(source) = self.sources.expand(relative.as_ref()) {
-            return Err(self.failed("children", path, source));
-        }
-        let index = self.index(path)?;
-        if let Some(relative) = &relative {
-            match index.entries.get(relative) {
-                None => return Err(failure("children", path, io::ErrorKind::NotFound)),
-                Some(entry) if entry.mode != Mode::Directory => {
-                    return Err(failure("children", path, io::ErrorKind::NotADirectory));
-                }
-                _ => {}
-            }
-        }
+        let (index, relative) = self.directory_index(path, "children")?;
         let key = relative.as_ref().map_or("", RepoPath::as_str);
-        let mut directories = self
+        Ok(self
             .children
             .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if directories.entries != index.entries.len() {
-            directories.children.clear();
-            for entry in index.entries.values() {
-                let (parent, name) = entry
-                    .path
-                    .as_str()
-                    .rsplit_once('/')
-                    .unwrap_or(("", entry.path.as_str()));
-                directories
-                    .children
-                    .entry(parent.into())
-                    .or_default()
-                    .push(Child {
-                        name: name.into(),
-                        kind: kind(entry.mode),
-                    });
-            }
-            directories.entries = index.entries.len();
-        }
-        Ok(directories.children.get(key).cloned().unwrap_or_default())
+            .unwrap_or_else(|error| error.into_inner())
+            .children(&index, key))
+    }
+
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
+        let (index, relative) = self.directory_index(path, "non_native_paths")?;
+        let key = relative.as_ref().map_or("", RepoPath::as_str);
+        Ok(git_directories::non_native_paths(&index, key))
     }
 
     /// Serves a hit from the byte-bounded LRU. A miss reads only the requested
@@ -215,15 +205,6 @@ impl SourceTree for GitTree {
 
     fn hint_projections(&self, paths: &[PathBuf]) {
         self.hint_metadata(paths);
-    }
-}
-
-fn kind(mode: Mode) -> FileKind {
-    match mode {
-        Mode::File | Mode::Executable => FileKind::File,
-        Mode::Directory => FileKind::Directory,
-        Mode::Symlink => FileKind::Symlink,
-        Mode::Submodule => FileKind::Other,
     }
 }
 

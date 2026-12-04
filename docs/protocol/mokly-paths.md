@@ -1,7 +1,5 @@
 # Paths, Roots, And Identity
 
-Status: On Windows, Mokly does not report `invalid-source-path` for a name with a `\` or a drive prefix in a base commit yet. It drops a file or a directory whose name holds a `\`, with no diagnostic, and a name with a drive prefix fails the whole base with `config-invalid`. [Milestone 29 of the element inspection plan](../../plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule) reports each such name with `invalid-source-path`.
-
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with
@@ -179,19 +177,26 @@ The build fails with `invalid-source-path` for each matched file whose
 repository path breaks the
 [source path rule](./mokly-instances.md#optional-invocation-source). The
 check covers a file that a folder record excludes too, but no folder record.
-The repository path keeps each character of each file and directory name, and
-only the path separators of the platform become `/`. On Linux and macOS, a
-backslash or a colon in a name breaks the rule. The issue names the file by
-its repository path alone, with no export, line, or column.
 
-One build failure lists one issue for each such file, in the UTF-16 order of
-the repository path. When another discovery check fails, the build reports
-that failure and none of these issues. Decision: such a file fails the build,
-because a published source path is the literal repository path, and the source
-path rule forbids a backslash and a colon in it. Rejected: a path rule that
-allows a colon inside a segment, because a first segment such as `my:specs`
-reads as a URL scheme, and an escaped published path, because it is no longer
-the literal repository path.
+The repository path keeps each character of each file and directory name. In
+the working tree, only the path separators of the platform become `/`. In a
+base commit, the repository path is the Git name of the file: its path in the
+Git tree of that commit. A backslash or a colon in a Git name stays a
+character of a file or directory name on every platform. A file name of the
+working tree can hold a backslash and a colon on Linux and macOS, and neither
+on Windows. A Git name can hold both on every platform.
+
+The issue names the file by its repository path alone, with no export, line,
+or column. One build failure lists one issue for each such file, in the UTF-16
+order of the repository path. When another discovery check fails, the build
+reports that failure and none of these issues. Decision: such a file fails the
+build, because a published source path is the literal repository path, and the
+source path rule forbids a backslash and a colon in it. Rejected: a path rule
+that allows a colon inside a segment, because a first segment such as
+`my:specs` reads as a URL scheme, and an escaped published path, because it is
+no longer the literal repository path. Rejected: a skip of such a base file on
+Windows, because Changes would then compare against an incomplete base with no
+diagnostic.
 
 ## Related Docs
 

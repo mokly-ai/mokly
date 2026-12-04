@@ -1,6 +1,6 @@
 # Root Discovery And Source Membership
 
-Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. On Windows, a name with a `\` or a drive prefix in a base commit does not get the same root rules, globs, and diagnostics yet. Discovery drops a file or a directory whose name holds a `\`, with no diagnostic, and a name with a drive prefix fails the whole base with `config-invalid`. [Milestone 29 of the element inspection plan](../../plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule) applies them.
+Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. On Windows, a base file or directory whose Git name holds a `\` or a drive prefix does not get every root rule yet: discovery reads no folder record below it, applies no folder exclusion to it, and lists no pruned directory below it as not searched. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) applies these rules.
 
 This page complements [roots configuration](./mokly-configuration.md#roots).
 It defines the filesystem boundary that Serve, `build`, `publish`, and

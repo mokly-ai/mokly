@@ -1,7 +1,7 @@
 # Serial scheduler and kept-text defaults hide missing forwards
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch
   `calummoore/conductive-page-writes-at-full-cpu-998a`, the wider fix of a test
   finding of its review. The performance orchestrator passed it to Cal on
@@ -10,14 +10,20 @@
   `calummoore/conductive-stylesheet-compilations-once-3nk2`, review round 2,
   finding 9, "Tests miss stylesheet sharing through Serve": the
   `kept_stylesheet` case.
+  Updated on 2026-12-04 from the branch
+  `calummoore/element-inspection-windows-base-names-kku0`, Milestone 29 of
+  `plans/element-inspection.md`, after a decision on the required methods of
+  internal traits. That decision removed the reason to ask Cal, so the item no
+  longer waits for his answer.
 - **Location:** `crates/mokly-graph/src/types.rs:192-223`,
   `crates/mokly-graph/src/workers.rs:112-177`,
   `crates/mokly-graph/workers.md:34-63`,
   `crates/mokly-graph/src/types.rs:258-261` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:96-98` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and
-  `crates/mokly-graph/README.md:99-104`.
-- **Reason:** The fix adds a build error, which needs the user's approval.
+  `crates/mokly-graph/README.md:101-106`.
+- **Reason:** B changes the two scheduler traits and their implementations in
+  four crates, beyond the test finding of the branch that found it.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -79,7 +85,8 @@
   wraps the captured base in `BaseReader`, and each view in
   `RecordingGeneration`, after the capture, at
   `crates/mokly-compare/src/base_classification.rs:202-206` and
-  `crates/mokly-compare/src/comparison_preparation.rs:94-103`.
+  `crates/mokly-compare/src/comparison_preparation.rs:96-105` and lines
+  188-197.
 
 - **Problem:** A wrapper that drops a forward, or a new wrapper that never had
   one, runs that work of a build serially, and nothing fails. Without the
@@ -115,9 +122,12 @@
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`
       in `crates/mokly-cli/src/serial_stylesheets.rs`.
-    - Hand-written test doubles without scheduler bodies get them, such as
-      `Generation` in `crates/mokly-compare/src/_tests_/scheduling/generation.rs`
-      and `Serial` in `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`.
+    - Hand-written test doubles get the scheduler bodies that they lack, such
+      as `Generation` in
+      `crates/mokly-compare/src/_tests_/scheduling/generation.rs`, which writes
+      only `comparison_parallelism` and `schedule_comparison_stream`, at lines
+      57 and 60, and `Serial` in
+      `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`.
     - For `kept_stylesheet`, `Session` and `FrozenResources` already write a
       body. `CapturedGeneration`, `BaseReader`, and `RecordingGeneration` get
       explicit bodies. Each can give `None`, because no capture reads through
@@ -140,8 +150,24 @@
     - Update the "Wrapper forwards" section of `crates/mokly-graph/workers.md`,
       and the `kept_stylesheet` sentence under "Key Code" in
       `crates/mokly-graph/README.md`, which names its default.
+    - B keeps two default bodies of `RenderWorkers`, because neither places
+      work on the render workers: `capture_observer`, which gives no observer
+      (`crates/mokly-graph/src/workers.rs:108-110`), and `cancelled`, which
+      gives `false` (lines 158-160). A wrapper that drops either forward still
+      gets the default with no sign.
+      `plans/follow-ups/capture-totals-use-extra-handoff.md` holds the case of
+      `capture_observer`.
+    - On 2026-12-04 the orchestrator of the parent workspace W-440 of the
+      element inspection work decided that a required method of an internal
+      trait needs no approval. Such a method is a compile-time contract of the
+      code, not a new build error, when each implementer of the trait lives in
+      this repository. `RenderGeneration` and `RenderWorkers` are such traits.
+      Their crate `mokly-graph` is not published, and on 2026-12-04 their 15
+      implementations were in `mokly-cli`, `mokly-compare`, `mokly-graph`, and
+      `mokly-server`. So B needs no approval. C and D each add a lint, which
+      still needs the user.
 
-    Cost: a new build error, and the test doubles above change. Effort:
+    Cost: the implementations and the test doubles above change. Effort:
     Medium.
 
   - **C.** An ast-grep rule under `rules/rust` that rejects an
@@ -175,11 +201,26 @@
   wrapper duty that fails with no sign.
 - **Related:**
   - `plans/follow-ups/stream-forwarders-untested.md`: its forward tests are
-    option A here, and B makes most of them redundant. That item can merge
-    first.
+    option A here, and B makes most of them redundant. That item recommends
+    its wider fix B, which B here covers, so the branch that applies B here
+    closes both items.
+  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class and
+    the same file. Its Impact names the `None` default of
+    `RenderWorkers::capture_observer` (`crates/mokly-graph/src/workers.rs:108-110`),
+    which B here keeps, and its option A changes that method and each of its
+    forwards. No option of either item depends on the other.
+  - `plans/follow-ups/page-write-window-head-of-line.md`: a weak link. Its
+    option B moves the page writes off the ordered stream, whose forwards
+    option A here tests and B here makes required. Neither item waits for the
+    other.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: a weak link. Its option B
+    reads the before documents of the comparison writer through
+    `schedule_comparison_stream` of the base capture, so it relies on the
+    stream forwards that B here makes required. Neither item waits for the
+    other.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same class,
-    and its option C is the same kind of fix, a default body removed with the
-    user's approval.
+    and its option C is the same kind of fix, a default body removed from an
+    internal trait.
   - `plans/follow-ups/early-base-capture-evicted-results.md`: its option A
     edits the `prefetch_tasks` default body that B deletes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
@@ -220,5 +261,6 @@
   also fails the build on a dropped forward, but a new wrapper escapes it
   without a second rule, and each wrapper must write every default method,
   not only its forwards.
-- **Action:** ask the user, because B adds a build error, which only the user
-  can approve.
+- **Action:** fix after merge, apply B, because it changes the two scheduler
+  traits and their implementations in four crates, beyond the test finding of
+  the branch that found it.

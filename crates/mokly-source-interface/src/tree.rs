@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::io::Cursor;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
@@ -44,6 +44,13 @@ pub struct Child {
     pub kind: FileKind,
 }
 
+/// Check whether this host parses the name as one unchanged normal path component.
+pub fn is_native_name(name: &str) -> bool {
+    let mut components = Path::new(name).components();
+    matches!(components.next(), Some(Component::Normal(part)) if part == name)
+        && components.next().is_none()
+}
+
 /// Read-only source access. All paths belong to the adapter's source tree.
 /// Missing and replaced paths project to `None`. Reads preserve their errors.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = SourceTreeMock))]
@@ -77,6 +84,11 @@ pub trait SourceTree: Send + Sync {
     fn project(&self, path: &Path) -> Result<Option<Node>>;
     /// List direct children of a projected directory identity without following links.
     fn children(&self, path: &Path) -> Result<Vec<Child>>;
+    /// List regular files below a projected directory identity that `children`
+    /// omits because their Git names cannot form native paths on this host.
+    /// Each path is relative to the directory, with `/` between Git name parts.
+    /// The order is unspecified. Listing errors follow `children`.
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>>;
     /// Read the bytes of one confined, inventoried source.
     fn read(&self, path: &Path) -> Result<Vec<u8>>;
     /// Hint a confined read set. Adapters may batch these exact paths only.
@@ -115,3 +127,7 @@ pub trait SourceTree: Send + Sync {
             .collect())
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/tree_tests.rs"]
+mod tree_tests;
