@@ -26,7 +26,6 @@ export function ScreenSelection({
   catalogue,
   design,
   entry,
-  expanded,
   frames,
   instance,
   panel,
@@ -38,8 +37,6 @@ export function ScreenSelection({
   /** The artboard; the instance's own selection by default. */
   design?: CanvasDestination | undefined;
   entry: CanvasEntry;
-  /** The open sheet takes its expanded height. */
-  expanded?: boolean | undefined;
   frames: readonly CanvasFrameSpec[];
   instance: CanvasInstance;
   /** Inspect with the instance selected. */
@@ -55,7 +52,6 @@ export function ScreenSelection({
       compactZoom={FITS.phone}
       design={design ?? instance.page}
       entry={entry}
-      expanded={expanded}
       panel={panel}
       pill={<SelectionPill instance={instance} />}
       sheet={sheet}

@@ -114,7 +114,7 @@ export const layersDefaultScreen = defineScreen({
       {
         colorSchemes: layersMetadata.colorSchemes,
         description:
-          "Inspect right after it opens, with nothing selected, while each frame's element details load: the Layers tree lists the component rows alone, closed, and its head reads Loading element details… below the count line. The Selection section reads the same line above its hint. A click on a component selects it at once. On a phone, the expanded Inspect sheet lists the page of the shown frame.",
+          "Inspect right after it opens, with nothing selected, while each frame's element details load: the Layers tree lists the component rows alone, closed, and its head reads Loading element details… below the count line. The Selection section reads the same line above its hint. A click on a component selects it at once. On a phone, the Inspect sheet at its first height lists the page of the shown frame.",
         desktop: <LoadingInspect viewport="desktop" />,
         mobile: <LoadingInspect viewport="mobile" />,
         slug: "loading",
@@ -123,7 +123,7 @@ export const layersDefaultScreen = defineScreen({
       {
         colorSchemes: layersMetadata.colorSchemes,
         description:
-          "The View details Action selected on Mobile · Light while the element details load: the click selects the Action at once, and the Layers tree lists the component rows alone with the Action's row marked. The Selection section shows the Action's head, then Loading element details…, then its props, size, box model, and source. On a phone, the expanded Inspect sheet holds the tree and the selection.",
+          "The View details Action selected on Mobile · Light while the element details load: the click selects the Action at once, and the Layers tree lists the component rows alone with the Action's row marked. The Selection section shows the Action's head, then Loading element details…, then its props, size, box model, and source. On a phone, the Inspect sheet at its first height holds the tree and the selection, below the selected Action and its tags.",
         desktop: <LoadingSelected viewport="desktop" />,
         mobile: <LoadingSelected viewport="mobile" />,
         slug: "loading-selected",

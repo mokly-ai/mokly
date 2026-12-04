@@ -17,8 +17,8 @@ import { LAYERS_PAGES as L } from "./destinations.js";
  * details load, and the Selection section says so above its hint. The row
  * of View details opens the selection that its instance record names for
  * the time while the details load, and every other row opens its canonical
- * selection. On a phone, the expanded Inspect sheet lists the page of the
- * frame that the compact form shows.
+ * selection. On a phone, the Inspect sheet at its first height lists the
+ * page of the frame that the compact form shows.
  */
 export function LoadingInspect({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -29,7 +29,6 @@ export function LoadingInspect({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={L.layersLoading}
       entry={entry}
-      expanded
       panel={
         <WelcomeInspect
           design={L.layersLoading}
@@ -58,8 +57,8 @@ export function LoadingInspect({ viewport }: { viewport: ArtboardViewport }) {
  * selection, and the Layers tree lists the component rows alone with the
  * Action's row marked. The Selection section shows the Action's head, the
  * line that says the details load, and its props, size, box model, and
- * source. On a phone, the expanded Inspect sheet holds the tree and the
- * selection.
+ * source. On a phone, the Inspect sheet at its first height holds the tree
+ * and the selection, below the selected Action and its tags.
  */
 export function LoadingSelected({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -67,7 +66,6 @@ export function LoadingSelected({ viewport }: { viewport: ArtboardViewport }) {
       catalogue={{ filter: "all", activeKey: "welcome" }}
       design={L.layersLoadingSelected}
       entry={CANVAS_ENTRIES.welcome}
-      expanded
       frames={welcomeFrames()}
       instance={WELCOME_INSTANCES.details}
       panel={

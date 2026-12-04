@@ -159,13 +159,15 @@ const LOADING_ROWS: LayersRow[] = [
 
 /**
  * An Inspect copy that shows element details loading: its artboard, the
- * viewports that draw the copy, and the parts of its Selection section
- * directly below the section's head.
+ * viewports that draw the copy, the row that its tree marks with the rows
+ * that the marked row holds, and the parts of its Selection section directly
+ * below the section's head.
  */
 interface LoadingCopy {
   path: string;
   viewports: readonly ServedView["viewport"][];
   copy: InspectCopy;
+  marked: readonly LayersRow[];
   selection: readonly InspectLine[];
 }
 
@@ -180,18 +182,21 @@ const LOADING_COPIES: readonly LoadingCopy[] = [
     path: "design/canvas/layers/default/loading",
     viewports: ["desktop", "mobile"],
     copy: "shown",
+    marked: [],
     selection: [LOADING, HINT],
   },
   {
     path: "design/canvas/layers/default/loading-selected",
     viewports: ["desktop", "mobile"],
     copy: "shown",
+    marked: [{ kind: "component", depth: 0, name: "Action · details" }],
     selection: [LOADING],
   },
   {
     path: "design/canvas/layers/default/loading-selected",
     viewports: ["mobile"],
     copy: "cleared",
+    marked: [],
     selection: [LOADING, HINT],
   },
 ];
@@ -199,11 +204,12 @@ const LOADING_COPIES: readonly LoadingCopy[] = [
 /**
  * Each part of an Inspect copy that shows element details loading and draws
  * otherwise than the design calls of 2026-12-04 on item 127 say: the tree's
- * rows, the Layers head, and the Selection section below its head.
+ * rows, its marked row, the Layers head, and the Selection section below its
+ * head.
  */
 export function loadingLayersViolations(catalogue: ServedCatalogue): string[] {
   const violations: string[] = [];
-  for (const { copy, path, selection, viewports } of LOADING_COPIES) {
+  for (const { copy, marked, path, selection, viewports } of LOADING_COPIES) {
     const views = catalogue.views.filter(
       (view) => view.path === path && viewports.includes(view.viewport),
     );
@@ -211,6 +217,7 @@ export function loadingLayersViolations(catalogue: ServedCatalogue): string[] {
     for (const view of views) {
       const parts = {
         rows: [layersRows(view, copy), LOADING_ROWS],
+        marked: [selectedLayersRows(view, copy), marked],
         head: [layersHead(view, copy), LOADING_HEAD],
         selection: [
           selectionParts(view, copy).slice(1, 1 + selection.length),
