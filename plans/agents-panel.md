@@ -1459,7 +1459,7 @@ My calls of 2026-12-04, from the second round of the mockups:
   beside Inspect.
 - A turn's steps group lists one line for each tool call and each message,
   in order, and its counts and icons come from that list, as Conductive's
-  work fold does (review finding 201). A message line has Conductive's
+  work fold does (review finding 211 of Milestone 30). A message line has Conductive's
   message glyph and the message's words in the secondary ink, cut with an
   ellipsis.
 
