@@ -96,7 +96,7 @@
   - A self-deadlock is possible, but nobody reproduced it:
     - The compile at `evaluation.rs:36` runs on the worker that holds the
       `inputs` lock. `CachedStylesheets::bundle` compiles on the calling
-      thread, at `crates/mokly-render/src/stylesheet_cache.rs:208-223`, and
+      thread, at `crates/mokly-render/src/stylesheet_cache.rs:190-208`, and
       so does the `lightningcss` call at
       `crates/mokly-css/src/delivery.rs:40-41`.
     - The `lightningcss` 1.0.0-alpha.72 bundler loads the imports of a

@@ -40,7 +40,7 @@
     types under `packages/mokly/src/generated/sidecar/`.
   - `packages/mokly/src/sidecar/recipe-size.ts:58-62`, which fails a recipe
     above the frame limit.
-  - `packages/mokly/src/sidecar/README.md:832-843`, the entries of
+  - `packages/mokly/src/sidecar/README.md:911-926`, the entries of
     `vite-graph.ts` and `vite-recipe.ts`, and
     `crates/mokly-sidecar/README.md:671-672`, the text of the fetch records
     of `ViteRecipe`.

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 92, with a new problem of its check and of the check of finding 91.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", which states design call I17 of track I, `packages/mokly/src/sidecar/README.md:1455-1462`, the entry of `story-use-refs.ts`, `docs/guides/authoring/storybook.md`, section "JSX that records no use", and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", which states design call I17 of track I, `packages/mokly/src/sidecar/README.md:1457-1464`, the entry of `story-use-refs.ts`, `docs/guides/authoring/storybook.md`, section "JSX that records no use", and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the explicit-ref rule of the story uses page, the Storybook guide, and design call I17, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -46,7 +46,7 @@
     - The Storybook guide: a compiled `forwardRef` use "has no record if it
       shares that ref and equal props with another use."
     - The entry of `story-use-refs.ts` in
-      `packages/mokly/src/sidecar/README.md:1455-1462`: "No match, or more
+      `packages/mokly/src/sidecar/README.md:1457-1464`: "No match, or more
       than one, gives no use."
   - The decision of the section "Explicit Refs" says that a wrong instance
     is worse than a missing one. It also says that a missing instance keeps
