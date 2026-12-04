@@ -6,11 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use mkc_auth::runtime::{Runtime, SystemRuntime};
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
-use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
-use mkc_billing::lifecycle::{BillingLifecycle, SubscriptionLifecycle};
-use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier};
-use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
-use mkc_billing::worker::worker::{BillingDeliveryWorker, DatabaseBillingDeliveryWorker};
+use mkc_billing::seats::worker::SeatReconciler;
+use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_config::settings::{Mail, Settings};
 use mkc_db::migration::{
     DieselMigrations, MigrationRunner, MigrationStatusFactory, PooledMigrationStatusFactory,
@@ -28,8 +25,8 @@ use mkc_store_pg::runtime;
 use tokio::net::TcpListener;
 
 use crate::agent_sessions::service::AgentSessionsService;
-use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
+use crate::billing_services::BillingServices;
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::builds::service::{BuildsApi, BuildsService};
 use crate::check_runtime::CheckDelivery;
@@ -92,6 +89,7 @@ pub(crate) struct ApiApplication {
     pub(crate) build_reconciler: Option<Arc<dyn BuildReconciler>>,
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
+    pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) intervals: WorkerIntervals,
@@ -167,50 +165,12 @@ impl ConfiguredApplicationFactory {
             store.clone(),
             runtime.clone(),
         )?;
-        let entitlements: Arc<dyn Entitlements> = Arc::new(DatabaseEntitlements::default());
-        let mut billing = None;
-        let mut billing_worker = None;
-        let mut seat_worker = None;
-        let mut billing_provider = None;
-        if let Some(config) = &settings.billing {
-            let providers = self.billing.create(config)?;
-            let prices = Arc::new(
-                ProviderPriceVerifier {
-                    provider: providers.price_provider,
-                }
-                .verify(),
-            );
-            billing_provider = Some(providers.provider.clone());
-            billing = Some(Arc::new(DatabaseBillingService::new(
-                store.clone(),
-                runtime.clone(),
-                providers.provider.clone(),
-                providers.verifier,
-                prices.clone(),
-                entitlements.clone(),
-                BillingServiceConfig {
-                    app_origin: settings.app_origin.clone(),
-                },
-            )) as Arc<dyn BillingService>);
-            billing_worker = Some(Arc::new(DatabaseBillingDeliveryWorker::new(
-                store.clone(),
-                runtime.clone(),
-                providers.provider.clone(),
-                prices.identities(),
-            )) as Arc<dyn BillingDeliveryWorker>);
-            if let Some(price_ids) = prices.identities() {
-                seat_worker = Some(Arc::new(DatabaseSeatReconciler::new(
-                    store.clone(),
-                    runtime.clone(),
-                    providers.provider,
-                    price_ids,
-                )) as Arc<dyn SeatReconciler>);
-            }
-        }
-        let billing_lifecycle: Arc<dyn BillingLifecycle> = Arc::new(SubscriptionLifecycle {
-            store: store.clone(),
-            provider: billing_provider,
-        });
+        let billing = BillingServices::create(
+            self.billing.as_ref(),
+            &settings,
+            store.clone(),
+            runtime.clone(),
+        )?;
         let readiness: &dyn MigrationStatusFactory = &PooledMigrationStatusFactory;
         let health: Arc<dyn HealthCheck> = Arc::new(DatabaseHealth {
             migrations: readiness
@@ -244,8 +204,8 @@ impl ConfiguredApplicationFactory {
             store: store.clone(),
             runtime: runtime.clone(),
             mailer,
-            entitlements,
-            billing: billing_lifecycle,
+            entitlements: billing.entitlements,
+            billing: billing.lifecycle,
             preview_workspace: settings.preview_sign_in.as_ref().map(|config| {
                 PreviewWorkspacePlan {
                     email: config.email.clone(),
@@ -272,7 +232,7 @@ impl ConfiguredApplicationFactory {
                 platform,
                 health,
                 github: integration.service,
-                billing,
+                billing: billing.service,
                 access: publishing.access,
                 viewer: publishing.viewer,
                 preview_hash_slots: Default::default(),
@@ -281,8 +241,9 @@ impl ConfiguredApplicationFactory {
             check_worker: integration.checks,
             build_worker: integration.build_worker,
             build_reconciler: integration.reconciler,
-            billing_worker,
-            seat_worker,
+            billing_worker: billing.delivery_worker,
+            overage_worker: billing.overage_worker,
+            seat_worker: billing.seat_worker,
             upload: publishing.upload,
             intervals: self.intervals,
         })

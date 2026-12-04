@@ -73,8 +73,11 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_branches agent_sessions agent_session_events agent_session_messages \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_sessions.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
-  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_overage_reports agent_pool_periods agent_trial_credits agent_usage_entries \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_pool_periods agent_trial_credits agent_usage_entries \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_usage.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_overage_reports \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_overage.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
@@ -112,7 +115,7 @@ the existing rows are preserved.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the seventeen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [Agent branch migration](./migrations/202612040256_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
-- [Agent usage migration](./migrations/202612041524_agent_usage/) and [schema](./src/schema/agent_usage.rs) define ledger entries, pool periods, user trial credits, and the overage outbox. The migration also adds the workspace limit and the subscription period start.
+- [Agent usage migration](./migrations/202612041524_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger, pool periods and trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.

@@ -8,7 +8,7 @@ use mkc_billing_interface::provider::{BillingProvider, BillingProviderMock};
 use mkc_domain::values::Plan;
 use unimock::{MockFn, Unimock, matching};
 
-use super::fixtures::{catalogue, price, product, run};
+use super::fixtures::{catalogue, overage_meter, overage_price, price, product, run};
 use crate::stripe_catalogue::report::{ObjectAction, PriceAction, ReportLine};
 use crate::stripe_catalogue::run_ids::{RunIds, RunIdsMock};
 use crate::stripe_catalogue::sync::{CatalogueSync, ProviderCatalogueSync, check};
@@ -41,9 +41,15 @@ fn offline_check_maps_each_identity_violation_to_a_typed_field() {
 }
 
 #[test]
-fn dry_run_on_an_empty_account_performs_only_the_two_reads() {
+fn dry_run_on_an_empty_account_performs_only_catalogue_reads() {
     let provider = Arc::new(Unimock::new((
         CatalogueProviderMock::list_products
+            .next_call(matching!())
+            .returns(Ok(Vec::new())),
+        BillingProviderMock::list_prices_by_lookup_keys
+            .next_call(matching!(_))
+            .returns(Ok(Vec::new())),
+        CatalogueProviderMock::list_active_meters
             .next_call(matching!())
             .returns(Ok(Vec::new())),
         BillingProviderMock::list_prices_by_lookup_keys
@@ -59,7 +65,7 @@ fn dry_run_on_an_empty_account_performs_only_the_two_reads() {
     }
     .sync(&catalogue(), false)
     .unwrap();
-    assert_eq!(result.len(), 3);
+    assert_eq!(result.len(), 5);
     assert!(matches!(
         &result[0],
         ReportLine::Product {
@@ -67,13 +73,24 @@ fn dry_run_on_an_empty_account_performs_only_the_two_reads() {
             ..
         }
     ));
-    assert!(result[1..].iter().all(|line| matches!(
-        line,
-        ReportLine::Price {
-            action: PriceAction::Object(ObjectAction::WouldCreate),
+    assert!(matches!(
+        &result[3],
+        ReportLine::Meter {
+            action: ObjectAction::WouldCreate,
             ..
         }
-    )));
+    ));
+    assert!(
+        [&result[1], &result[2], &result[4]]
+            .iter()
+            .all(|line| matches!(
+                line,
+                ReportLine::Price {
+                    action: PriceAction::Object(ObjectAction::WouldCreate),
+                    ..
+                }
+            ))
+    );
 }
 
 #[test]
@@ -88,6 +105,12 @@ fn dry_run_on_existing_objects_performs_only_catalogue_reads() {
                 price(0, "price_editor"),
                 price(1, "price_collaborator"),
             ])),
+        CatalogueProviderMock::list_active_meters
+            .next_call(matching!())
+            .returns(Ok(vec![overage_meter()])),
+        BillingProviderMock::list_prices_by_lookup_keys
+            .next_call(matching!(_))
+            .returns(Ok(vec![overage_price()])),
     )));
     let catalogue_provider: Arc<dyn CatalogueProvider + Send + Sync> = provider.clone();
     let billing_provider: Arc<dyn BillingProvider + Send + Sync> = provider;
@@ -98,7 +121,7 @@ fn dry_run_on_existing_objects_performs_only_catalogue_reads() {
     }
     .sync(&catalogue(), false)
     .unwrap();
-    assert_eq!(lines.len(), 3);
+    assert_eq!(lines.len(), 5);
     assert!(
         lines
             .iter()
@@ -127,6 +150,12 @@ fn replacement_creates_one_linked_price_and_never_archives_the_predecessor() {
                         == Some("editor")
             ))
             .returns(Ok(replacement)),
+        CatalogueProviderMock::list_active_meters
+            .next_call(matching!())
+            .returns(Ok(vec![overage_meter()])),
+        BillingProviderMock::list_prices_by_lookup_keys
+            .next_call(matching!(_))
+            .returns(Ok(vec![overage_price()])),
     )));
     let catalogue_provider: Arc<dyn CatalogueProvider + Send + Sync> = provider.clone();
     let billing_provider: Arc<dyn BillingProvider + Send + Sync> = provider;
@@ -143,6 +172,8 @@ fn replacement_creates_one_linked_price_and_never_archives_the_predecessor() {
             "product mokly_team validated prod_team",
             "price mokly_team_editor_usd_month replaced price_old -> price_new",
             "price mokly_team_collaborator_usd_month validated price_collaborator",
+            "meter mokly_agent_overage validated mtr_team_overage",
+            "price mokly_team_agent_overage_usd_month validated price_agent_overage",
         ]
     );
 }

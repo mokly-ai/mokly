@@ -9,9 +9,9 @@ use mkc_billing_interface::provider::BillingProvider;
 use mkc_domain::billing::{Catalogue, IdentityViolation};
 
 use super::decision::{PriceDecision, decide_price, find_price};
+use super::intended::intended_lines;
 use super::report::{
-    ErrorLine, ObjectAction, PriceAction, ProviderOperation, ReportLine, intended_lines,
-    provider_error,
+    ErrorLine, ObjectAction, PriceAction, ProviderOperation, ReportLine, provider_error,
 };
 use super::run_ids::RunIds;
 
@@ -99,15 +99,17 @@ impl ProviderCatalogueSync {
             ProviderOperation::ListPrices,
             "catalogue",
         )?;
-        match product {
+        let product_id = match &product {
             ProductResolution::Pending => {
                 reconcile_pending_prices(catalogue, &prices, state);
-                Ok(())
+                None
             }
-            ProductResolution::Existing(product_id) => {
-                self.reconcile_prices(catalogue, &product_id, &prices, apply, state)
+            ProductResolution::Existing(id) => {
+                self.reconcile_prices(catalogue, id, &prices, apply, state)?;
+                Some(id.as_str())
             }
-        }
+        };
+        self.reconcile_overage(catalogue, product_id, apply, state)
     }
 }
 

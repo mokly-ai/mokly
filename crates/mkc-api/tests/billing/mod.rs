@@ -10,6 +10,8 @@ mod harness;
 mod harness_data;
 mod lifecycle_support;
 mod lifecycle_tests;
+mod overage_delivery_tests;
+mod overage_subscription_tests;
 mod payment_order_tests;
 mod price_resolution_tests;
 mod read_role_tests;

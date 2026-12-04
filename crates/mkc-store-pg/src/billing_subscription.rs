@@ -83,6 +83,27 @@ impl BillingSubscriptions for PgQueries<'_> {
         Ok(())
     }
 
+    fn record_billing_overage_item(
+        &mut self,
+        organization: OrganizationId,
+        provider_subscription_id: &str,
+        item_id: &str,
+    ) -> Result<()> {
+        diesel::update(
+            billing_subscriptions::table
+                .find(organization.0)
+                .filter(
+                    billing_subscriptions::provider_subscription_id.eq(provider_subscription_id),
+                )
+                .filter(billing_subscriptions::overage_item_id.is_null())
+                .filter(billing_subscriptions::status.eq_any(["trialing", "active", "past_due"])),
+        )
+        .set(billing_subscriptions::overage_item_id.eq(Some(item_id)))
+        .execute(self.connection)
+        .context("record subscription overage item")?;
+        Ok(())
+    }
+
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()> {
         diesel::delete(billing_subscriptions::table.find(organization.0))
             .execute(self.connection)

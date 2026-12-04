@@ -1,5 +1,6 @@
 //! Generated Diesel schema, split to keep each file below 300 lines.
 
+pub mod agent_overage;
 pub mod agent_runner;
 pub mod agent_sessions;
 pub mod agent_usage;

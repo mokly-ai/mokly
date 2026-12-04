@@ -3,9 +3,12 @@
 use serde_json::{Value, json};
 use url::form_urlencoded;
 
-use super::stripe_double::{Call, EDITOR_PRICE, EDITOR_REPLACEMENT_PRICE, Item, State};
+use super::stripe_double::{
+    COLLABORATOR_PRICE, COLLABORATOR_REPLACEMENT_PRICE, Call, EDITOR_PRICE,
+    EDITOR_REPLACEMENT_PRICE, Item, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE, State,
+};
 use super::stripe_fixtures;
-use super::stripe_prices::{lookup_key, prices};
+use super::stripe_prices::{lookup_key, meter, prices};
 use super::stripe_subscriptions::subscription_body_for;
 
 #[derive(Clone)]
@@ -80,6 +83,9 @@ pub(super) fn route(
     };
     let recording = match (method, path) {
         ("GET", "/v1/prices") => prices(&form, state),
+        ("GET", path) if path.strip_prefix("/v1/billing/meters/") == Some(OVERAGE_METER) => {
+            success(meter(state))
+        }
         ("POST", "/v1/customers") => create_customer(&form, state),
         ("POST", "/v1/checkout/sessions") => checkout(&form, state),
         ("POST", "/v1/billing_portal/sessions") => fixture("portal-session"),
@@ -130,23 +136,12 @@ fn checkout(form: &[(String, String)], state: &mut State) -> Recording {
     state.cancel_at_period_end = false;
     state.latest_invoice = None;
     state.items.clear();
-    for index in 0..2 {
-        let price = value(form, &format!("line_items[{index}][price]"));
+    for index in 0..3 {
+        let Some(price) = value(form, &format!("line_items[{index}][price]")) else {
+            break;
+        };
         let quantity = value(form, &format!("line_items[{index}][quantity]"));
-        if let (Some(price), Some(quantity)) = (price, quantity) {
-            state.items.push(Item {
-                id: if price == EDITOR_PRICE {
-                    "si_editor_fixture"
-                } else {
-                    "si_collaborator_fixture"
-                }
-                .into(),
-                price: price.into(),
-                lookup_key: lookup_key(price).map(str::to_owned),
-                seat_kind: seat_kind(price).map(str::to_owned),
-                quantity: quantity.parse().unwrap(),
-            });
-        }
+        state.items.push(new_item(price, quantity));
     }
     state.checkout_sessions += 1;
     let mut recording = fixture("checkout-session");
@@ -182,43 +177,20 @@ fn cancel_subscription(state: &mut State) -> Recording {
 
 fn create_item(form: &[(String, String)], state: &mut State) -> Recording {
     let price = value(form, "price").unwrap();
-    let quantity = value(form, "quantity").unwrap().parse().unwrap();
-    let id = if price == EDITOR_PRICE {
-        "si_editor_fixture"
-    } else {
-        "si_collaborator_fixture"
-    };
+    let item = new_item(price, value(form, "quantity"));
+    let body = stripe_fixtures::item("subscription-item-created", &item);
     state.items.retain(|item| item.price != price);
-    state.items.push(Item {
-        id: id.into(),
-        price: price.into(),
-        lookup_key: lookup_key(price).map(str::to_owned),
-        seat_kind: seat_kind(price).map(str::to_owned),
-        quantity,
-    });
-    success(stripe_fixtures::item(
-        "subscription-item-created",
-        id,
-        price,
-        lookup_key(price),
-        seat_kind(price),
-        quantity,
-    ))
+    state.items.push(item);
+    success(body)
 }
 
 fn update_item(path: &str, form: &[(String, String)], state: &mut State) -> Recording {
     let id = path.trim_start_matches("/v1/subscription_items/");
     let quantity = value(form, "quantity").unwrap().parse().unwrap();
     let item = state.items.iter_mut().find(|item| item.id == id).unwrap();
-    item.quantity = quantity;
-    success(stripe_fixtures::item(
-        "subscription-item-updated",
-        id,
-        &item.price,
-        item.lookup_key.as_deref(),
-        item.seat_kind.as_deref(),
-        quantity,
-    ))
+    assert!(item.quantity.is_some());
+    item.quantity = Some(quantity);
+    success(stripe_fixtures::item("subscription-item-updated", item))
 }
 
 fn delete_item(path: &str, state: &mut State) -> Recording {
@@ -254,10 +226,21 @@ fn value<'a>(form: &'a [(String, String)], name: &str) -> Option<&'a str> {
         .map(|(_, value)| value.as_str())
 }
 
-fn seat_kind(price: &str) -> Option<&'static str> {
-    match price {
-        EDITOR_PRICE | EDITOR_REPLACEMENT_PRICE => Some("editor"),
-        _ if lookup_key(price).is_some() => Some("collaborator"),
-        _ => None,
+fn new_item(price: &str, quantity: Option<&str>) -> Item {
+    let (id, seat_kind) = match price {
+        EDITOR_PRICE | EDITOR_REPLACEMENT_PRICE => ("si_editor_fixture", Some("editor")),
+        COLLABORATOR_PRICE | COLLABORATOR_REPLACEMENT_PRICE => {
+            ("si_collaborator_fixture", Some("collaborator"))
+        }
+        OVERAGE_PRICE => (OVERAGE_ITEM, None),
+        _ => panic!("unexpected subscription price {price}"),
+    };
+    assert_eq!(quantity.is_some(), seat_kind.is_some());
+    Item {
+        id: id.into(),
+        price: price.into(),
+        lookup_key: lookup_key(price).map(str::to_owned),
+        seat_kind: seat_kind.map(str::to_owned),
+        quantity: quantity.map(|value| value.parse().unwrap()),
     }
 }

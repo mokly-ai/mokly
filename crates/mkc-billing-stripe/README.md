@@ -25,7 +25,8 @@ defines from the run identifier and the sorted body. Lookup-key reads fetch up
 to ten active prices with their products expanded in one request; catalogue
 listings follow `starting_after` for at most 100 pages before failing closed;
 subscription reads expand the items and the latest invoice. The items carry
-the billing period dates.
+the billing period dates. The adapter omits quantity for metered items and
+sends each whole-cent meter event with its stable identifier as the request key.
 
 `ReqwestFactory` builds a blocking client bound to one exact API origin with a
 caller-supplied timeout, no redirects, a 1 MiB response ceiling, bearer
@@ -43,6 +44,9 @@ direction, and accepts any constant-time HMAC-SHA256 match.
 
 The `stripe-catalogue` binary validates the intended catalogue offline. Its
 `sync` and `archive` commands read Stripe by default. `--apply` enables writes.
+Sync reconciles the active overage meter and its recurring price after the seat
+prices. The catalogue key needs Billing Meters access. The runtime key needs
+meter read and meter-event write access for overage.
 They require `--environment main-preview` or `--environment production` and
 `MKC_STRIPE_CATALOGUE_KEY` with the matching restricted key mode.
 `MKC_STRIPE_API_ORIGIN` can select a test origin. `cargo xtask stripe-catalogue`
@@ -113,7 +117,8 @@ documented in [fixtures/README.md](fixtures/README.md).
 
 - [client/mod.rs](src/client/mod.rs) — `StripeClient`, the one adapter behind both provider traits.
 - [client/billing.rs](src/client/billing.rs) — the `BillingProvider` implementation: customers, Checkout and Portal sessions, subscriptions, seat items and lookup-key price reads.
-- [client/catalogue.rs](src/client/catalogue.rs) — the `CatalogueProvider` implementation: paged product and price reads and the deterministic catalogue writes.
+- [client/catalogue.rs](src/client/catalogue.rs) — paged catalogue reads and deterministic writes for products, prices and meters.
+- [client/meter.rs](src/client/meter.rs) — Stripe meter event requests and confirmation.
 - [client/form.rs](src/client/form.rs) — the sorted form encoding and the catalogue idempotency key derived from the body digest.
 - [transport.rs](src/transport.rs) — `ReqwestFactory`, `RetryingHttp`, `STRIPE_VERSION` and the two request deadlines.
 - [response.rs](src/response.rs) — status classification into the interface error contract and typed decoding.

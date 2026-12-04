@@ -6,7 +6,8 @@ use chrono::{DateTime, TimeZone, Utc};
 use diesel::prelude::*;
 use mkc_billing::agent_usage::{ModelAgent, ModelUsage, TokenUsage};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_db::schema::agent_usage::{agent_overage_reports, agent_usage_entries};
+use mkc_db::schema::agent_overage::agent_overage_reports;
+use mkc_db::schema::agent_usage::agent_usage_entries;
 use mkc_domain::ids::{MemberId, OrganizationId, UserId};
 use mkc_domain::slug::WorkspaceSlug;
 use mkc_domain::values::{Plan, Role};
@@ -22,7 +23,7 @@ use mkc_test_pg::scratch_schema::ScratchSchema;
 use uuid::Uuid;
 
 pub(super) struct Ledger {
-    store: Arc<dyn Store>,
+    pub(super) store: Arc<dyn Store>,
     schema: ScratchSchema,
 }
 
@@ -117,6 +118,7 @@ impl Ledger {
                     organization_id: workspace,
                     provider_subscription_id: format!("sub_{workspace}"),
                     status: SubscriptionStatus::Active,
+                    overage_item_id: None,
                     current_period_start: Some(start),
                     current_period_end: Some(end),
                     trial_end: None,

@@ -159,6 +159,7 @@ fn subscription(organization_id: OrganizationId, now: DateTime<Utc>) -> BillingS
         organization_id,
         provider_subscription_id: provider_id("sub"),
         status: SubscriptionStatus::Trialing,
+        overage_item_id: None,
         current_period_start: None,
         current_period_end: None,
         trial_end: Some(now + Duration::days(7)),

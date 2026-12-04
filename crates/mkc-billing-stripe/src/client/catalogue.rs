@@ -2,10 +2,11 @@
 
 use mkc_billing_interface::catalogue::{Product, TaxBehavior};
 use mkc_billing_interface::catalogue_provider::{
-    CatalogueProvider, CreatePrice, CreateProduct, UpdatePrice, UpdateProduct,
+    CatalogueProvider, CreatePrice, CreateProduct, RunId, UpdatePrice, UpdateProduct,
 };
 use mkc_billing_interface::error::{Error, Result};
 use mkc_billing_interface::http::Method;
+use mkc_billing_interface::meter::{Meter, SUM};
 use mkc_billing_interface::objects::{List, Price};
 use serde::de::DeserializeOwned;
 
@@ -20,6 +21,47 @@ use super::validation::{
 pub(crate) const MAX_CATALOGUE_PAGES: usize = 100;
 
 impl CatalogueProvider for StripeClient {
+    fn list_active_meters(&self) -> Result<Vec<Meter>> {
+        list_pages(
+            self,
+            "/v1/billing/meters",
+            vec![
+                ("limit".into(), "100".into()),
+                ("status".into(), "active".into()),
+            ],
+            Listing::Meters,
+            |meter: &Meter| meter.id.clone(),
+        )
+    }
+
+    fn create_meter(&self, run: &RunId, event_name: &str, display_name: &str) -> Result<Meter> {
+        validate_segment(event_name)?;
+        validate_required(display_name)?;
+        self.catalogue_write(
+            run,
+            "meter-create",
+            event_name,
+            "/v1/billing/meters".into(),
+            vec![
+                ("display_name".into(), display_name.into()),
+                ("event_name".into(), event_name.into()),
+                ("default_aggregation[formula]".into(), SUM.into()),
+            ],
+        )
+    }
+
+    fn update_meter(&self, run: &RunId, id: &str, display_name: &str) -> Result<Meter> {
+        let id = validate_segment(id)?;
+        validate_required(display_name)?;
+        self.catalogue_write(
+            run,
+            "meter-update",
+            id,
+            format!("/v1/billing/meters/{id}"),
+            vec![("display_name".into(), display_name.into())],
+        )
+    }
+
     fn list_products(&self) -> Result<Vec<Product>> {
         list_pages(
             self,
@@ -118,6 +160,12 @@ impl CatalogueProvider for StripeClient {
             ("nickname".to_owned(), input.nickname.clone()),
             ("transfer_lookup_key".to_owned(), "true".to_owned()),
         ];
+        if let Some(meter) = &input.meter {
+            form.push((
+                "recurring[meter]".into(),
+                validate_segment(meter)?.to_owned(),
+            ));
+        }
         push_metadata(&mut form, &input.metadata);
         self.catalogue_write(&input.run, operation, target, "/v1/prices".to_owned(), form)
     }

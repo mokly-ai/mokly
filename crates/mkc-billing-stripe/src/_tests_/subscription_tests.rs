@@ -102,7 +102,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
             "seats:create:fixture",
         )
         .unwrap();
-    assert_eq!(created.quantity, 2);
+    assert_eq!(created.quantity, Some(2));
     assert_eq!(
         created.price.lookup_key.as_deref(),
         Some("mokly_team_collaborator_usd_month")
@@ -111,7 +111,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
     let updated = stripe
         .update_subscription_item("si_collaborator_fixture", 4, "seats:update:fixture")
         .unwrap();
-    assert_eq!(updated.quantity, 4);
+    assert_eq!(updated.quantity, Some(4));
     assert_eq!(
         updated.price.lookup_key.as_deref(),
         Some("mokly_team_collaborator_usd_month")

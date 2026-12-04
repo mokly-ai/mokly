@@ -10,6 +10,7 @@ use mkc_domain::values::{Plan, SeatKind};
 use mkc_store_interface::billing_state::SubscriptionStatus;
 use mkc_store_interface::billing_subscription::{BillingSubscription, BillingSubscriptionItem};
 
+use crate::overage_price::is_metered_item;
 use crate::prices::VerifiedPriceIds;
 
 use super::retry::AttemptError;
@@ -24,6 +25,7 @@ pub(super) struct NormalizedItem {
 pub(super) struct NormalizedSubscription {
     pub(super) provider_subscription_id: String,
     pub(super) status: SubscriptionStatus,
+    pub(super) overage_item_id: Option<String>,
     current_period_start: Option<DateTime<Utc>>,
     pub(super) current_period_end: Option<DateTime<Utc>>,
     pub(super) trial_end: Option<DateTime<Utc>>,
@@ -52,9 +54,14 @@ pub(super) fn normalize(
 ) -> Result<NormalizedSubscription, AttemptError> {
     let status = status(subscription.status)?;
     let mut items = Vec::new();
+    let mut overage_item_id = None;
     let mut current_period_start = None;
     let mut current_period_end: Option<DateTime<Utc>> = None;
     for item in &subscription.items.data {
+        if is_metered_item(item) {
+            overage_item_id.get_or_insert_with(|| item.id.clone());
+            continue;
+        }
         let seat_kind =
             item_seat_kind(item, prices, stored_items).ok_or(AttemptError::Malformed)?;
         if items
@@ -63,8 +70,9 @@ pub(super) fn normalize(
         {
             return Err(AttemptError::Malformed);
         }
-        let quantity = i32::try_from(item.quantity)
-            .ok()
+        let quantity = item
+            .quantity
+            .and_then(|quantity| i32::try_from(quantity).ok())
             .filter(|value| *value >= 0);
         let Some(quantity) = quantity else {
             return Err(AttemptError::Malformed);
@@ -95,6 +103,7 @@ pub(super) fn normalize(
     Ok(NormalizedSubscription {
         provider_subscription_id: subscription.id.clone(),
         status,
+        overage_item_id,
         current_period_start,
         current_period_end,
         trial_end,

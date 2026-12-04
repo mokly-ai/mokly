@@ -37,6 +37,7 @@ fn price_input(replaces: Option<&str>) -> CreatePrice {
         unit_amount: 2_000,
         interval: "month".to_owned(),
         usage_type: "licensed".to_owned(),
+        meter: None,
         tax_behavior: TaxBehavior::Exclusive,
         lookup_key: "mokly_team_editor_usd_month".to_owned(),
         nickname: "Editor seat".to_owned(),

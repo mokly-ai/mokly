@@ -9,7 +9,8 @@ use mkc_api::application::{ApplicationFactory, ConfiguredApplicationFactory};
 use mkc_api::github_providers::SystemGitHubProviderFactory;
 use mkc_api::worker_intervals::WorkerIntervals;
 use mkc_auth::runtime::Runtime as AuthRuntime;
-use mkc_billing::prices::VerifiedPriceIds;
+use mkc_billing::overage_price::verify_overage;
+use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier, VerifiedPriceIds};
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
 use mkc_billing_interface::credentials::Secret;
 use mkc_billing_interface::provider::BillingProvider;
@@ -26,6 +27,7 @@ use serde_json::Value;
 use crate::contract_client::{ContractRequest, ContractResponse};
 use crate::test_server::{BoundListener, ServerThread};
 
+use super::agent_usage_support::time;
 use super::harness_data::{Principal, principal, seed_principal, settings};
 use super::stripe_double::{
     COLLABORATOR_PRICE, EDITOR_PRICE, PriceScenario, RecordedStripe, SECRET_KEY,
@@ -68,7 +70,12 @@ impl Harness {
         let listener = BoundListener::bind();
         let origin = listener.origin.clone();
         let stripe = RecordedStripe::start_with_price_scenario(price_scenario);
-        let runtime = Arc::new(TestRuntime::new(Utc::now()));
+        let now = if price_scenario.includes_overage_price() {
+            time(4)
+        } else {
+            Utc::now()
+        };
+        let runtime = Arc::new(TestRuntime::new(now));
         let factory = ConfiguredApplicationFactory {
             builds: Arc::new(mkc_api::build_providers::SystemBuildProviderFactory),
             github: Arc::new(SystemGitHubProviderFactory),
@@ -177,21 +184,34 @@ impl Harness {
     }
 
     pub(super) fn seat_reconciler(&self) -> DatabaseSeatReconciler {
-        let provider: Arc<dyn BillingProvider> = Arc::new(StripeClient {
-            http: ReqwestFactory
-                .build(&self.stripe.origin, OPERATION_TIMEOUT)
-                .unwrap(),
-            key: Secret::new(SECRET_KEY.into()),
-        });
         DatabaseSeatReconciler::new(
             self.store.clone(),
             self.runtime.clone(),
-            provider,
+            self.provider(),
             VerifiedPriceIds {
                 editor: EDITOR_PRICE.into(),
                 collaborator: COLLABORATOR_PRICE.into(),
             },
         )
+    }
+
+    pub(super) fn verified_seat_reconciler(&self) -> DatabaseSeatReconciler {
+        let provider = self.provider();
+        let seats = ProviderPriceVerifier {
+            provider: provider.clone(),
+        }
+        .verify();
+        self.seat_reconciler()
+            .with_overage(verify_overage(provider.as_ref(), &seats))
+    }
+
+    fn provider(&self) -> Arc<dyn BillingProvider> {
+        Arc::new(StripeClient {
+            http: ReqwestFactory
+                .build(&self.stripe.origin, OPERATION_TIMEOUT)
+                .unwrap(),
+            key: Secret::new(SECRET_KEY.into()),
+        })
     }
 
     pub(super) fn assert_no_server_errors(&self) {

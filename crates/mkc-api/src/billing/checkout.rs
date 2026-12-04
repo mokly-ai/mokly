@@ -189,6 +189,7 @@ impl DatabaseBillingService {
                     editor_quantity,
                     collaborator_price_id: prices.collaborator.clone(),
                     collaborator_quantity,
+                    overage_price_id: self.overage_price_id.clone(),
                     trial_period_days,
                     success_url: format!("{billing_url}?checkout=success"),
                     cancel_url: format!("{billing_url}?checkout=cancelled"),

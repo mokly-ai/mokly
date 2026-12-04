@@ -5,9 +5,8 @@ mod totals;
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use mkc_db::schema::agent_usage::{
-    agent_overage_reports, agent_pool_periods, agent_trial_credits, agent_usage_entries,
-};
+use mkc_db::schema::agent_overage::agent_overage_reports;
+use mkc_db::schema::agent_usage::{agent_pool_periods, agent_trial_credits, agent_usage_entries};
 use mkc_db::schema::platform::organizations;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::agent_usage::{
@@ -162,6 +161,7 @@ impl AgentUsageQueries for PgQueries<'_> {
                 agent_overage_reports::period_start.eq(report.period_start),
                 agent_overage_reports::cents.eq(report.cents),
                 agent_overage_reports::occurred_at.eq(report.occurred_at),
+                agent_overage_reports::due_at.eq(report.occurred_at),
             ))
             .execute(self.connection)
             .context("queue agent overage report")?;

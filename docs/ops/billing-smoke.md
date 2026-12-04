@@ -63,14 +63,18 @@ Each stable environment uses three Stripe values from its own mode. Create each
 restricted key on the Dashboard's API keys page in that mode, start from no
 permissions, and set every resource that the table does not name to None:
 
-| Secret ID suffix        | Value                                  | Permissions                                                                                            |
-| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `stripe-catalogue-key`  | Restricted key for the catalogue sync  | [Key Per Environment](../protocol/cloud/billing-catalogue-operations.md#key-per-environment)           |
-| `stripe-secret-key`     | Restricted key for the API             | Customers, Checkout Sessions, Customer Portal and Subscriptions Write; Prices, Products, Invoices Read |
-| `stripe-webhook-secret` | Signing secret of the webhook endpoint | None                                                                                                   |
+| Secret ID suffix        | Value                                  | Permissions                                                                                                                                     |
+| ----------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe-catalogue-key`  | Restricted key for the catalogue sync  | [Key Per Environment](../protocol/cloud/billing-catalogue-operations.md#key-per-environment)                                                    |
+| `stripe-secret-key`     | Restricted key for the API             | Customers, Checkout Sessions, Customer Portal, Subscriptions and Billing Meter Events Write; Prices, Products, Invoices and Billing Meters Read |
+| `stripe-webhook-secret` | Signing secret of the webhook endpoint | None                                                                                                                                            |
 
 The API reads each price with its product and each subscription with its latest
-invoice, so its key needs Products and Invoices read. It never writes prices.
+invoice, so its key needs Products and Invoices read. It reads the meter of the
+overage price at startup and sends overage to that meter as meter events, so
+its key needs Billing Meters read and Billing Meter Events write. It never
+writes prices or meters.
+
 Stripe shows a new key once. On macOS, copy it and add it as a version without
 printing it, then clear the clipboard:
 
@@ -81,7 +85,12 @@ pbcopy </dev/null
 ```
 
 Editing a key's permissions keeps its value, so a stored version stays valid.
-[Secrets](./secrets.md) gives the rotation.
+Add a missing meter permission this way. Without Billing Meters write, the
+deploy's catalogue sync fails with `permission-denied` on `list-meters`, and
+the release does not run. Without Billing Meters read, the API starts without
+overage. Without Billing Meter Events write, Stripe refuses each overage
+report, and the report stops after one attempt. [Secrets](./secrets.md) gives
+the rotation.
 
 ## Customer Portal
 
@@ -135,7 +144,8 @@ cargo xtask stripe-catalogue sync --environment main-preview --apply
 ```
 
 The first run is a dry run, the second applies, and the third must report the
-product and both prices `validated`. Then run:
+product, both seat prices, the meter and the overage price `validated`. Then
+run:
 
 ```sh
 cargo xtask stripe-catalogue archive --environment main-preview
@@ -154,13 +164,19 @@ Never run it while a deploy is running. It is safe to omit; the
 [archive contract](../protocol/cloud/billing-catalogue.md#archive) owns the retention
 reasoning.
 
-Confirm the product and price lookup keys in the Dashboard, then record their
-identifiers in [Deployment](./deploy.md). Use `production` only with its
-live-mode key. The complete command contract is [Stripe billing catalogue
+Confirm the product, the three price lookup keys and the `mokly_agent_overage`
+meter in the Dashboard, then record their identifiers in
+[Deployment](./deploy.md). Use `production` only with its live-mode key. The
+complete command contract is [Stripe billing catalogue
 operations](../protocol/cloud/billing-catalogue-operations.md#command).
-Restart the API and confirm it resolves and verifies both lookup keys; Checkout
-stays unavailable while either active price is missing or differs from the
-catalogue.
+Restart the API and confirm it resolves and verifies both seat lookup keys;
+Checkout stays unavailable while either seat price is missing or differs from
+the catalogue. Confirm also that the log reports `billing overage verified`.
+While the overage price or its meter fails its check, the log reports
+`billing overage verification failed` with the field, Team overage stops at the
+pool, and Checkout and the seat worker add no metered item. Once the overage
+price verifies, the seat worker adds the Agent overage item, with no quantity,
+to each live subscription that lacks it.
 
 ## Webhook Endpoint
 
@@ -201,9 +217,13 @@ time, workspace ID and Stripe object IDs in `docs/ops/deploy.md`:
    completing, press Upgrade again in another tab and confirm both presses
    return the same open Checkout session; change a member and confirm another
    press still returns that session rather than opening one with new inputs.
+   After it completes, confirm in Stripe that the subscription holds the
+   Editor item and an Agent overage item with no quantity.
 2. Invite a reviewer and confirm the seat sentence beside Invite names a
    Collaborator seat; confirm in Stripe that the subscription gains the
-   Collaborator item at quantity one within the reconciliation interval.
+   Collaborator item at quantity one within the reconciliation interval. Then
+   delete the Agent overage item in Stripe and confirm that the subscription
+   gains a new one, with no quantity, within the same interval.
 3. Make a project private and publish to it with the CLI; both succeed.
 4. In Stripe, end the trial early and attach a failing test card
    (`4000 0000 0000 0341`) so the first invoice fails; confirm the pane shows

@@ -6,17 +6,16 @@ Stripe HTTP implementation in `mkc-billing-stripe`.
 
 ## Responsibilities
 
-Own customer, Checkout, Portal, subscription-item, catalogue product and price,
-event, HTTP, secret, retry, and webhook-verification contracts shared by
+Own customer, Checkout, Portal, subscription-item, catalogue product, price and
+meter, HTTP, secret, retry, and webhook-verification contracts shared by
 billing services and catalogue tooling.
 
 ## What This Crate Does
 
-`BillingProvider` exposes synchronous provider operations for Checkout, seat
-reconciliation, and one bounded active-price lookup by up to ten lookup keys.
-`CatalogueProvider` lists active and archived products and one product's active
-prices with bounded cursor pagination, retrieves a price by identifier, then
-creates and updates the product and prices through typed write intents. Every
+`BillingProvider` exposes synchronous operations for Checkout, subscription
+items, price verification, meter reads and reports. `CatalogueProvider` lists
+products, active product prices and active meters with bounded cursor pagination.
+It retrieves a price and creates and updates catalogue objects. Every
 catalogue write carries one validated 128-bit run identifier shared by its
 command invocation. Checkout inputs carry one exact persisted provider expiry
 and metadata copied to the resulting subscription. `WebhookVerifier`
@@ -30,8 +29,9 @@ nickname, metadata, tax behavior, and expandable product; products retain
 active and archived state. Runtime lookup and catalogue reads share the same
 enriched `objects::Price` DTO.
 
-Subscription items carry the embedded price identifier, optional lookup key,
-and metadata needed to recognize historical prices. They also carry the
+Subscription items carry the price identifier, optional lookup key, recurrence
+and metadata needed to recognize historical prices. Metered items omit the
+quantity. Subscription items also carry the
 billing period start and end. Subscription reads model
 the expandable latest invoice and its payment-attempt state. Event payload
 objects remain raw only until the durable webhook handler selects the schema
@@ -70,6 +70,7 @@ cargo clippy -p mkc-billing-interface --all-targets -- -D warnings
 - [provider.rs](src/provider.rs) — the `BillingProvider` trait: provider operations and write inputs.
 - [catalogue_provider.rs](src/catalogue_provider.rs) — the `CatalogueProvider` trait: catalogue writes and paged reads.
 - [catalogue.rs](src/catalogue.rs) — products, expanded relations, recurrence, and tax behavior.
+- [meter.rs](src/meter.rs) — meter identity and aggregation, and the whole-cent meter event input.
 - [objects.rs](src/objects.rs) — forward-compatible Stripe DTOs, including the shared price, and event kinds.
 - [webhooks.rs](src/webhooks.rs) — the `WebhookVerifier` trait: raw-body signature outcomes.
 - [http.rs](src/http.rs) — transport-neutral form request boundary.

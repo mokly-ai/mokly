@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The API stores agent branches and their sessions and serves their routes, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [usage pools and overage milestone](../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) the usage ledger.
+Status: The API stores agent branches and their sessions and serves their routes, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -53,14 +53,17 @@ owns installations, repository state, and webhook deliveries; the
 publication service owns upload attempts, ready publications, branch
 aliases, access grants, retention, blob collection, the check outbox, and
 cloud builds with their attempts, logs, and build-scoped tokens; the billing
-service owns customers, subscriptions, seat commands, and plan entitlements;
-the agent session service owns agent branches, their sessions and the
-sessions' events, the agent logins, and the usage ledger of the agent pools.
+service owns customers, subscriptions, seat commands, plan entitlements, and
+the usage ledger of the agent pools with its overage reports; the agent
+session service owns agent branches, their sessions and the sessions' events,
+and the agent logins.
 
 The same process runs the workers that drain the durable queues in the
 database: the GitHub delivery worker that applies webhook deliveries, the
-billing delivery worker that applies Stripe events, and the seat reconciler
-that keeps seat counts and Stripe quantities equal. With GitHub configured,
+billing delivery worker that applies Stripe events, the seat reconciler
+that keeps seat counts and Stripe quantities equal, and, when the overage
+price passed its startup check, the overage worker that sends whole cents of
+agent overage to the Stripe meter. With GitHub configured,
 every replica also runs the check delivery loop that creates and updates the
 `Mokly` check runs of publications and builds. With builds configured, every
 replica also runs the build worker, which claims queued builds, runs each

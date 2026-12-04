@@ -950,6 +950,105 @@ follows.
 - **Action:** ask the user, because A removes the clip from the drafts that
   Cal approved on 2026-12-04, and no decision of his covers that change.
 
+### 500. The refusal when Free minutes are spent: open
+
+Asked 2026-12-04 by Milestone 19, after the options check of that day. The
+options check added options E, F and G and changed the recommendation from
+A to E. Its report is in `.context/agents-panel/m19/reports/`.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/rest-api.md` (reason catalogue),
+  `docs/protocol/cloud/agent-usage.md` ("Spent Pools"), the start and send
+  routes under `crates/mkc-api/src/agent_sessions/`.
+- **Background:** At zero minutes, a Free workspace gets no new sandbox
+  time until the next calendar month. The panel shows the spent notice in
+  place of the composer, before any send. Members and reviewers cannot read
+  the billing read, which carries the pool.
+- **Problem:** No reason code exists for a start or a message that a spent
+  Free pool refuses (a finding of the Milestone 4 review).
+- **Impact if no action:** A spent Free workspace keeps starting sandboxes
+  that Mokly pays for, or the panel cannot show the notice to a member.
+- **Root question:** How does a spent Free pool stop new sandbox time, and
+  how does each starter see the spent notice before a send?
+- **Options:**
+  - **A.** A new reason `agent-minutes-spent`, `failed-precondition` 400,
+    with `data: {resetsAt, minutes}`, from the start and send routes. The
+    notice shows only after a refused send. Effort: Small.
+  - **B.** `plan-required` with a new feature value. The app shows "Private
+    projects are on Team." for each `plan-required`, and the data has no
+    reset date. Effort: Small.
+  - **C.** A new reason with `resource-exhausted` 429 and `Retry-After`. The
+    app shows "Try again in {n} seconds." for 429. Effort: Small.
+  - **D.** No refusal: the branch starts, its sandbox does not, and the
+    branch read carries the pool state. Effort: Medium.
+  - **E.** A, plus a spent fact on the project read for a reader who can
+    start: the reset time and the minutes, or null. It needs a pool read
+    that neither locks nor writes. Effort: Medium.
+  - **F.** A, plus one project read of each pool fact that the panel shows.
+    It first needs a choice of what a member may read, where `billing.md`
+    and `agent-usage.md` disagree. Effort: Large.
+  - **G.** One code for every pool refusal, such as `agent-pool-spent`, with
+    a cause. Decision 150 D chose a code of its own over a shared code with
+    a cause. Effort: Medium.
+- **Left out:** A refusal in the model gateway only, because a sandbox
+  spends minutes with no model request. A gate in the panel only, because
+  another client or an old panel still starts sandbox time.
+- **Wider fix:** F.
+- **Previous examples:** `agent-sandbox-limit` (decision 150 D).
+  `plan-required` for a private project on Free (decision 16 B).
+- **Recommendation:** E. It keeps A's code as the guard and lets each
+  starter see the notice before a send. The first recommendation was A.
+- **Action:** ask the user, because it adds a new refusal and a new reason
+  code.
+
+### 501. Team sandbox minutes with no overage room: open
+
+Asked 2026-12-04 by Milestone 19. The options check added options D and E
+and changed the recommendation from B to E.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/agent-usage.md` ("Spent Pools"),
+  `crates/mkc-billing/src/agent_usage/charge.rs`.
+- **Background:** A turn on a member's own Claude login runs in a sandbox
+  that Mokly pays for. The ledger records the minutes past the pool and the
+  overage room as cost that Mokly absorbs.
+- **Problem:** No rule says what happens to sandbox time when a Team
+  workspace has spent its minutes and has no overage room: a spent limit,
+  the default zero limit, or an overage price that failed its startup check.
+- **Impact if no action:** Mokly pays for sandbox time with no bound, up to
+  about 245 US dollars a month for each workspace.
+- **Root question:** What happens to the sandbox time of a Team workspace
+  whose minutes are spent and that has no overage room?
+- **Options:**
+  - **A.** Change nothing. Mokly absorbs the minutes. Effort: Small.
+  - **B.** Stop new turns at the limit with the refusal of decision 500. A
+    sandbox that a reader keeps open goes on. Effort: Small.
+  - **C.** Absorb a fixed allowance, such as 60 minutes, then stop as in B.
+    Effort: Medium.
+  - **D.** Two caps: the owner's limit covers credits, and a second owner
+    cap covers minutes. It drops the single limit of decision 41 A.
+    Effort: Large.
+  - **E.** B, complete: stop in all three cases, pause each running sandbox
+    of the workspace, give Team its own spent notice with the renewal day
+    and Open billing for owners, and check the minutes refusal before the
+    no-login refusal. Effort: Medium.
+- **Left out:** Billing the minutes past the limit, because the limit bounds
+  the bill. A default limit above zero, because no workspace pays overage
+  that nobody chose.
+- **Wider fix:** E.
+- **Previous examples:** Decision 41 A: a failed overage price stops Team
+  at its pool.
+- **Related:** Decision 500: E uses its refusal, whose data then carries
+  the plan.
+- **Recommendation:** E. It bounds Mokly's cost with the limit that the
+  owner controls.
+- **Action:** ask the user, because it adds behaviour and a refusal at a
+  boundary that no requirement covers.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -1190,6 +1289,30 @@ My calls of 2026-12-02, from the brainstorm of that day:
   email.
 - A monthly runbook compares the usage ledger with the providers' reports,
   because a stream that ends early can lose its last usage numbers.
+
+My calls of 2026-12-04, from Milestone 19:
+
+- The ledger keeps exact amounts in nanocents, 1e-11 US dollars, and token
+  prices in millicents per million tokens, so each sub-cent price stays
+  exact. Reason: the overage reports only whole cents (item 143 A).
+- The price table holds the Claude list prices of 2026-12-04 from
+  Anthropic's pricing page, with fast mode, US-only inference at 1.1 times,
+  web searches at 1 US cent each and the two prompt tiers of Haiku 5.5. A
+  model name matches its longest known prefix, alone or with a date.
+- Usage of a period is the sum of the ledger entries in its window, so the
+  Free pool after a downgrade counts the minutes of that calendar month with
+  no special case (decision 45 A).
+- A Team pool takes the larger of its stored amount and the Editor count at
+  each charge or read. A seat added and removed between two of those leaves
+  no trace. Reason: the seat worker has no hook for the pool.
+- A Team workspace without a current Stripe period, such as the preview
+  Team workspace, uses the calendar month and gets no overage.
+- An overage report that Stripe has not taken within its 24-hour identifier
+  window, or whose time is past Stripe's 35-day limit, ends as failed with
+  an error log, and its cents are not billed. Reason: a resend after the
+  window could bill them twice.
+- The site states four pool facts and no overage minute price, because no
+  site page shows that price.
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
@@ -1842,19 +1965,19 @@ Cal's go-ahead of 2026-12-01 covers this change. The sub-workspace on
 
 Depends on: 2, 4, decision 17 for the amounts
 
-- [ ] Add the usage ledger, the pools in `Entitlements`, the price table, and
-      the minute counts.
-- [ ] Add the metered overage price, the owner's monthly limit, and the
-      monthly reset.
-- [ ] Write the amounts of decision 17 into `CATALOGUE`, `billing.md`,
+- [x] Add the usage ledger, the pools in `Entitlements`, the price table, and
+      the minute counts. Branch: `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
+- [x] Add the metered overage price, the owner's monthly limit, and the
+      monthly reset. Branch: `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
+- [x] Write the amounts of decision 17 into `CATALOGUE`, `billing.md`,
       `site-pricing.md`, the site's plan facts and the mockups: `poolAmounts`
       in `docs/mockups/src/fixtures/agent-usage.ts` and the expected copy in
       `docs/mockups/src/_tests_/design-site-pricing-copy.ts`. Change them
-      again only if Milestone 17's check needs it.
+      again only if Milestone 17's check needs it. Branch: `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
 - [ ] Propose the reason code of a start or a turn that a spent Free pool
       refuses as one decision, then add it to the code, the reason catalogue
       and `agent-usage.md` in one change (a finding of the Milestone 4
-      review, 2026-12-03).
+      review, 2026-12-03). Decisions 500 and 501 wait for Cal.
 
 ## Milestone 20: Usage screens
 

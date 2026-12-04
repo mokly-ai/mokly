@@ -14,6 +14,7 @@ use uuid::Uuid;
 pub(crate) struct Row {
     organization_id: Uuid,
     provider_subscription_id: String,
+    overage_item_id: Option<String>,
     status: String,
     current_period_start: Option<DateTime<Utc>>,
     current_period_end: Option<DateTime<Utc>>,
@@ -31,6 +32,7 @@ impl Row {
         Ok(BillingSubscription {
             organization_id: self.organization_id.into(),
             provider_subscription_id: self.provider_subscription_id,
+            overage_item_id: self.overage_item_id,
             status: self
                 .status
                 .parse()
@@ -51,6 +53,7 @@ impl Row {
         Self {
             organization_id: value.organization_id.0,
             provider_subscription_id: value.provider_subscription_id.clone(),
+            overage_item_id: value.overage_item_id.clone(),
             status: value.status.as_str().to_owned(),
             current_period_start: value.current_period_start,
             current_period_end: value.current_period_end,

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mkc_billing_interface::catalogue::{ExpandableProduct, Product, Recurring, TaxBehavior};
 use mkc_billing_interface::catalogue_provider::RunId;
+use mkc_billing_interface::meter::{Meter, MeterAggregation, MeterStatus};
 use mkc_billing_interface::objects::Price;
 use mkc_domain::billing::{
     CATALOGUE, Catalogue, PRICE_SEAT_KIND_METADATA, PRODUCT_LOOKUP_KEY_METADATA,
@@ -42,6 +43,7 @@ pub(super) fn price(index: usize, id: &str) -> Price {
         recurring: Some(Recurring {
             interval: CATALOGUE.interval.to_owned(),
             usage_type: CATALOGUE.usage_type.to_owned(),
+            meter: None,
             extra: BTreeMap::new(),
         }),
         active: true,
@@ -54,4 +56,28 @@ pub(super) fn price(index: usize, id: &str) -> Price {
         )]),
         extra: BTreeMap::new(),
     }
+}
+
+pub(super) fn overage_meter() -> Meter {
+    Meter {
+        id: "mtr_team_overage".into(),
+        event_name: CATALOGUE.overage.meter_event_name.into(),
+        display_name: CATALOGUE.overage.meter_display_name.into(),
+        status: MeterStatus::Active,
+        default_aggregation: MeterAggregation {
+            formula: "sum".into(),
+        },
+    }
+}
+
+pub(super) fn overage_price() -> Price {
+    let mut price = price(0, "price_agent_overage");
+    price.lookup_key = Some(CATALOGUE.overage.lookup_key.into());
+    price.nickname = Some(CATALOGUE.overage.nickname.into());
+    price.unit_amount = Some(1);
+    price.metadata.clear();
+    let recurring = price.recurring.as_mut().unwrap();
+    recurring.usage_type = "metered".into();
+    recurring.meter = Some("mtr_team_overage".into());
+    price
 }

@@ -15,6 +15,10 @@ pub(super) const COLLABORATOR_PRICE: &str = "price_collaborator_fixture";
 pub(super) const COLLABORATOR_REPLACEMENT_PRICE: &str = "price_collaborator_replacement_fixture";
 pub(super) const EDITOR_PRICE: &str = "price_editor_fixture";
 pub(super) const EDITOR_REPLACEMENT_PRICE: &str = "price_editor_replacement_fixture";
+pub(super) const OVERAGE_PRICE: &str = "price_agent_overage_fixture";
+pub(super) const OVERAGE_METER: &str = "mtr_agent_overage_fixture";
+pub(super) const OVERAGE_ITEM: &str = "si_agent_overage_fixture";
+pub(super) const HISTORICAL_OVERAGE_PRICE: &str = "price_agent_overage_historical";
 pub(super) const SECRET_KEY: &str = "sk_test_fixture";
 pub(super) const WEBHOOK_SECRET: &str = "whsec_fixture_billing_secret";
 
@@ -25,6 +29,14 @@ pub(super) enum PriceScenario {
     MissingEditor,
     WrongEditorAmount,
     Replaced,
+    VerifiedOverage,
+    InvalidMeter,
+}
+
+impl PriceScenario {
+    pub(super) fn includes_overage_price(self) -> bool {
+        matches!(self, Self::VerifiedOverage | Self::InvalidMeter)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -41,7 +53,7 @@ pub(super) struct Item {
     pub(super) price: String,
     pub(super) lookup_key: Option<String>,
     pub(super) seat_kind: Option<String>,
-    pub(super) quantity: i64,
+    pub(super) quantity: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -216,16 +228,24 @@ impl RecordedStripe {
                 price: EDITOR_PRICE.into(),
                 lookup_key: None,
                 seat_kind: Some("editor".into()),
-                quantity: 1,
+                quantity: Some(1),
             },
             Item {
                 id: "si_collaborator_fixture".into(),
                 price: COLLABORATOR_PRICE.into(),
                 lookup_key: None,
                 seat_kind: Some("collaborator".into()),
-                quantity: 2,
+                quantity: Some(2),
             },
         ];
+    }
+
+    pub(super) fn clear_overage_item(&self) {
+        self.state
+            .lock()
+            .unwrap()
+            .items
+            .retain(|item| item.id != OVERAGE_ITEM);
     }
 
     pub(super) fn subscription_object(&self) -> Value {

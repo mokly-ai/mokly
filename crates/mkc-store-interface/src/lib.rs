@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+pub mod agent_overage_delivery;
 pub mod agent_sessions;
 pub mod agent_usage;
 pub mod auth_prune;

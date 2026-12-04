@@ -73,6 +73,9 @@ pub struct PriceRef {
     /// Stable catalogue lookup key when this price currently owns one.
     #[serde(default)]
     pub lookup_key: Option<String>,
+    /// Recurring terms when the provider includes them with the price.
+    #[serde(default)]
+    pub recurring: Option<Recurring>,
     /// Catalogue identity metadata retained by historical prices.
     #[serde(default)]
     pub metadata: BTreeMap<String, String>,
@@ -81,15 +84,16 @@ pub struct PriceRef {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// One licensed recurring line on a subscription.
+/// One recurring line on a subscription.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct SubscriptionItem {
     /// Stable Stripe subscription-item identifier.
     pub id: String,
     /// Price assigned to this line.
     pub price: PriceRef,
-    /// Licensed seat quantity.
-    pub quantity: i64,
+    /// Licensed seat quantity, omitted on a metered item.
+    #[serde(default)]
+    pub quantity: Option<i64>,
     /// Item-level period start as Unix seconds under the pinned API version.
     #[serde(default)]
     pub current_period_start: Option<i64>,

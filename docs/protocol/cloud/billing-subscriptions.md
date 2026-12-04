@@ -4,21 +4,25 @@ This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in
 [Billing](./billing.md); the writes a plan gates are in
-[Billing plan gates](./billing-plan-gates.md); webhook processing and seat
-reconciliation are in [Billing workers](./billing-workers.md).
+[Billing plan gates](./billing-plan-gates.md); webhook processing, seat
+reconciliation and overage reports are in [Billing workers](./billing-workers.md).
 
 ## Subscription Shape And Plan Derivation
 
 One Stripe customer and at most one Stripe subscription per workspace. The
-subscription has at most two items, one per seat kind. Checkout and newly added
-items use that kind's
+subscription has at most one item per seat kind and at most one metered item
+for [agent overage](./billing-catalogue.md#agent-overage). Checkout and newly
+added seat items use that kind's
 [catalogue-resolved price](./billing-catalogue.md#runtime-resolution); existing
 items can remain on a historical price as
 [Price Integrity](./billing-workers.md#price-integrity) defines. Checkout carries
 the Editor item at the live Editor count and the Collaborator item only when that
-count is positive. Under the pinned API version, the items hold the start and
-end of their shared billing period. The workspace uses these dates for its
-[Team agent pool](./agent-usage.md#pools).
+count is positive. While the overage price is verified, a new Checkout request
+also carries the metered item on that price, with no quantity, and
+[Seat Reconciliation](./billing-workers.md#seat-reconciliation) adds the same
+item to a live subscription that lacks one. Under the pinned API version, the
+seat items hold the start and end of their shared billing period. The
+workspace uses these dates for its [Team agent pool](./agent-usage.md#pools).
 
 The plan derives only from the subscription status Stripe reports; the
 [architecture doc](../../architecture/cloud-data-flows.md#billing) names the worker that applies
@@ -95,12 +99,13 @@ the current `agentPool`, whether the caller can manage billing, and
 `checkoutAvailable`. Every value
 comes from the database or the verified catalogue; the pane computes the
 monthly total from the returned counts and amounts. `checkoutAvailable` is
-true only when both catalogue prices are verified and no subscription is live.
-Checkout is refused with `operation-unavailable` when price verification is
-unavailable, and with `subscription-active` when a live subscription makes
+true only when both seat prices are verified and no subscription is live.
+Checkout is refused with `operation-unavailable` when seat price verification
+is unavailable, and with `subscription-active` when a live subscription makes
 Checkout unavailable. Seat writes use the same verified price identities;
-failed verification starts neither Checkout nor the seat worker. Webhook
-recovery, Portal access and subscription cancellation remain available.
+failed seat price verification starts neither Checkout nor the seat worker. A
+failed overage check stops neither, and neither then adds the metered item.
+Webhook recovery, Portal access and subscription cancellation remain available.
 
 ## Agent Overage Limit
 
@@ -111,9 +116,10 @@ An invalid value returns `validation-failed`. An admin can read the limit
 with the Team pool. The Free pool ignores the saved limit. See
 [Agent usage](./agent-usage.md#overage-limit).
 
-Webhook processing and seat reconciliation are defined in
+Webhook processing, seat reconciliation and overage reports are defined in
 [Billing workers](./billing-workers.md); startup price verification is defined
-in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution).
+in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution)
+and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 
 ## Configuration
 

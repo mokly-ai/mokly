@@ -11,7 +11,8 @@ promotion](./infrastructure-promotion.md) owns release ordering;
 
 `cargo xtask stripe-catalogue check` is offline: it validates the identity
 against the typed catalogue and prints the product first, then one price per
-identity-table row, without a key or network access. Its exact line forms are:
+identity-table row, without a key or network access. It prints no line for the
+meter or the overage price. Its exact line forms are:
 
 ```text
 product <product-key> intended name=<JSON-string> active=true metadata.mokly_lookup_key=<product-key>
@@ -32,12 +33,15 @@ The report forms are:
 product <key> <would create|would update ID|created ID|updated ID|validated ID>
 price <key> <would create|would update ID|created ID|updated ID|validated ID>
 price <key> <would replace OLD -> pending|replaced OLD -> NEW>
+meter <event-name> <would create|would update ID|created ID|updated ID|validated ID>
 ```
 
-The product comes first and prices follow identity-table order. `sync` never
-prints `archived`; other dry-run actions use `would`, while `validated` is the
-same in both modes. After an apply has converged, a rerun reports every
-catalogue object `validated`.
+The product comes first, then the seat prices in identity-table order, then
+the meter and the overage price of
+[Agent Overage](./billing-catalogue.md#agent-overage). `sync` never prints
+`archived`; other dry-run actions use `would`, while `validated` is the same in
+both modes. After an apply has converged, a rerun reports every catalogue
+object `validated`.
 
 Each price normally contributes one report line. When an immutable difference
 requires replacement and the predecessor's `nickname` or
@@ -122,15 +126,16 @@ may run the separate command by hand under its
 Each stable environment has `stripe-catalogue-key`:
 `mkc-main-preview-stripe-catalogue-key` is test mode and
 `mkc-production-stripe-catalogue-key` is live mode. It is a restricted key with
-Products write and Prices write only. The deploy identity is its sole reader;
-no workload reads it, and the API's `stripe-secret-key` never enters the
+Products write, Prices write and Billing Meters write only. Billing Meters write
+lets `sync` list, create and rename the meter. The deploy identity is its sole
+reader; no workload reads it, and the API's `stripe-secret-key` never enters the
 workflow. Reusing the API's runtime key for the sync was rejected: the
 separate key keeps the API's key out of GitHub Actions and gives the sync the
 least access it needs. Provisioning and rotation are in [Secrets](../../ops/secrets.md).
 
 Neither command verifies which Stripe account owns the key because doing so
-would require an additional account-read permission; the key retains only
-Products write and Prices write.
+would require an additional account-read permission; the key retains only the
+three write permissions above.
 
 ## Failure Modes
 
@@ -146,29 +151,37 @@ retains Stripe's message, response body, or the key in a refusal.
 The exact command failure contract below applies. Angle-bracket values are
 single tokens. `<comma-separated-ids>` contains every active candidate in
 bytewise order without spaces. Provider writes are `product-create`,
-`product-update`, `price-create`, `price-replace`, `price-update`, and
-`price-archive`; provider reads are `list-products`, `list-prices`,
-`list-product-prices`, and `retrieve-price`. A write target is its idempotency
-target. Read targets are `catalogue` for `list-products` and `list-prices`, the
-product identifier for `list-product-prices`, and the price identifier for
-`retrieve-price`.
+`product-update`, `price-create`, `price-replace`, `price-update`,
+`price-archive`, `meter-create`, and `meter-update`; provider reads are
+`list-products`, `list-prices`, `list-product-prices`, `retrieve-price`, and
+`list-meters`. A write target is its idempotency target. Read targets are
+`catalogue` for `list-products` and the seat-price `list-prices`, the overage
+lookup key for the overage-price `list-prices`, the meter event name for
+`list-meters`, the product identifier for `list-product-prices`, and the price
+identifier for `retrieve-price`.
 
-| Typed error line                                                                                                                                                          | Recovery                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `error missing-key variable=MKC_STRIPE_CATALOGUE_KEY`                                                                                                                     | Supply the environment's restricted key                           |
-| `error wrong-key-kind variable=MKC_STRIPE_CATALOGUE_KEY expected=restricted`                                                                                              | Create a restricted key with Products write and Prices write only |
-| `error wrong-key-mode environment=<environment> expected=<test\|live>`                                                                                                    | Select the matching account-mode key                              |
-| `error invalid-origin variable=MKC_STRIPE_API_ORIGIN`                                                                                                                     | Supply an allowed exact origin                                    |
-| `error duplicate-active-products lookup_key=<key> products=<comma-separated-ids>`                                                                                         | Archive all but the intended product                              |
-| `error missing-product lookup_key=<key>`                                                                                                                                  | Run `sync --apply`, then rerun `archive`                          |
-| `error missing-current-price lookup_key=<key>`                                                                                                                            | Run `sync --apply`, then rerun `archive`                          |
-| `error provider-refused operation=<operation> target=<target> reason=<invalid-request\|unauthorized\|permission-denied\|not-found\|rate-limited> type=<type> code=<code>` | Fix the request or access, or wait out the limit, then rerun      |
-| `error provider-unavailable operation=<operation> target=<target>`                                                                                                        | Wait for provider recovery, then rerun                            |
-| `error provider-failed operation=<operation> target=<target>`                                                                                                             | Check network access and Stripe's status, then rerun              |
-| `error invalid-catalogue-identity field=<field>`                                                                                                                          | Align the typed and documented catalogue                          |
+| Typed error line                                                                                                                                                          | Recovery                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `error missing-key variable=MKC_STRIPE_CATALOGUE_KEY`                                                                                                                     | Supply the environment's restricted key                                                  |
+| `error wrong-key-kind variable=MKC_STRIPE_CATALOGUE_KEY expected=restricted`                                                                                              | Create a restricted key with the [Key Per Environment](#key-per-environment) permissions |
+| `error wrong-key-mode environment=<environment> expected=<test\|live>`                                                                                                    | Select the matching account-mode key                                                     |
+| `error invalid-origin variable=MKC_STRIPE_API_ORIGIN`                                                                                                                     | Supply an allowed exact origin                                                           |
+| `error duplicate-active-products lookup_key=<key> products=<comma-separated-ids>`                                                                                         | Archive all but the intended product                                                     |
+| `error duplicate-active-meters event_name=<event-name> meters=<comma-separated-ids>`                                                                                      | Deactivate all but the intended meter                                                    |
+| `error incompatible-meter id=<meter-id> field=<field>`                                                                                                                    | Deactivate the meter if its formula differs, then rerun                                  |
+| `error missing-product lookup_key=<key>`                                                                                                                                  | Run `sync --apply`, then rerun `archive`                                                 |
+| `error missing-current-price lookup_key=<key>`                                                                                                                            | Run `sync --apply`, then rerun `archive`                                                 |
+| `error provider-refused operation=<operation> target=<target> reason=<invalid-request\|unauthorized\|permission-denied\|not-found\|rate-limited> type=<type> code=<code>` | Fix the request or access, or wait out the limit, then rerun                             |
+| `error provider-unavailable operation=<operation> target=<target>`                                                                                                        | Wait for provider recovery, then rerun                                                   |
+| `error provider-failed operation=<operation> target=<target>`                                                                                                             | Check network access and Stripe's status, then rerun                                     |
+| `error invalid-catalogue-identity field=<field>`                                                                                                                          | Align the typed and documented catalogue                                                 |
 
 `missing-product` and `missing-current-price` are archive-only failures.
-For `permission-denied`, grant the restricted key Products write and Prices
-write, then rerun. `provider-unavailable` covers 5xx.
+`duplicate-active-meters` and `incompatible-meter` are sync-only failures.
+`incompatible-meter` names the first meter field that does not match: `id`,
+`event_name`, `status`, or `default_aggregation.formula`. For
+`permission-denied`, grant the restricted key the
+[Key Per Environment](#key-per-environment) permissions, then rerun.
+`provider-unavailable` covers 5xx.
 `provider-failed` covers an undecodable body, transport failure, or unexpected
 status; none exposes adapter diagnostics in the command output.

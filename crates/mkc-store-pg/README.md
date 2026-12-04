@@ -41,8 +41,8 @@ organizations, then projects, in UUID order before the check rows. Busy
 parents and checks stay marked. Effects and mark clears commit in the same
 transaction. Provider calls remain outside those transactions.
 The billing modules persist customers, exact
-Checkout sessions, subscriptions, confirmed seat items and leased seat
-commands, the Stripe delivery queue with the same lease boundary, and the one
+Checkout sessions, subscriptions, confirmed seat and metered items, leased seat
+commands, webhook and overage deliveries with lease checks, and the one
 statement that counts distinct active users by their strongest seat kind.
 
 The publication modules enforce the conditional lifecycle transitions, the
@@ -225,6 +225,7 @@ and provider calls stay in the service.
 - [github_installation.rs](./src/github_installation.rs), [github_repository.rs](./src/github_repository.rs), [github_refs.rs](./src/github_refs.rs), [github_check.rs](./src/github_check.rs), [github_identity.rs](./src/github_identity.rs) and [github_delivery.rs](./src/github_delivery.rs) — the installation and repository bindings, branch and pull request observations, check identities, hashed OAuth flows and the leased delivery queue; [github_rows/](./src/github_rows/) holds their row mappings.
 - [billing_customer.rs](./src/billing_customer.rs), [billing_checkout.rs](./src/billing_checkout.rs), [billing_subscription.rs](./src/billing_subscription.rs), [billing_seat_command.rs](./src/billing_seat_command.rs) and [billing_delivery.rs](./src/billing_delivery.rs) — customer upserts, Checkout reservation and completion, subscription and seat-item upserts, leased seat commands and the Stripe delivery queue with lease fencing; [billing_rows/](./src/billing_rows/) holds their row mappings.
 - [agent_usage/](./src/agent_usage/) — workspace and trial credit locks, usage ledger inserts and period totals, saved limits, and overage outbox writes.
+- [agent_overage_delivery.rs](./src/agent_overage_delivery.rs) — due report claims and outcome updates that require the same lease.
 - [publication.rs](./src/publication.rs), [retention_candidates.sql](./src/retention_candidates.sql) and [garbage_candidates.sql](./src/garbage_candidates.sql) — the conditional lifecycle transitions; `expire_publication`, the historical transition that also deletes the publication's grants and screen selections and that no scheduled cleanup calls; `delete_failed_publication`; and the bounded reads of unfinished and failed attempts and collectible blobs, whose predicates match their partial indexes.
 - [github_retention.rs](./src/github_retention.rs), [github_oauth_retention.sql](./src/github_oauth_retention.sql) and [github_delivery_retention.sql](./src/github_delivery_retention.sql) — the bounded `GitHubRetention` deletes of expired OAuth flows and terminal webhook deliveries.
 - [publication_event.rs](./src/publication_event.rs) and [pending_publication_events.sql](./src/sql/pending_publication_events.sql) — the check-delivery outbox: due events with the optional project scope, version-fenced retries and requeues, the dead-letter count and the one-use grant queries.

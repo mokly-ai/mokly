@@ -2,7 +2,11 @@ ALTER TABLE organizations
     ADD COLUMN agent_overage_limit_usd integer NOT NULL DEFAULT 0
     CHECK (agent_overage_limit_usd >= 0);
 
-ALTER TABLE billing_subscriptions ADD COLUMN current_period_start timestamptz;
+ALTER TABLE billing_subscriptions
+    ADD COLUMN current_period_start timestamptz,
+    ADD COLUMN overage_item_id text;
+
+ALTER TABLE billing_checkout_sessions ADD COLUMN overage_price_id text;
 
 CREATE TABLE agent_usage_entries (
     id uuid PRIMARY KEY,
@@ -56,6 +60,15 @@ CREATE TABLE agent_overage_reports (
     occurred_at timestamptz NOT NULL,
     sent_at timestamptz,
     attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    due_at timestamptz NOT NULL,
+    first_attempt_at timestamptz,
+    lease uuid,
+    lease_until timestamptz,
+    failed_at timestamptz,
+    last_failure text,
     FOREIGN KEY (organization_id, period_start)
         REFERENCES agent_pool_periods (organization_id, period_start) ON DELETE CASCADE
 );
+
+CREATE INDEX agent_overage_reports_due ON agent_overage_reports (due_at, id)
+    WHERE sent_at IS NULL AND failed_at IS NULL;

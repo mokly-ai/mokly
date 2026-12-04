@@ -79,6 +79,7 @@ fn subscription() -> BillingSubscription {
         organization_id: organization(),
         provider_subscription_id: "sub_fixture".into(),
         status: SubscriptionStatus::Active,
+        overage_item_id: None,
         current_period_start: None,
         current_period_end: None,
         trial_end: None,

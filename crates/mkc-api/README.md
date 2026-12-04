@@ -7,7 +7,7 @@ GitHub, build, viewer and agent session services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
 every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
-billing delivery and seat workers in the same process. Use the binary for
+billing delivery, seat and overage workers in the same process. Use the binary for
 local development and deployments, or `ApplicationFactory` to embed the server
 in a test. It serves no app pages and no publication HTML;
 `mkc-catalogue-server` is the catalogue origin.
@@ -167,9 +167,10 @@ define request bodies and response schemas.
 Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
-Optional billing verifies both catalogue prices once at startup; when a price
-fails verification the API keeps serving but refuses Checkout, omits the
-unverified amount and starts no seat writer. Billing reads are available to
+Optional billing verifies both seat prices once at startup. A failed seat
+price check makes Checkout unavailable, omits the unverified amount and
+prevents seat writes. A separate meter and overage price check enables overage,
+the metered line on subscriptions and the report worker. Billing reads are available to
 owners and admins, Checkout and the Customer Portal are owner-only, and the
 webhook stores the verified bytes before it returns 202. Workspace
 deletion cancels a live subscription before its transaction.
@@ -434,6 +435,7 @@ setting or test detection that selects the fake runner. The
 - [check_runtime.rs](./src/check_runtime.rs) — check batches and their polling loop.
 - [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService` handle billing reads, owner-only Checkout and Portal sessions, and webhook acceptance.
 - [billing/agent_pool.rs](./src/billing/agent_pool.rs) — the pool returned by the billing read and the owner-only overage-limit write.
+- [billing_services.rs](./src/billing_services.rs) — startup verification and composition of billing policy and workers.
 - [billing_providers.rs](./src/billing_providers.rs) — `BillingProviderFactory` and `SystemBillingProviderFactory`, the composition of the Stripe transport, the short-deadline verification transport and the signature verifier.
 - [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins.
 - [github/policy.rs](./src/github/policy.rs) — flow-bound session rechecks for connected and installation flows; it compares the CSRF token in constant time with `subtle::ConstantTimeEq`.

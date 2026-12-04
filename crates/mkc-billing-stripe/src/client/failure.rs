@@ -11,6 +11,8 @@ pub(super) enum Listing {
     Products,
     /// One product's active prices.
     ProductPrices,
+    /// Active billing meters.
+    Meters,
 }
 
 impl Display for Listing {
@@ -18,6 +20,7 @@ impl Display for Listing {
         formatter.write_str(match self {
             Self::Products => "product",
             Self::ProductPrices => "product-price",
+            Self::Meters => "meter",
         })
     }
 }

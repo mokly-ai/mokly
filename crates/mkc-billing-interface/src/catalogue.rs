@@ -27,6 +27,9 @@ pub struct Recurring {
     pub interval: String,
     /// Usage type, such as `licensed`.
     pub usage_type: String,
+    /// Meter identifier for a metered price.
+    #[serde(default)]
+    pub meter: Option<String>,
     /// Forward-compatible fields not yet modeled by this API version.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

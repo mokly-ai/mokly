@@ -200,6 +200,7 @@ fn resolved_price(seat: usize, id: &str, unit_amount: i64) -> Price {
         recurring: Some(Recurring {
             interval: CATALOGUE.interval.into(),
             usage_type: CATALOGUE.usage_type.into(),
+            meter: None,
             extra: BTreeMap::new(),
         }),
         active: true,

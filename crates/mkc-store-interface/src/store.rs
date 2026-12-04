@@ -1,5 +1,6 @@
 //! Serializable transaction boundary; callbacks may be retried.
 
+use crate::agent_overage_delivery::AgentOverageDelivery;
 use crate::agent_sessions::AgentSessions;
 use crate::agent_usage::AgentUsageQueries;
 use crate::billing_checkout::BillingCheckoutSessions;
@@ -74,6 +75,7 @@ pub trait Queries:
     + PublicationScreens
     + AgentSessions
     + AgentUsageQueries
+    + AgentOverageDelivery
 {
 }
 

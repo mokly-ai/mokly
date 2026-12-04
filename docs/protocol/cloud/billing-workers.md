@@ -1,7 +1,8 @@
 # Billing Workers
 
 This document owns Stripe webhook acceptance and reconciliation, seat
-reconciliation, delivery retry, and the way the workers use verified prices.
+reconciliation, overage report delivery, delivery retry, and the way the
+workers use verified prices.
 [Billing](./billing.md) owns the plan catalogue, seat model, roles, and product
 copy; [Billing plan gates](./billing-plan-gates.md) owns the plan-gated writes;
 [Billing subscriptions](./billing-subscriptions.md) owns the subscription
@@ -75,7 +76,7 @@ pass compares each workspace's seat counts with the item quantities Stripe
 last reported and adds, updates or removes a kind's item so the subscription
 matches.
 
-Before a provider write, one durable command per workspace and seat kind
+Before a seat item write, one durable command per workspace and seat kind
 records the create, update or delete operation and every provider parameter.
 Its key is `seats:{workspace}:{kind}:{command_id}`. At most one worker
 executes a command at a time.
@@ -95,19 +96,48 @@ A create command Stripe refuses as invalid (an HTTP 400 or 422 response) is
 deleted, so the next pass can reserve a fresh command with the current
 verified price. Every other failure keeps the retry behavior above.
 
+While the overage price is verified, the pass also checks each examined live
+subscription that has no metered item on record. It reads the subscription
+from Stripe and records a metered item that is already there. Otherwise it adds
+the [overage](./billing-catalogue.md#agent-overage) item with the verified
+price and no quantity, with the key
+`agent-overage-item:{subscription}:{price}`. A failed read or write waits for
+a later pass. Seat commands never change or remove the metered item.
+
+## Overage Reports
+
+The API records the whole cents of a Team workspace's overage as reports, as
+[Agent Overage](./billing-catalogue.md#agent-overage) defines. A report worker
+runs only while the overage price and its meter are verified. It sends each due
+report to the meter as one meter event for the workspace's Stripe customer. At
+most one worker sends a report at a time, and a worker that lost its claim
+cannot overwrite its successor's outcome.
+
+A failed send is retried as [Webhooks](#webhooks) defines: up to eight attempts
+with the same delays, and one attempt for a refusal Stripe will repeat. A
+report also stops when its next attempt would come more than 35 days after its
+occurrence or 24 hours or more after its first attempt, or when the workspace
+has no Stripe customer. A stopped report stays stored with its typed failure,
+and the worker never sends it again.
+
 ## Price Integrity
 
-Startup verification of both catalogue prices is defined in
-[Runtime Resolution](./billing-catalogue.md#runtime-resolution). A verified
-price records its `price_` identifier as that seat kind's verified identity;
-an unverified price stays unverified until restart.
+Startup verification of the two seat prices is defined in
+[Runtime Resolution](./billing-catalogue.md#runtime-resolution), and that of
+the overage price and its meter in
+[Agent Overage](./billing-catalogue.md#agent-overage). A verified seat price
+records its `price_` identifier as that seat kind's verified identity; an
+unverified price stays unverified until restart.
 
-The mapping order is the embedded price's recognized `lookup_key`,
-equality with a verified price identity, the embedded price's
-`metadata[mokly_seat_kind]` naming a catalogue seat kind, then the seat kind
-already stored for that provider item ID. No match is malformed. Superseded and
-archived prices retain the metadata, so a delayed first webhook for a
-subscription sold before a replacement still reconciles.
+Reconciliation first sets the metered item apart: an item whose price holds
+the overage lookup key or is a metered price with a meter, so an earlier
+overage price is still recognized. The metered item is not a seat and has no
+quantity. Every other item maps to a seat kind in this order: the embedded
+price's recognized `lookup_key`, equality with a verified price identity, the
+embedded price's `metadata[mokly_seat_kind]` naming a catalogue seat kind, then
+the seat kind already stored for that provider item ID. No match is malformed.
+Superseded and archived prices retain the metadata, so a delayed first webhook
+for a subscription sold before a replacement still reconciles.
 
 Seat reconciliation updates or removes an existing item regardless of which
 price it carries and uses the verified identity only when adding a kind's item.
@@ -115,10 +145,12 @@ Seat commands compare existing state by seat kind and provider item, not price
 identity, so a subscription on a replaced price keeps reconciling.
 
 The pane offers Upgrade without an amount and links the site's pricing page
-rather than showing a number Stripe would not charge when a catalogue price is
+rather than showing a number Stripe would not charge when a seat price is
 unverified. Verified identities are the only ones Checkout and price-bearing
-seat writes use. If either price is unavailable, neither writer runs; webhook
-reads, Portal sessions and cancellation still recover existing subscriptions.
+seat writes use. If either seat price is unavailable, neither writer runs;
+webhook reads, Portal sessions and cancellation still recover existing
+subscriptions. A failed overage check stops neither writer. Neither then adds
+the metered item, and no report is sent.
 Checkout availability and its refusal reasons are defined in
 [Checkout And Portal](./billing-subscriptions.md#checkout-and-portal), and
 Stripe identity is defined in the

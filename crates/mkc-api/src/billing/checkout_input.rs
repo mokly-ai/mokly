@@ -10,12 +10,18 @@ use crate::billing::error::{Error, Result};
 pub(super) fn provider_request(request: &BillingCheckoutSession) -> Result<CreateCheckout> {
     let mut line_items = vec![LineItem {
         price: request.editor_price_id.clone(),
-        quantity: i64::from(request.editor_quantity),
+        quantity: Some(i64::from(request.editor_quantity)),
     }];
     if request.collaborator_quantity > 0 {
         line_items.push(LineItem {
             price: request.collaborator_price_id.clone(),
-            quantity: i64::from(request.collaborator_quantity),
+            quantity: Some(i64::from(request.collaborator_quantity)),
+        });
+    }
+    if let Some(price) = &request.overage_price_id {
+        line_items.push(LineItem {
+            price: price.clone(),
+            quantity: None,
         });
     }
     let metadata = BTreeMap::from([

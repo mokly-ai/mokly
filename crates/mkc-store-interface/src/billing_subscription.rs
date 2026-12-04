@@ -15,6 +15,8 @@ pub struct BillingSubscription {
     pub organization_id: OrganizationId,
     /// Stable Stripe subscription identifier.
     pub provider_subscription_id: String,
+    /// Metered subscription item most recently observed for this binding.
+    pub overage_item_id: Option<String>,
     /// Latest typed provider status.
     pub status: SubscriptionStatus,
     /// Period start shared by the subscription's items.
@@ -77,6 +79,13 @@ pub trait BillingSubscriptions {
     ) -> Result<()>;
     /// Insert or replace the subscription state for an organization.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
+    /// Record the metered item on the still-matching live subscription.
+    fn record_billing_overage_item(
+        &mut self,
+        organization: OrganizationId,
+        provider_subscription_id: &str,
+        item_id: &str,
+    ) -> Result<()>;
     /// Delete an organization's subscription and its items.
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()>;
     /// List both possible seat items for an organization.

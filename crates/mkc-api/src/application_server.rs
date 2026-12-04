@@ -71,6 +71,11 @@ impl ApiApplication {
             interval: self.intervals.billing_delivery,
         };
         let billing_worker: &dyn WorkerLoop = &billing_worker;
+        let overage_worker = BillingWorkerLoop {
+            worker: self.overage_worker.clone(),
+            interval: self.intervals.billing_delivery,
+        };
+        let overage_worker: &dyn WorkerLoop = &overage_worker;
         let seat_worker = SeatWorkerLoop {
             worker: self.seat_worker.clone(),
         };
@@ -100,6 +105,7 @@ impl ApiApplication {
                 () = reconciliation.run() => Ok(()),
                 () = check_worker.run() => Ok(()),
                 () = billing_worker.run() => Ok(()),
+                () = overage_worker.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
             }
         };
