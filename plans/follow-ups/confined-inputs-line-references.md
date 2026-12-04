@@ -71,7 +71,7 @@
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the same kind of
     fix. It re-anchors the line pointers that later changes moved in other
     open items.
-  - `plans/follow-ups/merge-step-misses-moved-pointers.md`: the same class.
+  - [`merge-step-misses-moved-pointers.md`](https://github.com/mokly-ai/mokly/blob/949e2ccf992860633bd42a6c3be7f7c823b6733a/plans/follow-ups/merge-step-misses-moved-pointers.md), an item that this branch deleted on 2026-12-04 when Firna-AI/skills#115 added its option B to the `git-merge` skill: the same class.
     Its option C lists, after each merge commit, the lines that the merging
     branch changed and that name a file that the merge changed. It would not
     list the pointers here, because the edits that moved their lines did not

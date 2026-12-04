@@ -3747,20 +3747,23 @@ the gate.
 Depends on: none
 
 Apply Cal's answer B of 2026-12-03 to
-`plans/follow-ups/merge-step-misses-moved-pointers.md`. The change is in the
+[`merge-step-misses-moved-pointers.md`](https://github.com/mokly-ai/mokly/blob/949e2ccf992860633bd42a6c3be7f7c823b6733a/plans/follow-ups/merge-step-misses-moved-pointers.md). The change is in the
 shared skills repository `Firna-AI/skills`, not in this repository.
 
-- [ ] Open a pull request to `Firna-AI/skills` that adds one sentence to the
+- [x] Open a pull request to `Firna-AI/skills` that adds one sentence to the
       section "After each merge commit" of the `git-merge` skill. The
       sentence asks the agent to list, by hand, the lines of the branch's
       own text that point at a file that the merge changed, and to check
       each one. The branch's own text is each line under `plans/`, under
       `docs/`, or in a `README.md` that the branch changed.
-- [ ] When that pull request merges, delete
+      Firna-AI/skills#115 merged on 2026-12-04. Branch:
+      `calummoore/skills-merge-step-checks-moved-line-nki6`.
+- [x] When that pull request merges, delete
       `plans/follow-ups/merge-step-misses-moved-pointers.md` in this branch,
       and fix the links to it. When it has not merged at Milestone 12,
       record answer B and the open pull request in the item, keep the item,
       and tell Cal.
+      Done on 2026-12-04. Branch: `calummoore/json-data-views-mm0d`.
 
 ## Milestone 26: Mockups of the answers of 2026-12-04
 
