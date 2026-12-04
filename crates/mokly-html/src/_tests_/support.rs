@@ -17,14 +17,15 @@ use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue}
 use mokly_catalogue::template_types::{SavedSlot, Template};
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::SourceLocation;
-use mokly_source_interface::tree::SourceTreeMock;
-use mokly_source_interface::tree::{Child, FileKind, Node};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::html_arena::Arena;
 use crate::tree::{self, Node as HtmlNode};
 use crate::{parse, serialize};
+
+#[path = "source_tree_fixture.rs"]
+mod source_tree_fixture;
 
 fn terminal_text(nodes: &[HtmlNode]) -> bool {
     tree::walk(nodes).any(|node| {
@@ -224,53 +225,7 @@ pub(super) fn prepare(
     files: BTreeMap<PathBuf, String>,
     definitions: Arc<dyn DefinitionProvider>,
 ) -> PreparedCatalogue {
-    let files = Arc::new(files);
-    let projection = files.clone();
-    let children = files.clone();
-    let reads = files;
-    let mock = Arc::new(Unimock::new((
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, path| {
-                let kind = if projection.contains_key(path) {
-                    Some(FileKind::File)
-                } else if projection.keys().any(|file| file.starts_with(path)) {
-                    Some(FileKind::Directory)
-                } else {
-                    None
-                };
-                Ok(kind.map(|kind| Node {
-                    identity: path.into(),
-                    lexical_kind: kind,
-                    kind,
-                }))
-            })),
-        SourceTreeMock::children
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, path| {
-                let mut found = BTreeMap::new();
-                for file in children.keys() {
-                    if let Ok(relative) = file.strip_prefix(path) {
-                        let mut parts = relative.components();
-                        if let Some(name) = parts.next() {
-                            let kind = if parts.next().is_some() {
-                                FileKind::Directory
-                            } else {
-                                FileKind::File
-                            };
-                            found.insert(name.as_os_str().to_str().unwrap().to_owned(), kind);
-                        }
-                    }
-                }
-                Ok(found
-                    .into_iter()
-                    .map(|(name, kind)| Child { name, kind })
-                    .collect())
-            })),
-        SourceTreeMock::read
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, path| Ok(reads[path].as_bytes().to_vec()))),
-    )));
+    let mock = source_tree_fixture::mock_source_tree(files);
     let config = ResolvedConfig {
         input: Config::default(),
         file: "/repo/mokly.config.json".into(),

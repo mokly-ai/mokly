@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{Glob, GlobBuilder, GlobSet};
 
 use crate::config_types::ResolvedRoot;
 
@@ -68,7 +68,15 @@ pub enum GlobError {
 /// Compile grouped globs and check relative path alternatives without expansion.
 /// `*` stays in one path segment and backslash escaping is off on every platform.
 pub fn compile(patterns: &[impl AsRef<str>], syntax: GlobSyntax) -> Result<GlobSet, GlobError> {
-    let mut builder = GlobSetBuilder::new();
+    let (set, _) = compile_with_globs(patterns, syntax)?;
+    Ok(set)
+}
+
+fn compile_with_globs(
+    patterns: &[impl AsRef<str>],
+    syntax: GlobSyntax,
+) -> Result<(GlobSet, Vec<Glob>), GlobError> {
+    let mut globs = Vec::with_capacity(patterns.len());
     let mut seen = BTreeSet::new();
     for pattern in patterns {
         let pattern = pattern.as_ref();
@@ -100,21 +108,28 @@ pub fn compile(patterns: &[impl AsRef<str>], syntax: GlobSyntax) -> Result<GlobS
                 });
             }
         };
-        builder.add(glob);
+        globs.push(glob);
     }
-    Ok(builder.build()?)
+    let set = GlobSet::new(&globs)?;
+    Ok((set, globs))
 }
 
 /// Compile one effective root with the syntax of its configured source.
 pub fn for_root(root: &ResolvedRoot) -> Result<GlobSet, GlobError> {
+    let (set, _) = for_root_with_globs(root)?;
+    Ok(set)
+}
+
+/// Keep the validated globs for matching paths that cannot become native paths.
+pub(crate) fn for_root_with_globs(root: &ResolvedRoot) -> Result<(GlobSet, Vec<Glob>), GlobError> {
     let syntax = if root.from_storybook_main() {
         GlobSyntax::Storybook
     } else {
         GlobSyntax::Posix
     };
     match &root.input.files {
-        Some(patterns) => compile(patterns, syntax),
-        None => compile(&DEFAULT_GLOBS, syntax),
+        Some(patterns) => compile_with_globs(patterns, syntax),
+        None => compile_with_globs(&DEFAULT_GLOBS, syntax),
     }
 }
 

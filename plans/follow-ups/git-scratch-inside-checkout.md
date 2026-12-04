@@ -57,7 +57,7 @@
     proceeds. A base extraction then writes `mokly-git-converted-*` into the
     checkout. In a read-only checkout, the conversion fails.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository." The section No Writes of
     `docs/protocol/mokly-runtime.md`, around line 240, says: "No command
     writes into the repository except `build` into its output directory."

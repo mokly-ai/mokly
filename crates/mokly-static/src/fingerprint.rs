@@ -133,6 +133,9 @@ impl SourceTree for CapturedTree {
     fn children(&self, path: &Path) -> error::Result<Vec<Child>> {
         self.snapshot.children(path)
     }
+    fn non_native_paths(&self, path: &Path) -> error::Result<Vec<String>> {
+        self.snapshot.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> error::Result<Vec<u8>> {
         Ok(self.read_shared(path)?.to_vec())
     }

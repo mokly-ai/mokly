@@ -3216,6 +3216,7 @@ dependencies = [
  "mokly-model",
  "mokly-source-interface",
  "pulldown-cmark",
+ "regex-automata",
  "serde",
  "serde_json",
  "sha2",

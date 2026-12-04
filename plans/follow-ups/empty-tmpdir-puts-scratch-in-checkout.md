@@ -61,7 +61,7 @@
     For the empty path that open fails with `ENOENT`. Then `tempfile` creates
     a named `.tmp` file in the working directory and unlinks it at once.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository."
   - The section No Writes of `docs/protocol/mokly-runtime.md`, around line
     240, says: "No command writes into the repository except `build` into its

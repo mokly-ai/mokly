@@ -47,7 +47,7 @@
     `RenderWorkers::cancelled`. Its comment says: "Stop preparation before
     the next entry or stylesheet starts."
   - `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs` answers
-    that read, at lines 187-189. `build` and `publish` give it the
+    that read, at lines 191-193. `build` and `publish` give it the
     cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:219`.
     Serve gives it the lifetime of a base preparation, at
     `crates/mokly-cli/src/serve_eager_native.rs:166` and

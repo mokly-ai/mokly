@@ -9,7 +9,7 @@
   `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
   `docs/protocol/mokly-terminal-output.md:52` to line 60,
   `docs/protocol/mokly-terminal-errors.md:156` to line 169, and
-  `crates/mokly-cli/tests/changes_build_tests.rs:91` to line 126.
+  `crates/mokly-cli/tests/changes_build_tests.rs:161` to line 196.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
 

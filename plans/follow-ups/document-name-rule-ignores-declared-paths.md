@@ -30,5 +30,7 @@
 - **Previous examples:**
   - On 2026-12-04 the branch above corrected the paths page itself. Its section "Derivation" promised that a declared path skips each name check, while the new discovery check of the source path rule still applies. The fix states the exception once, in the section "Segment Grammar".
   - `plans/follow-ups/docs-text-errors-2026-12-01.md` records another protocol statement that fell behind the code.
+- **Related:**
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`: a weak link, the same code. Option B here adds `invalid-segment` issues through the `segment` builder at `crates/mokly-catalogue/src/identity.rs:107-122`, whose text options C and E there change. The `invalid-segment` line that the Problem here quotes prints its location twice, the defect of that item. No option of either item depends on the other.
 - **Recommendation:** A. The code and the paths page follow it, and the documents page itself lists the `path` field, so only two sentences lag.
 - **Action:** fix after merge, apply A, because the paths page settles the conflict between the two pages: `docs/protocol/mokly-paths.md` owns path derivation, its section "Derivation" names document front matter in the exception, the documents page links that page for the grammar, and the code follows the exception, so the exception is the requirement in force, and A changes no requirement.
