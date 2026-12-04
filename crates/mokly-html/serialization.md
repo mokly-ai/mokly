@@ -1,0 +1,63 @@
+# mokly-html serialization and normalization
+
+This page is part of the [`mokly-html` README](./README.md). It holds the
+serialization and normalization guidance of the crate. The first sections
+cover the text modes, `plaintext`, nested `noscript` elements, and the parser
+context of the serializer. The last section covers the plaintext check of the
+normalization reparse. The [Key Code](#key-code) list names the entry point of
+the nested `noscript` rule.
+
+## Text modes and plaintext
+
+The serializer preserves the leading newline in `pre`, `textarea`, and
+`listing`. `plaintext` consumes the rest of the bytes. It has no synthetic end
+tag, and its ancestors have no end tags after it. Parsing applies one extra
+browser repair to documents with `plaintext`, including composed content that
+already carries private metadata. Formatting clones and later foster-parented
+nodes become stable literal text. While plaintext mode is active, serialization
+omits private normalization attributes from cloned tags and private markers.
+It writes all text raw, including text inside formatting clones and later
+nodes, so authored ampersands, markup, and entity spellings stay literal.
+
+## Noscript
+
+Inside HTML `noscript`, raw text instead writes `</noscript` as `&lt;/noscript`,
+with case preserved, so scripting-enabled browsers cannot expose its payload.
+The guard spans adjacent raw-text writes. The serializer omits the end tag of
+a nested element named `noscript` when an enclosing end tag closes it before
+the next node or marker. An empty foreign `noscript` can close in its start tag.
+Otherwise the serializer keeps the nested element, with its name and
+attributes, inside an HTML `applet`, an SVG `g`, or a MathML `mrow`. The end tag
+of that wrapper closes the nested element. Child combinators and position
+pseudo-classes see the wrapper as one more parent. A generated wrapper raises
+no `html-foster-parented` warning, and content that the parser moves still
+raises one. The wrapper stays in the normalized tree, and no private mark of it
+reaches the served bytes. The outer HTML `noscript` then ends at the same point
+in both scripting modes for
+[element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
+
+## Parser context
+
+Serialization and metadata repair share the parser-context state. Foreign
+`plaintext` elements keep escaped text unless an HTML integration point or
+foreign-content repair puts the element in HTML parsing mode.
+End tags close the surviving matching parser ancestor after foreign-content
+repair. This keeps later text in the correct mode when a nested tag was popped.
+Every raw-text tag uses the namespace returned by the parser-context helper.
+An HTML tag grafted into foreign content therefore keeps its text escaped.
+
+## Normalization
+
+Normalization checks the predicted plaintext start against its reparsed repair
+identity in both the full document and the prefix through that start tag.
+Later literal text cannot provide a replacement identity. If the parser did
+not create an HTML `plaintext` element at the predicted point, normalization
+retries with every text node escaped before restoring metadata.
+Confirmed plaintext keeps the component's own-page root when it consumes the
+trailing repair marker. Root recovery changes no served bytes and keeps Usage
+ready. Split instance, slot, and ignore regions retain their existing policy.
+
+## Key Code
+
+- [`src/noscript_tags.rs`](./src/noscript_tags.rs) chooses how to write
+  nested `noscript` tags in HTML, SVG, and MathML.
