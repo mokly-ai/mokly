@@ -83,17 +83,17 @@ in this order:
    - Otherwise, the count line of the frame's view, such as
      `12 instances · 5 components`.
 2. While the usage is ready, the element-details line, which is one of these:
-   - While the frame's element details load: a line that says that element
-     details are loading.
+   - During the frame's pending state of element details: a line that says
+     that element details are loading.
    - While the frame has no [element details](#frames-without-element-details):
      `Element details aren’t available for this frame.`
 
-A frame with element details shows no element-details line. The loading line
-shows from the frame's first show in Inspect, under the
+A frame with element details shows no element-details line. The pending state
+of element details starts when the frame first shows in Inspect, under the
 [map rules](./mokly-viewer-element-selection.md#maps). It ends when the frame
 has element details, or has none for a reason that
-[Frames Without Element Details](#frames-without-element-details) lists. A
-later [read of the map](./mokly-element-map.md#reads) shows it again. The
+[Frames Without Element Details](#frames-without-element-details) lists, and a
+later [read of the map](./mokly-element-map.md#reads) starts it again. The
 [Selection](./mokly-component-inspector-design.md#selection) section shows the
 same lines below its head.
 

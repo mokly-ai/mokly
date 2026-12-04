@@ -31,11 +31,13 @@ shows no host markers and runs no alignment of references.
 
 ## Events
 
-`onInstanceHover` and `onInstanceClick` carry `element` beside `instance`: the
-reference of the element under the pointer. `element` is null when no element
-is under the pointer, before the frame's
-[runtime check](./mokly-frame-elements.md#runtime-check) passes, and when the
-check failed. The events keep the rules of the
+`onInstanceHover` and `onInstanceClick` carry `element` beside `instance`.
+`element` is the reference of the element number that the frame's `hover` or
+`click` event carries, under
+[Element Under The Pointer](./mokly-frame-elements.md#element-under-the-pointer).
+It is null when that event carries no number. The
+[map rules](./mokly-viewer-element-selection.md#maps) say when the viewer runs
+the runtime check of a frame in each tab. The events keep the rules of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use),
 so a click event still has an instance. A host gets an element outside every
 component through the element pick.

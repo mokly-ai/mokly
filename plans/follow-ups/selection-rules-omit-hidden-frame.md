@@ -69,9 +69,15 @@
 - **Previous examples:** The phone mockups of the Layers sheet kept the
   selection of a hidden frame after a pick, until commit `d871af327`, the
   second fix round of the branch, drew a cleared copy.
-- **Related:** [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
-  draws the cleared panel in the mockups, and its fix follows the rule that A
-  states.
+- **Related:**
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
+    draws the cleared panel in the mockups, and its fix follows the rule that
+    A states.
+  - [variant-set-replacement-keeps-frame-selected.md](variant-set-replacement-keeps-frame-selected.md):
+    the same lines and the same reducer. On a variant set, a replacement or an
+    instance that leaves the ready usage clears the instance and keeps its
+    frame selected, and no page says so. Both items add a rule to the
+    paragraphs that clear a selection, so answer the two together.
 - **Recommendation:** A. It states what the product already does, so that the
   pages, the product, and the mockups agree.
 - **Action:** ask the user, because A adds a requirement for a behaviour at

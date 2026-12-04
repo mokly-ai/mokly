@@ -36,9 +36,13 @@ disclosure. The stop holds for each target, also where no instance and no
 element is under the pointer. It holds whatever the subscription names.
 
 The frame also stops the propagation of each press and click that the state
-stops, so the document's own press and click listeners do not hear it. The
-frame does not stop the propagation of any other event of the gesture, such as
-`pointerup` or `dblclick`.
+stops. So listeners on the page's elements, bubble listeners on the document
+and on `window`, and capture listeners that the page added to the document
+after the frame began to listen do not hear it. A capture listener on
+`window`, and a capture listener that the page added to the document before
+the frame began to listen, hear it first. The frame does not stop the
+propagation of any other event of the gesture, such as `pointerup` or
+`dblclick`.
 
 Decision by Cal on 2026-12-04: the frame also stops the propagation, because a
 page script, such as a toggle or a drag, would otherwise act on the page while

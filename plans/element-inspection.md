@@ -2026,7 +2026,11 @@ in `.context/element-inspection/m27/`.
   a click there changes nothing. This hold is Cal's answer B of 2026-12-04 to
   `plans/follow-ups/inspect-protection-during-replacement.md`. Reason: the
   page takes no input during the hold, so the rules of an inactive frame
-  apply, and a load never clears or moves the selection. Rejected: a press
+  apply, and a press or a click over that frame does not clear or move the
+  selection. Other rules still clear or move the selection during a hold.
+  For example, a frame replacement clears a selected instance of that frame,
+  under the section "Selected Instance" of
+  `docs/protocol/mokly-viewer-selection-presentation.md`. Rejected: a press
   that also makes the frame active, and a canvas that takes no input over the
   frame. The section "Active Frame" of
   `docs/protocol/mokly-shell-canvas-stage.md` states the rule, and
@@ -3280,11 +3284,16 @@ draw and state them first.
       `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
       middle click on a marked link opens the canonical URL in a new tab,
       whatever target the link requests. This holds for every explicit
-      target: `_top`, `_parent`, and a named target. Today a modified click
-      on a named link opens the named context. Change the condition of
-      `routeNavigation` in `packages/viewer/src/shell/frame_event_router.tsx`.
-      The browser step of the last TODO checks it. Delete the item, and fix
-      the links to it.
+      target: `_top`, `_parent`, and a named target. Today a modified or a
+      middle click on a `_top` or `_parent` link takes the outer route
+      transition. One on a named link asks `window.open` for the named
+      context, with `noopener`. Under the HTML standard, the browser still
+      looks up a window or frame of that name that the current tab can reach,
+      and Chrome, Edge, and Safari reuse it. From a normal shell tab none is
+      reachable, so a new tab opens, and that tab takes the link's name.
+      Change the condition of `routeNavigation` in
+      `packages/viewer/src/shell/frame_event_router.tsx`. The browser step of
+      the last TODO checks it. Delete the item, and fix the links to it.
 - [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Keep
       today's scroll rules in every mode, under decision 19's A. Apply the
@@ -3312,7 +3321,12 @@ draw and state them first.
       also clicks three links with a modifier. They are the `_top` and the
       `_parent` links of `tests/browser/navigation_fixture.ts`, and its named
       link `#named-link`, with `target="DetailsFrame"`, at
-      `tests/browser/navigation_fixture.ts:30`.
+      `tests/browser/navigation_fixture.ts:30`. For `#named-link`, the step
+      checks that the click requests `_blank` from `window.open`, as the
+      existing steps of that spec check the arguments of `window.open`. A
+      check that only waits for a new tab passes with today's router, because
+      from a normal shell tab the browser opens a new tab for the name too.
+      The `window.open` check fails with today's router in every browser.
 
 ## Milestone 19: The Layers tree
 
@@ -3896,6 +3910,15 @@ Milestone 26 mockups after Milestone 26 merges.
         table of the inspector, now in
         `docs/protocol/mokly-component-inspector-mockups.md`, section
         "Artboards". They list the new saved states of Milestone 26.
+  - [ ] Each item 127 TODO of Milestones 18, 19, and 21 links the section
+        "Head" of the Layers page, `docs/protocol/mokly-viewer-layers.md`,
+        and restates no start, end, or restart of the loading line. The
+        design bullet "Delivery" keeps Cal's dated words, and adds the
+        accepted end with the same link.
+  - [ ] The two accepted design calls of the Milestone 26 orchestrator, the
+        end of the loading line and the places of the name tag and the size
+        tag, get decision lines on the pages, with the reasons that the merged
+        design calls record.
 - [x] Keep each changed protocol page under the 250-line cap, and split a page
       that passes it. Keep each heading that another page or a README links.
       Branch: `calummoore/element-inspection-docs-m27-66bx`.

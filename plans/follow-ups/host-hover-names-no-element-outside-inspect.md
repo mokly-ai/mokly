@@ -1,0 +1,43 @@
+# Host hover names no element outside Inspect
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: a problem outside the scope that the check of finding 4 of round 1 of its review found.
+- **Location:** `docs/protocol/mokly-viewer-element-selection.md:155-162`, section "Maps", which says when the viewer reads a map and runs the runtime check. `docs/protocol/mokly-viewer-element-host-features.md:32-43`, section "Events". `docs/protocol/mokly-frame-elements.md:85-89`, section "Element Under The Pointer". `docs/protocol/mokly-element-map.md:173-192`, section "Reads". `docs/protocol/cloud/catalogue-hosting.md:165-167`. `plans/element-inspection.md`, design sections "The host features of decision 5" and "Delivery".
+- **Reason:** The options weigh a design call of 2026-12-02 against the map read rule that follows Cal's choice of 2026-12-03, and no rule settles which one wins.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Host:** an application that embeds the viewer and listens to its events, such as `onInstanceHover` and `onInstanceClick`.
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` of one view, which numbers the elements of its body and gives their details.
+  - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document. A frame names an element only after the check passes.
+  - **Element interaction:** an element pick, an element marker, an element highlight, or a scroll to an element, under the section "Maps" of `docs/protocol/mokly-viewer-element-selection.md`.
+- **Background:**
+  - The right panel of the viewer has the tabs Browse, Inspect, and Changes. A host gets the events `onInstanceHover` and `onInstanceClick` in every tab. Their field `element` holds an `ElementRef` or null (`docs/protocol/mokly-viewer-api.md:35-41`).
+  - A design call of 2026-12-02 in `plans/element-inspection.md`, design section "The host features of decision 5", says that the host features keep their rules in every tab, except a host highlight in the Browse tab, which only draws there. It says: "Hover and click events carry `element`." Its reason: "they follow the instance features, which work in either tab today."
+  - On 2026-12-03 Cal chose that a frame names an element only after a runtime check passes. A `hover` or `click` event of a frame carries `element` only when the mount's last runtime check passed and the document still has that check's count and tag checksum (`docs/protocol/mokly-frame-elements.md:85-89`).
+  - The viewer reads the map and runs the check when a frame first shows in Inspect. In another tab, it does both only on the frame's first element interaction (`docs/protocol/mokly-viewer-element-selection.md:155-162`, and the section "Reads" of `docs/protocol/mokly-element-map.md`). The hosting page of Mokly Cloud states the same read rule (`docs/protocol/cloud/catalogue-hosting.md:165-167`).
+  - A passed check holds for the mount. So a frame that showed in Inspect before also names elements in the Browse tab and in Changes, until its document is replaced or a page script changes it.
+  - The section "Events" of `docs/protocol/mokly-viewer-element-host-features.md` says that `element` is the reference of the element number that the frame's event carries, and null when the event carries none. It links the section "Maps" for when the viewer runs the check in each tab.
+  - No product host listens to `onInstanceHover` or `onInstanceClick` today. Only test hosts do (`packages/viewer/tests/browser_entry.tsx:155-156` and `packages/viewer/tests/evidence_runtime.tsx:65-68`). Milestone 7 of `plans/element-inspection.md` builds the map reads and the field `element`.
+  - On 2026-11-30, the 710 maps of the example catalogue took about 1.1 MB with gzip, without source locations: about 1.6 KB for each map.
+- **Problem:** In the Browse tab and in Changes, hover and click name an element only on a frame whose mount passed a runtime check: a frame that showed in Inspect, or one on which an element pick, marker, highlight, or scroll ran. A host that only listens to hover and click gets `element: null` on every other frame there, while the design call of 2026-12-02 says that these events carry `element` in every tab.
+- **Impact if no action:** A host that names the element under the pointer outside Inspect, such as for a comment, gets `element: null` until the reader opens Inspect on that frame or the host starts another element feature. Only the read rule tells the host so.
+- **Root question:** When do a host's hover and click events name an element outside Inspect?
+- **Options:**
+  - **A.** Keep the read rule. Outside Inspect, hover and click name an element only on a frame whose mount passed a check. The section "Events" already links the rule, so no page changes. The design call of 2026-12-02 then holds only on such a frame. Effort: Small.
+  - **B.** Read the map and run the check when a frame first shows, in every tab, as Inspect does. Change the section "Maps", the section "Reads" of `docs/protocol/mokly-element-map.md`, and `docs/protocol/cloud/catalogue-hosting.md:165-167`. Cost: one map read for each shown document key, also in the standalone shell, which has no host. Effort: Small.
+  - **C.** Count a host's `onInstanceHover` or `onInstanceClick` listener as an element interaction outside Inspect. While such a listener is set, the viewer reads the map and runs the check of each frame that shows. It needs the page changes of B. Cost: one map read for each shown document key, and one check for each mount, while such a host listens, also when it uses no element. Effort: Medium.
+  - **D.** Read the map and run the check on a frame's first hover or click outside Inspect, while a host listens. It needs the page changes of B. Cost: the events before the check passes name no element, so the first hover of each frame names none. Effort: Medium.
+  - **E.** A viewer prop with which a host asks for the element in hover and click. Cost: a new public prop. The element inspection plan added no viewer prop, no event, and no slot for the host features. Effort: Medium.
+- **Left out:** None.
+- **Wider fix:** None in this item, because it sets one read rule. The wider fix is option E of `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, which writes each element's number into the page, so that events need no check in any tab. That item asks it.
+- **Previous examples:** `plans/follow-ups/inspect-first-click-before-map.md` records the same rule in Inspect: a click before the first check names no element. Commit `8e0ca928a` of 2026-12-03 made events name elements only for a checked page.
+- **Related:**
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same rule. Both items follow from Cal's choice of 2026-12-03 that a frame names an element only after a passed check. That item covers Inspect before the first check, and this item covers the other tabs. Neither answer depends on the other.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): a shared wider fix. Its option E writes each element's number into the published page, so events need no check. Hover and click could then name an element in every tab with no map read, which answers this item too.
+  - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same rule. A page script that changes a checked page stops element naming in every tab. Its option B checks again only in Inspect, so under each option here, such a change still stops element naming outside Inspect. Neither answer depends on the other.
+  - [element-pick-swallows-clicks-after-page-change.md](./element-pick-swallows-clicks-after-page-change.md): the same page and the same rule. The section "Events" sends a host to the element pick for an element outside every component, and that item asks what the pick does when the page stops matching its check. Neither answer depends on the other.
+- **Recommendation:** C. It gives hover and click their `element` in every tab, as the design call of 2026-12-02 says, and only a host that listens pays the small map reads.
+- **Action:** ask the user, because two options have real trade-offs: A keeps the read rule and drops the promise of the design call, and C keeps the promise and adds a map read for each shown document while a host listens.

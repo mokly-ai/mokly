@@ -168,5 +168,7 @@
   the section "Selected Instance" of
   `docs/protocol/mokly-viewer-selection-presentation.md`, with status lines
   that link Milestone 19. After Milestone 26 merges, Milestone 27 brings these
-  pages in line with its mockups. Milestone 19 builds it in the viewer and
-  deletes this item.
+  pages in line with its mockups. It also gives the design call that the name
+  tag and the size tag keep their places a decision line on the page, with
+  the reason that the merged call records. Milestone 19 builds it in the
+  viewer and deletes this item.

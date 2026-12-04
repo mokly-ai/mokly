@@ -164,10 +164,9 @@ of that frame.
 The read and the check take time. Component clicks work at once. A click
 selects an element only after the frame's runtime check passes. Before that, a
 click that would select an element, such as a click outside every component,
-selects nothing, and the selection stays. While the frame's element details
-load, the head of the [Layers tree](./mokly-viewer-layers.md#head) and
-the [Selection](./mokly-component-inspector-design.md#selection) section show
-a line that says that element details are loading.
+selects nothing, and the selection stays. The
+[head of the Layers tree](./mokly-viewer-layers.md#head) says when Inspect
+shows that element details are loading.
 
 Decision by Cal on 2026-12-03: a frame names an element only after a runtime
 check passes, so the viewer reads the map and runs the check when the frame

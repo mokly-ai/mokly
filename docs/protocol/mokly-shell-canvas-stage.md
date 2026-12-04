@@ -175,9 +175,9 @@ no frame becomes active, the active frame stays, and the selection stays.
 
 Decision of the element inspection orchestrator on 2026-12-04: the wheel and a
 pinch act over that frame as over an inactive frame, and a press or a click
-changes nothing, because its page takes no input and a load never clears or
-moves the selection. A press that also makes the frame active was rejected,
-and so was a canvas that takes no input over the frame.
+changes nothing, because its page takes no input, and a press or a click over
+it does not clear or move the selection. A press that also makes the frame
+active was rejected, and so was a canvas that takes no input over the frame.
 
 - A press in a frame's document makes that frame active. The press still
   reaches the frame, so one click on an inactive frame activates the frame
