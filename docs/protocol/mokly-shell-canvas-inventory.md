@@ -66,6 +66,9 @@ compact height unless the column says expanded.
 | `design/canvas/layers/default/closed`                        | Layers (variant)             | Nothing selected, with the phone's Inspect sheet closed                | Inspect | None              |
 | `design/canvas/layers/default/highlight`                     | Layers (variant)             | Highlight components on, and nothing selected                          | Inspect | Inspect           |
 | `design/canvas/layers/default/highlight-nested`              | Layers (variant)             | The Toolbar's first Action selected at the highlight's nested depth    | Inspect | Inspect           |
+| `design/canvas/layers/default/highlight-nested-closed`       | Layers (variant)             | The same nested Action, with the phone's Inspect sheet closed          | Inspect | None              |
+| `design/canvas/layers/default/loading`                       | Layers (variant)             | Nothing selected while element details load: component rows alone      | Inspect | Inspect           |
+| `design/canvas/layers/default/loading-selected`              | Layers (variant)             | The View details Action selected while element details load            | Inspect | Inspect           |
 | `design/canvas/layers/element`                               | Layers                       | The View details Action's link selected, its path open in the tree     | Inspect | None              |
 | `design/canvas/layers/element/hover`                         | Layers (variant)             | The navigation's row under the pointer, its outline on the canvas      | Inspect | Inspect, expanded |
 | `design/canvas/layers/slot`                                  | Layers                       | Welcome's paragraph in the Toolbar's slot: `children · from Welcome`   | Inspect | None              |
@@ -114,7 +117,7 @@ compact height unless the column says expanded.
 | `design/canvas/flows/tour/second-step`                       | Use cases (variant)          | The phone's frame picker on step 2, Details                            | Browse  | None              |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 58 screens and 94
+order rather than becoming folder members. The family holds 58 screens and 97
 saved variants. `design/canvas/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -167,17 +170,33 @@ and each folder holds at most five screens.
 ## Inspect States And Sheets
 
 - `design/canvas/layers/default` shows Welcome on Inspect with nothing
-  selected. It has three saved states:
+  selected. It has six saved states:
   - `closed` shows the same Inspect with no phone sheet. Its dock opens
     `design/canvas/layers/default`.
   - `highlight` shows Inspect with Highlight components on and nothing
     selected. The Action · primary row of its Layers tree opens
     `highlight-nested`.
   - `highlight-nested` shows the Toolbar's first Action selected at the
-    highlight's nested depth: the masks and the labels draw the Toolbar's two
-    Actions, and the rest of the page dims.
-- A phone opens the Inspect sheet on both highlighted states. Their Browse
-  tab opens `design/canvas/browse/highlight`, whose Inspect tab opens
+    highlight's nested depth: the masks draw the Toolbar's two Actions, and
+    the rest of the page dims. The labels stand where the
+    [label rule](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
+    puts them. On Mobile · Light, the selection's name tag stands in the place
+    of the first Action's label, and the size tag keeps its place below that
+    Action. On both phone frames, the label of the second Action stands below
+    its box.
+  - `highlight-nested-closed` shows the same selection with no phone sheet,
+    so a phone shows the name tag, the size tag, the label below the second
+    Action, and the selection pill above the dock. Its pill and its dock open
+    `highlight-nested`.
+  - `loading` shows Inspect right after it opens, while each frame loads its
+    element details. The Layers head and the Selection section show the
+    loading line, and the tree lists the component rows alone, closed.
+  - `loading-selected` shows the View details Action selected on
+    Mobile · Light while element details load. The Action · details row of
+    `loading` opens it.
+- A phone opens the Inspect sheet on `highlight` and `highlight-nested`. The
+  Browse tab of the three highlighted states opens
+  `design/canvas/browse/highlight`, whose Inspect tab opens
   `design/canvas/layers/default/highlight`.
 - `design/canvas/outcomes/added` shows Details on the Browse tab. Its Inspect
   tab, and that of `design/canvas/outcomes/added/changes`, open
@@ -186,8 +205,10 @@ and each folder holds at most five screens.
   `design/canvas/outcomes/added/inspect-sheet`, the same state with the
   Inspect sheet open.
 - Close panel of `design/canvas/inspect/props` and of
-  `design/canvas/layers/default` opens `design/canvas/layers/default/closed`.
-  Close panel of `design/canvas/props/read-only/no-props` and of
+  `design/canvas/layers/default` opens `design/canvas/layers/default/closed`,
+  and that of `design/canvas/layers/default/highlight-nested` opens
+  `design/canvas/layers/default/highlight-nested-closed`. Close panel of
+  `design/canvas/props/read-only/no-props` and of
   `design/canvas/outcomes/added/inspect-sheet` opens
   `design/canvas/outcomes/added/inspect`.
 

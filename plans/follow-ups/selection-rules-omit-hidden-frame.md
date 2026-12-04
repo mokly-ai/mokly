@@ -5,7 +5,7 @@
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: a problem outside the
   scope that the check of finding 17 of its second review found.
-- **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:45-50`
+- **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:84-90`
   (section "Selected Instance") and
   `docs/protocol/mokly-viewer-element-selection.md:126-129` (section
   "Selected Element"), the rules that clear a selection; and the product in
@@ -26,9 +26,10 @@
   - **Frame picker:** the native select named `Frame` on a phone, which shows
     one frame of the entry at a time.
 - **Background:**
-  - The canvas selection presentation clears a selection when its frame is
-    replaced, and an instance selection when the instance leaves its frame's
-    ready usage (`docs/protocol/mokly-viewer-selection-presentation.md:45-50`).
+  - The canvas selection presentation clears a selected instance when its
+    frame is replaced, and when the instance leaves its frame's ready usage.
+    On a variant set, each of these two clears leaves the instance's frame
+    selected (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`).
   - The element selection page clears an element selection when its frame is
     replaced, when its frame's usage stops being ready, when the map of its
     document key is not available, and when the runtime check fails
@@ -73,15 +74,21 @@
   - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
     draws the cleared panel in the mockups, and its fix follows the rule that
     A states.
-  - [variant-set-replacement-keeps-frame-selected.md](variant-set-replacement-keeps-frame-selected.md):
-    the same lines and the same reducer. On a variant set, a replacement or an
-    instance that leaves the ready usage clears the instance and keeps its
-    frame selected, and no page says so. Both items add a rule to the
-    paragraphs that clear a selection, so answer the two together.
+  - `variant-set-replacement-keeps-frame-selected.md`: the same lines and the
+    same reducer. That item was deleted on 2026-12-04, because the pages now
+    state its rule: on a variant set, a replacement or an instance that
+    leaves the ready usage clears the instance and keeps its frame selected
+    (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`). A here
+    adds its rule to the same paragraphs, beside that rule.
   - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
     the same rule text. Its option E rewrites the paragraph that clears an
     element selection, so that it names the frame's map. This item adds a
     rule to that paragraph. Neither answer depends on the other.
+  - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
+    the same reducer. Under Cal's answer D of 2026-12-04 to that item, the
+    selection of `packages/viewer/src/shell/canvas_selection.ts` keeps a
+    chosen copy beside the instance key. The clear that A here states also
+    clears that copy. Neither answer depends on the other.
 - **Recommendation:** A. It states what the product already does, so that the
   pages, the product, and the mockups agree.
 - **Action:** ask the user, because A adds a requirement for a behaviour at

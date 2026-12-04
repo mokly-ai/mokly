@@ -1,6 +1,6 @@
 # Canvas Selection Presentation
 
-Status: The right panel has no Browse tab, and the box of a selected copy and the name tag in place of a label are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the reader chooses a variant in Inspect. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the box of a selected copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label.
+Status: The right panel has no Browse tab, and the box of a selected copy and the labels that give way to a name tag are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the reader chooses a variant in Inspect. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the box of a selected copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance and a selected frame, when
@@ -36,18 +36,66 @@ rare copy does not justify a new frame message. An outline on each copy with
 one name tag and no size tag was rejected, and so was the rectangle of all
 copies with a mark of the copies.
 
-When the selected instance has a highlight label, the name tag takes the place
-of that label, so the two never cover each other. The name tag and the size
-tag keep their places, and the label gives way to the name tag. The
+In Inspect, while Highlight components is on, the highlight draws no label for
+the selected instance on the frame that holds the selection. The name tag
+takes the label's place, so the two never cover each other. It keeps its place
+above the top-left corner of the box, and it still names the instance's
+component. It never moves below its box. Every other frame keeps the
+instance's label, because a selection belongs to one frame. The Browse tab and
+Changes draw no component selection, so they keep the selected instance's
+label. The size tag keeps its place below the middle of the box at every
+depth, also where it covers a stacked neighbour. The
 [label rule](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
-places the other labels, and it records Cal's decision on these places.
+places the labels, and it records Cal's decision on these places.
+
+For an instance with copies, which has one label at the copy whose box places
+it under the label rule, the label gives way only when the reader selected
+that copy, whether it stands above its box or moved below it. When the reader
+selected another copy, the label stays, unless a name tag covers it under the
+next rule.
+
+A label also gives way to the name tag of any selection that covers it, such
+as the name tag of a selected element, or of another copy of the label's
+instance. A name tag covers a label when the name tag's place, with its height
+and width, overlaps the label at the label's own place, above its box or moved
+below it. Such a label draws no chip. The Selection section's chip still names
+a selected element's holding component.
+
+Decision of the element inspection orchestrator on 2026-12-04: the name tag
+and the size tag keep the places where the canvas selection draws them, with
+or without the highlight, because Cal's decision gives the name tag the
+label's place, and none of its options moved the size tag. So the selection
+keeps one place for its tags at every depth.
+
+Decision of the element inspection orchestrator on 2026-12-04: the label of an
+instance with copies gives way only for the copy that it marks, because the
+selected instance then never shows its name twice, and no other copy loses its
+name. A label that gives way whenever its instance is selected was rejected,
+and so was the overlap test alone for every label, because it would keep a
+label that moved below beside the name tag of the same selected copy.
+
+Decision of the element inspection orchestrator on 2026-12-04: a label gives
+way to the name tag of any selection that covers it, because this applies
+Cal's decision to the same overlap for an element, with one rule for every
+selection. Leaving this overlap without a rule was rejected, and so was a
+label that moves below its box, because below a small box, such as an Action,
+it would cover the size tag, and on a phone a stacked neighbour.
 
 The outline follows the instance's geometry as a highlight does, and the
 viewer measures the box model again after each `geometry` event. A frame
-replacement clears the selection, as the
+replacement clears the selected instance, as the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use)
 says for inspection. A selected instance that leaves its frame's ready usage is
-cleared too.
+cleared too. On a variant set, each of these two clears leaves the instance's
+frame selected.
+
+Decision of the element inspection orchestrator on 2026-12-04: on a variant
+set, a cleared instance leaves its frame selected, so that
+[Props](./mokly-component-inspector-design.md#inspect) keeps editing that
+frame's variant after a prop edit, which replaces the frame. A clear of the
+frame too was rejected, because Props would then ask for a variant after each
+prop edit, and so was an instance that stays selected when the new document's
+usage holds its key, because it guesses an instance across documents.
 
 A Used by link that names an instance opens its screen in Inspect, with that
 instance selected on the frame of the link's recorded viewport and scheme,

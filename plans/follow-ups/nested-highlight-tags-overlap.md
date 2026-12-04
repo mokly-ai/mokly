@@ -29,16 +29,16 @@
   and `NestedHighlight`. The mockups' selection part gives both tags in
   `examples/basic/specs/design/library/canvas/selection.view.tsx` and
   `examples/basic/design-library/canvas/selection.css:69-95`. The pages are
-  `docs/protocol/mokly-component-explorer.md:142-162`,
-  `docs/protocol/mokly-component-workspace-design.md:36-50`, and
+  `docs/protocol/mokly-component-explorer.md:142-163`,
+  `docs/protocol/mokly-component-workspace-design.md:36-82`, and
   `docs/protocol/mokly-viewer-selection-presentation.md:19-20` and lines
-  39-43 in "Selected Instance". The last page gives the fixed label size at
-  lines 68-73. `docs/protocol/mokly-viewer-selection-canvas.md:171-173`
+  39-82 in "Selected Instance". The last page gives the fixed label size at
+  lines 116-121. `docs/protocol/mokly-viewer-selection-canvas.md:171-173`
   gives the copy that a label selects. "Browse and Inspect", part
   "Highlight components", in `plans/element-inspection.md` records the
   Milestone 26 calls.
-- **Reason:** Before the merge into `main`, Milestone 27 aligns the pages
-  with the Milestone 26 mockups, and Milestone 19 builds option C.
+- **Reason:** The work waits for Milestone 19 of `plans/element-inspection.md`,
+  which builds option C before that plan's branch merges into `main`.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -62,7 +62,7 @@
     the page. For slot content, it is the component that holds the slot.
 - **Background:**
   - The explorer contract gives the nested depth at
-    `docs/protocol/mokly-component-explorer.md:142-162`. A selected nested
+    `docs/protocol/mokly-component-explorer.md:142-163`. A selected nested
     instance takes the focus so its controls are visible in a large container.
     A design call of 2026-12-03 shows that instance and its siblings with
     labels. The rest of the page dims again. The viewer still needs this depth.
@@ -91,13 +91,18 @@
   - The workspace design says that a label is a separate chip with a small
     gap above an intact outline, and that the chip must not overlap the
     outline's corner or obscure the component, at outer and nested regions
-    alike (`docs/protocol/mokly-component-workspace-design.md:36-42`). It
-    now also states the places of option C: "a label stands 22px above the
-    top of its box. A label moves below its box when the box above it would
-    hide the label." These rules hold for every label at every depth, and
-    the canvas selection gives the place of the selected instance's label to
-    the selection's name tag. Cal's decision of 2026-12-04 stands at lines
-    44-50.
+    alike (`docs/protocol/mokly-component-workspace-design.md:36-60`). It
+    now also states the places of option C with the Milestone 26 calls
+    below: "A label is 19px high. Its place is 22px above the top edge of
+    its instance's first box, at that box's left edge", and "A label moves
+    below its instance when its place above overlaps a box of another
+    highlighted instance in the same frame." An instance with copies has
+    one label, at the copy whose box places it, and the place above and
+    the place below use the boxes of that copy. These rules hold for every
+    label at every depth, and the canvas selection says when a label gives
+    way to the name tag of a selection. Cal's decision of 2026-12-04 stands
+    at lines 62-68, and the decision lines of the move and of the drawn
+    sizes at lines 70-82.
   - A design call of 2026-12-03 kept today's places at the nested depth:
     each label stands 22px above its box, and the selection's tags draw as
     today. Reason: the highlight keeps today's rules in Inspect, under a
@@ -106,18 +111,21 @@
     call in `plans/element-inspection.md`, design section "Highlight
     components". The explorer contract now says at
     `docs/protocol/mokly-component-explorer.md:157-161`: "Each label stands
-    where the label rule puts it, and the selection's tags stand where the
-    canvas selection puts them." The label rule is that of the workspace
-    design above. A design call of 2026-12-04 of the orchestrator of
+    where the label rule puts it. The canvas selection says where the
+    selection's tags stand, and when a label gives way to them." The label
+    rule is that of the workspace design above. A design call of 2026-12-04 of the orchestrator of
     Milestone 27, which the orchestrator of the plan accepted, keeps Cal's
     decision and the 22px place once, in that label rule. Reason: each fact
     lives in one place, and the explorer contract links the label rule.
   - The section "Selected Instance" of
-    `docs/protocol/mokly-viewer-selection-presentation.md` adds: "When the
-    selected instance has a highlight label, the name tag takes the place of
-    that label, so the two never cover each other. The name tag and the size
-    tag keep their places, and the label gives way to the name tag." (lines
-    39-43). That the two tags keep their places is a design call of
+    `docs/protocol/mokly-viewer-selection-presentation.md` adds: "In Inspect,
+    while Highlight components is on, the highlight draws no label for the
+    selected instance on the frame that holds the selection. The name tag
+    takes the label's place, so the two never cover each other." (lines
+    39-49). The same section states when the label of an instance with
+    copies gives way (lines 51-55), and when a label gives way to the name
+    tag of any selection (lines 57-62), each with a decision line at lines
+    64-82. That the two tags keep their places is a design call of
     2026-12-04 of the orchestrator of Milestone 26, which the orchestrator of
     the plan accepted.
   - The orchestrator of Milestone 26 made five design calls on 2026-12-04
@@ -131,8 +139,11 @@
       the label. The name tag stays above its box at every depth, with or
       without the highlight.
     - An instance with several copies has one label. The Milestone 26 call
-      puts it at the first copy. That label gives way when the reader
-      selects the copy whose box places it, even when the label moved
+      puts it at the first copy. Finding 10 of review round 2 of the
+      Milestone 27 branch corrected this on 2026-12-04, and the pages state
+      the correction: the label stands at the copy whose box places it, the
+      first copy that shows a box, which can be a later copy. That label
+      gives way when the reader selects that copy, even when the label moved
       below. When the reader selects another copy, the label stays unless
       the name tag overlaps it. This call answers a question of 2026-12-04.
       The options were to hide the label for any selected copy, use the
@@ -143,9 +154,11 @@
       that box's left edge. The test uses the label's width and height.
       When that place overlaps a box of another highlighted instance in
       the same frame, the label moves. It stands 3px below the smallest
-      rectangle that holds all the boxes of its instance, at that
-      rectangle's left edge. This gap keeps the label clear of its
-      instance. Only other highlighted boxes in the same frame count.
+      rectangle that holds the boxes of its instance, at that rectangle's
+      left edge. For an instance with copies, the pages use the boxes of
+      the copy that the label marks, the copy whose box places it, for the
+      place above and for the place below. This gap keeps the label clear
+      of its instance. Only other highlighted boxes in the same frame count.
       The test excludes the dimmed page, frame edges, and selection tags.
       A label that moves stays below even if a box there hides it. Option
       C calls for one move. With boxes both above and below, either place
@@ -188,7 +201,7 @@
   - The mockups scale a label with its frame, so their test gives the same
     result at every zoom. The shipped viewer and the protocol keep the label
     at its size while the boxes scale (`workspace_inspection_labels.tsx:58-59`
-    and line 77, and `docs/protocol/mokly-viewer-selection-presentation.md:68-73`).
+    and line 77, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
     "Highlight components" uses the sizes the canvas draws for the test.
@@ -260,8 +273,9 @@
     stated both rules there. The rules work independently and meet when
     the reader selects another copy. Its name tag stands above that copy.
     The label stays at the copy whose box places it, unless the name tag
-    covers the label. In the Milestone 26 call, the label is at the first
-    copy.
+    covers the label. The Milestone 26 call put the label at the first
+    copy, and the pages correct it to the first copy that shows a box,
+    which can be a later copy.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     the same artboard, and the moved label that the sheet hides. On a phone,
     the open Inspect sheet
@@ -279,6 +293,21 @@
     each visible page link that no highlight label covers, so the label
     places of option C here decide which links its sweep checks. The covered
     link of **Previous examples** is one such link.
+  - [highlight-label-drops-off-stage-copy.md](highlight-label-drops-off-stage-copy.md):
+    the same code. Milestone 19 rewrites the label places in
+    `workspace_inspection_labels.tsx` and `inspection_layer.tsx` for option
+    C here. That item makes both label builders take the first box of a
+    key that lies in the shown part of the frame, so that a label whose
+    first box lies off the stage still shows. Make its box choice in that
+    rewrite, or after it. Neither answer depends on the other.
+  - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
+    the same rule. Under Cal's answer D of 2026-12-04 to that item, the
+    selection keeps a chosen copy beside the instance key. The label of an
+    instance with copies gives way only when the reader selected the copy
+    that the label marks
+    (`docs/protocol/mokly-viewer-selection-presentation.md:51-55`), so C
+    here reads that chosen copy. Milestone 21 builds D before Milestone 19
+    builds C.
 - **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
   A. It places every stacked label, not only the selected instance's. The
   first recommendation was A, which kept today's label and tag rules in
@@ -290,10 +319,11 @@
   `docs/protocol/mokly-component-explorer.md`, "Frames Filter And
   Highlighting" of `docs/protocol/mokly-component-workspace-design.md`, and
   "Selected Instance" of `docs/protocol/mokly-viewer-selection-presentation.md`.
-  The status lines link Milestone 19. The open Milestone 27 task in
-  `plans/element-inspection.md` aligns the pages with the mockups. It adds
-  a decision line with the recorded reason both selection tags keep their
-  places. It states where a label stands and when it gives way for the copy
-  whose box places the label. Milestone 19 builds the Layers tree, the
+  The status lines link Milestone 19. After the merge of Milestone 26, the
+  last content round of Milestone 27 in `plans/element-inspection.md`
+  aligned the pages with the mockups on 2026-12-04. It added a decision line
+  with the recorded reason both selection tags keep their places. It states
+  where a label stands and when it gives way, for the copy whose box places
+  the label. Milestone 19 builds the Layers tree, the
   nested depth, and the placement rules in the viewer. It deletes this item
   when the viewer draws these places.

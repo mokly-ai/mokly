@@ -5,11 +5,12 @@
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
 - **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section
   "Maps" (lines 153-182), and `docs/protocol/mokly-viewer-layers.md`, section
-  "Head" (lines 63-98).
-  `docs/protocol/mokly-component-inspector-design.md`, section "Selection"
-  (lines 155-158), gives the unavailable and loading lines.
-  `docs/protocol/mokly-component-workspace-design.md:87-89` lists the Layers
-  head's waiting, empty, and unavailable states.
+  "Head" (lines 26-72).
+  `docs/protocol/mokly-component-inspector-design.md`, section "Selection",
+  gives the loading line at lines 137-149 and the unavailable line at lines
+  169-170.
+  `docs/protocol/mokly-component-workspace-design.md:119-122` lists the Layers
+  head's waiting, empty, loading, and unavailable states.
   `docs/protocol/mokly-shell-canvas-inventory.md` lists the Canvas artboards.
   `docs/protocol/mokly-component-inspector-mockups.md`, section "Artboards",
   has the inspector's artboard table.
@@ -19,7 +20,7 @@
   120-124 give the variants and data of `inspector/layers-tree`.
   Lines 123-124 list its states. The rules for links that keep a state are in
   `docs/protocol/mokly-design-links.md:20-25`,
-  `docs/protocol/mokly-design-links-navigation.md:87-89`, and
+  `docs/protocol/mokly-design-links-navigation.md:88-92`, and
   `docs/protocol/mokly-shell-design-catalogue.md:177-179`.
   In `plans/element-inspection.md`, "Delivery" records Cal's choice of
   2026-12-03 and its load rule. "Browse and Inspect", part "The Layers tree",
@@ -52,8 +53,9 @@
     `canvas/layers/default.tsx:114-131` gives the saved states
     `design/canvas/layers/default/loading` and
     `design/canvas/layers/default/loading-selected`.
-- **Reason:** Before the merge into `main`, Milestone 27 takes the mockup copy
-  into the pages, and Milestones 18, 21, and 19 build option A.
+- **Reason:** The work waits for Milestones 18, 21, and 19 of
+  `plans/element-inspection.md`, which build option A before that plan's
+  branch merges into `main`.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -101,7 +103,7 @@
     of Milestone 27 made this design call on 2026-12-04. The orchestrator of
     the plan accepted it because the frame names no element before a passed
     check.
-  - The section "Head" of `docs/protocol/mokly-viewer-layers.md:85-98` gives
+  - The section "Head" of `docs/protocol/mokly-viewer-layers.md:48-72` gives
     the pending state. It starts when the frame first shows in Inspect or
     with a later map read, such as a retry after a failed read. It ends when
     the read and any runtime check after it settle, whatever the result.
@@ -114,9 +116,13 @@
     orchestrator of the plan accepted this call. Review round 2 of Milestone
     27 stated the end for every outcome, including a failed read with
     status 500. This end replaces "until the check passes" in the original
-    option A. "Maps" links to "Head", and the inspector design's "Selection"
-    section gives the same line below the selected instance's head. The
-    pages still need the exact copy.
+    option A. "Maps" links to "Head". The pages state the copy
+    `Loading element details…`, and the inspector design's "Selection"
+    section shows the same line below its own head in every state of the
+    section. Each call below has a decision line on the pages, except the
+    link of the row `Action · details`, which
+    `docs/protocol/mokly-design-links-navigation.md:88-92` states without
+    one.
   - A frame whose usage is pending cannot select a component either. The
     Components section shows "Waiting for the component preview."
     (`WAITING_REASON` in
@@ -182,10 +188,13 @@
       for explicitly paired states
       (`docs/protocol/mokly-design-links.md:20-25`). The navigation page
       names the Layers row pair for `design/canvas/layers/default/highlight`
-      (`docs/protocol/mokly-design-links-navigation.md:87-89`). The design
-      catalogue lists "two exceptions"
-      (`docs/protocol/mokly-shell-design-catalogue.md:177-179`). The pending
-      pair still needs a rule in those pages.
+      and the pending pair: "While element details load, as on
+      `design/canvas/layers/default/loading`, the Action · details row opens
+      `design/canvas/layers/default/loading-selected`, which keeps that
+      state." (`docs/protocol/mokly-design-links-navigation.md:88-92`). The
+      design catalogue lists "three exceptions", with "the Action · details
+      row while element details load"
+      (`docs/protocol/mokly-shell-design-catalogue.md:177-179`).
   - The mockups drew the pending state on 2026-12-04, with the library
     variant `design/library/inspector/layers-tree/loading`, "Element details
     loading".
@@ -219,6 +228,7 @@
   - [protocol-pages-lag-recorded-calls.md](./protocol-pages-lag-recorded-calls.md): the same load rule. Its Background applies the load rule of 2026-12-03 to the map of a control render. Cal chose its option B on 2026-12-04: a protocol page states a recorded change of a requirement at once, with a status line that links the milestone that builds it. The pages of this item's pending state follow that rule.
   - [host-hover-names-no-element-outside-inspect.md](./host-hover-names-no-element-outside-inspect.md): the same rule. Both items follow from Cal's choice of 2026-12-03 that a frame names an element only after a passed check. This item covers Inspect before the first check, and that item covers a host's hover and click in the other tabs, where the viewer runs the check only on an element interaction. Neither answer depends on the other.
   - [element-pick-swallows-clicks-after-page-change.md](./element-pick-swallows-clicks-after-page-change.md): the same rule. That item asks what a host's element pick does after a page change, when the pick stops a click that names no element. Its option D is E here, a flag for a click that the frame cannot name. Cal chose A here, so the flag comes only through that item or `plans/follow-ups/page-change-after-check-stops-element-clicks.md`.
+  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same click rule. The orchestrator of `plans/element-inspection.md` chose its option D on 2026-12-04, which gives the first copy to a click that carries no element, such as a click before the runtime check passes (`docs/protocol/mokly-viewer-selection-canvas.md:189-191`). That is the pending component click of A here, so an instance with copies gives that click its first copy. Neither answer depends on the other.
 - **Recommendation:** A, which Cal chose on 2026-12-04. Component clicks need no map and keep working, and the reader sees why an element click waits. D was the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
 - **Action:** fix now, apply A, because Cal chose A on 2026-12-04 and
   approved the pending state with new copy. The orchestrator of Milestone 26
@@ -227,11 +237,12 @@
   `docs/protocol/mokly-viewer-element-selection.md`, "Head" of
   `docs/protocol/mokly-viewer-layers.md`, and "Selection" of
   `docs/protocol/mokly-component-inspector-design.md`. The status lines
-  link Milestones 18, 19, and 21. The open Milestone 27 task in
-  `plans/element-inspection.md` takes the mockup copy into those pages and
-  records the reason for when the line ends in "Head". It lists the saved
-  states in the artboard tables. It replaces the rules for the line's start,
-  end, and restart in the TODOs of Milestones 18, 19, and 21 with links to
-  "Head". Milestone 18 shows the line in Selection. Milestone 21 builds the
+  link Milestones 18, 19, and 21. After the merge of Milestone 26, the last
+  content round of Milestone 27 in `plans/element-inspection.md` took the
+  mockup copy into those pages on 2026-12-04, and recorded the reason for
+  when the line ends in "Head". It listed the saved states in the artboard
+  tables. It replaced the rules for the line's start, end, and restart in
+  the TODOs of Milestones 18, 19, and 21 with links to "Head". Milestone 18
+  shows the line in Selection. Milestone 21 builds the
   state in the Layers model. Milestone 19 builds the Layers tree, shows the
   line in its head, and deletes this item.

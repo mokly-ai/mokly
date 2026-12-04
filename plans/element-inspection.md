@@ -1051,6 +1051,12 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   build it. Design calls of 2026-12-04 in the section "Browse and Inspect",
   part "The Layers tree", settle its details. They give the line
   `Loading element details…`, its places, its end, and the rows meanwhile.
+  The orchestrator of this plan accepted the end that they give on
+  2026-12-04. Finding 9 of review round 2 of the Milestone 27 branch widened
+  that end on the same day to one rule: the line ends when the read of the
+  map and any runtime check after it settle, whatever the result. The
+  section "Head" of `docs/protocol/mokly-viewer-layers.md` states the line's
+  start, its end, and its restart.
 - Design call (2026-11-30): one file per document key, not a field of the
   entry detail. A detail loads on each navigation, and the maps are needed
   only for element work. The detail format and the cloud readers then stay as
@@ -1372,6 +1378,16 @@ the five questions that the answers left open with design calls on
       beside the name tag of the same selected instance. The orchestrator of
       Milestone 26 chose C. Milestone 27 states it, and Milestone 19 builds
       it.
+      - Note of 2026-12-04: the pages correct "at its first copy". The label
+        stands at the copy whose box places it: the first copy that shows a
+        box, which can be a later copy. It gives way only when the reader
+        selected that copy, also when it moved below its box. Finding 10 of
+        review round 2 of the Milestone 27 branch set this correction,
+        because a copy that shows no box places no label. The section
+        "Frames Filter And Highlighting" of
+        `docs/protocol/mokly-component-workspace-design.md` and the section
+        "Selected Instance" of
+        `docs/protocol/mokly-viewer-selection-presentation.md` state it.
   - Design call (2026-12-04): a label moves below its instance when its place
     above would overlap a box of another highlighted instance in the same
     frame. That place is 22px above the top edge of the instance's first box,
@@ -1400,6 +1416,14 @@ the five questions that the answers left open with design calls on
       zoom, would let a drawn label cover a neighbour at a low zoom. The
       docs implementor of Milestone 26 asked this question on 2026-12-04,
       and the orchestrator of Milestone 26 made this call.
+    - Note of 2026-12-04: for an instance with copies, the pages place a
+      moved label 3px below the smallest rectangle that holds the boxes of
+      the copy that the label marks, the copy whose box places it, not all
+      the boxes of its instance. Its place above uses the boxes of that copy
+      too. Reason: the label stays at the copy that it marks, also when it
+      moved below its box, under the note on copies above. The section
+      "Frames Filter And Highlighting" of
+      `docs/protocol/mokly-component-workspace-design.md` states it.
   - Design call (2026-12-04): the selection's size tag keeps its place below
     the middle of the selected box at every depth. It keeps that place also
     where it covers a stacked neighbour. On the phone frame Mobile · Light of
@@ -1477,8 +1501,15 @@ the five questions that the answers left open with design calls on
     `div.example-toolbar-actions`, as the selection's name tag does.
   - Under decision 16's B, a slot row stands above slot content. It names
     the slot and the region that wrote the content, such as
-    `children · from Welcome`. The rows nest as the elements nest on the
-    page, so slot content sits under its holding component.
+    `children · from Welcome`. Each row stands under the row of the
+    innermost element, instance region, or slot region that holds it on the
+    page, so slot content sits under its holding component, below its slot
+    row. The usage gives the region around each region, and rows at one
+    place keep region order. Finding 8 of review round 2 of the Milestone 27
+    branch set this rule on 2026-12-04, in place of "The rows nest as the
+    elements nest on the page". Reason: that sentence nests no row inside a
+    region that holds no element, such as a component that renders nothing
+    in a slot that holds no element.
 - Design call (2026-12-02): with nothing selected, the tree opens the element
   rows down to the outermost components. It keeps the component rows closed.
   Reason: the Components section shows its top instances with nested lists
@@ -1528,7 +1559,11 @@ the five questions that the answers left open with design calls on
   gives this state, and a failed check means that the numbers can point at
   the wrong elements. The rule covers these frames:
   - A mount whose adapter has no element methods.
-  - A frame whose map is missing or fails the check of decision 9.
+  - A frame whose read of the map fails, such as for a missing map, or
+    whose map fails the check of decision 9. Finding 9 of review round 2 of
+    the Milestone 27 branch widened this bullet on 2026-12-04 from a map
+    that is missing or fails that check, because a read can also fail for a
+    while, such as with HTTP 500, and a later read can then pass.
   - A frame whose runtime check failed.
 - Design call (2026-12-03): the line "Element details aren’t available for this
   frame." shows in the tree's head, and still below the Selection head.
@@ -2064,10 +2099,14 @@ in `.context/element-inspection/m17/`.
   Inspect, or in another tab at its next element interaction. Reason: decision
   15's C removes the keyboard path, for which a component selection read the
   map, and the retry follows the load moments.
-- An instance that renders nothing has a component row with no children, at
-  the place of its empty region on the page. Reason: the tree replaces the
+- An instance that renders nothing has a component row at the place of its
+  empty region on the page. The row holds no element row, only the rows of
+  the regions inside it, as the section "Rows" of
+  `docs/protocol/mokly-viewer-layers.md` says. Reason: the tree replaces the
   Components section, which listed such instances, and the count line counts
-  them.
+  them. Finding 8 of review round 2 of the Milestone 27 branch replaced "a
+  component row with no children" on 2026-12-04, because a slot or a
+  component inside such an instance keeps a row of its own.
 - The separator of the Layers tree takes the keys of the catalogue's
   separator, turned to the vertical: Up and Down move it by 16px, Home and End
   move it to its bounds, and a double-click restores two fifths. Reason: the
@@ -2283,7 +2322,47 @@ hold keeps from input moves nothing. Reason: over a frame, both act on its
 page, and that page takes no input during the hold. The section "Active
 Frame" of `docs/protocol/mokly-shell-canvas-stage.md` states it.
 
-Four pages split off for the 250-line cap. Each page that they continue keeps
+The orchestrator of this plan made two more calls on 2026-12-04, and the
+protocol pages state them.
+
+- A click gives the copy that holds the clicked element, else the first copy
+  that lies directly in that element, else the first copy. A copy lies
+  directly in an element when that element is its nearest enclosing
+  element, by the parents of the map and, for a copy that holds no element,
+  the place that the map of Milestone 25 records for it. The hover outline
+  shows the copy that a click there would give. A row of a later copy that
+  holds no element scrolls to the element beside its recorded place, else
+  to the parent element of that place. No frame message changes. This is
+  option D of `plans/follow-ups/text-only-copies-lack-a-target.md`. Reason:
+  it names the exact copy where the data can, keeps the row rule of Cal's
+  answer D of 2026-12-04 to
+  `plans/follow-ups/layers-instance-copies-selection.md`, and keeps the
+  version 6 messages. Rejected: the first copy for every such click, with a
+  row that leaves the page still (A) or scrolls near the copy (B), a hit
+  range in the frame's click event with a scroll to a range (C), a row that
+  gives the first copy (E), and events that carry only the boxes of the hit
+  range (F). C and F change the version 6 messages. The section "Instance
+  Copies" of `docs/protocol/mokly-viewer-selection-canvas.md` states the
+  rule, and Milestone 21 builds it.
+- On a variant set, a cleared instance leaves its frame selected. A frame
+  replacement and an instance that leaves its frame's ready usage both clear
+  the instance. This is option A of
+  `plans/follow-ups/variant-set-replacement-keeps-frame-selected.md`, which
+  this branch deleted on 2026-12-04, because the pages now state its rule.
+  Reason: the pages must match the tested product, and no answer asks for
+  another rule. The reducer of the canvas selection keeps the frame, so
+  Props keeps editing the frame's variant after a prop edit, and its test
+  checks the case of a replacement. Rejected: a clear of the frame too, so
+  that Props closes after each prop edit (B), and an instance that stays
+  selected when the new document's usage holds its key, which guesses an
+  instance across documents (C). The section "Selected Instance" of
+  `docs/protocol/mokly-viewer-selection-presentation.md` states the rule,
+  and the section "Selection, Events And Imperative Use" of
+  `docs/protocol/mokly-viewer-selection.md` links it from its rule on a
+  frame replacement. The product already follows the rule, so no milestone
+  builds it.
+
+Five pages split off for the 250-line cap. Each page that they continue keeps
 each heading that another file links, with a pointer to the new page.
 
 - `docs/protocol/mokly-component-control-requests.md` took the section
@@ -2296,6 +2375,9 @@ each heading that another file links, with a pointer to the new page.
 - `docs/protocol/mokly-viewer-selection-presentation.md` took the sections
   "Selected Instance", "Selected Frame", "Tags At A Small Zoom", "Sizes", and
   "Compact Layout" of `docs/protocol/mokly-viewer-selection-canvas.md`.
+- `docs/protocol/mokly-viewer-layers-layout.md` took the sections "Place And
+  Size" and "Indent And Width" of `docs/protocol/mokly-viewer-layers.md`,
+  which keeps both headings with a pointer.
 
 ### Size and cost
 
@@ -3471,10 +3553,10 @@ draw and state them first.
       instance selected, and with a frame of a variant set selected. It
       stands directly below the section's head in each state, so with
       nothing selected it stands above the hint "Click an element on a frame
-      to inspect it.", which stays. The line shows and ends as the design
-      call of 2026-12-04 on the line in "The Layers tree" says. Component
-      clicks keep working meanwhile. Milestone 19 shows the same state in the
-      Layers head.
+      to inspect it.", which stays. The line starts, ends, and starts again
+      as the section "Head" of `docs/protocol/mokly-viewer-layers.md` says.
+      Component clicks keep working meanwhile. Milestone 19 shows the same
+      state in the Layers head.
 - [ ] Apply option B of item 128,
       `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
       middle click on a marked link opens the canonical URL in a new tab,
@@ -3568,18 +3650,15 @@ draw and state them first.
       `plans/follow-ups/inspect-first-click-before-map.md`, in the head. The
       head shows the line `Loading element details…` as a polite status,
       where the line "Element details aren’t available for this frame."
-      stands. The line starts at the frame's first show in Inspect, while the
-      usage is ready. It ends when the frame has element details. It also
-      ends when the frame has none, for any reason of a frame without element
-      details, and that other line then replaces it. A later read of the map,
-      after a failed read that can pass, shows the loading line again until
-      that read ends. Meanwhile the tree lists the component rows alone, and
-      each row selects its component at once. When the check passes, the
-      element rows join the tree. When the loading line ends without element
-      details, the rows stay (design calls of 2026-12-04 in "The Layers
-      tree"). The model of Milestone 21 gives this state and these rows. This
-      milestone builds the last part of the answer, so delete the item, and
-      fix the links to it.
+      stands. The line starts, ends, and starts again, and that other line
+      replaces it, as the section "Head" of
+      `docs/protocol/mokly-viewer-layers.md` says. Meanwhile the tree lists
+      the component rows alone, and each row selects its component at once.
+      When the check passes, the element rows join the tree. When the loading
+      line ends without element details, the rows stay (design calls of
+      2026-12-04 in "The Layers tree"). The model of Milestone 21 gives this
+      state and these rows. This milestone builds the last part of the
+      answer, so delete the item, and fix the links to it.
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
@@ -3620,9 +3699,13 @@ draw and state them first.
         `packages/viewer/src/viewer/inspection_layer.tsx`. The highlight draws
         no label for the selected instance on the frame whose selection
         Inspect draws, above its box or moved below it. An instance with
-        several copies has one label, at its first copy, and that label gives
-        way only when the reader selected that copy. A label also draws no
-        chip where the name tag of any selection, such as a selected
+        several copies has one label, at the copy whose box places it: the
+        first copy that shows a box, which can be a later copy. Its place
+        above and its place below use the boxes of that copy. That label gives
+        way only when the reader selected that copy. Note of 2026-12-04: the
+        pages name the copy whose box places the label, in place of "one
+        label, at its first copy" of the Milestone 26 call. A label also draws
+        no chip where the name tag of any selection, such as a selected
         element's or another copy's, overlaps the label at its own place,
         above its box or moved below it. The name tag keeps the canvas
         selection's place, and
@@ -3722,10 +3805,13 @@ changes only the boxes that the viewer gives the canvas selection. Milestone
 - [ ] Apply option B of item 125,
       `plans/follow-ups/layers-region-without-elements.md`. The row of a region
       that holds no element stands at the place that the map of Milestone 25
-      records for it. Such a region is an instance that renders nothing, or a
-      slot that holds only text. The place is the region's parent element and
-      its position among the children of that parent. Delete the item, and fix
-      the links to it.
+      records for it. Such a region is, for example, an instance that renders
+      nothing or only text, or a slot that holds only text. The place is the
+      region's parent element and its position among the children of that
+      parent, and rows at one place keep region order. A region inside
+      another region that holds no element stands under that region's row,
+      as the section "Rows" of `docs/protocol/mokly-viewer-layers.md` says.
+      Delete the item, and fix the links to it.
 - [ ] Apply option D of item 126,
       `plans/follow-ups/layers-instance-copies-selection.md`. When one instance
       renders in several places, the selection keeps the instance key and
@@ -3734,34 +3820,48 @@ changes only the boxes that the viewer gives the canvas selection. Milestone
         clicked element. A route, a host call, and a frame without element
         details take the first copy. A component click before the frame's
         runtime check passes carries no element, so it takes the first copy
-        too.
+        too, and so does a row then (design call of 2026-12-04 in "Design
+        calls of Milestone 27").
   - [ ] The marked row, the opened path, the outlines, the scroll, and
         Escape use that copy. Props, Used by, and the host events keep the
         key. No frame message changes.
+  - [ ] Apply the design call of 2026-12-04 on option D of
+        `plans/follow-ups/text-only-copies-lack-a-target.md` in "Design calls
+        of Milestone 27". When no copy holds the clicked element, a click
+        gives the first copy that lies directly in that element: a copy whose
+        nearest enclosing element is that element. The parents of the map
+        give that element, and for a copy that holds no element, the place
+        that the map of Milestone 25 records for the copy. Else the click
+        gives the first copy. The hover outline shows the copy that a click
+        there would give. A later copy that holds no element scrolls to the
+        element beside its recorded place, else to the parent element of that
+        place. No frame message changes.
+  - [ ] Apply the design call of 2026-12-04 on a highlight label in "Design
+        calls of Milestone 27". A highlight label carries the id of the range
+        whose box places it, and a label click keeps that copy as the chosen
+        copy. A viewer test covers a key whose first range has no box.
   - [ ] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
         The outline and the size tag of a selected instance use the boxes of
         the chosen copy's range. These boxes come from the boundary list that
         `packages/viewer/src/shell/instance_box_model.ts` reads. A selected
         copy shows no padding redline.
-  - [ ] Delete the item and
-        `plans/follow-ups/instance-copies-share-one-outline.md`, and fix the
+  - [ ] Delete the item,
+        `plans/follow-ups/instance-copies-share-one-outline.md`, and
+        `plans/follow-ups/text-only-copies-lack-a-target.md`, and fix the
         links to them.
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. The model gives the
       head's pending state, which says that element details are loading. The
-      state starts at the frame's first show in Inspect, while the usage is
-      ready. It ends when the frame has element details. It also ends when
-      the frame has none, for any reason of a frame without element details.
-      The head's state then turns to the line "Element details aren’t
-      available for this frame." A later read of the map, after a failed read
-      that can pass, gives the pending state again until that read ends.
-      Meanwhile the model gives the component rows alone, nested as the usage
-      ranges nest, and with nothing selected every component row stands
-      closed. When the check passes, the element rows join. Each row that the
-      reader opened stays open, and the element rows open at the default
-      depth and on the selection's path. When the state ends without element
-      details, the rows stay (design calls of 2026-12-04 in "The Layers
-      tree"). Milestone 19 shows it in the head and deletes the item.
+      state starts, ends, and starts again, and the line "Element details
+      aren’t available for this frame." replaces it, as the section "Head" of
+      `docs/protocol/mokly-viewer-layers.md` says. Meanwhile the model gives
+      the component rows alone, nested as the usage ranges nest, and with
+      nothing selected every component row stands closed. When the check
+      passes, the element rows join. Each row that the reader opened stays
+      open, and the element rows open at the default depth and on the
+      selection's path. When the state ends without element details, the rows
+      stay (design calls of 2026-12-04 in "The Layers tree"). Milestone 19
+      shows it in the head and deletes the item.
 - [ ] Add viewer tests for the Layers model, for the rules of decisions 16's
       B and 17's C, and for the answers of 2026-12-04 above.
 
@@ -4149,34 +4249,50 @@ Milestone 26 mockups after Milestone 26 merges.
         to `docs/protocol/mokly-component-control-requests.md` for the
         250-line cap, and the status line of that page links Milestone 7 too.
         Branch: `calummoore/element-inspection-docs-m27-66bx`.
-- [ ] After Milestone 26 merges into `calummoore/json-data-views-mm0d`, merge
+- [x] After Milestone 26 merges into `calummoore/json-data-views-mm0d`, merge
       that branch. Then bring the pages of items 123 and 127 in line with its
       mockups and its design calls.
-  - [ ] The places of the labels and the tags, and the copy of the pending
+      Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The places of the labels and the tags, and the copy of the pending
         state of element details.
-  - [ ] The pages that list the Canvas artboards, such as
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The pages that list the Canvas artboards, such as
         `docs/protocol/mokly-shell-canvas-inventory.md`, and the artboard
         table of the inspector, now in
         `docs/protocol/mokly-component-inspector-mockups.md`, section
         "Artboards". They list the new saved states of Milestone 26.
-  - [ ] Each item 127 TODO of Milestones 18, 19, and 21 links the section
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Each item 127 TODO of Milestones 18, 19, and 21 links the section
         "Head" of the Layers page, `docs/protocol/mokly-viewer-layers.md`,
         and restates no start, end, or restart of the loading line. The
         design bullet "Delivery" keeps Cal's dated words, and adds the
         accepted end with the same link.
-  - [ ] The two accepted design calls of the Milestone 26 orchestrator, the
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The two accepted design calls of the Milestone 26 orchestrator, the
         end of the loading line and the places of the name tag and the size
         tag, get decision lines on the pages, with the reasons that the merged
         design calls record.
-  - [ ] The decision line for the end of the loading line states the rule of
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] The decision line for the end of the loading line states the rule of
         the section "Head" of the Layers page, not a list of reasons: the
         line ends when the read of the map and any runtime check after it
         settle, whatever the result. A list of reasons can leave out an
         outcome, such as a failed read that a later read can fix.
-  - [ ] Where the pages state the design calls of Milestone 26 on the label
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Where the pages state the design calls of Milestone 26 on the label
         of an instance with copies, they name the copy whose box places the
         label, not "the first copy". This holds also in the rule on when that
         label gives way.
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
+  - [x] Lines that the checks found under the same calls: the Layers page
+        split for the 250-line cap, and
+        `docs/protocol/mokly-viewer-layers-layout.md` took "Place And Size"
+        and "Indent And Width", which keep their headings with a pointer.
+        `docs/protocol/mokly-viewer-selection.md` links the variant set rule
+        of the orchestrator's call 8. The pages state the orchestrator's
+        calls 2 and 8, and the plan records them in "Design calls of
+        Milestone 27".
+        Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [x] Keep each changed protocol page under the 250-line cap, and split a page
       that passes it. Keep each heading that another page or a README links.
       Branch: `calummoore/element-inspection-docs-m27-66bx`.

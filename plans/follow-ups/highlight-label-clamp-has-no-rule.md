@@ -11,7 +11,7 @@
   the clamp of the shell's label overlay;
   `packages/viewer/src/viewer/inspection_layer.tsx:236`, the clamp of the
   viewer's inspection layer; and
-  `docs/protocol/mokly-component-workspace-design.md:35-37`, the label rule
+  `docs/protocol/mokly-component-workspace-design.md:36-60`, the label rule
   of the section "Frames Filter And Highlighting".
 - **Reason:** Every option either adds an exception to the workspace
   design's rule that a chip must not obscure its component, or changes
@@ -62,26 +62,30 @@
     shell's window layer inside an embedded viewer whose host page scrolls
     the top bar out of the window.
   - The workspace design says: "Highlight labels are separate rounded chips
-    with a small gap above an intact rounded outline. The chip must not
-    overlap the outline's corner or obscure the component"
-    (`docs/protocol/mokly-component-workspace-design.md:35-37`). In that one
+    with a small gap above an intact rounded outline." It also says: "The
+    chip must not overlap the outline's corner or obscure the component"
+    (`docs/protocol/mokly-component-workspace-design.md:36-40`). In that one
     case, the clamp breaks this rule.
   - A design call of 2026-12-04 in `plans/element-inspection.md` settles
     option C of `plans/follow-ups/nested-highlight-tags-overlap.md`. It moves
-    a label 3px below the smallest rectangle that holds all the boxes of its
+    a label 3px below the smallest rectangle that holds the boxes of its
     instance, when the label's place above would overlap a box of another
-    highlighted instance in the same frame. It says that the dimmed page,
-    the frame's edges, and the selection's tags never move a label. It does
-    not name the top edge of a label layer.
+    highlighted instance in the same frame. For an instance with copies,
+    the pages use the boxes of the copy that the label marks, the copy
+    whose box places it. It says that the dimmed page, the frame's edges,
+    and the selection's tags never move a label. It does not name the top
+    edge of a label layer. The section "Frames Filter And Highlighting" of
+    `docs/protocol/mokly-component-workspace-design.md` states it at lines
+    42-60.
   - Under a design call of 2026-12-02 in the same plan, a highlight label in
     the Browse tab is a control: it selects its component and selects
     Inspect.
   - Milestone 19 of `plans/element-inspection.md`, which builds the Layers
     tree and the nested depth of the highlight, rewrites the label code at
     both lines for option C of the item on nested tags. Milestone 27 of the
-    same plan, its documentation milestone, rewrites the label rule of the
-    workspace design for that option, so option A here also changes that
-    rule.
+    same plan, its documentation milestone, rewrote the label rule of the
+    workspace design for that option on 2026-12-04, so option A here also
+    changes that rule.
 - **Problem:** No rule states where a label stands when its place lies above
   the top edge of its label layer. The shipped clamp then holds the label
   over the top of its own box. The top bar hides this in the standalone
@@ -130,6 +134,14 @@
     `packages/viewer/src/viewer/inspection_layer.tsx`. That item copies the
     boxes that a label click passes, at line 216, and this item sets the
     clamp at line 236. The two changes touch other lines.
+  - [highlight-label-drops-off-stage-copy.md](highlight-label-drops-off-stage-copy.md):
+    the same lines. Both items cite `workspace_inspection_labels.tsx:60-66`,
+    where the shell's overlay draws no label when the first box of a key
+    lies outside the shown part of the frame. Its option A makes both label
+    builders take the first box of the key that lies in that part. So the
+    box that places a label can change, and with it the place that this
+    item's clamp holds, and the viewer's inspection layer then skips such a
+    box too. Neither answer depends on the other.
 - **Recommendation:** B, because it keeps one label rule with no exception.
   The top bar already covers a clamped label in the standalone shell and in
   the embedded layout, so the reader sees no change there. In the one case

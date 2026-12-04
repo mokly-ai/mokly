@@ -167,7 +167,7 @@ frame at a time:
   top and the details below it. The sheet has no separator. Its tree takes up
   to two fifths of the sheet's body at each sheet height, and less while its
   open rows need less, under the
-  [Layers tree](./mokly-viewer-layers.md#place-and-size) rules. The catalogue
+  [Layers tree](./mokly-viewer-layers-layout.md#place-and-size) rules. The catalogue
   sheet holds the catalogue alone.
 - While an instance or an element is selected, a pill above the dock names
   the selection and opens the panel sheet. The pill shows in Inspect only, and

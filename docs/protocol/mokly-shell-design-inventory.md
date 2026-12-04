@@ -42,7 +42,8 @@ the startup and entry states of `design/canvas/loading`, the loading states
 of Props and Usage and the preparation state of Props, each with its failed
 variant, the pending screen inspection on Inspect and on the Browse tab,
 `design/canvas/components/inspection` and
-`design/canvas/components/inspection/browse`, and three Props states,
+`design/canvas/components/inspection/browse`, the loading of element details
+on Inspect, `design/canvas/layers/default/loading`, and three Props states,
 `design/canvas/props/read-only/no-props`,
 `design/canvas/props/states/expired` and
 `design/canvas/props/states/invalid-together`. Catalogue navigation reaches

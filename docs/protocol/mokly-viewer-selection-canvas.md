@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The right panel has no Browse tab, and the canvas selects no element and no copy yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. It also keeps a frame's page from input in Inspect until the frame applies that state. [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component and the chosen copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The right panel has no Browse tab, and the canvas selects no element and no copy yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. It also keeps a frame's page from input in Inspect until the frame applies that state. [Milestone 20](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds the frame's Inspect state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component and the chosen copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree. The copy of a click and the scroll to a later copy read the place of each region that holds no element, which [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -171,20 +171,33 @@ chosen copy beside the key:
 - A row of the [Layers tree](./mokly-viewer-layers.md#rows) gives its copy,
   and a [highlight label](./mokly-component-explorer.md#highlight-components)
   gives the copy at whose box the label stands.
-- A click on the canvas gives the copy that holds the clicked element, and an
-  Escape from an element gives the copy that holds the element.
-- A route and a host call take the first copy on the page. So do a row and a
-  click in a frame without
-  [element details](./mokly-viewer-layers.md#frames-without-element-details).
-- Before the frame's [runtime check](./mokly-frame-elements.md#runtime-check)
-  passes, a component click carries no element, so it takes the first copy
-  too, and so does a row.
+- A click on the canvas gives a copy under the click rule below, and an Escape
+  from an element gives the copy that holds the element.
+- A route and a host call take the first copy on the page. So do a row in a
+  frame without
+  [element details](./mokly-viewer-layers.md#frames-without-element-details)
+  and a row before the frame's
+  [runtime check](./mokly-frame-elements.md#runtime-check) passes.
+
+A click that selects such an instance gives the copy that holds the clicked
+[element](./mokly-frame-elements.md#element-under-the-pointer). When no copy
+holds that element, as for a click on the text of a copy that renders only
+text, the click gives the first copy that lies directly in that element: a
+copy whose nearest enclosing element is that element. The map gives that
+element: the parent of the copy's top elements, or, for a copy that holds no
+element, the parent element of the place that the
+[map](./mokly-element-map.md#format) records for the copy. Otherwise the click
+gives the first copy. So does a click that carries no element, such as a click
+before the runtime check passes or in a frame without element details. The
+hover outline shows the copy that a click at that point would give.
 
 The marked row and the opened path of the Layers tree, the outlines on the
 canvas, the scroll of the frame's page, and
 [Escape](./mokly-viewer-element-selection.md#escape-and-hover) use the chosen
-copy. Props, Used by, and the host events keep the instance key, and they name
-no copy.
+copy. When the chosen copy is a later copy that holds no element, the page
+scrolls to the element beside the place that the map records for the copy,
+else to the parent element of that place. Props, Used by, and the host events
+keep the instance key, and they name no copy.
 
 Decision by Cal on 2026-12-04: the selection keeps the chosen copy beside the
 key, because the scroll, the marked row, the outlines, and Escape then follow
@@ -192,6 +205,15 @@ one rule, with data that the viewer already loads. These options were
 rejected: a mark on every row of the key, with a scroll to the first copy; a
 row that gives only the scroll target; copy identity in the frame events; and
 a range id for the frame's `scrollTo` in wire version 6.
+
+Decision of the element inspection orchestrator on 2026-12-04: when no copy
+holds the clicked element, a click gives the first copy that lies directly in
+it, and a later copy without elements scrolls beside its recorded place,
+because this names the exact copy wherever the map can, keeps the row rule of
+Cal's decision, and keeps the frame messages of wire version 6. The first copy
+for every such click was rejected, and so were a row that leaves the page
+still or gives the first copy, a hit range in the frame's events with a scroll
+to a range, and events that carry only the boxes of the hit range.
 
 Decision of the element inspection orchestrator on 2026-12-04: before the
 check passes, a row takes the first copy, as a component click does, because

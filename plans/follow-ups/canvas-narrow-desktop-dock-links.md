@@ -11,9 +11,9 @@
     `:210-222`, the dock. Its Catalogue links to
     `design/canvas/stage/catalogue` at `:213`, and its current tab links to
     the state's `panelSheet` at `:215`.
-  - `examples/basic/specs/design/canvas/parts/selection.tsx:165` and `:192`
+  - `examples/basic/specs/design/canvas/parts/selection.tsx:148-191`
     (`Pill`), the shared pill of `SelectionPill` and `ElementPill`, which
-    links to `panelSheet` too.
+    links to `panelSheet` too, at lines 160 and 187.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form below
     900 px.
   - Each `panelSheet:` record under `examples/basic/specs/design/canvas`,
@@ -25,9 +25,9 @@
   - `docs/protocol/mokly-design-links.md:43-50`, the link behaviour, and
     `docs/protocol/mokly-design-links-navigation.md:30` and `:37`, the rows
     of the dock and the selection pill.
-  - `docs/protocol/mokly-design-links-navigation.md:94-97` and
-    `docs/protocol/mokly-shell-canvas-inventory.md:171-172` and `:185-187`,
-    which name the dock destinations of three Inspect states.
+  - `docs/protocol/mokly-design-links-navigation.md:98-103` and
+    `docs/protocol/mokly-shell-canvas-inventory.md:174-175`, `:187-190`, and
+    `:204-206`, which name the dock destinations of three Inspect states.
 - **Reason:** The links lie in the shared Canvas shell and in sixteen states
   outside the Storybook mockups that the branch draws.
 
@@ -62,7 +62,7 @@
     and `:189-208` (`CanvasWork`) show. A desktop render draws both panels
     as floating panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:138-139`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:141-142`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
@@ -72,10 +72,13 @@
     destination of the state. The selection pill links to the same
     destination where the state draws a pill.
   - The search `grep -rn 'panelSheet:' examples/basic/specs/design/canvas`
-    found 13 records at commit `e5bcec1f5`. One record, the `fitted` helper
-    of `examples/basic/specs/design/canvas/evidence/parts/navigation.ts`,
-    covers nine states. So 21 states give the dock's current tab a
-    destination: sixteen link to their own artboard, and five link to
+    found 13 records at commit `e5bcec1f5`. It finds 14 since the merge of
+    Milestone 26 on 2026-12-04, which added the record of
+    `design/canvas/layers/default/highlight-nested-closed`. One record, the
+    `fitted` helper of
+    `examples/basic/specs/design/canvas/evidence/parts/navigation.ts`,
+    covers nine states. So 22 states give the dock's current tab a
+    destination: sixteen link to their own artboard, and six link to
     another artboard.
   - Sixteen states link the dock's current tab to their own artboard:
     - `design/canvas/inspect/unchanged`
@@ -92,7 +95,7 @@
       `design/canvas/outcomes/removed-variant/inspect`
   - The mobile render of each of these states opens its sheet, so the dock
     hides there, and the link shows only in a narrow desktop document.
-  - Five states link the dock's current tab to another artboard:
+  - Six states link the dock's current tab to another artboard:
     - `design/canvas/flows/tour` opens `design/canvas/flows/tour/mobile`.
     - `design/canvas/inspect/selection` opens
       `design/canvas/inspect/sections`. Its `SelectionPill` opens the same
@@ -104,9 +107,14 @@
       artboard.
     - `design/canvas/outcomes/added/inspect` opens
       `design/canvas/outcomes/added/inspect-sheet`.
+    - `design/canvas/layers/default/highlight-nested-closed` opens
+      `design/canvas/layers/default/highlight-nested`. Its `SelectionPill`
+      opens the same artboard
+      (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+      Milestone 26 added this state on 2026-12-04.
   - The dock's current tab is Browse on `design/canvas/flows/tour` and on
     Profile's `design/canvas/inspect/unchanged`. It is Inspect on the other
-    four states that link to another artboard.
+    five states that link to another artboard.
   - The viewer draws each desktop document in a 1280 × 800 frame. So the
     compact form of a desktop document shows only when a reader opens the
     document in a window narrower than 900 px.
@@ -137,7 +145,7 @@
   states, the branch applied A on 2026-11-25.
   - **A.** Remove the sixteen links to the shown artboard, as the branch did
     for the three story Inspect states. The dock's tab is then a picture in
-    those states. The dock's Catalogue, the five other tab links, and their
+    those states. The dock's Catalogue, the six other tab links, and their
     pill links stay wrong. Effort: Small.
   - **B.** Let the shared shell open, in a narrow desktop document, the sheet
     that the state names. Each dock link then opens a desktop artboard that
@@ -166,16 +174,16 @@
       that the check stays as strict.
     - Say in the two dock rows of
       `docs/protocol/mokly-design-links-navigation.md` that a desktop render
-      draws these controls as pictures. Say it also in the three statements
-      that name a dock destination:
-      `docs/protocol/mokly-design-links-navigation.md:94-97` and
-      `docs/protocol/mokly-shell-canvas-inventory.md:171-172` and
-      `:185-187`. The link rules of `docs/protocol/mokly-design-links.md`
+      draws these controls as pictures. Say it also in the statements that
+      name a dock destination:
+      `docs/protocol/mokly-design-links-navigation.md:98-103` and
+      `docs/protocol/mokly-shell-canvas-inventory.md:174-175`, `:187-190`,
+      and `:204-206`. The link rules of `docs/protocol/mokly-design-links.md`
       already require it, so no requirement changes.
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:138-139`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:141-142`, so it needs the
     user's decision. Effort: Medium.
   - **F.** Add a design catalogue check. In a desktop view, a dock control or
     a selection pill has no address, or it opens an artboard whose desktop
@@ -209,6 +217,18 @@
     `examples/basic/specs/design/canvas/parts/shell.tsx` and of the
     navigation files into one record. D here then becomes a default of that
     record.
+  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+    the same links. A design call of that item added
+    `design/canvas/layers/default/highlight-nested-closed`, whose pill and
+    dock open `design/canvas/layers/default/highlight-nested`
+    (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+    Under D here, the desktop render of that state draws its pill and its
+    dock as pictures. Under each option there, the closed state stays, so
+    neither answer depends on the other.
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same kind of fix. Its options check the rules of the mockups over every
+    artboard, as F here checks the dock controls and the selection pill, and
+    each such check waits for the user's approval.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

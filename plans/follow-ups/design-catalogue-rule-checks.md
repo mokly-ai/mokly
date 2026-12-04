@@ -108,7 +108,7 @@
     expanded" for the expanded rows, and so does
     `docs/protocol/mokly-component-design-inventory.md:29`. A control
     without an artboard of its outcome is a picture of itself
-    (`docs/protocol/mokly-component-inspector-design.md`, section
+    (`docs/protocol/mokly-component-inspector-mockups.md`, section
     "Navigation And Metadata", and
     `docs/protocol/mokly-shell-design-catalogue.md:172-180`). So the first
     and the third phone rule ask more than these pages.
@@ -172,6 +172,20 @@
     the same kind of fix. It asks how the design checks make sure that each
     shared component that a design view draws is a registered use, with one
     check over every design view.
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md): the
+    same props. Both items cite the sheet props of `CanvasShell` in
+    `examples/basic/specs/design/canvas/parts/shell.tsx`. Its option E makes
+    each artboard state its phone sheet, and C here checks the phone sheet
+    rules over every artboard, so C can read that explicit sheet. Neither
+    answer depends on the other.
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
+    the same kind of fix. Its option F adds a design catalogue check over
+    every desktop view for the dock controls and the selection pill, and it
+    also waits for the user's approval of a new check.
+  - [ui-state-mockup-coverage.md](ui-state-mockup-coverage.md): the same
+    test file. Its options add a check over the whole catalogue in
+    `tests/design_catalogue.test.ts`, which has 296 lines of its 300-line
+    cap, so a new check of either item goes into a helper or a new file.
 - **Recommendation:** B, because it is cheap, it needs no exemption, since a
   selected frame already marks no row under the rule, and it catches a
   regression that no other output shows. C waits for the answer to the phone

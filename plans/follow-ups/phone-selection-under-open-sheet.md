@@ -7,10 +7,10 @@
   finding 1, with the problem outside the scope that the check of that
   finding found.
 - **Location:** `docs/protocol/mokly-shell-device-chrome.md:113`, the section
-  "Compact Layout"; `docs/protocol/mokly-viewer-selection-canvas.md:209-220`,
+  "Compact Layout"; `docs/protocol/mokly-viewer-selection-presentation.md:145-156`,
   its section "Compact Layout", which says that the one frame draws the
   selection as the wide layout does; and
-  `docs/protocol/mokly-viewer-layers.md:153-156`, the page scroll to a Layers
+  `docs/protocol/mokly-viewer-layers.md:161-164`, the page scroll to a Layers
   selection, which ignores the sheet. In the mockups:
   `examples/basic/design-canvas-compact.css:12-20`, the sheet, `:39-41`, the
   expanded sheet, `:68-81`, the entry bar, and `:91-109`, the compact stage,
@@ -60,11 +60,11 @@
     visible above the expanded sheet
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
     from line 113). Neither that section nor the section "Compact Layout" of
-    `docs/protocol/mokly-viewer-selection-canvas.md` moves the canvas for a
+    `docs/protocol/mokly-viewer-selection-presentation.md` moves the canvas for a
     selection under a sheet.
   - A press on a Layers row selects on the tree's frame. The frame becomes
     the active frame, its page scrolls to the selection, and the details
-    show it (`docs/protocol/mokly-viewer-layers.md:153-156`). The built
+    show it (`docs/protocol/mokly-viewer-layers.md:161-164`). The built
     viewer has no Layers tree yet, and Milestone 19 of
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
@@ -101,7 +101,7 @@
   - These y values are screen pixels of the mockups, where a label scales
     with the frame: at the phone's 72% zoom, a label is 13.6px high. The
     product keeps the labels and the tags at their size at every zoom
-    (`docs/protocol/mokly-viewer-selection-canvas.md:180-185`).
+    (`docs/protocol/mokly-viewer-selection-presentation.md:116-118`).
   - A design call of 2026-12-04 in `plans/element-inspection.md` answers
     this artboard with a second saved state:
     `design/canvas/layers/default/highlight-nested-closed` draws the same
@@ -219,6 +219,14 @@
     that waits for this answer. Its option C checks the phone sheet rules of
     the mockups over every artboard, and those rules depend on the option
     that the user chooses here.
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
+    the same links. The saved state
+    `design/canvas/layers/default/highlight-nested-closed` of this item
+    sends its pill and its dock to
+    `design/canvas/layers/default/highlight-nested`. That item asks what
+    the dock and the pill of a desktop render open below the shell's
+    breakpoint, and its option D draws them as pictures. Under each option
+    here, the closed state stays, so neither answer depends on the other.
 - **Recommendation:** C, because only C answers a row press in an expanded
   sheet, where 44px of canvas cannot hold the 75px of an Action's marks. The
   first recommendation was B, before C existed.

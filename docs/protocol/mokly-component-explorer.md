@@ -156,10 +156,11 @@ At the nested depth, the highlight draws the component that it focuses on and
 its siblings, the other components that the same component holds, with their
 labels, and the rest dims again. Each label stands where the
 [label rule](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
-puts it, and the selection's tags stand where the
-[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance) puts
-them. Sibling or repeated instances stay independently selectable through
-outlines and the Layers tree.
+puts it. The
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance)
+says where the selection's tags stand, and when a label gives way to them.
+Sibling or repeated instances stay independently selectable through outlines
+and the Layers tree.
 
 Decision of the element inspection orchestrator on 2026-12-03: only a selection
 focuses the highlight, and the opening of a Layers row does not. The focus

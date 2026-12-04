@@ -113,8 +113,8 @@ in this order:
 
 Selection, Props, and Usage are the details below the tree. A separator that
 the reader drags splits Inspect's height between the tree and the details, as
-the Layers tree's [place and size](./mokly-viewer-layers.md#place-and-size)
-say. The details scroll apart from the tree, and a new selection scrolls them
+the [Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size) says.
+The details scroll apart from the tree, and a new selection scrolls them
 to the Selection section. Props and Usage are folded sections: native
 disclosures whose head names the section and its count where one is known.
 Never combine the Layers tree, all props, and all usage lists into one
@@ -133,6 +133,20 @@ While nothing is selected, the Selection section reads
 `Click an element on a frame to inspect it.` Decision: one hint that is true
 for every click, because a click can select an element, and an element has no
 props.
+
+Whenever the [head of the Layers tree](./mokly-viewer-layers.md#head) shows
+the line `Loading element details…`, the section shows the same line directly
+below its own head: with nothing selected, with an instance selected, and with
+a frame of a variant set selected. Both lines then describe the frame that the
+tree lists. With nothing selected, the line stands above the hint, which
+stays. The line is a plain note, not a status, so that a screen reader
+announces the loading once, from the head of the Layers tree.
+
+Decision of the element inspection orchestrator on 2026-12-04: the line shows
+in every state of the section, not only with an instance selected or with
+nothing selected, because one place and one condition serve every state. A
+reader whose click selected nothing reads the reason there first, and a click
+outside every component waits for the check also while a frame is selected.
 
 The section shows no path, no children, and no Elements row. The
 [Layers tree](./mokly-viewer-layers.md#open-rows) directly above it opens the
@@ -153,9 +167,7 @@ as one image whose accessible name gives the same numbers in words. An
 instance without a box model shows its size alone. The
 [canvas selection presentation](./mokly-viewer-selection-presentation.md#sizes)
 defines the sizes. On a frame whose element details are not available, a line below
-the head reads `Element details aren’t available for this frame.` While the
-frame's [element details load](./mokly-viewer-layers.md#head), a line in its
-place says that element details are loading.
+the head reads `Element details aren’t available for this frame.`
 
 With an element selected, the section's head holds a chip with the element's
 [holding component](./mokly-viewer-element-selection.md#terms), or with the

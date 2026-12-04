@@ -41,6 +41,6 @@
 - **Wider fix:** None. The fix is one condition of one click rule, and no other rule selects an element outside the component that decides the click.
 - **Previous examples:** None found.
 - **Related:**
-  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same code. A click on the text of an instance that renders only text carries the parent element outside the instance. That item asks which copy such a click gives, and this item asks what a second click selects. Neither answer depends on the other.
+  - [text-only-copies-lack-a-target.md](./text-only-copies-lack-a-target.md): the same code. A click on the text of an instance that renders only text carries the parent element outside the instance. That item says which copy such a click gives: under its option D, which the orchestrator of `plans/element-inspection.md` chose on 2026-12-04, the click gives the first copy that lies directly in that parent element. This item asks what a second click selects. Neither answer depends on the other.
 - **Recommendation:** A. It keeps the second click inside the component that the reader chose, as Cal's decision of 2026-12-01 intends, with data that the viewer already reads.
 - **Action:** ask the user, because A changes the click rule of the section "Clicks", and no recorded decision says what such a click selects.
