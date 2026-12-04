@@ -143,9 +143,14 @@ removes, a `load` event, a change of a frame's state, sandbox or source, a
 navigation or a document of a frame with its address and response status,
 and a message between the window and a frame. The viewer does not report
 why a mount failed, so the lines before a frame's change to `error` show the
-way that the frame took. A failed test keeps its Electron profile under
-`.context/m5/`. It prints the path of each Chromium log and frame record, and
-the last 200 lines of each frame record. A passed test removes its profile.
+way that the frame took. A failure of the record itself only warns, and it
+never changes the result of the test. When the offline check of the global
+setup or the test fails, also by a timeout, the run keeps its Electron profile
+under `.context/m5/`. Before it closes the shell, it prints the path of each
+Chromium log and frame record, the first error of the record, and the last 200
+lines of each frame record. A run that passes removes its profile after the
+shell closes. A failed close keeps the profile, and it never replaces the
+first error of the run.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the complete stack when the default ports are busy. Rebuild after
 changing ports because Expo bakes the API origin into the export.
@@ -293,8 +298,9 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Safe main-process diagnostics](./src/diagnostics.ts)
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)
-- [Build](./scripts/build.mjs), [Electron smoke](./src/_tests_/desktop.spec.ts)
-  and its [frame record](./src/_tests_/frame-record.ts)
+- [Build](./scripts/build.mjs), [Electron smoke](./src/_tests_/desktop.spec.ts),
+  its [profile run](./src/_tests_/profile-run.ts), which keeps the profile of
+  a failed run, and its [frame record](./src/_tests_/frame-record.ts)
 - [App icon source](./build/icon.svg) and [icon renderer](./scripts/icon.mjs)
 - [Release inputs](./scripts/release-environment.py), [packaging](./scripts/package.mjs)
   and [packaged launch](./scripts/packaged-smoke.mjs)

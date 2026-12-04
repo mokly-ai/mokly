@@ -20,31 +20,31 @@ export function profileDirectory(label: string): string {
   return scratchDirectory(resolve("../../.context/m5", label + "-"));
 }
 
+/**
+ * Launch the shell with `profile` and wait until its first screen shows.
+ * `started` receives the application as soon as it runs, so that its owner
+ * can close it also when a later wait fails.
+ */
 export async function launch(
   profile: string,
-  address?: string,
+  started: (electron: ElectronApplication) => void,
 ): Promise<ElectronApplication> {
   const output = launchOutput(profile);
   const electron = await _electron.launch({
-    args: [
-      ".",
-      `--user-data-dir=${profile}`,
-      ...output.args,
-      ...(address ? [address] : []),
-    ],
+    args: [".", `--user-data-dir=${profile}`, ...output.args],
     cwd: process.cwd(),
     env: {
       ...process.env,
       MKC_DESKTOP_CATALOGUE_SOURCE: `http://*.localhost:${new URL(catalogueOrigin).port}`,
     },
   });
+  started(electron);
   keepLog(electron, output.log);
   const page = await electron.firstWindow();
   await page.waitForURL((url) => url.protocol === "mokly-app:");
   // The first document has started, so the record covers each later one.
   await recordFrames(electron, output.frames);
-  if (!address)
-    await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
+  await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
   await electron.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setBounds({
       x: 20,

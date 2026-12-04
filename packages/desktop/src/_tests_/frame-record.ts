@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 
-import type { ElectronApplication, Frame } from "@playwright/test";
+import type { ElectronApplication, Frame, Page } from "@playwright/test";
 
 declare global {
   interface Window {
@@ -13,6 +13,14 @@ const binding = "__mkcFrameRecord" satisfies keyof Window;
 
 /** How many characters of one message the record keeps. */
 const keptCharacters = 400;
+
+/** The first error that stopped a line of each frame record, by its file. */
+const recordErrors = new Map<string, string>();
+
+/** The first error that stopped a line of each frame record, by its file. */
+export function frameRecordErrors(): ReadonlyMap<string, string> {
+  return recordErrors;
+}
 
 /**
  * Write the frame events of each later document of the application to
@@ -28,14 +36,34 @@ const keptCharacters = 400;
  *   response status, and each message that the window sends to it.
  * - `"in":"playwright"`: each navigation of a frame, also of a document
  *   that runs no script.
+ *
+ * A failure of the record never ends the test or replaces its error. It
+ * warns once, and `frameRecordErrors` keeps the first one.
  */
 export async function recordFrames(
   electron: ElectronApplication,
   file: string,
 ): Promise<void> {
+  const failed = (error: unknown) => {
+    if (recordErrors.has(file)) return;
+    recordErrors.set(file, String(error));
+    console.error(`The frame record ${file} misses lines: ${String(error)}`);
+  };
+  // Each callback of the record runs through this guard, also a callback
+  // that returns a promise.
+  const guarded =
+    <Args extends unknown[]>(callback: (...args: Args) => unknown) =>
+    (...args: Args): void => {
+      try {
+        const result = callback(...args);
+        if (result instanceof Promise) void result.catch(failed);
+      } catch (error) {
+        failed(error);
+      }
+    };
   const write = (entry: object) =>
     appendFileSync(file, JSON.stringify(entry) + "\n");
-  const navigated = (frame: Frame) => {
+  const navigated = guarded((frame: Frame) => {
     if (frame.parentFrame())
       write({
         at: new Date().toISOString(),
@@ -43,12 +71,16 @@ export async function recordFrames(
         event: "navigated",
         url: frame.url(),
       });
-  };
+  });
   for (const page of electron.windows()) page.on("framenavigated", navigated);
-  electron.on("window", (page) => page.on("framenavigated", navigated));
+  electron.on(
+    "window",
+    guarded((page: Page) => page.on("framenavigated", navigated)),
+  );
   const context = electron.context();
-  await context.exposeBinding(binding, (_source, entry: object) =>
-    write(entry),
+  await context.exposeBinding(
+    binding,
+    guarded((_source: unknown, entry: object) => write(entry)),
   );
   await context.addInitScript(observeFrames, keptCharacters);
 }

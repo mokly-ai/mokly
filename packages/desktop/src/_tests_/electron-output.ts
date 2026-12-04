@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type {
   BrowserContext,
   ElectronApplication,
   Page,
 } from "@playwright/test";
+
+import { frameRecordErrors } from "./frame-record";
 
 /** How many of the last lines of a log or a record a failure prints. */
 const printedLines = 200;
@@ -73,8 +75,9 @@ export function printCaptureFailure(
 
 /**
  * Print where the profile of a failed run stays, the Chromium log and the
- * frame record of each of its launches, and the last lines of each frame
- * record. It never throws, so the failure of the run stays the error.
+ * frame record of each of its launches, the first error of each record that
+ * misses lines, and the last lines of each frame record. It never throws, so
+ * the failure of the run stays the error.
  */
 export function printKeptProfile(profile: string): void {
   let files: string[];
@@ -89,11 +92,15 @@ export function printKeptProfile(profile: string): void {
     );
     return;
   }
+  const recordErrors = [...frameRecordErrors()]
+    .filter(([file]) => dirname(file) === profile)
+    .map(([file, error]) => `The frame record ${file} misses lines: ${error}`);
   console.error(
     [
       `The run failed, so its Electron profile stays at ${profile}.`,
       "It holds the Chromium log and the frame record of each launch:",
       ...files.map((file) => `  ${file}`),
+      ...recordErrors,
       ...files
         .filter((file) => file.endsWith(".jsonl"))
         .flatMap((file) => lastLines(file, "frame record")),
