@@ -118,14 +118,18 @@ runner offers an agent program only at the version that the runner checks.
 The command offers no other agent program. It prints one line for each agent
 program, as [Output](#output) says.
 
-Each agent process gets `MOKLY_SERVE_ORIGIN`, the loopback origin of serve,
-such as `http://127.0.0.1:43127`. Decision: the command passes the origin,
-because a tool of the agent reads the entries, the pictures and the build
-errors from serve, and only the command knows the port.
+The command registers the Mokly MCP server with its runner, so every agent
+process gets it. The server is a command of the same `mokly` binary. It gets
+`MOKLY_SERVE_ORIGIN`, the loopback origin of serve, such as
+`http://127.0.0.1:43127`. Decision: the command registers the server,
+because it reads the entries, the pictures and the build errors from serve,
+and only the command knows the port. A host then names no MCP server in its
+turns.
 
 The runner starts helper processes of `mokly` for each agent process. These
 helpers are hidden arguments under `connect`. `mokly` has no top-level
-command for them.
+command for them. One helper gives Git the GitHub token of a turn
+whose credential names a Git credential route.
 
 ## Output
 

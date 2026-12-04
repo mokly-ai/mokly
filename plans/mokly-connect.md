@@ -73,9 +73,10 @@ those of that plan.
   a later plan with a seam, because Mokly sandboxes keep a second path.
 - **14 A**, 2026-12-02: each turn picks its login when it starts: personal
   login, then workspace login, then Mokly credits.
-- **31 C**, 2026-12-03: the starter ends a session from the panel, and an
-  owner or admin can end any session. A session also ends after 30 minutes
-  with no turn and no member in its panel.
+- **175 C**, 2026-12-04: the × of a session tab only hides the tab. No
+  session ends. It replaced decision 31 C of 2026-12-03, which ended a
+  session after 30 minutes of inactivity. So a link never ends with a
+  session. It ends when its branch sandbox is lost or destroyed.
 - **42 B**, 2026-12-03: Mokly stops a turn after 2 hours, and the panel says
   why. The turn token expires a little after the cap.
 - **50 B**, 2026-12-03: the gateway reads a cut answer to its end only for
@@ -97,7 +98,9 @@ those of that plan.
   the sandbox's files.
 - **176 A**, 2026-12-04: the sandbox's Mokly MCP server lists the
   catalogue's entries, renders a screen to a picture, and reads serve's build
-  errors.
+  errors. The agents panel's call of the same day: `mokly connect` runs it
+  and registers it with its embedded runner, so `mkc-api` sends no
+  `mcpServers`.
 - Repository rule: Mokly never depends on the cloud. So the link is a public
   Mokly protocol under `docs/protocol/`, and Mokly Cloud implements its host
   side in `mkc-` crates. Live cloud features use Rust, Postgres and
@@ -208,6 +211,10 @@ In v1 only `mkc-api` creates codes, so no code route and no window on code
 creation exist yet. The cap of 5 connected sessions for each user account
 moved to "Later work", because the limit of two unpaused branch sandboxes
 (decision 154 B) bounds the links of each workspace in v1.
+
+Changed on 2026-12-04: decision 175 C replaced 31 C, so no session ends. The
+call above on offline sessions waits with the cap, for the later plan of
+members' own machines.
 
 ### 200. Who builds the local mode work that v1 needs (open)
 
@@ -441,8 +448,8 @@ moved to "Later work", because the limit of two unpaused branch sandboxes
 ### Design calls of the brainstorm, 2026-12-02
 
 The orchestrator of the agents panel workspace made these calls in the
-brainstorm. Decision 18 D of 2026-12-03 settles D6, and decision 31 C adds
-an end to D17.
+brainstorm. Decision 18 D of 2026-12-03 settles D6. Decision 31 C added an
+end to D17 on 2026-12-03, and decision 175 C removed it again on 2026-12-04.
 
 On 2026-12-04, decision 180 limited v1 to Mokly sandboxes. In v1, D1, D2,
 D5, D7, D8, D12 and D13 apply as written. D14 becomes one link for each
@@ -489,7 +496,7 @@ machines, under "Later work".
   toward the limit of two active sessions.
 - **D17.** The panel shows the machine as offline while the link is down. The
   session ends when `connect` stops. The runner's outbox keeps events across
-  reconnects. Decision 31 C of 2026-12-03 adds the inactivity end.
+  reconnects.
 - **D18.** `connect` warns that the agent runs commands as this user with no
   approval prompts, says that Ctrl-C ends the session, and recommends a
   container.
@@ -613,12 +620,15 @@ where it says so.
   Self-update, ports, skills, the context folder, secret runs and backend
   tools stay off. Reason: `connect` knows the port of serve, and a source
   edit needs none of the rest.
-- **Serve's address for the agent.** `connect` gives each agent process the
-  loopback origin of serve in `MOKLY_SERVE_ORIGIN`, through the runner's
-  environment file. Reason: the Mokly MCP server of decision 176 A reads the
-  entries, the pictures and the build errors from serve, and only `connect`
-  knows serve's port. My call of 2026-12-04. The agents panel plan builds the
-  MCP server and names it in the turn's `mcpServers`.
+- **The Mokly MCP server.** `connect` registers the Mokly MCP server of
+  decision 176 A with its embedded runner, through the runner's MCP settings,
+  so every agent process of the sandbox gets it, and `mkc-api` sends no
+  `mcpServers`. The server is a command of the same `mokly` binary, which
+  agents-panel Milestone 33 adds. `connect` gives it the loopback origin of
+  serve in `MOKLY_SERVE_ORIGIN`. Reason: only `connect` knows serve's port.
+  Changed on 2026-12-04 from my call of the same day, under which the API
+  named the server in each turn, to follow the agents panel's call. Needed by
+  agents-panel Milestone 33.
 - **The agent programs.** `connect` finds `claude` on its `PATH` and gives
   its path to the runner. The runner offers it only at its exact pin, and the
   session template installs that version (D5). `connect` logs one line for
@@ -676,8 +686,10 @@ where it says so.
   each message. Changed on 2026-12-04: the role check of the member who ran
   `connect` returns with own machines.
 - **Offline alone never ends a link.** A paused sandbox has no link, and its
-  resume brings the same link back. The agents panel decides when a sandbox
-  is lost (decision 151 A).
+  resume brings the same link back. A link that does not come back online
+  after a resume counts as a lost sandbox (decision 151 A). The agents panel
+  decides when a sandbox is lost, from the online state, and ends its
+  record. The sweeper then ends the link.
 - **The turn cap.** Mokly stops a turn after 2 hours with a `stop` on the
   link (decision 42 B). While the link is down, the `stop` waits for the
   link, and the expiry of the turn token ends model requests.
@@ -818,7 +830,9 @@ decision 200.
       second up to 30 seconds, or the `Retry-After` of a refusal. Needed by
       agents-panel Milestone 9.
 - [ ] Forward screen requests to serve with a loopback `Host` and without
-      credential headers. Send the status lines and the goodbye.
+      credential headers. Send the status lines and the goodbye. Needed by
+      agents-panel Milestones 9 and 12, which read the serve states, ready
+      included.
 - [ ] End on `SIGINT` and `SIGTERM`, and log the reason of an end from the
       host.
 - [ ] Test against a host of `mokly-link` in the same process: each refusal,
@@ -826,8 +840,10 @@ decision 200.
 - [ ] Add the codes `connect-refused`, `connect-unsupported-version` and
       `connect-unsupported-platform` to the code table of
       `docs/protocol/mokly-terminal-errors.md`.
-- [ ] Add `docs/guides/cli/connect.md`, and update
-      [the Mokly CLI README](../crates/mokly-cli/README.md).
+- [ ] Update [the Mokly CLI README](../crates/mokly-cli/README.md). The
+      members' guide `docs/guides/cli/connect.md` moved to "Later work" on
+      2026-12-04, because guides describe what a member runs, and no member
+      runs `connect` in v1.
 
 ## Milestone 6: The embedded runner
 
@@ -835,9 +851,16 @@ Depends on: 3, 5
 
 - [ ] Pin the agent-runner commit of Milestone 3 for Unix targets, and run
       the runner through its library entry over the runner channel.
-- [ ] Find `claude` on the `PATH`, give its path to the runner, log one line
-      for each agent from the `hello`, and give the agent processes
-      `MOKLY_SERVE_ORIGIN`.
+- [ ] Find `claude` on the `PATH`, give its path to the runner, and log one
+      line for each agent from the `hello`.
+- [ ] Name the runner's helpers as hidden arguments under `connect`, through
+      the helper names of Milestone 3, and serve them: the MCP helper and the
+      `git-credential` helper. The turn credential's `gitCredentialUrl` then
+      gives `git` and `gh` the turn starter's token. Needed by agents-panel
+      Milestone 32.
+- [ ] Register the Mokly MCP server of decision 176 A with the runner, as a
+      command of the same `mokly` binary, with `MOKLY_SERVE_ORIGIN` set to
+      serve's loopback origin. Needed by agents-panel Milestone 33.
 - [ ] Test a runner `hello` that reaches a test receiver through the link,
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.
@@ -984,6 +1007,8 @@ Each item moved here on 2026-12-04, because decision 180 limits v1 to
 Mokly's own E2B sandboxes with Claude. A later plan for own machines picks
 them up.
 
+- **The members' guide** `docs/guides/cli/connect.md`, which ships with the
+  npm package and describes what a member runs.
 - **Connect a machine.** The app gives a member a command with a one-use
   code (D11), through `POST /v1/projects/{projectId}/connect-codes` for
   owners, admins and members, with the rate window of decision 19 E on code

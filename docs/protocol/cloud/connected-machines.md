@@ -122,7 +122,8 @@ branch sandbox as starting, live or reconnecting, and to find a lost sandbox.
 
 Offline alone never ends a link. A paused sandbox has no socket, and its
 resume brings the same link back. The agents panel decides when a sandbox is
-lost, under agents-panel decision 151 A, and ends its record. The sweeper
+lost, under agents-panel decision 151 A, and ends its record. A link that
+does not come back online after a resume counts as a lost sandbox. The sweeper
 also ends each link whose sandbox record ended, online or offline, so that a
 link with no socket also ends. Decision: the sweeper ends offline links,
 because only the replica that holds a socket runs the link's own check.
