@@ -146,10 +146,12 @@ Report: `.context/comparison-evidence-file-cards/reports/m1-ui-implementor.md`.
 
 Depends on: 1
 
-- [ ] State the cards, the open rule with Cal's decision, the count, the
+- [x] State the cards, the open rule with Cal's decision, the count, the
       wrapping and the card spacing in the shell presentation contract.
-- [ ] Align the presentation contract and the Canvas inventory with the cards.
-- [ ] Update the `@mokly/ui` README and the design library stylesheets README.
+- [x] Align the presentation contract and the Canvas inventory with the cards.
+- [x] Update the `@mokly/ui` README and the design library stylesheets README.
+
+Report: `.context/comparison-evidence-file-cards/reports/m2-docs-implementor.md`.
 
 ## Milestone 3: Tests outside the UI package
 
