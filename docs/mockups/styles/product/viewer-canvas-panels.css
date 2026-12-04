@@ -28,12 +28,15 @@
 }
 
 /* The panel floats over the canvas on the surface, with a hairline, a 12px
-   radius on a pointer viewport and a deep, soft shadow. */
+   radius on a pointer viewport and a deep, soft shadow. The drawn modal clips
+   what it holds to that radius, as the app's modal surface does, so a strip
+   at its foot keeps the rounded corners. */
 [data-color-scheme] .fo-viewer-surface .fo-viewer-panel {
   border-color: var(--mk-color-border);
   box-shadow: var(--fo-canvas-shadow-deep);
 }
 [data-color-scheme] .fo-viewer-surface .fo-viewer-modal {
+  overflow: hidden;
   border-radius: var(--fo-canvas-radius);
 }
 

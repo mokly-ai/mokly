@@ -155,7 +155,8 @@ export function ViewerScreen({
  *
  * A panel led by its search draws the field in the bar in place of the
  * visible title, as the switcher does. The title stays the document's
- * heading for assistive technology, visually hidden.
+ * heading for assistive technology, visually hidden. A `footer` ends the
+ * panel after its body, as the loaded switcher's key strip does.
  */
 export function ViewerPanelScreen({
   id,
@@ -166,6 +167,7 @@ export function ViewerPanelScreen({
   close,
   screen,
   search,
+  footer,
   children,
 }: {
   id: string;
@@ -178,6 +180,8 @@ export function ViewerPanelScreen({
   screen?: string;
   /** The search that leads the panel, in the bar in place of the title. */
   search?: ReactNode;
+  /** What ends the panel after its body. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -224,6 +228,7 @@ export function ViewerPanelScreen({
               to={close}
             />
           }
+          {...(footer === undefined ? {} : { footer })}
         >
           {children}
         </Panel>

@@ -137,6 +137,38 @@ for (const viewport of ["desktop", "mobile"] as const)
       },
     );
 
+    test("switcher keyboard cues: " + label, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(url("switcher"));
+      const rows = page.getByRole("listitem");
+      const current = page.getByText("Current", { exact: true });
+      const active = rows.filter({ has: current });
+      await expect(active).toBeVisible();
+      const desktop = viewport === "desktop";
+      const others = desktop ? rows.filter({ hasNot: current }) : rows;
+      for (const row of await others.all())
+        await expect(row).toHaveCSS("outline-style", "none");
+
+      if (!desktop) return expect(page.locator(".fo-panel-keys")).toBeHidden();
+
+      await expect(active).toHaveCSS("outline-style", "solid");
+      await expect(active).toHaveCSS("outline-width", "2px");
+      await expect(active).toHaveCSS("outline-offset", "-2px");
+      const afterBody = ".fo-viewer-panel-body ~ .fo-panel-keys:last-child";
+      const strip = page.locator(afterBody).filter({ visible: true });
+      const keys = /^↑\s*↓\s*Move\s*↵\s*Open\s*esc\s*Close$/;
+      await expect(strip).toHaveText(keys, { useInnerText: true });
+      const search = page.getByRole("textbox", {
+        name: "Find a branch or pull request",
+      });
+      await search.focus();
+      await expect(search).toBeFocused();
+      const frame = search.locator("..");
+      await expect(frame).toHaveCSS("box-shadow", "none");
+      await expect(frame).toHaveCSS("outline-style", "none");
+      await expect(search).toHaveCSS("outline-style", "none");
+    });
+
     test(
       "history keeps the current publication in place: " + label,
       async ({ page }) => {

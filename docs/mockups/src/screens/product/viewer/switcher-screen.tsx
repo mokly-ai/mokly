@@ -26,15 +26,19 @@ const searchLabel = "Find a branch or pull request";
  * title: the package's plain field with the search glyph, which the field's
  * own name labels for assistive technology and shows as its placeholder.
  * While the references load or fail it keeps its place, disabled until there
- * is something to search.
+ * is something to search. Over listed rows its keys move the active row,
+ * which draws the focus, so the field draws no ring of its own.
  */
 function SwitcherSearch({
   value,
   disabled,
+  keyed,
   viewport,
 }: {
   value: string;
   disabled: boolean;
+  /** Whether the field's keys move through listed rows. */
+  keyed: boolean;
   viewport: Viewport;
 }) {
   return (
@@ -45,6 +49,7 @@ function SwitcherSearch({
         placeholder={searchLabel}
         prefixIcon={icons.search}
         variant="plain"
+        focusIndicator={keyed ? "none" : undefined}
         size={viewport === "mobile" ? "lg" : "md"}
         value={value}
         onChangeText={staticNoop}
@@ -53,6 +58,35 @@ function SwitcherSearch({
         aria-disabled={disabled}
         tabIndex={disabled ? -1 : 0}
       />
+    </div>
+  );
+}
+
+/** The keys that the strip names, each before what it does. */
+const keyHints = [
+  { keys: ["↑", "↓"], does: "Move" },
+  { keys: ["↵"], does: "Open" },
+  { keys: ["esc"], does: "Close" },
+] as const;
+
+/**
+ * The keys that end the loaded switcher, in the app's markup: each key in a
+ * small cap before what it does. Like the app's strip, it is hidden from
+ * assistive technology, and the shared sheet hides it on a phone.
+ */
+function KeyStrip() {
+  return (
+    <div className="fo-panel-keys" aria-hidden="true">
+      {keyHints.map((hint) => (
+        <span key={hint.does} className="fo-panel-key-hint">
+          {hint.keys.map((key) => (
+            <kbd key={key} className="fo-panel-key">
+              {key}
+            </kbd>
+          ))}
+          {hint.does}
+        </span>
+      ))}
     </div>
   );
 }
@@ -96,6 +130,9 @@ function SwitcherPage({
   /** Whether Mokly has observed this repository's branches at all. */
   references?: boolean;
 }) {
+  // Only the loaded switcher lists rows, so only it has keys that move
+  // through them, and the strip that names those keys.
+  const loaded = state === "default" && references;
   return (
     <ViewerPanelScreen
       id="product/viewer/switcher"
@@ -108,9 +145,11 @@ function SwitcherPage({
         <SwitcherSearch
           value={state === "empty" ? "settings" : ""}
           disabled={state === "loading" || state === "error"}
+          keyed={loaded}
           viewport={viewport}
         />
       }
+      footer={loaded ? <KeyStrip /> : undefined}
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -153,6 +192,9 @@ function SwitcherPage({
               building="product/viewer/standalone/publish/publishing"
               unpublished="product/viewer/standalone/publish"
               current={publication.branch}
+              // The desktop search takes the focus as the panel opens, so the
+              // Current row is active. A phone's sheet leaves it unfocused.
+              active={viewport === "mobile" ? undefined : publication.branch}
             />
             <RefGroup
               kind="pullRequest"
