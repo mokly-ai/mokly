@@ -8,6 +8,7 @@ import type {
   RuleEvidence,
 } from "../../packages/model/dist/index.js";
 import type {
+  ChangeReason,
   ComparedEntry,
   ReviewView,
 } from "../../packages/viewer/dist/review/types.js";
@@ -61,4 +62,47 @@ export function renderEvidence(
       ...(variantPath ? { variantPath } : {}),
     }),
   );
+}
+
+export function renderScreenStyleEvidence({
+  excluded = [],
+  reasons = [],
+}: {
+  excluded?: readonly string[];
+  reasons?: readonly ChangeReason[];
+}): string {
+  const data = {
+    base: "main",
+    status: "Changed",
+    components: [],
+    comparisonEligible: true,
+    comparisons: true,
+    entry: { id: "home", kind: "screen", route: "home/index.html", views: [] },
+    inputChanges: [],
+    relatedComponents: [],
+    resourceEvidence:
+      excluded.length || reasons.length
+        ? [
+            {
+              colorScheme: "light",
+              ...(reasons.length ? { reasons } : {}),
+              ...(excluded.length
+                ? {
+                    excludedResources: excluded.map((path) => ({
+                      path,
+                      reason: "no-matching-rule" as const,
+                    })),
+                  }
+                : {}),
+              viewport: "mobile",
+            },
+          ]
+        : [],
+    usedBy: [],
+    affected: [],
+    removed: false,
+    variants: [],
+    views: [],
+  } as unknown as WorkspaceData;
+  return renderEvidence(data);
 }

@@ -49,11 +49,12 @@ the stage. Then come
 the sections that a selection and an unfolded section fill, which imports the
 package stylesheets of the instance tree, the supplied props, the usage list,
 and the props form; and `design-canvas-changes.css`, the Changes tab's
-Compared rail and comparison details and Side by side on the stage. One sheet
-for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
+Compared rail and comparison details and Side by side on the stage, which
+imports the package stylesheet of the comparison evidence. The sheets that
+each hold the states of one Canvas folder follow: `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
-`design-canvas-search.css`, `design-canvas-components.css`,
-`design-canvas-props.css` and `design-canvas-evidence.css`.
+`design-canvas-search.css`, `design-canvas-components.css` and
+`design-canvas-props.css`.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
@@ -72,9 +73,11 @@ shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the
 same mix of `--cv-signal-deep` where no package element passes that property
 down, and a 2px `Highlight` outline in forced colours.
 
-`design-canvas-changes.css` sets the shipped comparison evidence in Inspect's
-type without the evidence's package stylesheet. No design sheet imports that
-stylesheet.
+The package stylesheet of the comparison evidence draws each file's card and
+spaces the evidence's own paragraphs and lists. `design-canvas-changes.css`
+adds only the type of the evidence's own heading, sentences, outcome lines,
+code chip and links, and the frame of its section, so each card keeps the
+package's spacing and type.
 
 Keep shared host resets at zero specificity so component styles render
 identically in standalone samples and in-screen compositions.
