@@ -35,13 +35,14 @@
   - **C.** Define a checksum that uses one fixed-width digest for each distinct tag. A reader then hashes each string of the table once, and a fixed number of bytes for each row. Change the writer, the Rust reader, the frame check, and the section "Checksum And Digest" together, and give the viewer's map reader, which is not built yet, the same rule. The element map format is not on `main` yet, so no stored map needs a migration when C lands before the format reaches `main`. Effort: Large.
     - C hashes each string of the table once, at most 64 MiB, and a fixed number of bytes for each row. At the rate of the Problem, that is less than 0.1 s for any map.
     - C changes the `tagChecksum` of each map with rows: 33 of the 57 cases of `packages/viewer/tests/fixtures/element-maps/cases.json`, and the three maps under `packages/viewer/tests/fixtures/element-maps/core/`. The `mokly-graph` test `core_maps_match_shared_reader_corpus` compares each core map with a fresh render.
-    - Six frame tests pin checksum values:
+    - Seven frame tests pin checksum values:
       - `packages/frame/tests/probe_elements.test.ts` at lines 13, 33, 84, and 177
       - `packages/frame/tests/probe_element_pick.test.ts` at lines 82, 91, 98, 109, 145, 175, 187, 198, 223, and 257
       - `packages/frame/tests/post_message_elements.test.ts:11`
       - `packages/frame/tests/probe_element_events.test.ts:6`
       - `packages/frame/tests/probe_element_wire.test.ts:6`
       - `packages/frame/tests/probe_element_oversize.test.ts:68`
+      - `packages/frame/tests/probe_inspect_state.test.ts:158`
     - Nine Rust test files and one README example pin the checksum of a map with rows:
       - `crates/mokly-model/src/_tests_/element_map_reader_tests.rs:12` and line 19, and `crates/mokly-model/src/_tests_/element_map_encoder_tests.rs:22`.
       - `crates/mokly-graph/tests/element_map_tests.rs:49`, `crates/mokly-graph/src/_tests_/document_codec_tests.rs:34-38`, and `crates/mokly-graph/src/_tests_/rendering_tests.rs:149`.
@@ -51,7 +52,7 @@
     - Four test helpers compute a checksum with `checksum_tag`, so they follow the new rule: `crates/mokly-element-match/src/_tests_/fixtures.rs:89-93`, `typed_map` in `crates/mokly-element-match/src/_tests_/work_tests.rs`, `crates/mokly-html/src/_tests_/noscript_tests.rs:178-180`, and `crates/mokly-static/src/_tests_/comparison/element_output_support.rs:50`.
     - The browser specs `tests/browser/same_origin_elements.spec.ts`, `same_origin_cover_stack.spec.ts`, `same_origin_scrollport.spec.ts`, and `frame_adapter_elements.spec.ts` take the checksum of a built map from `builtMap` in `tests/browser/same_origin_element_map.ts`. They need no new value, and they check that the writer and the frame check agree.
     - A map with no rows keeps its checksum 2,166,136,261, the FNV-1a start value, if the new rule starts from the same value.
-    - C changes the frame probe, so it runs `npm run build` and applies the probe budget rule of `docs/protocol/mokly-frame-probe.md`, section "Delivery Constraints". Under that rule, the built probe stays within 18,432 bytes, minified and uncompressed (`docs/protocol/mokly-frame-probe.md:99`). A change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes. On 2026-12-03 the built probe had 18,220 bytes.
+    - C changes the frame probe, so it runs `npm run build` and applies the probe budget rule of `docs/protocol/mokly-frame-probe.md`, section "Delivery Constraints". Under that rule, the built probe stays within 18,688 bytes, minified and uncompressed (`docs/protocol/mokly-frame-probe.md:99`). A change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes. On 2026-12-04 the built probe had 18,473 bytes.
     - `packages/frame/tests/probe_budget.test.ts` checks the built probe against that budget, so C runs it after the build.
     - C then regenerates the cloud contract fixtures with `cargo xtask mokly-fixtures` and commits its output. `crates/mkc-mokly-contract/fixtures/inventory.json` and `moves-inventory.json` hold the SHA-256 of `mokly-viewer/client/frame-probe.js` and of each element map. The drift check of the gate fails until the new fixtures are committed.
   - **D.** Limit the byte size of each tag, for example to 1,024 bytes. The reader rejects a map with a longer tag, and the writer leaves out such a map, as it leaves out a map past a limit. The check then hashes at most the limit times the row count, about 1 GB for 1,000,000 rows. It is a new rejection. Effort: Small.

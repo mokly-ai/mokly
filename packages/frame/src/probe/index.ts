@@ -49,7 +49,8 @@ const receive = (event: MessageEvent<unknown>): void => {
   if (type === "hello") {
     if (!nonce) {
       nonce = message.nonce;
-      const maps = win.document.querySelectorAll<HTMLTemplateElement>(
+      const doc = win.document;
+      const maps = doc.querySelectorAll<HTMLTemplateElement>(
         "template[data-mokly-frame-probe]",
       );
       const metadata =
@@ -61,11 +62,11 @@ const receive = (event: MessageEvent<unknown>): void => {
         win,
         accepted,
         win,
-        probeNavigation(accepted),
+        probeNavigation(doc, accepted),
         (event) =>
           send(event.type === "error" ? { ...event, requestId: null } : event),
         {
-          elements: elementInspection(win.document),
+          elements: elementInspection(doc),
           onDispose: () => win.removeEventListener("message", receive),
         },
       );
@@ -132,6 +133,9 @@ const receive = (event: MessageEvent<unknown>): void => {
         break;
       case "pick-elements":
         runtime.__pickElements(message.active);
+        break;
+      case "inspect":
+        runtime.__inspect(message.on);
         break;
     }
     send(reply);

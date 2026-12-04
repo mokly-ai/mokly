@@ -15,7 +15,8 @@ interface Kind {
 interface Call {
   kind: Kind;
   build(): StateRequest | undefined;
-  previous: Call | undefined;
+  grouped: boolean;
+  predecessors: Call[];
   sent: boolean;
   resolve(reply: Message | undefined): void;
   reject(error: unknown): void;
@@ -42,7 +43,10 @@ export function messageStateChannel(
       while (changed && !stopped) {
         changed = false;
         for (const call of waiting) {
-          if (call.kind.active || (call.previous && !call.previous.sent))
+          if (
+            call.kind.active ||
+            call.predecessors.some((previous) => !previous.sent)
+          )
             continue;
           let request: StateRequest | undefined;
           try {
@@ -93,22 +97,33 @@ export function messageStateChannel(
       const kind: Kind = { active: undefined, wanted: undefined };
       return (build: Call["build"]): Promise<Message | undefined> => {
         if (stopped) return Promise.reject(new FrameError("disposed"));
-        if (kind.wanted) {
-          const replaced = kind.wanted;
-          remove(replaced);
-          replaced.resolve(undefined);
-        }
         return new Promise((resolve, reject) => {
-          const call: Call = {
-            kind,
-            build,
-            previous: group?.last,
-            sent: false,
-            resolve,
-            reject,
-          };
-          kind.wanted = call;
-          waiting.push(call);
+          const replaced = kind.wanted;
+          const previous = group?.last;
+          replaced?.resolve(undefined);
+          let call: Call;
+          if (replaced?.grouped) {
+            // updateUsage queues kinds in one order, so group links cannot cycle.
+            if (previous && !replaced.predecessors.includes(previous))
+              replaced.predecessors.push(previous);
+            replaced.build = build;
+            replaced.resolve = resolve;
+            replaced.reject = reject;
+            call = replaced;
+          } else {
+            if (replaced) remove(replaced);
+            call = {
+              kind,
+              build,
+              grouped: group !== undefined,
+              predecessors: previous ? [previous] : [],
+              sent: false,
+              resolve,
+              reject,
+            };
+            kind.wanted = call;
+            waiting.push(call);
+          }
           if (group) group.last = call;
           flush();
         });

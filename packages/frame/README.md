@@ -69,14 +69,14 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation events that the host resolves.
 
-Version 6 sessions offer the five element methods. In them, a list whose
-reply passes the message cap comes in parts under the
+Version 6 sessions offer the five element methods and `inspect`. In them, a
+list whose reply passes the message cap comes in parts under the
 [list parts rules](../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
 Versions 5 and 4 keep component inspection and one reply for each list, under
 the [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
 
 `postMessageAdapter` sends the changes of the instance highlight, the element
-pick, and the subscription through its
+pick, the subscription, and the Inspect state through its
 [state channel](../../docs/protocol/mokly-frame-adapter-cross-origin.md#state-channel).
 The channel sends at most one request of each kind at a time. A state change
 waits for a free request slot, so it never rejects with `limit`.
@@ -103,6 +103,17 @@ place of the document's own scroll. A page that an earlier Mokly built with
 wire version 4 keeps its own scroll. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 defines the reports and the keys that qualify.
+
+### Inspect state
+
+`inspect(on)` turns a frame's Inspect state on and off. Every same-origin
+mount and each version 6 cross-origin mount has it. While the state is on, the
+shared runtime stops the default action and the propagation of each unmodified
+primary press and click, and it still reports the click. A same-origin mount
+applies the state at once, also to each runtime that it starts later, and a
+cross-origin mount sends it through its state channel. The
+[frame Inspect state contract](../../docs/protocol/mokly-frame-inspect-state.md)
+defines the state.
 
 ### Frames without an adapter
 
@@ -186,7 +197,8 @@ of spelling them in source.
   — `sameOriginAdapter`, the default adapter for script-disabled frames,
   `temporaryPreviewAdapter` for control previews, and `localFramePath` for
   preview expiration checks. Both adapters measure instance box models and
-  document content boxes.
+  document content boxes, and both give a mount's Inspect state to each
+  runtime that the mount starts.
 - [`src/adapters/same_origin_mount.ts`](./src/adapters/same_origin_mount.ts) —
   `mountLocalDocument`, which owns the load and the session of one same-origin
   mount
@@ -205,15 +217,16 @@ of spelling them in source.
 - [`src/adapters/post_message_adapter.ts`](./src/adapters/post_message_adapter.ts)
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
-  inspection methods, the element methods, and the state channel.
+  inspection methods, the element methods, `inspect`, and the state channel.
 - [`src/adapters/message_inspection.ts`](./src/adapters/message_inspection.ts)
   — `messageInspection`, the instance methods of a cross-origin mount: the
   boundary list, the highlight, the scroll, the box model, and the content
   box. The highlight changes through the state channel.
 - [`src/adapters/message_state_channel.ts`](./src/adapters/message_state_channel.ts)
   — `messageStateChannel`, which sends at most one request of each state
-  kind, resolves a replaced call with no request, and gives a waiting state
-  the next free request slot
+  kind, resolves a replaced call with no request, keeps the place of a
+  replaced call of a usage update, and gives a waiting state the next free
+  request slot
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
   version 5, 4, and 3 handshakes and the check of their replies. Through them
   `postMessageAdapter` runs a version 5 or 4 session without element
@@ -243,8 +256,8 @@ of spelling them in source.
   frame session registry, which shares private shell metadata with the
   same-origin adapter outside the public adapter contract
 - [`src/probe`](./src/probe/README.md) — the frame probe IIFE and
-  `probeRuntime`, the shared core for inspection, geometry, picks, Escape,
-  navigation and canvas input
+  `probeRuntime`, the shared core for inspection, geometry, picks, the Inspect
+  state, Escape, navigation and canvas input
 - [`src/navigation`](./src/navigation) — the link rules that only the frame
   code uses: `frameLinkActivation` in `activation.ts`, `parseLogicalMarker`
   and `logicalMarker` in `logical.ts`, and `parseBrowsingTarget` in
@@ -262,6 +275,7 @@ of spelling them in source.
 - [Frame elements contract](../../docs/protocol/mokly-frame-elements.md)
 - [Frame content box contract](../../docs/protocol/mokly-frame-content-box.md)
 - [Frame canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
+- [Frame Inspect state contract](../../docs/protocol/mokly-frame-inspect-state.md)
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)
 - [Frame probe wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
 - [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)

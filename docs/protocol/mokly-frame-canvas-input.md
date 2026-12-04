@@ -1,7 +1,5 @@
 # Frame Canvas Input
 
-Status: The press rule of the Inspect state and the input listeners on `window` are not built: the frame still listens for the press, the click, and the wheel on its document, and its wheel stop is not the immediate stop. [Milestone 20 of the element inspection plan](../../plans/element-inspection.md#milestone-20-the-frames-inspect-state) adds both.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters

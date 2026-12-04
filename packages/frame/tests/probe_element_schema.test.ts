@@ -49,6 +49,24 @@ test("version 6 element requests and replies take their exact fields and directi
   }
 });
 
+test("an Inspect request takes exactly a request ID and a boolean in wire version 6", () => {
+  const message = { type: "inspect", requestId: 1, on: true };
+  assert.equal(host(message), true);
+  assert.equal(host({ ...message, on: false }), true);
+  assert.equal(frame(message), false);
+  assert.equal(host(message, 5), false);
+  for (const [name, invalid] of [
+    ["extra field", { ...message, extra: true }],
+    ["missing on", { type: "inspect", requestId: 1 }],
+    ["missing request ID", { type: "inspect", on: true }],
+    ["invalid request ID", { ...message, requestId: 0 }],
+    ["string on", { ...message, on: "true" }],
+    ["numeric on", { ...message, on: 1 }],
+    ["null on", { ...message, on: null }],
+  ] as const)
+    assert.equal(host(invalid), false, name);
+});
+
 test("element checks and single-element requests accept only bounded integers", () => {
   const check = {
     type: "check-elements",

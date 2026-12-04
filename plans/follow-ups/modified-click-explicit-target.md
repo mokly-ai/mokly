@@ -38,7 +38,7 @@
   - **A.** The link's explicit target wins, as built. The navigation contract states this order, and the four plan passages and their reason are corrected. Effort: Small.
   - **B.** The modified or the middle click wins and always opens a new tab, as browsers do. The navigation contract states it, with a status line that links Milestone 18. Milestone 18 changes the router condition and adds one browser step on the existing `_top` and `_parent` fixture. Effort: Small.
 - **Shared assumptions:**
-  - The frame reports the target and the kind of activation, and the viewer chooses the context. Source: the code (`frame_event_router.tsx:33-50`) and the type `FrameNavigation` (`docs/protocol/mokly-frame-adapter.md:41-49`). It stays.
+  - The frame reports the target and the kind of activation, and the viewer chooses the context. Source: the code (`frame_event_router.tsx:33-50`) and the type `FrameNavigation` (`docs/protocol/mokly-frame-adapter.md:39-47`). It stays.
   - One rule holds in every tab. Source: the canvas selection page, lines 136-140. A different order in each tab drops it, and **Left out** gives its reason.
 - **Left out:**
   - A different order in each tab, because one gesture on one link would then open different contexts.

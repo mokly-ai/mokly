@@ -159,7 +159,7 @@
     - The postMessage adapter needs a new wire version. The wire rejects
       unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:59-60`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:73`. To keep cross-origin inspection
+      `packages/frame/src/probe/index.ts:74`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
       give the example of version 6 supporting versions 5 and 4.
