@@ -195,7 +195,7 @@ and each folder holds at most five screens.
 
 - `design/canvas/flows/tour` depicts the Example tour of the canonical branch
   as one section of two step frames, Welcome and then Details, under the
-  [use case](./mokly-shell-canvas-stage.md#use-case) rules. The branch
+  [use case](./mokly-shell-canvas-use-case.md) rules. The branch
   changed both step screens, so Changes lists the tour. Its saved variants
   open its Changes tab from the Changes filter, choose Mobile and Dark in the
   Frames filter, and pick the second step in the phone's frame picker.

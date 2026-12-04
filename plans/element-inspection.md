@@ -1912,6 +1912,12 @@ in `.context/element-inspection/m17/`.
   - In the selection contract, a frame without ready usage follows the click
     rules of the selected tab. Reason: in Inspect, the Inspect state needs no
     usage, so such a frame's links do not follow.
+- After the merge of the primary branch at `630bd1b7f`, the section "Use
+  Case" of the canvas stage page moved to
+  `docs/protocol/mokly-shell-canvas-use-case.md` for the 250-line cap. The
+  heading stays on the canvas stage page with a pointer, because
+  `packages/viewer/src/shell/README.md` links it, and this milestone changes
+  no README outside `docs/protocol`.
 
 ### Size and cost
 
@@ -2989,6 +2995,10 @@ and for Cal's answers of 2026-12-03 to decisions 13 to 22.
 - [x] Add the new page to `docs/protocol/README.md`.
       Branch: `calummoore/element-inspection-docs-m17-a2js`.
   - [x] Add the five pages that the milestone split off for the 250-line cap.
+        Branch: `calummoore/element-inspection-docs-m17-a2js`.
+  - [x] Add `docs/protocol/mokly-shell-canvas-use-case.md`, which the branch
+        split off the canvas stage page after the merge of `630bd1b7f`, for
+        the 250-line cap.
         Branch: `calummoore/element-inspection-docs-m17-a2js`.
 - [x] Update the follow-up items that name a changed protocol section, as the
       `plans` skill says, and fix the links to the deleted item.
