@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,6 +11,9 @@ use mokly_platform::processes::ProcessGroups;
 use thiserror::Error;
 use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tokio::process::ChildStdout;
+
+use crate::connect::lines::Output;
+use crate::redaction::Redactor;
 
 use super::process::ChildProcess;
 use super::report::ServeReport;
@@ -47,9 +50,14 @@ pub trait ServeProcess: Send {
 
 /// Start the selected CLI with a configuration and readiness reporter.
 pub trait ServeLauncher: Send + Sync {
-    /// Start a child in the configuration's directory.
-    fn start(&self, cli: &SelectedCli, config: &Path)
-    -> Result<Box<dyn ServeProcess>, LaunchError>;
+    /// Start a child and send its redacted diagnostics to the command output.
+    fn start(
+        &self,
+        cli: &SelectedCli,
+        config: &Path,
+        output: Arc<dyn Output>,
+        redactor: &Redactor,
+    ) -> Result<Box<dyn ServeProcess>, LaunchError>;
 }
 
 /// Launch serve inside a process tree with the connect credentials removed.
@@ -65,6 +73,8 @@ impl ServeLauncher for SystemLauncher {
         &self,
         cli: &SelectedCli,
         config: &Path,
+        output: Arc<dyn Output>,
+        redactor: &Redactor,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let directory = config.parent().ok_or(LaunchError::Start)?;
         let mut command = Command::new(&cli.executable);
@@ -72,10 +82,10 @@ impl ServeLauncher for SystemLauncher {
             .current_dir(directory)
             .args(["serve", "--config"])
             .arg(config)
-            .args(["--port", "0"])
-            .stderr(Stdio::inherit());
+            .args(["--port", "0"]);
         self.report.configure(&mut command);
-        let (process, stdout) = ChildProcess::start(self.groups.clone(), command)?;
+        let (process, stdout) =
+            ChildProcess::start_reporting(self.groups.clone(), command, output, redactor)?;
         Ok(Box::new(Running {
             process,
             stdout: BufReader::new(stdout),
@@ -114,6 +124,7 @@ impl ServeProcess for Running {
             tokio::join!(self.process.wait(), io::copy(&mut self.stdout, &mut sink))
         })
         .await;
+        self.process.drain_diagnostics().await;
     }
 }
 

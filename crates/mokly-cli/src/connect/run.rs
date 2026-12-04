@@ -67,7 +67,7 @@ pub trait ConnectRun: Send + Sync {
         prepared: &Prepared,
         style: &Style,
         redactor: &Redactor,
-        output: &dyn Output,
+        output: Arc<dyn Output>,
         stop: &Stop,
     ) -> u8;
 }
@@ -79,24 +79,30 @@ impl ConnectRun for Services<'_> {
         prepared: &Prepared,
         style: &Style,
         redactor: &Redactor,
-        output: &dyn Output,
+        output: Arc<dyn Output>,
         stop: &Stop,
     ) -> u8 {
         let lines = Lines {
-            output,
+            output: output.as_ref(),
             style,
             redactor,
         };
         tokio::select! {
             biased;
             _ = stop.forced.cancelled() => 0,
-            status = self.session(prepared, lines, stop) => status,
+            status = self.session(prepared, lines, stop, &output) => status,
         }
     }
 }
 
 impl Services<'_> {
-    async fn session(&self, prepared: &Prepared, lines: Lines<'_>, stop: &Stop) -> u8 {
+    async fn session(
+        &self,
+        prepared: &Prepared,
+        lines: Lines<'_>,
+        stop: &Stop,
+        output: &Arc<dyn Output>,
+    ) -> u8 {
         if stop.requested.is_cancelled() {
             return 0;
         }
@@ -138,6 +144,7 @@ impl Services<'_> {
             },
             stop,
             backoff,
+            output,
         )
         .await;
         0
@@ -185,6 +192,7 @@ impl Services<'_> {
         lines: Lines<'_>,
         stop: &Stop,
         backoff: Backoff,
+        output: &Arc<dyn Output>,
     ) {
         let checkout = &prepared.checkout;
         let board = StatusBoard::new(ServeState::Starting, checkout.branch.wire());
@@ -200,6 +208,7 @@ impl Services<'_> {
             board: &board,
             address: &address,
             lines,
+            output,
         };
         let link = Link {
             machine: self.machine,

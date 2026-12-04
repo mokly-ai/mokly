@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::connect::backoff::{Backoff, Pause};
 use crate::connect::checkout::Checkout;
-use crate::connect::lines::Lines;
+use crate::connect::lines::{Lines, Output};
 
 use super::launch::{ServeEvent, ServeLauncher};
 use super::select::{CliProbe, SelectedCli, select};
@@ -40,6 +40,7 @@ pub(in crate::connect) struct Supervisor<'a> {
     pub(in crate::connect) board: &'a StatusBoard,
     pub(in crate::connect) address: &'a ServeAddress,
     pub(in crate::connect) lines: Lines<'a>,
+    pub(in crate::connect) output: &'a Arc<dyn Output>,
 }
 
 impl Supervisor<'_> {
@@ -76,7 +77,12 @@ impl Supervisor<'_> {
     }
 
     async fn serve_once(&self, cli: &SelectedCli, stop: &CancellationToken) -> Option<Duration> {
-        let Ok(mut process) = self.launcher.start(cli, &self.checkout.config) else {
+        let Ok(mut process) = self.launcher.start(
+            cli,
+            &self.checkout.config,
+            self.output.clone(),
+            self.lines.redactor,
+        ) else {
             tracing::warn!("could not start the Connect serve process");
             return None;
         };

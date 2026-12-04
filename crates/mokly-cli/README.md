@@ -363,7 +363,8 @@ the socket, and the HTTP/2 roles. The command owns the exchange request, the
 reconnect loop and its delays, the serve supervision, the screen forwarding to
 serve, the branch watcher, the machine ID file, and the output lines.
 
-Serve runs as a child process in its own process tree. The command runs the
+Serve runs as a child process in its own process tree. Its stderr reaches the
+terminal only through the redactor. The command runs the
 serve of the checkout's CLI only when the `serve --help` of that CLI lists
 `--host-origin`. No released CLI lists that option yet, so today the command
 runs serve from its own binary. The command does not pass a host origin to
@@ -708,7 +709,10 @@ changed.
   defines `ServeLauncher` and `ServeProcess`.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
   process tree of each child. It removes `MOKLY_CONNECT_CODE` and
-  `MOKLY_ENDPOINT` from the environment of the child.
+  `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
+  of each child: a CLI probe gets none, and serve's stderr passes line by line
+  through the redactor, which holds the code and the link token, to the
+  command output. It reads to the end of the stream, also during a stop.
   [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
   `ServeReport` and `PlainReport`.
   [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts

@@ -68,7 +68,12 @@ command in the test process.
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary
 home. It sends one screen request through the link to the bundled serve, then
-stops the binary with `SIGTERM`. This command runs every test whose name
+stops the binary with `SIGTERM`.
+[`connect/stderr_tests.rs`](./connect/stderr_tests.rs) runs the real binary
+with a shell script as the checkout's CLI. The script writes the code and the
+link token on serve's stderr, also in the last line before an exit and during
+the stop, and the test checks that each one reaches the output redacted. This
+command runs every test whose name
 contains `connect`, the unit tests under `src/` included:
 
 ```bash

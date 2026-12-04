@@ -23,3 +23,5 @@ mod screen_tests;
 mod select_tests;
 #[path = "connect/shutdown_tests.rs"]
 mod shutdown_tests;
+#[path = "connect/stderr_tests.rs"]
+mod stderr_tests;

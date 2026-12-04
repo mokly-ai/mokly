@@ -76,7 +76,7 @@ pub(super) fn main() -> ExitCode {
             connect_code.as_ref().map(Secret::expose),
             &style,
             redactor.as_ref(),
-            terminal.as_ref(),
+            terminal,
         );
     }
     let environment = Environment {

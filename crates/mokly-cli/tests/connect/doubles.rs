@@ -150,7 +150,13 @@ impl CheckoutReader for BranchSource {
 struct Launch(mpsc::UnboundedSender<Started>);
 
 impl ServeLauncher for Launch {
-    fn start(&self, _: &SelectedCli, _: &Path) -> Result<Box<dyn ServeProcess>, LaunchError> {
+    fn start(
+        &self,
+        _: &SelectedCli,
+        _: &Path,
+        _: Arc<dyn Output>,
+        _: &Redactor,
+    ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (events, receiver) = mpsc::unbounded_channel();
         let (stopping, stopped) = oneshot::channel();
         let (release, done) = oneshot::channel();
@@ -254,7 +260,7 @@ impl Running {
                         columns: 80,
                     },
                     &Redactor::default(),
-                    copied_output.as_ref(),
+                    copied_output,
                     &copied_stop,
                 )
                 .await

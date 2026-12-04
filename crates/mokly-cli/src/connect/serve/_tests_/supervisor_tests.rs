@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 use std::pin::pin;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::task::Poll;
 use std::time::Duration;
 
@@ -40,7 +40,8 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         durations: Mutex::new(Vec::new()),
         release: Semaphore::new(0),
     };
-    let output = Capture::default();
+    let output = Arc::new(Capture::default());
+    let sink: Arc<dyn Output> = output.clone();
     let address = ServeAddress::default();
     let bundled = SelectedCli {
         executable: "/binary/mokly".into(),
@@ -69,8 +70,9 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         checkout: &checkout,
         board: &StatusBoard::new(ServeState::Starting, None),
         address: &address,
+        output: &sink,
         lines: Lines {
-            output: &output,
+            output: output.as_ref(),
             style: &Style {
                 mode: Mode::Plain,
                 color: false,
@@ -136,7 +138,13 @@ impl FakeLauncher {
 }
 
 impl ServeLauncher for FakeLauncher {
-    fn start(&self, _: &SelectedCli, _: &Path) -> Result<Box<dyn ServeProcess>, LaunchError> {
+    fn start(
+        &self,
+        _: &SelectedCli,
+        _: &Path,
+        _: Arc<dyn Output>,
+        _: &Redactor,
+    ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (send, receive) = mpsc::unbounded_channel();
         *self.current.lock().unwrap() = Some(send);
         Ok(Box::new(FakeProcess {

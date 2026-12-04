@@ -142,7 +142,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
     .await;
 }
 
-struct Owned(Arc<ProcessTree>);
+pub(super) struct Owned(pub(super) Arc<ProcessTree>);
 
 impl Drop for Owned {
     fn drop(&mut self) {
@@ -180,7 +180,7 @@ fn write(root: &Path, name: &str, contents: &str) {
     fs::write(path, contents).unwrap();
 }
 
-fn start(root: &Path, home: &Path, endpoint: &str) -> (Owned, ChildStdout, ChildStderr) {
+pub(super) fn start(root: &Path, home: &Path, endpoint: &str) -> (Owned, ChildStdout, ChildStderr) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
         .args(["connect", "--name", "process-fixture"])

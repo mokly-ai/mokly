@@ -1,6 +1,7 @@
 //! Compose the platform services for the Connect command.
 
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::Connect;
@@ -33,7 +34,7 @@ use {
     mokly_link::wire::exchange::Platform,
     mokly_link::wire::status::ServeSource,
     mokly_platform::processes::{ProcessGroups, SystemProcessGroups},
-    std::{env, path::Path, sync::Arc, time::Duration},
+    std::{env, path::Path, time::Duration},
     tokio::signal::unix::{Signal, SignalKind, signal},
     tokio_util::task::AbortOnDropHandle,
 };
@@ -46,9 +47,9 @@ pub(super) fn run(
     _: Option<&str>,
     style: &Style,
     redactor: &Redactor,
-    terminal: &dyn Terminal,
+    terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
-    unsupported(style, redactor, terminal)
+    unsupported(style, redactor, terminal.as_ref())
 }
 
 #[cfg(unix)]
@@ -57,10 +58,10 @@ pub(super) fn run(
     code_from_env: Option<&str>,
     style: &Style,
     redactor: &Redactor,
-    terminal: &dyn Terminal,
+    terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
     let Some(platform) = platform(env::consts::OS) else {
-        return unsupported(style, redactor, terminal);
+        return unsupported(style, redactor, terminal.as_ref());
     };
     let groups: Arc<dyn ProcessGroups> = Arc::new(SystemProcessGroups);
     let checkout_reader: Arc<dyn CheckoutReader> = Arc::new(GitCheckout {
@@ -70,7 +71,7 @@ pub(super) fn run(
             groups: groups.clone(),
         }),
     });
-    let output = TerminalOutput(terminal);
+    let output = Arc::new(TerminalOutput(terminal));
     let Some(prepared) = prepare(
         options,
         code_from_env,
@@ -78,7 +79,7 @@ pub(super) fn run(
         checkout_reader.as_ref(),
         style,
         redactor,
-        &output,
+        output.as_ref(),
     ) else {
         return ExitCode::FAILURE;
     };
@@ -130,11 +131,7 @@ pub(super) fn run(
         let stop = Stop::default();
         let _signals =
             AbortOnDropHandle::new(tokio::spawn(listen(interrupt, terminate, stop.clone())));
-        ExitCode::from(
-            command
-                .run(&prepared, style, redactor, &output, &stop)
-                .await,
-        )
+        ExitCode::from(command.run(&prepared, style, redactor, output, &stop).await)
     });
     runtime.shutdown_background();
     exit
@@ -251,10 +248,10 @@ fn unsupported(style: &Style, redactor: &Redactor, terminal: &dyn Terminal) -> E
 }
 
 #[cfg(unix)]
-struct TerminalOutput<'a>(&'a dyn Terminal);
+struct TerminalOutput(Arc<dyn Terminal>);
 
 #[cfg(unix)]
-impl Output for TerminalOutput<'_> {
+impl Output for TerminalOutput {
     fn stdout(&self, text: &str) {
         self.0.stdout(text);
     }
