@@ -5,8 +5,8 @@ no pull request yet. The pull request that completes the work deletes this
 plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
-members' own machines need are under "Later work". Decisions 200, 201 and
-202 are open.
+members' own machines need are under "Later work". Cal answered decision
+202 on 2026-12-04. Decisions 200 and 201 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -371,77 +371,42 @@ members' own machines.
 - **Action:** ask the user, because each option adds or widens a reason of
   the REST API, which is a requirement at the API boundary.
 
-### 202. When the API deletes connect codes and links (open)
+### 202. When the API deletes connect codes and links: D
 
-- **Severity:** Low. **Effort:** Medium.
-- **Source:** Implementation.
-- **Category:** Docs or spec.
-- **Location:** `crates/mkc-db/migrations/202612041200_connect_links/up.sql`,
-  and the "Codes" and "Link Tokens" sections of
-  `docs/protocol/cloud/connected-machines.md`.
-- **Terms:**
-  - **Authentication pruning job:** the `prune` command of `mkc-api`. It
-    deletes expired magic links, desktop grants and sessions after
-    `MKC_AUTH_LINK_RETENTION_SECONDS`, seven days by default.
-- **Background:** Each sandbox start stores one row in `connect_codes`. Each
-  successful exchange stores one row in `connect_links`. A used or expired
-  code keeps its row, and a replaced or ended link keeps its row. Only a
-  project deletion removes them, through the cascade. Milestone 7 found this
-  in its implementation.
-- **Problem:** No protocol page says when the API deletes a code or a link
-  that can no longer work, and no job deletes them.
-- **Impact if no action:** The two tables gain about two rows for each
-  sandbox start, with no end. Growth is slow, because a workspace has at most
-  two unpaused sandboxes.
-- **Root question:** Which owner deletes each row of the connect tables, the
-  codes, the links and the replica heartbeats, and which event starts each
-  delete? The options check of 2026-12-04 rewrote this question, because
-  `connect_replicas` also has no end and gains a row with each process start.
-- **Options:**
-  - **A.** Add both tables to the authentication pruning job. A code goes at
-    its expiry plus the retention window, used codes included. A link goes at
-    its replacement or its end plus the same window. The "Authentication
-    Retention" section of `docs/protocol/cloud/persistence-transactions.md`
-    and the connected machines page state the rule. Effort: Medium.
-  - **B.** A foreign-key cascade from the agents panel's sandbox record. A
-    cascade runs when the record is deleted, not when it ends, and the record
-    feeds the minute pools, so the rows can stay long after the end. Effort:
-    Medium, in the agents panel plan.
-  - **C.** Change nothing, and accept rows with no end. Effort: Small.
-  - **D.** A, widened: a separate connect step of `mkc-api prune`, as builds
-    have, not inside the auth pruner. It deletes a code at its expiry plus
-    `MKC_AUTH_LINK_RETENTION_SECONDS`, a link at its replacement or the end
-    of its sandbox record plus the same window, and a replica row whose
-    heartbeat is older than the window and that no link names. It deletes in
-    bounded batches, with partial indexes in the connect migration, which is
-    not on `main` yet. `persistence-transactions.md`,
-    `connected-machines.md` and `docs/ops/maintenance.md` state the rule.
-    Added by the options check. Effort: Medium.
-  - **E.** The agents panel deletes the codes and links of a sandbox in the
-    transaction that ends its sandbox record, with no time window. Every end
-    path must call it, the last link state loses its row, and the replica
-    rows stay without a rule. Added by the options check. Effort: Medium, in
-    the agents panel plan.
-  - **F.** Each table of `mkc-db` gets a stated end in a reviewed retention
-    map: pruned by a named job, a cascade from a named parent, or kept with
-    its reason. A `mkc-db` test fails when a migration adds a table that the
-    map does not name. It is a new gate. Added by the options check. Effort:
-    Medium.
-- **Left out:** Deleting a code during its exchange, because an expired,
-  unused code still keeps its row.
-- **Assumptions:**
-  - All options keep the cascade from a project deletion.
-  - A row has no product use after its code is used or expired, or after its
-    link is replaced or ended. Its only use is diagnostics.
-- **Wider fix:** F. It catches the next table with no end, whatever its
-  shape. The plan first named A. The options check changed it to F.
-- **Previous examples:** Desktop grants have their retention rule in the
-  "Desktop Grants" section of `docs/protocol/cloud/auth-sessions.md`.
-- **Recommendation:** D. It keeps the precedent of the auth pruning job, and
-  it covers the replica rows and the links of lost sandboxes that A misses.
-  The plan first recommended A. The options check changed it to D.
-- **Action:** ask the user, because option A adds a retention requirement
-  that no protocol page states.
+Decided 2026-12-04, Cal: **D**. A separate connect step of `mkc-api prune`,
+as builds have, not inside the auth pruner, deletes:
+
+- a code at its expiry plus `MKC_AUTH_LINK_RETENTION_SECONDS`, used codes
+  included;
+- a link at its replacement or at the end of its sandbox record, plus the
+  same window. Until agents-panel Milestone 9 adds the record, the end is
+  the Milestone 7 stand-in, the link's `ended_at`;
+- a replica row whose heartbeat is older than the window and that no link
+  names.
+
+The step deletes in bounded batches, with partial indexes in the connect
+migration, which is not on `main` yet, so it can still change. The
+"Authentication Retention" section of
+`docs/protocol/cloud/persistence-transactions.md`,
+`docs/protocol/cloud/connected-machines.md` and `docs/ops/maintenance.md`
+state the rule. The options check of 2026-12-04 rewrote the root question to
+cover the replica rows, and its report is in
+`.context/mokly-connect/options-check-202-2026-12-04.md`.
+
+Not chosen:
+
+- **A.** Codes and links in the authentication pruning job. It misses the
+  replica rows and the links of lost sandboxes, and it names the wrong page.
+- **B.** A foreign-key cascade from the sandbox record. A cascade runs when
+  the record is deleted, not when it ends.
+- **C.** Change nothing, and keep rows with no end.
+- **E.** The agents panel deletes the rows when it ends a sandbox record. Every
+  end path must call it, and the replica rows keep no rule.
+- **F.** A reviewed retention map of every `mkc-db` table with a gate test. It
+  was the wider fix. It is a new gate.
+
+Left out: deleting a code during its exchange, because an expired, unused
+code still keeps its row.
 
 ## Design
 
@@ -927,6 +892,17 @@ Depends on: 2
   - [ ] Test the answers of the route over HTTP, the two refusals of
         decision 201 included. Waits for decision 201.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+- [ ] Add the connect step of `mkc-api prune` of decision 202 D: delete
+      codes at their expiry, links at their replacement or their sandbox's
+      end, each plus `MKC_AUTH_LINK_RETENTION_SECONDS`, and replica rows
+      whose heartbeat is older than that window and that no link names, in
+      bounded batches. Add the partial indexes to the connect migration.
+- [ ] Test the step against Postgres: each kind of row before and after its
+      window, a replica row that a link still names, and a batch boundary.
+- [ ] State the rule of decision 202 D in the "Authentication Retention"
+      section of `docs/protocol/cloud/persistence-transactions.md`, in
+      `docs/protocol/cloud/connected-machines.md`, and in
+      `docs/ops/maintenance.md`.
 
 My call of 2026-12-04, from review finding 237 of the branch: until the
 agents panel adds the sandbox record, the exchange treats a sandbox as ended
