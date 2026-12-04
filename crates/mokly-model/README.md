@@ -82,14 +82,18 @@ defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
-`element_map::read` checks the map's byte limit before it parses the JSON.
-It checks the format number before it decodes the records. It returns
-`ReadError::Version` for another version. The
-[map checks](../../docs/protocol/mokly-element-map-validity.md) require
-each parent to be an open ancestor in element order. A map has at most one
-root region, and that region has a null key. Instance and slot regions
-require keys. The reader also checks repository-relative source paths, and
-it checks the place of each region that holds no element against the rows.
+`element_map::read` checks the map's byte limit and its UTF-8 encoding, with
+no byte order mark, before it parses the JSON. It checks the format number
+before it decodes the records. It returns `ReadError::Version` for another
+version. The [map checks](../../docs/protocol/mokly-element-map-validity.md)
+accept each portable spelling of an integer, such as `1.0`. They reject a
+repeated field of the format and a lone surrogate in a named string or key.
+They require each parent to be an open ancestor in element order. The root
+region is at index 0 and has a null key. Instance and slot regions require
+lowercase 64-hex keys. A row whose parent has an owner region needs one at the
+same or a higher index. The reader also checks repository-relative source
+paths, and it checks the place of each region that holds no element against
+the rows.
 A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
 method to borrow the records.
 
