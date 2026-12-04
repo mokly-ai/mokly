@@ -1,7 +1,8 @@
 /**
  * The client-rendered shell over Serve of the example, under the shell
- * delivery contract, in each layout of the canvas: Back and Forward open
- * each route fitted, on the canvas and in the compact layout, and below the
+ * delivery contract, in each layout of the canvas: a route of the same
+ * frames keeps the view, also by Back and Forward, on the canvas and in the
+ * compact layout, and below the
  * layout breakpoint the shown frame follows a chosen scheme whose document
  * is still pending.
  */
@@ -56,37 +57,40 @@ async function panCanvas(page: Page, deltaY: number): Promise<void> {
 }
 
 test.describe("with a clean console", () => {
-  test("on the canvas, Back and Forward open each route fitted", async ({
+  test("on the canvas, a route of the same frames keeps the zoom, also by Back and Forward", async ({
     page,
   }) => {
     await page.goto(route(WELCOME));
     await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
     const pill = page.getByRole("group", { name: "Zoom" });
-    const welcome = await shownZoom(page);
+    const fitted = await shownZoom(page);
     await pill.getByRole("button", { name: "Zoom in" }).click();
-    await expect(pill).not.toContainText(welcome);
+    await expect(pill).not.toContainText(fitted);
+    const zoomed = await shownZoom(page);
     await openFolder(page, "example/team");
     await navLink(page, MEMBERS).click();
     await expect(page).toHaveURL(new RegExp(`${route(MEMBERS)}$`));
     await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
-    const members = await shownZoom(page);
+    await expect(pill).toContainText(zoomed);
+    // The same frames fit at the same zoom.
     await pill.getByRole("button", { name: "Fit" }).click();
-    await expect(pill).toContainText(members);
-    await pill.getByRole("button", { name: "Zoom in" }).click();
-    await expect(pill).not.toContainText(members);
+    await expect(pill).toContainText(fitted);
+    await pill.getByRole("button", { name: "Zoom out" }).click();
+    await expect(pill).not.toContainText(fitted);
+    const smaller = await shownZoom(page);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
-    await expect(pill).toContainText(welcome);
+    await expect(pill).toContainText(smaller);
     await page.goForward();
     await expect(page).toHaveURL(new RegExp(`${route(MEMBERS)}$`));
-    await expect(pill).toContainText(members);
+    await expect(pill).toContainText(smaller);
   });
 
-  test("below the layout breakpoint, Back and Forward open each route fitted", async ({
+  test("below the layout breakpoint, a route of the same frames keeps the position, also by Back and Forward", async ({
     page,
   }) => {
-    // The compact layout's canvas pans instead of scrolling, and each route
-    // opens with its one frame fitted, as on the canvas.
+    // The compact layout's canvas pans instead of scrolling, and a route of
+    // the same frame keeps the position, as on the canvas.
     await page.setViewportSize({ width: NARROW_WINDOW.width, height: 520 });
     const mobile = (path: string) =>
       new RegExp(`/${path}/index\\.mobile\\.html$`, "u");
@@ -104,20 +108,23 @@ test.describe("with a clean console", () => {
     await navLink(page, MEMBERS).click();
     await expect(page).toHaveURL(new RegExp(`${route(MEMBERS)}$`));
     await expectFrameLoaded(frame, mobile(MEMBERS));
-    const members = await place(frame);
+    await expect
+      .poll(async () => (await place(frame))[1]! - welcome[1]!)
+      .toBe(-120);
     await panCanvas(page, 80);
     await expect
-      .poll(async () => (await place(frame))[1]! - members[1]!)
-      .toBe(-80);
-    // Each route's frame stands where Fit placed it, not where it was panned.
+      .poll(async () => (await place(frame))[1]! - welcome[1]!)
+      .toBe(-200);
+    // Each route's frame stands where the reader last panned the canvas.
+    const panned = await place(frame);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
     await expectFrameLoaded(frame, mobile(WELCOME));
-    await expect.poll(() => place(frame)).toEqual(welcome);
+    await expect.poll(() => place(frame)).toEqual(panned);
     await page.goForward();
     await expect(page).toHaveURL(new RegExp(`${route(MEMBERS)}$`));
     await expectFrameLoaded(frame, mobile(MEMBERS));
-    await expect.poll(() => place(frame)).toEqual(members);
+    await expect.poll(() => place(frame)).toEqual(panned);
   });
 
   test("below the layout breakpoint, a scheme change while that scheme's frame document is pending ends with the shown frame on that scheme", async ({

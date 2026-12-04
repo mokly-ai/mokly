@@ -320,6 +320,10 @@
     B, C, and D.
   - `plans/follow-ups/core-document-composition-cost.md`: it measured the
     composition time that option D keeps on the base side.
+  - `plans/follow-ups/storybook-merge-small-costs.md`: the same base renders.
+    It sums its per-render sidecar costs over the renders of a #709 build,
+    the early base renders included, so an option here that removes base
+    renders lowers those totals. Neither item waits for the other.
 - **Recommendation:** Two recommendations, for the user to choose between:
   - The performance orchestrator: A, together with the open choice that the
     render store keeps every document that a command writes. If the user

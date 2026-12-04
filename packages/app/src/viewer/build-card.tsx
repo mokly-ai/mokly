@@ -30,6 +30,7 @@ import {
   buildReference,
   buildReferenceLabel,
 } from "./build-state";
+import { BuildTime } from "./build-time";
 import { ControlWithGuide } from "./control-guide";
 import { refusedLabel } from "./request-controls";
 import { shortSha } from "./resolution";
@@ -203,8 +204,8 @@ function OwnerActionWait() {
 
 /**
  * One build in the stage: its state as the title, the reference it publishes
- * with the short head SHA, an optional line, at most one action, the three
- * steps and the output. A failure announces its title and line, because the
+ * with the short head SHA and how long the build ran, an optional line, at
+ * most one action, the three steps and the output. A failure announces its title and line, because the
  * reader may be watching it happen; the reference and the action stay outside
  * that alert, so a control that changes its label or reports a refusal never
  * repeats it. After Cancel succeeds, focus moves to the title and a polite
@@ -263,7 +264,10 @@ export function BuildCard(props: BuildCardProps) {
             <span className="fo-build-reference-name">
               {buildReferenceLabel(build)}
             </span>
-            <code className="mono-value">{shortSha(build.headSha)}</code>
+            <span className="fo-build-commit">
+              <code className="mono-value">{shortSha(build.headSha)}</code>
+              <BuildTime build={build} />
+            </span>
           </p>
         </div>
         {action ? (
