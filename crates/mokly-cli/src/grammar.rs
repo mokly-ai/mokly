@@ -142,7 +142,24 @@ pub struct Publish {
     pub no_changes: bool,
 }
 
-/// Public commands.
+/// Options for the hidden Connect command.
+#[derive(Clone, Debug, Args)]
+pub struct Connect {
+    /// Exchange URL of the host; overrides MOKLY_ENDPOINT.
+    #[arg(long, value_parser = nonempty)]
+    pub endpoint: Option<String>,
+    /// One-use connect code; overrides MOKLY_CONNECT_CODE.
+    #[arg(long, value_parser = secret)]
+    pub code: Option<Secret>,
+    /// Configuration JSON path; otherwise search upward.
+    #[arg(long, value_parser = nonempty)]
+    pub config: Option<String>,
+    /// Machine label; defaults to the host name.
+    #[arg(long, value_parser = nonempty)]
+    pub name: Option<String>,
+}
+
+/// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
     /// Serve the catalogue and comparisons; watch by default.
@@ -151,6 +168,9 @@ pub enum Verb {
     Build(Build),
     /// Build into a private directory and upload.
     Publish(Publish),
+    #[command(hide = true, about = "Link this checkout to a host")]
+    /// Link this checkout to a host.
+    Connect(Connect),
 }
 
 impl Verb {
@@ -160,6 +180,7 @@ impl Verb {
             Self::Serve(_) => "serve",
             Self::Build(_) => "build",
             Self::Publish(_) => "publish",
+            Self::Connect(_) => "connect",
         }
     }
 }
@@ -171,7 +192,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            None => &self.common,
+            Some(Verb::Connect(_)) | None => &self.common,
         }
     }
 
@@ -181,7 +202,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            None => &mut self.common,
+            Some(Verb::Connect(_)) | None => &mut self.common,
         }
     }
 }
@@ -225,3 +246,7 @@ fn positive(value: &str) -> std::result::Result<usize, String> {
 #[cfg(test)]
 #[path = "_tests_/grammar_tests.rs"]
 mod grammar_tests;
+
+#[cfg(test)]
+#[path = "_tests_/connect_grammar_tests.rs"]
+mod connect_grammar_tests;
