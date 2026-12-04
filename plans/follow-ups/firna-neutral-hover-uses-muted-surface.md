@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/hover-fill-stylesheet-check.md`: the same rule. Its check reads CSS, so it cannot see these hovers.
   - `plans/follow-ups/menu-rows-take-no-link.md`: it also needs a release of `@firna/ui`. One release can carry both changes.
+  - `plans/follow-ups/escape-closes-overlays-during-composition.md` and `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: they also need a release of `@firna/ui`. One release can carry them with B.
 - **Recommendation:** B. Only separate roles change the hovers and leave the placeholder and badge fills as they are.
 - **Action:** ask the user, because A changes many fills at once, B needs a release from another repository, and C changes a requirement, so no option is clearly best.

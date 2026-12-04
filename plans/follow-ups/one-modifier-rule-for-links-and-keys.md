@@ -1,0 +1,41 @@
+# One modifier rule for links and keys
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), Cal's answer to review finding 9.
+- **Location:** `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134`, the `open` function of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:153-163`, the click handler `press` of `AppLink` at `packages/app/src/components/app-link.tsx:29-49`, the modified-Enter sentences at `docs/protocol/cloud/viewer-chrome.md:198-202`, `packages/app/README.md:272` and `:273` and its `src/components/` entries, and `packages/app/src/_tests_/viewer/panels/active-row.test.ts`.
+- **Reason:** Cal chose on 2026-12-04 to add the shared rule after the merge, and it changes `app-link.tsx`, which the switcher keys change did not list.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Active row:** the row that Enter opens while the focus stays in the switcher's search.
+  - **`AppLink`:** the app's in-app link: a real anchor with a real `href`, whose plain click goes to Expo Router instead of a page load. Panel rows reach it through `RowContent` in `packages/app/src/components/controls.tsx`.
+  - **Modifier:** Shift, Alt or Option, Control, or Meta or Command, held during a click or a key press.
+- **Background:**
+  - On 2026-12-04 Cal answered what a modified Enter does in the switcher's search. The answer was "C, plus one shared modifier rule for links and keys, after the merge".
+  - C is in force since the switcher keys change. A plain Enter opens the active row in this tab, or closes the panel on the Current row.
+  - Command or Control with Enter opens the active row in a new tab and keeps the panel open. On the Current row it does nothing.
+  - Shift or Option with Enter does nothing, also with Command or Control, because those combinations are reserved.
+  - `rowKeyAction` decides each of these cases from the key press: an open in this tab, an open in a new tab, or a reserved key. The switcher's `open` acts on its answer. `viewer-chrome.md` states the same rules.
+  - For a new tab, the switcher's `open` calls `window.open` with `_blank` and `noopener`. The desktop shell loads such a popup to one of its own addresses in its one window, as it does for a Command-click on the row's link.
+  - `AppLink` keeps its own modifier check in `press`. It leaves a click to the browser in three cases. A modifier is held, the button is not the primary one, or the default is already prevented.
+  - The browser then opens a new tab, a new window or a download, as it does for any link. Every other click goes to the router.
+  - So two rules in two files say what a modifier means. One is for a click on a row's link, and one is for Enter on the active row.
+  - The two rules already differ by design for Shift and Option. Such a click gets the browser's new window or download, and such an Enter does nothing, by Cal's choice. One rule can name both as "nothing that the app does".
+  - `packages/app/README.md:272` and `:273` state the Enter rules of the search and of `rowKeyAction`. The new helper also needs an entry among the `src/components/` entries of that README, which has no `AppLink` entry yet.
+  - An open decision of the switcher keys work asks how a screen reader user hears the row that Enter will open. One of its options gives `AppLink` a `role` prop, in the same file.
+- **Problem:** Nothing keeps the two rules in step. A change to one of them does not reach the other.
+- **Impact if no action:** A later change to one rule can give a modifier one meaning for the pointer and another for the keyboard.
+- **Root question:** How do a modified click on a row's link and a modified Enter on the active row always follow one rule?
+- **Options:**
+  - **A.** One pure helper beside `AppLink` in `packages/app/src/components/` maps a press's button and modifiers to where it opens. The answers are this tab, a new tab, or nothing that the app does. `AppLink` routes only a "this tab" click and leaves every other click to the browser, as now. `rowKeyAction` gives its open in this tab, its open in a new tab and its reserved key from the same answers. One logic test table covers each modifier and button. Effort: Small.
+  - **B.** Keep the two rules, and add a logic test that runs every modifier combination through both and checks that they agree. It finds drift, but it does not prevent it, and it still needs `AppLink`'s rule as a function. Effort: Small.
+- **Left out:**
+  - Letting the link open every modified click itself, through the router or `window.open`. It overrides the browser's own handling on `origin/main`: background tabs, Shift for a new window and the middle button.
+  - A script-made click on the row's link with the held modifiers, because a browser need not honour modifiers on a synthetic click.
+  - Reusing `frameLinkActivation` from `packages/frame/src/navigation/activation.ts`, because `@mokly/frame` does not export it, and it describes a frame link's report to the viewer.
+- **Wider fix:** A. Every later press that opens an in-app address, such as the planned command palette's Enter, reads the same rule.
+- **Previous examples:** Before commit `7f45242a1`, Command or Control with Enter opened the switcher's active row in this tab. A Command-click on the row's link opened a new tab.
+- **Related:** `plans/follow-ups/app-link-modified-clicks-untested.md`: the same code and a shared fix. This item's test table also shows that `AppLink` leaves a modified or middle click to the browser, so one branch can close both items.
+- **Recommendation:** A. It is Cal's choice of 2026-12-04, and one rule cannot drift from itself.
+- **Action:** fix after merge, apply A, because Cal chose on 2026-12-04 to add the shared rule after the merge.

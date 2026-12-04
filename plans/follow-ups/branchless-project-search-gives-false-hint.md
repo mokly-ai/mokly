@@ -1,0 +1,34 @@
+# A query without branches gives a false hint
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 8 found.
+- **Location:** the no-row branch of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:196-211`, which chooses between the no-match card and `NoBranches`, the switcher rule at `docs/protocol/cloud/product-mockups-viewer.md:66-69`, and the browser spec at `packages/app/src/_tests_/viewer/entry-states.spec.ts:125-128`.
+- **Reason:** The switcher keys change did not touch the empty states, which `origin/main` already orders this way.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **No-branches state:** the switcher's "No branches yet" state, `NoBranches` in `switcher.tsx`, with **Set up publishing** for a reader who administers the project.
+- **Background:**
+  - When no row is listed, `SwitcherPanel` looks at the query first. With text in the search, it shows "No branch or pull request matches" and "Clear the search to see every branch and pull request." With an empty search, it shows the no-branches state.
+  - The search is enabled once the read lands, also when the project lists no branch and no pull request. On desktop it then takes the focus.
+  - The switcher rule at `product-mockups-viewer.md:66-69` says that a project with no branches "is not the empty search beside it: only one of the two has a search to clear".
+  - The browser spec at `entry-states.spec.ts:125-128` checks the no-branches state with an empty search only.
+  - An open decision of the switcher keys work asks what marks the focus while the search lists no row. The no-branches state is one of the two states that it covers.
+  - Another open decision asks which keys the key strip names while no row is listed. It covers the no-branches state too, which option B changes.
+- **Problem:** In a project with no branches and no pull requests, a typed query shows "Clear the search to see every branch and pull request." Clearing it shows "No branches yet". So the advice promised rows that do not exist.
+- **Screenshot:** None, because this task ran no browser to draw the state.
+- **Impact if no action:** A reader of a new project follows advice that leads nowhere. An administrator does not see **Set up publishing** while the query stays.
+- **Root question:** What does the switcher show when a reader types in the search of a project with no branches and no pull requests?
+- **Options:**
+  - **A.** Look at the project first: when the read lists no reference, show the no-branches state, whatever the query. The no-match card then shows only when references exist. Add a browser step that types a query in a project with no branches. Effort: Small.
+  - **B.** Keep the search disabled while the read lists no reference, as it is while the read runs. No query can be typed, and the desktop search takes no focus in that state. It changes a state that both open decisions cover. Effort: Small.
+- **Left out:** A third sentence on the no-match card for this case, because it repeats the no-branches state without **Set up publishing**. So only two approaches are real.
+- **Wider fix:** None. The fix is one condition, and `product-mockups-viewer.md` already states the rule.
+- **Previous examples:** The capped no-match card in `switcher.tsx` already drops the clearing advice, because clearing a capped search shows the same rows.
+- **Related:**
+  - `plans/follow-ups/switcher-offers-setup-on-private-free.md`: the same code. It decides which readers see **Set up publishing** in the no-branches state, which A also shows for a typed query.
+  - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: the same code. A here changes when the no-match message shows, and that item announces the message.
+  - `plans/follow-ups/focus-rule-names-missing-surrounding-surface.md`: work that waits for the same open focus decision. B here removes one of the two no-row states that the rule of that item must cover.
+- **Recommendation:** A. It shows the state that the protocol already gives a project with no branches, and it changes nothing else.
+- **Action:** fix after merge, apply A, because the switcher keys change did not touch the empty states, and A depends on no open decision.

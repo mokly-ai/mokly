@@ -28,6 +28,7 @@
 - **Left out:** A second scrim that the cloud draws behind the modal, because the package's backdrop still paints over it.
 - **Wider fix:** B, because one theme role sets the scrim for every modal and sheet of every consumer.
 - **Previous examples:** The modal's surface shadow, which the application already replaces through `surfaceStyle` in `packages/app/src/viewer/panel.tsx` and `packages/app/src/settings/surface.tsx`.
+- **Related:** `plans/follow-ups/escape-closes-overlays-during-composition.md` and `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md` also need a `@firna/ui` release, so one release and one move of the four pins, in `package.json`, `packages/app`, `apps/mockups` and `packages/tokens`, can carry them with this fix.
 - **Recommendation:** B. It keeps the scrim in the theme mapping, as `docs/protocol/cloud/shared-controls.md` asks for every control colour, and one release reaches every modal and sheet. A is the smaller change if the package should not grow a theme role.
 - **Action:** ask the user, because the fix changes the public API of `@firna/ui` in its own repository and moves this repository's one `@firna/ui` pin, and the user owns both.
 - **Done when:** The application's viewer panels and settings dialog lay the Overlay scrim over the viewer, and the status lines of `docs/protocol/cloud/design-tokens.md` and `docs/protocol/cloud/folio-viewer.md` no longer name this item.

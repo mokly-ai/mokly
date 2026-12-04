@@ -101,6 +101,9 @@
   If A is chosen, make `openDialog` wait through `expectDialogTakesKeys`
   too, so that a later spec cannot meet the gap. If B or C is chosen, no
   opener needs the wait.
+  `plans/follow-ups/escape-closes-overlays-during-composition.md` and
+  `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md` need the same
+  `@firna/ui` release, so one release can carry them with C.
 - **Recommendation:** C. It keeps the requirement in force, fixes the cause
   where it lives, and adds no second close path. A is the cheapest, and C
   best protects the codebase.

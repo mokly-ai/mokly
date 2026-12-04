@@ -20,6 +20,7 @@
 - **Left out:** Keep the difference. Two surfaces then keep giving opposite answers.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/branchless-project-search-gives-false-hint.md`: the same code. Its fix also shows the switcher's no-branches state, with **Set up publishing**, for a typed query, so the answer here reaches that case too.
 - **Recommendation:** A. The stage already follows the plan rule.
 - **Action:** ask the user, because condition 5 holds: the source left the choice to a product decision.
 

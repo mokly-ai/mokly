@@ -28,5 +28,6 @@
 - **Wider fix:** B, because one package row then serves every menu link.
 - **Previous examples:** None found.
 - **Related:** [viewer-more-menu-targets-below-required-size.md](./viewer-more-menu-targets-below-required-size.md) also changes the package's menu rows, for their size. A release for B can carry its row floor.
+  `plans/follow-ups/escape-closes-overlays-during-composition.md` and `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md` also need a `@firna/ui` release, so one release and one move of the four pins, in `package.json`, `packages/app`, `apps/mockups` and `packages/tokens`, can carry them with B.
 - **Recommendation:** B. The cloud then keeps no copy of the package's row look or keyboard.
 - **Action:** fix after merge, apply B, because the package change ships from the `@firna/ui` repository first.
