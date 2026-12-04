@@ -60,8 +60,9 @@ read it.
 Keep earlier keys in the list to open rows that use them. The API uses
 AES-256-GCM and binds each credential to its login ID, owner, agent and
 kind. An absent or empty setting disables the login routes and sets
-`agentLogins` to false in `GET /v1/configuration`. Local development sets
-a fixed key.
+`agentLogins` to false in `GET /v1/configuration`. When the setting is
+unset, the development launcher creates and reuses a private key in
+`.context/secret-keys`. Set an empty value to disable local login routes.
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace
@@ -270,7 +271,7 @@ A local API needs Postgres 16 (the root `docker-compose.yml` or a native
 instance) and these settings, which `scripts/cloud/dev-api.sh` exports with local
 defaults:
 
-- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in.
+- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in. It also allows HTTP agent login endpoints on numeric loopback addresses.
 - `MKC_DATABASE_URL`, `MKC_BIND`, `MKC_APP_ORIGIN` and `MKC_API_ORIGIN`, this API's own public origin, on which upload plans build their blob and completion URLs.
 - `MKC_MAILER=log`; `postmark` needs `POSTMARK_FROM`, `POSTMARK_SERVER_TOKEN` and `MKC_SITE_ORIGIN`.
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.

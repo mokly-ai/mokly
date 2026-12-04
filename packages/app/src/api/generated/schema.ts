@@ -2287,7 +2287,7 @@ export interface components {
             /** @enum {string} */
             kind: "api-key";
         } | {
-            /** @description Absolute HTTPS URL of the endpoint, up to 2048 bytes. */
+            /** @description Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes. */
             url: string;
             apiKey: string;
             /** @enum {string} */

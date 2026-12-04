@@ -9848,7 +9848,7 @@
             "properties": {
               "url": {
                 "type": "string",
-                "description": "Absolute HTTPS URL of the endpoint, up to 2048 bytes.",
+                "description": "Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes.",
                 "maxLength": 2048
               },
               "apiKey": {

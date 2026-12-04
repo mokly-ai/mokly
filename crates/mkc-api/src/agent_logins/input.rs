@@ -81,7 +81,7 @@ enum CredentialInput {
         api_key: String,
     },
     Endpoint {
-        /// Absolute HTTPS URL of the endpoint, up to 2048 bytes.
+        /// Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes.
         #[schema(max_length = 2048)]
         url: String,
         #[serde(rename = "apiKey")]

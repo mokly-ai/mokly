@@ -2,7 +2,6 @@
 
 use diesel::prelude::*;
 use diesel::query_dsl::methods;
-use diesel::result;
 use mkc_db::schema::agent_logins::agent_logins;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::SessionAgent;
@@ -83,18 +82,9 @@ impl AgentLogins for PgQueries<'_> {
             ))
             .do_update()
             .set(replacement);
-        let changed = match methods::FilterDsl::filter(update, agent_logins::id.eq(write.id))
+        let changed = methods::FilterDsl::filter(update, agent_logins::id.eq(write.id))
             .execute(self.connection)
-        {
-            Err(result::Error::DatabaseError(kind, _)) => {
-                let safe = result::Error::DatabaseError(
-                    kind,
-                    Box::new("agent login write failed".to_owned()),
-                );
-                return Err(Error::internal(safe));
-            }
-            result => result.context("save sealed agent login")?,
-        };
+            .context("save sealed agent login")?;
         if changed != 1 {
             return Err(Error::internal(InvalidRecord::ReplacementId));
         }

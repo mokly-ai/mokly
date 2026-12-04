@@ -5,16 +5,19 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
 use diesel::result::{DatabaseErrorKind, Error as DatabaseError};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_db::schema::agent_logins::agent_logins;
+use mkc_db::schema::agent_logins::agent_logins::{
+    self, created_at, secret, secret_key_id, updated_at,
+};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::{Plan, SessionAgent};
 use mkc_store_interface::agent_logins::{
     AgentLogin, AgentLoginKind, AgentLoginOwner, AgentLoginWrite, TurnLogin,
 };
-use mkc_store_interface::error::Result;
+use mkc_store_interface::error::{Error, Result};
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use mkc_store_interface::user::User;
@@ -42,33 +45,10 @@ fn replacing_keeps_the_id_and_removing_before_connecting_changes_it() {
     fixture.edit(|queries| {
         let id = queries.lock_agent_login_id(PERSONAL, AGENT)?.unwrap();
         assert_eq!(id, first.id);
-        queries.save_agent_login(&AgentLoginWrite {
-            id,
-            at: time(1),
-            secret_key_id: "new-key".into(),
-            secret: vec![6, 7, 8],
-            ..write(PERSONAL, 6, AgentLoginKind::Endpoint)
-        })
+        queries.save_agent_login(&replacement(id))
     });
     assert_eq!(old.kind, AgentLoginKind::ApiKey);
-    assert_eq!(
-        fixture.login(PERSONAL),
-        Some(AgentLogin {
-            id: first.id,
-            kind: AgentLoginKind::Endpoint,
-        })
-    );
-    let stored = agent_logins::table
-        .find(first.id)
-        .select((
-            agent_logins::created_at,
-            agent_logins::updated_at,
-            agent_logins::secret_key_id,
-            agent_logins::secret,
-        ))
-        .first::<(DateTime<Utc>, DateTime<Utc>, String, Vec<u8>)>(&mut fixture.connection())
-        .unwrap();
-    assert_eq!(stored, (time(0), time(1), "new-key".into(), vec![6, 7, 8]));
+    fixture.assert_replacement(first.id);
 
     fixture.edit(|queries| {
         queries.delete_agent_login(PERSONAL, AGENT)?;
@@ -78,6 +58,38 @@ fn replacing_keeps_the_id_and_removing_before_connecting_changes_it() {
     let new = write(PERSONAL, 7, AgentLoginKind::ApiKey);
     fixture.edit(|queries| queries.save_agent_login(&new));
     assert_eq!(fixture.login(PERSONAL).unwrap().id, new.id);
+}
+
+#[test]
+fn concurrent_first_connect_retries_with_the_committed_login_id() {
+    let Some(fixture) = Fixture::new() else {
+        return;
+    };
+    let first = write(PERSONAL, 5, AgentLoginKind::ApiKey);
+    let reserved_id = Uuid::from_u128(6);
+    let mut attempts = Vec::new();
+
+    let outcome = fixture.store.transaction(&mut Callback(&mut |queries| {
+        let existing_id = queries.lock_agent_login_id(PERSONAL, AGENT)?;
+        if attempts.is_empty() {
+            assert_eq!(existing_id, None);
+            fixture.edit(|other| other.save_agent_login(&first));
+        }
+        let result = queries.save_agent_login(&replacement(existing_id.unwrap_or(reserved_id)));
+        let serialization_failure = matches!(&result, Err(Error::Internal(error)) if
+            error.source_chain().any(|source| matches!(source.downcast_ref::<DatabaseError>(),
+                Some(DatabaseError::DatabaseError(DatabaseErrorKind::SerializationFailure, _)))));
+        attempts.push((existing_id, serialization_failure));
+        result
+    }));
+
+    assert_eq!(
+        attempts,
+        [(None, true), (Some(first.id), false)],
+        "the stale connect must retry with the committed ID: {outcome:?}"
+    );
+    outcome.unwrap();
+    fixture.assert_replacement(first.id);
 }
 
 #[test]
@@ -91,10 +103,8 @@ fn owner_deletion_cascades_only_to_its_own_login() {
     });
     fixture.edit(|queries| queries.delete_user(USER));
     assert_eq!(fixture.login(PERSONAL), None);
-    assert_eq!(
-        fixture.login(WORKSPACE_OWNER).unwrap().id,
-        Uuid::from_u128(6)
-    );
+    let workspace_login = fixture.login(WORKSPACE_OWNER).unwrap();
+    assert_eq!(workspace_login.id, Uuid::from_u128(6));
     fixture.edit(|queries| queries.delete_organization(WORKSPACE));
     assert_eq!(fixture.login(WORKSPACE_OWNER), None);
 }
@@ -135,39 +145,31 @@ fn metadata_reads_work_without_secret_columns_and_choose_only_the_turn_owners() 
         queries.save_agent_login(&personal)?;
         queries.save_agent_login(&workspace)
     });
-    let connection = &mut fixture.connection();
-    diesel::sql_query("ALTER TABLE agent_logins RENAME COLUMN secret TO hidden_secret")
-        .execute(connection)
+    fixture
+        .connection()
+        .batch_execute(
+            "ALTER TABLE agent_logins RENAME COLUMN secret TO hidden_secret;
+             ALTER TABLE agent_logins RENAME COLUMN secret_key_id TO hidden_key_id;",
+        )
         .unwrap();
-    diesel::sql_query("ALTER TABLE agent_logins RENAME COLUMN secret_key_id TO hidden_key_id")
-        .execute(connection)
-        .unwrap();
-    let personal = AgentLogin {
-        id: personal.id,
-        kind: AgentLoginKind::Subscription,
-    };
-    let workspace = AgentLogin {
-        id: workspace.id,
-        kind: AgentLoginKind::Endpoint,
-    };
+    let [personal, workspace] = [personal, workspace].map(|login| AgentLogin {
+        id: login.id,
+        kind: login.kind,
+    });
     assert_eq!(fixture.login(PERSONAL), Some(personal));
     assert_eq!(fixture.login(WORKSPACE_OWNER), Some(workspace));
-    assert_eq!(
-        fixture.select(USER, WORKSPACE),
-        TurnLogin::Personal(personal)
-    );
-    assert_eq!(
-        fixture.select(USER, OTHER_WORKSPACE),
-        TurnLogin::Personal(personal)
-    );
-    assert_eq!(
-        fixture.select(OTHER_USER, WORKSPACE),
-        TurnLogin::Workspace(workspace)
-    );
-    assert_eq!(
-        fixture.select(OTHER_USER, OTHER_WORKSPACE),
-        TurnLogin::MoklyCredits
-    );
+    fixture.read(|queries| {
+        for (starter, workspace, expected) in [
+            (USER, WORKSPACE, TurnLogin::Personal(personal)),
+            (USER, OTHER_WORKSPACE, TurnLogin::Personal(personal)),
+            (OTHER_USER, WORKSPACE, TurnLogin::Workspace(workspace)),
+            (OTHER_USER, OTHER_WORKSPACE, TurnLogin::MoklyCredits),
+        ] {
+            let candidates = queries.turn_login_candidates(starter, workspace, AGENT)?;
+            assert_eq!(candidates.select(), expected);
+        }
+        Ok(())
+    });
 }
 
 fn time(seconds: i64) -> DateTime<Utc> {
@@ -183,6 +185,16 @@ fn write(owner: AgentLoginOwner, id: u128, kind: AgentLoginKind) -> AgentLoginWr
         secret_key_id: "first-key".into(),
         secret: vec![1, 2, 3],
         at: time(0),
+    }
+}
+
+fn replacement(id: Uuid) -> AgentLoginWrite {
+    AgentLoginWrite {
+        id,
+        at: time(1),
+        secret_key_id: "new-key".into(),
+        secret: vec![6, 7, 8],
+        ..write(PERSONAL, 6, AgentLoginKind::Endpoint)
     }
 }
 
@@ -274,11 +286,15 @@ impl Fixture {
         self.read(|queries| queries.agent_login(owner, AGENT))
     }
 
-    fn select(&self, starter: UserId, workspace: OrganizationId) -> TurnLogin {
-        self.read(|queries| {
-            Ok(queries
-                .turn_login_candidates(starter, workspace, AGENT)?
-                .select())
-        })
+    fn assert_replacement(&self, id: Uuid) {
+        let login = self.login(PERSONAL).unwrap();
+        assert_eq!(login.id, id);
+        assert_eq!(login.kind, AgentLoginKind::Endpoint);
+        let stored = agent_logins::table
+            .find(id)
+            .select((created_at, updated_at, secret_key_id, secret))
+            .first::<(DateTime<Utc>, DateTime<Utc>, String, Vec<u8>)>(&mut self.connection())
+            .unwrap();
+        assert_eq!(stored, (time(0), time(1), "new-key".into(), vec![6, 7, 8]));
     }
 }
