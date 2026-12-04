@@ -840,6 +840,8 @@ Item 12 C of 2026-12-03, one case of item 5 C of W-404: when no current entry de
 - [x] End with the checks of the rule in Implementation Order. Branch: `calummoore/smaller-json-milestone-9-no-comparison-ib0a`. On 2026-12-03 every suite of the complete gate passed on the branch, in gate order.
 - [x] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts. Point each part that `plans/follow-ups/unread-comparison-snapshots.md` now holds to that item. Also check each other clause of each status line that this milestone edits, and each status line whose pending behaviour this milestone builds. Branch: `calummoore/smaller-json-milestone-9-no-comparison-ib0a`.
 
+Evidence, 2026-12-04: a local publish of an unchanged checkout through the workspace CLI and the local Mokly Cloud stack, with Changes against `HEAD`, is in `.context/smaller-catalogue-json/milestone-9/publish-check-empty-generation.md`. The publication was ready, no stored file was under its empty generation root, four current pages were served, and Changes was available with zero counts.
+
 ## Milestone 10: Large catalogue check
 
 Depends on: 4, 5 and 9

@@ -20,9 +20,11 @@ use mokly_model::{namespace, readers, routes};
 use crate::comparison_files::generated_snapshot_path;
 
 use super::marker_support::{LIGHT, rendered_bytes, route};
+use super::no_files_generation::{
+    CLOCK, DESKTOP, MOBILE, PAGE, PUBLIC_BYTES, PUBLIC_FILE, SCREEN, STYLE,
+};
 use super::no_files_support::{
-    BEFORE_GUIDE, BEFORE_HOME, Build, CLOCK, Case, DESKTOP, MOBILE, PAGE, PUBLIC_BYTES,
-    PUBLIC_FILE, SCREEN, STYLE, build,
+    BEFORE_GUIDE, BEFORE_HOME, Build, Case, MOVED_PAGE, build, build_declared_page_move,
 };
 
 const UNMODIFIED: ComparisonSelection = ComparisonSelection::Ready {
@@ -101,6 +103,44 @@ fn ready_build_writes_no_comparison_files_when_no_row_compares() {
         UNMODIFIED
     );
     assert_eq!(build.before_reads, Vec::<String>::new());
+
+    assert_declared_page_move_leaves_generation_empty();
+}
+
+fn assert_declared_page_move_leaves_generation_empty() {
+    let build = build_declared_page_move();
+    assert_eq!(build.index.changes_status, ChangesStatus::Ready);
+    assert_eq!(build.index.pages.len(), 1);
+    let page = &build.index.pages[0].entry;
+    assert_eq!(page.path, MOVED_PAGE);
+    assert_eq!(page.previous_path.as_deref(), Some(PAGE));
+    assert_eq!(
+        page.changes,
+        CatalogueChanges::Ready {
+            kind: ChangeKind::Unmodified,
+            included: true
+        }
+    );
+    assert!(build.index.screens.is_empty());
+    assert!(build.index.components.is_empty());
+    assert!(build.index.removed_entries.is_empty());
+    let prefix = routes::comparison_generations();
+    let files: Vec<_> = build
+        .writes
+        .sorted()
+        .into_keys()
+        .filter(|path| path.starts_with(&prefix))
+        .collect();
+    assert_eq!(files, Vec::<&str>::new(), "declared page move");
+    assert_eq!(
+        build.before_reads,
+        Vec::<String>::new(),
+        "declared page move"
+    );
+    assert_eq!(
+        build.index.comparison_url.0.as_deref(),
+        Some(routes::comparison_generation(&digest(b"[]\n")).as_str())
+    );
 }
 
 #[test]

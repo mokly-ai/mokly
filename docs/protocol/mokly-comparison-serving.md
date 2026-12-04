@@ -1,6 +1,6 @@
 # Comparison Generation And Serving
 
-Status: In a build with a comparable or removed entry, limiting static before snapshots to those entries and their embedded documents, and retaining only their resources, waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md).
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md).
 
 ## Generation And Serving
 

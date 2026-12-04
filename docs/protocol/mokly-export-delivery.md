@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: In a build with a comparable or removed entry, limiting the before snapshots and resources of a static comparison to those a reader can open waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
 
 ## Hosting Contract
 

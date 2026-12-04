@@ -352,9 +352,11 @@
     - These tests in `crates/mokly-static/src/_tests_/comparison/` pin
       today's rule and change with C:
       - `an_eligible_index_view_keeps_the_before_generation_without_workspace_usage`
-        in `no_files_tests.rs`. It expects the stylesheet `theme.css` and the
-        public file `image.svg`, and no kept document of its fixture reaches
-        either one.
+        and
+        `an_affected_workspace_keeps_the_before_generation_without_index_eligibility`
+        in `no_files_tests.rs`. Through `assert_retained_generation`, both
+        expect the stylesheet `theme.css` and the public file `image.svg`,
+        and no kept document of their fixture reaches either one.
       - `static_generation_keeps_only_different_or_required_before_documents`
         in `marker_tests.rs`. It lists the exact generation files of today's
         rule. No row of its fixture compares, because its details carry no
@@ -376,8 +378,17 @@
       `ready_build_writes_no_comparison_files_when_no_row_compares` in
       `no_files_tests.rs`. In its fixture, a page changes only its letter
       case, from `Guide` to `guide`, and nothing compares. The test asserts
-      no generation file and no before read. A moved page fails the same
-      path test of `same_document`, so the one case covers both.
+      no generation file and no before read. A case-only rename keeps the
+      identity of its entry and makes no move record, under
+      `docs/protocol/mokly-moves.md:14-15` and
+      `crates/mokly-compare/src/move_candidates.rs:46-56`.
+    - A declared move is a case of its own, because it makes a move record.
+      `ready_build_writes_no_comparison_files_when_no_row_compares` already
+      covers it, through `assert_declared_page_move_leaves_generation_empty`
+      in `no_files_tests.rs`: the page `guide` moves to `handbook` by a
+      declared move, nothing compares, and nothing is removed. The build
+      writes no generation file and reads no before document. C keeps that
+      case passing.
     - `tests/browser/static_unchanged_baseline.spec.ts` does not change,
       because C keeps the case with no file.
     - A missing resource shows a before pane without its stylesheet, so a

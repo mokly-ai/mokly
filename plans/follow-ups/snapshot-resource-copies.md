@@ -34,10 +34,15 @@
 - **Background:**
   - A comparison generation holds the before side under `snapshots/before/`
     and no after side.
+  - A build in which nothing compares and no entry is removed writes no
+    generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build),
+    which gives the exact checks. That rule applies first. Each retention
+    exception below applies only in a generation that holds a file.
   - The before bytes of a marked view equal its current page without the
-    script, template, and link attributes that the frame probe adds. A build
-    that writes generation files writes no before snapshot of its document
-    unless a before document or a copied public file embeds it, in the
+    script, template, and link attributes that the frame probe adds. In a
+    generation that holds a file, the build writes no before snapshot of its
+    document unless a before document or a copied public file embeds it, in the
     document loop of `write_before` in
     `crates/mokly-static/src/comparison_files.rs` and in
     `crates/mokly-static/src/comparison_deferred.rs:73-92`. The writer defers
@@ -55,12 +60,9 @@
     `snapshots/before/`. `faces` in
     `crates/mokly-static/src/comparison_output.rs` copies the viewer's two
     faces into `snapshots/mokly-viewer/fonts/`.
-  - Neither runs when no row compares and no entry is removed. Then `append`
-    in `crates/mokly-static/src/comparison_output.rs` writes no generation
-    file, under `docs/protocol/mokly-comparison-serving.md:67-86`. A row
-    compares when its entry detail sets `workspace.comparisonEligible`, or
-    when the index marks its component record or one of its views with a
-    ready `comparison` with `eligible: true`.
+  - Neither runs in a build that writes no generation file. In that case
+    `append` returns at `crates/mokly-static/src/comparison_output.rs:34-38`,
+    before it calls `write_before` at line 45 and `faces` at line 53.
   - The same build also writes the current files under `static/`, and the
     faces under `mokly-viewer/fonts/`.
   - The after pane presents the current document from `static/`, so its
@@ -76,8 +78,9 @@
     redirect a request that a stylesheet makes. A design call of 2026-12-01
     kept every before resource for that reason. It found that a skip needs a
     list of the skipped files or rewritten snapshot bytes.
-  - On 2026-12-02, the branch at `2b3abade3` built `examples/basic` with the
-    base equal to `HEAD`:
+  - On 2026-12-02, the branch at `2b3abade3` built `examples/basic` from a
+    clean checkout, in which `git status` shows no change, with the base
+    equal to `HEAD`:
     - The generation held 54 before resources of 277,545 bytes: 50
       generated stylesheets, 3 generated assets, and 1 public file. All 54
       were byte-equal to their current files under `static/`.
@@ -85,9 +88,11 @@
       `mokly-viewer/fonts/`.
     - The whole output was 1,297 files and 38,890,134 bytes. The 56 copies
       were 4.3% of its files and 1.1% of its bytes.
-    - Since 2026-12-03 a build with the base equal to `HEAD` writes no
-      generation file, because no row compares and no entry is removed. The
-      figures above show what such a build wrote before that change.
+    - Since 2026-12-03 such a build of a clean checkout writes no generation
+      file, under the rule of no file above. The figures above show what such
+      a build wrote before that change. An uncommitted
+      edit to a screen makes a row compare, because the head side renders
+      from the working tree.
     - With three small changes, 53 of the 54 before resources were
       byte-equal to their current files. The changes edited a component's
       markup, a stylesheet rule, and a screen's text. Rows compare in this
@@ -148,9 +153,10 @@
        `examples/basic/specs/example/{image}.png`.
   2. Make a second commit that changes the text of each screen that shows
      one of the images, so that the rows of those screens compare. A build
-     with the base equal to `HEAD` writes no generation file, because no row
-     compares and no entry is removed. So build it with Changes against the
-     first commit, after `npm run build`. The `--out` path resolves against
+     of a clean checkout, in which `git status` shows no change, with the
+     base equal to `HEAD` writes no generation file, under the rule of no
+     file in the Background. So build it with Changes against the first
+     commit, after `npm run build`. The `--out` path resolves against
      the directory of the configuration:
      `npx mokly build --config examples/basic/mokly.config.json --base HEAD~1 --out ../../.context/images-text`
   3. In the output, compare each file under
@@ -159,20 +165,21 @@
      Compare each face under `snapshots/mokly-viewer/fonts/` with the file
      under `mokly-viewer/fonts/`. Count the files, the bytes, and the
      byte-equal files, and give their share of the files and bytes of the
-     whole output. Until the fix of
+     whole output. The counts also hold before resources that no reader
+     opens. The fix of
      [unread-comparison-snapshots.md](./unread-comparison-snapshots.md)
-     lands, the counts also hold before resources that no reader opens. Say
-     so beside the counts. That fix keeps both faces in each generation that
-     holds a file.
+     writes fewer of them. It still keeps both faces in each generation that
+     holds a file, and the resources that its kept moved, case-renamed, and
+     fallback snapshots reach. Say beside the counts whether that fix has
+     landed.
   4. Bring the counts and the known fixes to the user as a decision, with
      the cost of each fix for earlier viewers. No rule gives a share that is
      large enough for a fix, so the user decides it. When the user chooses
      no fix, delete this item. In both cases,
      [generation-layout-requirement.md](./generation-layout-requirement.md)
      stays open, because its question does not depend on this measurement.
-- **Impact if no action:** Each build with Changes in which a row compares
-  or an entry is removed copies every before resource, also when it equals
-  its current file. In the example with three small changes, 53 of the 54
+- **Impact if no action:** Each build with Changes that writes a generation
+  file copies every before resource, also when it equals its current file. In the example with three small changes, 53 of the 54
   before resources equal their current files, and the two faces add 140,700
   bytes. A catalogue with large images doubles their disk use and file
   count, and it reaches the 60,000-file upload limit of
@@ -186,9 +193,10 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same before resources, with another question. That item has the kind
     Fix after merge. Its option C writes a before resource only when a kept
-    document reaches it, so it removes the resource copies that no reader
-    opens. It keeps both faces in each generation that holds a file. This
-    item asks about the copies that a reader opens and that
+    document reaches it, so it writes fewer resource copies that no reader
+    opens. It keeps both faces in each generation that holds a file, and the
+    resources that its kept moved, case-renamed, and fallback snapshots
+    reach. This item asks about the copies that a reader opens and that
     equal their current files. The Task here counts fewer copies after that
     fix, so run it after the fix when you can. Neither item waits for the
     other.

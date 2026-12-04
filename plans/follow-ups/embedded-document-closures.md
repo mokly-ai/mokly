@@ -53,13 +53,19 @@
     removed entries and their embedded documents. That wider filtering waits
     for the snapshot work. On 2026-12-02, #667 implemented the static embed
     retention below.
+  - A static build in which nothing compares and no entry is removed writes
+    no generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+    That rule applies first. Each retention exception in the next bullet
+    applies only in a generation that holds a file.
   - A static build writes no after snapshot. It skips the before snapshot of
     a view, page, or Markdown document whose entry has the same path and kind
     on both sides and whose before bytes equal its current page, under
     `same_document` at `crates/mokly-static/src/comparison_files.rs:137-173`.
     An eligible equal view gets `sameDocument: true` even when a reader
-    needs its before snapshot. Moved, case-renamed, and removed entries keep
-    every before snapshot. The build also keeps each document that a before
+    needs its before snapshot. In a generation that holds a file, moved,
+    case-renamed, and removed entries keep every before snapshot. The build
+    also keeps each document that a before
     document or a copied public file loads in a nested frame at any depth,
     as a browser reads that file: the `srcdoc` document, or else the `src`, of
     an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of

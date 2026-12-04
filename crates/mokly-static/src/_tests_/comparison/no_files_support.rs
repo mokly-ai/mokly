@@ -1,14 +1,14 @@
 //! A mocked static assembly with settled comparison facts for screens and a page.
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::sync::{Arc, Mutex};
 
-use mokly_compare::comparison_types::ComparisonResult;
-use mokly_graph::closure::GeneratedResourcesMock;
-use mokly_graph::types::RenderGenerationMock;
-use mokly_model::axes::Viewport;
-use mokly_model::catalogue::EntryContent;
+use mokly_compare::comparison_types::{
+    ComparisonResult, DocumentComparison, EntryClassification, ViewKey,
+};
+use mokly_compare::move_types::{EntryPair, MovePair};
+use mokly_model::axes::EntryKind;
+use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
 use mokly_model::output::artifact::File;
 use mokly_model::output::validation::INDEX;
@@ -19,29 +19,22 @@ use mokly_model::review::{
     EntryChangeReason, ReviewEntry, ReviewEntryAddress, ReviewKind, ReviewState,
 };
 use mokly_model::review_affected::{AffectedConsumer, ReviewSide};
-use mokly_model::usage::CatalogueUsage;
-use unimock::{MockFn, Unimock, matching};
+use mokly_model::snapshot::MovedEntrySnapshot;
 
 use crate::assembly::Assembler;
 use crate::assembly_support::{assembler, config, request};
 use crate::changes::ChangeState;
 use crate::stage_support::{Writes, active, writer};
 
-use super::marker_support::{classified, rendered_artifact, route, visual};
+use super::marker_support::{LIGHT, classified, route};
 use super::marker_views::View;
-use super::support::{catalogue, comparison, plans};
+use super::no_files_generation::{CLOCK, DESKTOP, MOBILE, PAGE, SCREEN, generation};
+use super::support::comparison;
 
-pub(super) const SCREEN: &str = "home";
-/// The screen whose Mobile view changes only inside an ignored region.
-pub(super) const CLOCK: &str = "clock";
-pub(super) const PAGE: &str = "guide";
-pub(super) const DESKTOP: Option<Viewport> = Some(Viewport::Desktop);
-pub(super) const MOBILE: Option<Viewport> = Some(Viewport::Mobile);
 pub(super) const BEFORE_HOME: &str = "<iframe src='../guide/index.html'></iframe>";
 pub(super) const BEFORE_GUIDE: &str = "<p>Old guide</p>";
-pub(super) const STYLE: &[u8] = b"p { color: blue; }";
-pub(super) const PUBLIC_FILE: &str = "image.svg";
-pub(super) const PUBLIC_BYTES: &[u8] = b"<svg></svg>";
+/// The current path of the page in the declared move case.
+pub(super) const MOVED_PAGE: &str = "handbook";
 const BASE: [View; 5] = [
     (SCREEN, MOBILE, "<p>Mobile home</p>"),
     (SCREEN, DESKTOP, BEFORE_HOME),
@@ -99,12 +92,13 @@ pub(super) fn build(case: Case) -> Build {
         (path, viewport, html)
     });
     let before_reads = Arc::new(Mutex::new(Vec::new()));
-    let before = generation(&BASE, ReviewSide::Before, false, before_reads.clone());
+    let before = generation(&BASE, ReviewSide::Before, false, before_reads.clone(), None);
     let after = generation(
         &head,
         ReviewSide::After,
         matches!(&case, Case::IndexView),
         Arc::default(),
+        None,
     );
     let mut result = comparison(Arc::new(before), Arc::new(after));
     let [mut home, desktop, mut clock, clock_desktop, page]: [_; 5] =
@@ -146,6 +140,77 @@ pub(super) fn build(case: Case) -> Build {
         result.review.affected.push(consumer);
     }
     result.entries = entries;
+    assemble(result, &before_reads)
+}
+
+/// Match the engine's declared move. Put a MovePair in pairing.moves, set
+/// moved: true in pairing.entries, and record the move in snapshot.moved_entries.
+/// The page classification sets previous_path and included. Each plan uses its own path.
+pub(super) fn build_declared_page_move() -> Build {
+    let before_reads = Arc::new(Mutex::new(Vec::new()));
+    let before = generation(
+        &[(PAGE, None, BEFORE_GUIDE)],
+        ReviewSide::Before,
+        false,
+        before_reads.clone(),
+        None,
+    );
+    let after = generation(
+        &[(MOVED_PAGE, None, BEFORE_GUIDE)],
+        ReviewSide::After,
+        false,
+        Arc::default(),
+        Some(PAGE),
+    );
+    let mut result = comparison(Arc::new(before), Arc::new(after));
+    result.pairing.entries = vec![EntryPair {
+        before: Some(0),
+        after: Some(0),
+        moved: true,
+    }];
+    let path = MOVED_PAGE.to_owned();
+    let previous_path = PAGE.to_owned();
+    result.pairing.moves = vec![MovePair {
+        kind: EntryKind::Page,
+        path: path.clone(),
+        previous_path: previous_path.clone(),
+    }];
+    result.entries = vec![EntryClassification {
+        kind: EntryKind::Page,
+        path: path.clone(),
+        previous_path: Some(previous_path.clone()),
+        state: ReviewState::Unchanged,
+        included: true,
+        reasons: vec![],
+        documents: vec![DocumentComparison {
+            key: ViewKey {
+                viewport: None,
+                color_scheme: LIGHT,
+            },
+            before_route: Some(route(PAGE, None)),
+            after_route: Some(route(MOVED_PAGE, None)),
+            state: ReviewState::Unchanged,
+            ignored_ids: vec![],
+            evidence: ViewEvidence {
+                rules: vec![],
+                resources: vec![],
+            },
+            same_document: false,
+            before_embed_markup: false,
+        }],
+    }];
+    result.snapshot.changed_entries = vec![path.clone()];
+    result.snapshot.moved_entries = vec![MovedEntrySnapshot {
+        path,
+        previous_path,
+    }];
+    result.snapshot.removed_entries.clear();
+    result.counts.changes = 1;
+    result.counts.moved = 1;
+    assemble(result, &before_reads)
+}
+
+fn assemble(result: ComparisonResult, before_reads: &Mutex<Vec<String>>) -> Build {
     let changes = Ready(result);
     let config = config();
     let mut input = request(&config, changes.0.after.as_ref());
@@ -168,110 +233,6 @@ pub(super) fn build(case: Case) -> Build {
         writes,
         before_reads,
     }
-}
-
-fn generation(
-    views: &[View],
-    side: ReviewSide,
-    omit_desktop_usage: bool,
-    reads: Arc<Mutex<Vec<String>>>,
-) -> Unimock {
-    let mut prepared = catalogue(PAGE);
-    for path in [SCREEN, CLOCK] {
-        let mut entry = catalogue(path).model.entries.remove(0);
-        entry.content = EntryContent::Screen {
-            visual: visual(),
-            address: None,
-            use_case_paths: vec![],
-        };
-        prepared.model.entries.push(entry);
-    }
-    let mut routes = BTreeMap::new();
-    let mut documents = BTreeMap::new();
-    for &(path, viewport, html) in views {
-        let entry = prepared
-            .model
-            .entries
-            .iter()
-            .position(|entry| entry.metadata.path == path)
-            .unwrap();
-        let (_, mut plan) = plans(path, entry).pop_first().unwrap();
-        plan.route = route(path, viewport);
-        plan.viewport = viewport;
-        let mut document = rendered_artifact(html);
-        if omit_desktop_usage && path == SCREEN && viewport == DESKTOP {
-            Arc::get_mut(&mut document)
-                .unwrap()
-                .document
-                .as_mut()
-                .unwrap()
-                .usage = CatalogueUsage::Unavailable;
-        }
-        documents.insert(plan.route.clone(), document);
-        routes.insert(plan.route.clone(), plan);
-    }
-    let before = side == ReviewSide::Before;
-    let render_reads = reads.clone();
-    let documents = Arc::new(documents);
-    let rendered = documents.clone();
-    let graph = (
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(prepared),
-        RenderGenerationMock::plans
-            .each_call(matching!())
-            .returns(routes),
-        RenderGenerationMock::render
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| {
-                render_reads.lock().unwrap().push(route.to_owned());
-                Ok(rendered[route].clone())
-            })),
-        RenderGenerationMock::resource_routes
-            .each_call(matching!())
-            .returns(
-                before
-                    .then(|| "theme.css".to_owned())
-                    .into_iter()
-                    .collect::<Vec<_>>(),
-            ),
-        RenderGenerationMock::public_files
-            .each_call(matching!())
-            .returns(
-                before
-                    .then(|| PUBLIC_FILE.to_owned())
-                    .into_iter()
-                    .collect::<BTreeSet<_>>(),
-            ),
-    );
-    if !before {
-        return Unimock::new(graph);
-    }
-    let stylesheet_reads = reads.clone();
-    Unimock::new((
-        graph,
-        RenderGenerationMock::comparison_usage
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| {
-                Ok(documents[route]
-                    .document
-                    .as_ref()
-                    .map(|document| document.usage.clone()))
-            })),
-        GeneratedResourcesMock::resource
-            .each_call(matching!("theme.css"))
-            .answers_arc(Arc::new(move |_, path| {
-                stylesheet_reads.lock().unwrap().push(path.to_owned());
-                Ok(Some(STYLE.to_vec()))
-            })),
-        RenderGenerationMock::resource_bytes
-            .each_call(matching!((path) if *path == format!("static/{PUBLIC_FILE}")))
-            .answers_arc(Arc::new(move |_, path| {
-                reads.lock().unwrap().push(path.to_owned());
-                Ok(Some(PUBLIC_BYTES.to_vec()))
-            })),
-    ))
-    .no_verify_in_drop()
 }
 
 fn reviewed_screen(path: &str, state: ReviewState) -> ReviewEntry {
