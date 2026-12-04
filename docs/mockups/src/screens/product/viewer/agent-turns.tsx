@@ -8,7 +8,10 @@ import {
   start,
   turn,
 } from "../../../fixtures/agent-session";
-import type { FinishedTurnFacts } from "../../../fixtures/agent-session";
+import type {
+  FinishedTurnFacts,
+  WorkSteps,
+} from "../../../fixtures/agent-session";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
@@ -20,7 +23,6 @@ import {
   AgentText,
   AgentWork,
   AgentWorking,
-  kindsOf,
   StartSteps,
 } from "./agent-log";
 
@@ -56,11 +58,7 @@ export function FinishedTurn({
   return (
     <>
       <AgentPrompt who={who}>{facts.prompt}</AgentPrompt>
-      <AgentWork
-        calls={facts.work.calls}
-        messages={facts.work.messages}
-        kinds={facts.work.kinds}
-      />
+      <AgentWork steps={facts.steps} open={false} />
       <AgentText agent={agentName} text={facts.reply} points={facts.points} />
       <TurnFoot
         time={facts.time}
@@ -72,7 +70,7 @@ export function FinishedTurn({
 }
 
 /**
- * A turn that runs: what Claude said first, its open group with the calls so
+ * A turn that runs: what Claude said first, its open group with the steps so
  * far, the last of which runs, and Working with the time.
  */
 export function RunningTurn() {
@@ -80,19 +78,20 @@ export function RunningTurn() {
     <>
       <Prompt who="You" />
       <AgentText agent={agentName} text={runningTurn.said} />
-      <AgentWork
-        calls={runningTurn.calls.length}
-        messages={0}
-        kinds={kindsOf(runningTurn.calls)}
-        rows={runningTurn.calls}
-      />
+      <AgentWork steps={runningTurn.steps} open />
       <AgentWorking time={runningTurn.time} />
     </>
   );
 }
 
-/** The calls that a turn cut short had made: the two reads. */
-const readCalls = runningTurn.calls.slice(0, 2);
+/**
+ * The steps that a turn cut short had run: the first steps of the running
+ * turn, its two reads.
+ */
+const readSteps = [
+  runningTurn.steps[0],
+  runningTurn.steps[1],
+] as const satisfies WorkSteps;
 
 /**
  * Who stopped a turn: its member, or Mokly at the longest time that a turn
@@ -108,18 +107,16 @@ const stopNotes = {
 
 /**
  * A turn that stopped: what Claude said, its work so far folded, and the
- * note that says who stopped it. The composer is ready again.
+ * note that says who stopped it. The group counts only the steps that it
+ * lists, because the log shows what Claude said above it. The composer is
+ * ready again.
  */
 export function StoppedTurn({ by }: { by: TurnStop }) {
   return (
     <>
       <Prompt who="You" />
       <AgentText agent={agentName} text={runningTurn.said} />
-      <AgentWork
-        calls={readCalls.length}
-        messages={1}
-        kinds={kindsOf(readCalls)}
-      />
+      <AgentWork steps={readSteps} open={false} />
       <AgentNote>{stopNotes[by]}</AgentNote>
     </>
   );
@@ -130,11 +127,7 @@ export function FailedTurn() {
   return (
     <>
       <Prompt who="You" />
-      <AgentWork
-        calls={readCalls.length}
-        messages={1}
-        kinds={kindsOf(readCalls)}
-      />
+      <AgentWork steps={readSteps} open={false} />
       <AgentFailure
         title={agentCopy.failed.title}
         reference={failureReference}
@@ -174,12 +167,7 @@ export function AlexTurn() {
     <>
       <AgentPrompt who={sessions.dark.starter}>{alexTurn.prompt}</AgentPrompt>
       <AgentText agent={agentName} text={alexTurn.said} />
-      <AgentWork
-        calls={alexTurn.calls.length}
-        messages={0}
-        kinds={kindsOf(alexTurn.calls)}
-        rows={alexTurn.calls}
-      />
+      <AgentWork steps={alexTurn.steps} open />
       <AgentWorking time={alexTurn.time} />
     </>
   );

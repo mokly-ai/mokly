@@ -95,18 +95,71 @@ export interface ToolCall {
   target: string;
 }
 
+/**
+ * A message that Claude wrote between its tool calls, which the open work
+ * lists among the calls.
+ */
+export interface WorkMessage {
+  kind: "message";
+  text: string;
+}
+
+/** One step of a turn's work: a tool call, or a message between the calls. */
+export type WorkStep = ToolCall | WorkMessage;
+
+/** A turn's steps in the order that they ran, one at least. */
+export type WorkSteps = readonly [WorkStep, ...WorkStep[]];
+
 /** One part of a reply's line: text, or a name in mono. */
 export type ReplyPart = string | { code: string };
 
-/** The turn that the canonical drawing shows finished. */
+/**
+ * Cal's turn while it runs: what Claude said first, which the log shows
+ * above the work, the steps so far, the last of which runs, and how long it
+ * has worked.
+ */
+export const runningTurn = {
+  said: "I’ll find the hero’s Get started button first.",
+  steps: [
+    { kind: "read", verb: "Read", target: "src/screens/home.tsx" },
+    { kind: "read", verb: "Read", target: "src/styles/hero.css" },
+    { kind: "edit", verb: "Editing", target: "src/screens/home.tsx" },
+  ],
+  time: "24s",
+} as const satisfies { said: string; steps: WorkSteps; time: string };
+
+/** What every finished turn of these fixtures holds. */
+interface TurnRecord {
+  prompt: string;
+  /** The work that the finished turn folds into one line, in order. */
+  steps: WorkSteps;
+  reply: string;
+  points: readonly (readonly ReplyPart[])[];
+  time: string;
+  files: readonly ChangedFile[];
+}
+
+/**
+ * The turn that the canonical drawing shows finished. Its work starts with
+ * what Claude said first, and a message between the edits and the check
+ * follows.
+ */
 export const turn = {
   prompt: "Make the hero’s Get started button primary, and a little wider",
-  /** The work that the finished turn folds into one line. */
-  work: {
-    calls: 7,
-    messages: 2,
-    kinds: ["read", "search", "edit", "view", "run"],
-  },
+  steps: [
+    { kind: "message", text: runningTurn.said },
+    { kind: "read", verb: "Read", target: "src/screens/home.tsx" },
+    { kind: "read", verb: "Read", target: "src/styles/hero.css" },
+    { kind: "edit", verb: "Edited", target: "src/screens/home.tsx" },
+    { kind: "search", verb: "Searched", target: ".hero-action" },
+    { kind: "edit", verb: "Edited", target: "src/styles/hero.css" },
+    {
+      kind: "message",
+      text: "Both edits are in. I’ll check Home in light and dark.",
+    },
+    { kind: "view", verb: "Rendered", target: "home · Light and Dark" },
+    { kind: "run", verb: "Ran", target: "git push" },
+  ],
   reply: "Done. The hero’s Get started button is now primary and 160 px wide.",
   points: [
     ["Changed the button’s tone in ", { code: "src/screens/home.tsx" }, "."],
@@ -116,68 +169,16 @@ export const turn = {
   ],
   time: "1m 48s",
   files: turnFiles,
-} as const satisfies {
-  prompt: string;
-  work: { calls: number; messages: number; kinds: readonly ToolKind[] };
-  reply: string;
-  points: readonly (readonly ReplyPart[])[];
-  time: string;
-  files: readonly ChangedFile[];
-};
+} as const satisfies TurnRecord;
 
 /** Cal's next message, which a refusal at the workspace's limit keeps. */
 export const keptMessage = "Give the three cards under the hero one height";
 
-/**
- * The same turn while it runs: what Claude said first, its tool calls so
- * far, the last of which runs, and how long it has worked.
- */
-export const runningTurn = {
-  said: "I’ll find the hero’s Get started button first.",
-  calls: [
-    { kind: "read", verb: "Read", target: "src/screens/home.tsx" },
-    { kind: "read", verb: "Read", target: "src/styles/hero.css" },
-    { kind: "edit", verb: "Editing", target: "src/screens/home.tsx" },
-  ],
-  time: "24s",
-} as const satisfies {
-  said: string;
-  calls: readonly ToolCall[];
-  time: string;
-};
-
-/** The facts of a finished turn, which its log shows. */
-export type FinishedTurnFacts = typeof turn | typeof alexDone;
-
-/**
- * Alex's turn in his own session once it finished: he is an admin, not an
- * owner, so the drawings of a notice read by a member who is not an owner
- * show his session.
- */
-export const alexDone = {
-  prompt: "Check that the hero reads well in dark mode",
-  work: { calls: 4, messages: 1, kinds: ["view", "read", "edit"] },
-  reply: "The hero reads well in dark mode now.",
-  points: [
-    ["Raised the contrast of ", { code: ".hero-subtitle" }, " in dark mode."],
-    ["Checked Home in dark."],
-  ],
-  time: "52s",
-  files: alexFiles,
-} as const satisfies {
-  prompt: string;
-  work: { calls: number; messages: number; kinds: readonly ToolKind[] };
-  reply: string;
-  points: readonly (readonly ReplyPart[])[];
-  time: string;
-  files: readonly ChangedFile[];
-};
-
 /** Alex's turn in his own session, which Cal follows while it runs. */
 export const alexTurn = {
-  prompt: alexDone.prompt,
+  prompt: "Check that the hero reads well in dark mode",
   said: "I’ll render Home in both schemes and compare the hero.",
-  calls: [
+  steps: [
     { kind: "view", verb: "Rendered", target: "home · Desktop · Dark" },
     { kind: "read", verb: "Reading", target: "src/styles/hero.css" },
   ],
@@ -185,9 +186,35 @@ export const alexTurn = {
 } as const satisfies {
   prompt: string;
   said: string;
-  calls: readonly ToolCall[];
+  steps: WorkSteps;
   time: string;
 };
+
+/**
+ * Alex's turn in his own session once it finished: he is an admin, not an
+ * owner, so the drawings of a notice read by a member who is not an owner
+ * show his session.
+ */
+export const alexDone = {
+  prompt: alexTurn.prompt,
+  steps: [
+    { kind: "message", text: alexTurn.said },
+    { kind: "view", verb: "Rendered", target: "home · Desktop · Dark" },
+    { kind: "read", verb: "Read", target: "src/styles/hero.css" },
+    { kind: "edit", verb: "Edited", target: "src/styles/hero.css" },
+    { kind: "view", verb: "Rendered", target: "home · Desktop · Dark" },
+  ],
+  reply: "The hero reads well in dark mode now.",
+  points: [
+    ["Raised the contrast of ", { code: ".hero-subtitle" }, " in dark mode."],
+    ["Checked Home in dark."],
+  ],
+  time: "52s",
+  files: alexFiles,
+} as const satisfies TurnRecord;
+
+/** The facts of a finished turn, which its log shows. */
+export type FinishedTurnFacts = typeof turn | typeof alexDone;
 
 /**
  * The start of the branch's sandbox: its steps, of which the drawn one runs,

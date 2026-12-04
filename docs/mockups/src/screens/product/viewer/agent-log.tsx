@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 
 import { ErrorDetails } from "../../../components/error-details";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { agentName } from "../../../fixtures/agent-session";
 import type {
   ReplyPart,
   ToolCall,
   ToolKind,
+  WorkMessage,
+  WorkSteps,
 } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Pending } from "../page-parts";
@@ -86,49 +89,63 @@ export function AgentText({
 }
 
 /** The kinds of tool that some calls used, each once, in the order of use. */
-export function kindsOf(calls: readonly ToolCall[]): ToolKind[] {
+function kindsOf(calls: readonly ToolCall[]): ToolKind[] {
   return [...new Set(calls.map((call) => call.kind))];
 }
 
+/** Whether a step of the work is a message, not a tool call. */
+function isMessage(step: WorkSteps[number]): step is WorkMessage {
+  return step.kind === "message";
+}
+
 /**
- * A turn's work in one group: a disclosure that counts the tool calls and
- * the messages, with the glyph of each kind of tool. It is open while the
- * turn runs, and lists the calls so far, the last of which runs.
+ * A turn's work in one group: a disclosure whose line counts the tool calls
+ * and the messages of its steps, with the glyph of each kind of tool, as
+ * Conductive's fold of a turn's work does. Its list holds every step in
+ * order: a tool call as its glyph, verb and target, and a message as the
+ * message glyph and its words on one line, cut with an ellipsis. A running turn
+ * draws it open, with the step that runs last, and an ended turn closed.
  */
 export function AgentWork({
-  calls,
-  messages,
-  kinds,
-  rows,
+  steps,
+  open,
 }: {
-  calls: number;
-  messages: number;
-  kinds: readonly ToolKind[];
-  /** The calls that an open group lists. Without them, the group is closed. */
-  rows?: readonly ToolCall[];
+  steps: WorkSteps;
+  /** Whether the group shows its list, as while its turn runs. */
+  open: boolean;
 }) {
+  const calls = steps.filter((step) => !isMessage(step));
+  const messages = steps.length - calls.length;
   return (
-    <details className="fo-agent-work" open={rows !== undefined}>
+    <details className="fo-agent-work" open={open}>
       <summary className="fo-agent-work-line">
         <AgentGlyph name="disclosure" size={14} />
-        <span>{agentCopy.work(calls, messages)}</span>
+        <span>{agentCopy.work(calls.length, messages)}</span>
         <span className="fo-agent-work-kinds">
-          {kinds.map((kind) => (
+          {kindsOf(calls).map((kind) => (
             <AgentGlyph key={kind} name={kind} size={13} />
           ))}
         </span>
       </summary>
-      {rows !== undefined && (
-        <ul className="fo-agent-calls">
-          {rows.map((call) => (
-            <li key={call.verb + call.target} className="fo-agent-call">
-              <AgentGlyph name={call.kind} size={13} />
-              <span className="fo-agent-call-verb">{call.verb}</span>
-              <code className="fo-agent-call-target">{call.target}</code>
+      <ul className="fo-agent-calls">
+        {steps.map((step, index) =>
+          isMessage(step) ? (
+            <li key={index} className="fo-agent-message">
+              <AgentGlyph name="message" size={13} />
+              <span className="fo-agent-message-text">
+                <span className="fo-sr-only">{agentName}: </span>
+                {step.text}
+              </span>
             </li>
-          ))}
-        </ul>
-      )}
+          ) : (
+            <li key={index} className="fo-agent-call">
+              <AgentGlyph name={step.kind} size={13} />
+              <span className="fo-agent-call-verb">{step.verb}</span>
+              <code className="fo-agent-call-target">{step.target}</code>
+            </li>
+          ),
+        )}
+      </ul>
     </details>
   );
 }

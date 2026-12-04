@@ -44,7 +44,11 @@
   border-left: 1px solid var(--mk-color-border);
   list-style: none;
 }
-[data-color-scheme] .fo-agent-call {
+/* A step of the work: a tool call, or a message between the calls. Both
+   keep one line, and a message's words end in an ellipsis where the panel
+   runs out, as Conductive's closed message line does. */
+[data-color-scheme] .fo-agent-call,
+[data-color-scheme] .fo-agent-message {
   display: flex;
   align-items: center;
   gap: var(--mk-space-2);
@@ -53,9 +57,16 @@
   line-height: var(--mk-type-ui-small-line);
   white-space: nowrap;
 }
-[data-color-scheme] .fo-agent-call > svg {
+[data-color-scheme] .fo-agent-call > svg,
+[data-color-scheme] .fo-agent-message > svg {
   flex: none;
   color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-agent-message-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text-secondary);
+  text-overflow: ellipsis;
 }
 [data-color-scheme] .fo-agent-call-verb {
   font-weight: var(--mk-font-medium);
