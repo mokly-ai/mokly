@@ -25,7 +25,7 @@
   `examples/basic/specs/design/canvas/parts/frame_labels.tsx:47-78`
   (`FrameLabels`). The nested depth's regions:
   `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:43-83`
-  (`welcomeNestedHighlight`) and `:130-158` (`NestedHighlight`). The
+  (`welcomeNestedHighlight`) and `:130-169` (`NestedHighlight`). The
   mockups' selection part, which keeps both tags:
   `examples/basic/design-library/canvas/selection.css:69-95` with
   `examples/basic/specs/design/library/canvas/selection.view.tsx`. The pages:
@@ -169,11 +169,30 @@
     below the second Action. On Mobile · Light, the name tag `Action` stands
     alone above the selected first Action. The size tag `107 × 26` still
     covers the text of the second Action: it is 20px high, and it starts 8px
-    below the selected box, 2px inside the second Action. No label moves on
-    any other artboard. The mockups' selection part did not change. A
-    picture of Mobile · Light with these places shows the name tag `Action`
-    alone above the selected Action, the size tag over the text of the second
-    Action, and the label `Action · secondary` below the second Action.
+    below the selected box, 2px inside the second Action. The mockups'
+    selection part did not change. A picture of Mobile · Light with these
+    places shows the name tag `Action` alone above the selected Action, the
+    size tag over the text of the second Action, and the label
+    `Action · secondary` below the second Action. On a phone of 390 × 844,
+    the open Inspect sheet covers the second Action and its moved label. So
+    the saved state `design/canvas/layers/default/highlight-nested-closed`
+    draws the same selection with the sheet closed, where the label shows,
+    and Close panel of the open sheet opens it. It draws the same view, so
+    the label moves on its phone frames too. No label moves on any other
+    artboard.
+  - The mockups scale a label with its frame, so their test does not change
+    with the zoom. The shipped viewer and the protocol keep a label at its
+    size at every zoom, while the boxes scale
+    (`workspace_inspection_labels.tsx:58-59` and `:77`, and
+    `docs/protocol/mokly-viewer-selection-canvas.md:180-185`). So, in the
+    product, whether a label's place overlaps another box depends on the
+    zoom. The 6px between the stacked Actions are 4.3px at 72%, and from
+    about 367% zoom the label fits above. A design call of 2026-12-04 in
+    `plans/element-inspection.md`, part "Highlight components", settles the
+    units: the test uses the sizes that the canvas draws, the label at its
+    own size against the boxes at the canvas's zoom, because the rule exists
+    to stop an overlap that the reader sees. So a label can stand above its
+    box again at a high zoom.
   - The item stays until Milestone 19 of `plans/element-inspection.md`, which
     builds the Layers tree and the nested depth, builds these places in the
     viewer. Only the viewer's places end the problem, because the mockups
@@ -247,6 +266,12 @@
     label stands at the instance's first copy. Under the refinement of
     2026-12-04 of the name-tag call, that label stays, unless the name tag of
     a selection covers it.
+  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+    the same artboard, and the moved label that the sheet hides. On a phone,
+    the open Inspect sheet
+    covers the label `Action · secondary` below the second Action. That item
+    asks whether the canvas pans a selection, with its tags and its labels,
+    above the open sheet.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
     `workspace_inspection_labels.tsx:77` and `inspection_layer.tsx:236` for

@@ -1384,6 +1384,18 @@ the five questions that the answers left open with design calls on
     neighbour. The test and the gap make the rule exact enough to draw and to
     state. The orchestrator of Milestone 26 made this call. Milestone 27
     states it, and Milestone 19 builds it.
+    - The test uses the sizes that the canvas draws: the label at its own
+      size, which stays the same at every zoom, against the other boxes at
+      the canvas's zoom. So a label can stand above its box again at a high
+      zoom, where the boxes then leave it room. The stacked Actions of the
+      phone frame stand 6px apart, so their label moves below up to about
+      367% zoom. The static mockups draw each frame at one zoom and scale a
+      label with its frame, so they place it in page pixels. Reason: the
+      rule exists to stop an overlap that the reader sees, and only the drawn
+      sizes show it. The other reading, a label of 19 page pixels at every
+      zoom, would let a drawn label cover a neighbour at a low zoom. The
+      docs implementor of Milestone 26 asked this question on 2026-12-04,
+      and the orchestrator of Milestone 26 made this call.
   - Design call (2026-12-04): the selection's size tag keeps its place below
     the middle of the selected box at every depth. It keeps that place also
     where it covers a stacked neighbour. On the phone frame Mobile · Light of
@@ -1415,6 +1427,20 @@ the five questions that the answers left open with design calls on
     and a label that moves below its box as C, and it recommended B. The
     orchestrator of Milestone 26 made this call. Milestone 27 states it, and
     Milestone 19 builds it.
+  - Design call (2026-12-04): the nested highlight has a second saved state,
+    `design/canvas/layers/default/highlight-nested-closed`, "Nested Action
+    with the sheet closed": the same selection with the phone's Inspect sheet
+    closed. On a phone it shows the name tag, the size tag, the label
+    `Action · secondary` below the second Action, and the selection pill
+    above the dock. Its desktop artboard is the same as `highlight-nested`.
+    Close panel of `highlight-nested`'s phone sheet opens it, and its pill
+    and its dock open `highlight-nested` again. Reason: review finding 1 of
+    the Milestone 26 branch showed that at 390 × 844 the open sheet covers
+    the second Action and its moved label. A closed sheet is a state that the
+    product reaches at every phone height. No rule pans the canvas above an
+    open sheet, and `plans/follow-ups/phone-selection-under-open-sheet.md`
+    asks Cal for one. The orchestrator of Milestone 26 made this call, and
+    Milestone 27 lists the state.
   - Opening or closing a Layers row selects nothing, so it does not focus.
   - Browse shows no tree, so its highlight draws the outermost components. A
     label in Browse selects its component and selects Inspect.
@@ -3804,8 +3830,9 @@ names its follow-up item.
       Branch: `calummoore/element-inspection-mockups-m26-5o23`.
 
 Evidence: `.context/element-inspection/milestone-26/ledger.md`, `reports/`,
-`highlight-nested-mobile-light.png`, and the screenshots under
-`.context/element-inspection/milestone-26/screenshots/`.
+`highlight-nested-mobile-light.png`, the screenshots under
+`.context/element-inspection/milestone-26/screenshots/`, and the review folder
+`.context/reviews/calummoore/element-inspection-mockups-m26-5o23/`.
 
 ## Milestone 27: Documentation of the answers of 2026-12-04
 
