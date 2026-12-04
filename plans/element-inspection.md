@@ -2195,6 +2195,95 @@ and Inspect", in its parts "Highlight components" and "The Layers tree".
   settles the outline, and the redline of a rare copy does not justify a new
   frame message. Milestone 27 states the rule, and Milestone 21 builds it.
 
+### Design calls of Milestone 28
+
+The orchestrator of Milestone 28 made these calls on 2026-12-04. Each settles
+a detail that Cal's answers of 2026-12-04 to items 114, 119, and 120 leave
+open. Those answers approved the new build error and the new rejection.
+`docs/protocol/mokly-paths.md`, section "Diagnostics", states the failure.
+
+- The failure has a new diagnostic code, `invalid-source-path`, inside a
+  `build-invalid` failure. Rejected: `config-invalid`, because the fix is a
+  rename, and its terminal hint is "Fix the reported configuration value and
+  retry." Reason: the `build-invalid` hint is "Fix the reported catalogue
+  source and retry." The new code also matches the code table of the paths
+  page and the file-name diagnostic `invalid-segment`.
+- The exact text of each issue is
+  `<location>: the path has a backslash or a colon; rename the file or its directory`.
+  `<location>` is the repository path of the file, with no export suffix and
+  no line or column. Reason: only a backslash or a colon can reach the check
+  from a file or directory name on Linux or macOS.
+- The check covers every file that a root matches, also a file that a folder
+  record excludes. Reason: option A of item 114, which Cal chose, checks each
+  authored file. The text of option B of item 120, which Cal read, says that
+  option A of item 114 fails an excluded file too. Folder records are not
+  checked, because no published file carries their path.
+- One failure lists every such file, with one issue for each, in the UTF-16
+  order of the repository path. Rejected: a stop at the first file, because a
+  `build-invalid` failure lists every root-cause issue.
+- No guide table changes. Reason: no guide under `docs/guides` lists build
+  diagnostics by code. The CLI guide lists only the categories, and
+  `build-invalid` already covers the new failure.
+- The orchestrator of the parent workspace W-440 decided on 2026-12-04 to
+  delete `plans/follow-ups/builds-write-source-paths-readers-reject.md` in this
+  branch. That item had the outcome `fix after merge` by an agent's call, not
+  by an answer of Cal. Its problem was the source locations of element maps
+  and usage records that the readers reject. Reason: the discovery check of
+  item 114 removes that problem for every writer of today. The Rust session
+  of this milestone confirmed the claim:
+  - The colon build test uses the case of that item, the HTML screen
+    `report:2026.screen.html` with the declared path `demo`. It now fails at
+    discovery.
+  - Build, Serve, publish, and the base side of a comparison run discovery
+    before the steps that write element maps and usage records. A discovery
+    failure stops them before those steps.
+  - Element maps and HTML usage records take their sources only from
+    discovered HTML files. JavaScript usage records take their invocation
+    sources from the sidecar, which rejects a backslash, a colon, and a NUL.
+- The orchestrator of the parent workspace W-440 also decided three findings
+  of the docs work of this milestone on 2026-12-04:
+  - The section "Plain Compatibility" of
+    `docs/protocol/mokly-terminal-errors.md` names `invalid-source-path`
+    beside the five entry-module codes, whose exact messages hold their
+    location after the inner code tag. Reason: the CLI prints the location of
+    `invalid-source-path` in that place, and the page must match the output.
+  - `plans/follow-ups/backslash-conversions-split-file-names.md` records the
+    other conversions of `\` to `/`, with option C of item 120, one shared
+    helper, as `fix after merge`. Reason: Cal's answer A of 2026-12-04 to
+    item 120 covered `relative` only, so the class keeps a record.
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md` records,
+    for a separate branch, the catalogue codes whose plain error lines print
+    their location twice. Reason: the problem is older than this change and
+    lies outside this milestone, and each fix changes a rule of a protocol
+    page, so it waits for Cal.
+- On 2026-12-04 the orchestrator of the parent workspace W-440 chose that
+  Milestone 29 builds the Windows base fix of finding 1 of the first review
+  round, and that pull request #712 does not wait for it. Reason: the fix
+  changes a shared trait in 15 implementers outside Milestone 28, so it gets
+  its own branch. It still lands before this plan's branch merges into `main`,
+  as the fix rule says for a High finding.
+- On 2026-12-04 the orchestrator of the parent workspace W-440 answered three
+  items of the second review round:
+  - A of item 9: this branch adds status lines to
+    `docs/protocol/mokly-git.md`, `docs/protocol/mokly-terminal-errors.md`,
+    and `docs/protocol/mokly-comparison.md`, and widens the status line of
+    `docs/protocol/mokly-root-discovery.md`. Reason: each page states a
+    behaviour that Milestone 29 or
+    `plans/follow-ups/serve-hides-base-diagnostics.md` builds later, and the
+    `documentation` skill asks for a status line on such a page. The status
+    line of `docs/protocol/mokly-paths.md` comes from the final call on
+    finding 7 of that round.
+  - A of item 10: the source path rule of `docs/protocol/mokly-instances.md`,
+    section "Optional Invocation Source", names the colon next to the
+    backslash. Reason: every code copy of the rule rejects every colon, and
+    the paths page says that a colon breaks the rule.
+  - A of item 11: the rule that a moved finding gets the status line of each
+    page that states its behaviour is recorded only, in
+    `plans/follow-ups/moved-findings-leave-pages-without-status-lines.md`.
+    Nothing is built in `Firna-AI/skills`. Reason: the rule changes the
+    shared skills of every repository that uses them, and a branch of this
+    repository does not change that repository.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -3747,20 +3836,23 @@ the gate.
 Depends on: none
 
 Apply Cal's answer B of 2026-12-03 to
-`plans/follow-ups/merge-step-misses-moved-pointers.md`. The change is in the
+[`merge-step-misses-moved-pointers.md`](https://github.com/mokly-ai/mokly/blob/949e2ccf992860633bd42a6c3be7f7c823b6733a/plans/follow-ups/merge-step-misses-moved-pointers.md). The change is in the
 shared skills repository `Firna-AI/skills`, not in this repository.
 
-- [ ] Open a pull request to `Firna-AI/skills` that adds one sentence to the
+- [x] Open a pull request to `Firna-AI/skills` that adds one sentence to the
       section "After each merge commit" of the `git-merge` skill. The
       sentence asks the agent to list, by hand, the lines of the branch's
       own text that point at a file that the merge changed, and to check
       each one. The branch's own text is each line under `plans/`, under
       `docs/`, or in a `README.md` that the branch changed.
-- [ ] When that pull request merges, delete
+      Firna-AI/skills#115 merged on 2026-12-04. Branch:
+      `calummoore/skills-merge-step-checks-moved-line-nki6`.
+- [x] When that pull request merges, delete
       `plans/follow-ups/merge-step-misses-moved-pointers.md` in this branch,
       and fix the links to it. When it has not merged at Milestone 12,
       record answer B and the open pull request in the item, keep the item,
       and tell Cal.
+      Done on 2026-12-04. Branch: `calummoore/json-data-views-mm0d`.
 
 ## Milestone 26: Mockups of the answers of 2026-12-04
 
@@ -4225,29 +4317,143 @@ branch, so their fix lands here.
         `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
         changes. No published path then breaks the path rule: not in the
         index, the element maps, or the usage records.
-  - [ ] Add a build test with a file whose path holds a colon, where the
+  - [x] Add a build test with a file whose path holds a colon, where the
         platform allows such a name.
-- [ ] Apply option A of item 120,
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Apply option A of item 120,
       `plans/follow-ups/backslash-file-names-get-wrong-paths.md`, with option A
       of item 114. `relative` in `crates/mokly-catalogue/src/config.rs` joins
       the components of the relative path with `/`. A Linux or macOS file name
       then keeps its backslash. The check of item 114 then fails such a file
       at discovery, with a diagnostic that names the real file. Add a test that
       runs only where a file name can hold a backslash.
-- [ ] Apply option B of item 119,
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Apply option B of item 119,
       `plans/follow-ups/index-source-path-accepts-nul.md`. The entry check of
       the strict index reader uses `is_repository_path`. That check is the
       `sourcePath` check of `metadata` in
       `crates/mokly-model/src/public_validation.rs`.
-  - [ ] `readers::index` then rejects a NUL with
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+  - [x] `readers::index` then rejects a NUL with
         `ContractViolation::SourcePath`, and `readers::index_lenient` keeps its
         `PublicPath` result. Add a NUL `sourcePath` case for both readers.
-  - [ ] Extend the entry of `src/paths.rs` in `crates/mokly-model/README.md` to
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+  - [x] Extend the entry of `src/paths.rs` in `crates/mokly-model/README.md` to
         entry source paths.
-- [ ] Delete the three items, and fix the links to them. Keep the **Related**
+        Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+- [x] Delete the three items, and fix the links to them. Keep the **Related**
       lines of the other items true, such as those of
       `plans/follow-ups/repository-path-rule-copies-differ.md` and
       `plans/follow-ups/builds-write-source-paths-readers-reject.md`.
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
+
+## Milestone 29: Windows base names under the path rule
+
+Depends on: 28
+
+On Windows, the discovery check of Milestone 28 misses some names of a base
+commit. The walk turns a `\` in a Git name into a separator, so the lookup
+misses the file, and a directory with such a name is skipped as vanished. A Git
+name with a drive prefix fails the whole base with `config-invalid`. Round 1 of
+the review of pull request #712 found it, with the final call
+`fix now, apply C, and fix after merge, apply B`. On 2026-12-04 the W-440
+orchestrator chose that this milestone builds option C, and that pull request
+#712 does not wait for it. Reason: the fix changes a shared trait in 15
+implementers outside Milestone 28, so it gets its own branch. It still lands
+before this plan's branch merges into `main`, as the fix rule says for a High
+finding. `plans/follow-ups/windows-base-names-skip-the-path-rule.md` holds the
+evidence and the options.
+
+The Linux suites of CI run on Linux. The CI job "Native" also runs the Rust
+tests of the native test scope on `windows-2025` and `macos-26` runners. The
+last run of pull request #712 had eight Windows shards and five macOS shards.
+The rule of the native test scope is in `xtask/src/check/native_scope.rs`, and
+its lists are in `xtask/src/check/native_scope/neutral.rs` and
+`xtask/src/check/native_scope/stress.rs`.
+
+- [ ] Before the code changes, settle the open question of option C: may the
+      new `SourceTree` method be required? A required method makes each
+      implementer without it fail to compile. Option C of
+      `plans/follow-ups/projection-hint-forwarding-untested.md` and option B of
+      `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` call that
+      effect a new build error that only the user can approve. When that
+      reading holds, ask Cal. Else, or when Cal does not approve it, give the
+      method a default body that returns an empty list, with a test that each
+      wrapper forwards it.
+- [ ] Build option C: a `SourceTree` method in
+      `crates/mokly-source-interface/src/tree.rs` that lists the repository
+      paths below a directory that the host cannot hold as native paths, so
+      that discovery checks them in their Git spelling. On Windows, these are
+      the names with a `\` or a drive prefix.
+  - [ ] `GitTree` in `crates/mokly-compare/src/git_tree.rs` answers from its
+        index, and `WorkingTree` in
+        `crates/mokly-catalogue/src/working_tree.rs` returns an empty list.
+  - [ ] `FixtureTree` in `crates/mokly-catalogue/tests/support/memory.rs`
+        returns the fixture paths that a test marks as names that the host
+        cannot hold, and leaves them out of `children`, so that the discovery
+        part runs on every platform. The other five test trees return an empty
+        list.
+  - [ ] Each of the seven wrappers forwards the call: `SourceSnapshot` in
+        `crates/mokly-graph/src/source_snapshot.rs`, `SideTree` in
+        `crates/mokly-render/src/sources.rs`, `LeasedTree` in
+        `crates/mokly-render/src/source_lease.rs`, `RecordingTree` in
+        `crates/mokly-render/src/stylesheet_capture.rs`, `CapturedTree` in
+        `crates/mokly-static/src/fingerprint.rs`, `CancellableTree` in
+        `crates/mokly-cli/src/cancelled_work.rs`, and `InjectedTree` in
+        `crates/mokly-cli/src/test_faults/mod.rs`. `SideTree` and `LeasedTree`
+        each hold two inner trees, so choose which of them answers.
+  - [ ] Discovery applies the root rules to each listed path in its Git
+        spelling, counts the matched paths for the empty-root check, and adds
+        their issues in the same UTF-16 order. It covers directories too. One
+        builder makes the `invalid-source-path` issue of a walked path and of a
+        listed path.
+  - [ ] When the root globs match a listed path, keep a `\` as a character of
+        a name. On Windows, both public constructors of a globset path change
+        each `\` to `/`, and no public API stops that, so `*.screen.html`
+        matches `report\2026.screen.html` on Linux but not on Windows. Choose
+        the way, for example a match of each part of the Git name on its own.
+  - [ ] Add a clause for the new method to each strict `Unimock::new` test of
+        `SourceTreeMock` that runs discovery. 23 test files mock
+        `SourceTreeMock::children` today.
+- [ ] Add a memory tree test that runs on every platform: a fixture under
+      `crates/mokly-catalogue/tests/fixtures/identity/`, run from
+      `crates/mokly-catalogue/tests/identity_3_tests.rs`. Its input: a fixture
+      that marks `specs/report\2026.screen.html`, `specs/a\b/home.screen.html`,
+      and `specs/c:2026.screen.html` as names that the host cannot hold, beside
+      `specs/home.screen.html`. Its expected result: one build failure with
+      three `invalid-source-path` issues, for `specs/a\b/home.screen.html`,
+      `specs/c:2026.screen.html`, and `specs/report\2026.screen.html` in that
+      UTF-16 order, each with the text of the section "Diagnostics" of
+      `docs/protocol/mokly-paths.md`.
+- [ ] Add a `#[cfg(windows)]` test in `crates/mokly-cli/tests/`, beside
+      `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
+      of `changes_build_tests.rs`, or in a new file when that file would pass
+      300 lines. Its input: a Git fixture whose base commit holds
+      `specs/report\2026.screen.html`, `specs/a\b/home.screen.html`, and
+      `specs/c:2026.screen.html`, which may need `git mktree`, and a working
+      tree without them. Its expected result: `build` exits 0 and prints
+      `Changes unavailable · base validation failed`, and its base lines name
+      the three paths with `invalid-source-path`. The CI job "Native" on
+      `windows-2025` runs it, because a Linux machine cannot. Check that the
+      lists of the native test scope do not leave it out.
+- [ ] C makes the sentence of `docs/protocol/mokly-paths.md:183-184`, "On
+      Linux and macOS, a backslash or a colon in a name breaks the rule.",
+      incomplete for a base commit on Windows. State the changed rule in the
+      section "Diagnostics" of that page.
+- [ ] When that sentence changes, update each follow-up item that cites the
+      section "Diagnostics" of `docs/protocol/mokly-paths.md`. Today these are
+      `plans/follow-ups/backslash-conversions-split-file-names.md`,
+      `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`, and
+      `plans/follow-ups/defining-module-paths-break-the-index.md`.
+- [ ] Describe the new method in `crates/mokly-source-interface/README.md`,
+      which describes each `SourceTree` operation.
+- [ ] Remove the status lines that link this milestone from
+      `docs/protocol/mokly-paths.md` and `docs/protocol/mokly-git.md`. In the
+      status line of `docs/protocol/mokly-root-discovery.md`, remove the
+      Windows part and its link to this milestone, and keep each other part.
+- [ ] Delete `plans/follow-ups/windows-base-names-skip-the-path-rule.md`, fix
+      the links to it, and record its wider fix B as a new follow-up item for
+      after the merge.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

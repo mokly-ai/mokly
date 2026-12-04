@@ -1,5 +1,7 @@
 # Git Command Runtime
 
+Status: On Windows, the catalogue does not validate a matched name with a `\` or a drive prefix in a base commit yet. Discovery drops a file or a directory whose name holds a `\`, with no diagnostic, and a name with a drive prefix fails the whole base with `config-invalid`. [Milestone 29 of the element inspection plan](../../plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule) adds that validation.
+
 Mokly runs Git with an explicit checkout directory and argument vector. It
 starts no shell. Standard output and standard error have independent capture
 bounds of at most 64 MiB each. Standard error has a 1 MiB bound by default,

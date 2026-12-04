@@ -53,6 +53,8 @@ pub enum Code {
     InvalidSegment,
     /// Invalid complete path.
     InvalidPath,
+    /// Authored file path fails the repository path rule.
+    InvalidSourcePath,
     /// Two entries or a leaf and folder have one identity.
     DuplicatePath,
     /// Identities differ only in ASCII case.
@@ -117,6 +119,7 @@ impl Code {
             Self::ConfigInvalid => "config-invalid",
             Self::InvalidSegment => "invalid-segment",
             Self::InvalidPath => "invalid-path",
+            Self::InvalidSourcePath => "invalid-source-path",
             Self::DuplicatePath => "duplicate-path",
             Self::CaseCollision => "case-collision",
             Self::RootIndex => "root-index",

@@ -4,8 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem outside the scope that its mockup milestone found.
 - **Location:**
-  - The cache line: `crates/mokly-compare/src/locations.rs:119` to `:121` (`plain_line`), `crates/mokly-cli/src/one_shot/phases.rs:81` to `:88` (the hold), `docs/protocol/mokly-terminal-cache.md:5` to `:34` (Cache Directory), `docs/protocol/mokly-terminal-errors.md:15` and `:30` to `:32`, and `docs/mockups/src/fixtures/build-publish-output.ts:39` to `:46` (the drawn line).
-  - The build directory line: `crates/mokly-cli/src/one_shot/output.rs:46` to `:51` (`build_directory`), `docs/protocol/mokly-terminal-errors.md:16` and `:28` to `:30`, and `docs/mockups/src/fixtures/build-publish-output.ts:31` to `:37` (the drawn line).
+  - The cache line: `crates/mokly-compare/src/locations.rs:119` to `:121` (`plain_line`), `crates/mokly-cli/src/one_shot/phases.rs:81` to `:88` (the hold), `docs/protocol/mokly-terminal-cache.md:5` to `:34` (Cache Directory), `docs/protocol/mokly-terminal-errors.md:17` and `:32` to `:34`, and `docs/mockups/src/fixtures/build-publish-output.ts:39` to `:46` (the drawn line).
+  - The build directory line: `crates/mokly-cli/src/one_shot/output.rs:46` to `:51` (`build_directory`), `docs/protocol/mokly-terminal-errors.md:18` and `:30` to `:32`, and `docs/mockups/src/fixtures/build-publish-output.ts:31` to `:37` (the drawn line).
   - The environment of the publish step: `crates/mkc-build-sandbox/src/command.rs:36` to `:56`, and `docs/protocol/cloud/cloud-build-runner.md:84` to `:86` and `:141` to `:142`.
 - **Reason:** The two lines are CLI behaviour that is older than this branch, and each fix changes a terminal or viewer contract, which needs the user.
 - **Category:** UX wording.
@@ -18,8 +18,8 @@
 - **Background:**
   - `docs/protocol/mokly-terminal-cache.md:23` to `:24` says that the cache line "names the directory so a reader can delete it, which is always safe".
   - While `build` or `publish` renders the head catalogue, the CLI holds the cache line, at `crates/mokly-cli/src/one_shot/phases.rs:81` to `:88`. It writes the line before the next phase starts or when rendering passes validation. A failure or a cancellation while the line waits drops it, as `docs/protocol/mokly-terminal-cache.md:11` to `:14` says.
-  - The build directory line names the private directory that `publish` keeps after a failed upload, as `docs/protocol/mokly-terminal-errors.md:28` to `:30` says.
-  - The compatibility contract at `docs/protocol/mokly-terminal-errors.md:15` to `:16` lists both lines as exact plain strings.
+  - The build directory line names the private directory that `publish` keeps after a failed upload, as `docs/protocol/mokly-terminal-errors.md:30` to `:32` says.
+  - The compatibility contract at `docs/protocol/mokly-terminal-errors.md:17` to `:18` lists both lines as exact plain strings.
   - Some tools find the lines by their prefixes. `infra/scripts/catalogue_recording_streams.py:11` to `:12` finds both lines, and `tests/helpers/static_publication.ts` finds the build directory line. `scripts/large/render_store.ts:54` and the static base tests under `tests/` find the cache line. These tools run the CLI outside Mokly Cloud.
   - While a build runs, its sandbox exists, but the reader of the build card cannot reach it. The runner destroys the sandbox after every outcome, as `docs/protocol/cloud/cloud-build-sandbox.md:39` says. So the reader can never use either directory.
   - In the sandbox the cache directory is the workload user's cache, named by the SHA-256 digest of `/workspace/repo`. So every cloud build writes the same cache line of 101 characters: `Mokly cache: /home/user/.cache/mokly/b996db19eb104a1e0ba213eaabd58708e7accb972b949a08c6a27f0e279aa00f`.

@@ -1,0 +1,46 @@
+# Moved findings leave pages without status lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`: the wider fix of finding 7 of round 2 of its review, whose check found that findings 1 and 2 of round 1 moved without status lines. The W-440 orchestrator chose on 2026-12-04 to record it only.
+- **Location:** In the shared skills repository `Firna-AI/skills`, at commit `6aca0f9`:
+  - step 4 of "After the review" in `skills/implementation-review/SKILL.md:150-157`;
+  - the section "Adding an item" of `skills/plans/references/follow-up-items.md:8-25`;
+  - the prompt of the section "Checking new items" of the same file, lines 74-87, whose last point is at lines 83-84.
+- **Reason:** The fix changes rules of the shared skills, which every repository that uses them follows, and no recorded user decision covers the change.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Status line:** one line below the title of a protocol, architecture, or README page that names its behaviour that is not built yet, and links the work that builds it.
+  - **Moved finding:** a review finding whose fix waits for later work: a follow-up item under `plans/follow-ups/`, or a later milestone of a plan.
+  - **Shared skills:** the rule files of the repository `Firna-AI/skills`, which agents of this repository read at named moments.
+- **Background:**
+  - The section "Status lines" of the `documentation` skill (`skills/documentation/SKILL.md:203-219`) defines a status line. It says to link the milestone heading or the follow-up item that owns the missing behaviour, to name the page in the **Done when** field of a linked item, and to remove the line when the behaviour exists.
+  - The `plans` skill says that the commit that ends the work removes or narrows each status line that links it (`skills/plans/SKILL.md:123-127` and `skills/plans/references/follow-up-items.md:183-186`).
+  - Step 4 of "After the review" of the `implementation-review` skill and the section "Adding an item" of the follow-up reference say when an agent records a follow-up item. Neither says that the move of a finding adds a status line, and the check of new items does not ask for one.
+  - In round 1 of the review of pull request #712, on 2026-12-04, two findings moved to later work:
+    - On Windows, discovery skips or fails a base Git name with a `\` or a drive prefix. It moved to Milestone 29 of `plans/element-inspection.md`, with `plans/follow-ups/windows-base-names-skip-the-path-rule.md`. `docs/protocol/mokly-paths.md`, `docs/protocol/mokly-git.md`, and `docs/protocol/mokly-root-discovery.md` state the behaviour as a requirement.
+    - Serve hides the issues of a base catalogue that fails validation. It moved to `plans/follow-ups/serve-hides-base-diagnostics.md`. `docs/protocol/mokly-terminal-errors.md` and `docs/protocol/mokly-comparison.md` state the behaviour as a requirement.
+  - Commit `5cde488a1` recorded both moves, and it added or widened no status line. Before pull request #712, four of the five pages had no status line. `docs/protocol/mokly-root-discovery.md` had one, but for another behaviour.
+  - In round 2, the check of a finding about `docs/protocol/mokly-paths.md` found the gap on four of the five pages, all but `docs/protocol/mokly-comparison.md`.
+  - On 2026-12-04, the final call on that finding added the status line of `docs/protocol/mokly-paths.md`. On the same day, the orchestrator of the element inspection work chose to add the status lines of `docs/protocol/mokly-git.md`, `docs/protocol/mokly-terminal-errors.md`, and `docs/protocol/mokly-comparison.md`, and to widen the line of `docs/protocol/mokly-root-discovery.md`. It also chose to record this rule only, with nothing built in `Firna-AI/skills`.
+- **Problem:** No rule tells an agent that moves a finding to add or widen the status line of each page that states the moved behaviour. In one branch, two moved findings left four pages without a status line, and one page with a status line that did not name the moved behaviour. The check of a later review round found the gap on four of the five pages, while it checked another finding.
+- **Impact if no action:** A page can state a behaviour that the code does not have, with no line that says so, until a reviewer happens to find it. A reader then trusts a requirement that the code does not meet.
+- **Root question:** How does each page keep its status line when a finding moves its behaviour to later work?
+- **Options:**
+  - **A.** Add one rule to step 4 of the `implementation-review` skill and to the section "Adding an item" of the follow-up reference of the `plans` skill: "When a finding moves to later work, and a page states the moved behaviour as a requirement, the same commit adds or widens the status line of that page. When the line links a follow-up item, name the page in its **Done when** field." Effort: Small.
+  - **B.** Do A, and add a fifth point to the prompt of "Checking new items": "Each page that states, as a requirement, a behaviour that the item moves to later work, and has no status line that links the item." The fresh check of new items then finds a missed line before the commit. Effort: Small.
+- **Left out:**
+  - Change nothing, and let a review find each case, because in this branch a check found the gap on four of the five pages only while it checked another finding, and it missed the fifth.
+  - A rule only in the section "Status lines" of the `documentation` skill, because an agent that moves a finding reads the `implementation-review` and `plans` skills at that moment.
+  - A script or a lint, because no tool can tell which page states a moved behaviour as a requirement, and a new lint needs the user.
+- **Wider fix:** B. The rule of A reaches the agent when it moves a finding, and the check of B finds a missed line before the commit.
+- **Previous examples:** The two moves of commit `5cde488a1`, in the **Background**.
+- **Related:**
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same prompt. Its options change a point of the prompt of "Checking new items", and B here adds a point to it. One skills branch can carry both. No option of either item depends on the other.
+  - `plans/follow-ups/protocol-pages-lag-recorded-calls.md`: the same class, a protocol page that does not show the state of the work. That item adds a status line when a plan records a change of a requirement, and this item adds one when a finding moves. No option of either item depends on the other.
+  - `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: the same prompt. Its option B adds the one-sentence limit of **Reason** and **Action** to the prompt of "Checking new items", and B here adds another point to that prompt. One skills branch can carry both. No option of either item depends on the other.
+  - `plans/follow-ups/item-fields-after-added-facts.md`: the same class, a status line that does not show the state of the work, and the same page, `skills/plans/references/follow-up-items.md`. Its options C and E add a rule to the section "Status lines" of the `documentation` skill, the place that this item leaves out for its own rule. One skills branch can carry both. No option of either item depends on the other.
+- **Recommendation:** B. The rule prevents most cases at the move, and the check finds the rest before the commit, for one sentence and one point of a prompt.
+- **Action:** ask the user, because B changes rules of the shared skills that every repository that uses them follows, and no recorded user decision covers the change.

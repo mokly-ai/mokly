@@ -58,7 +58,7 @@
       `_folder.json` read failure. Each can receive a base Git failure.
     - `preparation.rs:126` and `:171` run in the base preparation. They
       receive base Git failures.
-    - `discovery.rs:114` reads only an output path. The base `discovery.discover` call at
+    - `discovery.rs:117` reads only an output path. The base `discovery.discover` call at
       `changes_base_sources.rs:126` passes none, so it receives no Git failure.
   - In a build, `crates/mokly-compare/src/base_classification.rs:134-145`
     reports the stored failure before the catalogue error. A genuine Git
@@ -113,15 +113,15 @@
     - `docs/protocol/mokly-base-preparation.md:105-108`: a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:156-157`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
-    - `docs/protocol/mokly-root-discovery.md:26` to line 28: other read or
+    - `docs/protocol/mokly-root-discovery.md:28` to line 30: other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
-    - `docs/protocol/mokly-terminal-errors.md:106` to line 113: a rich error
+    - `docs/protocol/mokly-terminal-errors.md:108` to line 115: a rich error
       shows the original safe detail. `MOKLY_DIAGNOSTIC=1` appends the core
       cause chain, which an issue built from text does not have.
-    - `docs/protocol/mokly-terminal-errors.md:128`: the hint of
+    - `docs/protocol/mokly-terminal-errors.md:130`: the hint of
       `config-invalid` is "Fix the reported configuration value and retry."
 - **Problem:** A catalogue caller reduces a failed base read to "unknown".
   For a conversion failure, `build`, `publish`, and Serve then show no cause.
@@ -143,8 +143,8 @@
     - A user then sees the conversion message under `config-invalid`.
     - A Git failure in a test still shows "unknown", because the text of
       `Internal` names the private source path.
-    - It changes the text that `docs/protocol/mokly-root-discovery.md:26` to
-      line 28 specifies for a walk error.
+    - It changes the text that `docs/protocol/mokly-root-discovery.md:28` to
+      line 30 specifies for a walk error.
     - Effort: Medium.
   - **C.** Keep the typed `SourceError` inside the catalogue error, not only
     its code.
@@ -155,8 +155,8 @@
     - A compare test then shows the Git cause in its error.
     - It changes the code and the reason that a user sees for a failed
       conversion of a base catalogue file.
-    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:26`
-      to line 28 specifies.
+    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:28`
+      to line 30 specifies.
     - Effort: Medium.
 - **Shared assumptions:**
   - Public JSON keeps a source-tree path private. Source: the comment at
@@ -173,6 +173,13 @@
 - **Wider fix:** C. A typed source error keeps its cause across the catalogue
   boundary, so no caller can drop it.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/serve-hides-base-diagnostics.md`: the same code. The
+    Background here says that Serve prints a failed base as a `review-invalid`
+    error block, and that only `crates/mokly-cli/src/build_changes.rs:59`
+    reaches `changes_policy::unavailable`. Option C of that item makes Serve
+    take its base diagnostics from `changes_diagnostics::unavailable`, so both
+    facts then change. No option of either item depends on the other.
 - **Recommendation:** C. It keeps the cause for users and tests, and it
   reports a failed conversion as the base preparation page asks.
 - **Action:** ask the user, because C changes the code and the reason that a

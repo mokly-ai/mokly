@@ -20,7 +20,7 @@
     reason.
   - `docs/protocol/mokly-upload.md:59-61`: the contract sentences on the mode
     of the private directory.
-  - `docs/protocol/mokly-terminal-errors.md:182-187`: the rule for the
+  - `docs/protocol/mokly-terminal-errors.md:188-193`: the rule for the
     allocation failure.
   - `docs/guides/cli/publish.md`: the publish guide.
 - **Reason:** Each option except F adds a refusal, a warning, a switch, or a

@@ -54,5 +54,6 @@
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same file. Its option B states a rule in the grade line of `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same file. Its option A adds a kind to `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field. Its option B reads the outcome of the **Action** field, the words before its first comma, and option B here limits that field to one sentence.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same prompt. Its option B adds a point to the prompt of the item check, which option B here also changes. One pull request to the skills repository can carry both.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
 - **Action:** ask the user, because B changes the shared skills of every repository that uses them.

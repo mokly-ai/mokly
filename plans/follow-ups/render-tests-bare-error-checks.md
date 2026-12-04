@@ -151,6 +151,11 @@
     tables of `crates/mokly-model` that its options A and D rebuild as one
     table test. The branch that lands second keeps the tables of the first.
     Neither item waits for the other.
+  - [catalogue-diagnostics-print-location-twice.md](./catalogue-diagnostics-print-location-twice.md):
+    a weak link. A here asserts the exact `invalid-metadata` issue of
+    `crates/mokly-catalogue/src/relationships.rs:85-96`, whose text options C
+    and E of that item change. The branch that lands second updates the
+    expected text. Neither item waits for the other.
 - **Recommendation:** A. It makes each of the seven tests exact in one small
   change. C best protects the codebase, but it adds a lint, which needs the
   user.

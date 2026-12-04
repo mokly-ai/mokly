@@ -35,7 +35,7 @@
   - A depth or a subtree size in each map row, because it changes the map format, and the open-ancestor check needs neither.
   - The item has two options, because the only open choice is one shared copy or a shared test of two copies.
 - **Wider fix:** A. One validator for every Rust reader of ordered parent links removes the second copy, so the rule cannot drift.
-- **Previous examples:** The usage reader had the range stack first (`crates/mokly-model/src/usage_references.rs:86-102`). The branch that found this problem gave the map reader its own copy. Four Rust checks state the repository path rule, and two of them already differ from it (`plans/follow-ups/repository-path-rule-copies-differ.md`).
+- **Previous examples:** The usage reader had the range stack first (`crates/mokly-model/src/usage_references.rs:86-102`). The branch that found this problem gave the map reader its own copy. Four Rust checks, the shared predicate and three copies, state the repository path rule, and one copy, the privacy scan, already differs from it (`plans/follow-ups/repository-path-rule-copies-differ.md`).
 - **Related:**
   - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same pass. Its option A checks the parent of each row against the HTML `template` and `noscript` rules, beside the open-ancestor check.
   - `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`: the same loop. Its option A changes the checksum that the pass of `validate` computes, beside the open-ancestor check that A here shares. Whichever item lands second keeps the work of the pass linear in the file size and the row count.

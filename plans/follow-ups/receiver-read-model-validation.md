@@ -383,15 +383,10 @@
     shares a cause: until this task lands, an upload with an older entry
     detail version is stored and shows the version failure card, whose only
     action cannot open another publication.
-  - [colon-source-paths-break-the-index.md](./colon-source-paths-break-the-index.md)
+  - [defining-module-paths-break-the-index.md](./defining-module-paths-break-the-index.md)
     interacts with this task: a strict build can write an entry `sourcePath`
-    with a colon, which `readers::index_lenient` rejects. After this task,
-    Mokly Cloud refuses such an upload, so that item needs its answer before
-    this task ships.
-  - [builds-write-source-paths-readers-reject.md](./builds-write-source-paths-readers-reject.md)
-    interacts with this task: a build can write an invocation source with a
-    colon. In step 3 of this task, the privacy scan of
-    `readers::detail_lenient` rejects such a detail with
-    `ContractViolation::PublicPath`, before `detail_context::validate_with`
-    runs. Its option B keeps the core from writing such a source.
+    with a colon or a backslash, when a helper module that no root matches
+    creates the definition of a JavaScript entry. `readers::index_lenient`
+    rejects such an index. After this task, Mokly Cloud refuses such an
+    upload, so that item needs its answer before this task ships.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages. This task adds no version gate to that list. The content check answers HTTP 400 for an index with `schemaVersion` written as `10.0`, and only the gates of the list answer HTTP 426. So neither item changes the list for the other.

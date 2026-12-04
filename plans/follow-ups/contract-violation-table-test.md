@@ -16,14 +16,17 @@
   on 2026-12-04, from the same branch, pull request #715, review round 2:
   options F and G, which are options E and F of finding 402, with the field
   checks of that finding and the path forms of finding 405 as occurrences.
+  Updated on 2026-12-04 with the new test that names `SourcePath`.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
-  `crates/mokly-model/src/public_validation.rs:181-192`,
+  `crates/mokly-model/src/public_validation.rs:173-184`,
   `crates/mokly-model/src/detail_context.rs:74-88`,
   `crates/mokly-model/src/detail_validation.rs:55-61`,
   `crates/mokly-model/src/versions.rs:8`,
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and lines
-  137-161, `crates/mokly-model/src/_tests_/usage_context_tests.rs:143-148`,
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:18-49` (the NUL
+  case), lines 138-140, and lines 156-205
+  (`current_and_removed_detail_fences_are_exclusive`),
+  `crates/mokly-model/src/_tests_/usage_context_tests.rs:143-148`,
   `crates/mokly-model/src/_tests_/detail_context_tests.rs:108-141`,
   `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
   `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
@@ -76,14 +79,15 @@
     budget of one element reference lookup, it returns `ReadError::TooLarge`,
     a `ReadError` variant, not a `ContractViolation`. So that limit changes
     none of the counts here.
-  - At the head of the element inspection branch on 2026-12-04, the tests
-    under `crates/mokly-model/src/_tests_/` name 37 of the 70 variants
-    directly, as `ContractViolation::` paths. On `origin/main` at commit
+  - The tests under `crates/mokly-model/src/_tests_/` name 38 of the 70
+    variants directly, as `ContractViolation::` paths. The NUL source path
+    test names `SourcePath` for the strict index reader and `PublicPath`
+    for the lenient index reader. On `origin/main` at commit
     `327a80652`, the enum has 59 variants, and the tests name 26. The helper
     `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
     their error text: `ComponentComparisonEligibility` at line 60 and
-    `ComparisonEligibility` at line 77. So 31 variants have no test that
-    names them, `Tags` among them. To count again, run
+    `ComparisonEligibility` at line 77. This leaves 30 variants without
+    either check, including `Tags`. To count again, run
     `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`
     for the variants, and
     `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`
@@ -103,7 +107,7 @@
       Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
       (`detail_context_tests.rs:108-141`) and the removed details of
       `current_and_removed_detail_fences_are_exclusive`
-      (`public_reader_tests.rs:137-161`) assert `Workspace`, and
+      (`public_reader_tests.rs:170-194`) assert `Workspace`, and
       `all_versioned_boundaries_reject_versions_before_payloads`
       (`reader_tests.rs:8`) rejects each version below and above the current
       one. No test isolates a current screen or component parent that lacks
@@ -157,11 +161,11 @@
       `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md` adds
       them.
 - **Problem:** Some rules have no test with a document that breaks them.
-  The tag rule at `crates/mokly-model/src/public_validation.rs:181-192` is
+  The tag rule at `crates/mokly-model/src/public_validation.rs:173-184` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
-  duplicate check at line 183 passes every test. Many mutation tables also
+  duplicate check at line 175 passes every test. Many mutation tables also
   assert only `is_err()`, for example
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:138-140` and
   `crates/mokly-model/src/_tests_/usage_context_tests.rs:143-146`. Line 148
   of the same file also asserts only `is_err()`. A reader that returns the
   wrong violation then still passes.
@@ -172,22 +176,22 @@
 - **Options:**
   - **A.** Add one table test with one rejected document for each
     `ContractViolation`. Its cost: a new rejected document for each of the
-    31 variants that no test names, across the readers of the index, the
-    entry detail, the deployment file, and the live descriptor. Its risk: a later variant can
-    still come without a row, because nothing checks that the table is
-    complete. Effort: Medium.
+    30 uncovered variants, across the readers of the index, the entry
+    detail, the deployment file, and the live descriptor. Its risk: a later
+    variant can still come without a row, because nothing checks that the
+    table is complete. Effort: Medium.
   - **B.** Change nothing, and add tests only when a rule changes. Its risk:
-    the 31 variants that no test names keep no rejected document, so a
-    deleted check, such as the duplicate check of the tag rule, still
-    passes every test. Effort: Small.
+    the 30 uncovered variants keep no rejected document, so a deleted
+    check, such as the duplicate check of the tag rule, still passes every
+    test. Effort: Small.
   - **C.** Add rejected documents only for the rules that PR #223 changed:
     the three `Workspace` rules and the entry detail version gate of the
     Background. Its cost is low. PR #223 already added a rejected document
     for each of these rules, so C adds only the two cases that no test
     isolates: a current screen or component parent that lacks only
     `affected`, and a current component variant with only one of the two
-    lists. Its risk: the other 31 variants without a test, `Tags` among
-    them, keep no rejected document. Effort: Small.
+    lists. Its risk: the 30 uncovered variants, including `Tags`, keep no
+    rejected document. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
     This adds a compile-time rejection. Its cost: the cost of A, and each
@@ -261,22 +265,9 @@
     `root-array-with-unsupported-version`, and `repeated-schema-version`
     stay `shape`. So the rejected documents of
     `ElementShape` stay, and neither item waits for the other.
-  - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
-    Its option B makes the `sourcePath` check of
-    `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
-    `SourcePath`, a variant that no test names, a new rejected document.
-  - `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
-    holds the choice of that option B, and its own option B gives
-    `SourcePath` the same new rejected document.
   - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
     enum. Its option A can add a variant for the two numbering rules, so
     the counts of this item change with it.
-  - `plans/follow-ups/colon-source-paths-break-the-index.md`: the same file
-    and the same variant. Its option B changes the `sourcePath` check at
-    lines 170-180 of `crates/mokly-model/src/public_validation.rs`, so the
-    citations of the tag rule at lines 181-192 and line 183 here move.
-    `SourcePath`, the result of that check, is one of the 31 variants that
-    no test names.
   - `plans/follow-ups/index-readers-accept-misplaced-story.md` and
     `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
     contract. Each asks for a new rejection of the `story` field, with a new

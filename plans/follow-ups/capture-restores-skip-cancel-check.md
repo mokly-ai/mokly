@@ -12,7 +12,7 @@
   `crates/mokly-compare/src/projection_removed.rs:93-94` (the read loop of
   `details`), `crates/mokly-compare/src/projection_inputs.rs:47`,
   `crates/mokly-static/src/comparison_output.rs:32` and `:50` (`append`), and
-  `docs/protocol/mokly-terminal-errors.md:68-69`.
+  `docs/protocol/mokly-terminal-errors.md:70-71`.
 - **Reason:** The fix changes `capture_generation.rs`,
   `projection_removed.rs`, and `projection_inputs.rs` in
   `crates/mokly-compare`, which the branch that found it did not change, and
@@ -34,7 +34,7 @@
   - **First interrupt:** the first SIGINT, SIGTERM, or SIGHUP that
     `mokly build` or `mokly publish` receives. It cancels the command.
 - **Background:**
-  - `docs/protocol/mokly-terminal-errors.md:68-69` says: "The first interrupt
+  - `docs/protocol/mokly-terminal-errors.md:70-71` says: "The first interrupt
     cancels source reads, graph preparation, and queued renders, then drains
     the sidecar pool." A render that already runs finishes, so a fix can only
     stop a read before it starts.

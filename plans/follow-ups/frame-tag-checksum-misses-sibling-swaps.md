@@ -71,7 +71,7 @@
     - For a view of 261 body elements, the attributes add about 3,500 to 6,400 bytes before compression. Each attribute takes 11 to 22 bytes: a space, a name of 7 to 18 characters such as `data-mk` or `data-mokly-element`, `=`, and two quotes. The numbers 0 to 260 add 673 digits.
     - A script that clones an element copies its number, so the frame needs a rule for a repeated number.
     - It changes the rules "Runtime Check" and "Element Under The Pointer". Under those rules an insertion changes the count, so events and requests lose every number.
-    - The comparison canonical form keeps attribute values (`docs/protocol/mokly-comparison.md:48-53`, section "Materiality"). E must keep the attribute out of that form, or one insertion makes every later element a material change.
+    - The comparison canonical form keeps attribute values (`docs/protocol/mokly-comparison.md:50-55`, section "Materiality"). E must keep the attribute out of that form, or one insertion makes every later element a material change.
     - The stored map stays as it is. Every HTML output, its tests, and the numbering rule of the frame change.
     - It drops the assumption that the frame derives each number from the tree order of the document.
     - Effort: Large.

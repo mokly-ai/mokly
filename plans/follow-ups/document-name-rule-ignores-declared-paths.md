@@ -1,0 +1,34 @@
+# Document name rule ignores declared paths
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`: a problem outside the scope that the check of finding 3 of round 1 of its review found.
+- **Location:** `docs/protocol/mokly-documents.md:14-16` (section "Discovery") and line 33 (the `path` field), `docs/guides/authoring/pages.md:128-130`, `crates/mokly-catalogue/src/identity.rs:70-83`, and the sections "Derivation" and "Segment Grammar" of `docs/protocol/mokly-paths.md`.
+- **Reason:** The fix changes two files outside the diff of the branch that found the problem, and the problem is older than that branch.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Segment grammar:** the rule for one part of an entry path, in the section "Segment Grammar" of `docs/protocol/mokly-paths.md`: ASCII letters, digits, hyphens, and underscores.
+  - **Declared path:** the complete path that an entry, or the front matter of a document, gives with `path`, in place of the path that Mokly derives from its file.
+- **Background:**
+  - The section "Derivation" of `docs/protocol/mokly-paths.md` says that a declared `path`, on an entry or in document front matter, replaces the derived path completely.
+  - The section "Segment Grammar" of the same page says that a declared path bypasses the file and directory grammar only for that entry. Since 2026-12-04 it also says that the source path rule of the section "Diagnostics" still applies to that file.
+  - The documents page lists `path` as a front matter field: "Declared complete path, replacing the derived one" (`docs/protocol/mokly-documents.md:33`).
+  - The code skips the checks of the file name and the directory names when an entry declares a path. `derive` returns the declared path at `crates/mokly-catalogue/src/identity.rs:70-75`, before those checks at lines 76-83. For a document, the declared path comes from its front matter. This has held since commit `d935e6a66` of 2026-10-25, which rebuilt the backend as a Rust core.
+- **Problem:**
+  - `docs/protocol/mokly-documents.md:14-16` says: "A file name outside the segment grammar fails the build; Mokly does not rename it." Its words "segment grammar" link the paths page.
+  - `docs/guides/authoring/pages.md:128-130` says: "File names follow the same grammar as every path segment, so Mokly reports `Getting Started.md` rather than renaming it."
+  - Neither page names the exception. In a scratch run on Linux on 2026-12-04, a strict build of `docs/Getting Started.md` with the front matter `path: getting-started` exited 0 and printed `Built Mokly to out (16 files).`. Without that front matter, the build failed with `[mokly/build-invalid] docs/Getting Started.md:1:1: [mokly/invalid-segment] docs/Getting Started.md: file name "Getting Started" is not a valid path segment; use letters, digits, hyphens and underscores`.
+- **Impact if no action:** An author reads that such a name always fails, and renames a file that a declared path would keep. The guide ships with the npm package, so the users of a release read the wrong rule.
+- **Root question:** Which rule do the pages give for the file name of a document that declares its path?
+- **Options:**
+  - **A.** State the exception on the documents page with a link to the section "Segment Grammar" of `docs/protocol/mokly-paths.md`, and say it in plain words in the guide. No behaviour changes. Effort: Small.
+  - **B.** Make a document always check its file name, also when its front matter declares a `path`, as the documents page and the guide say. It is a new build error for documents that build today, and it changes the exception of the paths page, which names document front matter. Effort: Small.
+- **Left out:** Change nothing, because the documents page and the guide then keep contradicting the code and the paths page. Only two approaches are real, because either the pages or the code must change.
+- **Wider fix:** None. The `documentation` skill already requires each page to match the code, and A links the one statement of the exception instead of a copy.
+- **Previous examples:**
+  - On 2026-12-04 the branch above corrected the paths page itself. Its section "Derivation" promised that a declared path skips each name check, while the new discovery check of the source path rule still applies. The fix states the exception once, in the section "Segment Grammar".
+  - `plans/follow-ups/docs-text-errors-2026-12-01.md` records another protocol statement that fell behind the code.
+- **Recommendation:** A. The code and the paths page follow it, and the documents page itself lists the `path` field, so only two sentences lag.
+- **Action:** fix after merge, apply A, because the paths page settles the conflict between the two pages: `docs/protocol/mokly-paths.md` owns path derivation, its section "Derivation" names document front matter in the exception, the documents page links that page for the grammar, and the code follows the exception, so the exception is the requirement in force, and A changes no requirement.

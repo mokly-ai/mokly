@@ -222,7 +222,7 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
-  the paths of invocation sources and element sources.
+  invocation, element, and entry source paths.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a
   document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
