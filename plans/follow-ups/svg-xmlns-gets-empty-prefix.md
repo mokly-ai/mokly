@@ -22,6 +22,6 @@
 - **Left out:** Drop the `xmlns` attribute. The author wrote it, and HTML allows it.
 - **Wider fix:** B, because it applies the serialization rule to every foreign attribute.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: same function, `attribute` in `html_sink.rs`. Its option B carries each attribute's namespace and local name in the tree, which option B here needs too, so do both in one pass.
+- **Related:** `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: same function, `attribute` in `html_sink.rs`. Its option C is option A here plus the removal of the `:xmlns` row from the CSS matcher's table in `crates/mokly-css/src/selector_element.rs`, so do both in one pass.
 - **Recommendation:** A. html5ever gives an empty prefix only to `xmlns`, so A fixes every known case with one test. B protects the codebase best.
 - **Action:** fix after merge, apply A, because the defect is outside the scope of the change that found it.

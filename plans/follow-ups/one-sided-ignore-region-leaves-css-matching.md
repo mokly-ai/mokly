@@ -1,33 +1,38 @@
 # One-sided ignore region leaves CSS matching
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Outside the scope.
-- **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the finding check of review finding 1.
-- **Location:** `crates/mokly-compare/src/matching_tree.rs:95`, `crates/mokly-compare/src/owned_style_chain_source.rs:41`, `crates/mokly-compare/src/owned_styles.rs:247-248`, `crates/mokly-compare/src/inline_styles.rs:71-72`, `crates/mokly-graph/src/references.rs:129`, and `crates/mokly-compare/src/view_material.rs:72-77`.
-- **Reason:** These places removed one-sided ignore regions before that branch, and its change only adds custom property edits to the views that this reaches.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the finding check of review finding 1, and review finding 11 on 2026-12-04.
+- **Location:** `crates/mokly-compare/src/matching_tree.rs:95`, `crates/mokly-compare/src/comparison_documents.rs:22-34`, `crates/mokly-compare/src/rendered_moves.rs:182-187`, `crates/mokly-compare/src/owned_styles.rs:247-248`, `crates/mokly-compare/src/inline_styles.rs:71-72`, `crates/mokly-graph/src/references.rs:129`, and `crates/mokly-compare/src/view_material.rs:72-77`.
+- **Reason:** A review found the custom property case after the branch's two fix rounds, and it is not critical (not a security problem, not data loss, and not High with Common likelihood), so the review rules move it after the merge. The ordinary-rule case was on `origin/main` before that branch.
 
 - **Terms:**
   - **Changes:** the Mokly list of catalogue screens and components whose rendered views differ from the comparison base.
-  - **Ignore region:** a part of a rendered view, marked with `ReviewIgnore` and an id, whose own differences Mokly leaves out of the comparison.
+  - **Ignore region:** a `<mokly-ignore id="…">` region (`ReviewIgnore` in React). `docs/protocol/mokly-comparison.md:63-64` says: "Ignored regions pair by id across sides. A region whose id exists on one side only is ordinary content."
   - **Canonical form:** the normalized tree of a view that Mokly compares to decide whether the view changed.
-  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors.
-  - **Reference walk:** the pass that collects the files that a view's HTML and CSS reference, such as stylesheets and images, with an `ignored` flag on each one.
-  - **Excluded:** evidence that a changed stylesheet has no changed rule that applies on a view. It gives the view no Changes row.
+  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors. Since commit `3de924fc1` it keeps ignored content in place and marks it `ignored`, so that it shapes selectors but is never a match target.
+  - **Reference walk:** the pass that collects the files that a view's HTML and CSS reference, with an `ignored` flag on each reference. It runs once per side (`crates/mokly-graph/src/closure.rs:118`, then `crates/mokly-graph/src/closure_walk.rs:32`).
 - **Background:**
-  - `docs/protocol/mokly-comparison.md:63-64` says: "Ignored regions pair by id across sides. A region whose id exists on one side only is ordinary content."
-  - The canonical form follows that rule. `projections` in `crates/mokly-compare/src/view_material.rs:72-77` keeps only the ignore ids present on both sides.
-  - CSS matching does not. Since 2026-12-04 the match tree keeps ignored content in place and marks each element inside an ignore region `ignored`, so that it shapes selectors but is never a match target. `crates/mokly-compare/src/matching_tree.rs:95` and `crates/mokly-compare/src/owned_style_chain_source.rs:41` mark every `RegionKind::Ignore` region, paired or not. `crates/mokly-compare/src/owned_styles.rs:247-248` and `crates/mokly-compare/src/inline_styles.rs:71-72` skip the style elements of every ignore region, paired or not.
-  - The reference walk runs once per side when a generation builds its closure (`crates/mokly-graph/src/closure.rs:118`, then `crates/mokly-graph/src/closure_walk.rs:32`). Its `ignored` flag is a plain bool (`crates/mokly-graph/src/references.rs:22-23`), set for every ignore region at `references.rs:129`. So the walk cannot see the ids of the other side.
-  - `crates/mokly-compare/src/owned_style_instances.rs:64` reads the index of `owned_style_chain_source.rs` by match tree index. Both number ignored content today, so a change of which regions count as ignored keeps them aligned only if both get the same set.
-- **Problem:** Rename an ignore region's id in a change, and edit a CSS rule that styles only its content. The canonical form compares the region as ordinary content, but CSS matching and the reference walk skip it on both sides. So the stylesheet edit is excluded for that view.
-- **Impact if no action:** A view whose renamed region also changed only by CSS can miss its Changes row. That is wrong output.
-- **Root question:** How can every part of the comparison use the same set of ignore regions for a view pair?
+  - The canonical form keeps only the ignore ids present on both sides (`projections` in `view_material.rs:72-77`).
+  - CSS evidence does not. `matching_tree.rs:95` marks every ignore region `ignored`, paired or not. Discovery (`crates/mokly-compare/src/css_documents.rs:41`) skips marked elements. `owned_styles.rs:247-248` and `inline_styles.rs:71-72` skip the style elements of every ignore region. The reference walk sets its flag for every ignore region at `references.rs:129` and cannot see the other side's ids.
+  - The match trees are built before `projections` runs, at `comparison_documents.rs:22-34` for each view pair and at `rendered_moves.rs:182-187` for moved views. `projections` does not run for byte-equal documents (`comparison_documents.rs:36-40`).
+  - `DocumentIndex::build` in `owned_style_chain_source.rs` numbers every element, ignored or not, and its `ignored` flag never changes a result, because composition rejects an instance or slot inside an ignore region. So it needs no change here.
+- **Problem:** When an ignore region's id is renamed, CSS evidence still treats its content as ignored, so a stylesheet edit that styles only that content is excluded. Since commit `15485a819` this also hits a custom property edit: rename the id around an unchanged `.notice` that uses `color: var(--tone)`, edit `.notice { --tone: red }` to blue outside the region, and Changes leaves the screen out, though `origin/main` kept every changed custom property.
+- **Screenshot:** None, because nobody reproduced the problem end to end. The review traced it through the code.
+- **Impact if no action:** A stylesheet edit that changes the rendered screen can leave the screen out of Changes.
+- **Root question:** How can the CSS evidence of a view pair use the same paired ignore regions as the canonical comparison of that pair?
 - **Options:**
-  - **A.** Compute the paired ignore ids in `projections` and pass them to the match tree builder, which then marks only paired regions `ignored`, and to the three CSS index builders. Leave the reference walk as it is. Risk: references inside a one-sided region still give no evidence. Effort: Medium.
-  - **B.** Compute the paired ignore ids once per view pair and give them to every consumer: the canonical form, the match tree, the three CSS index builders, and the reference walk. The reference walk then carries the region id on each reference, and a filter where the two sides meet drops only paired ids. Cost: a change to the closure records of the reference walk. Effort: Medium.
-- **Left out:** Treat every ignore region as ordinary content in CSS matching: it makes repeated ignored chrome list every view again, against "Matched Elements" in `docs/protocol/mokly-css-attribution-rules.md`.
-- **Wider fix:** B, because one shared pairing removes the chance that consumers disagree.
+  - **A.** Compute the ignore ids present on both sides where both trees are built (`comparison_documents.rs:22-34`, `rendered_moves.rs:182-187`), and pass them to `matching_tree::document`, which then marks only paired regions `ignored`. A view with one side only keeps the current marking. Discovery reads the same mark, so it then also visits links and frames in one-sided regions. Add an engine case with a renamed id. Risk: the reference walk still drops references inside one-sided regions. Effort: Medium.
+  - **B.** Do A, and give the same paired ids to the style walks in `owned_styles.rs` and `inline_styles.rs` and to the reference walk. The reference walk then carries the region id on each reference, and a filter where the two sides meet drops only paired ids. Cost: a change to the closure records of the reference walk and their readers. Effort: Large.
+- **Left out:**
+  - Keep every changed custom property unresolved again: it brings back rows for views where the selector matches nothing, which the 2026-12-03 decision removed.
+  - Treat every ignore region as ordinary content in CSS matching: a paired ignored element must never be a match target, as "Matched Elements" in `docs/protocol/mokly-css-attribution-rules.md` says.
+  - Copy each tree and unwrap its unpaired regions before every builder reads it: A gives the same marks without the copy.
+- **Wider fix:** B, because one pairing for every consumer keeps them in step.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes the builder in `matching_tree.rs`.
-- **Recommendation:** B. One pairing for every consumer keeps them in step.
-- **Action:** fix after merge, apply B, because the problem was on `origin/main` before the change that found it.
+- **Related:**
+  - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: A changes which frames discovery visits, so it changes the frame count of that item. Land this first or adapt the count.
+  - `plans/follow-ups/ignored-css-discovery-tests-miss-a-branch.md`: it removes the `ignored` flag from `DocumentIndex::build`. This item leaves that function alone, so the two do not conflict.
+  - `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes `matching_tree.rs`.
+- **Recommendation:** A. It fixes the custom property case and ordinary rules at the match target for a Medium effort. B best protects the codebase, but it is Large because it changes the retained closure records.
+- **Action:** fix after merge, apply A, because a review found the custom property case after the branch's two fix rounds and it is not critical.
