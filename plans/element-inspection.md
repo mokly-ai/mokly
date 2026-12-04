@@ -4285,6 +4285,23 @@ references page, and the comparison tree page with its code.
       the later build has no view for its scope, or has the view but no map.
       The host then shows the state of a missing or a broken earlier map.
       Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply Cal's answers of 2026-12-04 to items 137 and 139 in the section
+      "Reads" of `docs/protocol/mokly-element-map.md`: option E of item 137
+      with the path of its option A,
+      `plans/follow-ups/control-preview-map-has-no-address.md`, and option C
+      of item 139,
+      `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`.
+      "Reads" gives one definition of the frame's map, which every rule uses:
+      the map of the document key for a saved view, and the map at one fixed
+      path under the render id for a control preview of Serve. While a host
+      listens to hover or click, the viewer reads the map and runs the runtime
+      check of each frame that shows, in every tab. The status line of the
+      page names both reads and links Milestone 7, which builds them. The
+      section keeps its heading and its anchor. The section "Checksum And
+      Digest" moved to `docs/protocol/mokly-element-map-checksum.md` for the
+      250-line cap. The section "Design calls of Milestone 27" records the
+      call that this milestone writes both rules.
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
 - [x] Keep each changed protocol page under the 250-line cap.
       Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
 - [x] Delete each follow-up item that this milestone fixes: those of items
