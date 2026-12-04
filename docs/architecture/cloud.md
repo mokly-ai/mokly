@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The connect link is not built yet. [Milestone 7](../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes and the exchange, [Milestone 8](../../plans/mokly-connect.md#milestone-8-link-listener) builds the link listener, and [Milestone 9](../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) builds the routing between replicas.
+Status: The connect link is not built yet. [Milestone 7](../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes and the exchange, and [Milestone 8](../../plans/mokly-connect.md#milestone-8-link-listener) builds the link listener.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -110,7 +110,8 @@ it. Data crosses the boundary in this order:
 4. The replica that holds the socket writes the online state of the link to
    the database. A trigger sends a live notice for each change of a link.
 5. Another replica sends a screen request to the holding replica through an
-   internal route that only pods reach.
+   internal route that only pods reach. It finds that replica in the link
+   record, and its address in the heartbeat record of that replica.
 
 The sandbox needs no open port. The API forwards no reader's cookies or
 credential headers to the sandbox, and the sandbox sends screen requests only

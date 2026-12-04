@@ -206,9 +206,9 @@ rendered setting cannot go undocumented.
 | `MKC_DATABASE_URL`                                                 | `env:api,catalogue,maintenance@all`                                | Stable: passwordless IAM sidecar URL; PR: `postgres-credentials` key `url`                                                                    |
 | `MKC_ENV`                                                          | `env:api,catalogue@all`, `env:maintenance@production,main-preview` | Stable `production`; PR Rust workloads `preview`; log mailer, preview sign-in and HTTPS behavior; stable publication maintenance `production` |
 | `MKC_BIND`                                                         | `env:api@all`                                                      | API listener; chart default `0.0.0.0:8080`                                                                                                    |
-| `MKC_POD_IP`                                                       | `env:api@all`                                                      | Pod IP from the downward API field `status.podIP`                                                                                             |
-| `MKC_CONNECT_INTERNAL_ADDRESS`                                     | `env:api@all`                                                      | Internal screen listener. Helm uses `$(MKC_POD_IP):8090` by default. The API default is `127.0.0.1:0`                                         |
-| `MKC_CONNECT_LINKS_PER_PROCESS`                                    | `env:api@all`                                                      | Maximum admitted connect sockets per API process. Integer 1–4096 with default 14                                                              |
+| `MKC_POD_IP`                                                       | `env:api@all`                                                      | Pod IP from the downward API field `status.podIP`; Kubernetes expands it into `MKC_CONNECT_INTERNAL_ADDRESS`; the API does not read it        |
+| `MKC_CONNECT_INTERNAL_ADDRESS`                                     | `env:api@all`                                                      | Connect internal screen listener; chart default `$(MKC_POD_IP):8090`; API default `127.0.0.1:0`                                               |
+| `MKC_CONNECT_LINKS_PER_PROCESS`                                    | `env:api@all`                                                      | Connect link socket ceiling per API process; integer 1–4096, default 14                                                                       |
 | `MKC_CATALOGUE_BIND`                                               | `env:catalogue@all`                                                | Catalogue listener; chart default `0.0.0.0:8080`                                                                                              |
 | `MKC_APP_ORIGIN`                                                   | `env:api,catalogue@all`                                            | Exact public app origin for API CORS/redirects and catalogue framing                                                                          |
 | `MKC_DESKTOP_CLIENT`                                               | `env:api,catalogue@all`                                            | Admit `mokly-app://desktop`; stable `true`, PR previews `false`; absent means `false`                                                         |
@@ -296,6 +296,13 @@ remove live objects only through reference-aware collection, and PR previews
 delete their prefix only together with the namespace database. Browser and
 integration harnesses create a fresh local store and isolated database schema
 for each run, then remove both during teardown.
+
+`MKC_CONNECT_INTERNAL_ADDRESS` takes an IP address and a port. At API startup,
+it refuses a malformed address and an unspecified IP such as `0.0.0.0`,
+because other replicas cannot reach an unspecified IP. Port 0 takes a free
+port. `MKC_CONNECT_LINKS_PER_PROCESS` refuses a value outside 1–4096 at API
+startup. Helm takes the port of the address from `api.connectPort` and the
+cap from `api.connectLinksPerProcess`.
 
 The API application pool has at most eight Postgres connections with a
 five-second acquisition timeout. The pool opens a connection only when a call

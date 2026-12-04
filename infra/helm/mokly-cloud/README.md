@@ -81,6 +81,37 @@ In PR previews, the `mokly-cloud-live` Ingress sends `/v1/live/` requests on
 the API host to the `api` Service. It uses the `mkc-preview` ingress class and
 sets the read and send timeouts to 3,600 seconds.
 
+## Connect Routing
+
+In stable environments, the GCE Ingress sends `/v1/connect/*` on the API host
+to the `api-connect` Service. This Service targets the API pods on their
+`http` port. Its BackendConfig sets a 3,600-second timeout, as the
+BackendConfig of `api-live` does.
+
+In PR previews, the `mokly-cloud-connect` Ingress sends `/v1/connect/`
+requests on the API host to the `api` Service. It uses the `mkc-preview`
+ingress class and sets the read and send timeouts to 3,600 seconds.
+
+The API container also has the port `connect` for the internal screen route
+of the connect link. The chart sets `MKC_POD_IP` from the downward API field
+`status.podIP`, and `MKC_CONNECT_INTERNAL_ADDRESS` to the pod IP and
+`api.connectPort`, `$(MKC_POD_IP):8090` by default. So each replica records an
+address that other pods can reach. No Service exposes this port. In both
+database modes, the NetworkPolicies `api-connect-ingress` and
+`api-connect-egress` let only the API and catalogue pods of the namespace
+reach it. They are plain chart resources, not Helm hooks.
+
+| Chart value                  | Workload | Default | Accepted values    |
+| ---------------------------- | -------- | ------- | ------------------ |
+| `api.connectPort`            | API      | `8090`  | Integer 1024–65535 |
+| `api.connectLinksPerProcess` | API      | `14`    | Integer 1–4096     |
+
+`api.connectLinksPerProcess` renders `MKC_CONNECT_LINKS_PER_PROCESS`, the cap
+on the link sockets of one API process. The default comes from the measured
+memory of one busy link, about 36 MiB, against the 1.5 GiB memory limit of the
+API container. Review the cap when you change that limit or the upload budget.
+Invalid types and ranges fail schema validation before a workload is rendered.
+
 ## Preview Values And Origins
 
 `render-values.py preview-pr-N` supplies `environment: preview-pr`, integer
@@ -225,13 +256,15 @@ template change, review every generated diff, then rerun the checks.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
-- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular and live requests, and `Certificate/catalogue-tls`.
+- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live and connect requests, and `Certificate/catalogue-tls`.
 - `templates/network-policy.yaml`, `templates/network-preview.yaml` and `templates/_network.tpl` — the default-deny policies and their preview egress rules.
-- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` in stable environments.
+- `templates/network-connect.yaml` — `api-connect-ingress` and `api-connect-egress`, the NetworkPolicies of the API's `connect` port in both database modes.
+- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` and `api-connect` in stable environments.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies and the stable connect route.
 
 ### Related Docs
 
