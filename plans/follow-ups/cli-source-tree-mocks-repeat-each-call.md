@@ -5,7 +5,7 @@
 - **Added:** 2026-12-04, from the branch `calummoore/element-inspection-windows-base-names-kku0`, pull request #720, round 1 of its review, finding 1. Its final call, `fix now, apply A, and fix after merge, apply B`, split off this wider fix.
 - **Location:**
   - The five fixtures: `crates/mokly-cli/src/_tests_/base_source_support.rs:34-75` (`tree`), `crates/mokly-cli/src/_tests_/changes_base_success_tests.rs:35-73` (`tree`), `crates/mokly-cli/src/_tests_/changes_base_sources_tests.rs:90-127` (`base_tree`), `crates/mokly-cli/src/_tests_/eager_cold_sources_tests.rs:126-166` (`source_tree`), and `crates/mokly-cli/src/_tests_/eager_startup_tests.rs:40-76`, a tree inside its test.
-  - The trait: `crates/mokly-source-interface/src/tree.rs:83-93`, the four required methods of `SourceTree`.
+  - The trait: `crates/mokly-source-interface/src/tree.rs:85-97`, the four required methods of `SourceTree`.
 - **Reason:** B changes five shared fixtures and the clauses of nine tests of the CLI crate, beyond the direct fix of the branch that found it.
 
 - **Source:** Review.

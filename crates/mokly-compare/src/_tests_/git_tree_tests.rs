@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use mokly_git::identity::{ObjectId, RepoPath};
 use mokly_git::tree::{Entry, Mode};
+#[cfg(windows)]
+use mokly_source_interface::tree::Child;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 use unimock::{MockFn, Unimock, matching};
 
@@ -90,6 +92,7 @@ fn lists_omitted_files_only_below_the_requested_directory() {
         (r"specs/a\b", Mode::Directory),
         (r"specs/a\b/nested", Mode::Directory),
         (r"specs/a\b/nested/home.screen.html", Mode::Executable),
+        ("specs/c:2026.screen.html", Mode::File),
         ("specs/home.screen.html", Mode::File),
         (r"specs/link\target.screen.html", Mode::Symlink),
         (r"specs/report\2026.screen.html", Mode::File),
@@ -110,15 +113,29 @@ fn lists_omitted_files_only_below_the_requested_directory() {
         (path, entry)
     })
     .collect();
+    let index = Arc::new(TreeIndex { entries });
     let sources = Unimock::new(
         SourcesMock::index
-            .some_call(matching!())
-            .returns(Ok(Arc::new(TreeIndex { entries }))),
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| Ok(index.clone())))
+            .n_times(2),
     );
     let tree = GitTree::new(PathBuf::from("/repo"), Arc::new(sources), 4096);
+    let directory = Path::new("/repo/specs");
     assert_eq!(
-        tree.non_native_paths(Path::new("/repo/specs")).unwrap(),
-        [r"a\b/nested/home.screen.html", r"report\2026.screen.html"]
+        tree.non_native_paths(directory).unwrap(),
+        [
+            r"a\b/nested/home.screen.html",
+            "c:2026.screen.html",
+            r"report\2026.screen.html",
+        ]
+    );
+    assert_eq!(
+        tree.children(directory).unwrap(),
+        [Child {
+            name: "home.screen.html".into(),
+            kind: FileKind::File,
+        }]
     );
 }
 

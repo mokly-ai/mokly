@@ -39,6 +39,8 @@ pub struct Node {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Child {
     /// Child basename, with no directory separators.
+    /// Adapters omit names the host cannot hold as one native path component and
+    /// list affected regular files through [`SourceTree::non_native_paths`].
     pub name: String,
     /// Kind without following links.
     pub kind: FileKind,
@@ -83,6 +85,8 @@ pub trait SourceTree: Send + Sync {
     /// Resolve a repository, root, or candidate identity once per pass.
     fn project(&self, path: &Path) -> Result<Option<Node>>;
     /// List direct children of a projected directory identity without following links.
+    /// Omit names the host cannot hold as one native path component and list
+    /// affected regular files through [`Self::non_native_paths`].
     fn children(&self, path: &Path) -> Result<Vec<Child>>;
     /// List regular files below a projected directory identity that `children`
     /// omits because their Git names cannot form native paths on this host.

@@ -1,0 +1,72 @@
+# The discovery page fails files the walk skips
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-windows-base-names-kku0`, pull request #720: the check of finding 8 of round 2 of its review found it outside the scope. A fresh check of the item on the same day added the history of the rule and option D.
+- **Location:**
+  - `docs/protocol/mokly-root-discovery.md:76-78` (section "Source Membership") and lines 38-42 (section "Traversal And Ownership"), and `docs/protocol/mokly-watch-denial.md:28-31`.
+  - `crates/mokly-catalogue/src/discovery_walk.rs:51-56` (the skip of the walk), line 74 (a link child, which the walk ignores), lines 132-137 (`project_file` drops a file that is not a regular file), and lines 139-153 (the failure of a matched file that resolves outside `repoRoot`).
+  - `crates/mokly-catalogue/src/discovery_non_native.rs:38-43` and lines 68-89 (the same skip in the second pass of the Windows base names), and `crates/mokly-catalogue/src/globs.rs:151-164` (`denied_directory`).
+  - `crates/mokly-catalogue/src/working_tree.rs:39` (the resolved path of a file) and lines 86-92 (`children` refuses a directory that is a link).
+  - `crates/mokly-catalogue/src/protection.rs:60-63` (`SourcePolicy::searches_directory`), which the static fingerprint walk calls at `crates/mokly-static/src/fingerprint_walk.rs:55`, and the copy of the denied names that the watch uses, at `crates/mokly-watch/src/pattern.rs:14-26`.
+  - `crates/mokly-catalogue/README.md:86-87`, which says that `Discoverer` skips denied subdirectories and symlinks.
+  - The tests of the skip: `crates/mokly-catalogue/tests/filesystem_tests.rs:54-81`, `crates/mokly-catalogue/src/_tests_/discovery_tests.rs:123-144`, and `crates/mokly-static/src/_tests_/input_selection_tests.rs:135-170`.
+  - For option B: the check of `roots[].files` at `crates/mokly-catalogue/src/config_validation.rs:71-75`, and `validate` at `crates/mokly-catalogue/src/globs.rs:136-149`.
+- **Reason:** The rule dates from commit `17c11231e` of 2026-09-20, and the branch that found the problem changed neither the sentence nor the skip.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Denied directory:** a directory named `.git`, `node_modules`, `dist`, `coverage`, `target`, `test-results`, `playwright-report`, or `.context` below a root, which discovery does not enter.
+  - **Matched file:** a file that a `files` glob of a configured root selects.
+  - **Resolved path:** the path of a file after each symbolic link in it is followed, which the source tree gives as the identity of the file.
+  - **Not-searched list:** the pruned, vanished, and replaced paths that the message `root matches no file` prints after `; not searched:`.
+- **Background:**
+  - Lines 38-42 of `docs/protocol/mokly-root-discovery.md` say: "Below the root, walks skip directories named `.git`, `node_modules`, `dist`, `coverage`, `target`, `test-results`, `playwright-report`, or `.context`, and the output directory that `--out` names; an explicit root inside such a directory is still scanned, because the rule applies below the root only."
+  - Lines 76-78 of the same page say: "Discovery fails with `config-invalid` naming the file and the matched rule when the file lies below a denied directory relative to its root or resolves outside `repoRoot` through a symbolic link."
+  - `docs/protocol/mokly-watch-denial.md:28-31` says that denied names apply to discovery, and that a created path beneath a denied directory "is ignored because discovery cannot accept it".
+  - The history of the rule:
+    - Commit `17c11231e` of 2026-09-20 wrote it in `docs/protocol/mokly-configuration.md`: each resolved entry module is classified, and discovery fails when the module lies "below a denied segment relative to its deepest matching glob root, or resolves outside `repoRoot` through a symlink".
+    - Commit `621a060af` of the same day changed "denied segment" to "denied directory".
+    - Commit `c4138a0b9` of 2026-10-05 moved it to the root discovery page, for each resolved file: it fails when it lies "below a denied directory relative to its root, or resolves outside `repoRoot` through a symlink".
+    - The TypeScript backend applied the rule to the resolved path. `entryModuleDenial` (`src/config/entry_discovery_validation.ts:52-60` at commit `d935e6a66^`) failed a module whose resolved path, relative to the resolved glob root, held a denied directory, with the text `is inside a package-owned private directory ({segment})`. Its walk also skipped denied directories (`src/config/entry_discovery_walk.ts:80-84` at the same commit). So the two sections then described two checks that agree: a skip of the walk and a failure of the resolved path.
+    - The Rust rebuild `d935e6a66` of 2026-10-25 gave the sentence its words of today, for each matched file, and it did not port the check of the resolved path. No Rust code compares a resolved path with the denied names. `git blame` shows lines 76-78 and `discovery_walk.rs:51-56` unchanged since that commit.
+  - The walk skips each denied directory below a root, and it adds the directory to the not-searched list (`crates/mokly-catalogue/src/discovery_walk.rs:51-56`). It never lists the files below it, so no matched file below a denied directory reaches a check.
+    - The second pass of the Windows base names drops such a listed path (`crates/mokly-catalogue/src/discovery_non_native.rs:38-43` and lines 68-72). It takes `&self`, so it adds nothing to the not-searched list.
+    - The static fingerprint walk skips such a directory through `SourcePolicy::searches_directory` (`crates/mokly-static/src/fingerprint_walk.rs:55`).
+  - A link cannot bring a matched file below a denied directory in a tree that does not change during the walk. `FileKind::Symlink` is "never traversed below a root" (`crates/mokly-source-interface/src/tree.rs:21`), and the walk ignores a link child (`discovery_walk.rs:74`). `WorkingTree::children` refuses a directory that is a link (`crates/mokly-catalogue/src/working_tree.rs:86-92`), and `project_file` drops a file whose lexical kind is not a regular file (`discovery_walk.rs:132-137`).
+  - Only the symbolic link part of lines 76-78 has code. A matched file that resolves outside `repoRoot` fails with `file {path} resolves outside repoRoot; matched roots[{n}].files`, or with `matched roots[{n}].storybook ({main} stories[{entry}])` for a root from `main.*` (`discovery_walk.rs:139-153`).
+  - Three tests check the skip:
+    - `default_output_and_denied_directories_are_pruned_below_each_explicit_root` (`crates/mokly-catalogue/tests/filesystem_tests.rs:54-81`): the default globs of the root `specs` match `specs/dist/hidden.md`, the walk of that root skips the file, and the explicit root `specs/dist` keeps it.
+    - `vanished_directories_are_benign_and_denied_directory_names_are_not_opened` (`crates/mokly-catalogue/src/_tests_/discovery_tests.rs:123-144`) expects `root matches no file: specs; not searched: specs/gone, specs/target`.
+    - `a_parent_glob_does_not_expand_an_explicit_root_beneath_a_denied_directory` (`crates/mokly-static/src/_tests_/input_selection_tests.rs:135-170`): the fingerprint walk skips `target/unrelated.md` below the root `/repo` with `**/*.md`, and it keeps `target/home.screen.html` of the explicit root `/repo/target`.
+  - The default globs of a root include `**/*.md` (section "Root Fields" of the root discovery page).
+  - No plan, follow-up item, or protocol decision records which reading of the rule is right.
+- **Problem:** The section "Source Membership" of the root discovery page requires a failure for a matched file below a denied directory, and the section "Traversal And Ownership" of the same page requires a skip. The code and its three tests skip, so the failure rule has no code. The rebuild also dropped the resolved path from the rule, under which the two sections agreed before.
+- **Impact if no action:** A reader or an agent that builds from the page can add a failure that breaks each project with a matched file below such a directory, such as a `README.md` in `node_modules` below a root with the default globs. A test written from that sentence fails against the code.
+- **Root question:** Which rule does discovery follow for a matched file below a denied directory of its root, and how does the page state it once?
+- **Options:**
+  - **A.** Keep the skip, and remove the denied-directory clause from lines 76-78. Keep the clause of a symbolic link, which the code follows. The page then states the rule of lines 38-42 once, as the code, its tests, and the watch denial page do. A changes a requirement that the page states, so it needs the user. Effort: Small.
+  - **B.** Keep the skip, and fail at configuration loading for a root glob with a literal directory segment that names a denied directory, such as `dist/**/*.md`. Effort: Medium.
+    - The walk never enters that directory, so the glob can never match there. The `config-invalid` issue names the root and the glob. Update both sections of the page.
+    - B puts its rule in the check of `roots[].files` (`crates/mokly-catalogue/src/config_validation.rs:71-75`), not in `validate` (`globs.rs:136-149`). `validate` also checks the paths of watch rules (`config_validation.rs:93`) and the `exclude` globs of a folder record (`crates/mokly-catalogue/src/folder_input.rs:148`).
+    - B adds a new rejection, so it needs the user.
+  - **C.** Build the failure of lines 76-78. The walk looks below each denied directory for files that a root glob matches, and it fails with a `config-invalid` issue that names the first such file and its rule. Effort: Medium.
+    - Cost: each walk then lists `node_modules` and the other denied trees, which the skip exists to avoid, and each project with a matched file there fails.
+    - C changes lines 38-42, the watch denial page and the copy of the denied names in `crates/mokly-watch/src/pattern.rs:14-26`, the line of `crates/mokly-catalogue/README.md:86-87`, and the three tests. It adds a rejection, so it needs the user.
+  - **D.** Reword lines 76-78 as a rule of the resolved path, as the TypeScript backend applied it: discovery fails with `config-invalid` naming the file and the matched rule when the resolved path of a matched file, relative to the resolved root, lies below a denied directory, or lies outside `repoRoot`. Effort: Small.
+    - The two sections then agree: the walk skips each denied directory, and the failure guards the resolved path.
+    - For a tree that does not change during the walk, the code needs no change, because no resolved path of a matched file can then lie below a denied directory, as the Background says.
+    - A race leaves one gap. When a listed directory becomes a link after the walk lists it, the resolved path of a file below it follows the link (`dunce::canonicalize` at `crates/mokly-catalogue/src/working_tree.rs:39`), and no code compares that path with the denied names. D closes the gap with that comparison beside the check of `repoRoot` (`discovery_walk.rs:139-153`), as `entryModuleDenial` did, and with a unit case that projects such a path.
+    - D changes the words of a protocol requirement, so it needs the user.
+- **Left out:**
+  - Change nothing, because the page keeps two rules that conflict, which fails the goal of one rule.
+  - A warning for each skipped matched file, because the walk would still need to list the denied trees to find such files, and a new warning fails `build --strict`.
+- **Wider fix:** None, because the class is a protocol page that contradicts the code, and the `documentation` skill already holds its wider fix: decide which side is right, then change the other side.
+- **Previous examples:**
+  - `plans/follow-ups/document-name-rule-ignores-declared-paths.md`: two protocol pages give different rules for one case, and the code follows one of them.
+- **Related:**
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same rule and the same code. Its second pass repeats the skip of a denied directory (`discovery_non_native.rs:68-89`), and the unit case `vanished_directories_are_benign_and_denied_directory_names_are_not_opened` checks that skip for a listed path too. Its option B applies each root rule once in the walk, so the answer here then applies in one place. No option of either item depends on the other.
+  - `plans/follow-ups/folder-records-one-resolved-path.md`: a weak link, the same code. Its Location names the output check of the same branch of the walk (`discovery_walk.rs:47-50`), and C here changes that branch. No option of either item depends on the other.
+- **Recommendation:** D, changed from A, because it restores the reading that the rule had from 2026-09-20 until the rebuild, under which both sections agree, and it keeps the guard of the resolved path for one comparison. A also ends the conflict, but it drops that guard.
+- **Action:** ask the user, because each option changes or confirms a protocol requirement, and no recorded decision says which reading of the rule is right.

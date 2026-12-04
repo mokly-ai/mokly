@@ -131,6 +131,11 @@
     `crates/mokly-catalogue/src/discovery_folders.rs:112-113`, and options B
     and C there change its read error at line 120. No option of either item
     depends on the other.
+  - `plans/follow-ups/denied-directory-rule-contradicts-walk.md`: a weak
+    link, the same code. Its option C changes the branch of the walk that
+    skips a denied or output directory, where `discovery_walk.rs:47-50`
+    builds the physical path of the output check. No option of either item
+    depends on the other.
 - **Recommendation:** B. It also removes the join and the strip of
   `folder_path`. A keeps that step and needs a branch for a missing lookup,
   and C keeps two derivations.

@@ -2654,6 +2654,16 @@ option C, the Windows base fix that Milestone 29 builds.
   own. Their **Related** lines say that the branch that applies the fix
   closes both. The final report of this milestone names the merge for the
   W-440 orchestrator.
+- Applying on Windows a rule that Linux and macOS already apply is not a new
+  rejection. So the shared walk, option B of
+  `plans/follow-ups/windows-base-names-bypass-the-walk.md`, and its option
+  G, which reports a folder record below such a directory on Windows, need
+  no answer of Cal. Reason: `docs/protocol/mokly-root-discovery.md`
+  requires the same root rules and diagnostics for both trees, and both
+  options give Windows the failure that Linux and macOS give today.
+  Rejected: treating G alone as a new rejection, which the check of the
+  folder-record finding of round 1 proposed, because B gives Windows the
+  same failure, and the two options must follow one rule.
 
 ### Size and cost
 
