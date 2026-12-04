@@ -1,14 +1,13 @@
 # Mokly Connect Link
 
-Status: No machine or host speaks this protocol yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) builds the exchange, the status lines and the screen requests of `mokly connect`, and [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds its runner channel.
+Status: No host speaks this protocol yet. The runner channel of the machine is not built yet. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds it in `mokly connect`.
 
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
 that issues connect codes and shows the screens and the agent sessions of the
 machine to its readers. The machine dials out to the host, so it needs no
-open port and no public address. A host needs only this page and the
-[agent-runner protocol](https://github.com/Firna-AI/agent-runner) to accept
-links.
+open port and no public address. To accept links, a host needs only this page
+and the [agent-runner protocol](https://github.com/Firna-AI/agent-runner).
 
 Decision: one public protocol for every host and every machine. A private
 protocol of one hosted service was rejected, because Mokly never depends on a
@@ -16,10 +15,8 @@ hosted service.
 
 ## Sequence
 
-1. The machine exchanges a one-use connect code for a link token, as
-   [Exchange](#exchange) says.
-2. The machine opens a WebSocket with the link token, as
-   [The socket](#the-socket) says.
+1. The machine [exchanges](#exchange) a one-use connect code for a link token.
+2. The machine opens a [WebSocket](#the-socket) with the link token.
 3. The socket carries one HTTP/2 connection. The host is the HTTP/2 client.
    The machine is the HTTP/2 server.
 4. The host opens streams on that connection: the runner channel, the status
@@ -53,7 +50,9 @@ body is one JSON object with exactly these fields:
 value. A host refuses a body with a missing, extra or invalid field.
 
 A 200 answer is one JSON object with these fields. The machine ignores other
-fields.
+fields. It reads at most 64 KiB of a 200 answer, whitespace and unknown fields
+included. A longer 200 answer is a refusal. Decision: one limit on the whole
+answer, not a read with no limit, so that a long value cannot fill memory.
 
 | Field        | Value                                                                     |
 | ------------ | ------------------------------------------------------------------------- |
@@ -68,31 +67,31 @@ Decision: the link token goes only to the origin of the endpoint, as the
 [upload exchange](./mokly-upload-exchange.md#upload-exchange) keeps a
 publishing token on its origin. `hostOrigin` is a scheme, a host and an
 optional port, with no path. `viewerUrl` uses `https:`, or `http:` only on a
-loopback host. The machine treats a 200 answer that breaks these rules as a
-refusal.
+loopback host. A 200 answer that breaks these rules is a refusal.
 
-The exchange times out after 30 seconds, the read of the answer included. It
-follows no redirect. Every TLS connection of the machine, the socket included,
-verifies certificates as the upload exchange does.
+The exchange follows no redirect. It times out after 30 seconds, the read of
+the answer included. The machine retries after a timeout or no answer before
+the status. A timeout while the machine reads a 200 answer is a refusal,
+because the host has used the code. Every TLS connection of the machine, the
+socket included, verifies certificates as the upload exchange does.
 
-| Answer                                    | Meaning                                | The machine           |
-| ----------------------------------------- | -------------------------------------- | --------------------- |
-| 200                                       | The host grants a link                 | Opens the socket      |
-| 403                                       | The checkout does not match the code   | Ends with a refusal   |
-| 426                                       | The host does not accept `linkVersion` | Ends and names update |
-| 429 with a positive integer `Retry-After` | The rate window of the host is full    | Waits, then retries   |
-| 500, 502, 503, 504, a timeout, no answer  | The host cannot answer now             | Retries after a delay |
-| Any other status                          | The host refuses the exchange          | Ends with a refusal   |
+| Answer                                                       | Meaning                                | The machine           |
+| ------------------------------------------------------------ | -------------------------------------- | --------------------- |
+| 200                                                          | The host grants a link                 | Opens the socket      |
+| A timeout while the machine reads a 200 answer               | The host has used the code             | Ends with a refusal   |
+| 403                                                          | The checkout does not match the code   | Ends with a refusal   |
+| 426                                                          | The host does not accept `linkVersion` | Ends and names update |
+| 429 with a positive integer `Retry-After`                    | The rate window of the host is full    | Waits, then retries   |
+| 500, 502, 503, 504, a timeout or no answer before the status | The host cannot answer now             | Retries after a delay |
+| Any other status                                             | The host refuses the exchange          | Ends with a refusal   |
 
 A checkout does not match its code when its `repository` or `configPath` names
 another project of the host than the code, or when the host binds the code to a
 branch and `branch` differs. A host refuses an unknown, used or expired code.
 The refusal does not tell them apart. A code works for one 200 answer only. A
-refused exchange does not use the code. A host sets the life of its codes.
-
-A host can allow one link for each checkout, or for each slot that it
-defines. A 200 answer that replaces an earlier link of the same checkout or
-slot closes that link with code 4409.
+refused exchange does not use the code. A host sets the life of its codes. A
+host can allow one link for each checkout, or for each slot that it defines. A
+200 answer that replaces such a link closes it with code 4409.
 
 ## The Socket
 
@@ -246,5 +245,6 @@ window was rejected for its memory on a host that holds many links.
 This page is `linkVersion` 1. A host that does not accept the version of an
 exchange answers 426, and no link opens. The machine then prints the command
 that installs the newest CLI. A change that an earlier machine or host cannot
-read takes a new `linkVersion`. A new status line type or a new answer field
-needs no new version, because the reader ignores it.
+read takes a new `linkVersion`. A new status line type needs no new version,
+because the reader ignores it. A new answer field needs no new version only
+when the 200 answer stays within 64 KiB.

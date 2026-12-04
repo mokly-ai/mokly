@@ -26,6 +26,7 @@ mod command_diagnostics;
 mod dependency_source_support;
 mod entry;
 mod entry_build;
+mod entry_connect;
 mod entry_publish;
 mod entry_serve;
 mod interrupts;

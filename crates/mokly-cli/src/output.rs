@@ -93,7 +93,7 @@ impl Style {
                         redactor.safe(option)
                     ),
                     Failure::Syntax { .. } => redactor.safe(&failure.detail()),
-                    _ => failure.detail(),
+                    _ => redactor.safe(&failure.detail()),
                 };
                 if self.mode == Mode::Plain {
                     return format!("[mokly/cli-invalid] {detail}\n");

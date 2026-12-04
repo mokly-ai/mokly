@@ -56,6 +56,30 @@ writes no stdout, and the listening line is the first line that they parse.
 [`process_support/html.rs`](./process_support/html.rs) holds the shared HTML
 fixture writes and the complete native-process shutdown.
 
+The connect tests build one test binary,
+[`connect_tests.rs`](./connect_tests.rs), from the modules in
+[`connect/`](./connect/). The binary runs only on Unix.
+[`connect/host.rs`](./connect/host.rs) starts a test host on loopback in the
+test process. The host answers each exchange request and each WebSocket
+upgrade with a scripted reply. After a 101 answer, it runs the host role of
+`mokly-link` on the socket. [`connect/doubles.rs`](./connect/doubles.rs) holds
+the fake serve, the pauses, and the Git reader of the tests that run the
+command in the test process.
+[`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
+binary in a temporary Git checkout, with a stub viewer and its own temporary
+home. It sends one screen request through the link to the bundled serve, then
+stops the binary with `SIGTERM`.
+[`connect/stderr_tests.rs`](./connect/stderr_tests.rs) runs the real binary
+with a shell script as the checkout's CLI. The script writes the code and the
+link token on serve's stderr, also in the last line before an exit and during
+the stop, and the test checks that each one reaches the output redacted. This
+command runs every test whose name
+contains `connect`, the unit tests under `src/` included:
+
+```bash
+cargo nextest run -p mokly-cli -E 'test(connect)'
+```
+
 A test that publishes only to reach the upload step uses
 `rejecting_endpoint()` in [`publish_support`](./publish_support/mod.rs). Its
 loopback receiver answers each request with 404, which is not retryable, so the

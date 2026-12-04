@@ -16,6 +16,8 @@ const VALUE_OPTIONS: &[&str] = &[
     "--out",
     "--endpoint",
     "--token",
+    "--code",
+    "--name",
     "--repository",
     "--upload-concurrency",
 ];
