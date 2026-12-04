@@ -24,7 +24,7 @@
     `installMenu`.
   - **Electron smoke:** The Playwright run in `cloud-desktop`, which
     launches the real app. Its global setup,
-    `packages/desktop/src/_tests_/global-setup.ts:35`, calls
+    `packages/desktop/src/_tests_/global-setup.ts:30`, calls
     `expectShellSettings` in `packages/desktop/src/_tests_/shell.ts`, which
     checks the menu.
 - **Background:** `installMenu` in `packages/desktop/src/menu.ts` runs once
