@@ -647,6 +647,15 @@ full isolation but costs too much memory per link. The authority alone
 selects a channel, and the machine answers 405 to `CONNECT` on every
 channel, because a successful `CONNECT` turns a stream into a tunnel.
 
+Two calls of 2026-12-04, from items 227 and 230 of the Milestone 4 review:
+the serving version of a ready line and the exchange's `moklyVersion` use one
+`mokly-link` type that holds only a CLI SemVer of at most 255 bytes, and a
+host ignores a status line whose version breaks it. Reason: the page already
+requires SemVer, and a type that cannot hold a wrong value removes the class.
+A status line gives the current value of its type, so a host can miss values
+between two lines. Reason: the machine keeps a bounded queue for each status
+channel, and each new channel starts with the current values.
+
 ### Scope of the user interface
 
 My call of 2026-12-04: v1 of this plan has no screen. The agents panel plan
