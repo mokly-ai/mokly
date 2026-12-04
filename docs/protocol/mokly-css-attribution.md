@@ -74,8 +74,8 @@ excluded stylesheet. A view without either carries no record.
    that moves without changing its selectors, declarations, or conditions
    produces no rule.
 2. **Matchability.** Test each diffed rule's selectors against both sides'
-   composed documents after ignored regions are removed. Ignored content supplies
-   no match. A match on either side keeps the rule. The element evidence of a
+   composed documents, with ignored content kept in place. An ignored element
+   shapes the match of the others but is never a match target. A match on either side keeps the rule. The element evidence of a
    kept rule follows [Matched Elements](./mokly-css-attribution-rules.md#matched-elements),
    and a [kept construct](#kept-constructs) stays unresolved. Enclosing conditions are not evaluated: a
    rule inside `@media` or `@container` is tested exactly like a rule outside

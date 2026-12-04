@@ -28,7 +28,7 @@
 - **Previous examples:** `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` comes from the same conversion of parsed names to qualified strings.
 - **Related:**
   - `plans/follow-ups/svg-xmlns-gets-empty-prefix.md`: same function, `attribute` in `html_sink.rs`. Its option B writes each foreign name from its namespace and local name. Option B here needs the same data, so do both in one pass.
-  - `plans/follow-ups/ignored-content-hides-css-selector-matches.md` and `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: their fixes also change `MatchElement` and the builder in `matching_tree.rs`.
+  - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: its fix also changes the builder in `matching_tree.rs`.
   - `plans/follow-ups/css-evidence-skips-frame-documents.md`: it names `match_tree.rs`, and its option C reads attributes on both tree types.
 - **Recommendation:** B. It removes the copied table with one change to the tree.
 - **Action:** fix after merge, apply B, because it changes the HTML tree that several consumers read.

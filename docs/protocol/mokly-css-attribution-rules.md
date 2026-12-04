@@ -21,12 +21,16 @@ configuration, a component declaration, an `@import`, or a JavaScript import.
 
 Match against both sides' composed trees of the
 [tree model](./mokly-comparison.md#tree-model), with their ownership regions
-attached and their ignored regions removed, before any projection of owned
-regions. A missing view has no tree. Every element knows the instance regions
+attached and their ignored content kept in place, before any projection of
+owned regions. A missing view has no tree. Every element knows the instance regions
 that contain it: an element inside a nested instance region lies within each
 enclosing instance region too, and this inclusive containment decides the
-entry's own evidence. Ignored content supplies no match; its own links and
-styles stay ignored. Implied `html`, `head`, and `body` elements, formatting clones, and every
+entry's own evidence. Ignored content shapes sibling, position, and
+relational selectors as the browser sees it, but an ignored element is never
+a match target, and its own links and styles stay ignored. Decision: keep
+ignored content in the matched trees. Rejected: removing it before matching,
+because then a selector such as `.notice:nth-child(2)` after an ignored clock
+matched nothing, and Changes missed a visible change. Implied `html`, `head`, and `body` elements, formatting clones, and every
 element outside any region belong to the entry. On a component page the root
 region `r-0` is the component itself; a renderer wrapper outside it is an
 entry element. The whole document is never the root component.

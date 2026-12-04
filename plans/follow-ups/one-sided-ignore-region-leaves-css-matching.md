@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the finding check of review finding 1.
-- **Location:** `crates/mokly-compare/src/matching_tree.rs:91`, `crates/mokly-compare/src/owned_style_chain_source.rs:36`, `crates/mokly-compare/src/owned_styles.rs:247-248`, `crates/mokly-compare/src/inline_styles.rs:71-72`, `crates/mokly-graph/src/references.rs:129`, and `crates/mokly-compare/src/view_material.rs:72-77`.
+- **Location:** `crates/mokly-compare/src/matching_tree.rs:95`, `crates/mokly-compare/src/owned_style_chain_source.rs:41`, `crates/mokly-compare/src/owned_styles.rs:247-248`, `crates/mokly-compare/src/inline_styles.rs:71-72`, `crates/mokly-graph/src/references.rs:129`, and `crates/mokly-compare/src/view_material.rs:72-77`.
 - **Reason:** These places removed one-sided ignore regions before that branch, and its change only adds custom property edits to the views that this reaches.
 
 - **Terms:**
@@ -16,20 +16,18 @@
 - **Background:**
   - `docs/protocol/mokly-comparison.md:63-64` says: "Ignored regions pair by id across sides. A region whose id exists on one side only is ordinary content."
   - The canonical form follows that rule. `projections` in `crates/mokly-compare/src/view_material.rs:72-77` keeps only the ignore ids present on both sides.
-  - CSS matching does not. `crates/mokly-compare/src/matching_tree.rs:91`, `crates/mokly-compare/src/owned_style_chain_source.rs:36`, `crates/mokly-compare/src/owned_styles.rs:247-248`, and `crates/mokly-compare/src/inline_styles.rs:71-72` skip every `RegionKind::Ignore` region, paired or not.
+  - CSS matching does not. Since 2026-12-04 the match tree keeps ignored content in place and marks each element inside an ignore region `ignored`, so that it shapes selectors but is never a match target. `crates/mokly-compare/src/matching_tree.rs:95` and `crates/mokly-compare/src/owned_style_chain_source.rs:41` mark every `RegionKind::Ignore` region, paired or not. `crates/mokly-compare/src/owned_styles.rs:247-248` and `crates/mokly-compare/src/inline_styles.rs:71-72` skip the style elements of every ignore region, paired or not.
   - The reference walk runs once per side when a generation builds its closure (`crates/mokly-graph/src/closure.rs:118`, then `crates/mokly-graph/src/closure_walk.rs:32`). Its `ignored` flag is a plain bool (`crates/mokly-graph/src/references.rs:22-23`), set for every ignore region at `references.rs:129`. So the walk cannot see the ids of the other side.
-  - `crates/mokly-compare/src/owned_style_instances.rs:64` reads the index of `owned_style_chain_source.rs` by match tree index. So the match tree builder and that index must skip the same regions.
+  - `crates/mokly-compare/src/owned_style_instances.rs:64` reads the index of `owned_style_chain_source.rs` by match tree index. Both number ignored content today, so a change of which regions count as ignored keeps them aligned only if both get the same set.
 - **Problem:** Rename an ignore region's id in a change, and edit a CSS rule that styles only its content. The canonical form compares the region as ordinary content, but CSS matching and the reference walk skip it on both sides. So the stylesheet edit is excluded for that view.
 - **Impact if no action:** A view whose renamed region also changed only by CSS can miss its Changes row. That is wrong output.
 - **Root question:** How can every part of the comparison use the same set of ignore regions for a view pair?
 - **Options:**
-  - **A.** Compute the paired ignore ids in `projections` and pass them to the match tree builder and the three CSS index builders. Leave the reference walk as it is. Risk: references inside a one-sided region still give no evidence. Effort: Medium.
+  - **A.** Compute the paired ignore ids in `projections` and pass them to the match tree builder, which then marks only paired regions `ignored`, and to the three CSS index builders. Leave the reference walk as it is. Risk: references inside a one-sided region still give no evidence. Effort: Medium.
   - **B.** Compute the paired ignore ids once per view pair and give them to every consumer: the canonical form, the match tree, the three CSS index builders, and the reference walk. The reference walk then carries the region id on each reference, and a filter where the two sides meet drops only paired ids. Cost: a change to the closure records of the reference walk. Effort: Medium.
-- **Left out:** Treat every ignore region as ordinary content in CSS matching: it makes repeated ignored chrome list every view again, against `docs/protocol/mokly-css-attribution-rules.md:28-29`.
+- **Left out:** Treat every ignore region as ordinary content in CSS matching: it makes repeated ignored chrome list every view again, against "Matched Elements" in `docs/protocol/mokly-css-attribution-rules.md`.
 - **Wider fix:** B, because one shared pairing removes the chance that consumers disagree.
 - **Previous examples:** None found.
-- **Related:**
-  - `plans/follow-ups/ignored-content-hides-css-selector-matches.md`: same builder in `matching_tree.rs:91`. Its option B rebuilds the match tree with ignored elements, so do both in one pass.
-  - `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes the builder in `matching_tree.rs`.
+- **Related:** `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes the builder in `matching_tree.rs`.
 - **Recommendation:** B. One pairing for every consumer keeps them in step.
 - **Action:** fix after merge, apply B, because the problem was on `origin/main` before the change that found it.

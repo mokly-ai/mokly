@@ -21,6 +21,5 @@
 - **Left out:** None.
 - **Wider fix:** None. The `documentation` skill already says that each fact lives in one place.
 - **Previous examples:** `plans/follow-ups/cloud-version-gate-copies.md` and `plans/follow-ups/sidecar-request-term.md` record other rules restated on more than one page.
-- **Related:** `plans/follow-ups/ignored-content-hides-css-selector-matches.md`: its options A, C, and D change the closed keep list. Fix this item first, so that only one list changes.
 - **Recommendation:** B. The list keeps its home next to its decisions and gets one copy.
 - **Action:** fix after merge, apply B, because the problem was on `origin/main` before the change that found it.

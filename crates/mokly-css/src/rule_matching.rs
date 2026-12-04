@@ -181,7 +181,8 @@ pub fn match_document(
     )
 }
 
-/// Visit each element that the selectors match on each available side, until `visit` breaks.
+/// Visit each element outside ignore regions that the selectors match on each available side,
+/// until `visit` breaks. Ignored elements still shape the match of the others.
 fn each_match(
     selectors: &SelectorList<Implementation>,
     trees: [(ReviewSide, Option<&MatchTree>); 2],
@@ -201,6 +202,9 @@ fn each_match(
             MatchingForInvalidation::No,
         );
         for element in 0..tree.elements.len() {
+            if tree.elements[element].ignored {
+                continue;
+            }
             let cursor = Cursor {
                 tree,
                 index: element,

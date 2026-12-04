@@ -38,6 +38,7 @@ fn tree(name: &str, namespace: &str, attributes: &[(&str, &str)]) -> MatchTree {
             regions: Default::default(),
             input_regions: Default::default(),
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     }
 }
