@@ -637,6 +637,15 @@ terminal codes are `connect-refused`, `connect-unsupported-version` and
 403 `permission-denied`. Reason for each: the pages give it next to the
 requirement.
 
+Two more calls of 2026-12-04, from items 220 and 221 of Milestone 4: the
+connection window is 16 MiB on each side, and the stream window stays 1 MiB.
+Reason: with a 1 MiB connection window, one stalled screen stream stopped
+every other stream, the runner channel included, which breaks the page's
+rule that a slow reader slows only its own stream. A 100 MiB window gives
+full isolation but costs too much memory per link. The authority alone
+selects a channel, and the machine answers 405 to `CONNECT` on every
+channel, because a successful `CONNECT` turns a stream into a tunnel.
+
 ### Scope of the user interface
 
 My call of 2026-12-04: v1 of this plan has no screen. The agents panel plan
