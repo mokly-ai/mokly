@@ -1,6 +1,6 @@
 # Instance Copies
 
-Status: The selection keeps no chosen copy yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds it, with the copy that each way of selecting gives, the copy of a route and of the host's `scrollToInstance`, and the scroll to a later copy. The copy of a click and the scroll to a later copy read the place of each region that holds no element, which [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map.
+Status: The selection keeps no chosen copy yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds it, with the copy that each way of selecting gives, the copy of a route and of the host's `scrollToInstance`, and the scroll to a later copy.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines the copies of an instance, the copy that a selection keeps, and what

@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance, the pending state of element details, and the rows of a frame whose runtime check fails again. [Milestone 25](../../plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds to the element map the place of each region that holds no element, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
+Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance, the pending state of element details, and the rows of a frame whose runtime check fails again. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
