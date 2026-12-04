@@ -83,7 +83,30 @@ Design calls, each mine, on 2026-12-03:
   descendant rules set the card's sentences to the panel's paragraph margin.
 - **Design sheets:** `design-canvas-changes.css` imports the package
   stylesheet of the evidence, as `AGENTS.md` asks for a package component.
-  `design-canvas-evidence.css` held only the bullet rules, so it goes.
+  `design-canvas-evidence.css` held only the bullet rules, so it goes, with
+  its entries in the configuration and in the sheet lists of the design
+  checks, the Rust design matrix included.
+
+Design calls of Milestone 1, made by the `ui implementor` and accepted by me
+on 2026-12-04:
+
+- **Modules:** `file-card.tsx` draws the cards and `wrap-parts.ts` splits a
+  folder or a selector into its parts, so each file stays near 200 lines.
+- **More whole tokens:** a quoted string, a hex escape with its one trailing
+  space, and an escaped bracket also stay in one part. Reason: each is part
+  of one CSS name.
+- **Header corners:** the header takes a 9px radius, with square bottom
+  corners while the card is open, so the hover fill and the focus glow
+  follow the card's corners.
+- **Spoken folder:** Chromium reads each folder part as its own word, such as
+  "static/ mokly-generated/ styles/". No change. Reason: the words and the
+  slashes stay the same, and each other fix adds duplicate text.
+- **Count test:** the test reads a header's name from its content without
+  the parts hidden from assistive technology. Reason: Testing Library gives
+  a `summary` no role, and its name rules accept the `aria-label` markup that
+  Chromium ignores.
+- **Canvas outcome lines:** the Canvas sheet keeps the outcome lines at 12px
+  with a 1.5 line height, which the deleted sheet gave them.
 
 Contract owners:
 
@@ -102,20 +125,22 @@ Depends on: none
 The `@mokly/ui` evidence draws the cards, and the Canvas evidence mockups show
 them.
 
-- [ ] Draw the changed files and the excluded files as cards in
+- [x] Draw the changed files and the excluded files as cards in
       `packages/ui/src/comparison-evidence/`.
-- [ ] Style the cards in `comparison-evidence.css`, and scope the host rules
+- [x] Style the cards in `comparison-evidence.css`, and scope the host rules
       of `changes-panel.css` to the direct paragraphs and lists.
-- [ ] Update `packages/ui/tests/comparison-evidence.test.tsx`, with a test of
+- [x] Update `packages/ui/tests/comparison-evidence.test.tsx`, with a test of
       the open rule and a test of the count's accessible name.
-- [ ] Import the package stylesheet in `design-canvas-changes.css`, scope its
+- [x] Import the package stylesheet in `design-canvas-changes.css`, scope its
       evidence rules, and delete `design-canvas-evidence.css` with its
       references.
-- [ ] Update the descriptions of the Canvas evidence mockups.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the evidence pages
+- [x] Update the descriptions of the Canvas evidence mockups.
+- [x] Run the mockup check named in `AGENTS.md`. Smoke-test the evidence pages
       in light and dark at the panel width.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+Report: `.context/comparison-evidence-file-cards/reports/m1-ui-implementor.md`.
 
 ## Milestone 2: Documentation and protocol
 

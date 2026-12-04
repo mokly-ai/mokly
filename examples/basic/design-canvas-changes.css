@@ -2,7 +2,10 @@
    Compared rail of the version before and the current version, the
    comparison details in Inspect's type, and Side by side, which shows the
    compared frame's two versions next to each other. The stepper and the
-   compare modes are Canvas parts with their own sheets. */
+   compare modes are Canvas parts with their own sheets. The comparison
+   details are the shipped evidence, from its @mokly/ui stylesheet, which
+   draws each file's card; the rules below set the rest in Inspect's type. */
+@import "../../packages/ui/src/comparison-evidence/comparison-evidence.css";
 
 /* ---- Compared ------------------------------------------------------- */
 
@@ -76,7 +79,7 @@
 /* ---- Comparison details --------------------------------------------- */
 
 /* The shipped evidence as an Inspect section: its heading in the section's
-   head type, and each sentence in the panel's secondary text. */
+   head type, and each of its own sentences in the panel's secondary text. */
 .cv-evidence > .mbk-comparison-evidence {
   border-top: 0;
   margin: 0;
@@ -90,14 +93,14 @@
   margin: 0 0 8px;
 }
 
-.cv-evidence .mbk-comparison-evidence p {
+.cv-evidence .mbk-comparison-evidence > p {
   color: var(--cv-text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
 
 /* The outcome line of each compared frame reads as the sentences do, one
-   line under another, without the marker and the indent of a files list. */
+   line under another, without a marker. */
 .cv-evidence .mbk-comparison-evidence .mbk-comparison-outcomes {
   display: grid;
   gap: 2px;
@@ -107,17 +110,19 @@
 
 .cv-evidence .mbk-comparison-evidence .mbk-comparison-outcomes > li {
   color: var(--cv-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-/* Every Canvas evidence, in the Changes tab and in Inspect, spaces its
-   sentences and lists as the evidence contract fixes, whatever other sheet the page links: 8px above each
-   paragraph and list, the sentences and lists in a file's item included,
-   and 14px between a list and the paragraph that follows it. */
-:is(.cv-evidence, .cv-ev-inspect) .mbk-comparison-evidence :is(p, ul, dl) {
+/* Every Canvas evidence, in the Changes tab and in Inspect, spaces its own
+   sentences and lists as the evidence contract fixes, whatever other sheet
+   the page links: 8px above each paragraph and list, and 14px between a list
+   and the paragraph that follows it. A file's card keeps its own spacing. */
+:is(.cv-evidence, .cv-ev-inspect) .mbk-comparison-evidence > :is(p, ul, dl) {
   margin: 8px 0 0;
 }
 
-:is(.cv-evidence, .cv-ev-inspect) .mbk-comparison-evidence :is(ul, dl) + p {
+:is(.cv-evidence, .cv-ev-inspect) .mbk-comparison-evidence > :is(ul, dl) + p {
   margin-top: 14px;
 }
 
