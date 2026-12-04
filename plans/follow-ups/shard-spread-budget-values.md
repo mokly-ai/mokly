@@ -19,6 +19,7 @@
     - macOS: 1m26s to 3m30s. Windows: 1m53s to 2m13s.
     - Repository: 1m32s to 2m28s. Viewer: 0m49s to 1m35s.
     - Mockup disk suite: 1m10s to 2m27s.
+  - Pull request #700, commit `1f97d89d6` of 2026-12-03, raised the `Viewer` shards from 3 to 5. The Viewer spreads of the three runs above come from 3 shards. Its pull request runs 47218952880, 47226383384, and 47233449485 had Viewer spreads of 3m08s, 1m48s, and 1m51s, so one of them was above its budget.
   - These three runs give data for the budget choice. They are three of the about five green `main` runs that option A needs. When five exist, A may be clearly best. The item then needs no decision.
 - **Problem:** A budget equal to the noise of one shard is smaller than the expected spread of many noisy shards. In each of the three runs of 2026-12-01, the spread of at least one group was above its 2-minute budget. Only Viewer stayed under its budget in all three runs.
 - **Impact if no action:** Readers learn to ignore the warning, so they miss a real stale weight.
@@ -35,6 +36,6 @@
   - [app-shard-one-logic-tests-unweighted.md](./app-shard-one-logic-tests-unweighted.md): work that waits, because the fix of that item balances the `test:logic` time of App shard 1. Set the budget of the App group from runs after that fix.
   - [ci-timing-optional-field-parsers.md](./ci-timing-optional-field-parsers.md), same code. Option C changes the `shardGroups` field, whose parser and committed-file test that item covers.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same code. That item rewords the comment at `scripts/verification/ci-timing-shards.mjs:74`, beside the spread warning that option D here changes.
-  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same budget file and the jobs of the Viewer and Browser shard groups. That item chooses the job budgets of those jobs, and this item chooses the spread budgets. Neither item waits for the other.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same budget file and the same code. On 2026-12-04, its option B set the Viewer and Browser job budgets to 9 minutes. Its open option D adds a time target to the `shardGroups` field, which option C here also changes. Neither item waits for the other, but one change of the field can serve both.
 - **Recommendation:** A. It sets each budget from data that the refreshed weights produce.
 - **Action:** ask the user, because absolute, relative, and multi-run budgets have real trade-offs.

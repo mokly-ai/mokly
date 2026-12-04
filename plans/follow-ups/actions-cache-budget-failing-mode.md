@@ -22,6 +22,6 @@
 - **Previous examples:** The duration budgets started in `warn` mode with the same rule, in `docs/protocol/ci-duration-budgets.md#warnings-and-the-failing-mode`.
 - **Related:**
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same page. It rewords line 129 of the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, which this item names.
-  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): options that conflict. Option B here fails the step through `mode: fail`, and that mode also fails every job budget. Options B and C of that item lower the Viewer and Browser job budgets nearer to runner speed, so that mode would then also fail runs on runner speed. Neither item waits for the other.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): options that conflict. Option B here fails the step through `mode: fail`, and that mode also makes every job budget fail the `CI timing` check. On 2026-12-04, option B of that item set the Viewer and Browser job budgets to 9 minutes. So that mode would also fail the check of a run whose Viewer or Browser job goes above 9 minutes on a slow runner. Neither item waits for the other.
 - **Recommendation:** A. A pull request cannot change the cache of `main`, so a failing check would fail runs that did nothing wrong.
 - **Action:** ask the user, because B and C add a failing check, and the task asked that making the cache check fail be the user's decision.
