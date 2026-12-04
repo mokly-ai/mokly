@@ -18,6 +18,8 @@ depends on it. It has no internal crate dependency and performs no file IO.
 - Own the review result, change snapshot, in-memory comparison records, and
   removed-preview shape.
 - Generate the TypeScript declarations of the `@mokly/model` package.
+- Read and check element maps within the memory budget of one element
+  reference lookup.
 
 ## What This Crate Does
 
@@ -82,16 +84,8 @@ defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
-`element_map::read` checks the map's byte limit before it parses the JSON.
-It checks the format number before it decodes the records. It returns
-`ReadError::Version` for another version. The
-[map checks](../../docs/protocol/mokly-element-map.md#valid-maps) require
-each parent to be an open ancestor in element order. A map has at most one
-root region, and that region has a null key. Instance and slot regions
-require keys. The reader also checks region placement order by kind and
-key and repository-relative source paths.
-A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
-method to borrow the records.
+The [element maps](./element-maps.md) page covers the checked map reader, its
+checks, and the memory budget of one element reference lookup.
 
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
@@ -211,9 +205,6 @@ A snapshot test of canonical JSON shows the bytes through
 canonical, so the view still pins every byte. Tests of other crates enable it
 with the `test-support` feature in their dev-dependencies.
 
-The map reader tests read the shared corpus in
-[`packages/viewer/tests/fixtures/element-maps/`](../../packages/viewer/tests/fixtures/element-maps/README.md).
-
 ### Key Code
 
 - [`src/versions.rs`](./src/versions.rs) holds every independent format
@@ -230,14 +221,8 @@ The map reader tests read the shared corpus in
   private in-memory catalogue that the projection reads.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
-- [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
-  `CheckedElementMap`, the checked reader, and the shared FNV-1a hash functions.
-- [`src/element_map_validation.rs`](./src/element_map_validation.rs) checks
-  map rules that the wire types cannot express.
 - [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
-  the paths of invocation sources, element sources, and entry source paths.
-- [`src/element_map_encoding.rs`](./src/element_map_encoding.rs) implements
-  `ElementMapV1::encode_canonical` with a byte limit.
+  invocation, element, and entry source paths.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a
   document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
@@ -276,11 +261,15 @@ The map reader tests read the shared corpus in
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
 
+The [element maps](./element-maps.md#key-code) page names the entry points of
+the element map reader and its memory budget.
+
 ### Related Docs
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
 - [Element maps](../../docs/protocol/mokly-element-map.md).
+- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

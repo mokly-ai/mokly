@@ -27,7 +27,7 @@
   records the mockup calls.
   `docs/protocol/mokly-frame-elements.md:84-88` and line 98 give the event
   rules in "Element Under The Pointer".
-  `packages/frame/src/probe/elements.ts:85-92` gives `__eventElement`, and
+  `packages/frame/src/probe/elements.ts:92-99` gives `__eventElement`, and
   `packages/frame/src/probe/runtime.ts:169-170` sends the `click`.
   The mockups are under `examples/basic/specs/design`:
   - `canvas/parts/element_details.tsx:1-26` gives the `loading` and
@@ -62,7 +62,7 @@
 - **Terms:**
   - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` of one view, which gives each body element a number and its details.
   - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document, before the frame names any element.
-  - **Element details:** the tag, `id`, classes, and source of an element, which the viewer reads from the frame's map. Under Cal's answer E of 2026-12-04 to `plans/follow-ups/control-preview-map-has-no-address.md`, the frame's map is the map of a saved view's document key, or the map at a control preview's path under its render id, and Milestone 25 of `plans/element-inspection.md` adds that definition to the section "Reads" of `docs/protocol/mokly-element-map.md`.
+  - **Element details:** the tag, `id`, classes, and source of an element, which the viewer reads from the frame's map. Under Cal's answer E of 2026-12-04 to `plans/follow-ups/control-preview-map-has-no-address.md`, the frame's map is the map of a saved view's document key, or the map at a control preview's path under its render id. The section "Reads" of `docs/protocol/mokly-element-map.md` states that definition.
   - **Layers tree:** the tree at the top of Inspect in the right panel, which lists the component instances, elements, and slots of one frame's page.
   - **Layers head:** the head of the Layers tree. It names the frame, then shows a usage line, such as the count line `12 instances · 5 components`, then a line about element details.
 - **Background:**
@@ -90,8 +90,9 @@
     valid, and sends a runtime check to the frame. Before the check passes,
     a click outside every component carries no instance key and no element.
     The frame then sends no event (`docs/protocol/mokly-frame-elements.md:98`,
-    `runtime.ts:169-170`, `elements.ts:85-92`). A click inside a component
-    carries its instance key, so it selects the component without the map.
+    `runtime.ts:169-170`, and `__eventElement` at `elements.ts:92-99`). A click
+    inside a component carries its instance key, so it selects the component
+    without the map.
   - Cal chose option A on 2026-12-04. Component clicks work at once, and
     Inspect shows the pending state in the Layers head and the Selection
     section. The section "Maps" of
@@ -221,7 +222,7 @@
 - **Previous examples:** Commit `8e0ca928a` made the frame withhold element numbers until a check passes, and no earlier fix for the lost click exists.
 - **Related:**
   - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each. Cal chose option B there on 2026-12-04: in Inspect, a frame's page takes no input until the frame's newest `inspect` call has applied the Inspect state. With option A here, component clicks then start when the Inspect state applies, and element clicks start when the check passes.
-  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`elements.ts:85-92`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`__eventElement` at `elements.ts:92-99`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
   - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. Cal chose its option D on 2026-12-04: a canvas click gives the copy that holds the clicked element. Under options A, D, and E here, a component click before the check passes carries no element, so it selects the first copy, as for a frame without element details. Options C and F here give such a click its element.
   - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause. That item asked what Inspect does after a page script changes a checked page, and its option C is E here. On 2026-12-04 Cal chose A here and B there. Under B, the viewer runs the runtime check again after each `geometry` event of a frame that shows in Inspect, and until a check passes again, the frame is a frame without element details. Neither answer adds the flag of E here.
   - [phone-frame-pick-keeps-old-panel.md](./phone-frame-pick-keeps-old-panel.md): the same code. The pending views of this item include the copy of Inspect with the selection cleared, in `ScreenInspect` at `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`. That copy keeps the loading status and the `loadingTo` links. Option A of that item rebuilds the copy as one shell mechanism, which must keep both.

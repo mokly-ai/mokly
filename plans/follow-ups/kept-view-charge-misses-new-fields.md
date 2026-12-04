@@ -141,6 +141,10 @@
     `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
     charges of the comparison capture's bound, which option D could also
     derive. Neither item waits for this one.
+  - `plans/follow-ups/layout-test-checks-copied-slot-costs.md`: the same
+    class, a hand-written charge that can drift from its type, there the
+    fixed slot costs of the lookup memory budget. The two wider fixes differ.
+    Neither item waits for the other.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

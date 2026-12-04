@@ -3,7 +3,7 @@ import test, { type TestContext } from "node:test";
 
 import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
-const check = { count: 2, tagChecksum: 1536491821 };
+const check = { count: 2, tagChecksum: 589776677 };
 
 function probe(t: TestContext) {
   const { doc, win } = probeDocument(t);

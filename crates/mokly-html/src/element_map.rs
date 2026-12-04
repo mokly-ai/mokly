@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::slice;
 
 use mokly_model::element_map::{
-    ElementMapV1, ElementRegion, ElementRegionKind, ElementRow, ElementSource, FNV1A_OFFSET_BASIS,
-    checksum_tag, fnv1a,
+    ElementMapV1, ElementPlace, ElementRegion, ElementRegionKind, ElementRow, ElementSource,
+    FNV1A_OFFSET_BASIS, extend_tag_checksum, fnv1a, tag_digest,
 };
 use mokly_model::usage::{CatalogueUsage, ComponentRangeRecord, ComponentRangeTarget};
 use mokly_model::versions::ELEMENT_MAP;
@@ -24,12 +24,11 @@ pub fn build(document: &Composed, element_limit: usize) -> Option<ElementMapV1> 
         count: 0,
         tag_checksum: FNV1A_OFFSET_BASIS,
         strings: Vec::new(),
-        regions: Vec::new(),
+        regions: region_table(ranges),
         rows: Vec::new(),
     };
     number_body(&mut map, body(&document.tree), element_limit)?;
     map.count = map.rows.len();
-    map.regions = region_table(ranges);
     Some(map)
 }
 
@@ -51,37 +50,72 @@ fn html_children<'a>(nodes: &'a [Node], name: &str) -> Option<&'a [Node]> {
 struct Frame<'a> {
     nodes: slice::Iter<'a, Node>,
     region: Option<usize>,
-    ends_element: bool,
+    inert: bool,
+    end: FrameEnd,
+}
+
+enum FrameEnd {
+    None,
+    Element,
+    Region { first_row: usize },
 }
 
 struct OpenElement {
     number: usize,
+    child_count: usize,
     text: TextDigest,
 }
 
 /// Region frames inherit the open element, since a region is transparent to the DOM.
+/// A region records a place on exit when the walk wrote no row inside it.
 fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usize) -> Option<()> {
     let mut strings = HashMap::new();
+    let mut tag_digests = HashMap::new();
     let mut open: Vec<OpenElement> = Vec::new();
+    let mut body_children = 0;
     let mut frames = vec![Frame {
         nodes: nodes.iter(),
         region: None,
-        ends_element: false,
+        inert: false,
+        end: FrameEnd::None,
     }];
     while let Some(frame) = frames.last_mut() {
         let Some(node) = frame.nodes.next() else {
-            if frame.ends_element
-                && let Some(element) = open.pop()
-            {
-                map.rows[element.number].7 = element.text.hash;
+            match frame.end {
+                FrameEnd::Element => {
+                    if let Some(element) = open.pop() {
+                        map.rows[element.number].7 = element.text.hash;
+                    }
+                }
+                FrameEnd::Region { first_row } if first_row == map.rows.len() => {
+                    if let Some(region) = frame.region.and_then(|index| map.regions.get_mut(index))
+                    {
+                        region.2 = Some(
+                            open.last()
+                                .map_or(ElementPlace(None, body_children), |parent| {
+                                    ElementPlace(Some(parent.number), parent.child_count)
+                                }),
+                        );
+                    }
+                }
+                _ => {}
             }
             frames.pop();
             continue;
         };
         let owner = frame.region;
+        let inert = frame.inert;
         match node {
             Node::Element(element) => {
-                if element.is_html() && element.name == "template" {
+                if inert || (element.is_html() && element.name == "template") {
+                    if !element.children.is_empty() {
+                        frames.push(Frame {
+                            nodes: element.children.iter(),
+                            region: owner,
+                            inert: true,
+                            end: FrameEnd::None,
+                        });
+                    }
                     continue;
                 }
                 let number = map.rows.len();
@@ -95,11 +129,22 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usi
                         index
                     })
                 };
-                map.tag_checksum = checksum_tag(map.tag_checksum, &element.name);
+                let tag = intern(&element.name);
+                let digest = tag_digests
+                    .entry(tag)
+                    .or_insert_with(|| tag_digest(&element.name));
+                map.tag_checksum = extend_tag_checksum(map.tag_checksum, *digest);
+                let parent = if let Some(parent) = open.last_mut() {
+                    parent.child_count += 1;
+                    Some(parent.number)
+                } else {
+                    body_children += 1;
+                    None
+                };
                 map.rows.push(ElementRow(
-                    intern(element.name.as_str()),
+                    tag,
                     namespace(element),
-                    open.last().map(|parent| parent.number),
+                    parent,
                     owner,
                     element.get("id").map(&mut intern),
                     element.get("class").map(&mut intern),
@@ -108,35 +153,42 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usi
                     }),
                     FNV1A_OFFSET_BASIS,
                 ));
-                let opaque = element.is_html() && element.name == "noscript";
-                if !opaque && !element.children.is_empty() {
+                if !element.children.is_empty() {
                     open.push(OpenElement {
                         number,
+                        child_count: 0,
                         text: TextDigest::new(),
                     });
                     frames.push(Frame {
                         nodes: element.children.iter(),
                         region: owner,
-                        ends_element: true,
+                        inert: element.is_html() && element.name == "noscript",
+                        end: FrameEnd::Element,
                     });
                 }
             }
             Node::Region { region, children } => {
-                let region = match region.kind {
-                    RegionKind::Ignore { .. } => owner,
-                    _ => region
-                        .id
-                        .strip_prefix("r-")
-                        .and_then(|number| number.parse().ok()),
+                let (region, end) = match region.kind {
+                    RegionKind::Ignore { .. } => (owner, FrameEnd::None),
+                    _ => (
+                        region
+                            .id
+                            .strip_prefix("r-")
+                            .and_then(|number| number.parse().ok()),
+                        FrameEnd::Region {
+                            first_row: map.rows.len(),
+                        },
+                    ),
                 };
                 frames.push(Frame {
                     nodes: children.iter(),
                     region,
-                    ends_element: false,
+                    inert,
+                    end,
                 });
             }
             Node::Text(text) => {
-                if let Some(parent) = open.last_mut() {
+                if !inert && let Some(parent) = open.last_mut() {
                     parent.text.append(text);
                 }
             }
@@ -155,7 +207,6 @@ fn namespace(element: &Element) -> u8 {
 }
 
 fn region_table(ranges: &[ComponentRangeRecord]) -> Vec<ElementRegion> {
-    let mut placements = HashMap::new();
     ranges
         .iter()
         .map(|range| {
@@ -168,10 +219,7 @@ fn region_table(ranges: &[ComponentRangeRecord]) -> Vec<ElementRegion> {
                     (ElementRegionKind::Slot, Some(slot_key))
                 }
             };
-            let next = placements.entry((kind, key)).or_insert(0);
-            let region = ElementRegion(kind, key.cloned(), *next);
-            *next += 1;
-            region
+            ElementRegion(kind, key.cloned(), None)
         })
         .collect()
 }
@@ -208,6 +256,9 @@ impl TextDigest {
     }
 }
 
+#[cfg(test)]
+#[path = "_tests_/element_map_place_tests.rs"]
+mod element_map_place_tests;
 #[cfg(test)]
 #[path = "_tests_/element_map_template_tests.rs"]
 mod element_map_template_tests;

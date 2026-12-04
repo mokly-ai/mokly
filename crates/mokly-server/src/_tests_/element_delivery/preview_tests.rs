@@ -120,8 +120,8 @@ async fn control_render_admits_the_view_and_map_at_their_exact_budget_limits() {
     let map = serde_json::from_slice(COMPONENT_MAP).unwrap();
     let fixed_clock = clock();
     for (budget, elements) in [
-        (630, map),         // 80 file bytes + 550 response bytes with the map.
-        (629, Value::Null), // 80 + 550 - 1.
+        (629, map),         // 80 file bytes + 549 response bytes with the map.
+        (628, Value::Null), // 80 + 549 - 1.
         (498, Value::Null), // 80 file bytes + 418 response bytes without the map.
     ] {
         let previews = Arc::new(MemoryPreviews::with_byte_limit(

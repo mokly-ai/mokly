@@ -205,12 +205,15 @@ pub enum ContractViolation {
     /// An element row names a parent outside its open ancestors.
     #[error("parent must be an open ancestor in element order")]
     ElementParent,
-    /// A region has an invalid key or a map has a second root region.
-    #[error("invalid element region key or a second root region")]
+    /// A region has an invalid key or a root is outside index zero.
+    #[error("invalid element region key or root position")]
     ElementRegion,
-    /// A region's placement disagrees with the order of its kind and key.
-    #[error("region placement does not match region order")]
-    ElementPlacement,
+    /// A row's owner is absent or comes before its parent's owner region.
+    #[error("owner region must be at or after the parent's owner region")]
+    ElementOwner,
+    /// A region has an invalid place or names a place while it owns an element.
+    #[error("invalid place for an element region")]
+    ElementPlace,
     /// An element source path violates the repository-relative path grammar.
     #[error("invalid element source path")]
     ElementSourcePath,

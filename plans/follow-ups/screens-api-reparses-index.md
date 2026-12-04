@@ -29,14 +29,15 @@
   - The trigger in `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20` refuses screen views for a publication without a comparison.
   - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:202-207` says that the projection reads the stored catalogue index. Lines 228-229 and 240-241 say that only `listScreens` reads it, and lines 241-244 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
   - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads. It is not a bound: some accepted index shapes and screen replies pass it.
+  - Since 2026-12-04 one element reference lookup, two element map reads and one alignment of `mokly-element-match`, has a memory budget of 1,073,741,824 bytes (1 GiB). If the API Deployment runs lookups when Mokly Cloud builds element comments, each lookup can hold up to that budget beside the stored-index read of each page here. The sizing section has no row for lookups today.
 - **Problem:**
   - On 2026-11-28 a release API stored a copy of the 46.5 MiB index of `Firna-AI/conductive`, marked as a comparison. One reader listed its 957 screens in 10 pages of 100 in 3.8 s. The Share panel asks for 20 pages of 50, about twice that work.
   - With the two read slots, 8 parallel readers of 10 pages took 15.3 s, and the API peaked at 220 MiB. The slots bound that memory, but each reader waits for them.
 - **Impact if no action:** The Share panel of a large catalogue opens slowly. Parallel readers wait for each other and delay the last upload request and check rendering, which use the same two read slots.
 - **Root question:** How does the screens API answer each page without parsing the whole stored index again?
 - **Options:**
-  - **A.** Keep it. Effort: Small.
-  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the headroom under the 1.5 GiB limit, which the sizing estimate puts at about 100 MiB and no bound guarantees. Effort: Medium.
+  - **A.** Keep it. Each page still reads and parses the whole stored index through one of the two shared read slots, so the Share panel of a large catalogue stays slow, and parallel readers keep delaying the last upload request and check rendering. Effort: Small.
+  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the headroom under the 1.5 GiB limit, which the sizing estimate puts at about 134 MiB, the 1,536 MiB limit less the 1,402 MiB of its table, and no bound guarantees. Effort: Medium.
   - **C.** Store the title of each current screen in the ready transaction, and serve the screens API from the database. Effort: Medium.
     - A migration adds the title to the stored screens. A publication that became ready before the migration has no stored titles, so the list keeps the index read for it.
     - The list keeps every field, its order, its bounds and its availability. The protocol lines above name the stored index only as the source, so they change without a new requirement.
@@ -56,6 +57,8 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B makes the contract keep each view pair once, so `screens::current` and the stored screen views here no longer remove repeats themselves.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Option C here removes the screens API as a caller of the stored-index `load` that that item changes.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
-  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same sizing. If the API Deployment runs the element reference lookup of that item, the memory of the lookup comes on top of the stored-index read of each page here. Its options D and E can then change the section "API Upload Memory Sizing" of `docs/ops/environment.md`.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same reader and the same sizing. Each lookup of that task reads a stored index through the two read slots that the screens API uses, and it can hold up to 1 GiB besides.
+  - `plans/follow-ups/screens-read-fails-on-old-index.md`: the same code. Both change the `Read::Screens` arm of `crates/mkc-api/src/viewer/service.rs`, which loads the stored index. Option C here serves the screens from the database, so it also removes the index read that fails there for an old index.
+  - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. That task measures the memory of the API under real traffic, the screens API included, and option B here must fit its cache into the headroom that the measurement confirms.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.

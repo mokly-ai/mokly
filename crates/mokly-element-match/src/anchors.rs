@@ -2,6 +2,8 @@
 
 use std::ops::Range;
 
+use mokly_model::element_map_memory::BudgetVec;
+
 use crate::anchor_runs;
 use crate::identities::IdentityPairs;
 use crate::regions::RegionPair;
@@ -9,7 +11,7 @@ use crate::rows::Row;
 use crate::work::{AlignError, Work};
 
 #[derive(Clone, Copy)]
-struct Span<'rows> {
+pub(super) struct Span<'rows> {
     rows: &'rows [Row],
     offset: usize,
 }
@@ -27,9 +29,10 @@ pub(super) fn find(
     pair: &RegionPair,
     identities: &mut Option<IdentityPairs>,
     work: &mut Work,
-) -> Result<Vec<(usize, usize)>, AlignError> {
-    let mut anchors = Vec::new();
-    let mut gaps = vec![(
+) -> Result<BudgetVec<(usize, usize), 16>, AlignError> {
+    let mut anchors = BudgetVec::new(&work.memory);
+    let mut gaps = BudgetVec::<_, 48>::new(&work.memory);
+    gaps.push((
         Span {
             rows: &pair.earlier,
             offset: 0,
@@ -38,7 +41,7 @@ pub(super) fn find(
             rows: &pair.later,
             offset: 0,
         },
-    )];
+    ))?;
     while let Some((earlier, later)) = gaps.pop() {
         work.charge(1)?;
         if earlier.rows.is_empty() || later.rows.is_empty() {
@@ -57,20 +60,20 @@ pub(super) fn find(
             gaps.push((
                 earlier.slice(old_start..old.start),
                 later.slice(new_start..new.start),
-            ));
+            ))?;
             anchors.extend((0..old.len).map(|index| {
                 (
                     earlier.offset + old.start + index,
                     later.offset + new.start + index,
                 )
-            }));
+            }))?;
             old_start = old.start + old.len;
             new_start = new.start + new.len;
         }
         gaps.push((
             earlier.slice(old_start..earlier.rows.len()),
             later.slice(new_start..later.rows.len()),
-        ));
+        ))?;
     }
     work.charge(anchors.len())?;
     if !anchors.is_sorted() {
@@ -85,7 +88,7 @@ pub(super) fn find(
 fn anchor_subsequence(
     earlier: Span<'_>,
     later: Span<'_>,
-    anchors: &mut Vec<(usize, usize)>,
+    anchors: &mut BudgetVec<(usize, usize), 16>,
     work: &mut Work,
 ) -> Result<bool, AlignError> {
     let earlier_is_shorter = earlier.rows.len() <= later.rows.len();
@@ -114,7 +117,7 @@ fn anchor_subsequence(
                 (short_index, long_index)
             } else {
                 (long_index, short_index)
-            });
+            })?;
         }
     }
     Ok(true)
@@ -124,8 +127,8 @@ fn embedding<'rows>(
     short: impl Iterator<Item = &'rows Row>,
     mut long: impl Iterator<Item = (usize, &'rows Row)>,
     work: &mut Work,
-) -> Result<Option<Vec<usize>>, AlignError> {
-    let mut indices = Vec::new();
+) -> Result<Option<BudgetVec<usize, 8>>, AlignError> {
+    let mut indices = BudgetVec::new(&work.memory);
     for row in short {
         work.charge(1)?;
         loop {
@@ -134,7 +137,7 @@ fn embedding<'rows>(
             };
             work.charge(1)?;
             if row.signature == candidate.signature {
-                indices.push(index);
+                indices.push(index)?;
                 break;
             }
         }

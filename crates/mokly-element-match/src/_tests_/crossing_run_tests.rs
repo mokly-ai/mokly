@@ -1,7 +1,7 @@
 //! Anchor selection and identity reservations when runs change order.
 
-use crate::fixtures::{map, row};
-use crate::{ElementMatch, align};
+use crate::ElementMatch;
+use crate::fixtures::{align, map, row};
 
 #[test]
 fn a_moved_image_leaves_an_unchanged_list_present() {

@@ -8,7 +8,7 @@ use html5ever::{ParseOpts, parse_document};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::element_map::{FNV1A_OFFSET_BASIS, checksum_tag};
+use mokly_model::element_map::{FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest};
 use unimock::Unimock;
 
 use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
@@ -177,18 +177,30 @@ fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
         assert_eq!(
             map.tag_checksum,
             tags.iter()
-                .fold(FNV1A_OFFSET_BASIS, |checksum, name| checksum_tag(
-                    checksum, name
-                ))
+                .map(|name| tag_digest(name))
+                .fold(FNV1A_OFFSET_BASIS, extend_tag_checksum)
         );
         assert!(walk(&document.tree).any(|node| {
-            matches!(node, Node::Element(element) if element.get("id") == Some("inner") && element.name == "applet")
+            let Node::Element(wrapper) = node else {
+                return false;
+            };
+            wrapper.name == "applet"
+                && matches!(
+                    wrapper.children.as_slice(),
+                    [Node::Element(inner)] if inner.name == "noscript" && inner.get("id") == Some("inner")
+                )
         }));
         assert!(
-            published.contains("<applet id=\"inner\"><p>inner</p></applet>"),
+            published.contains("<applet><noscript id=\"inner\"><p>inner</p></applet>"),
             "{published}"
         );
+        assert_eq!(published.matches("<applet").count(), 1, "{published}");
+        assert!(!published.contains(normalization::ATTRIBUTE), "{published}");
+        assert!(walk(&document.tree).all(|node| {
+            !matches!(node, Node::Element(element) if element.get(normalization::ATTRIBUTE).is_some())
+        }));
         assert_eq!(serialize::html(&off), published);
+        assert!(document.warnings.is_empty(), "{:?}", document.warnings);
     }
 }
 
@@ -245,7 +257,8 @@ fn compose(body: &str, component: &str) -> Vec<Node> {
     compose_document(&support::prepared_html(body, component)).tree
 }
 
-fn compose_document(catalogue: &PreparedCatalogue) -> Composed {
+/// Compose and normalize the home screen of a prepared test catalogue.
+pub(super) fn compose_document(catalogue: &PreparedCatalogue) -> Composed {
     let entry = catalogue
         .model
         .entries

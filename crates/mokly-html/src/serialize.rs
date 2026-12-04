@@ -1,19 +1,20 @@
 //! Deterministic document bytes and frame probe markers with an explicit traversal stack.
 
-use crate::normalization::ATTRIBUTE;
-use crate::noscript_tags::{Closers, End, Tag, writes_bytes};
+use crate::normalization::{ATTRIBUTE, NOSCRIPT_WRAPPER_MARK};
+use crate::noscript_tags::{Closers, End, Tag, write_end, writes_bytes};
 use crate::text_mode::{TextMode, Token};
-use crate::tree::{Element, Node, Region, RegionKind};
+use crate::tree::{Node, Region, RegionKind};
 
 enum Step<'a> {
     Node(&'a Node, bool),
     ElementEnd(Tag<'a>, bool, Token, Closers),
+    WrapperEnd(Token, Closers),
     RegionEnd(&'a Region, Option<&'static str>, bool),
 }
 
 /// Serialize an owned tree, writing markers only for instance and slot regions.
 pub fn html(nodes: &[Node]) -> String {
-    document(nodes, false).html
+    document_with_options(nodes, false, None).html
 }
 
 /// Internal serialization evidence for the normalization parse.
@@ -42,16 +43,16 @@ pub(crate) struct RawTextStart {
     pub(crate) name: String,
 }
 
-/// Escape every text node on a conservative retry, including normally raw text.
-pub(crate) fn document(nodes: &[Node], escape_text: bool) -> Serialized {
-    document_with_options(nodes, escape_text, true)
+/// Serialize a normalization pass with marked generated wrappers.
+/// A conservative retry escapes all text and disables plaintext prediction.
+pub(crate) fn for_normalization(nodes: &[Node], escape_text: bool) -> Serialized {
+    document_with_options(nodes, escape_text, Some(NOSCRIPT_WRAPPER_MARK))
 }
 
-/// Serialize with an optional plaintext prediction for a conservative retry.
-pub(crate) fn document_with_options(
+fn document_with_options(
     nodes: &[Node],
     escape_text: bool,
-    predict_plaintext: bool,
+    wrapper_mark: Option<&'static str>,
 ) -> Serialized {
     let mut output = String::new();
     let mut plaintext_start = None;
@@ -61,10 +62,10 @@ pub(crate) fn document_with_options(
         .map(|node| Step::Node(node, false))
         .collect();
     let mut instances: Vec<(&str, &str)> = Vec::new();
-    let mut mode = if predict_plaintext {
-        TextMode::default()
-    } else {
+    let mut mode = if escape_text {
         TextMode::without_plaintext()
+    } else {
+        TextMode::default()
     };
     let mut raw_text_starts = Vec::new();
     while let Some(step) = pending.pop() {
@@ -72,13 +73,19 @@ pub(crate) fn document_with_options(
             Step::Node(node, raw) => (node, raw),
             Step::ElementEnd(tag, entered_plaintext, token, _) => {
                 let name = tag.name;
-                mode.leave(token, name);
-                if tag.end == End::Written && mode.plaintext() == entered_plaintext {
+                let written = tag.end == End::Written && mode.plaintext() == entered_plaintext;
+                if mode.leave(token, name, written, |name| write_end(name, &mut output)) {
                     if entered_plaintext {
                         mode.write_raw(&format!("</{name}>"), &mut output);
                     } else {
-                        output.push_str(&format!("</{name}>"));
+                        write_end(name, &mut output);
                     }
+                }
+                continue;
+            }
+            Step::WrapperEnd(token, _) => {
+                if let Some(name) = mode.close_wrapper(token) {
+                    write_end(name, &mut output);
                 }
                 continue;
             }
@@ -108,29 +115,29 @@ pub(crate) fn document_with_options(
             Node::Element(element) => {
                 let plaintext = mode.plaintext();
                 let inside_noscript = mode.inside_noscript() && !plaintext;
-                let following = if inside_noscript {
+                let mut closers = if inside_noscript {
                     following_closers(&pending)
                 } else {
                     Closers::default()
                 };
-                let tag = if inside_noscript && element.name.eq_ignore_ascii_case("noscript") {
-                    Tag::nested(element, mode.namespace_for("noscript"), following)
-                } else {
-                    Tag::paired(&element.name)
-                };
-                start(element, &tag, &mut output, plaintext);
-                let token = mode.enter(element, tag.name);
+                let tag = Tag::for_element(element, &mode, closers, false);
+                if let Some(wrapper) = tag.open_wrapper(element, &mut mode, &mut closers) {
+                    wrapper.write_start(&mut output, wrapper_mark);
+                    pending.push(Step::WrapperEnd(wrapper.token, closers));
+                }
+                tag.write_start(element, &mut output, plaintext);
+                let token = mode.enter(element, None);
                 if !plaintext && mode.plaintext() {
                     plaintext_start = Some(PlaintextStart {
                         id: element.get(ATTRIBUTE).unwrap_or_default().into(),
                         prefix_end: output.len(),
                     });
                 }
-                if tag.end == End::SelfClosing || (element.is_html() && void(&element.name)) {
-                    mode.leave(token, tag.name);
+                if tag.closes_at_start(element) {
+                    mode.leave(token, tag.name, false, |_| {});
                 } else {
                     let closes = if inside_noscript {
-                        following.before(&tag, token.namespace, mode.in_html_template())
+                        closers.before(&tag, token.namespace, mode.in_html_template())
                     } else {
                         Closers::default()
                     };
@@ -191,7 +198,7 @@ pub(crate) fn document_with_options(
 fn following_closers(pending: &[Step<'_>]) -> Closers {
     for step in pending.iter().rev() {
         match step {
-            Step::ElementEnd(_, _, _, closes) => return *closes,
+            Step::ElementEnd(_, _, _, closes) | Step::WrapperEnd(_, closes) => return *closes,
             Step::Node(node, _) if !writes_bytes(node) => continue,
             Step::RegionEnd(_, None, _) => continue,
             _ => break,
@@ -207,32 +214,6 @@ pub fn escape(value: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
-}
-
-fn start(element: &Element, tag: &Tag<'_>, output: &mut String, plaintext: bool) {
-    output.push('<');
-    output.push_str(tag.name);
-    for attribute in &element.attributes {
-        if plaintext && attribute.name == ATTRIBUTE {
-            continue;
-        }
-        output.push_str(&format!(
-            " {}=\"{}\"",
-            attribute.name,
-            escape(&attribute.value)
-        ));
-    }
-    output.push_str(if tag.end == End::SelfClosing {
-        "/>"
-    } else {
-        ">"
-    });
-    if element.is_html()
-        && matches!(element.name.as_str(), "pre" | "textarea" | "listing")
-        && matches!(element.children.first(), Some(Node::Text(text)) if text.starts_with('\n'))
-    {
-        output.push('\n');
-    }
 }
 
 fn marker(region: &Region, instances: &[(&str, &str)]) -> Option<(&'static str, String)> {
@@ -270,25 +251,5 @@ pub(crate) fn raw_text(name: &str) -> bool {
     matches!(
         name,
         "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext"
-    )
-}
-
-fn void(name: &str) -> bool {
-    matches!(
-        name,
-        "area"
-            | "base"
-            | "br"
-            | "col"
-            | "embed"
-            | "hr"
-            | "img"
-            | "input"
-            | "link"
-            | "meta"
-            | "param"
-            | "source"
-            | "track"
-            | "wbr"
     )
 }

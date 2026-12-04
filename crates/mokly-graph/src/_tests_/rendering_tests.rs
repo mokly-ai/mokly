@@ -146,7 +146,7 @@ fn map_numbers_the_foster_parented_body_and_serializes_canonical_json() {
         r#"{"count":5,"regions":[],"rows":[[0,0,null,null,1,null,null,4245442695],"#,
         r#"[2,0,null,null,null,null,null,2166136261],[3,0,1,null,null,null,null,2166136261],"#,
         r#"[4,0,2,null,null,null,null,2166136261],[5,0,3,null,null,null,null,1094220446]],"#,
-        r#""schemaVersion":1,"strings":["div","foster","table","tbody","tr","td"],"tagChecksum":271933062}"#,
+        r#""schemaVersion":1,"strings":["div","foster","table","tbody","tr","td"],"tagChecksum":102092894}"#,
         "\n",
     );
     assert_eq!(artifact.elements.as_deref(), Some(expected.as_bytes()));

@@ -5,7 +5,9 @@ use std::path::Path;
 
 use mokly_model::catalogue::EntryContent;
 use mokly_model::data::DataValue;
-use mokly_model::element_map::{ElementRegion, ElementRegionKind, ElementSource, read};
+use mokly_model::element_map::{
+    ElementPlace, ElementRegion, ElementRegionKind, ElementSource, LookupBudget, read,
+};
 use mokly_model::usage::CatalogueUsage;
 use tempfile::TempDir;
 
@@ -20,7 +22,11 @@ fn html_component_link_control_maps_to_its_template_start_tag() {
         panic!("ready usage");
     };
     let invocation = instances.iter().find(|record| record.id == "link").unwrap();
-    let checked = read(rendered.elements.as_deref().unwrap()).unwrap();
+    let checked = read(
+        rendered.elements.as_deref().unwrap(),
+        &mut LookupBudget::new(),
+    )
+    .unwrap();
     let map = checked.as_map();
     let owner = map
         .regions
@@ -34,6 +40,21 @@ fn html_component_link_control_maps_to_its_template_start_tag() {
         (map.strings[*path].as_str(), *line, *column),
         ("specs/parts/leaf.component.html", 12, 1)
     );
+
+    let empty = instances
+        .iter()
+        .find(|record| record.id == "empty")
+        .unwrap();
+    let empty_region = map
+        .regions
+        .iter()
+        .find(|region| {
+            region.0 == ElementRegionKind::Instance && region.1.as_ref() == Some(&empty.key)
+        })
+        .expect("empty instance region");
+    // Row 0 is <main>. Seven screen children, the panel article, the two
+    // ignore-region elements, and the multi component's <strong> precede ui-empty.
+    assert_eq!(empty_region.2, Some(ElementPlace(Some(0), 11)));
 }
 
 #[test]
@@ -43,10 +64,14 @@ fn component_variant_keeps_template_sources_and_leaves_saved_slot_unlocated() {
     let rendered = generation
         .render("components/button/disabled/index.mobile.html")
         .unwrap();
-    let checked = read(rendered.elements.as_deref().unwrap()).unwrap();
+    let checked = read(
+        rendered.elements.as_deref().unwrap(),
+        &mut LookupBudget::new(),
+    )
+    .unwrap();
     let map = checked.as_map();
     assert_eq!(map.count, 5);
-    assert_eq!(map.tag_checksum, 5_456_995);
+    assert_eq!(map.tag_checksum, 4_275_887_977);
     assert_eq!(
         map.strings,
         [
@@ -60,7 +85,7 @@ fn component_variant_keeps_template_sources_and_leaves_saved_slot_unlocated() {
     );
     assert_eq!(
         map.regions,
-        [ElementRegion(ElementRegionKind::Root, None, 0)]
+        [ElementRegion(ElementRegionKind::Root, None, None)]
     );
     assert_eq!(map.rows[0].6, Some(ElementSource(1, 26, 1)));
     assert_eq!(
@@ -89,8 +114,9 @@ fn edited_props_get_a_fresh_map_and_pages_and_markdown_have_none() {
     let mut edited = visual.props.clone();
     edited.insert("label".into(), DataValue::String("Edited".into()));
     let preview = generation.render_props(route, &edited).unwrap();
-    let before = read(saved.elements.as_deref().unwrap()).unwrap();
-    let after = read(preview.artifact.elements.as_deref().unwrap()).unwrap();
+    let mut budget = LookupBudget::new();
+    let before = read(saved.elements.as_deref().unwrap(), &mut budget).unwrap();
+    let after = read(preview.artifact.elements.as_deref().unwrap(), &mut budget).unwrap();
     let (before, after) = (before.as_map(), after.as_map());
     assert_eq!(after.tag_checksum, before.tag_checksum);
     assert_eq!(after.rows[1].0, before.rows[1].0);

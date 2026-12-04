@@ -9,7 +9,7 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::{EntryContent, ModelEntry, VisualEntry};
 use mokly_model::element_map::{
-    ElementMapV1, ElementRow, ElementSource, FNV1A_OFFSET_BASIS, checksum_tag,
+    ElementMapV1, ElementRow, ElementSource, FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest,
 };
 use mokly_model::output::artifact::File;
 use mokly_model::output::ownership::Ownership;
@@ -47,7 +47,7 @@ pub(super) fn map(line: usize) -> Vec<u8> {
     canonical::to_string(&ElementMapV1 {
         schema_version: versions::ELEMENT_MAP,
         count: 1,
-        tag_checksum: checksum_tag(FNV1A_OFFSET_BASIS, "p"),
+        tag_checksum: extend_tag_checksum(FNV1A_OFFSET_BASIS, tag_digest("p")),
         strings: vec!["p".into(), "specs/page.page.html".into()],
         regions: vec![],
         rows: vec![ElementRow(

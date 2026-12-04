@@ -22,7 +22,9 @@ use mokly_graph::types::{
 };
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
-use mokly_model::element_map::{ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS, checksum_tag};
+use mokly_model::element_map::{
+    ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest,
+};
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
@@ -178,7 +180,7 @@ fn element_map() -> Arc<[u8]> {
     canonical::to_string(&ElementMapV1 {
         schema_version: versions::ELEMENT_MAP,
         count: 1,
-        tag_checksum: checksum_tag(FNV1A_OFFSET_BASIS, "p"),
+        tag_checksum: extend_tag_checksum(FNV1A_OFFSET_BASIS, tag_digest("p")),
         strings: vec!["p".into(), id],
         regions: vec![],
         rows: vec![ElementRow(

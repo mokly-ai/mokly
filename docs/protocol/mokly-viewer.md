@@ -50,7 +50,7 @@ under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
 content of these documents of a supported version, and reads it as
 [read model v10](./mokly-catalogue.md) and entry detail v4. It checks each
-element map under the [map rules](./mokly-element-map.md#valid-maps).
+element map under the [map rules](./mokly-element-map-validity.md#rules).
 Decision: a receiver checks the read model once, when it accepts an upload
 under the [upload check](./mokly-upload-validation.md#catalogue-content), and
 no viewer checks it. A check in every viewer either ships the core's readers,

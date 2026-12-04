@@ -8,7 +8,7 @@ import type { Message } from "../dist/probe/schema.js";
 
 import { mounted } from "./post_message_fixture.js";
 
-const check = { count: 4, tagChecksum: 4257426396 };
+const check = { count: 4, tagChecksum: 1615485600 };
 const box = { x: 10, y: 20, width: 160, height: 40 };
 const boxModel = {
   box,
