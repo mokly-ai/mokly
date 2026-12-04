@@ -20,6 +20,7 @@ fn tree() -> MatchTree {
         regions: Default::default(),
         input_regions: Default::default(),
         owner: EvidenceOwner::Entry,
+        ignored: false,
     };
     MatchTree {
         elements: vec![

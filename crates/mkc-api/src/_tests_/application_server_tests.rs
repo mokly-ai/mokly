@@ -36,7 +36,6 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
     let signal = async {
         assert_eq!(signal.await, Ok(()));
         assert_eq!(signal_received.send(()), Ok(()));
-        Ok(())
     };
     let links = async {
         assert!(request_open.get());

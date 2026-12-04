@@ -101,6 +101,7 @@ fn linked_and_inline_proof_share_storage_after_the_tree_is_released() {
                 input_regions: Default::default(),
                 regions,
                 owner: EvidenceOwner::Entry,
+                ignored: false,
             }],
         };
         let clone = tree.clone();

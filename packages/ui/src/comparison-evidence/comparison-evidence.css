@@ -1,31 +1,231 @@
 /* The comparison facts in an entry's Details, below a rule. Each paragraph and
-   list, the saved variant's rows included, keeps a small gap, and a paragraph
-   after a list a larger one. */
+   list of the section, the saved variant's rows included, keeps a small gap,
+   and a paragraph after a list a larger one. The rules reach only the
+   section's own paragraphs and lists, so a file's card keeps its own spacing
+   and type. */
 .mbk-comparison-evidence {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--chrome-border);
 }
 
-.mbk-comparison-evidence p,
-.mbk-comparison-evidence ul,
-.mbk-comparison-evidence dl {
+.mbk-comparison-evidence > p,
+.mbk-comparison-evidence > ul,
+.mbk-comparison-evidence > dl {
   margin: 8px 0 0;
 }
 
-.mbk-comparison-evidence li {
-  overflow-wrap: anywhere;
-}
-
-.mbk-comparison-evidence :is(ul, dl) + p {
+.mbk-comparison-evidence > :is(ul, dl) + p {
   margin-top: 14px;
 }
 
 /* The outcome line of each compared frame, one under another, without a
-   marker. */
+   marker, wrapping anywhere in the narrow panel. */
 .mbk-comparison-evidence .mbk-comparison-outcomes {
   display: grid;
   gap: 2px;
   padding: 0;
   list-style: none;
+}
+
+.mbk-comparison-evidence > .mbk-comparison-outcomes > li {
+  overflow-wrap: anywhere;
+}
+
+/* Each list that EvidenceList draws: the changed files, the stylesheets that
+   were examined and excluded, and the selectors of an outcome. The list has
+   no markers and no indent. Safari exposes a list without markers as a
+   group, so EvidenceList states the list role in the markup. The rule of
+   each list follows this rule, so that a list can set its own padding. */
+.mbk-evidence-list {
+  padding: 0;
+  list-style: none;
+}
+
+/* The changed files, and the stylesheets that were examined and excluded:
+   one card under another, 10px apart. */
+.mbk-evidence-files,
+.mbk-evidence-excluded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* A file's card: a hairline on every side, a 10px radius, and the shell's
+   ground. It clips its header's hover fill to its corners. */
+.mbk-evidence-file {
+  overflow: hidden;
+  border: 1px solid var(--chrome-border);
+  border-radius: 10px;
+  background: var(--chrome-bg);
+  line-height: 1.45;
+}
+
+/* The header: the chevron of a card that opens, or the file glyph of a
+   static card, then the file's title, then the count of a card's changed
+   styles. */
+.mbk-evidence-file-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.mbk-evidence-file-head > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--chrome-muted);
+}
+
+/* The header of a card that opens is the whole toggle, with the hover fill
+   and, as the card clips an outer glow, the inner focus glow. Its corners
+   follow the card's, so the glow does too. */
+.mbk-evidence-file > summary {
+  border-radius: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mbk-evidence-file > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mbk-evidence-file > summary:hover {
+  background: var(--chrome-hover);
+}
+
+.mbk-evidence-file > summary:focus-visible {
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+.mbk-evidence-file[open] > summary {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* The chevron points at a closed card's body, and down into an open one. */
+.mbk-evidence-file > summary > svg {
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.mbk-evidence-file[open] > summary > svg {
+  transform: rotate(0deg);
+}
+
+/* Forced colours draw the system outline of keyboard focus inside the
+   header, where the card does not clip it. */
+@media (forced-colors: active) {
+  .mbk-evidence-file > summary:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* The file's name in the strong ink over its folder in the quiet mono. The
+   name wraps anywhere, and the folder only after a slash. */
+.mbk-evidence-file-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.mbk-evidence-file-name {
+  display: block;
+  color: var(--chrome-ink);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mbk-evidence-file-folder {
+  display: block;
+  color: var(--chrome-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* A part of a folder or a selector. A line breaks between two parts, and
+   inside a part only where the part alone is wider than the line. */
+.mbk-evidence-part {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+/* The count of a card's changed styles: the number in a pill with tabular
+   figures, and its words, which only assistive technology reads. */
+.mbk-evidence-count {
+  position: relative;
+  flex: none;
+  min-width: 20px;
+  margin-top: 1px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--chrome-count-bg);
+  color: var(--chrome-ink-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.mbk-evidence-count-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The body of an open card: each outcome sentence in the quiet text under a
+   hairline, then its selectors in one code block, one selector on each line
+   with a hanging indent. */
+.mbk-evidence-file-body {
+  padding: 0 12px 12px;
+}
+
+.mbk-evidence-file-body > p {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--chrome-border);
+  color: var(--chrome-muted);
+  font-size: 12.5px;
+}
+
+.mbk-evidence-file-body > p ~ p {
+  margin-top: 12px;
+}
+
+.mbk-evidence-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  background: var(--cv-surface-muted);
+  color: var(--chrome-ink);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.mbk-evidence-selectors > li {
+  padding-left: 1.5ch;
+  text-indent: -1.5ch;
+}
+
+/* The first part of a selector flows as text of its row, so the row's
+   hanging indent sets every line of the selector. The first part can use
+   the whole first line, and a first part that is wider than the line wraps
+   inside the card, as every part does. */
+.mbk-evidence-selectors code > .mbk-evidence-part:first-child {
+  display: inline;
+}
+
+.mbk-evidence-selectors code {
+  font: inherit;
 }

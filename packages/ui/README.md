@@ -201,8 +201,15 @@ of edited props over the preview. `PropsPanel`, `UsageList`, and
 records,
 and `ComparisonEvidence` draws the comparison facts of an entry's Details in
 the designs' order, with the outcome line of each compared frame in a list
-named Compared frames directly after the heading. The host supplies each text that it derives from the
-catalogue, and the controls' wording, which the design catalogue shares.
+named Compared frames directly after the heading. It draws each changed file
+and each examined and excluded stylesheet as a card, as the
+[CSS evidence in the shell](../../docs/protocol/mokly-css-evidence-shell.md#shell-presentation)
+fixes. The card of a file with outcomes is a native disclosure, so it opens
+without a script. Its open state follows the contract's rule when it first
+renders, and again when the list changes between one stylesheet with outcomes
+and several. Between those times, a reader's choice holds while the evidence
+stays mounted. The host supplies each text that it derives from the catalogue,
+and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
 `PanelTabs` draws the strip of the right panel's tabs, Inspect and Changes,
@@ -671,7 +678,18 @@ override the desktop layout rules.
   — `ComparisonEvidence`: the comparison facts of Details in the designs'
   order, with the outcome lines of the compared frames, a use case's changed
   steps, the saved variant's rows, the heading, and the files of
-  `evidence-files.tsx`
+  `evidence-files.tsx`, which lists each file as a card and starts the card of
+  a lone stylesheet open
+- [`src/comparison-evidence/file-card.tsx`](./src/comparison-evidence/file-card.tsx)
+  — `FileCard` and `StaticFileCard`: a file's card as a native disclosure,
+  with the file's name over its folder, the count of its changed styles, and
+  its outcomes, or as a static card with nothing to open
+- [`src/comparison-evidence/wrap-parts.ts`](./src/comparison-evidence/wrap-parts.ts)
+  — `pathParts` and `selectorParts`: the parts of a folder and of a selector,
+  between which a line may break
+- [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
+  — `EvidenceList`: the files list, the excluded list and each selector
+  list, a list without markers that keeps its list role in every browser
 - [`src/changes-panel/changes-panel.tsx`](./src/changes-panel/changes-panel.tsx)
   — `ChangesPanel`: the Changes tab's parts in their order, the `changesStart`
   host slot, and the sections of Compared, Compare, and the comparison details
