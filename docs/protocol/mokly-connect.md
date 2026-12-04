@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: The embedded runner and the host origin for serve are not built yet. [Milestone 6](../../plans/mokly-connect.md#milestone-6-the-embedded-runner) builds the runner. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
+Status: The host origin for serve is not built yet. [Milestone 5](../../plans/mokly-connect.md#milestone-5-the-connect-command-with-serve) passes the host origin to serve after [decision 200](../../plans/mokly-connect.md#200-who-builds-the-local-mode-work-that-v1-needs-open) of that plan.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
@@ -119,31 +119,12 @@ in a `serve` [status line](./mokly-connect-link.md#status-channel).
 
 ## Agents
 
-The `mokly` binary holds the
-[agent runner](https://github.com/Firna-AI/agent-runner). The command runs it
-over the runner channel of the link. The only root of the runner is the work
-tree root. Its state lives in the state folder under `checkoutId`.
-Self-update, ports, skills, the context folder, secret runs and backend tools
-stay off. Decision: these features stay off, because the command already
-knows the port of serve, and a source edit needs none of the rest.
-
-The command finds `claude` on its `PATH` and gives its path to the runner. The
-runner offers an agent program only at the version that the runner checks.
-The command offers no other agent program. It prints one line for each agent
-program, as [Output](#output) says.
-
-The command registers the Mokly MCP server with its runner, so every agent
-process gets it. The server is a command of the same `mokly` binary. It gets
-`MOKLY_SERVE_ORIGIN`, the loopback origin of serve, such as
-`http://127.0.0.1:43127`. Decision: the command registers the server,
-because it reads the entries, the pictures and the build errors from serve,
-and only the command knows the port. A host then names no MCP server in its
-turns.
-
-The runner starts helper processes of `mokly` for each agent process. These
-helpers are hidden arguments under `connect`. `mokly` has no top-level
-command for them. One helper gives Git the GitHub token of a turn
-whose credential names a Git credential route.
+The command runs the
+[agent runner](https://github.com/Firna-AI/agent-runner) inside the `mokly`
+binary, so that the host can run agent sessions in the checkout.
+[Mokly Connect Agents](./mokly-connect-agents.md) gives the requirements of
+the runner, its agent programs, the Mokly MCP server, the loopback origin of
+that server, and the runner helpers.
 
 ## Output
 
@@ -161,12 +142,12 @@ Mokly connect ended by the host: <reason>
 ```
 
 The `serve` line names the CLI that serves, each time serve starts. The
-`agent` line comes once, after the runner starts. Its second form gives the
-version that works, also when `claude` is missing. The `branch` line comes when
-the name of the branch breaks the grammar, at the exchange and after each change
-of the branch. The `linked` line comes after each opened socket. `<reason>` is
-the close reason of the host, with control characters escaped, or
-`token not accepted` after a 401 upgrade answer.
+`agent` line comes once, when the runner sends its first `hello`. Its second
+form gives the version that works, also when `claude` is missing. The `branch`
+line comes when the name of the branch breaks the grammar, at the exchange and
+after each change of the branch. The `linked` line comes after each opened
+socket. `<reason>` is the close reason of the host, with control characters
+escaped, or `token not accepted` after a 401 upgrade answer.
 
 The command writes these warnings to stderr, in the warning form of the
 [terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width).
@@ -178,6 +159,10 @@ In plain mode, each warning is `! {message}`:
 ! Serve output could not be read: <reason>.
 ! A serve output line was too long to show.
 ! Connect could not use the machine ID file. This run uses a temporary ID.
+! The agent runner stopped: <reason>. Retrying in <seconds> s.
+! Connect could not start the local serve origin: <reason>.
+! Connect could not register the Mokly MCP server: <reason>.
+! Connect could not prepare the agent runner files: <reason>.
 ```
 
 The `could not start` warning comes each time the command cannot start serve.
@@ -187,15 +172,23 @@ Its `<seconds>` is the delay before serve starts again, the same value as
 warning comes when the command cannot end serve or a process that checks the
 CLI of the checkout. The `could not be read` warning comes when the command
 cannot read the stderr of serve. The `machine ID` warning comes as
-[Checkout](#checkout) says. In a warning, `<reason>` is the error of the
-operating system, with the code and the link token redacted and control
-characters escaped. Decision: each failure that the command recovers from
+[Checkout](#checkout) says. The `agent runner stopped` warning comes each time
+the runner stops before the command ends. Its `<reason>` is the error of the
+runner, and its `<seconds>` is the delay before the runner starts again. The
+`local serve origin`, `MCP server` and `runner files` warnings come when the
+command cannot open its origin, register the server, or prepare the files of
+the runner, as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the
+other warnings, `<reason>` is the error of the operating system, or a fixed
+cause in the `MCP server` warning when the binary path is not UTF-8. The
+command redacts the code and the link token in each warning, and escapes
+control characters. Decision: each failure that the command recovers from
 prints its cause, because the host sees only a `stopped` line.
 
 The command writes each stderr line of serve to its own stderr, redacted as
 [Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
-`too long` warning. Errors keep the form of the
-[terminal error contract](./mokly-terminal-errors.md).
+`too long` warning. The command also writes each warning of the agent runner
+and of Mokly's own libraries as a warning line, redacted the same way. Errors
+keep the form of the [terminal error contract](./mokly-terminal-errors.md).
 
 ## Ends
 

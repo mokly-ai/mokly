@@ -1,4 +1,4 @@
-//! Exchange the code and run the link, serve, and branch watcher together.
+//! Exchange the code and coordinate the link, Serve, and agent runner.
 
 use std::sync::Arc;
 
@@ -18,11 +18,17 @@ use super::checkout::{BranchValue, Checkout, CheckoutReader};
 use super::exchange::{AttemptError, Exchange, ExchangeFailure};
 use super::lines::{Lines, Output, Reporter};
 use super::link::Link;
+use super::origin::{Forwarding, OriginBinder};
+use super::runner::channel::{ChannelSlot, LinkConnector};
+use super::runner::mcp::McpFile;
+use super::runner::settings::RunnerInputs;
+use super::runner::supervisor::{EmbeddedRunner, RunnerSupervisor};
 use super::serve::launch::ServeLauncher;
 use super::serve::select::{CliProbe, SelectedCli};
-use super::serve::supervisor::{ServeAddress, Supervisor};
+use super::serve::supervisor::Supervisor;
 use super::settings::Settings;
 use super::stop::Stop;
+use super::warnings::WarningSink;
 
 /// Validated inputs collected before the command attempts to exchange a code.
 pub struct Prepared {
@@ -36,6 +42,8 @@ pub struct Prepared {
     pub bundled: SelectedCli,
     /// The identity of this checkout on this machine.
     pub checkout_id: String,
+    /// The runner's paths, if this run could create its private folder.
+    pub runner: Option<RunnerInputs>,
 }
 
 /// Runtime dependencies of the Connect command.
@@ -44,18 +52,28 @@ pub struct Services<'a> {
     pub exchange: &'a dyn Exchange,
     /// WebSocket and HTTP/2 machine role.
     pub machine: &'a dyn Machine,
+    /// Bind the fixed HTTP origin used by local tools.
+    pub origin: &'a dyn OriginBinder,
     /// Launcher for each serve process.
     pub launcher: &'a dyn ServeLauncher,
     /// Probe for an installed checkout CLI.
     pub probe: &'a dyn CliProbe,
+    /// Embedded agent runner implementation.
+    pub runner: &'a dyn EmbeddedRunner,
+    /// Write the MCP file before the agent runner starts.
+    pub mcp: &'a dyn McpFile,
     /// Git reader for branch changes.
     pub checkout_reader: Arc<dyn CheckoutReader>,
     /// Wait for another attempt to exchange or open a socket.
     pub link_pause: &'a dyn Pause,
     /// Wait for another serve start.
     pub serve_pause: &'a dyn Pause,
+    /// Wait for another runner start.
+    pub runner_pause: &'a dyn Pause,
     /// Random part of each link retry delay.
     pub jitter: &'a dyn Jitter,
+    /// Switch tracing to the reporter with the link token after the exchange.
+    pub warnings: WarningSink,
 }
 
 /// Runs the prepared command with injected runtime services and output.
@@ -114,6 +132,13 @@ impl Services<'_> {
             redactor: &redactor,
             ..lines
         };
+        let Some(forwarding) = stop
+            .requested
+            .run_until_cancelled(Forwarding::start(self.origin, lines))
+            .await
+        else {
+            return 0;
+        };
         let retry = Retry {
             pause: self.link_pause,
             jitter: self.jitter,
@@ -137,7 +162,8 @@ impl Services<'_> {
             lines.style.clone(),
             redactor.with_secret(Some(answer.target.link_token().expose())),
         ));
-        self.connected(prepared, &answer, &reporter, stop, backoff)
+        self.warnings.replace(reporter.clone());
+        self.connected(prepared, &answer, &reporter, stop, backoff, &forwarding)
             .await;
         0
     }
@@ -184,13 +210,15 @@ impl Services<'_> {
         reporter: &Arc<Reporter>,
         stop: &Stop,
         backoff: Backoff,
+        forwarding: &Forwarding,
     ) {
         let checkout = &prepared.checkout;
         let board = StatusBoard::new(ServeState::Starting, checkout.branch.wire());
         let lines = reporter.lines();
-        let address = ServeAddress::default();
-        let serve_stop = CancellationToken::new();
+        let session_stop = CancellationToken::new();
+        let runner_done = CancellationToken::new();
         let serve_done = CancellationToken::new();
+        let channels = Arc::new(ChannelSlot::default());
         let supervisor = Supervisor {
             launcher: self.launcher,
             probe: self.probe,
@@ -198,17 +226,18 @@ impl Services<'_> {
             pause: self.serve_pause,
             checkout,
             publish: &|state| board.set_serve(state),
-            address: &address,
+            address: &forwarding.upstream,
             reporter,
         };
         let link = Link {
             machine: self.machine,
             board: &board,
-            address: &address,
+            address: &forwarding.upstream,
             lines,
             stop,
-            serve_stop: &serve_stop,
+            session_stop: &session_stop,
             serve_done: &serve_done,
+            runner: channels.clone(),
         };
         let retry = Retry {
             pause: self.link_pause,
@@ -220,12 +249,39 @@ impl Services<'_> {
             checkout,
             &board,
             lines,
-            &serve_stop,
+            &session_stop,
         );
+        let runner = async {
+            if let Some(inputs) = &prepared.runner {
+                let connector = Arc::new(LinkConnector {
+                    channels,
+                    reporter: reporter.clone(),
+                    announced: Arc::default(),
+                });
+                let runner = RunnerSupervisor {
+                    runner: self.runner,
+                    mcp: self.mcp,
+                    pause: self.runner_pause,
+                    reporter,
+                };
+                runner
+                    .run(
+                        prepared,
+                        inputs,
+                        forwarding.address(),
+                        connector,
+                        &session_stop,
+                    )
+                    .await;
+            } else {
+                session_stop.cancelled().await;
+            }
+            runner_done.cancel();
+        };
         let serve = async {
-            supervisor.run(&serve_stop).await;
+            supervisor.run(&runner_done).await;
             serve_done.cancel();
         };
-        tokio::join!(link.run(answer, backoff, &retry), serve, watch);
+        tokio::join!(link.run(answer, backoff, &retry), runner, serve, watch);
     }
 }

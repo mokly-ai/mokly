@@ -63,12 +63,29 @@ The connect tests build one test binary,
 test process. The host answers each exchange request and each WebSocket
 upgrade with a scripted reply. After a 101 answer, it runs the host role of
 `mokly-link` on the socket. [`connect/doubles.rs`](./connect/doubles.rs) holds
-the fake serve, the pauses, and the Git reader of the tests that run the
+the pauses, the Git reader, and the idle runner of the tests that run the
 command in the test process.
+[`connect/serve_double.rs`](./connect/serve_double.rs) holds their fake serve.
+
+The runner tests in [`connect/runner_tests.rs`](./connect/runner_tests.rs) run
+the real composition of agent-runner with a stub `claude`. Each test writes
+the stub into its own folder through [`connect/claude.rs`](./connect/claude.rs),
+from [`connect/fixtures/claude.py`](./connect/fixtures/claude.py), with the
+pinned version of Claude. The stub needs `python3`.
+[`connect/runner_backend.rs`](./connect/runner_backend.rs) drives the runner
+protocol from the test host, over the runner channel of the link.
+
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary
-home. It sends one screen request through the link to the bundled serve, then
-stops the binary with `SIGTERM`.
+home. It sends one screen request through the link to the bundled serve.
+[`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
+The stub of that turn calls both helpers of the real binary. It also records
+the fixed origin from the `mokly` server entry. The test checks that serve
+answers on that origin, and that serve refuses a `Host` that is not a loopback
+name. The test then stops the binary with `SIGTERM`. The process tests set
+`PATH` themselves: the stub folder, when the test has one, then `/usr/bin` and
+`/bin`. So the runner finds the stub program, and no `claude` that the
+developer installed in another folder.
 [`connect/stderr_tests.rs`](./connect/stderr_tests.rs) runs the real binary
 with a shell script as the checkout's CLI. The script writes the code and the
 link token on serve's stderr, also in the last line before an exit and during

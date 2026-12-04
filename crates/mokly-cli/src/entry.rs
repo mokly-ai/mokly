@@ -5,6 +5,8 @@ use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+#[cfg(unix)]
+use mokly_cli::connect::runner::helpers::Helper;
 use mokly_cli::grammar::Verb;
 use mokly_cli::options::{Environment, validate};
 use mokly_cli::output::{Style, select};
@@ -22,6 +24,10 @@ pub(super) fn main() -> ExitCode {
     let arguments: Vec<_> = env::args_os()
         .map(|value| value.to_string_lossy().into_owned())
         .collect();
+    #[cfg(unix)]
+    if let Some(helper) = Helper::parse(&arguments) {
+        return run_helper(helper, terminal.as_ref());
+    }
     let token = env::var("MOKLY_TOKEN").ok().map(Secret::new);
     let connect_code = env::var("MOKLY_CONNECT_CODE").ok().map(Secret::new);
     let redactor = Arc::new(
@@ -101,4 +107,47 @@ pub(super) fn main() -> ExitCode {
         _ => (&cli.common, &cli.serve),
     };
     entry_serve::run(common, options, &style, redactor, terminal)
+}
+
+#[cfg(unix)]
+fn run_helper(helper: Helper<'_>, terminal: &dyn Terminal) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            terminal.stderr(&format!("{error}\n"));
+            return ExitCode::FAILURE;
+        }
+    };
+    let error = match helper {
+        Helper::Mcp => runtime
+            .block_on(runner_cli::serve_mcp())
+            .err()
+            .map(|error| error.to_string()),
+        Helper::GitCredential(operation) => runtime
+            .block_on(runner_cli::git_credential(operation))
+            .err()
+            .map(|error| error.to_string()),
+    };
+    if let Some(error) = error {
+        terminal.stderr(&format!("{error}\n"));
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// Read the endpoint and keep Connect's private inputs out of child environments.
+#[cfg(unix)]
+pub(super) fn take_connect_endpoint() -> Option<String> {
+    let endpoint = env::var("MOKLY_ENDPOINT").ok();
+    // SAFETY: Only the binary's main thread is running here. Connect starts
+    // the Git processes and builds the Tokio runtime after this call.
+    unsafe {
+        env::remove_var("MOKLY_CONNECT_CODE");
+        env::remove_var("MOKLY_ENDPOINT");
+    }
+    endpoint
 }

@@ -17,15 +17,20 @@ use {
     mokly_cli::connect::backoff::{RandomJitter, TokioPause},
     mokly_cli::connect::checkout::{CheckoutError, CheckoutReader, GitCheckout},
     mokly_cli::connect::exchange::HttpExchange,
-    mokly_cli::connect::lines::Output,
+    mokly_cli::connect::lines::{Output, Reporter},
+    mokly_cli::connect::origin::LoopbackOrigin,
     mokly_cli::connect::platform::platform,
     mokly_cli::connect::run::{ConnectRun, Prepared, Services},
+    mokly_cli::connect::runner::mcp::SystemMcpFile,
+    mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
+    mokly_cli::connect::runner::supervisor::ComposedRunner,
     mokly_cli::connect::serve::launch::SystemLauncher,
     mokly_cli::connect::serve::report::PlainReport,
     mokly_cli::connect::serve::select::{SelectedCli, SystemProbe},
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
     mokly_cli::connect::stop::Stop,
+    mokly_cli::connect::warnings::{WarningLayer, WarningSink},
     mokly_cli::output::warning_line,
     mokly_cli::version::VERSION,
     mokly_git::{control, system::SystemRunner},
@@ -37,11 +42,15 @@ use {
     std::{env, path::Path, time::Duration},
     tokio::signal::unix::{Signal, SignalKind, signal},
     tokio_util::task::AbortOnDropHandle,
+    tracing_subscriber::{Registry, layer::SubscriberExt},
 };
 
+#[cfg(unix)]
+use crate::entry::take_connect_endpoint;
 use crate::terminal::Terminal;
 
 #[cfg(not(unix))]
+/// Refuse Connect on platforms that cannot run the link.
 pub(super) fn run(
     _: &Connect,
     _: Option<&str>,
@@ -53,6 +62,7 @@ pub(super) fn run(
 }
 
 #[cfg(unix)]
+/// Start Connect with the system services and signal handlers.
 pub(super) fn run(
     options: &Connect,
     code_from_env: Option<&str>,
@@ -60,6 +70,7 @@ pub(super) fn run(
     redactor: &Redactor,
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
+    let endpoint = take_connect_endpoint();
     let Some(platform) = platform(env::consts::OS) else {
         return unsupported(style, redactor, terminal.as_ref());
     };
@@ -71,10 +82,26 @@ pub(super) fn run(
             groups: groups.clone(),
         }),
     });
-    let output = Arc::new(TerminalOutput(terminal));
+    let output: Arc<dyn Output> = Arc::new(TerminalOutput(terminal));
+    let warnings = WarningSink::new(Arc::new(Reporter::new(
+        output.clone(),
+        style.clone(),
+        redactor.clone(),
+    )));
+    let _ = tracing::subscriber::set_global_default(
+        Registry::default().with(WarningLayer::new(warnings.clone())),
+    );
+    let settings = match Settings::new(options, endpoint.as_deref(), code_from_env, &SystemHostName)
+    {
+        Ok(settings) => settings,
+        Err(failure) => {
+            output.stderr(&style.failure(&failure, redactor));
+            return ExitCode::FAILURE;
+        }
+    };
     let Some(prepared) = prepare(
         options,
-        code_from_env,
+        settings,
         platform,
         checkout_reader.as_ref(),
         style,
@@ -106,15 +133,20 @@ pub(super) fn run(
     let command: &dyn ConnectRun = &Services {
         exchange: &exchange,
         machine: &LinkMachine,
+        origin: &LoopbackOrigin,
         launcher: &SystemLauncher {
             groups: groups.clone(),
             report: Arc::new(PlainReport),
         },
         probe: &SystemProbe { groups },
+        runner: &ComposedRunner,
+        mcp: &SystemMcpFile,
         checkout_reader,
         link_pause: &TokioPause,
         serve_pause: &TokioPause,
+        runner_pause: &TokioPause,
         jitter: &RandomJitter,
+        warnings,
     };
     let exit = runtime.block_on(async {
         let (Ok(interrupt), Ok(terminate)) = (
@@ -140,25 +172,13 @@ pub(super) fn run(
 #[cfg(unix)]
 fn prepare(
     options: &Connect,
-    code_from_env: Option<&str>,
+    settings: Settings,
     platform: Platform,
     reader: &dyn CheckoutReader,
     style: &Style,
     redactor: &Redactor,
     output: &dyn Output,
 ) -> Option<Prepared> {
-    let settings = match Settings::new(
-        options,
-        env::var("MOKLY_ENDPOINT").ok().as_deref(),
-        code_from_env,
-        &SystemHostName,
-    ) {
-        Ok(settings) => settings,
-        Err(failure) => {
-            output.stderr(&style.failure(&failure, redactor));
-            return None;
-        }
-    };
     let Ok(cwd) = env::current_dir() else {
         output.stderr(&style.error(Code::GitFailed, CheckoutError::WorkTree.detail(), redactor));
         return None;
@@ -184,20 +204,21 @@ fn prepare(
             return None;
         }
     };
-    let ids: &dyn MachineIds = &StateFolder {
+    let folder = StateFolder {
         path: state::location(
             platform,
             env::var_os("XDG_STATE_HOME").as_deref().map(Path::new),
             env::var_os("HOME").as_deref().map(Path::new),
         ),
     };
-    let machine_id = match ids.load() {
-        Ok(id) => id,
+    let ids: &dyn MachineIds = &folder;
+    let (machine_id, persistent) = match ids.load() {
+        Ok(id) => (id, folder.path.as_deref()),
         Err(_) => {
             let detail = redactor
                 .safe("Connect could not use the machine ID file. This run uses a temporary ID.");
             output.stderr(&warning_line(style, &detail, false));
-            state::random_id()
+            (state::random_id(), None)
         }
     };
     let checkout_id = state::checkout_id(&machine_id, &checkout.root, &checkout.config_path);
@@ -214,12 +235,24 @@ fn prepare(
         version,
         source: ServeSource::Bundled,
     };
+    let lookup: &dyn ClaudeLookup = &PathClaude;
+    let runner = match RunnerInputs::new(persistent, &checkout_id, lookup.find()) {
+        Ok(inputs) => Some(inputs),
+        Err(error) => {
+            let detail = redactor.safe(&format!(
+                "Connect could not prepare the agent runner files: {error}."
+            ));
+            output.stderr(&warning_line(style, &detail, false));
+            None
+        }
+    };
     Some(Prepared {
         settings,
         checkout,
         platform,
         bundled,
         checkout_id,
+        runner,
     })
 }
 

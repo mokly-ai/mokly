@@ -872,25 +872,32 @@ decision 200.
 
 Depends on: 3, 5
 
-- [ ] Pin the agent-runner commit of Milestone 3 for Unix targets, and run
+- [x] Pin the agent-runner commit of Milestone 3 for Unix targets, and run
       the runner through its library entry over the runner channel.
-- [ ] Find `claude` on the `PATH`, give its path to the runner, and log one
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [x] Find `claude` on the `PATH`, give its path to the runner, and log one
       line for each agent from the `hello`.
-- [ ] Name the runner's helpers as hidden arguments under `connect`, through
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [x] Name the runner's helpers as hidden arguments under `connect`, through
       the helper names of Milestone 3, and serve them: the MCP helper and the
       `git-credential` helper. The turn credential's `gitCredentialUrl` then
       gives `git` and `gh` the turn starter's token. Needed by agents-panel
       Milestone 32.
-- [ ] Register the Mokly MCP server of decision 176 A with the runner, as a
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [x] Register the Mokly MCP server of decision 176 A with the runner, as a
       command of the same `mokly` binary, with `MOKLY_SERVE_ORIGIN` set to
-      serve's loopback origin. Needed by agents-panel Milestone 33.
-- [ ] Add one warning layer for `tracing` that writes the warnings of the
+      the fixed loopback address of `connect`, which forwards to serve (item
+      290). Needed by agents-panel Milestone 33.
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [x] Add one warning layer for `tracing` that writes the warnings of the
       runner, `mokly-link` and `mokly-platform` through the command's
       redacting reporter of Milestone 5, so every warning of the command has
       an output (option E of Milestone 5 item 256, my call of 2026-12-04).
-- [ ] Test a runner `hello` that reaches a test receiver through the link,
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
+- [x] Test a runner `hello` that reaches a test receiver through the link,
       two threads on one runner channel, and a reconnect that resends
       unconfirmed events. Use stub agent programs.
+      Branch: `calummoore/mokly-connect-m6-embedded-runner-s6ci`.
 
 ## Milestone 7: Codes and links in Postgres
 

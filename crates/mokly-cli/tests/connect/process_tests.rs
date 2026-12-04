@@ -1,5 +1,6 @@
 //! Run the real binary and its bundled serve in one temporary checkout.
 
+use std::env;
 use std::fs;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
@@ -20,8 +21,10 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::{ChildStderr, ChildStdout};
 
 use super::checkout_tests::{commit, git, init};
+use super::claude;
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
+use super::process_runner::exercise_helpers;
 use super::run_tests::next_serve;
 
 #[tokio::test]
@@ -29,6 +32,8 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
     guarded(async {
         let checkout = TempDir::new().unwrap();
         let state = TempDir::new().unwrap();
+        let stub_bin = state.path().join("bin");
+        claude::install(&stub_bin, true);
         fixture(checkout.path());
         init(checkout.path());
         commit(checkout.path());
@@ -42,7 +47,13 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             ],
         );
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, stdout, stderr) = start(checkout.path(), state.path(), &host.endpoint, "rich");
+        let (child, stdout, stderr) = start(
+            checkout.path(),
+            state.path(),
+            &host.endpoint,
+            "rich",
+            Some(&stub_bin),
+        );
         let mut stdout = BufReader::new(stdout).lines();
         let errors = tokio::spawn(async move {
             let mut stderr = stderr;
@@ -90,7 +101,10 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         );
         #[cfg(target_os = "linux")]
         {
-            let pids = matching_processes(checkout.path());
+            let pids: Vec<_> = matching_processes(checkout.path())
+                .into_iter()
+                .filter(|directory| is_child_of(directory, child.0.id()))
+                .collect();
             assert_eq!(pids.len(), 1, "{pids:?}");
             let environment = fs::read(pids[0].join("environ")).unwrap();
             for key in [
@@ -104,6 +118,8 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
                 );
             }
         }
+
+        exercise_helpers(link.link.as_ref(), checkout.path()).await;
 
         assert!(
             Command::new("kill")
@@ -180,31 +196,42 @@ fn write(root: &Path, name: &str, contents: &str) {
     fs::write(path, contents).unwrap();
 }
 
+/// Start the real binary with an isolated home and optional Claude stub.
 pub(super) fn start(
     root: &Path,
     home: &Path,
     endpoint: &str,
     output: &str,
+    stub_bin: Option<&Path>,
 ) -> (Owned, ChildStdout, ChildStderr) {
+    let path = env::join_paths(
+        stub_bin
+            .into_iter()
+            .chain([Path::new("/usr/bin"), Path::new("/bin")]),
+    )
+    .unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
+        .env_clear()
         .args(["connect", "--name", "process-fixture"])
         .current_dir(root)
         .env("MOKLY_OUTPUT", output)
         .env("MOKLY_CONNECT_CODE", CODE)
         .env("MOKLY_ENDPOINT", endpoint)
+        .env("PATH", path)
+        .env("LC_ALL", "C")
+        .env("TZ", "UTC")
         .env("HOME", home)
         .env("XDG_CACHE_HOME", home.join("cache"))
         .env("XDG_STATE_HOME", home.join("state"))
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_COUNT", "0")
         .env("MOKLY_VIEWER_DIST", root.join("viewer"))
         .env(
             "MOKLY_PACKAGE_ROOT",
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/mokly"),
         )
-        .env_remove("MOKLY_NODE_EXECUTABLE")
-        .env_remove("MOKLY_SIDECARS")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -219,6 +246,18 @@ pub(super) fn start(
         ChildStdout::from_std(stdout).unwrap(),
         ChildStderr::from_std(stderr).unwrap(),
     )
+}
+
+#[cfg(target_os = "linux")]
+/// A child that has forked but has yet to execute still has its parent's arguments.
+fn is_child_of(directory: &Path, parent: u32) -> bool {
+    fs::read_to_string(directory.join("status")).is_ok_and(|status| {
+        status.lines().any(|line| {
+            line.strip_prefix("PPid:")
+                .and_then(|pid| pid.trim().parse::<u32>().ok())
+                == Some(parent)
+        })
+    })
 }
 
 #[cfg(target_os = "linux")]

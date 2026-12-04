@@ -5,6 +5,8 @@
 
 #[path = "connect/checkout_tests.rs"]
 mod checkout_tests;
+#[path = "connect/claude.rs"]
+mod claude;
 #[path = "connect/doubles.rs"]
 mod doubles;
 #[path = "connect/exchange_tests.rs"]
@@ -13,14 +15,26 @@ mod exchange_tests;
 mod host;
 #[path = "connect/http.rs"]
 mod http;
+#[path = "connect/origin_tests.rs"]
+mod origin_tests;
+#[path = "connect/process_runner.rs"]
+mod process_runner;
 #[path = "connect/process_tests.rs"]
 mod process_tests;
 #[path = "connect/run_tests.rs"]
 mod run_tests;
+#[path = "connect/runner_backend.rs"]
+mod runner_backend;
+#[path = "connect/runner_supervision_tests.rs"]
+mod runner_supervision_tests;
+#[path = "connect/runner_tests.rs"]
+mod runner_tests;
 #[path = "connect/screen_tests.rs"]
 mod screen_tests;
 #[path = "connect/select_tests.rs"]
 mod select_tests;
+#[path = "connect/serve_double.rs"]
+mod serve_double;
 #[path = "connect/shutdown_tests.rs"]
 mod shutdown_tests;
 #[path = "connect/stderr_tests.rs"]

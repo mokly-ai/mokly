@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::backoff::{Backoff, Retry};
 use super::handler::Handler;
 use super::lines::Lines;
+use super::runner::channel::ChannelSlot;
 use super::serve::supervisor::ServeAddress;
 use super::stop::Stop;
 
@@ -22,8 +23,9 @@ pub(super) struct Link<'a> {
     pub(super) address: &'a ServeAddress,
     pub(super) lines: Lines<'a>,
     pub(super) stop: &'a Stop,
-    pub(super) serve_stop: &'a CancellationToken,
+    pub(super) session_stop: &'a CancellationToken,
     pub(super) serve_done: &'a CancellationToken,
+    pub(super) runner: Arc<ChannelSlot>,
 }
 
 impl Link<'_> {
@@ -43,7 +45,9 @@ impl Link<'_> {
                 Ok(Ok(socket)) => {
                     backoff.reset();
                     self.lines.linked(answer.viewer_url.as_str());
-                    match self.serve(socket).await {
+                    let end = self.serve(socket).await;
+                    self.runner.clear();
+                    match end {
                         None => return,
                         Some(LinkEnd::PeerClosed(close))
                             if matches!(close.code, CloseCode::ENDED | CloseCode::REPLACED) =>
@@ -74,7 +78,13 @@ impl Link<'_> {
 
     async fn serve(&self, socket: Box<dyn Socket>) -> Option<LinkEnd> {
         let closer = LinkCloser::new();
-        let handler = Arc::new(Handler::new(self.address.clone()));
+        let active = CancellationToken::new();
+        let _socket_offers = active.clone().drop_guard();
+        let handler = Arc::new(Handler::new(
+            self.address.clone(),
+            self.runner.clone(),
+            active,
+        ));
         let mut link = self
             .machine
             .serve(socket, handler, self.board.clone(), closer.clone());
@@ -95,11 +105,11 @@ impl Link<'_> {
 
     fn goodbye(&self) {
         self.board.goodbye();
-        self.serve_stop.cancel();
+        self.session_stop.cancel();
     }
 
     fn ended(&self, reason: &str) {
         self.lines.ended(reason);
-        self.serve_stop.cancel();
+        self.session_stop.cancel();
     }
 }

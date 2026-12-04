@@ -35,7 +35,7 @@ async fn connect_redacts_serve_stderr_and_replaces_long_lines_through_exit() {
         );
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let (child, _stdout, mut stderr) =
-            start(checkout.path(), home.path(), &host.endpoint, "plain");
+            start(checkout.path(), home.path(), &host.endpoint, "plain", None);
         let diagnostics = tokio::spawn(async move {
             let mut text = String::new();
             stderr.read_to_string(&mut text).await.unwrap();

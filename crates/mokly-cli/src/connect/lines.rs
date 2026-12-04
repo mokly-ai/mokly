@@ -46,11 +46,7 @@ impl Reporter {
     }
 
     pub(super) fn warning(&self, message: &str) {
-        self.output.stderr(&warning_line(
-            &self.style,
-            &self.redactor.safe(message),
-            false,
-        ));
+        self.lines().warning(message);
     }
 
     pub(super) fn child_end_failed(&self, source: &dyn Display) {
@@ -71,6 +67,14 @@ pub(super) struct Lines<'a> {
 }
 
 impl Lines<'_> {
+    pub(super) fn warning(&self, message: &str) {
+        self.output.stderr(&warning_line(
+            self.style,
+            &self.redactor.safe(message),
+            false,
+        ));
+    }
+
     pub(super) fn branch_invalid(&self) {
         self.status("branch name not sent: it breaks the branch grammar");
     }
@@ -103,7 +107,8 @@ impl Lines<'_> {
             .stderr(&failure.diagnostic(self.style, self.redactor));
     }
 
-    fn status(&self, message: &str) {
+    /// Write a redacted Connect status line.
+    pub(super) fn status(&self, message: &str) {
         let line = self.redactor.safe(&format!("Mokly connect {message}"));
         self.output.stdout(&format!("{line}\n"));
     }
