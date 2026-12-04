@@ -155,6 +155,11 @@
   - [base-cache-lock-file-growth.md](./base-cache-lock-file-growth.md): the
     same lock code and its lock files. A fix of either item must keep the
     rules of the other. Each item can merge alone.
+  - [local-install-test-times-out-on-slow-runners.md](./local-install-test-times-out-on-slow-runners.md):
+    the same deadline. A test of the dependency tiers runs a real install
+    under the real clock and the 120-second budget, and it failed once on a
+    slow runner. Under B here, a lock wait in that test would count against
+    its deadline too. Neither answer depends on the other.
 - **Recommendation:** B. It ends every wait with a result that the protocol
   already describes, at Medium effort. Its dependency half reuses the
   existing 120-second budget and fallback. D best avoids a fallback for a

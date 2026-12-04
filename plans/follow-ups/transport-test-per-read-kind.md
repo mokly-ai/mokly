@@ -31,5 +31,7 @@
 - **Previous examples:** `packages/app/src/_tests_/viewer/retained.spec.ts:52` opens a removed entry on a public project only. `plans/follow-ups/viewer-access-cookie-check-reads-no-cookies.md:15` records a cookie check that reads no cookies.
 - **Related:**
   - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`, same test: its option C adds a late-401 case to this test, which option B turns into a table, so the order of the two changes matters.
+  - `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`, same read kind: Cal chose option C there on 2026-12-04, so the viewer reads the map of each shown frame while a host listens to hover or click. These reads have the kind `element-map`, and they go through the host transport when the host gives one. Neither answer depends on the other.
+  - `plans/follow-ups/control-preview-map-has-no-address.md`, same read kind: Cal chose option E there, with the path of its option A, on 2026-12-04, which adds a read of a control preview's map, a read of the kind `element-map`. Only the standalone shell that Serve delivers builds controls, so no host transport carries that read, and neither answer depends on the other.
 - **Recommendation:** B. It costs little, and it covers the element map reads before they exist.
 - **Action:** ask the user, because B adds a test for a whole class of defect and a new typecheck failure. The `decisions-and-findings` skill of the shared skills repository blocks both until the user approves them (`references/outcomes.md`, section "Blocked options").

@@ -1,5 +1,7 @@
 # Mokly Catalogue Navigation Contract
 
+Status: A modified or a middle click on a marked link that requests `_top` or `_parent` still takes the outer route transition. One on a marked link that requests a named context still asks for that context, so the browser can reuse a window or frame of that name that the current tab can reach. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) makes each open a new tab.
+
 ## Scope
 
 This document defines how links authored in mockup documents behave when a
@@ -152,13 +154,23 @@ emits no selection or navigation event. The
 The same trusted parent enhancement exclusively handles modified pointer
 activation and explicit non-self targets after validating the marker and
 canonical destination. Modified activation includes Meta-, Ctrl-, or
-Shift-modified click and middle-button `auxclick` (`button === 1`). A requested
-`_top` or `_parent` uses the normal outer route transition. When a new or named
-browsing context is requested, package-owned parent code opens the canonical
-Mokly URL with `noopener`; it never delegates popup creation to the consumer
-frame. Before the shell mounts, or when the bundle fails, the portable live
-link stays frame-owned and subject to the sandbox; Mokly does not grant native
-outer-navigation fallback.
+Shift-modified click and middle-button `auxclick` (`button === 1`). A modified
+activation of a marked link opens the canonical Mokly URL in a new tab,
+whatever target the link requests. This holds also for an explicit `_top` or
+`_parent` target. An unmodified activation that requests `_top` or `_parent`
+uses the normal outer route transition. When an unmodified activation requests
+a new or named browsing context, package-owned parent code opens the canonical
+Mokly URL in that context. Package-owned parent code opens each new tab and
+each requested context with `noopener`; it never delegates popup creation to
+the consumer frame. Before the shell mounts, or when the bundle fails, the
+portable live link stays frame-owned and subject to the sandbox; Mokly does
+not grant native outer-navigation fallback.
+
+Decision by Cal on 2026-12-04: a modified or a middle click opens a new tab
+whatever target the link requests, because browsers act in the same way, and
+the reader keeps their place, such as in Inspect. Letting an explicit target
+win was rejected, because a modified click on a `_top` or `_parent` link would
+then take the reader away from the entry.
 
 Consumer scripts are disabled in default Browse. It permits same-origin
 inspection but does not grant script, form, popup, download, or either

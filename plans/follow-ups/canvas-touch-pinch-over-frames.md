@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m25-canvas-gestures-mp0s`. The primary orchestrator kept the touch pinch out of that branch on 2026-11-23.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:132-133`, `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:60-92`, `packages/frame/src/probe/canvas_input.ts:106-117` and `:130-158`, `packages/frame/src/probe/runtime.ts:138`
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:135-136` and lines 171-172 (section "Active Frame"), `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:60-92`, `packages/frame/src/probe/canvas_input.ts:106-117` and `:130-158`, `packages/frame/src/probe/runtime.ts:138`
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame, and that trade against touch scrolling needs its own decision.
 
 - **Terms:**
@@ -12,8 +12,9 @@
   - **Non-passive listener:** an event listener that may call `preventDefault`. The browser waits for it before each scroll that the event can start.
   - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document, which starts the canvas input of `canvas_input.ts`.
 - **Background:**
-  - The canvas stage contract at `docs/protocol/mokly-shell-canvas-stage.md:132-133` says that a two-finger pinch zooms the canvas about the pinch over every frame.
+  - The canvas stage contract at `docs/protocol/mokly-shell-canvas-stage.md:135-136` says that a two-finger pinch zooms the canvas about the pinch over every frame.
   - The compact layout of `docs/protocol/mokly-shell-device-chrome.md` shows one frame, or a variant set's whole set until a selection picks a frame. Line 143 of that page says that a pinch zooms the canvas.
+  - The section "Active Frame" of the canvas stage contract makes a third promise. Over a frame whose page Inspect keeps from input while the frame loads, "a pinch zooms it, as over an inactive frame" (lines 171-172). A design call of 2026-12-04 of the orchestrator of the element inspection plan set this. That page takes no touch during the hold, so there the canvas's own touch pinch (`packages/ui/src/canvas-stage/canvas-gestures.ts:6`) must zoom.
   - A frame's document receives every touch that starts over it. The host page never sees those touches.
   - Canvas input forwards a wheel event with Ctrl or Command, which is how Chrome, Edge and Firefox report a trackpad pinch. It also forwards the WebKit gesture events, which Safari sends for a trackpad pinch and iOS sends for a two-finger touch pinch.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.
@@ -27,16 +28,18 @@
 - **Root question:** How does a two-finger touch pinch over a frame zoom the canvas in browsers that report it only as touch and pointer events?
 - **Options:**
   - **A.** Forward a two-touch pinch as `canvas-pinch`. While the subscription names `canvas-pinch`, the probe and the shared runtime track two touches. They send the change of the touch distance as the scale factor and the midpoint as the position, and they prevent the touch moves while two touches are down. Each canvas frame's document then holds a non-passive `touchmove` listener, so the browser waits for that listener before each touch scroll in the frame. In a same-origin frame that listener runs on the viewer's main thread, so a busy viewer delays the start of the scroll. The probe needs about 300 more bytes. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Medium.
-  - **B.** Change the requirement. On touch screens without gesture events, a pinch over a frame keeps the browser's page zoom, and only a pinch over the canvas around the frames zooms the canvas. Update both contracts above. Effort: Small.
+  - **B.** Change the requirement. On touch screens without gesture events, a pinch over a frame keeps the browser's page zoom, and only a pinch over the canvas around the frames zooms the canvas. Update both contracts above, also the sentence of the section "Active Frame" on a pinch over a held frame (`docs/protocol/mokly-shell-canvas-stage.md:171-172`). Effort: Small.
   - **C.** Change nothing. The contracts then promise a pinch that Android readers do not get. Effort: Small.
 - **Left out:** A transparent layer above the frames, because the first touch of a pinch already reaches the frame, and a layer that stays stops taps and scrolling in the frame.
 - **Wider fix:** None, because this is one missing input, not a class of defects.
 - **Previous examples:** None found.
 - **Related:**
   - [canvas-redesign-real-device-check.md](./canvas-redesign-real-device-check.md): use its Android phone check to measure the scroll delay.
+  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same pinch rule. Under Cal's answer B of 2026-12-04 to that item, the viewer keeps a loading frame's page from input in Inspect. A design call of the same day has a pinch over such a frame zoom the canvas, as over an inactive frame (`docs/protocol/mokly-shell-canvas-stage.md:171-172`). Both items set how a touch pinch over a frame reaches the canvas, and option B here changes that sentence too.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its fixes also add probe bytes under the same budget rule. The change that lands second measures the probe again.
   - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): its option C also adds probe bytes under the same budget rule.
   - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md): its option A also changes the probe size under the same budget rule.
   - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md), [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md), [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md), [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md), and [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): the same probe budget. Each one changes the frame's clip or cover rules and adds probe bytes under the same budget rule. The change that lands second measures the probe again.
+  - [page-capture-listeners-precede-frame.md](./page-capture-listeners-precede-frame.md): the same code. Cal chose option B there on 2026-12-04: the frame listens on `window` in the capture phase for the press, the click, and the wheel, and its wheel listener is in `packages/frame/src/probe/canvas_input.ts`. Option A here adds a non-passive `touchmove` listener to the same file, and the section "Input Listeners" of `docs/protocol/mokly-frame-canvas-input.md` names no touch listener. Neither answer depends on the other.
 - **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first.
 - **Action:** ask the user, because option A trades touch scrolling for the pinch, and no option is clearly best before a measurement of the scroll delay.

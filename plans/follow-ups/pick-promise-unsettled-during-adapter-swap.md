@@ -58,6 +58,11 @@
   once and reject one handle with one safe error" in
   `tests/browser/viewer_async.spec.ts` covers the related case of a frame
   failure.
+- **Related:** `plans/follow-ups/viewer-pick-rejection-unasserted.md`: the same
+  public promise and the same spec. That item asserts in
+  `tests/browser/viewer_async.spec.ts` that the public `startPick` rejects
+  on a failed mount, and this item makes every `startPick()` promise
+  settle during an adapter swap. Neither answer depends on the other.
 - **Recommendation:** C. It follows the rule that a frame
   replacement ends host picking, for every order of events.
 - **Action:** fix after merge, apply C, because an unsettled

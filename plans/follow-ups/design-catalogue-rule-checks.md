@@ -108,7 +108,7 @@
     expanded" for the expanded rows, and so does
     `docs/protocol/mokly-component-design-inventory.md:29`. A control
     without an artboard of its outcome is a picture of itself
-    (`docs/protocol/mokly-component-inspector-design.md`, section
+    (`docs/protocol/mokly-component-inspector-mockups.md`, section
     "Navigation And Metadata", and
     `docs/protocol/mokly-shell-design-catalogue.md:172-180`). So the first
     and the third phone rule ask more than these pages.
@@ -146,7 +146,9 @@
   still needs a row list for each state, and it grows
   `tests/design_catalogue.test.ts` past its 300-line cap.
 - **Wider fix:** D, because it checks both kinds of rules over every
-  artboard. B can land first, and C waits for the answer to the phone item.
+  artboard. B can land first, and C waits for the redraw of Milestone 30 of
+  `plans/element-inspection.md` under Cal's answer of 2026-12-04 to the
+  phone item.
 - **Previous examples:** The first review round of the same pull request
   weighed two tests for the class too: a served-catalogue check of the label
   rules on every frame that draws labels, and one rule check for every
@@ -157,9 +159,12 @@
   of the Changes mockups.
 - **Related:**
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    work that waits for its answer. C here checks the phone sheet rules, and
-    those rules depend on the option that the user chooses there. Under its
-    option C, a selection lowers an expanded sheet.
+    work that waits for that item. C here checks the phone sheet rules, and
+    those rules depend on the answer there. Cal chose option C there on
+    2026-12-04: on a phone, a selection in an expanded sheet lowers the sheet
+    to its compact height, and the canvas pans the selection above the
+    sheet. Milestone 30 of `plans/element-inspection.md` redraws the phone
+    artboards under that answer, so C here waits for that redraw.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     the same links. It records Close panel links that opened the wrong state
     as defects of its class, and its option A is a test for the class over
@@ -172,9 +177,30 @@
     the same kind of fix. It asks how the design checks make sure that each
     shared component that a design view draws is a registered use, with one
     check over every design view.
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md): the
+    same props. Both items cite the sheet props of `CanvasShell` in
+    `examples/basic/specs/design/canvas/parts/shell.tsx`. Its option E makes
+    each artboard state its phone sheet, and C here checks the phone sheet
+    rules over every artboard, so C can read that explicit sheet. Neither
+    answer depends on the other.
+  - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
+    the same kind of fix. Its option F adds a design catalogue check over
+    every desktop view for the dock controls and the selection pill, and it
+    also waits for the user's approval of a new check.
+  - [ui-state-mockup-coverage.md](ui-state-mockup-coverage.md): the same
+    test file. Its options add a check over the whole catalogue in
+    `tests/design_catalogue.test.ts`, which has 296 lines of its 300-line
+    cap, so a new check of either item goes into a helper or a new file.
+  - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
+    the same artboards. That item asks which part of a selection taller than
+    the strip above the compact sheet the pan shows. Milestone 30 of
+    `plans/element-inspection.md` draws `design/canvas/stories/failed`
+    under its answer, and C here checks every phone artboard, the redrawn
+    ones among them. Both items wait for Cal.
 - **Recommendation:** B, because it is cheap, it needs no exemption, since a
   selected frame already marks no row under the rule, and it catches a
-  regression that no other output shows. C waits for the answer to the phone
-  item.
+  regression that no other output shows. C waits for the redraw of
+  Milestone 30 of `plans/element-inspection.md` under Cal's answer of
+  2026-12-04 to the phone item.
 - **Action:** ask the user, because B, C, and D each add a test for a whole
   class of defect, and the user approves each such test.
