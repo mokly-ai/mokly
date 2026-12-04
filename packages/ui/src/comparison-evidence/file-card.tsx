@@ -12,6 +12,7 @@ import { count } from "../count/count.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
 import type { EvidenceOutcome } from "./evidence-files.js";
+import { EvidenceList } from "./evidence-list.js";
 import { isSpace, pathParts, selectorParts } from "./wrap-parts.js";
 
 /**
@@ -101,7 +102,7 @@ export function FileCard({
           <Fragment key={outcome.lead}>
             <p className="mbk-reset">{outcome.lead}</p>
             {outcome.selectors.length ? (
-              <ul className="mbk-evidence-selectors mbk-reset">
+              <EvidenceList kind="selectors">
                 {outcome.selectors.map((selector) => (
                   <li className="mbk-reset" key={selector}>
                     <code className="mbk-reset">
@@ -109,7 +110,7 @@ export function FileCard({
                     </code>
                   </li>
                 ))}
-              </ul>
+              </EvidenceList>
             ) : null}
           </Fragment>
         ))}

@@ -73,10 +73,11 @@ shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the
 same mix of `--cv-signal-deep` where no package element passes that property
 down, and a 2px `Highlight` outline in forced colours.
 
-The package stylesheet of the comparison evidence draws each file's card.
-`design-canvas-changes.css` sets the rest of the shipped comparison evidence
-in Inspect's type. Its paragraph and spacing rules reach only the evidence's
-own paragraphs and lists, so each card keeps the package's spacing and type.
+The package stylesheet of the comparison evidence draws each file's card and
+spaces the evidence's own paragraphs and lists. `design-canvas-changes.css`
+adds only the type of the evidence's own heading, sentences, outcome lines,
+code chip and links, and the frame of its section, so each card keeps the
+package's spacing and type.
 
 Keep shared host resets at zero specificity so component styles render
 identically in standalone samples and in-screen compositions.

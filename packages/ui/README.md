@@ -687,6 +687,9 @@ override the desktop layout rules.
 - [`src/comparison-evidence/wrap-parts.ts`](./src/comparison-evidence/wrap-parts.ts)
   — `pathParts` and `selectorParts`: the parts of a folder and of a selector,
   between which a line may break
+- [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
+  — `EvidenceList`: the files list, the excluded list and each selector
+  list, a list without markers that keeps its list role in every browser
 - [`src/changes-panel/changes-panel.tsx`](./src/changes-panel/changes-panel.tsx)
   — `ChangesPanel`: the Changes tab's parts in their order, the `changesStart`
   host slot, and the sections of Compared, Compare, and the comparison details

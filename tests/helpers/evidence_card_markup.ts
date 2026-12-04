@@ -62,7 +62,7 @@ function selectorItem(selector: Selector): string {
 
 function outcomeMarkup([sentence, selectors]: Outcome): string {
   const list = selectors.length
-    ? `<ul class="mbk-evidence-selectors mbk-reset">${selectors.map(selectorItem).join("")}</ul>`
+    ? `<ul class="mbk-evidence-list mbk-evidence-selectors mbk-reset" role="list">${selectors.map(selectorItem).join("")}</ul>`
     : "";
   return `<p class="mbk-reset">${escapeText(sentence)}</p>${list}`;
 }
@@ -81,13 +81,13 @@ export function evidenceCard(path: string, disclosure?: Disclosure): string {
 }
 
 export function changedFileList(...cards: string[]): string {
-  return `<ul class="mbk-evidence-files mbk-reset">${cards.join("")}</ul>`;
+  return `<ul class="mbk-evidence-list mbk-evidence-files mbk-reset" role="list">${cards.join("")}</ul>`;
 }
 
 export function examinedFiles(...paths: string[]): string {
   return (
     '<p class="mbk-reset">Examined and excluded:</p>' +
-    `<ul class="mbk-evidence-excluded mbk-reset">${paths.map((path) => evidenceCard(path)).join("")}</ul>`
+    `<ul class="mbk-evidence-list mbk-evidence-excluded mbk-reset" role="list">${paths.map((path) => evidenceCard(path)).join("")}</ul>`
   );
 }
 

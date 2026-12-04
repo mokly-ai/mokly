@@ -5,6 +5,7 @@
  * excluded, each as a static card.
  */
 
+import { EvidenceList } from "./evidence-list.js";
 import { FileCard, StaticFileCard } from "./file-card.js";
 
 /** One outcome sentence under a changed file, with the selectors it names. */
@@ -58,7 +59,7 @@ function FileList({ lead, stylesheets }: EvidenceFiles) {
   return (
     <>
       <p className="mbk-reset">{lead}</p>
-      <ul className="mbk-evidence-files mbk-reset">
+      <EvidenceList kind="files">
         {stylesheets.map(({ outcomes, path }) => (
           <li className="mbk-reset" key={path}>
             {outcomes.length ? (
@@ -68,7 +69,7 @@ function FileList({ lead, stylesheets }: EvidenceFiles) {
             )}
           </li>
         ))}
-      </ul>
+      </EvidenceList>
     </>
   );
 }
@@ -90,13 +91,13 @@ export function StylesheetDetails({
         <>
           <p className="mbk-reset">{excluded.sentence}</p>
           <p className="mbk-reset">Examined and excluded:</p>
-          <ul className="mbk-evidence-excluded mbk-reset">
+          <EvidenceList kind="excluded">
             {excluded.paths.map((path) => (
               <li className="mbk-reset" key={path}>
                 <StaticFileCard path={path} />
               </li>
             ))}
-          </ul>
+          </EvidenceList>
         </>
       ) : null}
     </>

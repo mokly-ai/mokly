@@ -32,15 +32,23 @@
   overflow-wrap: anywhere;
 }
 
+/* Each list that EvidenceList draws: the changed files, the stylesheets that
+   were examined and excluded, and the selectors of an outcome. The list has
+   no markers and no indent. Safari exposes a list without markers as a
+   group, so EvidenceList states the list role in the markup. The rule of
+   each list follows this rule, so that a list can set its own padding. */
+.mbk-evidence-list {
+  padding: 0;
+  list-style: none;
+}
+
 /* The changed files, and the stylesheets that were examined and excluded:
-   one card under another, 10px apart, without markers. */
+   one card under another, 10px apart. */
 .mbk-evidence-files,
 .mbk-evidence-excluded {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: 0;
-  list-style: none;
 }
 
 /* A file's card: a hairline on every side, a 10px radius, and the shell's
@@ -203,7 +211,6 @@
   font-family: var(--mono);
   font-size: 11.5px;
   line-height: 1.45;
-  list-style: none;
 }
 
 .mbk-evidence-selectors > li {

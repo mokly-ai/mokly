@@ -171,7 +171,7 @@ test("a card's header names the file, its folder, and the number of its changed 
   );
 });
 
-test("a folder breaks only after a slash, and a selector only between its parts, with its text unchanged", () => {
+test("a folder splits into its parts after each slash, and a selector at its break points, with its text unchanged", () => {
   const selectors = [
     ".fo-package-slot-center:not(.fo-package-slot-compact)",
     "main a",

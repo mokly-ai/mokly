@@ -76,11 +76,17 @@ Design calls, each mine, on 2026-12-03:
 - **Open state over time:** each card takes the open rule when it renders.
   When the list changes between one stylesheet and several, the rule applies
   again. Otherwise a reader's toggle holds while the card stays mounted. The
-  viewer remounts the evidence for each entry.
-- **Host rules:** the evidence rules of the package, of the Changes tab and of
-  the design sheets reach only the direct paragraphs and lists of the
-  evidence, so the cards keep their own spacing and type. Reason: the old
-  descendant rules set the card's sentences to the panel's paragraph margin.
+  viewer remounts the evidence for each screen and each component, but not
+  between two whole-document pages, which review finding 1 brings to Cal,
+  and not between sibling variants of one component, which share one
+  workspace.
+- **Host rules:** the package sheet alone spaces the evidence's own
+  paragraphs and lists, and its rules reach only those direct children, so
+  the cards keep their own spacing and type. The Changes tab and the design
+  sheets keep only the type of the evidence's own text and the frame of its
+  section. Reason: the old descendant rules set the card's sentences to the
+  panel's paragraph margin, and the host copies of the spacing rules repeated
+  the package's values (review finding 4, 2026-12-04).
 - **Design sheets:** `design-canvas-changes.css` imports the package
   stylesheet of the evidence, as `AGENTS.md` asks for a package component.
   `design-canvas-evidence.css` held only the bullet rules, so it goes, with
@@ -107,6 +113,18 @@ on 2026-12-04:
   Chromium ignores.
 - **Canvas outcome lines:** the Canvas sheet keeps the outcome lines at 12px
   with a 1.5 line height, which the deleted sheet gave them.
+
+Design calls of review fix round 1, on 2026-12-04, made by the implementors
+and accepted by me:
+
+- **List role:** the files list, the excluded list and each selector list
+  render through one `EvidenceList`, which gives the `ul` the role `list`
+  and owns the one rule that removes the markers. Reason: WebKit exposes a
+  list without markers and without a role as a group (review finding 2).
+- **List kinds:** `EvidenceList` takes a typed kind, `files`, `excluded` or
+  `selectors`, through a fixed class map, and each caller keeps its items.
+- **Dead class:** the Inspect evidence of the Canvas mockups drops the class
+  `cv-ev-inspect`, because the deleted spacing copies were its only rules.
 
 Contract owners:
 
