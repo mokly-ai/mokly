@@ -21,9 +21,9 @@
   - Each launch now writes a frame record beside its Chromium log. A failed run keeps its profile under `.context/m5/profile-*` and prints the last 200 lines of each record.
   - The record has a line for each frame element that the window adds or removes, each `load` event, each navigation, and each change of the state, the `sandbox`, or the `src` of a frame.
   - It also has a line for each document of a frame with its response status, and for each message between the window and a frame that arrives.
-  - A handshake timeout shows as `error` 5.0 seconds after `load` with no `ready`. The probe of the page did not answer the `hello` of the adapter within 5 seconds (`packages/frame/src/adapters/post_message_adapter.ts:250-264`).
-  - A disposed mount shows as a second `load` before `error`. The adapter rejects the mount with `disposed` when its frame loads again before `ready` (`post_message_adapter.ts:251-254`).
-  - The mount start is the `sandbox` attribute that the adapter sets before it loads the page (`post_message_adapter.ts:271`).
+  - A handshake timeout shows as `error` 5.0 seconds after `load` with no `ready`. The probe of the page did not answer the `hello` of the adapter within 5 seconds (`packages/frame/src/adapters/post_message_adapter.ts:259-273`).
+  - A disposed mount shows as a second `load` before `error`. The adapter rejects the mount with `disposed` when its frame loads again before `ready` (`post_message_adapter.ts:260-263`).
+  - The mount start is the `sandbox` attribute that the adapter sets before it loads the page (`post_message_adapter.ts:280`).
   - The viewer sets `error` on three paths: a mount rejection, an error event with a failure code, and a failed usage update of a mounted frame. A rejection with the code `version` gives `outdated` instead.
   - The viewer catches a mount rejection and keeps only the frame state `error` (`frame_mount_hook.ts:209-216`). The record reads the page and its messages, so it cannot see the rejection.
 - **Problem:** The record holds no error code and no stack of a rejection. So an early `origin` rejection, such as the host check at `post_message_adapter.ts:34-39`, looks like an unexpected exception: an `error` with no mount start. The option that Cal chose on 2026-12-04 for the flake asked to record each mount rejection.
