@@ -39,11 +39,30 @@ function measureCard(card: Locator) {
         parts,
       };
     };
+    const measureLineStarts = (code: Element) => {
+      const leftByTop = new Map<number, number>();
+      const range = document.createRange();
+      // Measure the text because inline boxes can have different tops.
+      const texts = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+        range.selectNodeContents(text);
+        for (const { top, left, width } of range.getClientRects()) {
+          if (width > 0)
+            leftByTop.set(top, Math.min(leftByTop.get(top) ?? left, left));
+        }
+      }
+      return [...leftByTop]
+        .sort(([topA], [topB]) => topA - topB)
+        .map(([, left]) => left);
+    };
 
     return {
       folder: measureParts(folder),
       name: measureText(name),
-      selectors: [...codeBlock.querySelectorAll("code")].map(measureParts),
+      selectors: [...codeBlock.querySelectorAll("code")].map((code) => ({
+        ...measureParts(code),
+        lineStarts: measureLineStarts(code),
+      })),
       codeBlockInside: insideCard(codeBlock.getBoundingClientRect()),
       codeBlockOverflow: codeBlock.scrollWidth - codeBlock.clientWidth,
     };
@@ -118,4 +137,17 @@ test("a narrow comparison file card wraps at part boundaries and keeps long text
     ],
   ]);
   expect(layout.name.lineCount, "file name wraps").toBeGreaterThan(1);
+
+  for (const selector of layout.selectors) {
+    const [firstLine, ...continuations] = selector.lineStarts;
+    expect(
+      continuations.length,
+      `${selector.text} has continuation lines`,
+    ).toBeGreaterThan(0);
+    for (const [index, left] of continuations.entries())
+      expect(
+        left,
+        `${selector.text} line ${index + 2} has a hanging indent`,
+      ).toBeGreaterThan(firstLine! + 2);
+  }
 });

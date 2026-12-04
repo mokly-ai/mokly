@@ -68,9 +68,10 @@ function StyleCount({ value }: { value: number }) {
 
 /**
  * A file with outcomes: the header is the whole toggle, with the chevron, the
- * title, and the count of the selectors across the outcomes, which a file
- * without selectors leaves out. The body holds each outcome sentence, then
- * its selectors in one code block, one selector on each line.
+ * title, and the count of the distinct selectors across the outcomes. A
+ * selector that two outcomes list counts once, and a file without selectors
+ * shows no count. The body holds each outcome sentence, then its selectors in
+ * one code block, one selector on each line.
  */
 export function FileCard({
   open,
@@ -82,18 +83,15 @@ export function FileCard({
   outcomes: readonly EvidenceOutcome[];
   path: string;
 }) {
-  const selectors = outcomes.reduce(
-    (sum, outcome) => sum + outcome.selectors.length,
-    0,
-  );
+  const selectors = new Set(outcomes.flatMap((outcome) => outcome.selectors));
   return (
     <details className="mbk-evidence-file mbk-reset" open={open}>
       <summary className="mbk-evidence-file-head mbk-reset">
         <CanvasIcon name="chevron" size={14} /> <FileTitle path={path} />
-        {selectors ? (
+        {selectors.size ? (
           <>
             {" "}
-            <StyleCount value={selectors} />
+            <StyleCount value={selectors.size} />
           </>
         ) : null}
       </summary>

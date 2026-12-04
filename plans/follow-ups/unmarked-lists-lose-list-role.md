@@ -173,6 +173,10 @@
   - `plans/follow-ups/canvas-redesign-real-device-check.md`: a shared check.
     That task opens the viewer in Safari on a Mac, and D needs one VoiceOver
     check in Safari. Run the check of D in that session when both are open.
+  - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
+    same `FileList`. Its option C passes each card's open state through it,
+    and D grows the list component that it draws. Build that C on the
+    component. They do not conflict.
 - **Recommendation:** D. One component gives every list without markers its
   role, also a list that a later component adds.
 - **Action:** fix after merge, apply D, because D reaches five components

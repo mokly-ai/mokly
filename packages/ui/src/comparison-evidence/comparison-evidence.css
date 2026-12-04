@@ -218,6 +218,14 @@
   text-indent: -1.5ch;
 }
 
+/* The first part of a selector flows as text of its row, so the row's
+   hanging indent sets every line of the selector. The first part can use
+   the whole first line, and a first part that is wider than the line wraps
+   inside the card, as every part does. */
+.mbk-evidence-selectors code > .mbk-evidence-part:first-child {
+  display: inline;
+}
+
 .mbk-evidence-selectors code {
   font: inherit;
 }

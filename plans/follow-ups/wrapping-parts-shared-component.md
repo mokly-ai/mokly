@@ -6,6 +6,8 @@
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 3. It is the wider fix C that the branch split off. It also holds
   the problem of the path chip that the finding check found outside the scope.
+  On 2026-12-04 review round 2, finding 8, added the selector-row mode of C,
+  the wider fix of that finding.
 - **Location:**
   - `packages/ui/src/metadata-row/metadata-row.tsx:109`, `MetadataPath`, the
     path chip of Inspect. It puts each segment in a `.mbk-path-part` span,
@@ -20,6 +22,9 @@
     `packages/ui/src/comparison-evidence/wrap-parts.ts`, which splits them.
   - `.mbk-evidence-part`, the part rule of the card, at
     `packages/ui/src/comparison-evidence/comparison-evidence.css:149`.
+  - The rule `.mbk-evidence-selectors code > .mbk-evidence-part:first-child`
+    at line 225 of the same sheet, which makes the first part of a selector
+    inline text.
   - `examples/basic/specs/design/canvas/parts/inspect.tsx:19`, `WrappingPath`,
     the copy of the path chip parts in the Canvas mockups, and `.cv-path-part`
     at `examples/basic/design-canvas-inspect.css:271`.
@@ -54,13 +59,32 @@
     components on a page whose only styles are the built shell stylesheet,
     through `renderWithShellStyles`.
 - **Background:**
-  - `docs/protocol/mokly-css-evidence-shell.md:52-54` sets the wrap rule of
+  - `docs/protocol/mokly-css-evidence-shell.md:55-57` sets the wrap rule of
     the card. A folder wraps only after a `/`. A selector wraps only before
     `.`, `:`, `[`, `>`, `~` or `+`, or after `(` or a space. Text between two
     break points that alone is wider than the line wraps where it must.
-  - The card draws each part as an inline block with `max-width: 100%` and
-    `overflow-wrap: anywhere`. So a line breaks between two parts, and inside
-    a part only when the part alone is wider than the line.
+  - The card draws each part of a folder as an inline block with
+    `max-width: 100%` and `overflow-wrap: anywhere`. It draws each part of a
+    selector after the first in the same way. So a line breaks between two
+    parts, and inside a part only when the part alone is wider than the line.
+  - Each selector row of the card has a hanging indent, which shows the lines
+    of one selector. The first part of a selector is inline text, so the
+    row's indent sets every wrapped line, also of an oversized first part.
+    The part rule's `overflow-wrap: anywhere` still wraps that part inside
+    the card.
+  - The branch made the first part inline text on 2026-12-04, after its
+    second review round. Before, the first part was an inline block, which
+    reset the indent. So the wrapped lines of an oversized first part started
+    under its first line.
+  - With the inline first part, a first part wraps when it is wider than the
+    line of its row:
+    - About 34 mono characters, 236px, in the Changes tab of the 312px panel.
+    - About 33.6 characters, 232px, in Inspect of the 312px panel.
+    - About 30 characters, 208px, in the 284px panel.
+  - `.mbk-inspect-variant-changed-text`, 33 characters or 227.7px, now wraps
+    only in the 284px panel, or when a scrollbar takes width from the panel.
+    The old inline block wrapped above 225.65px, about 32.7 characters, in
+    the 312px panel, and above 197.65px, about 28.6, in the 284px panel.
   - `docs/protocol/mokly-shell-design.md:161` says that paths render as
     monospace chips that may wrap after each `/`.
   - `MetadataPath` puts each segment in a span with `white-space: nowrap`, and
@@ -100,6 +124,11 @@
     - Move the part markup and the part rule into it. The card's folder and
       selectors and `MetadataPath` use it. A segment of the path chip keeps
       its breadcrumb link or button inside its part.
+    - Give it a selector-row mode for the selector rows of the card. In that
+      mode the first part is inline text, as the branch's fix of 2026-12-04
+      makes it. The row's hanging indent then sets every wrapped line. Keep
+      the check at `tests/browser/comparison_evidence_wrap.spec.ts:141-152`
+      that each wrapped line of a selector starts right of its first line.
     - A segment wider than the chip then wraps inside the chip. Update the
       comment of `MetadataPath`, which says that a path never wraps inside a
       segment.
@@ -118,12 +147,27 @@
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
     - Update the sentence of `MetadataPath` at `packages/ui/README.md:226-228`.
       Add the entry of the new component to the file entries of the evidence
-      at lines 687-692.
+      at lines 677-692.
+    - Import the new component sheet in each sheet that loads the parts:
+      - `packages/ui/src/styles.css`, which sets the cascade order. It loads
+        `metadata-row.css` at line 16, and `comparison-evidence.css` at line
+        25 of the same list. Place the new sheet so that each rule that
+        restyles a part, such as the first-part rule of the selector rows,
+        still wins.
+      - `examples/basic/design-canvas-changes.css:9`, beside the import of the
+        evidence sheet.
+      - `examples/basic/design-library/inspector/metadata-row.css:5`, beside
+        the import of the metadata row sheet.
     - The Canvas mockups change, and the design library imports
       `metadata-row.css`. So run the mockup check of `AGENTS.md`:
       `npm run build`, then
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`.
+    - Cost: a new package component with its stylesheet. It also changes two
+      components, three importing sheets, the Canvas mockups, and the three
+      test files that name the part class.
+      The path chip also changes on screen: a segment wider than the chip then
+      wraps inside it.
   - **D.** Fix the path chip alone. Give `.mbk-path-part` the card's part rule:
     an inline block with `max-width: 100%` and `overflow-wrap: anywhere`, in
     place of `white-space: nowrap`. Add a bare-page browser test of the chip,
@@ -150,6 +194,9 @@
 - **Previous examples:**
   - The card's wrap rule had only DOM tests until the branch that found this
     item added `tests/browser/comparison_evidence_wrap.spec.ts` on 2026-12-04.
+  - On 2026-12-04 review round 2 of the same branch found that the first part
+    of a selector reset the hanging indent of its row. The branch made that
+    part inline text, a third case that a shared component must keep.
   - Commit `6995b84b7` of 2026-11-20 checked line breaks in the viewer through
     rendered text positions, at `tests/browser/viewer_layout.spec.ts:260`.
 - **Related:**
@@ -176,6 +223,9 @@
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same
     `file-card.tsx`. Its option E changes the disclosure of `FileCard`, and C
     here moves `Parts` out of the file. They do not conflict.
+  - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
+    same `file-card.tsx`. Its option C changes the disclosure of `FileCard`,
+    and C here moves `Parts` out of the file. They do not conflict.
 - **Recommendation:** C. One component and one browser test then hold both
   halves of the rule for the card, the path chip, and the mockups.
 - **Action:** fix after merge, apply C, because C changes `MetadataPath`,

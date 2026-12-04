@@ -59,9 +59,12 @@ Design calls, each mine, on 2026-12-03:
   changed styles", names it. Reason: Chromium ignores `aria-label` on a plain
   `span`, so the study's markup reads only the number. The probe is in
   `.context/comparison-evidence-file-cards/aria-probe-output.txt`.
-- **Long parts:** each part of a folder or a selector is an inline block that
-  wraps only where it alone is wider than the line. Reason: a nowrap part
-  wider than the card would be cut off by the card's rounded edge.
+- **Long parts:** each part of a folder is an inline block that wraps only
+  where it alone is wider than the line. Each part of a selector after its
+  first is one too. Reason: a nowrap part wider than the card would be cut off
+  by the card's rounded edge. The first part of a selector is inline text, so
+  the row's hanging indent sets every wrapped line. An oversized first part
+  still wraps inside the card (review finding 8, 2026-12-04).
 - **Whole tokens:** an escaped character, an attribute selector with its
   value, and the `::` of a pseudo-element stay in one part. Reason: a break
   there splits one name, which the design forbids.
@@ -77,9 +80,11 @@ Design calls, each mine, on 2026-12-03:
   When the list changes between one stylesheet and several, the rule applies
   again. Otherwise a reader's toggle holds while the card stays mounted. The
   viewer remounts the evidence for each screen and each component, but not
-  between two whole-document pages, which review finding 1 brings to Cal,
-  and not between sibling variants of one component, which share one
-  workspace.
+  between two whole-document pages, which review finding 1 brings to Cal.
+  It does not remount it on a move inside one variant set either, because
+  the pages of a set share one workspace. Such a move goes between a
+  component's own page and a variant's page, or between two variants (review
+  finding 7, 2026-12-04).
 - **Host rules:** the package sheet alone spaces the evidence's own
   paragraphs and lists, and its rules reach only those direct children, so
   the cards keep their own spacing and type. The Changes tab and the design
@@ -125,6 +130,15 @@ and accepted by me:
   `selectors`, through a fixed class map, and each caller keeps its items.
 - **Dead class:** the Inspect evidence of the Canvas mockups drops the class
   `cv-ev-inspect`, because the deleted spacing copies were its only rules.
+
+Design calls of review fix round 2, on 2026-12-04, each mine:
+
+- **Distinct selectors:** the count of a card is the number of distinct
+  selectors across the file's outcomes, so a selector that two outcomes list
+  counts once. The shell presentation contract states the rule. Reason: the
+  label says "changed styles", and a selector that two outcomes list is one
+  changed style. Cal's decision 3 left the repeated case open, because the
+  study never repeats a selector inside one file (review finding 6).
 
 Contract owners:
 

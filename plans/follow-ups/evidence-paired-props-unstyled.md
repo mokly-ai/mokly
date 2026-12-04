@@ -134,6 +134,11 @@
     `comparison-evidence.css`. That item deletes the clipping rule of the
     count label from the sheet, and A here adds rules to it. They do not
     conflict.
+  - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same
+    `ComparisonEvidence` and its host in `workspace_evidence.tsx`. Its option
+    C adds a prop to the component and to each host, beside the paired props
+    at `workspace_evidence.tsx:82`. Update the line pointers of **Location**
+    after that change. They do not conflict.
 - **Recommendation:** A. The sheet that every placement loads then draws the
   pairs as the approved design does, and the mockups keep their look.
 - **Action:** fix after merge, apply A, because the markup and the mockup

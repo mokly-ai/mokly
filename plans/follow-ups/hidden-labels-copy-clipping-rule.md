@@ -107,7 +107,7 @@
     - The branch `calummoore/expandable-file-cards-in-comparison-ngb7` added
       the count label on 2026-12-04. The pill of the count shows the number,
       which assistive technology skips, and the count label names it.
-      `docs/protocol/mokly-css-evidence-shell.md:42-43` requires that
+      `docs/protocol/mokly-css-evidence-shell.md:45-46` requires that
       assistive technology reads the count as words.
   - The other three copies hide their element in some states only:
     - the value of the Appearance control, below a window width of 56.25rem;
@@ -132,6 +132,9 @@
 - **Problem:** Each hidden label carries its own copy of the clipping rule, in
   its own component stylesheet. So the label shows as visible text in each view
   that misses that one stylesheet. Each new hidden label adds one more copy.
+- **Screenshot:** None, because no known view shows the problem now. A picture
+  would box the words ` (opens in a new tab)` beside the Storybook link, in a
+  view that misses `external-link.css`.
 - **Impact if no action:** A view that misses a component stylesheet shows the
   hidden words beside the visible ones. The copies can drift apart, as the
   older form of the route status shows.
@@ -252,6 +255,13 @@
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same
     `file-card.tsx`. Its option E changes the disclosure of `FileCard`, and C
     changes the class of the count label. They do not conflict.
+  - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
+    same `file-card.tsx`. Its option C changes the disclosure of `FileCard`,
+    and C here changes the class of the count label. They do not conflict.
+  - `plans/follow-ups/viewer-frame-failure-note-placement.md`: the same
+    `packages/ui/src/canvas-frame/canvas-frame.css`. C deletes the rule
+    `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295 that
+    that item cites. Update that pointer with C. They do not conflict.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

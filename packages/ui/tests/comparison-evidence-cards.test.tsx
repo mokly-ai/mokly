@@ -136,7 +136,7 @@ test("a reader's toggle holds while one stylesheet stays listed, and the open ru
   assert.deepEqual(openCards(container), [false, false]);
 });
 
-test("a card's header names the file, its folder, and the number of its changed styles in words", () => {
+test("a card's header names the file, its folder, and the number of its changed styles in words, with a selector of two outcomes counted once", () => {
   const { container } = render(
     <Evidence
       stylesheets={[
@@ -152,6 +152,15 @@ test("a card's header names the file, its folder, and the number of its changed 
           path: "styles/motion.css",
           outcomes: [{ lead: UNNAMED, selectors: [] }],
         },
+        // `.heading` matches on one view and is unresolved on another, so
+        // both outcomes list it.
+        {
+          path: "styles/heading.css",
+          outcomes: [
+            { lead: MATCHED, selectors: [".action", ".heading"] },
+            { lead: ANYWHERE, selectors: [".heading"] },
+          ],
+        },
       ]}
     />,
   );
@@ -160,6 +169,7 @@ test("a card's header names the file, its folder, and the number of its changed 
     "changed.css static/mokly-generated/styles/ 1 changed style",
     "theme.css styles/ 3 changed styles",
     "motion.css styles/",
+    "heading.css styles/ 2 changed styles",
   ]);
   assert.deepEqual(
     headers.map(
@@ -167,7 +177,7 @@ test("a card's header names the file, its folder, and the number of its changed 
         header.querySelector('.mbk-evidence-count > [aria-hidden="true"]')
           ?.textContent,
     ),
-    ["1", "3", undefined],
+    ["1", "3", undefined, "2"],
   );
 });
 

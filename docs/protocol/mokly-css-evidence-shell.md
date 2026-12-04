@@ -1,5 +1,7 @@
 # CSS Evidence In The Shell
 
+Status: A move between two whole-document pages that list the same file can keep that file's card as the reader left it. The card then does not take the start state that the rule below gives. The [page card state item](../../plans/follow-ups/evidence-cards-keep-state-across-pages.md) makes each page start its cards by that rule.
+
 ## Shell Presentation
 
 The inspector groups kept selectors by stylesheet and rule outcome, including
@@ -39,9 +41,10 @@ evidence that these presentation rules fix:
 - A file with outcomes is a card that opens and closes. Its whole header is
   the toggle. Its body holds each outcome sentence, then that sentence's
   selector list, with one selector on each line. The header counts the
-  selectors across the file's outcomes. Assistive technology reads the count
-  as words, such as "1 changed style" or "3 changed styles". A file without
-  selectors shows no count.
+  selectors across the file's outcomes, and a selector that two outcomes list
+  counts once. Assistive technology reads the count as words, such as
+  "1 changed style" or "3 changed styles". A file without selectors shows no
+  count.
 - When the files list holds one stylesheet with outcomes, its card starts
   open. When it holds several, every card starts closed, so the evidence of
   each file stays hidden until the reader opens its card. Decision: the list

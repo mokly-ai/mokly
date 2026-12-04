@@ -54,7 +54,7 @@
 - **Background:**
   - The evidence stands in the Changes tab for an entry that the Changes
     filter lists. Any other entry keeps it in Inspect, after the head.
-  - `docs/protocol/mokly-css-evidence-shell.md:19-29` names the approved
+  - `docs/protocol/mokly-css-evidence-shell.md:21-31` names the approved
     design: the Comparison evidence folder of the Canvas mockups. It draws the
     comparison details and the Inspect evidence. Three of its mockups show the
     Inspect evidence, as **Location** lists.
@@ -97,6 +97,10 @@
       `docs/mockups/styles/` and hold container rules such as `.folio-root p`
       at `docs/mockups/styles/product/shared.css:175`. A rule of one class and
       one element would lose to such a rule for each property that both set.
+    - The package sheet has no host class for the second class. Use the reset
+      class `mbk-reset`, which each package element carries, as
+      `packages/ui/README.md:52` says. An example is
+      `.mbk-comparison-evidence > h3.mbk-reset`.
     - Delete them from `changes-panel.css`, and delete their copies from
       `design-canvas-changes.css:90-125`.
     - Each host keeps only the rule that frames the section:
@@ -115,6 +119,9 @@
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`, the three
       Inspect mockups of **Location** among them.
+    - Cost: a visible change of the viewer's Inspect evidence in Serve, the
+      static build, and Mokly Cloud. It also edits three host sheets, two
+      READMEs, and one browser spec.
   - **D.** Give the Inspect placement its own copy of the type, beside its
     frame rule in `workspace-layout.css`. It fixes the gap in Inspect. Cost: a
     third copy of the type rules, which can drift from the other two. Effort:
@@ -166,6 +173,13 @@
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same
     evidence hosts. Its option C changes the props of each host, and C here
     changes the host sheets. They do not conflict.
+  - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
+    same evidence hosts. Its option C changes each host, and C here changes
+    the host sheets. They do not conflict.
+  - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same
+    `examples/basic/design-canvas-changes.css`. C deletes lines 90-125 of it,
+    which moves the wide hide rules that that item cites at lines 136-145.
+    Update that pointer with C. They do not conflict.
 - **Recommendation:** C. One package sheet then gives every placement the
   same evidence, and the viewer's Inspect evidence matches its approved
   design.
