@@ -2921,8 +2921,8 @@ the implementors are in `.context/element-inspection/m20/`.
 
 ### Design calls of Milestone 31
 
-The orchestrator of the Milestone 31 workspace made the first nine calls on
-2026-12-05. Each settles a detail inside one of Cal's answers of 2026-12-05.
+The orchestrator of the Milestone 31 workspace made the first ten calls on
+2026-12-05, the tenth after review round 1 of pull request #731. Each settles a detail inside one of Cal's answers of 2026-12-05.
 Under answer A to item 135, catalogue preparation checks the source path of
 each JavaScript definition with the source path rule, and Cal approved the new
 build error. Under answer C to item 149, a same-origin mount ends when a
@@ -2977,15 +2977,38 @@ implementors are in `.context/element-inspection/m31/`.
 - The frame status of the viewer stays `ready` when a load ends the mount.
   Reason: the page stays visible and usable in Browse, and no event arrives.
 - For the hold that Milestone 18 builds: a frame whose mount a load ended has
-  no ready mount. So under the hold rule of the section "Clicks By Tab" of
+  no ready mount. The viewer learns of such an end at that load, because no
+  built-in mount owns the frame any more. It ends its session of the frame
+  there, as the next call says, so the hold finds no ready mount. So under the
+  hold rule of the section "Clicks By Tab" of
   `docs/protocol/mokly-viewer-selection-canvas.md`, its page takes no input in
-  Inspect until a fresh mount applies the Inspect state. The viewer learns of
-  such an end at that load, because no built-in mount owns the frame any
-  more. Reason: the hold keeps a page from input until the frame's mount is
+  Inspect until a fresh mount applies the Inspect state. Reason: the hold keeps a page from input until the frame's mount is
   ready and its newest `inspect` call has applied the state, and the page that
   such a load brings has no state. Rejected: option F of item 149, a hold that
   starts again at each load with a new `inspect` call, and option D, a new
   event, which Cal did not choose.
+- After finding 1 of review round 1: at a later load that ends the session's
+  built-in mount, the viewer ends its shell session of the frame as its own
+  disposal does. Its readiness rejects with `disposed`, the session signal
+  aborts, the subscription and the mount go, and the session leaves the
+  registry. The frame element, its page, and the status `ready` on screen
+  stay, and the canvas hears `canvas-blur`. The watch of later loads lives on
+  the signal of the effect, not of the session. So the frame still gets a
+  fresh mount when it shows its assigned resource again. A second such load
+  changes nothing more, a reload that the mount adopted ends nothing, and a
+  frame of a custom adapter gets no watch. Reason: the viewer kept its session
+  with the ended mount, a resolved readiness, and an `onReady` signal that
+  never aborted. So markers, geometry, and the selection outline kept the
+  evidence of the retired document, and a usage change set the frame to
+  `error`, against the section "Later Loads" of
+  `docs/protocol/mokly-frame-mount-lifecycle.md`. Rejected: option A of the
+  finding, a session that stays in the registry with its mount and its
+  readiness cleared, because each reader of the registry would need a new
+  state. Every reader already handles a removed session: the geometry store
+  drops its entry, markers find no session, inspection shows its waiting
+  reason, and no usage update reaches the ended mount. The wider fix B, one
+  private end callback for every end of a built-in mount, waits in
+  `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`.
 
 The docs implementor of the milestone made these calls on the same day:
 

@@ -69,14 +69,16 @@ rejected:
   covers a frame whose mount a load ended: such a frame has no ready mount.
 
 The React shell does not count a mount that a load ended as a failed frame.
-The frame shows no error and no loading state, because its page stays visible
-and usable. At a later load, the shell mounts a frame again only when a
-built-in adapter made the frame's mount, that mount has ended, and the frame's
-same-origin document is its assigned resource, such as after the reader goes
-back. The shell mounts nothing at a load of another resource. It also mounts
-nothing at a load of a document that it cannot read, such as a page on a
-separate origin. A frame of a custom adapter gets no fresh mount at a later
-load.
+When a load ends the mount of a built-in adapter, the shell ends its session of
+the frame at that load, so no inspection, marker, or usage update uses the
+ended mount. The frame keeps its page and its status. It shows no error and no
+loading state, because its page stays visible and usable. At a later load, the
+shell mounts a frame again only when a built-in adapter made the frame's mount,
+that mount has ended, and the frame's same-origin document is its assigned
+resource, such as after the reader goes back. The shell mounts nothing at a
+load of another resource. It also mounts nothing at a load of a document that
+it cannot read, such as a page on a separate origin. A frame of a custom
+adapter gets no fresh mount at a later load.
 
 Decision: the shell mounts a frame again only at a load of its assigned
 resource, because a fresh mount navigates the frame to that resource and would
