@@ -16,6 +16,8 @@ export interface Timing {
   reason?: "recycle" | "replacement" | "retry" | "root-switch";
   tier?: number;
   views?: number;
+  leadViews?: number;
+  leadPeakBytes?: number;
   uncapturedViews?: number;
   retainedBytes?: number;
   encodedBytes?: number;

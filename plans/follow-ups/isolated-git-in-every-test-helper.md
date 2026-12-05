@@ -95,6 +95,14 @@
     `crates/mokly-git/tests/support/mod.rs:20` and `base` at
     `crates/mokly-cli/tests/changes_support/mod.rs:99`. It covers only the
     ignore rules of these two fixtures.
+  - On 2026-12-05 the branch `calummoore/screen-capture-optimization-dtjg`
+    also set a local `core.autocrlf=false` in that `base` and in
+    `Fixture::with_workers` at `crates/mokly-compare/tests/engine_support/mod.rs:58`.
+    Git for Windows sets `core.autocrlf=true` for the whole system, and the
+    product's base reads apply that checkout conversion. So on the Windows
+    runners of CI, the base keys of the fixture files differed from their
+    head keys, and five tests of the view pass failed. The setting covers
+    only the line endings of these two fixtures.
   - Mokly runs from tests keep the Git settings of the developer:
     - 16 test files build the product `SystemRunner`: 8 in `mokly-git`, 6 in
       `mokly-compare`, 1 in `mokly-publish`, and 1 in `mokly-render`. An
@@ -123,7 +131,7 @@
       pipe deadlock. Seventeen test files of `mokly-compare` include
       `mod support;`.
     - The local helper `git` at
-      `crates/mokly-compare/tests/engine_support/mod.rs:234` is private, and
+      `crates/mokly-compare/tests/engine_support/mod.rs:249` is private, and
       it sends no input. Other local helpers are at
       `crates/mokly-compare/tests/deep_tree_tests.rs:43`,
       `crates/mokly-cli/tests/changes_failures_tests.rs:9`,

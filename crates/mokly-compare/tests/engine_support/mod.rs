@@ -62,6 +62,10 @@ impl Fixture {
             write(directory.path(), path, text);
         }
         git(directory.path(), &["init", "--initial-branch=fixture-base"]);
+        // Git for Windows sets `core.autocrlf=true` for the whole system, and base
+        // extraction applies checkout conversion. Pin identity conversion, so the
+        // base reads the bytes of the working files on every host.
+        git(directory.path(), &["config", "core.autocrlf", "false"]);
         git(directory.path(), &["add", "."]);
         git(
             directory.path(),

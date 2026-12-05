@@ -61,8 +61,9 @@ In Serve, `build`, and `publish`, the `counts` and `end` records of
 views that the comparison prepared from one document, after it proved equal
 bytes and equal comparison metadata on both sides. Reused views do not count.
 
-In `build` and `publish` with Changes, the `counts` and `end` records of
-`review.compare-views` also carry `leadViews` and `leadPeakBytes`.
+In `build` and `publish` with Changes, the records of `review.compare-views`
+also carry `leadViews` and `leadPeakBytes`. The `start` record gives 0 for
+both.
 `leadViews` counts the [lead reads](./mokly-build-pass.md#lead-reads) that
 the view pass started, also the lead reads of views whose slots waited in the
 window. `leadPeakBytes` is the highest charge of the lead buffer. This charge
