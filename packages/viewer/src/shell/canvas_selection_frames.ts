@@ -7,6 +7,7 @@
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasFrameState } from "./canvas_selection.js";
+import type { FrameElementState } from "./frame_element_session.js";
 import { validFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import type { ShellRoute } from "./routes.js";
@@ -69,16 +70,25 @@ function readyKeys(
 export function canvasFrameStates(
   plans: readonly CanvasFramePlan[],
   sessions: ReadonlyMap<string, ShellFrameSession>,
+  elementSelection:
+    { frame: string; state: FrameElementState | undefined } | undefined,
 ): ReadonlyMap<string, CanvasFrameState> {
   return new Map(
     plans.map((plan) => {
       const session = sessions.get(plan.key);
+      const elements =
+        elementSelection?.frame === plan.key
+          ? elementSelection.state
+          : undefined;
       return [
         plan.key,
         {
           generation: session?.generation,
           shown: plan.hidden !== true,
           usage: readyKeys(session),
+          ...(elements?.kind === "ready"
+            ? { elementCount: elements.map.count }
+            : {}),
         },
       ];
     }),
@@ -94,7 +104,7 @@ export function frameStatesSignature(
       ([key, state]) =>
         `${key}:${state.generation ?? "-"}:${state.shown}:${
           state.usage ? [...state.usage].join(",") : "-"
-        }`,
+        }:${state.elementCount ?? "-"}`,
     )
     .join("|");
 }

@@ -250,8 +250,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     if (layoutChanged || !sameFrameIdentity(session.identity, input.identity)) {
       session.identity = input.identity;
       registry?.changed();
-      if (layoutChanged)
-        void registry?.geometry.refresh().catch(() => undefined);
+      if (layoutChanged) registry?.refreshGeometry();
     }
     if (registry && !sameJsonValue(session.usage, input.usage))
       void adoptUsage(registry, session, input.usage, replace, setStatus);

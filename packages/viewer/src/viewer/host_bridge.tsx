@@ -1,24 +1,14 @@
 /** Public viewer handle and event bridge over the shared shell frame registry. */
 
 import type { MutableRefObject, RefObject } from "react";
-import {
-  useCallback,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { flushSync } from "react-dom";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { FrameError } from "@mokly/frame/internal";
 import { LabelLayer } from "@mokly/ui/highlight-label";
 
 import { viewerFailures } from "../host/failures.js";
-import type {
-  MoklyViewerHandle,
-  MoklyViewerProps,
-  PickEnd,
-} from "../host/types.js";
+import type { MoklyViewerProps, PickEnd } from "../host/types.js";
+import { useShellComparisonMode } from "../shell/comparison_mode.js";
 import {
   useOptionalShellFrameRegistry,
   useOptionalShellInspectionController,
@@ -26,12 +16,14 @@ import {
 } from "../shell/frame_registry.js";
 import { useShellStore } from "../shell/store_context.js";
 
+import { useHostBridgeElementHighlight } from "./host_bridge_element_highlight.js";
+import { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { useHostBridgeEvents } from "./host_bridge_events.js";
 import { useViewerEvidenceRestoration } from "./host_bridge_evidence.js";
 import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
+import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
-import { activateViewerPick } from "./host_bridge_pick.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
   ViewerInspectionLayer,
@@ -59,6 +51,17 @@ export function ViewerHostBridge({
 }: HostBridgeProps) {
   const registry = useOptionalShellFrameRegistry();
   const inspection = useOptionalShellInspectionController();
+  const mode = useShellComparisonMode();
+  const latestMode = useRef(mode);
+  latestMode.current = mode;
+  const visibleCurrentSessions = useCallback(
+    () =>
+      latestMode.current === "current"
+        ? (inspection?.visibleSessions() ?? [])
+        : [],
+    [inspection],
+  );
+  const [elementPick] = useState(() => new ViewerElementPick());
   const geometry = useMemo(
     () => new ViewerInspectionGeometryOwnership(registry),
     [registry],
@@ -71,6 +74,7 @@ export function ViewerHostBridge({
   >(undefined);
   const presentationRef = useRef(presentation);
   const operation = useRef(0);
+  const cancellation = useRef<AbortController | undefined>(undefined);
   const pendingOperation = useRef(0);
   const pendingSessions = useRef<ReadonlySet<ShellFrameSession> | undefined>(
     undefined,
@@ -95,9 +99,10 @@ export function ViewerHostBridge({
       () => active.current,
     ),
   );
-  const reportFrameError = useCallback(
+  const reportElement = useCallback(
     (error: unknown) => {
-      report(error, "frame");
+      const safe = report(error, "frame");
+      return error instanceof FrameError ? error : safe;
     },
     [report],
   );
@@ -114,34 +119,54 @@ export function ViewerHostBridge({
         () => callbacks.current,
         () => active.current,
         () => {
-          pendingSessions.current = undefined;
           pickSessions.current = undefined;
-          inspection?.cancelPick();
+          if (!elementPick.stop()) inspection?.cancelPick();
           geometry.clear();
           publishPresentation(undefined);
         },
-        (error) => report(error, "frame"),
+        (error, target) =>
+          target === "element" ? reportElement(error) : report(error, "frame"),
       ),
-    [geometry, inspection, publishPresentation, report],
+    [
+      elementPick,
+      geometry,
+      inspection,
+      publishPresentation,
+      report,
+      reportElement,
+    ],
   );
 
   const clearInspection = useCallback(
     (reason?: PickEnd) => {
+      const ownsPick = picking.active || picking.activating;
       const owned =
-        presentationRef.current !== undefined ||
-        pendingOperation.current !== 0 ||
-        picking.active ||
-        picking.activating;
+        presentationRef.current !== undefined || pendingOperation.current !== 0;
       operation.current += 1;
+      cancellation.current?.abort();
       pendingOperation.current = 0;
       pendingSessions.current = undefined;
       geometry.clear();
-      picking.end(reason);
       publishPresentation(undefined);
-      if (inspection && owned)
+      if (inspection && owned && !ownsPick)
         void inspection.highlightInstances([]).catch(() => undefined);
+      picking.end(reason);
     },
     [geometry, inspection, picking, publishPresentation],
+  );
+  const clearElementHighlight = useCallback(() => {
+    if (
+      presentationRef.current?.kind === "elements" &&
+      !pendingOperation.current
+    )
+      clearInspection();
+  }, [clearInspection]);
+  const reportFrameError = useCallback(
+    (error: unknown) => {
+      clearElementHighlight();
+      report(error, "frame");
+    },
+    [clearElementHighlight, report],
   );
 
   const { receive, receiveInstance } = useHostBridgeEvents({
@@ -151,12 +176,14 @@ export function ViewerHostBridge({
     inspection,
     picking,
     pickSessions,
+    registry,
     report,
     selectedEntryPath: store.state.selection.screenPath,
   });
 
   const evidenceChanged = useViewerEvidenceRestoration({
     active,
+    cancellation,
     clearInspection,
     geometry,
     inspection,
@@ -166,11 +193,13 @@ export function ViewerHostBridge({
     picking,
     pickSessions,
     presentation: presentationRef,
+    publish: publishPresentation,
     registry,
   });
 
   useHostBridgeLifecycle({
     active,
+    cancellation,
     clearInspection,
     evidenceChanged,
     failureOwner,
@@ -184,6 +213,7 @@ export function ViewerHostBridge({
   });
 
   const highlightInstances = useHostBridgeHighlight({
+    cancellation,
     clearInspection,
     geometry,
     inspection,
@@ -195,63 +225,45 @@ export function ViewerHostBridge({
     report,
   });
 
-  useImperativeHandle(
+  const highlightElements = useHostBridgeElementHighlight({
+    cancellation,
+    geometry,
+    highlightInstances,
+    operation,
+    pendingOperation,
+    pendingSessions,
+    picking,
+    publish: publishPresentation,
+    registry,
+    report: reportElement,
+    visibleCurrentSessions,
+  });
+  useViewerHostHandle({
+    cancellation,
+    clearInspection,
+    elementPick,
+    geometry,
     handleRef,
-    (): MoklyViewerHandle => ({
-      select(selection) {
-        try {
-          flushSync(() => latestStore.current.select(selection));
-        } catch (error) {
-          throw report(error, "selection");
-        }
-      },
-      highlightInstance: (instance) =>
-        highlightInstances(instance ? [instance] : []),
-      highlightInstances,
-      async scrollToInstance(instance) {
-        if (!inspection) throw new Error("The viewer is not ready.");
-        try {
-          await inspection.scrollToInstance(instance);
-        } catch (error) {
-          throw report(error, "frame");
-        }
-      },
-      startPick: () =>
-        picking.start((current) =>
-          activateViewerPick({
-            current,
-            geometry,
-            inspection,
-            pendingSessions,
-            pickSessions,
-            publish: publishPresentation,
-            registry,
-            root,
-          }),
-        ),
-      cancelPick: () => {
-        if (picking.active || picking.activating)
-          clearInspection({ reason: "cancelled" });
-      },
-    }),
-    [
-      handleRef,
-      highlightInstances,
-      clearInspection,
-      geometry,
-      inspection,
-      picking,
-      publishPresentation,
-      report,
-      root,
-    ],
-  );
+    highlightElements,
+    highlightInstances,
+    latestStore,
+    pendingSessions,
+    picking,
+    pickSessions,
+    publish: publishPresentation,
+    registry,
+    report,
+    reportElement,
+    root,
+    visibleCurrentSessions,
+  });
 
   if (!registry) return <LabelLayer />;
   return (
     <ViewerInspectionLayer
       model={store.catalogue.publicModel}
       onError={reportFrameError}
+      onUnavailable={clearElementHighlight}
       onSelect={(session, key, boxes) =>
         receiveInstance(session, key, boxes, "click")
       }

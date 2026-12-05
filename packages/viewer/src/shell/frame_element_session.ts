@@ -74,7 +74,8 @@ export class FrameElementSession {
   private evidence: ElementEvidence | undefined;
   private reading: Promise<FrameElementState> | undefined;
   private attempted = false;
-  private checking = false;
+  private checking: Promise<FrameElementState> | undefined;
+  private geometryChanged = false;
   private checkAgain = false;
   private state: FrameElementState;
   inspect = false;
@@ -117,6 +118,7 @@ export class FrameElementSession {
 
   prepare(cache: FrameElementMapCache | undefined): Promise<FrameElementState> {
     if (this.reading) return this.reading;
+    if (this.checking) return this.checking;
     const { elementMapIdentity, mounted, usage } = this.session;
     if (
       !cache ||
@@ -136,11 +138,13 @@ export class FrameElementSession {
     return this.reading;
   }
 
-  geometry(): void {
+  geometry(checkNow: boolean): void {
+    this.geometryChanged = true;
+    if (!checkNow) return;
     if (!this.evidence || !this.work.current()) return;
     // One more check covers events that arrive during the current check.
     if (this.checking) this.checkAgain = true;
-    else void this.check(this.evidence);
+    else this.check(this.evidence);
   }
 
   dispose(): void {
@@ -181,25 +185,50 @@ export class FrameElementSession {
     }
   }
 
-  private async check(evidence: ElementEvidence): Promise<FrameElementState> {
-    this.checking = true;
+  async recheckIfChanged(notifyPick: boolean): Promise<FrameElementState> {
+    if (this.checking) await this.checking;
+    if (this.checking) return this.checking;
+    return this.geometryChanged && this.evidence && this.work.current()
+      ? this.check(this.evidence, notifyPick)
+      : this.state;
+  }
+
+  private check(
+    evidence: ElementEvidence,
+    notifyPick = true,
+  ): Promise<FrameElementState> {
+    this.geometryChanged = false;
+    this.checking = this.runCheck(evidence, notifyPick);
+    return this.checking;
+  }
+
+  private async runCheck(
+    evidence: ElementEvidence,
+    notifyPick: boolean,
+  ): Promise<FrameElementState> {
     const { count, tagChecksum } = evidence.map;
+    let request: Promise<void>;
+    try {
+      request = evidence.mounted.checkElements({ count, tagChecksum });
+    } catch (error) {
+      request = Promise.reject(error);
+    }
     let state: FrameElementState = evidence;
     try {
-      await evidence.mounted.checkElements({ count, tagChecksum });
+      await request;
     } catch {
       state = CHECK_FAILED;
     }
     try {
       if (!this.work.current()) return FRAME_USAGE_UNAVAILABLE;
       this.publish(state);
-      if (state === CHECK_FAILED) this.failed(this.session);
+      if (notifyPick && state === CHECK_FAILED) this.failed(this.session);
       return state;
     } finally {
-      this.checking = false;
+      this.checking = undefined;
       if (this.checkAgain) {
         this.checkAgain = false;
-        this.geometry();
+        this.geometry(true);
       }
     }
   }

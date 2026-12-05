@@ -8,6 +8,8 @@ import {
   elementMapPath,
   renderElementMapPath,
 } from "../src/catalogue/delivery_paths.js";
+import { scrollToFrameElement } from "../src/shell/frame_element_inspection.js";
+import { frameElementRef } from "../src/shell/frame_element_targets.js";
 import { stageRenderId } from "../src/shell/stage_sources.js";
 
 import {
@@ -171,6 +173,26 @@ test("a control preview reads its render map URL and keeps a 404 or 410 for that
       [`/${renderElementMapPath(id)}`],
     );
   }
+});
+
+test("a checked control preview cannot produce or accept a saved element reference", async () => {
+  const { registry } = elementRegistry();
+  const { session } = addFrame(registry, {
+    identity: { kind: "render", renderId: "render-id.1" },
+  });
+  const state = await registry.elements.prepare(session);
+  assert.equal(state.kind, "ready");
+  assert.equal(frameElementRef(session, state, 0), null);
+  await assert.rejects(
+    scrollToFrameElement(registry, [session], {
+      screenPath: "home",
+      viewport: "desktop",
+      colorScheme: "light",
+      documentKey,
+      element: 0,
+    }),
+    { code: "missing-instance" },
+  );
 });
 
 test("map regions that do not match frame usage prevent a runtime check on that frame", async () => {

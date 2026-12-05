@@ -63,9 +63,6 @@ test("Changes ignores geometry outside a pick and reports a failed check to the 
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   registry.emit(session, { type: "geometry" });
   assert.equal(checks, 1);
-  registry.elements.setDemand({ inspect: true, hostListens: false });
-  assert.equal(checks, 1);
-  registry.elements.setDemand({ inspect: false, hostListens: false });
   const failures: number[] = [];
   const stop = registry.elements.watchPick([session], (frame) => {
     failures.push(frame.generation);
@@ -78,6 +75,36 @@ test("Changes ignores geometry outside a pick and reports a failed check to the 
   assert.deepEqual(failures, [session.generation]);
   registry.emit(session, { type: "geometry" });
   assert.equal(checks, 2);
+});
+
+test("returning to Inspect checks a change in Changes once and keeps the state ready until the check fails", async () => {
+  const { registry } = elementRegistry();
+  const recheck = deferred<void>();
+  let checks = 0;
+  const mounted = elementMount(() =>
+    ++checks === 1 ? Promise.resolve() : recheck.promise,
+  );
+  registry.elements.setDemand({ inspect: true });
+  const { session } = addFrame(registry, { mounted });
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  registry.elements.setDemand({ inspect: false });
+  registry.elements.setDemand({ inspect: true });
+  assert.equal(checks, 1, "returning without a change");
+
+  registry.elements.setDemand({ inspect: false });
+  registry.emit(session, { type: "geometry" });
+  registry.emit(session, { type: "geometry" });
+  assert.equal(checks, 1, "changes outside Inspect");
+  registry.elements.setDemand({ inspect: true });
+  assert.equal(checks, 2);
+  assert.equal(registry.elements.getState(session).kind, "ready");
+
+  const result = registry.elements.prepare(session);
+  recheck.reject(new FrameError("invalid-boundary"));
+  assert.deepEqual(await result, { kind: "unavailable", reason: "check" });
+  registry.elements.setDemand({ inspect: false });
+  registry.elements.setDemand({ inspect: true });
+  assert.equal(checks, 2, "the failed check cleared the flag");
 });
 
 test("geometry during an outstanding runtime check requires one later check", async () => {

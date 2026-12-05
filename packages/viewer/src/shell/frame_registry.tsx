@@ -28,6 +28,7 @@ import type {
   FrameElementReads,
 } from "./frame_element_cache.js";
 import { ShellFrameElementController } from "./frame_element_controller.js";
+import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
 import type { FrameLayout } from "./frame_layout_context.js";
@@ -73,6 +74,7 @@ export class ShellFrameRegistry {
   private generation = 0;
   private revision = 0;
   readonly geometry: ShellFrameGeometryController;
+  readonly elementGeometry: ShellFrameElementGeometry;
   readonly inspection: ShellInspectionController;
   readonly elements: ShellFrameElementController;
 
@@ -82,6 +84,7 @@ export class ShellFrameRegistry {
     elementReads?: FrameElementReads,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
+    this.elementGeometry = new ShellFrameElementGeometry(this);
     this.inspection = new ShellInspectionController(this);
     this.elements = new ShellFrameElementController(elementReads);
   }
@@ -110,9 +113,14 @@ export class ShellFrameRegistry {
     if (!this.sessions.has(session)) return;
     if (event.type === "geometry") {
       this.elements.geometry(session);
-      void this.geometry.refresh([session]).catch(() => undefined);
+      this.refreshGeometry([session]);
     }
     for (const listener of this.eventListeners) listener(session, event);
+  }
+
+  refreshGeometry(sessions?: readonly ShellFrameSession[]): void {
+    void this.geometry.refresh(sessions).catch(() => undefined);
+    void this.elementGeometry.refresh(sessions).catch(() => undefined);
   }
 
   add(session: ShellFrameSession): void {
@@ -139,6 +147,7 @@ export class ShellFrameRegistry {
     this.revision += 1;
     this.elements.sync();
     this.geometry.sync();
+    this.elementGeometry.sync();
     for (const listener of this.listeners) listener();
   }
 }

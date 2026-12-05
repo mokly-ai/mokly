@@ -1,10 +1,14 @@
+import type { PickTarget } from "../host/types.js";
+
 import {
   FrameElementMapCache,
   type FrameElementReads,
 } from "./frame_element_cache.js";
+import { isElementPickRequestError } from "./frame_element_pick_errors.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   FrameElementSession,
+  type ElementMountedFrame,
   type FrameElementState,
 } from "./frame_element_session.js";
 import { frameIsShown } from "./frame_instances.js";
@@ -18,6 +22,7 @@ interface FrameElementDemand {
 interface ElementPick {
   sessions: ReadonlySet<ShellFrameSession>;
   onFailedCheck(session: ShellFrameSession): void;
+  onRequestError?: (error: unknown) => void;
 }
 
 /** Map reads, runtime checks, and element state owned by one shell root. */
@@ -28,6 +33,8 @@ export class ShellFrameElementController {
   private demand: FrameElementDemand = { inspect: false, hostListens: false };
   private resize: ResizeObserver | undefined;
   private pick: ElementPick | undefined;
+  private stoppingPick: Promise<void> | undefined;
+  private readonly pickErrors = new WeakSet<object>();
 
   constructor(reads?: FrameElementReads) {
     this.cache = reads && new FrameElementMapCache(reads);
@@ -79,22 +86,23 @@ export class ShellFrameElementController {
       const inspect = shown && this.demand.inspect;
       const host =
         shown && this.demand.hostListens && session.status === "ready";
-      const newlyShown = (inspect && !frame.inspect) || (host && !frame.host);
+      const enteringInspect = inspect && !frame.inspect;
+      const newlyShown = enteringInspect || (host && !frame.host);
       frame.inspect = inspect;
       frame.host = host;
       const hasMapSource = Boolean(this.cache && session.elementMapIdentity);
       frame.syncIdle(hasMapSource);
       if (newlyShown && hasMapSource) void frame.prepare(this.cache);
+      if (enteringInspect) void frame.recheckIfChanged(true);
     }
   }
 
   geometry(session: ShellFrameSession): void {
-    if (!this.cache || !session.elementMapIdentity) return;
-    if (
+    const checkNow = Boolean(
       this.pick?.sessions.has(session) ||
-      (this.demand.inspect && frameIsShown(session))
-    )
-      this.frames.get(session)?.geometry();
+      (this.demand.inspect && frameIsShown(session)),
+    );
+    this.frames.get(session)?.geometry(checkNow);
   }
 
   /** Read a stable snapshot for a session. */
@@ -115,16 +123,79 @@ export class ShellFrameElementController {
     );
   }
 
+  /** Read first, then check changes that arrived while no check was due. */
+  async preparePick(session: ShellFrameSession): Promise<FrameElementState> {
+    const frame = this.frames.get(session);
+    if (!frame) return FRAME_USAGE_UNAVAILABLE;
+    await frame.prepare(this.cache);
+    return frame.recheckIfChanged(false);
+  }
+
   /** Check these frames on geometry events and report their failed checks. */
   watchPick(
     sessions: Iterable<ShellFrameSession>,
     onFailedCheck: (session: ShellFrameSession) => void,
+    onRequestError?: (error: unknown) => void,
   ): () => void {
-    const pick = { sessions: new Set(sessions), onFailedCheck };
+    const pick = {
+      sessions: new Set(sessions),
+      onFailedCheck,
+      ...(onRequestError ? { onRequestError } : {}),
+    };
     this.pick = pick;
     return () => {
       if (this.pick === pick) this.pick = undefined;
     };
+  }
+
+  async inspect<T>(
+    session: ShellFrameSession,
+    target: PickTarget,
+    request: () => Promise<T>,
+  ): Promise<T> {
+    const pick = this.pick;
+    const frame = this.frames.get(session);
+    const current = () =>
+      this.pick === pick &&
+      frame === this.frames.get(session) &&
+      !session.controller.signal.aborted;
+    try {
+      return await request();
+    } catch (error) {
+      if (
+        pick?.onRequestError &&
+        pick.sessions.has(session) &&
+        current() &&
+        (await isElementPickRequestError(session, target, error)) &&
+        current()
+      ) {
+        if (typeof error === "object" && error !== null)
+          this.pickErrors.add(error);
+        pick.onRequestError(error);
+      }
+      throw error;
+    }
+  }
+
+  reportedPickError(error: unknown): boolean {
+    return (
+      typeof error === "object" && error !== null && this.pickErrors.has(error)
+    );
+  }
+
+  stopPickFrames(mounts: Iterable<ElementMountedFrame>): void {
+    const pending = Promise.allSettled([
+      this.stoppingPick ?? Promise.resolve(),
+      ...[...mounts].map(async (mount) => mount.pickElements(false)),
+    ]).then(() => undefined);
+    this.stoppingPick = pending;
+    void pending.then(() => {
+      if (this.stoppingPick === pending) this.stoppingPick = undefined;
+    });
+  }
+
+  waitForPickStop(): Promise<void> | undefined {
+    return this.stoppingPick;
   }
 
   reset(): void {

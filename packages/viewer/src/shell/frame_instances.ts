@@ -23,12 +23,20 @@ export function matchesFrameInstance(
   session: ShellFrameSession,
   instance: InstanceRef,
 ): boolean {
+  return matchesFrameScope(session, instance);
+}
+
+/** Match the effective entry, step, viewport and colour scheme of a frame. */
+export function matchesFrameScope(
+  session: ShellFrameSession,
+  reference: Omit<InstanceRef, "key">,
+): boolean {
   const identity = session.identity;
   return (
-    identity.entryPath === instance.screenPath &&
-    identity.stepIndex === instance.stepIndex &&
-    identity.viewport === instance.viewport &&
-    identity.colorScheme === instance.colorScheme
+    identity.entryPath === reference.screenPath &&
+    identity.stepIndex === reference.stepIndex &&
+    identity.viewport === reference.viewport &&
+    identity.colorScheme === reference.colorScheme
   );
 }
 

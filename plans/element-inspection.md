@@ -3133,7 +3133,7 @@ also checks a frame whose page changed while no check was due.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] the portable integer rule
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-- [ ] Load a frame's map, and run the runtime check, when the frame first
+- [x] Load a frame's map, and run the runtime check, when the frame first
       shows in Inspect, before the first element click. Cal chose option A
       of review finding 95 on 2026-12-03: a frame names an element only
       after a runtime check passes. In another tab, load the map on the
@@ -3147,21 +3147,26 @@ also checks a frame whose page changed while no check was due.
       rules of `docs/protocol/mokly-element-map.md`, section "Reads", and
       `docs/protocol/mokly-viewer-element-selection.md`, section "Maps", to
       match.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [x] Send the map's count and checksum to the adapter, and handle a failed
       runtime check.
       Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-- [ ] Add the element selection to the reducer in
+- [x] Add the element selection to the reducer in
       `packages/viewer/src/shell/canvas_selection.ts`, with its clearing
       rules.
-- [ ] Add `ElementRef`, the element hover and click events, and the element
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Add `ElementRef`, the element hover and click events, and the element
       pick to `packages/viewer/src/host/types.ts` and the host bridge.
       When an element or instance request rejects with a usage or marker
       error during an element pick, the host ends its pick too.
-- [ ] Add element markers, element highlight, and scroll to an element,
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Add element markers, element highlight, and scroll to an element,
       beside their instance forms in `packages/viewer/src/shell/frame_markers.ts`
       and `packages/viewer/src/shell/frame_inspection_controller.ts`.
-- [ ] Accept an `ElementRef` only on a mounted frame of its document key, for
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Accept an `ElementRef` only on a mounted frame of its document key, for
       markers, highlights, and scrolls.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [ ] Keep a control render's element map as a file of its preview bundle in
       Serve, remove `elements` from the control render response, and read the
       map from the bundle under the load rule above. Cal's answer E of
@@ -3240,10 +3245,11 @@ also checks a frame whose page changed while no check was due.
       and `docs/protocol/cloud/catalogue-hosting.md` links the read rule.
       Milestone 25 wrote the read moment in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
-  - [ ] Add a viewer test with a test host that listens to hover, such as
+  - [x] Add a viewer test with a test host that listens to hover, such as
         the host of `packages/viewer/tests/browser_entry.tsx`. In the Browse
         tab, a frame reads its map, and its hover events carry `element`
         after its check passes.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option C of item 140,
       `plans/follow-ups/element-pick-swallows-clicks-after-page-change.md`.
@@ -3254,8 +3260,9 @@ also checks a frame whose page changed while no check was due.
       `docs/protocol/mokly-viewer-element-host-features.md` states the rule.
       No frame message changes, and each `geometry` event during a pick costs
       one check request. The TODO of item 130 runs the same check in Inspect.
-  - [ ] Add a viewer test in which a page change during an element pick
+  - [x] Add a viewer test in which a page change during an element pick
         fails the check. The pick ends once, with `evidence`.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option A of item 147,
       `plans/follow-ups/page-change-outside-inspect-skips-check.md`, which
@@ -3267,17 +3274,18 @@ also checks a frame whose page changed while no check was due.
       gets in every tab, and each such moment costs one check request. A
       failed check makes the frame a frame without element details, which
       offers no element to pick. No frame message changes.
-  - [ ] Build the flag and the two check moments in the element controller
+  - [x] Build the flag and the two check moments in the element controller
         of the viewer, and add a viewer test. A `geometry` event outside
         Inspect, after a passed check, gives one check when the frame shows
         in Inspect again, and one check before an element pick starts on the
         frame. Without such an event, neither moment sends a check request.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [ ] State the rule in the section "Maps" of
         `docs/protocol/mokly-viewer-element-selection.md` and in the section
         "Element Pick" of
         `docs/protocol/mokly-viewer-element-host-features.md`.
   - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option A of item 141,
+- [x] Apply option A of item 141,
       `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. A click
       selects the element under the pointer only when the component that
       decides the click holds that element. Otherwise the selection stays.
@@ -3288,13 +3296,17 @@ also checks a frame whose page changed while no check was due.
       The section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`
       states the rule. Milestone 8 wires the clicks and the hover outline to
       the rule, as its first TODO says, and deletes the item.
-  - [ ] Give the canvas selection this rule. The map gives the element's
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] Give the canvas selection this rule. The map gives the element's
         owner region, and the usage ranges give the region around each
         region. The frame's click event stays as it is.
-  - [ ] Add a viewer test with an instance that writes text directly into
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] Add a viewer test with an instance that writes text directly into
         its parent element. While the instance is selected, or holds the
         selected element, a click on that text keeps the selection.
-- [ ] Add viewer tests for the loader, the reducer, and the host features.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Add viewer tests for the loader, the reducer, and the host features.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 
 ## Milestone 8: Element selection UI
 
