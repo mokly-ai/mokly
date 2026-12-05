@@ -1287,6 +1287,27 @@ follow-up items `branch-rule-differs-from-git.md` and
 Not chosen: **A**, refuse `HEAD` only. **C**, keep the rule. **D**, the
 `gix-validate` crate.
 
+### 181. Fewer questions, and a scope freeze: C
+
+Decided 2026-12-05, Cal: **C**, the process rule of the viewer plan's item
+143, "Too many questions slow the plan", applied to this plan, the plan
+`mokly-connect`, and every sub-workspace of both.
+
+- **Design calls.** An orchestrator settles an edge case inside a recorded
+  decision as a design call. It shows each call to Cal in one line, and Cal
+  can reverse it. It asks Cal only for a new gate or rejection, a change of
+  a stored format or a frame message, a reversal of one of his decisions,
+  or a new rule for hosts.
+- **Scope freeze.** A review finding that is not a defect in the
+  milestone's own changes goes to the after-merge list, the items under
+  `plans/follow-ups/` that "After the merge" below names. A decision that
+  such an item needs waits until someone takes the item.
+- **Review rounds.** A docs or mockup milestone gets one review round. A
+  code milestone keeps two.
+
+Not chosen: **A**, keep the process. **B**, design calls without the scope
+freeze.
+
 ### Decisions in Firna-AI/agent-runner
 
 Cal answered these items of the agent-runner reviews on 2026-12-03. Milestone
@@ -2670,6 +2691,19 @@ Depends on: every other milestone
   kind of `plans/live-presence-cursors.md`.
 - **Conductive.** Conductive adopts `Firna-AI/agent-runner` in its own
   change. It is not work of this plan.
+
+## After the merge
+
+Decision 181 C keeps these items out of the milestones. Each one waits in
+`plans/follow-ups/` until someone takes it, and it asks its decision then.
+
+- `own-endpoint-destination-rule.md` (405) and
+  `head-requests-reach-get-handlers.md` (409), from Milestone 6.
+- `host-tab-width-can-hide-the-stage.md` (600) and
+  `catalogue-maximum-ignores-right-panel.md`, from Milestone 36.
+- `mockup-child-drawings-can-match-their-parent.md` (306), from Milestone 37.
+- From the plan `mokly-connect`: the planner check of bounded prune deletes
+  (205), the skills change of item 219, and the generated notices of 204 G.
 
 ## Post-merge follow-up (non-blocking)
 
