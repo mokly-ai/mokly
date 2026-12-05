@@ -2901,13 +2901,16 @@ The Connect forms of Milestone 7 found two field types in the drawings that
 misbehave in a browser. The calls from the login panes in the design say
 what to draw.
 
-- [ ] Give the registered input a `secret` type, which masks its value,
+- [x] Give the registered input a `secret` type, which masks its value,
       asks for no saved password and is never rewritten by the keyboard, and
       draw the subscription token, the API key and the endpoint's key with
       it.
-- [ ] Draw the endpoint's address with the `identifier` type, as the slug
+- [x] Draw the endpoint's address with the `identifier` type, as the slug
       fields are drawn.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`.
+- [x] Run the mockup checks named in `docs/mockups/README.md`.
+
+The report and the screenshots are in `.context/agents-panel/m7/`, with the
+names `m42-*`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

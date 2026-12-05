@@ -102,7 +102,7 @@ function KindForm({
             moklyInstance="login-token"
             label={copy.subscription.label}
             name="login-token"
-            type="password"
+            type="secret"
             placeholder={copy.subscription.placeholder}
             // The pasted token stays in its field while Connect runs, held
             // still, and after a refusal, which was not about the token. The
@@ -126,7 +126,7 @@ function KindForm({
             moklyInstance="login-key"
             label={copy.apiKey.label(agent)}
             name="login-key"
-            type="password"
+            type="secret"
             placeholder={copy.apiKey.placeholder}
           />
           <ConnectAction agent={agent} />
@@ -140,14 +140,14 @@ function KindForm({
             moklyInstance="login-address"
             label={copy.endpoint.address}
             name="login-address"
-            type="text"
+            type="identifier"
             placeholder={copy.endpoint.addressPlaceholder}
           />
           <Input
             moklyInstance="login-endpoint-key"
             label={copy.endpoint.key}
             name="login-key"
-            type="password"
+            type="secret"
             placeholder={copy.apiKey.placeholder}
           />
           <ConnectAction agent={agent} />
