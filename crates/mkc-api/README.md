@@ -49,6 +49,16 @@ envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 
+`GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
+member. The API starts one hub with the Postgres relay when it begins serving.
+Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
+to listen and one to send.
+[Environments](../../docs/ops/environment.md#workload-settings) counts every
+database session of an API pod. Tests can inject an in-memory relay.
+On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
+the upgraded sockets to finish during graceful shutdown.
+[Live channel](../../docs/protocol/cloud/live-channel.md)
+
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace
 and project create and full-update commands take typed slugs; a conflict
@@ -131,6 +141,17 @@ tests. Every replica claims attempts at a two-second idle interval, runs them
 within its process limit and reconciles sandbox inventory every five minutes.
 Postgres claims, leases and outcome fences coordinate replicas. With the group
 absent, webhooks schedule no builds and no build worker runs.
+
+`SIGINT` or `SIGTERM` stops build claims and starts HTTP graceful shutdown.
+The API waits up to 15 seconds for builds to hand off. Publish preparation
+and launch can finish before detach. The worker releases the lease after
+detach settles the active log write.
+It requeues work dropped before takeover without delay or an attempt charge.
+A claim that returns after the stop handles its attempt in the blocking task.
+Another replica can resume publish in the same attempt. The API logs a warning
+if the hand-off reaches its time limit.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read
@@ -141,7 +162,7 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
-Build failure views expose the 0.18.0 runner causes. Unrecognized CLI codes
+Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
 Optional billing verifies both catalogue prices once at startup; when a price
@@ -169,13 +190,14 @@ use their existing behavior. `GET /v1/health` is public, sets
 version, the build revision and live migration readiness; pending migrations
 return 503 `migrations-pending`.
 
-`ApplicationFactory::create` returns an `Application` with two entry points.
+`ApplicationFactory::create` returns an `Application` with three serving entry points.
 The `serve` command uses `Application::serve`, which binds the `bind` setting.
 `Application::serve_on` serves a `tokio::net::TcpListener` that the caller
 already bound, in place of the `bind` setting. An embedding caller can bind
 port 0 and write the bound address into the `api_origin` setting. No other
-socket can then take the port before the API serves. Both entry points serve
-the same routes, run the same workers and stop in the same way.
+socket can then take the port before the API serves. `Application::serve_on_until`
+accepts a shutdown future from the caller. All three entry points serve the same
+routes, run the same workers and close live sockets during graceful shutdown.
 
 ## Quick Start
 
@@ -358,8 +380,10 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) — `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`, the composition root that migrates, connects the store, selects the mailer, composes every service and worker and returns the `Application` that serves; the configured factory takes an injected `GitHubProviderFactory`, `BillingProviderFactory` and `BuildProviderFactory` for embedded use, and the `WorkerIntervals` of its worker loops.
-- [application_server.rs](./src/application_server.rs) — the `Application` implementation, which serves the router and runs every worker. `serve` binds the `bind` setting. `serve_on` serves a listener that the caller bound.
+- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
+- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers.
+- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the upgraded sockets and waits for the build worker to hand off its work.
+- [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
 - [contract/responses.rs](./src/contract/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
@@ -367,6 +391,10 @@ setting or test detection that selects the fake runner. The
 - [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
+- The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
+- WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
+- Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
+- Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.
 - [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop and the build claim loop. The default holds the production pauses: one second, five seconds and two seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.

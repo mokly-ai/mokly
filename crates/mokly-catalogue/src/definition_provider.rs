@@ -1,5 +1,7 @@
 //! Definition-provider boundary for the sidecar describe inventory.
 
+use std::collections::BTreeMap;
+
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::{FolderRecord, SourceLocation};
 
@@ -23,6 +25,17 @@ pub struct ProvidedDefinition {
     pub input: EntryInput,
     /// Handles, saved slots, control hints, and data exclusions.
     pub rendering: ProvidedRendering,
+    /// Stories by variant slug, with the empty key for the parent.
+    pub stories: BTreeMap<String, ProvidedStory>,
+}
+
+/// Storybook metadata returned by the definition provider.
+#[derive(Clone, Debug)]
+pub struct ProvidedStory {
+    /// Story name.
+    pub name: String,
+    /// Published ID, independent of the Storybook URL.
+    pub id: Option<String>,
 }
 
 /// One describe inventory, with private imported sources kept separate from entries.
@@ -37,7 +50,7 @@ pub struct Definitions {
     /// Unevaluated bundle graph and installed class-map identity.
     pub generation: Option<JavaScriptGeneration>,
     /// Folder handles whose paths are already complete.
-    pub bindings: std::collections::BTreeMap<String, ResolvedDefinition>,
+    pub bindings: BTreeMap<String, ResolvedDefinition>,
     /// All source-attributed authoring failures collected by describe.
     pub issues: Vec<Issue>,
     /// Non-inference generation warnings.

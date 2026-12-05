@@ -9,15 +9,16 @@ and the earlier 0.18 format cutover from 0.14.
 
 ## Frame Upgrade
 
-1. Deploy the app and API from `main`. The workspace viewer requires frame
-   wire version 4, and pages from 0.19 use frame wire version 3.
-2. Republish each hosted catalogue with the workspace CLI from a clean
-   committed checkout of the deployed commit. Use the publish command below.
-3. Run the [publish proof](./deploy.md#publish-proof).
+1. Deploy the app, the API and the catalogue server from `main`. The
+   catalogue server sends the frame probe of the deployed commit to each page
+   that loads `mokly-viewer/client/frame-probe.js`, as
+   [catalogue hosting](../protocol/cloud/catalogue-hosting.md#frame-probe)
+   says. Those publications need no republish.
+2. Run the [publish proof](./deploy.md#publish-proof).
 
 The upload envelope remains 3, the index remains 9, and entry details remain 4.
 The upgrade needs no database reset. Existing publications keep their bytes.
-Their frame interaction needs a new publication from a matching CLI.
+Their frame interaction needs no new publication.
 
 The steps below apply only to environments that still need the earlier
 0.18 format cutover from 0.14. Republish with the workspace CLI after that
@@ -64,7 +65,7 @@ Run these steps in order after the change merges.
    Remove the `preview` label, wait for cleanup, and add the label again; the
    new namespace seeds an empty database. Each cycle issues a new catalogue
    certificate, so respect the
-   [certificate limits](./preview.md#costs-and-certificate-limits).
+   [certificate limits](./preview-costs.md).
 5. Run the preview proof on the next labelled PR: its capture, seed and
    **Sample project** must pass. A capture-job change takes effect only after
    it merges, because `pull_request_target` runs the workflow from `main`.

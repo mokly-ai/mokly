@@ -182,6 +182,7 @@ pub(super) fn configured_probe(retain: bool, missing_dark_mobile: bool, bound: u
             stylesheet_imports: Default::default(),
             stylesheet_resolution_files: Default::default(),
             stylesheet_resolution_roots: Default::default(),
+            stylesheet_text: Default::default(),
             config,
             catalogue,
             plans,

@@ -55,6 +55,10 @@
     the same code, the fields of `review.compare-views`. That task cannot
     count kept head views, because both of its arms, `d596e4aa3` and
     `27ffad4b2`, precede the kept head views of #472.
+  - `plans/follow-ups/render-document-span-counts-cache-hits.md`: the same
+    class, timing records that cannot tell two kinds of read apart, and its
+    option B maps a field in `crates/mokly-cli/src/serve_trace_fields.rs` too.
+    Neither item waits for the other.
 - **Recommendation:** B. It adds the missing count and keeps the existing
   fields and their meaning.
 - **Action:** fix after merge, apply B, because it changes only diagnostics,

@@ -2,7 +2,7 @@
 
 use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
-use diesel::result::Error;
+use diesel::result::{DatabaseErrorKind, Error};
 use diesel::sql_types::{Bool, Text};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_store_interface::publication::PublicationState;
@@ -59,13 +59,22 @@ fn rollback_and_reapply_preserve_existing_projects_with_automatic_builds_off() {
     connection
         .transaction::<(), Error, _>(|connection| {
             connection.batch_execute(include_str!(
+                "../../../../mkc-db/migrations/202612012008_build_publish_launch_intent/down.sql"
+            ))?;
+            connection.batch_execute(include_str!(
+                "../../../../mkc-db/migrations/202612011733_build_takeover/down.sql"
+            ))?;
+            connection.batch_execute(include_str!(
                 "../../../../mkc-db/migrations/202611011910_build_failure_causes/down.sql"
             ))?;
             connection.batch_execute(include_str!(
                 "../../../../mkc-db/migrations/202610100900_cloud_builds/down.sql"
             ))?;
-            diesel::sql_query("DELETE FROM __diesel_schema_migrations WHERE version IN ('202610100900', '202611011910')")
-                .execute(connection)?;
+            diesel::sql_query(
+                "DELETE FROM __diesel_schema_migrations
+                 WHERE version IN ('202610100900', '202611011910', '202612011733', '202612012008')",
+            )
+            .execute(connection)?;
             Ok(())
         })
         .unwrap();
@@ -75,6 +84,9 @@ fn rollback_and_reapply_preserve_existing_projects_with_automatic_builds_off() {
             .is_err()
     );
     DieselMigrations.migrate(f.schema.scoped_url()).unwrap();
+    diesel::sql_query("SELECT 1 FROM build_publish_launch_intents")
+        .execute(&mut connection)
+        .unwrap();
     let flag = diesel::sql_query("SELECT automatic_builds FROM projects")
         .get_result::<Flag>(&mut connection)
         .unwrap();
@@ -117,6 +129,17 @@ fn active_head_constraint_and_lifecycle_constraints_reject_invalid_rows() {
                 .execute(&mut connection)
                 .is_err(),
             "{statement}"
+        );
+    }
+    for column in ["publish_stdout_offset", "publish_stderr_offset"] {
+        let result =
+            diesel::sql_query(format!("UPDATE builds SET {column} = -1")).execute(&mut connection);
+        assert!(
+            matches!(
+                result,
+                Err(Error::DatabaseError(DatabaseErrorKind::CheckViolation, _))
+            ),
+            "{column}: {result:?}"
         );
     }
     let flag = diesel::sql_query("SELECT automatic_builds FROM projects")

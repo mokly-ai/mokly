@@ -37,8 +37,10 @@ diff and commit the files.
   runs through `tsx`.
 - It keeps the downloads and the logs under `.context/shard-weights/` and
   removes that directory first.
-- A run whose reports cannot be downloaded, for example because they
-  expired, is left out of the browser and viewer weights with a message.
+- The refresh prints a message and excludes a run from the browser and viewer
+  weights if its download fails or its report set is incomplete.
+  If no run qualifies, the refresh keeps the browser and viewer weights and
+  continues with the Rust and app weights.
 - The app weight script reads one complete run, so the app weights come from
   one run only.
 - It does not refresh `compileSeconds` of the Rust weights, because that part

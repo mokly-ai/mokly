@@ -7,9 +7,11 @@
 - **Location:** `crates/mokly-css/src/delivery.rs:41`,
   `crates/mokly-cli/src/serial_stylesheets.rs:20`,
   `crates/mokly-cli/src/serve_eager_native.rs:160`,
-  `crates/mokly-render/src/bundle.rs:249` and line 263,
-  `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
-  `crates/mokly-graph/src/evaluation.rs:33`, and `src/bundler.rs:476` of the
+  `crates/mokly-render/src/bundle_styles.rs:178` and line 225,
+  `crates/mokly-render/src/stylesheet_class_maps.rs:51`, the serial `bundle`
+  call of `ClassMapCompiler::class_maps`, and line 92, the scoped threads of
+  `parallel_maps`,
+  `crates/mokly-graph/src/evaluation.rs:36`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
   only render input key scheduling, so the measurement is a separate task.
@@ -52,13 +54,13 @@
   - `ThreadWorkers::new` gives the render pool an explicit thread count. So
     `RAYON_NUM_THREADS` changes only the global Rayon pool.
   - Graph preparation bundles stylesheet roots through
-    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:126`
+    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:127`
     (`prepare_generation`).
     `ThreadWorkers::stylesheets` runs each root inside the render pool. So the
     parallel import loads of `lightningcss` stay on that pool.
   - `SerialStylesheets` in `crates/mokly-cli/src/serial_stylesheets.rs:20`
     wraps the render workers for Serve's background base work, at
-    `crates/mokly-cli/src/serve_changes_native.rs:159`. It does not override
+    `crates/mokly-cli/src/serve_changes_native.rs:160`. It does not override
     `stylesheets`, so the trait default bundles each base root on the calling
     thread.
   - Since #461 on 2026-11-21, eager base preparation also wraps its workers in
@@ -78,15 +80,19 @@
     import loads on the global Rayon pool, beside the render pool and the
     sidecar processes.
   - Two more call sites call the stylesheet compiler directly, outside
-    `RenderWorkers::stylesheets`. `class_maps` calls it at
-    `crates/mokly-render/src/bundle.rs:249` and line 263, and `describe`
-    calls `class_maps`. Stylesheet resource evaluation calls it at
-    `crates/mokly-graph/src/evaluation.rs:33`.
+    `RenderWorkers::stylesheets`. The class map preparation that `describe`
+    calls uses `compiler.class_maps` at
+    `crates/mokly-render/src/bundle_styles.rs:178` and `compiler.bundle`
+    for uncovered modules at line 225. Stylesheet resource evaluation calls
+    the compiler at `crates/mokly-graph/src/evaluation.rs:36` only when neither
+    the render cache nor the generation's kept stylesheet text holds the
+    stylesheet.
   - Nobody checked which threads run these two call sites. On a thread
     outside every pool, they also use the global Rayon pool.
   - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
     at once when the stylesheet store is empty. Each compile runs on its own
-    scoped thread, at `crates/mokly-render/src/stylesheet_class_maps.rs:66`.
+    scoped thread, in `parallel_maps` at
+    `crates/mokly-render/src/stylesheet_class_maps.rs:92`.
     These threads belong to no pool. So their import loads run on the global
     Rayon pool.
   - No run measured the effect. The threads of the global pool are idle
@@ -188,3 +194,20 @@
   - `plans/follow-ups/eager-base-competes-with-head-usage.md` shares a cost:
     eager base preparation can bundle base roots on the global Rayon pool
     during the head usage pass.
+  - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: the same
+    code, `SerialStylesheets`, the stylesheet root jobs, and the compile in
+    `Session::resource`. Neither item waits for the other.
+  - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
+    call, the compile of `Session::resource` at
+    `crates/mokly-graph/src/evaluation.rs:36`. That item tests the render
+    cache insert after it. Neither item waits for the other.
+  - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
+    compilations. Step 5 here finds which threads run the bundles of
+    `class_maps` and of stylesheet resource evaluation. Its options A to F
+    each remove some compilations of graph preparation, and its A and F also
+    some base compilations of the class-map pass. Neither item waits for the
+    other.
+  - `plans/follow-ups/closure-root-compiles-twice-in-batch.md`: a weak link,
+    the same batch threads. Its option A takes one compile of each renderer or
+    preview root off the scoped threads of `class_maps`, whose bundles step 5
+    here traces. Neither item waits for the other.

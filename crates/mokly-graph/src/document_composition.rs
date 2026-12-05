@@ -11,6 +11,7 @@ use mokly_model::catalogue::{EntryContent, ModelEntry};
 use crate::cache::Artifact;
 use crate::error::{GraphError, Result};
 use crate::session::Session;
+use crate::stylesheet_routes::linked_resource;
 use crate::types::DocumentPlan;
 use crate::{markdown_links, rendering, styles};
 
@@ -49,28 +50,24 @@ pub(crate) fn document(
             }
         }
     };
-    if plan.viewport.is_some() {
-        let parent = entry
-            .metadata
-            .variant_of
-            .as_ref()
-            .unwrap_or(&entry.metadata.path);
-        let hrefs = styles::links(&styles::LinkInput {
-            matchers: &session.state.matchers,
-            config: &session.state.config,
-            path: &entry.metadata.path,
-            route,
-            scheme: plan.color_scheme,
-            components: &composed.components,
-            inputs: &session.state.inputs,
-            resources: &session.state.resources,
-            module: session
-                .state
-                .inputs
-                .entry_modules
-                .get(parent)
-                .map_or(entry.metadata.source.path.as_str(), String::as_str),
-        })?;
+    if plan.viewport.is_some() && composed.story_render_failure().is_none() {
+        let module_links = plan.stylesheets.iter().filter(|href| {
+            linked_resource(&session.state.resources, route, href)
+                .is_some_and(|resource| !resource.root.local_css && resource.asset.is_none())
+        });
+        let hrefs = styles::links(
+            &styles::LinkInput {
+                matchers: &session.state.matchers,
+                config: &session.state.config,
+                path: &entry.metadata.path,
+                route,
+                scheme: plan.color_scheme,
+                components: &composed.components,
+                inputs: &session.state.inputs,
+                resources: &session.state.resources,
+            },
+            module_links,
+        );
         styles::install(&mut composed.tree, &hrefs);
     }
     rendering::finish(composed, plan, entry, &session.state.catalogue)

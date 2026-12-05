@@ -31,6 +31,8 @@ test(`desktop: a handoff can replace the initial dashboard without quitting the 
     "about:blank",
     callback,
   ]);
+  // Back cannot return to the blank reset page or the dashboard before it.
+  assert.equal(fixture.windows[0].clears, 1);
   assert.equal(fixture.quits(), 0);
 });
 

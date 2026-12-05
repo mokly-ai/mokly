@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import {
   expectRegionsAt,
   regionOffset,
@@ -26,11 +27,14 @@ import { modeButton } from "./comparison_ui.js";
 const changed = comparisonPaths.changed;
 const panel = "#panel";
 
-/** Snapshot documents requested after a comparison became ready. */
+/** Pane requests after a comparison became ready. */
 function paneRequests(page: Page): string[] {
   const requested: string[] = [];
   page.on("request", (request) => {
-    if (/\/snapshots\/(?:before|after)\//.test(request.url()))
+    if (
+      /\/snapshots\/(?:before|after)\//.test(request.url()) ||
+      isCurrentPaneFetch(request)
+    )
       requested.push(request.url());
   });
   return requested;

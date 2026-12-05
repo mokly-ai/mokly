@@ -19,6 +19,7 @@ use mokly_graph::error::{GraphError, InternalError, Result};
 use mokly_graph::head_validation::{DocumentChecks, HeadValidation, ValidationRead};
 
 use mokly_graph::resource_inputs::ResourceObserver;
+use mokly_graph::stylesheet_text::KeptStylesheet;
 use mokly_graph::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, TemporaryDocument,
 };
@@ -91,6 +92,9 @@ impl GeneratedResources for FrozenResources {
 impl RenderGeneration for FrozenResources {
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         self.inner.module_imports()
+    }
+    fn kept_stylesheet(&self, route: &str) -> Option<KeptStylesheet> {
+        self.inner.kept_stylesheet(route)
     }
 
     fn validate_head(&self, validation: &dyn HeadValidation) -> Result<RenderSummary> {

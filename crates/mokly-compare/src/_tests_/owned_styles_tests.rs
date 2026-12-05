@@ -78,6 +78,7 @@ fn move_admission_keeps_a_declared_owner_match_inside_a_nested_region() {
             owner: mokly_model::evidence::EvidenceOwner::Component {
                 path: "parent".into(),
             },
+            ignored: false,
         }],
     };
     let matching = match_document(

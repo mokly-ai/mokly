@@ -8,9 +8,6 @@
 
 - **Source:** Review.
 - **Category:** Performance.
-- **Related:** `plans/follow-ups/early-base-capture-evicted-results.md` records extra
-  compact restores after early results leave the full cache. Fewer restores reduce
-  this decoder cost. Neither fix replaces the other.
 - **Terms:**
   - **Render cache:** the in-memory store of rendered documents that both sides of Changes share in one command. `MemoryCache` in `crates/mokly-graph/src/cache.rs` implements it.
   - **Compact tier:** the part of the render cache that holds evicted documents in the lossless compressed encoding of `EncodedView`.
@@ -30,5 +27,21 @@
 - **Left out:** Charging each restore with a reservation that can fail and make the lookup miss: under a full pass over all views it would turn restores into renders, which fails the speed goal.
 - **Wider fix:** B. It puts all working memory of the cache under one charge.
 - **Previous examples:** The encoder lease pool of the same branch, for the encoding side.
+- **Related:**
+  - `plans/follow-ups/early-base-capture-evicted-results.md` records extra
+    compact restores after early results leave the full cache. Fewer restores
+    reduce this decoder cost. Neither fix replaces the other.
+  - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same class,
+    compact-tier memory that its bound does not count, here the allocator
+    blocks of the payloads. Neither fix replaces the other.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: packed compact entries
+    would add a second decoder state and about 31 KB of decoded records to
+    each restore, so the uncharged memory of each restore grows. Its option
+    B then needs a larger lease.
+  - `plans/follow-ups/sidecar-limit-named-core-count.md`: the same class. That
+    item records docs that call `available_parallelism()`, the logical CPUs
+    that the process can use, the core count. The **Problem** here calls the
+    render workers "one per core", but `Services::with_profile` in
+    `crates/mokly-cli/src/render_runtime.rs` sizes them with that count.
 - **Recommendation:** B. It makes the bound exact, and a restore takes under 1 ms, so a short wait for a lease costs little.
 - **Action:** fix after merge, apply B, because the branch is past its last fix round and the lease needs its own review.

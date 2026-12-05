@@ -1,4 +1,8 @@
-//! Purge delay policy of mimalloc, the global allocator of the `mokly` binary.
+//! THP and purge delay policies of mimalloc, the global allocator of `mokly`.
+//!
+//! On Linux, startup turns off transparent huge pages for the process unless a
+//! valid `MIMALLOC_ALLOW_THP` value keeps them on. The same default also stops
+//! mimalloc from marking new arenas for transparent huge pages.
 //!
 //! The purge delay is the time after which a freed memory range becomes due for
 //! a purge, its return to the operating system. mimalloc runs a due purge only
@@ -11,15 +15,53 @@
 use std::ffi::c_long;
 use std::sync::Once;
 
+#[cfg(target_os = "linux")]
+use libmimalloc_sys::mi_option_get;
 use libmimalloc_sys::{mi_option_set_default, mi_option_t};
+#[cfg(target_os = "linux")]
+use mokly_platform::huge_pages;
 
 /// Index of `mi_option_purge_delay` in the mimalloc v2 and v3 headers.
 pub(super) const PURGE_DELAY_OPTION: mi_option_t = 15;
+
+/// Index of `mi_option_allow_thp` in the mimalloc v3.3.2 header.
+#[cfg(target_os = "linux")]
+const ALLOW_THP_OPTION: mi_option_t = 43;
 
 /// Purge delay in milliseconds that Serve sets after its first ready Changes.
 ///
 /// The mimalloc v3 default is 1,000 ms.
 const PURGE_DELAY_MS: c_long = 30;
+
+/// Transparent huge page policy applied at process startup on Linux.
+#[cfg(target_os = "linux")]
+pub(super) trait TransparentHugePages {
+    /// Turn off THP unless a valid mimalloc environment value keeps it on.
+    fn turn_off_by_default(&self);
+}
+
+/// Process-wide THP policy backed by mimalloc and the Linux process flag.
+///
+/// Call this first in `main`, before starting threads. A valid
+/// `MIMALLOC_ALLOW_THP` value keeps priority over the default.
+#[cfg(target_os = "linux")]
+pub(super) struct ProcessHugePages;
+
+#[cfg(target_os = "linux")]
+impl TransparentHugePages for ProcessHugePages {
+    fn turn_off_by_default(&self) {
+        // SAFETY: The option index matches the mimalloc v3.3.2 header. This runs
+        // first in main, while the process is single-threaded, so the option
+        // write has no reader on another thread. Both calls use a valid option.
+        let allow_thp = unsafe {
+            mi_option_set_default(ALLOW_THP_OPTION, 0);
+            mi_option_get(ALLOW_THP_OPTION)
+        };
+        if allow_thp == 0 {
+            huge_pages::turn_off_for_process();
+        }
+    }
+}
 
 /// Allocator policy that Serve applies after it publishes ready Changes.
 #[cfg_attr(test, unimock::unimock(api = PurgeDelayMock))]
@@ -69,3 +111,7 @@ impl PurgeDelay for MimallocPurgeDelay {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/allocator_tests.rs"]
+mod allocator_tests;

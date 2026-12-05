@@ -12,6 +12,9 @@ use crate::location::{self, Boundary};
 use crate::stage_writer::StageWriter;
 use crate::{ownership, reservation};
 
+/// The production memory limit for before documents held until the embed scan finishes.
+pub(crate) const BEFORE_DOCUMENT_MEMORY_LIMIT: usize = 16 * 1024 * 1024;
+
 /// Command cancellation; the commit rename and cleanup never consult it.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = CancellationMock))]
 pub trait Cancellation: Send + Sync {
@@ -28,6 +31,8 @@ pub trait Transaction: Send + Sync {
     fn recovery_path(&self) -> &Path;
     /// Validate added source protections before rendering or installation.
     fn protect(&mut self, inputs: Vec<PathBuf>) -> Result<()>;
+    /// Validate the roots and configuration inputs that discovery will use.
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()>;
     /// Open the private stage for exclusive writes before assembly.
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter>;
     /// Commit the prepared stage; all recovery is settled before returning.
@@ -166,6 +171,10 @@ impl Transaction for OutputTransaction {
         self.boundary.inputs.extend(inputs);
         self.recheck()
     }
+    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()> {
+        self.boundary.roots.extend(roots);
+        self.protect(inputs)
+    }
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter> {
         StageWriter::open(
             self.output.clone(),
@@ -174,6 +183,7 @@ impl Transaction for OutputTransaction {
             self.rename.clone(),
             cancellation,
             self.stage_complete.clone(),
+            BEFORE_DOCUMENT_MEMORY_LIMIT,
         )
     }
     #[tracing::instrument(name = "output.install", skip_all, err)]

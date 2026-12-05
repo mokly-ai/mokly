@@ -2,7 +2,7 @@
  * Comparison panes outside Serve, under the comparison panes contract. On the
  * copied comparison output and in an embedded viewer through both frame
  * adapters, an Overlay stack scrolls as one, each pane frame carries the
- * contract's attributes and presents its version as a script-free `srcdoc`
+ * contract's attributes and presents its version as a script-disabled `srcdoc`
  * document, links and forms do nothing, and the anchor moves the shared
  * viewports. On the copied output, Side by side also mirrors. A pane document
  * that cannot be presented fails the comparison with Try again, and Try again
@@ -13,6 +13,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import {
+  currentPanePath,
   expectPaneFrameAttributes,
   generationAddress,
 } from "./comparison_frames.js";
@@ -50,7 +51,7 @@ import {
 import { chooseViewport } from "./workspace_actions.js";
 
 const changed = comparisonPaths.changed;
-const DOCUMENT = `/snapshots/after/mokly-generated/${changed}/index.desktop.html`;
+const DOCUMENT = currentPanePath(changed, "desktop");
 
 /** Both versions and both shared viewports of Side by side at one offset. */
 async function expectMirroredAt(section: Locator, y: number): Promise<void> {
@@ -107,6 +108,7 @@ test("a static export aligns stacks, mirrors Side by side and stays read-only", 
   await expectPaneFrameAttributes(
     desktop,
     generationAddress(baseURL!, index.comparisonUrl),
+    "pinned",
     changed,
     "desktop",
   );
@@ -124,18 +126,14 @@ test("a static export aligns stacks, mirrors Side by side and stays read-only", 
 
 test("a pane document that cannot be presented fails and recovers with Try again", async ({
   page,
-  request,
   baseURL,
   allowBrowserError,
 }) => {
-  const index = await comparisonIndex(request, baseURL);
-  const generation = index.comparisonUrl;
-  const document = `/${generation}${DOCUMENT.slice(1)}`;
   // The host answers the current version's pane document with 404 once.
-  allowBrowserError(responseFailure(baseURL!, document, 404));
+  allowBrowserError(responseFailure(baseURL!, DOCUMENT, 404));
   let failing = true;
-  await page.route(`**${document}`, (route) =>
-    failing
+  await page.route(`**${DOCUMENT}`, (route) =>
+    failing && route.request().resourceType() === "fetch"
       ? route.fulfill({ status: 404, contentType: "text/plain", body: "gone" })
       : route.continue(),
   );
@@ -208,6 +206,7 @@ test.describe("embedded viewer", () => {
           adapter === "cross" ? host.frameOrigin : host.url,
           index.comparisonUrl,
         ),
+        "pinned",
         changed,
         "desktop",
       );
@@ -224,8 +223,9 @@ test.describe("embedded viewer", () => {
     allowBrowserError,
   }) => {
     let failing = true;
-    await page.route(`**/generations/*${DOCUMENT}`, async (route) => {
-      if (!failing) return route.continue();
+    await page.route(`${host.frameOrigin}${DOCUMENT}`, async (route) => {
+      if (!failing || route.request().resourceType() !== "fetch")
+        return route.continue();
       allowBrowserError(
         responseFailure(
           host.frameOrigin,

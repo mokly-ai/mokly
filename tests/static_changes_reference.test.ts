@@ -61,9 +61,7 @@ test(
         /Before text/u,
       );
       assert.match(
-        output
-          .get(`${prefix}/snapshots/after/mokly-generated/note/index.html`)!
-          .toString(),
+        output.get("static/mokly-generated/note/index.html")!.toString(),
         /After text/u,
       );
     } finally {
@@ -108,15 +106,18 @@ test(
         );
       const prefix = built.index.comparisonUrl!.slice(0, -1);
       const output = await files(built.output);
-      const before = output.get(
-        `${prefix}/snapshots/before/mokly-generated/home/index.desktop.html`,
-      )!;
-      const after = output.get(
-        `${prefix}/snapshots/after/mokly-generated/home/index.desktop.html`,
-      )!;
-      assert.notDeepEqual(before, after);
-      assert.match(before.toString(), />Home<\/p>/u);
-      assert.match(after.toString(), />Home<\/p>/u);
+      const before = output
+        .get(
+          `${prefix}/snapshots/before/mokly-generated/home/index.desktop.html`,
+        )!
+        .toString();
+      const current = output
+        .get("static/mokly-generated/home/index.desktop.html")!
+        .toString();
+      assert.match(before, /<style>\.subject\{color:red\}<\/style>/u);
+      assert.match(current, /<style>\.subject\{color:blue\}<\/style>/u);
+      assert.match(before, />Home<\/p>/u);
+      assert.match(current, />Home<\/p>/u);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }

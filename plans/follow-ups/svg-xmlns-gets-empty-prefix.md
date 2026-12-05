@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Background:**
-  - The core parses each rendered fragment with the html5ever parser and keeps its own tree, as `docs/protocol/mokly-rendering.md:21-24` states.
+  - The core parses each rendered fragment with the html5ever parser and keeps its own tree, as `docs/protocol/mokly-rendering.md:23-26` states.
   - `attribute` in `crates/mokly-html/src/html_sink.rs:159-167` writes a prefixed attribute name as `{prefix}:{local}`.
   - In SVG content, html5ever 0.39.0 gives the `xmlns` attribute an empty prefix: `qualname!("" xmlns "xmlns")`, in its file `src/tree_builder/mod.rs:1839`. So `attribute` writes `:xmlns` in place of `xmlns`.
   - The Mokly 0.18.0 upgrade of the cloud found `:xmlns` on inline SVG elements of React documents. Browsers show no difference. Nobody reproduced it in a later build.
@@ -22,5 +22,6 @@
 - **Left out:** Drop the `xmlns` attribute. The author wrote it, and HTML allows it.
 - **Wider fix:** B, because it applies the serialization rule to every foreign attribute.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: same function, `attribute` in `html_sink.rs`. Its option C is option A here plus the removal of the `:xmlns` row from the CSS matcher's table in `crates/mokly-css/src/selector_element.rs`, so do both in one pass.
 - **Recommendation:** A. html5ever gives an empty prefix only to `xmlns`, so A fixes every known case with one test. B protects the codebase best.
 - **Action:** fix after merge, apply A, because the defect is outside the scope of the change that found it.

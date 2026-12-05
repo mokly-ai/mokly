@@ -18,7 +18,7 @@
   - On 2026-11-24 the owner chose full desktop releases. Each release becomes the latest release only after the asset check of both platforms.
   - `packages/desktop/src/updates.ts` follows the latest release of the public feed, takes no pre-release or draft, and installs the update or opens the release page by package type. An installed `0.1.0-alpha.2` keeps its own updater, which still accepts pre-releases.
   - The section "Verification" of `docs/protocol/cloud/desktop-distribution.md` requires a manual installed walk on macOS before a desktop release pull request merges.
-  - Desktop 0.4.0 and earlier, and screens that `@mokly/mokly` 0.23.0 or earlier published, accept only an HTTP(S) host origin. So such a shell, or such a screen, shows "This preview could not be loaded." in each screen frame. `plans/follow-ups/viewer-frames-refuse-desktop-host.md` holds the fix and its proof. That error is not evidence that the install or the update failed.
+  - Desktop 0.4.0 and earlier accept only an HTTP(S) host origin. Desktop 0.4.1 speaks frame probe wire version 4, but the probe that the cloud serves to every publication speaks version 5. So such a shell shows "This preview could not be loaded." in each screen frame. `plans/follow-ups/viewer-frames-refuse-desktop-host.md` holds the proof of the frames. That error is not evidence that the install or the update failed.
 - **Task:** Prove the installed shell and its updater, then record the results. Both pre-releases on the feed, `0.1.0-alpha.1` and `0.1.0-alpha.2`, were published on 2026-10-26, before cloud PR #132. That change merged on 2026-11-18, and this repository holds it. It replaced the email handoff with the browser grant sign-in and removed the email handoff. So the walk signs in only on a newer build.
   - Publish a new desktop release that has the browser grant sign-in.
   - On macOS, install `0.1.0-alpha.2` from the `dmg`, and run **Check for updates**.
@@ -30,5 +30,6 @@
 - **Impact if no action:** A broken updater can strand every installed copy on its first version, and nobody knows it.
 - **Needs:** A Mac and a Linux machine, and `0.1.0-alpha.2` and the new release on the update feed.
 - **Done when:** A runbook under `docs/ops/` records a dated working install, sign-in and update on both platforms. Record an updater defect only when an installed walk fails.
+- **Related:** [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): that task releases the desktop app before the npm release that writes a new comparison layout. It reaches installed apps only through the updater, which this item proves. Neither item waits for the other.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.

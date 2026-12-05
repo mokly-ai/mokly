@@ -1,5 +1,7 @@
 //! Prepare one parent and its variants before catalogue-wide relationship checks.
 
+use std::iter::once;
+
 use mokly_model::axes::{ColorScheme, EntryKind};
 use mokly_model::catalogue::{
     EntryContent, EntryMetadata, ModelEntry, SourceLocation, VisualEntry,
@@ -10,9 +12,9 @@ use serde_json::Value;
 
 use crate::config_types::ResolvedRoot;
 use crate::diagnostic::{Code, Issue, Warning};
-use crate::discovery::SourceFile;
+use crate::discovery::{SourceFile, SourceKind};
 use crate::identity::{derive, segment};
-use crate::input::ParsedEntry;
+use crate::input::{EntryInput, ParsedEntry};
 use crate::parsing::issue;
 use crate::{declared_controls, numeric_warnings, prepare_parent, props, variants};
 
@@ -33,6 +35,7 @@ pub(crate) fn prepare(
     configured_schemes: &[ColorScheme],
 ) -> Result<PreparedEntries, Issue> {
     let input = &parsed.input;
+    let story = file.kind == SourceKind::Stories;
     let path_source = parsed.document.positions.get("/path").unwrap_or(&source);
     let (path, is_index) = derive(input, file, root, path_source)?;
     let metadata = EntryMetadata {
@@ -68,9 +71,18 @@ pub(crate) fn prepare(
             failed: !parsed.issues.is_empty(),
         });
     }
-    let candidates = variants::parse(parsed, kind, &file.path, &path);
-    let prepared_parent =
-        prepare_parent::prepare(parsed, kind, &source, configured_schemes, &candidates);
+    let mut candidates = variants::parse(parsed, kind, &file.path, &path);
+    if !story {
+        for variant in candidates.iter_mut().flatten() {
+            variant.props = merge_props(&input.props, &variant.props);
+        }
+    }
+    let prepared_parent = {
+        let complete_props: Vec<_> = once(&input.props)
+            .chain(candidates.iter().flatten().map(|variant| &variant.props))
+            .collect();
+        prepare_parent::prepare(parsed, kind, &source, configured_schemes, &complete_props)
+    };
     let validator = prepared_parent.validator;
     let failed = validator.is_none();
     let schema = prepared_parent.visual.prop_schema.clone();
@@ -80,11 +92,11 @@ pub(crate) fn prepare(
     let content = visual_content(
         kind,
         visual,
-        input.element.clone(),
-        input.slots.clone(),
+        input,
         Vec::new(),
         input.address.clone(),
         input.use_case_paths.clone(),
+        story,
     );
     let parent = ModelEntry { metadata, content };
     let warnings = input.controls.as_ref().map_or_else(Vec::new, |controls| {
@@ -110,7 +122,7 @@ pub(crate) fn prepare(
             issues.push(issue);
             continue;
         }
-        let complete = merge_props(&input.props, &variant.props);
+        let complete = variant.props;
         if let Some(validator) = &validator
             && let Err(issue) = props::validate(
                 validator,
@@ -200,11 +212,11 @@ pub(crate) fn prepare(
         entry.content = visual_content(
             kind,
             visual,
-            input.element.clone(),
-            input.slots.clone(),
+            input,
             supplied,
             variant.address.clone().or_else(|| input.address.clone()),
             variant.use_case_paths.clone(),
+            story,
         );
         entries.push(entry);
     }
@@ -220,18 +232,20 @@ pub(crate) fn prepare(
 fn visual_content(
     kind: EntryKind,
     visual: VisualEntry,
-    element: Option<String>,
-    slots: Vec<String>,
+    input: &EntryInput,
     supplied_slots: Vec<String>,
     address: Option<String>,
     use_case_paths: Vec<String>,
+    from_stories: bool,
 ) -> EntryContent {
     if kind == EntryKind::Component {
         EntryContent::Component {
             visual,
-            element,
-            slots,
+            element: input.element.clone(),
+            slots: input.slots.clone(),
             supplied_slots,
+            from_stories,
+            story: None,
         }
     } else {
         EntryContent::Screen {

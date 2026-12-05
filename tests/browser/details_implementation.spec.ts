@@ -8,18 +8,21 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
 import {
   addImplementationSources,
   implementationPaths as paths,
 } from "../helpers/implementation_sources.js";
 
 import { additionsCopyTest } from "./additions_copy_test.js";
+import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import {
   DESKTOP_INSPECTOR,
   EXAMINED_LEAD,
   VARIANT_EXCLUDED_LEAD,
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import {
   awaitRoutedDetail,
   expectNoCompareModes,
@@ -38,12 +41,15 @@ const IMPLEMENTATION = "Rendered content changed where this component is used.";
 /** The shared stylesheet changed too, but none of its changed styles apply. */
 const EXCLUDED = [VARIANT_EXCLUDED_LEAD, EXAMINED_LEAD];
 
-/** The comparison snapshot documents that the page requests from its start. */
-function snapshotDocuments(page: Page): string[] {
+/** The comparison documents that the page requests from its start. */
+function comparisonDocuments(page: Page): string[] {
   const seen: string[] = [];
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (/\/diffs\/generations\/[^/]+\/snapshots\/.+\.html$/u.test(path))
+    if (
+      /\/diffs\/generations\/[^/]+\/snapshots\/.+\.html$/u.test(path) ||
+      isCurrentPaneFetch(request)
+    )
       seen.push(path);
   });
   return seen;
@@ -77,7 +83,7 @@ test("desktop: a component changed only where it is used says so before any comp
   page,
 }) => {
   await page.setViewportSize(DESKTOP_INSPECTOR);
-  const documents = snapshotDocuments(page);
+  const documents = comparisonDocuments(page);
   await page.goto(`/view/${paths.component}/`);
   await expect(page.locator("[data-workspace-status]")).toHaveText("Changed");
   // Its own saved views are unchanged, so it offers no comparison. Changes
@@ -89,6 +95,7 @@ test("desktop: a component changed only where it is used says so before any comp
   await expect
     .poll(() => sentences(evidence))
     .toEqual([IMPLEMENTATION, ...EXCLUDED]);
+  await expectExcludedFiles(evidence, [sheets.theme]);
   await expect(evidence).not.toContainText("Rendered content changed.");
   expect(documents).toEqual([]);
 
@@ -126,7 +133,7 @@ test("desktop: a component changed only where it is used says so before any comp
   for (const document of documents)
     expect(document).toMatch(
       new RegExp(
-        `/snapshots/(?:before|after)/mokly-generated/${paths.consumer}/`,
+        `^/(?:mokly-viewer/diffs/generations/[^/]+/snapshots/before|static)/mokly-generated/${paths.consumer}/`,
       ),
     );
 });

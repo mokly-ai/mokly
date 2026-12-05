@@ -45,3 +45,7 @@
   and a Mac with Safari.
 - **Done when:** A dated result names the deployed site and app revisions,
   the devices and browsers, and each defect found with its item or fix.
+- **Related:** `plans/follow-ups/unmarked-lists-lose-list-role.md`: a shared
+  check. Its option D needs one VoiceOver check in Safari on a Mac, that each
+  list of `@mokly/ui` without markers reads as a list. Run it in the Safari
+  session of this task when both are open.

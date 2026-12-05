@@ -61,6 +61,7 @@ fn captured_markdown_entries_match_kind_path_title_and_tags() {
     .into_iter()
     .map(|(kind, path)| ProvidedDefinition {
         rendering: Default::default(),
+        stories: Default::default(),
         exporting_file: javascript.into(),
         source: SourceLocation {
             path: javascript.into(),
@@ -106,7 +107,9 @@ fn captured_markdown_entries_match_kind_path_title_and_tags() {
                 files: None,
                 path: None,
                 transparent: None,
+                storybook: None,
             },
+            storybook: ".storybook".into(),
             directory: "/repo/examples/basic/specs".into(),
             identity: "/repo/examples/basic/specs".into(),
         }],

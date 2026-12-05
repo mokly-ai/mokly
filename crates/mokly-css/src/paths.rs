@@ -1,41 +1,91 @@
 //! Portable delivery routes and confined stylesheet-relative asset paths.
 
+use std::array;
+use std::borrow::Cow;
+
 use mokly_model::paths::is_windows_device_name;
 use mokly_model::routes;
 
-/// Check an imported CSS or asset route before it becomes public.
-pub fn portable(path: &str, asset: bool) -> bool {
-    if let Some(rest) = path.strip_prefix("node_modules/.mokly-roots/") {
-        let Some((index, suffix)) = rest.split_once('/') else {
-            return false;
-        };
-        return !index.starts_with('0')
-            && index.bytes().all(|byte| byte.is_ascii_digit())
-            && portable_segments(&format!("node_modules/{suffix}"), asset);
+/// Build a generated route from a logical path.
+pub fn route(namespace: &str, path: &str) -> String {
+    let mut route = String::with_capacity(namespace.len() + 1 + path.len());
+    route.push_str(namespace);
+    for part in path.split('/') {
+        route.push('/');
+        route.push_str(&route_segment(part));
     }
-    portable_segments(path, asset)
+    route
 }
 
-fn portable_segments(path: &str, asset: bool) -> bool {
-    let mut previous = "";
-    path.split('/').all(|part| {
-        let name = if previous == "node_modules" {
-            part.strip_prefix('@').unwrap_or(part)
-        } else {
+/// Build a later renderer route with escapes in its Storybook folder prefix.
+pub(crate) fn prefixed_renderer_route(folder: &str, module: &str) -> String {
+    let mut prefix = String::from("styles");
+    for source in folder.split('/') {
+        let part = route_segment(source);
+        let mut ancestors = prefix.rsplit('/');
+        let parents = array::from_fn(|_| ancestors.next().unwrap_or_default());
+        let part = if portable_segment(&part, parents, false) {
             part
+        } else {
+            Cow::Owned(escape_segment(source))
         };
-        previous = part;
-        !name.is_empty()
-            && name
-                .as_bytes()
-                .first()
-                .is_some_and(|c| c.is_ascii_alphanumeric() || (!asset && b"_-".contains(c)))
-            && name
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"._~-".contains(&c))
-            && !name.ends_with('.')
-            && !is_windows_device_name(name.split('.').next().unwrap_or(name))
+        prefix.push('/');
+        prefix.push_str(&part);
+    }
+    route(&prefix, module)
+}
+
+/// Encode a route segment as `x~` followed by lowercase hexadecimal UTF-8 bytes.
+pub fn escape_segment(segment: &str) -> String {
+    let hex: String = segment.bytes().map(|byte| format!("{byte:02x}")).collect();
+    format!("x~{hex}")
+}
+
+fn route_segment(part: &str) -> Cow<'_, str> {
+    match part
+        .strip_prefix('.')
+        .filter(|_| !matches!(part, "." | ".."))
+    {
+        Some(name) => Cow::Owned(format!("dot-{name}")),
+        None => Cow::Borrowed(part),
+    }
+}
+
+/// Check an imported CSS or asset route before it becomes public.
+pub fn portable(path: &str, asset: bool) -> bool {
+    let mut parents = ["", "", ""];
+    path.split('/').all(|part| {
+        let valid = portable_segment(part, parents, asset);
+        parents.rotate_right(1);
+        parents[0] = part;
+        valid
     })
+}
+
+fn portable_segment(part: &str, parents: [&str; 3], asset: bool) -> bool {
+    let scope_allowed = parents[0] == "node_modules"
+        || matches!(
+            parents,
+            [index, "dot-mokly-roots", "node_modules"]
+                if !index.is_empty()
+                    && !index.starts_with('0')
+                    && index.bytes().all(|byte| byte.is_ascii_digit())
+        );
+    let name = if scope_allowed {
+        part.strip_prefix('@').unwrap_or(part)
+    } else {
+        part
+    };
+    !name.is_empty()
+        && name
+            .as_bytes()
+            .first()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || (!asset && b"_-".contains(c)))
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"._~-".contains(&c))
+        && !name.ends_with('.')
+        && !is_windows_device_name(name.split('.').next().unwrap_or(name))
 }
 
 /// Relative authored path, confined to the repository namespace.
@@ -53,22 +103,6 @@ pub fn external(value: &str) -> bool {
         || value.starts_with('#')
 }
 
-/// Supported opaque asset content type, with case-sensitive extensions.
-pub fn content_type(path: &str) -> Option<&'static str> {
-    Some(match path.rsplit('.').next()? {
-        "avif" => "image/avif",
-        "bmp" => "image/bmp",
-        "gif" => "image/gif",
-        "ico" => "image/vnd.microsoft.icon",
-        "jpeg" | "jpg" => "image/jpeg",
-        "png" => "image/png",
-        "svg" => "image/svg+xml",
-        "webp" => "image/webp",
-        "eot" => "application/vnd.ms-fontobject",
-        "otf" => "font/otf",
-        "ttf" => "font/ttf",
-        "woff" => "font/woff",
-        "woff2" => "font/woff2",
-        _ => return None,
-    })
-}
+#[cfg(test)]
+#[path = "_tests_/paths_tests.rs"]
+mod paths_tests;

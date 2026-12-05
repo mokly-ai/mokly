@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-16, from branch `calummoore/plain-git-spawns`.
-- **Location:** `crates/mokly-platform/src/unix.rs:66` (`configure`, its `pre_exec` hook), `crates/mokly-platform/src/processes.rs:44` (`SystemProcessGroups::configure`), and `crates/mokly-git/src/system.rs:70` (`SystemRunner::execute`, the `ProcessMode::FullTree` arm).
+- **Location:** `crates/mokly-platform/src/unix.rs:69` (`configure`, its `pre_exec` hook), `crates/mokly-platform/src/processes.rs:44` (`SystemProcessGroups::configure`), and `crates/mokly-git/src/system.rs:70` (`SystemRunner::execute`, the `ProcessMode::FullTree` arm).
 - **Reason:** A shared launcher changes every managed child and needs its own packaging and lifecycle checks.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - **Trampoline:** A small executable that sets up process ownership, then replaces itself with the requested child.
   - **Subreaper:** A Linux process that adopts orphan descendants while it runs.
   - **Plain group:** A Unix process group that starts without a child setup hook.
-  - **Identity guard:** The process-tree guard that `unix::attach` makes at `crates/mokly-platform/src/unix.rs:88` from the root's process ID and start time, before any reap.
+  - **Identity guard:** The process-tree guard that `unix::attach` makes at `crates/mokly-platform/src/unix.rs:92` from the root's process ID and start time, before any reap.
 
 - **Background:**
 
@@ -113,7 +113,7 @@
     also the wider fix of both cases.
   - [macos-stop-mid-walk-orphans.md](./macos-stop-mid-walk-orphans.md): same
     code, because its Linux case relies on the subreaper call at
-    `crates/mokly-platform/src/unix.rs:74` (`configure`), which option A moves.
+    `crates/mokly-platform/src/unix.rs:77` (`configure`), which option A moves.
 
 - **Recommendation:**
 

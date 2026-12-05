@@ -14,7 +14,7 @@ keeps the sentence during loading; an index without a `base` omits it.
 ## Scope
 
 `comparison_selection.ts`
-uses each side's original path for snapshot URLs, including moved variants.
+uses each side's original path for comparison pane URLs, including moved variants.
 `catalogue.ts` keeps each paired current entry's branch-point path in
 `previousPaths`, read from the index's `previousPath`. No shell module
 reads those pairs, follows a `variantOf`, or case-folds a path itself:
@@ -477,7 +477,11 @@ the workspace offers its compare modes. `workspace_panel.tsx` and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
 `root_context.tsx` while it shows, also during a compare, and it hides while
-the state of a comparison covers the canvas.
+the state of a comparison covers the canvas. `root_context.tsx` also keeps the
+latest view of the routed entry's canvas and that entry's path, because the
+canvas unmounts while the next entry loads. `canvas_stage.tsx` offers that view
+as the canvas's kept view only to another entry, so the next entry of the same
+layout keeps it and the same entry's Frames filter still refits.
 
 `stages.tsx` shows the routed screen, component, page or document on the
 canvas of `@mokly/ui/canvas-stage`, under the
@@ -869,16 +873,11 @@ parents and variants use the current index's advertised generation in every
 host, which separates historical entries from current entries at the same path.
 `comparison_presentation.ts` owns its request identity and
 axes. The comparison holds one generation for each compared row, by the row's
-entry id (`generations`), and `comparison_selection.ts` gives each compared
-frame its row's view of the frame's viewport and scheme, with the snapshot
-addresses of its row's generation. `use_comparison_documents.ts` presents
-every selected pane document through the shared snapshot loader of its row's
-immutable generation, and reports each row ready only when all of its
-documents are accepted. Its framework-free core, `comparison_documents.ts`,
-keeps one generation's presentations across mode, frame, viewport and scheme
-switches and discards them when Refresh, Try again, a new generation,
-Current or navigation replaces the comparison; a failure shows the existing
-failure copy with Try again. The compared frames share one last-scrolled
+entry id (`generations`). `comparison_documents.ts` keeps the row's
+presentations across mode, frame, viewport and scheme switches. It discards
+them when Refresh, Try again, a new generation, Current or navigation
+replaces the comparison. A failure shows the comparison copy with Try again.
+The compared frames share one last-scrolled
 version (`comparison_scroll_owner.ts`). `comparison_stack.tsx` draws one
 frame of Overlay, Difference or Swipe, whose page viewport holds the Before
 layer and the Current layer, at half opacity, blended, or to the right of
@@ -1004,3 +1003,13 @@ the canvas's width.
 scheme through the same page preview lifecycle. Documents have no viewport or
 usage axis; logical links in a document reach the parent shell through the
 frame adapter.
+
+### Key Code
+
+- [`comparison_selection.ts`](./comparison_selection.ts) derives pane
+  addresses from each row's view axes and entry paths. In pinned delivery, the
+  after pane and a marked before pane share the current document as their
+  fetch source. The before pane keeps its snapshot address for presentation.
+- [`use_comparison_documents.ts`](./use_comparison_documents.ts) creates the
+  loader for each row's loaded comparison. It reports the row ready once
+  the loader accepts the presentation for every selected pane address.

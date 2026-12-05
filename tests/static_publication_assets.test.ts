@@ -73,6 +73,7 @@ test(
           JSON.parse(received.get("mokly-viewer/index.json")!.toString()),
         );
         assert.equal(index.changesStatus, "ready");
+        assert.ok(index.comparisonUrl);
         indices.push(index);
         const asset = [...received].find(
           ([name]) =>
@@ -93,7 +94,7 @@ test(
         );
         if (change === "assets") {
           assert.notEqual(index.deploymentId, indices[0]!.deploymentId);
-          assert.notEqual(index.comparisonUrl, indices[0]!.comparisonUrl);
+          assert.equal(index.comparisonUrl, indices[0]!.comparisonUrl);
           assert.ok(server.missingCounts[1]! > 0);
           assert.ok(server.missingCounts[1]! < server.missingCounts[0]!);
         } else if (change === "unrelated") {

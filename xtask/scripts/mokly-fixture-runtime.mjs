@@ -39,57 +39,76 @@ export async function fixtureRuntime(root, temporary) {
     GIT_AUTHOR_DATE: "2000-01-01T00:00:00Z",
     GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z",
   };
-  const cli = join(root, "packages/mokly/bin/mokly.mjs");
   function verifyCache(stdout) {
     for (const [, path] of stdout.matchAll(/^Mokly cache: (.+)$/gm)) {
       assertInside(cache, path);
     }
   }
-  function run(program, args, cwd) {
-    const result = spawnSync(program, args, {
-      cwd,
-      env,
-      encoding: "utf8",
-      timeout: 600_000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    verifyCache(result.stdout ?? "");
-    if (result.error || result.status !== 0) {
-      throw new Error(
-        `${program} ${args.join(" ")} failed: ${result.error ?? ""}\n${result.stdout}\n${result.stderr}`,
-      );
-    }
-    return result.stdout.trim();
-  }
-  async function publish(cwd, endpoint, token, comparison = true) {
-    const result = await command(
-      cli,
-      [
-        "publish",
-        "--strict",
-        "--config",
-        "mokly.config.json",
-        "--repository",
-        "github.com/mokly-ai/mokly-cloud",
-        ...(comparison ? ["--base", "HEAD~1"] : ["--no-changes"]),
-      ],
-      cwd,
-      { ...env, MOKLY_ENDPOINT: endpoint, MOKLY_TOKEN: token },
-    );
-    const builds = [...result.stdout.matchAll(/^Mokly publish build: (.+)$/gm)];
-    try {
-      verifyCache(result.stdout);
-      assert(builds.length <= 1, "Expected at most one private publish build");
-      for (const [, output] of builds) assertInside(temp, dirname(output));
-    } finally {
-      for (const [, output] of builds) {
-        assertInside(temp, dirname(output));
-        await rm(dirname(output), { recursive: true, force: true });
+  function commands(cli, environment) {
+    function run(program, args, cwd) {
+      const result = spawnSync(program, args, {
+        cwd,
+        env: environment,
+        encoding: "utf8",
+        timeout: 600_000,
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      verifyCache(result.stdout ?? "");
+      if (result.error || result.status !== 0) {
+        throw new Error(
+          `${program} ${args.join(" ")} failed: ${result.error ?? ""}\n${result.stdout}\n${result.stderr}`,
+        );
       }
+      return result.stdout.trim();
     }
-    return { ...result, builds: builds.length };
+    async function publish(cwd, endpoint, token, comparison = true) {
+      const result = await command(
+        cli,
+        [
+          "publish",
+          "--strict",
+          "--config",
+          "mokly.config.json",
+          "--repository",
+          "github.com/mokly-ai/mokly-cloud",
+          ...(comparison ? ["--base", "HEAD~1"] : ["--no-changes"]),
+        ],
+        cwd,
+        { ...environment, MOKLY_ENDPOINT: endpoint, MOKLY_TOKEN: token },
+      );
+      const builds = [
+        ...result.stdout.matchAll(/^Mokly publish build: (.+)$/gm),
+      ];
+      try {
+        verifyCache(result.stdout);
+        assert(
+          builds.length <= 1,
+          "Expected at most one private publish build",
+        );
+        for (const [, output] of builds) assertInside(temp, dirname(output));
+      } finally {
+        for (const [, output] of builds) {
+          assertInside(temp, dirname(output));
+          await rm(dirname(output), { recursive: true, force: true });
+        }
+      }
+      return { ...result, builds: builds.length };
+    }
+    return { run, publish, cli };
   }
-  return { run, publish, cli };
+  return {
+    ...commands(join(root, "packages/mokly/bin/mokly.mjs"), env),
+    // Direct binary execution with the documented native runtime inputs, so
+    // the frozen client, not the viewer that the shim resolves, is the viewer
+    // build. Without MOKLY_NODE_EXECUTABLE the binary starts Node from PATH,
+    // as the shim's own entry does.
+    frozen: (binary, viewer) =>
+      commands(binary, {
+        ...env,
+        MOKLY_PACKAGE_ROOT: realpathSync(join(root, "packages/mokly")),
+        MOKLY_VIEWER_DIST: viewer,
+      }),
+  };
 }
 
 function assertInside(parent, path) {

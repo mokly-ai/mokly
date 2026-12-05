@@ -87,22 +87,39 @@ The share-selection query compares the SHA-256
 digest and the full path of a stored `screen_path`.
 
 Build persistence serializes claims and starts through an organization row
-lock, then counts live leases in a fresh statement and skips locked candidates.
-This enforces two live builds across that organization's projects at READ
-COMMITTED too. Call claim and start or recovery in one transaction; candidate
-reads alone do not reserve work after commit. Logs lock their build, allocate
-permanent sequences and keep each chunk whole: a head of at most 256 KiB plus a
-rolling tail within one MiB. Attempt cleanup never resets that counter. Upload consumption locks the
+lock. It counts every running build in a fresh statement and skips locked
+candidates. The limit of two applies across the organization's projects at
+READ COMMITTED. Start, take over or recover the claimed row in the same
+transaction. A candidate read alone reserves no work after commit.
+Takeover replaces the expired lease of a running publish step
+that has launch intent for its attempt operation. The attempt, grant,
+deadline and log stay. Sandbox recording, launch intent and lease release
+use the matching live lease.
+The clean-stop requeue locks the project and build before reading the lease
+clock. It restores the attempt count, deletes the unused grant and attempt
+log, and bumps the check. It keeps the permanent log sequence.
+
+Logs lock their build and allocate permanent sequences. Each chunk stays
+whole, with up to 256 KiB in the head and up to 768 KiB in the rolling
+tail. A publish append checks the operation ID and the current stream offset.
+The insert and offset update share a SQL statement. A range conflict returns
+the persisted offset for that stream. A new attempt clears the sandbox
+reference and starts both offsets at zero. Attempt cleanup preserves the
+permanent sequence counter.
+
+Upload consumption locks the
 project, build, grant and completion publications in that order. Completion
 takes these locks before its first publication write. The project key-share
 lock covers the branch alias foreign key; publication locks also cover a ready
 identity winner. Consumption then finds those locks already held, so
-cancellation and a ready completion have one winner. Claims, renewal and grant consumption use the shared `BuildClock` guard.
+cancellation and a ready completion have one winner. Claims, lease writes
+and grant consumption use the shared `BuildClock` guard.
 They sample it after all required ownership locks and again after transaction
 retries. Claims recheck the locked candidate. Renewal requires a stored expiry
 strictly later than its fresh reading and extends from that reading.
-Consumption checks the grant, lease and deadline against its fresh reading.
-Equality is expired; renewal never restores an expired lease.
+Consumption checks the grant and deadline against its fresh reading. The
+grant must belong to the running attempt. Uploads can finish during a lease
+gap. Equality is expired. Renewal cannot restore an expired lease.
 Ranked outcomes survive concurrent lower-ranked answers. Ending-attempt
 cleanup selects unfinished build uploads from the stored start time, pre-locks
 all affected blobs in canonical order, releases references and records failed

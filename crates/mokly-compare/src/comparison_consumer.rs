@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use mokly_css::attribution::PageObservation;
 use mokly_css::observation;
+use mokly_html::embeds;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
@@ -19,6 +20,7 @@ use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
 use crate::error::Result;
+use crate::instance_policy::Transparency;
 use crate::instance_proof::ProofInput;
 use crate::resource_memo::ResourceMemo;
 use crate::{inline_styles, instance_proof, owned_styles, view_material};
@@ -40,6 +42,7 @@ pub(crate) struct Consumer<'a> {
     pub(crate) current: Option<&'a ModelEntry>,
     pub(crate) component: Option<String>,
     pub(crate) paths: &'a BTreeMap<String, String>,
+    pub(crate) transparent: &'a Transparency,
     pub(crate) memo: &'a dyn ResourceMemo,
 }
 
@@ -104,6 +107,7 @@ impl ViewConsumer for Consumer<'_> {
                 ),
                 self.paths,
                 &resources.aliases,
+                self.transparent,
             )),
             _ => material,
         };
@@ -178,6 +182,11 @@ impl ViewConsumer for Consumer<'_> {
         let ignored_ids = comparison
             .as_ref()
             .map_or_else(Vec::new, |comparison| comparison.ignored_ids.clone());
+        let same_document = before_route.is_some()
+            && before_route == after_route
+            && matches!(&artifacts, [Some(before), Some(after)] if before.bytes == after.bytes);
+        let before_embed_markup =
+            before_document.is_some_and(|document| embeds::holds_embed_markup(&document.tree));
         result.views.push(PendingView::new(Arc::new(ImmutableView {
             document: DocumentComparison {
                 key,
@@ -189,6 +198,8 @@ impl ViewConsumer for Consumer<'_> {
                     rules: Vec::new(),
                     resources: evidence,
                 },
+                same_document,
+                before_embed_markup,
             },
             observation,
             material: comparison

@@ -1,0 +1,34 @@
+# Build shutdown loses stop work at exit
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from findings 19 and 20 of the Decision 3 review of the branch `calummoore/drain-cloud-builds-on-api-rollout-3t5z`.
+- **Location:** `crates/mkc-api/src/cli.rs:138-139` (runtime shutdown), `crates/mkc-api/src/application_server.rs` (`serve_with_handoff`), `crates/mkc-api/src/build_runtime.rs:31-55` (hand-off deadline and claim task), `crates/mkc-publications/src/build_worker/shutdown.rs:79-87` (drop guard), `crates/mkc-publications/src/build_worker/execution.rs` (stop branch), `crates/mkc-api/src/_tests_/build_runtime_claim_tests.rs:127`, `crates/mkc-publications/src/_tests_/build_worker/shutdown_tests.rs:22`, `docs/protocol/cloud/cloud-build-lifecycle.md:203-209`.
+- **Reason:** Cal asked on 2026-12-02 that every finding of the Decision 3 review becomes a follow-up item, and when the gap happens the build is no worse off than before Decision 3.
+
+- **Terms:**
+  - **Clean stop:** the API process receives `SIGINT` or `SIGTERM`. Its pod has a 30-second termination grace period.
+  - **Hand-off:** the first 15 seconds after the stop, in which the build loop hands off publish attempts and requeues the attempts before the takeover point.
+  - **Requeue:** the store write `requeue_stopped_build` that puts a running attempt back in the queue under its live lease, without counting it (Decision 3, Cal's choice of 2026-12-02).
+  - **Claim:** the database transaction that starts a queued build or takes over a publish attempt.
+- **Background:** `serve` calls `runtime.block_on(app.serve())` and then `runtime.shutdown_timeout(5 s)`. At the 15-second deadline the build loop drops its `JoinSet`, which only asks the attempt tasks to cancel. When HTTP has already drained, the main thread goes straight into runtime shutdown. Tokio 1.53.3 first marks the blocking pool as shut down and then refuses every new `spawn_blocking` call; running blocking tasks get up to 5 seconds. The process exits about 20 seconds after the signal, so 10 seconds of the grace period stay unused. Before Decision 3, every dropped attempt waited for its 2-minute lease to expire and counted as one of the five attempts.
+- **Problem:** Finding 19: the drop guard of an attempt that has written its first publish log line but has no launch intent 15 seconds after the stop calls `spawn_blocking` from `Drop` during runtime shutdown; the call is refused, nothing is logged, and the requeue is lost. Finding 20: a claim that started before the signal and still waits for its commit response about 20 seconds later can commit in Postgres while the process exits, so the requeue or lease release that follows it never runs. The lifecycle page (`:203-209`) promises both requeues without that limit. Both new tests keep the test runtime alive after the deadline, so no test runs the real exit.
+- **Impact if no action:** In these rare timings the attempt waits up to 2 minutes for lease expiry and counts, or a late takeover holds publish on the stopped worker's lease until it expires.
+- **Root question:** How does a stopping API process finish every requeue, lease release and claim settlement that it starts, before it exits within the pod's 30-second grace period?
+- **Options:**
+  - **A.** At the deadline, abort the attempt tasks explicitly and wait for runner cancellation and tracked requeue tasks within the exit budget. Does not cover the claim. Effort: Medium.
+  - **B.** Register each requeue when the build loop accepts the attempt, and let the loop own that database work through runner cancellation. Does not cover the claim. Effort: Medium.
+  - **D.** The application server owns one stop-work tracker. The drop guard, the stop-branch requeue, the lease release and the claim task register their blocking database work with it. After the hand-off, `serve_with_handoff` waits for the tracker until a stop budget of about 25 seconds from the signal, and only then does `cli.rs` shut the runtime down. Add `lock_timeout` and `statement_timeout` below that budget on the claim and requeue transactions, so a claim cannot still run at exit. Change `cloud-build-lifecycle.md:203-209` to state the budget. Test through the real exit function on a multi-thread runtime. Risk: a database stall keeps the pod alive up to the budget. Effort: Medium.
+  - **E.** At the deadline, send a forced stop instead of dropping the tasks; an attempt without launch intent fences dispatch and requeues inline. Throws away checkout and install of a run in publish preparation, and changes the hand-off rule, so the user must decide. Effort: Medium.
+  - **F.** Run the requeue synchronously in `Drop` on the dropping thread. Blocks a runtime worker thread, against the async rules of the `rust` skill, and does not cover the claim. Effort: Small.
+  - **G.** Record lease ownership by API instance and persist the instance's clean stop; surviving replicas settle the matching leases and late claims under the database fence. Needs a migration and recovery by other replicas. Effort: Large.
+- **Left out:** A longer hand-off limit only moves the deadline. A final in-process stop check before `COMMIT` still leaves the window after `COMMIT` is sent; it is part of D.
+- **Wider fix:** D for work inside the process. G covers work that must outlive the process; do it only if measurements show the remaining window matters.
+- **Previous examples:** `plans/follow-ups/serve-file-delivery-shutdown.md` records runtime shutdown abandoning blocking work in Serve. `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md` has the same `JoinSet` drop cause.
+- **Related:**
+  - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: each requeue that this item saves shows that display problem.
+  - `plans/follow-ups/build-worker-shares-api-process.md`: a separate worker deployment would have its own grace period and the same exit problem.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md) and [flaky-mkc-api-build-request-refusals.md](./flaky-mkc-api-build-request-refusals.md): their claim changes share the claim task that option D tracks.
+  - [build-warning-lost-when-attempt-task-stops.md](./build-warning-lost-when-attempt-task-stops.md): the same hand-off deadline can drop an attempt before it logs its final warning.
+- **Recommendation:** D. One tracker fixes both findings with the existing 30-second grace period and keeps the 15-second hand-off.
+- **Action:** fix after merge, apply D, because Cal asked that the findings of this review become follow-up items. If the timeouts leave a claim that commits in the last instant before exit, ask the user before the lifecycle page says that such a claim counts like a crash.

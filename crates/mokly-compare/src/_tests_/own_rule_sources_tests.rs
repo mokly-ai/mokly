@@ -39,6 +39,7 @@ fn page(component: &str, regions: &[(&str, bool)], source: &str) -> PageObservat
             input_regions: regions.clone(),
             regions,
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     let matching = match_document(
@@ -82,6 +83,8 @@ fn check(mixed: bool) {
                 rules: vec![],
                 resources: vec![],
             },
+            same_document: false,
+            before_embed_markup: false,
         },
         observation: PageObservation::default(),
         material: false,

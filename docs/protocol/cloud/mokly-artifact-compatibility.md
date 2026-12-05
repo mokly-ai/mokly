@@ -90,10 +90,10 @@ versions. The cloud uses them together.
 | Upload envelope                        | 3                              | Strict ten-field `mokly-upload.json` parser                           |
 | Export ownership marker                | 3                              | `.mokly-export-artifact` parser                                       |
 | Plan response/exchange                 | 1                              | Plan, blob and completion transport                                   |
-| Catalogue index                        | 9                              | Plan checks, Changes count, check links, screens and the app's viewer |
+| Catalogue index                        | 10                             | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
-| Frame probe wire envelope              | 4                              | Packaged frame adapter and frame probe                                |
+| Frame probe wire envelope              | 5                              | Packaged frame adapter and the served frame probe                     |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -104,25 +104,25 @@ file carries them. Never infer Changes from rendered views or
 file names; the index records carry them. Envelope unknown fields fail; marker
 unknown fields are ignored.
 
-Require an object root before probing its artifact version; positional arrays
-are invalid bundles, including arrays that begin with a version number.
-Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 10. Every other
-envelope or index version, and every marker version other than 3, returns
-HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
-error. The API reason and data shape are in
-[REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
-a producer version string never authorizes a different schema.
+Require an object root before probing its artifact version. Positional arrays
+are invalid bundles, including arrays that begin with a version number. Check
+an artifact version before its typed body or paths. The receiver accepts only
+envelope 3, marker 3 and index 10. Every other envelope, marker or index version
+returns HTTP 426 `upload-unsupported-version`, with the artifact kind in the
+typed error. The API reason and data shape are in
+[REST API](./rest-api.md#reason-catalogue). SemVer syntax is a separate check.
+A producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 10 gates are the only version gates, and
-the receiver has no `moklyVersion` floor. These gates already answer 426 to
-every earlier producer: releases up to 0.16 write envelope 2, 0.17 writes
-index 8, and 0.18 to 0.24 write index 9. Rejected: a floor at 0.25.0, because
-it refuses no extra producer; a separate gate for each detail and preview file, because the
-[content check](../mokly-upload-validation.md#catalogue-content) already
-checks each detail version, and the receiver parses no preview file; and
-accepting only the workspace version, because it refuses compatible published
-releases.
+Decision: the receiver has no `moklyVersion` floor, because the version gates
+above already answer 426 to every earlier producer: releases up to 0.16 write
+envelope 2, 0.17 writes index 8, and 0.18 to 0.24 write index 9. A floor at
+0.25.0 would refuse no extra producer. The
+[content check](../mokly-upload-validation.md#catalogue-content) already checks
+each detail version, and the receiver parses no preview file. Accepting only
+the workspace version would refuse compatible published releases.
+A comparison generation layout has no version of its own. A change to it
+keeps every version gate above under the
+[layout rule](../mokly-format-versions.md#comparison-generation-layout).
 
 ### Ownership Schema 3 Boundary
 
@@ -134,7 +134,7 @@ the comparison paths per
 
 ## Stored And Served Paths
 
-Exports use these paths; the cloud stores and serves them unchanged.
+Exports use these paths; the cloud stores them unchanged and serves them unchanged, except the [frame probe](./catalogue-hosting.md#frame-probe).
 
 | Export-relative path                                                        | Purpose                                                                           |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -194,12 +194,12 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js` on channel
-`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
-wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
-say which earlier pages run. For a rejected page, the viewer asks the reader to
-update Mokly and publish again.
-Republish such catalogues after the matching app deploys. Stored publications are not converted.
+Published pages load `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe`. The catalogue server answers that path with the probe of
+its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
+so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The page data that the probe reads has no version of its own. A
+change to it raises a catalogue format version. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as
@@ -209,15 +209,15 @@ They do not validate content. The receiver checks the content, as
 
 The contract fixtures are committed golden files beside their consumer, not
 disposable generated output. `cargo xtask mokly-fixtures` regenerates them
-from the workspace build, `--check` fails on any byte or filename drift, and
-the `cloud-fixtures` suite
+from the workspace CLI build and a frozen viewer client, `--check` fails on
+any byte or filename drift, and the `cloud-fixtures` suite
 runs check mode unconditionally. Neither mode publishes a catalogue or edits the product
 catalogue. Check mode also runs one authored index Changes-count corpus
 through the Rust reader and the public `readCatalogueIndex` of the viewer.
 The rule for that corpus is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
 The [fixture procedure](./mokly-fixture-regeneration.md) defines the frozen
-sources, the fixed commits, the artifacts, the archive order and the checks.
+sources and viewer client, the fixed commits, the artifacts, the archive order and the checks.
 Preserve real producer bytes; never normalize drift to conceal a decoder
 mismatch.
 

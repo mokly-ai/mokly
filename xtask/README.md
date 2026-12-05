@@ -355,8 +355,10 @@ code.
   [`scripts/boundary-imports.mjs`](./scripts/boundary-imports.mjs) checks npm
   manifests and parses imports with TypeScript resolution.
 - [`scripts/mokly-fixtures.mjs`](./scripts/mokly-fixtures.mjs) generates cloud
-  fixtures from the workspace CLI and packages. Its runtime helper isolates
-  Git identity, cache state, and loopback uploads.
+  fixtures from the workspace CLI and a frozen viewer client. Its runtime helper
+  isolates Git identity, cache state, and loopback uploads.
+  [`scripts/mokly-fixture-viewer.mjs`](./scripts/mokly-fixture-viewer.mjs)
+  unpacks the frozen client for the export captures and refreshes it.
 - [`scripts/strict-command.mjs`](./scripts/strict-command.mjs) streams cloud
   commands and rejects reported test skips. [`scripts/testbox-cloud.mjs`](./scripts/testbox-cloud.mjs)
   validates the remote source fingerprint and attempts every cloud suite.
