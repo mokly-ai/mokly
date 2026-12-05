@@ -2072,8 +2072,11 @@ tokens, API keys and own endpoints in the cloud gateway.
       fixed token. Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 - [x] Add the login order of decision 14.
       Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
-- [ ] Pin the `Firna-AI/agent-runner` commit that adds the fixed-token login
-      kind and the refusal report, and link its docs from `model-gateway.md`.
+- [x] Pin the `Firna-AI/agent-runner` commit that adds the fixed-token login
+      kind and the refusal report, and link its docs from `model-gateway.md`:
+      `d0ea263`, the merge of
+      [PR #23](https://github.com/Firna-AI/agent-runner/pull/23).
+      Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 
 ## Milestone 7: Login panes
 
@@ -2096,12 +2099,13 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `08d8587`, the merge of
-      [PR #20](https://github.com/Firna-AI/agent-runner/pull/20) on
-      2026-12-03. It holds the store traits of PR #16, the spawn lint of
+- [ ] Add `runner-sidecar` at commit `d0ea263`, the merge of
+      [PR #23](https://github.com/Firna-AI/agent-runner/pull/23) on
+      2026-12-05. It holds the store traits of PR #16, the spawn lint of
       PR #17, the usage sink of PR #18, decisions 20 E, 21 C and 22 A of
-      PR #19, and the answers of Milestone 27, among them
-      `UsageSink::meters`.
+      PR #19, the answers of Milestone 27, among them `UsageSink::meters`,
+      and the fixed-token login kind and the refusal report of decisions
+      400 A and 403 C.
       Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
@@ -2118,9 +2122,11 @@ Depends on: 3, 4, 6
       use one copy of `runner-protocol`.
 - [ ] Propose, as a decision, how an operator learns that Anthropic refused
       one of Mokly's own keys.
-- [ ] Read a stored subscription as the fixed-token login kind of
-      `runner-sidecar`, and implement its refusal report over the mark of
-      Milestone 6 (decisions 400 A and 403 C).
+- [ ] Read a stored subscription as `ModelCredential::FixedToken`, with the
+      login kind `token`, and implement `LoginStore::login_refused` over the
+      mark of Milestone 6 (decisions 400 A and 403 C): `Unauthorized` and
+      `UnauthorizedAfterRefresh` mark `unauthorized`, and `RefreshRefused`
+      marks `refresh-rejected`.
 
 ## Milestone 9: Session sandbox
 
