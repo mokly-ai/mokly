@@ -10,8 +10,23 @@ use mokly_cli::grammar::Common;
 use mokly_cli::serve::{PreparedServe, ServePreparation};
 use mokly_server::error::{InternalError, Result, ServerError};
 
+use crate::serve_services::ServeServices;
 use crate::serve_warnings::AttemptWarnings;
-use crate::serve_watch::WatchInputs;
+use crate::serve_watch::{WatchInputs, WatchedInputs};
+
+/// Prepare watch inputs while startup still owns the lifecycle's watcher slot.
+pub(super) fn watching(
+    services: &ServeServices,
+    no_watch: bool,
+) -> Result<Option<Arc<dyn WatchInputs>>> {
+    if no_watch {
+        return Ok(None);
+    }
+    Ok(Some(Arc::new(WatchedInputs::new(
+        services.tree.clone(),
+        &services.config,
+    )?)))
+}
 
 /// Consume preparation so startup keeps only terminal metadata after publication.
 pub(super) fn summary(prepared: PreparedServe) -> (String, BuildSummary) {

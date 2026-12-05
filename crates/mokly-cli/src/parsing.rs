@@ -13,6 +13,7 @@ const VALUE_OPTIONS: &[&str] = &[
     "--base",
     "--sidecars",
     "--port",
+    "--host-origin",
     "--out",
     "--endpoint",
     "--token",

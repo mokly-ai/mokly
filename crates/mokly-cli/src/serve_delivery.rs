@@ -19,6 +19,7 @@ use mokly_server::comparison_store::MemoryComparisons;
 use mokly_server::diagnostics::Diagnostics;
 use mokly_server::entropy::Entropy;
 use mokly_server::error::{Result, ServerError};
+use mokly_server::host_origin::HostOrigin;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::publication::SharedPublication;
 use mokly_server::snapshot::{Projector, Snapshot};
@@ -40,6 +41,8 @@ use crate::viewer_assets;
 pub(super) struct StateInputs<'a> {
     pub(super) services: &'a ServeServices,
     pub(super) common: &'a Common,
+    /// The external origin shared by each publication and the application.
+    pub(super) host_origin: Option<HostOrigin>,
     pub(super) style: &'a Style,
     pub(super) entropy: Arc<dyn Entropy>,
     pub(super) git: Arc<dyn GitWork>,
@@ -103,6 +106,7 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         }),
         assets: assets.load(&dist)?,
         base: input.common.base.clone(),
+        host_origin: input.host_origin,
     }))
 }
 
@@ -118,10 +122,11 @@ pub(super) fn create(
     entropy: Arc<dyn Entropy>,
     diagnostics: Arc<dyn Diagnostics>,
     watching: bool,
-    sidecars: Arc<dyn PoolScheduling>,
+    host_origin: Option<HostOrigin>,
     services: &ServeServices,
 ) -> Delivery {
     let publications = Arc::new(SharedPublication::new(snapshot));
+    let sidecars = services.sidecars.clone();
     let activity = Some(services.activity());
     services.bind_publications(publications.clone());
     let capacity: Arc<dyn BackgroundCapacity> = Arc::new(UsageCapacity {
@@ -166,6 +171,7 @@ pub(super) fn create(
         diagnostics,
     );
     app.comparisons = Some(comparisons);
+    app.host_origin = host_origin;
     Delivery {
         publications,
         background,

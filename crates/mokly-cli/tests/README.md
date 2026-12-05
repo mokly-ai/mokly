@@ -51,10 +51,13 @@ Each process test that starts Serve gives its child a temporary home through
 the fixture repository. So the render store and the other Mokly caches stay out
 of the host cache and out of the watched catalogue on macOS, Linux, and
 Windows. The test keeps that owner alive until the child stops. These tests
-keep their exact output checks: a Serve start that fails before it listens
-writes no stdout, and the listening line is the first line that they parse.
+keep their exact output checks. A plain Serve start that fails before it
+listens writes no stdout. On success, the listening line comes first.
 [`process_support/html.rs`](./process_support/html.rs) holds the shared HTML
 fixture writes and the complete native-process shutdown.
+
+[`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
+JSON state lines, program exit status, and plain diagnostics on stderr.
 
 The connect tests build one test binary,
 [`connect_tests.rs`](./connect_tests.rs), from the modules in
@@ -104,7 +107,9 @@ protocol from the test host, over the runner channel of the link.
 
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary
-home. It sends one screen request through the link to the bundled serve.
+home. It sends one screen request through the link to the bundled serve and
+checks the allowed origin in its response. On Linux it checks the host origin
+option and JSON reporter setting of the child process.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
 The stub of that turn calls both helpers of the real binary. It also records
 the fixed origin from the `mokly` server entry. The test checks that serve

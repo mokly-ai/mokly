@@ -5,6 +5,8 @@ the CLI to serve the browser shell, the public read model, graph documents,
 and temporary prop previews. `mokly-graph` owns rendering and resource closure.
 `mokly-model` owns public shapes, canonical JSON, and path names.
 `mokly-compare` owns Changes classification and its shared projections.
+`mokly-static` owns the frame probe that Serve adds to documents for a host
+origin.
 
 ## Responsibilities
 
@@ -16,6 +18,8 @@ and temporary prop previews. `mokly-graph` owns rendering and resource closure.
 - Render generated documents on request through an injected graph adapter.
 - Read only reached authored resources through confined file handles.
 - Authenticate live prop edits and retain previews in bounded process memory.
+- Let one optional host origin read, frame, and render the catalogue, with
+  the frame probe in current documents and previews.
 - Hold a write lease of the render store during render jobs, captures, and
   Changes reference probes, so its writer stays paused while Serve works.
 - End client connections before ordered subsystem shutdown.
@@ -105,6 +109,18 @@ Every route that sends a file, generated or authored, gives it the type of the
 [content type rule](../../docs/protocol/mokly-content-types.md),
 through `delivered_content_type` in `mokly-content-types`.
 
+A host origin lets one host page on another origin use the catalogue, under
+the [serve host contract](../../docs/protocol/mokly-serve-host.md). The
+composition root sets `Application.host_origin` and gives the same
+`HostOrigin` to `GraphDocuments::with_host_origin`. After routing,
+`Application` adds `Access-Control-Allow-Origin` to every response. It also
+adds the `frame-ancestors` policy to every HTML response. The render route
+answers the preflight of the host origin. It accepts a render call from that
+origin when the call has the render token. `GraphDocuments` adds the frame
+probe of `mokly-static` to each current document and to the HTML document of
+each temporary preview. Without a host origin, Serve adds none of these
+headers and no probe.
+
 Each `GraphDocuments` captures a `dyn RenderWarnings` hook from its owning
 Serve attempt. Saved and temporary renders deliver private composition
 warnings before returning their result, including retained warnings on
@@ -143,6 +159,11 @@ collection, and recovery of selected screen and component comparisons with
 both sides' original documents and resources. Integration tests use a real
 HTML graph and loopback sockets. They cover route bytes, headers, fences,
 public-file replacement, encoded attacks, previews, and event-stream shutdown.
+[Host access tests](./tests/http/host_access_tests.rs),
+[host render tests](./tests/http/host_render_tests.rs), and
+[host document tests](./tests/http/host_documents_tests.rs) serve with a host
+origin and cover its headers, preflight, render calls, framing policy, and
+frame probe.
 [Shared asset tests](./tests/shared_assets/delivery_tests.rs) send requests
 to the router in process and keep response bodies open. They cover one copy
 for concurrent `GET` and `HEAD` requests, its release, and separate routes and
@@ -168,6 +189,9 @@ immutable generation files and the `no-store` root and selection.
   `BoundServer`, and `TokioServer`, the loopback transport.
 - [`src/application.rs`](./src/application.rs) defines `Application`, which
   dispatches every HTTP route over the current publication.
+- [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the host
+  origin that Serve admits, with its `FromStr` parser and the exact header
+  values that `Application` adds to its responses.
 - [`src/publication.rs`](./src/publication.rs) defines `Publications`,
   `FixedPublication`, and `SharedPublication`, the atomic public state and its
   ordered updates, and `Delivery`, the snapshot of one publication with its
@@ -206,6 +230,7 @@ See [Serve modules](./code.md) for more entry points.
 - [Selected comparisons](../../docs/protocol/mokly-selected-comparisons.md) and
   [comparison serving](../../docs/protocol/mokly-comparison-serving.md).
 - [Runtime](../../docs/protocol/mokly-runtime.md).
+- [Serve host origin](../../docs/protocol/mokly-serve-host.md).
 - [Render store](../../docs/protocol/mokly-render-store.md).
 - [Live controls](../../docs/protocol/mokly-component-controls.md).
 - [Public closure](../../docs/protocol/mokly-public-closure.md).

@@ -17,11 +17,10 @@ use tokio::process::ChildStdout;
 use crate::connect::lines::Reporter;
 
 use super::process::{ChildProcess, Diagnostics};
-use super::report::ServeReport;
+use super::report::{JsonReport, REPORT_BYTES};
 use super::select::SelectedCli;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
-const REPORT_BYTES: usize = 1024;
 
 /// A child could not start in an owned process tree.
 #[derive(Debug, Error)]
@@ -75,6 +74,7 @@ pub trait ServeLauncher: Send + Sync {
         &self,
         cli: &SelectedCli,
         config: &Path,
+        host_origin: &str,
         reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError>;
 }
@@ -83,8 +83,6 @@ pub trait ServeLauncher: Send + Sync {
 pub struct SystemLauncher {
     /// Platform process group adapter.
     pub groups: Arc<dyn ProcessGroups>,
-    /// Reporter to configure and read for each start.
-    pub report: Arc<dyn ServeReport>,
 }
 
 impl ServeLauncher for SystemLauncher {
@@ -92,6 +90,7 @@ impl ServeLauncher for SystemLauncher {
         &self,
         cli: &SelectedCli,
         config: &Path,
+        host_origin: &str,
         reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let directory = config.parent().ok_or_else(|| {
@@ -105,14 +104,14 @@ impl ServeLauncher for SystemLauncher {
             .current_dir(directory)
             .args(["serve", "--config"])
             .arg(config)
-            .args(["--port", "0"]);
-        self.report.configure(&mut command);
+            .args(["--port", "0", "--host-origin", host_origin])
+            .env("MOKLY_OUTPUT", "json");
         let (process, stdout) =
             ChildProcess::start(self.groups.clone(), command, Diagnostics::Redact, reporter)?;
         Ok(Box::new(Running {
             process,
             stdout: BufReader::new(stdout),
-            report: self.report.clone(),
+            report: JsonReport::default(),
         }))
     }
 }
@@ -120,7 +119,7 @@ impl ServeLauncher for SystemLauncher {
 struct Running {
     process: ChildProcess,
     stdout: BufReader<ChildStdout>,
-    report: Arc<dyn ServeReport>,
+    report: JsonReport,
 }
 
 #[async_trait]
@@ -129,7 +128,7 @@ impl ServeProcess for Running {
         tokio::select! {
             biased;
             _ = self.process.wait() => ServeEvent::Exited,
-            address = read_ready(&mut self.stdout, self.report.as_ref()) => {
+            address = read_ready(&mut self.stdout, &mut self.report) => {
                 if let Some(address) = address {
                     ServeEvent::Ready(address)
                 } else {
@@ -154,7 +153,7 @@ impl ServeProcess for Running {
 /// Bound the line retained in memory while consuming all of stdout.
 async fn read_ready(
     stdout: &mut BufReader<ChildStdout>,
-    report: &dyn ServeReport,
+    report: &mut JsonReport,
 ) -> Option<SocketAddr> {
     let mut line = Vec::new();
     loop {
@@ -168,10 +167,7 @@ async fn read_ready(
         line.extend_from_slice(&input[..retained]);
         stdout.consume(count);
         if newline.is_some() {
-            if line.len() <= REPORT_BYTES
-                && let Ok(text) = str::from_utf8(&line)
-                && let Some(address) = report.ready(text.trim_end_matches(['\r', '\n']))
-            {
+            if let Some(address) = report.ready(&line) {
                 return Some(address);
             }
             line.clear();
