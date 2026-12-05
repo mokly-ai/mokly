@@ -127,10 +127,10 @@
 
 /* The tags on a frame keep their size at every zoom, so they hide while the
    stage draws its frames at less than 60% of their size: a highlight's
-   labels, a selection's name tag, size tag and padding redline, and the name
-   tag of another person's selection. The outlines, the handles and the
-   highlight's cutouts stay. The compact form draws its one frame at a zoom of
-   its own, which its sheet reads. */
+   labels, a selection's name tag, size tag and padding redline, and each
+   package tag of the shipped selection of other readers. The outlines, the
+   handles and the highlight's cutouts stay. The compact form draws its one
+   frame at a zoom of its own, which its sheet reads. */
 @container cv (width >= 56.25rem) {
   .cv-view[data-cv-tags="hidden"]
     :is(
@@ -138,7 +138,7 @@
       .cv-sel-name,
       .cv-sel-size,
       .cv-sel-pad,
-      .cv-sel-person
+      .mbk-canvas-tag
     ) {
     display: none;
   }

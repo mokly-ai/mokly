@@ -115,8 +115,17 @@ export function tab(
   };
 }
 
-/** A viewer handle that keeps each view that presence sets. */
-function stageHandle(views: StageView[]): MoklyViewerHandle {
+/** A view that presence set, and whether it asked for its exact frame. */
+export interface SetView {
+  view: StageView;
+  exactFrame: boolean;
+}
+
+/**
+ * A viewer handle that keeps each view that presence sets, and each view with
+ * whether it asked the stage to take it only where it shows its frame.
+ */
+function stageHandle(views: StageView[], set: SetView[]): MoklyViewerHandle {
   return {
     select: () => undefined,
     highlightInstance: async () => undefined,
@@ -124,7 +133,10 @@ function stageHandle(views: StageView[]): MoklyViewerHandle {
     scrollToInstance: async () => undefined,
     startPick: async () => undefined,
     cancelPick: () => undefined,
-    setStageView: (stage) => views.push(stage),
+    setStageView: (view, options) => {
+      views.push(view);
+      set.push({ view, exactFrame: options?.exactFrame === true });
+    },
   };
 }
 
@@ -188,6 +200,7 @@ export function presenceFixture() {
   const socket = testLive(clock);
   const navigations: PresenceLocation[] = [];
   const views: StageView[] = [];
+  const set: SetView[] = [];
   const visibility = new EventTarget();
   let visible = true;
   const presence = new ProjectPresence({
@@ -205,7 +218,7 @@ export function presenceFixture() {
   const detach = presence.attach({
     navigate: (location) => navigations.push(location),
   });
-  presence.stage(stageHandle(views));
+  presence.stage(stageHandle(views, set));
   const turn = (shown: boolean) => {
     visible = shown;
     visibility.dispatchEvent(new Event("visibilitychange"));
@@ -217,6 +230,8 @@ export function presenceFixture() {
     sentAt: socket.sentAt,
     navigations,
     views,
+    /** Each view that presence set, with whether it asked for its frame. */
+    set,
     open: socket.open,
     drop: socket.drop,
     failOpen: socket.failOpen,

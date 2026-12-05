@@ -156,10 +156,13 @@ open. A local Serve has no other people. The host's bar names the people, and
 the canvas draws their marks:
 
 - A person's pointer is the cursor in their colour, with their name. It
-  stands on the frame that it names, at its point in that frame's document,
-  at the frame's scale, and keeps its size at every zoom. A point past the
-  frame's edge stands between frames. A pointer near the right panel or the
-  canvas's right edge draws its tag on the left.
+  keeps its size at every zoom and takes its place from the frame that it
+  names. Over the frame, its tip stands at its point in the frame's
+  document, at the frame's scale. Beside the frame, its tip stands at a
+  point of the frame's edge plus an offset in screen pixels, so it keeps its
+  distance from the frame at every zoom, within the limit of
+  [remote cursors](./mokly-viewer-presence.md#remote-cursors). A pointer
+  near the right panel or the canvas's right edge draws its tag on the left.
 - A person's selection is the selection's form for another person: their
   outline 3px outside the element, clear of the reader's own selection, and
   their name in a tag of their colour, which hides with the frames' tags

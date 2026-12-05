@@ -1,61 +1,28 @@
-/* The people on the canvas of a host that shows presence: the colour of
-   another person's selection, their pointers' places over a frame, and the
-   readers of a catalogue row. The shipped pointer and readers take each
-   person's colour from the theme's people roles themselves.
-   `design-canvas.css` imports this sheet, so the Canvas screens and the
-   library samples of the Canvas parts read it. No rule here names a colour. */
+/* The people on the canvas of a host that shows presence: their pointers'
+   places on and beside a frame, and the readers of a catalogue row. The
+   shipped pointer, selection of other readers and readers take each person's
+   colour from the theme's people roles themselves. `design-canvas.css`
+   imports this sheet, so the Canvas screens and the library samples of the
+   Canvas parts read it. No rule here names a colour. */
 
-/* A person's colour: one of the eight people roles of the Canvas palette,
-   which another person's selection and its name tag read as --cv-person. */
-[data-cv-person="pink"] {
-  --cv-person: var(--cv-person-pink);
-  --cv-on-person: var(--cv-on-person-pink);
-}
-
-[data-cv-person="blue"] {
-  --cv-person: var(--cv-person-blue);
-  --cv-on-person: var(--cv-on-person-blue);
-}
-
-[data-cv-person="orange"] {
-  --cv-person: var(--cv-person-orange);
-  --cv-on-person: var(--cv-on-person-orange);
-}
-
-[data-cv-person="violet"] {
-  --cv-person: var(--cv-person-violet);
-  --cv-on-person: var(--cv-on-person-violet);
-}
-
-[data-cv-person="cyan"] {
-  --cv-person: var(--cv-person-cyan);
-  --cv-on-person: var(--cv-on-person-cyan);
-}
-
-[data-cv-person="red"] {
-  --cv-person: var(--cv-person-red);
-  --cv-on-person: var(--cv-on-person-red);
-}
-
-[data-cv-person="yellow"] {
-  --cv-person: var(--cv-person-yellow);
-  --cv-on-person: var(--cv-on-person-yellow);
-}
-
-[data-cv-person="fuchsia"] {
-  --cv-person: var(--cv-person-fuchsia);
-  --cv-on-person: var(--cv-on-person-fuchsia);
-}
-
-/* Another person's pointer over a frame: its tip on its point in the
-   frame's document, at the frame's scale, above the document and unclipped
-   by it, so a point past the frame's edge stands between frames. A cursor
-   whose tag stands on the left keeps its tip on the point. */
+/* Another person's pointer on a frame: its tip on its point in the frame's
+   document, held inside the frame's area as the viewer holds it, at the
+   frame's scale, and then moved by its offset in screen pixels. A pointer
+   between frames is a point of the frame's edge and an offset into the gap,
+   so it stands as far from the frame at every zoom. The pointer stands above
+   the document and unclipped by it. A cursor whose tag stands on the left
+   keeps its tip on the point. */
 .cv-cursor-place {
-  left: calc(var(--cv-cursor-x) * var(--cv-frame-scale) * 1px);
+  left: calc(
+    clamp(0, var(--cv-cursor-x), var(--cv-frame-w)) * var(--cv-frame-scale) *
+      1px + var(--cv-cursor-dx) * 1px
+  );
   pointer-events: none;
   position: absolute;
-  top: calc(var(--cv-cursor-y) * var(--cv-frame-scale) * 1px);
+  top: calc(
+    clamp(0, var(--cv-cursor-y), var(--cv-frame-h)) * var(--cv-frame-scale) *
+      1px + var(--cv-cursor-dy) * 1px
+  );
   z-index: 3;
 }
 

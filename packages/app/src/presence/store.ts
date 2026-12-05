@@ -9,6 +9,9 @@ import type {
 import type { PresenceLocation, PresenceMessage } from "../api/types";
 import type { LiveClient, LiveState } from "../data/live-client";
 
+import { arrivals, inOrder } from "./arrivals";
+import type { Arrival } from "./arrivals";
+import { personColor } from "./colors";
 import type { Follow, ReaderSide } from "./follow";
 import {
   leaderMoved,
@@ -61,6 +64,8 @@ export interface PresenceOptions {
  */
 export class ProjectPresence {
   private roster = emptyRoster;
+  /** The bar's order of the people, which outlasts a short absence. */
+  private order: readonly Arrival[] = [];
   private people: readonly Person[] = [];
   private socket: LiveState = "down";
   private opened = false;
@@ -247,7 +252,10 @@ export class ProjectPresence {
   private hear(message: PresenceMessage) {
     const before = this.following.leader();
     this.roster = applyPresence(this.roster, message);
-    this.people = peopleOf(this.roster, this.options.reader);
+    const listed = peopleOf(this.roster, this.options.reader);
+    const users = listed.map(({ id }) => id);
+    this.order = arrivals(this.order, users, this.options.clock.now());
+    this.people = inOrder(listed, this.order);
     if (message.type === "presence" && this.listing) {
       this.listing = false;
       this.following.run(socketBack(...this.step()));
@@ -265,9 +273,10 @@ export class ProjectPresence {
   }
 
   private refresh() {
+    const followed = this.following.followed();
     this.shown.update(this.roster, this.people, {
       reconnecting: this.opened && this.socket === "down" && this.failed,
-      following: this.following.leader()?.id,
+      following: followed && { ...followed, color: personColor(followed.id) },
       publication: this.page?.publication,
     });
   }

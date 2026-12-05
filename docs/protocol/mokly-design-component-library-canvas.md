@@ -7,7 +7,8 @@ lists the thirteen parts of the Canvas viewer in the design library: the
 `inspector` group, and the row readers of the `chrome` group. The [Canvas screens](./mokly-shell-canvas-inventory.md)
 compose them. Each part implements its own markup and its own stylesheet,
 apart from the cursor and the row readers, which render the `@mokly/ui` parts
-and import their stylesheets. The
+and import their stylesheets. The selection draws another person's selection
+in the same way, with the `@mokly/ui` selection of other readers. The
 [design components contract](./mokly-design-components.md) gives the rules
 that every library component follows.
 
@@ -67,9 +68,10 @@ its switch are native controls that work in place.
    outline with eight handles, its name tag, its size tag, and the redline of
    its padding where the instance is large enough to read. A frame draws an
    outline with a handle at each corner and its size. Another person's
-   selection draws their outline in their colour 3px outside the element, and
-   their name in a tag of their colour over the top-right corner, with no
-   handles, size or redline. The marks keep their size at every zoom.
+   selection is the `@mokly/ui` selection of other readers with that one
+   person: their outline in their colour 3px outside the element, and their
+   name in a tag of their colour over the top-right corner, with no handles,
+   size or redline. The marks keep their size at every zoom.
 4. **Swipe divider:** the divider's position in percent, from 5 to 95.
    Control: position. It draws the line, its grip, and the `Before` and
    `Current` tags.

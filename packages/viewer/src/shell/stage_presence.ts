@@ -6,6 +6,7 @@ import type {
   StageSelection,
   StageView,
   StageViewEvent,
+  StageViewOptions,
   ViewerEvents,
 } from "../host/types.js";
 
@@ -14,7 +15,7 @@ import { runCleanup } from "./cleanup.js";
 interface StagePresenceSource {
   readPointer(): StagePointer | null | undefined;
   readView(): StageViewEvent | undefined;
-  setView(view: StageView): void;
+  setView(view: StageView, options?: StageViewOptions): void;
 }
 
 /** Deliver the current stage of one embedded viewer to its host. */
@@ -71,8 +72,8 @@ export class StagePresence {
     };
   }
 
-  setView(view: StageView): void {
-    if (this.running) this.source?.setView(view);
+  setView(view: StageView, options?: StageViewOptions): void {
+    if (this.running) this.source?.setView(view, options);
   }
 
   reportSelection(selection: StageSelection | null): void {

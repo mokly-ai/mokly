@@ -19,12 +19,14 @@ import type {
   MoklyViewerHandle,
   MoklyViewerProps,
   PickEnd,
+  ViewerEvents,
 } from "../host/types.js";
 import {
   useOptionalShellFrameRegistry,
   useOptionalShellInspectionController,
   type ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { HostHandleRef } from "../shell/host_content.js";
 import { StagePresenceContext } from "../shell/stage_presence.js";
 import { useShellStore } from "../shell/store_context.js";
 
@@ -42,9 +44,9 @@ import {
 import { Picking } from "./picking.js";
 
 interface HostBridgeProps {
-  callbacks: MutableRefObject<MoklyViewerProps>;
+  callbacks: RefObject<ViewerEvents>;
   failureOwner: object;
-  handleRef: MoklyViewerProps["ref"];
+  handleRef?: MoklyViewerProps["ref"];
   navigationEnd: MutableRefObject<(() => void) | undefined>;
   replaced(): boolean;
   root: RefObject<HTMLElement | null>;
@@ -67,6 +69,7 @@ export function ViewerHostBridge({
   );
   const store = useShellStore();
   const presence = useContext(StagePresenceContext);
+  const hostedRef = useContext(HostHandleRef);
   const latestStore = useRef(store);
   const active = useRef(false);
   const [presentation, setPresentation] = useState<
@@ -199,7 +202,7 @@ export function ViewerHostBridge({
   });
 
   useImperativeHandle(
-    handleRef,
+    handleRef ?? hostedRef,
     (): MoklyViewerHandle => ({
       select(selection) {
         try {
@@ -236,10 +239,11 @@ export function ViewerHostBridge({
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
       },
-      setStageView: (view) => presence?.setView(view),
+      setStageView: (view, options) => presence?.setView(view, options),
     }),
     [
       handleRef,
+      hostedRef,
       highlightInstances,
       clearInspection,
       geometry,

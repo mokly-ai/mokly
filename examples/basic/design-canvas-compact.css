@@ -139,10 +139,17 @@
     --cv-zoom: 0.27;
   }
 
-  /* A desktop frame stands below 60% of its size, so it draws no tags, while
-     a phone frame keeps them. */
+  /* A desktop frame stands below 60% of its size, so it draws no tags, also
+     none of the shipped selection of other readers, while a phone frame keeps
+     them. */
   .cv-frame[data-cv-viewport="desktop"]
-    :is(.ce-highlight-labels, .cv-sel-name, .cv-sel-size, .cv-sel-pad) {
+    :is(
+      .ce-highlight-labels,
+      .cv-sel-name,
+      .cv-sel-size,
+      .cv-sel-pad,
+      .mbk-canvas-tag
+    ) {
     display: none;
   }
 

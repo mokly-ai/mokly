@@ -16,6 +16,11 @@ export type Follow =
       kind: "on";
       /** The user ID of the person whom the reader follows. */
       leader: string;
+      /**
+       * The person's name as their tabs last gave it, which the bar shows
+       * while the reader's list holds no tab of theirs.
+       */
+      name: string;
       /** Whether the reader's socket reconnects, so nothing moves. */
       paused: boolean;
       /** Whether the reader's list holds no tab of the person, so nothing moves. */
@@ -97,6 +102,7 @@ export function startFollow(leader: Person, reader: ReaderSide): FollowStep {
     {
       kind: "on",
       leader: leader.id,
+      name: leader.name,
       paused: false,
       absent: false,
       opening: [],
@@ -111,8 +117,8 @@ export function startFollow(leader: Person, reader: ReaderSide): FollowStep {
 /**
  * The person's tabs changed. While the reader's list holds no tab of the
  * person, Follow waits for one. Otherwise the reader goes to the person's new
- * place, or takes their new view. Nothing moves while the reader's socket
- * reconnects.
+ * place, or takes their new view, and Follow keeps the name of their tab.
+ * Nothing moves while the reader's socket reconnects.
  */
 export function leaderMoved(
   follow: Follow,
@@ -121,7 +127,8 @@ export function leaderMoved(
 ): FollowStep {
   if (follow.kind === "off" || follow.paused) return unchanged(follow);
   if (!leader) return unchanged({ ...follow, absent: true });
-  return catchUp({ ...follow, absent: false }, leader, reader);
+  const back = { ...follow, name: leader.name, absent: false };
+  return catchUp(back, leader, reader);
 }
 
 /**
@@ -196,7 +203,7 @@ export function socketBack(
   if (follow.kind === "off" || !follow.paused) return unchanged(follow);
   const back = { ...follow, paused: false };
   if (!leader) return unchanged({ ...back, absent: true });
-  return catchUp({ ...back, absent: false }, leader, reader);
+  return catchUp({ ...back, name: leader.name, absent: false }, leader, reader);
 }
 
 /**

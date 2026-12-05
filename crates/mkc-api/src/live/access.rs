@@ -13,6 +13,7 @@ use crate::builds::reads::member_role;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::store_work::ApiWork;
 
+#[cfg_attr(test, unimock::unimock)]
 pub(crate) trait SocketAccess: Send + Sync {
     fn open(
         &self,

@@ -433,6 +433,22 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/presence/cursors",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/presence/cursors/between",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/presence/cursors"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/presence/many",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/props/editing",
     "colorSchemes": ["light", "dark"]
   },
@@ -689,6 +705,29 @@
   },
   {
     "kind": "component",
+    "path": "design/library/canvas/cursor",
+    "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/cursor/agent",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/cursor"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/cursor/flipped",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/cursor"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/cursor/person",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/cursor"
+  },
+  {
+    "kind": "component",
     "path": "design/library/canvas/selection",
     "colorSchemes": ["light"]
   },
@@ -701,6 +740,12 @@
   {
     "kind": "component",
     "path": "design/library/canvas/selection/frame",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/selection"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/selection/remote",
     "colorSchemes": ["light"],
     "variantOf": "design/library/canvas/selection"
   },
@@ -855,6 +900,29 @@
     "path": "design/library/chrome/catalogue-navigation/variants",
     "colorSchemes": ["light"],
     "variantOf": "design/library/chrome/catalogue-navigation"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/chrome/row-readers",
+    "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/chrome/row-readers/one",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/chrome/row-readers"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/chrome/row-readers/overflow",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/chrome/row-readers"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/chrome/row-readers/two",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/chrome/row-readers"
   },
   {
     "kind": "component",

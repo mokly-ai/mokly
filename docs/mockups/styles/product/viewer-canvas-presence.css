@@ -250,7 +250,12 @@
 }
 
 /* A person's menu and the list of people: the avatar in a wider glyph
-   column, and the place in muted ink at the row's end. */
+   column, and the place in muted ink. A row of the list draws the name and
+   the place on one line while both fit, with the place at the row's end, and
+   otherwise the place below the name, so a long place never hides the name.
+   The place breaks anywhere, also inside a path, and shows at most three
+   lines, whose title holds it whole; a person's menu draws its place below
+   the name in the same way. */
 [data-color-scheme] .fo-presence-menu-row .fo-canvas-menu-glyph {
   width: 20px;
 }
@@ -258,8 +263,27 @@
 [data-color-scheme] .fo-presence-menu-head .fo-presence-avatar {
   box-shadow: none;
 }
-[data-color-scheme] .fo-presence-menu-place {
-  flex: none;
+[data-color-scheme] .fo-presence-menu-labels {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+[data-color-scheme] .fo-presence-menu-labels .fo-canvas-menu-text {
+  flex: 0 1 auto;
+}
+[data-color-scheme] .fo-presence-menu-labels .fo-presence-menu-place,
+[data-color-scheme] .fo-presence-menu-head .fo-presence-menu-place {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   font-weight: var(--mk-font-regular);

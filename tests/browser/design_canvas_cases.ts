@@ -19,8 +19,10 @@ const framesToggle = (page: Page, frames: string) =>
  * picker shows, and keeps one row per scheme; the frame picker lists a
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
- * labels; a selection's box model and padding redline follow the selected
- * element's own box.
+ * labels; a pointer between frames keeps its distance from its frame in
+ * screen pixels at a picked frame's zoom; another person's selection hides
+ * its tag below 60%, while their pointer keeps its name; a selection's box
+ * model and padding redline follow the selected element's own box.
  */
 export function registerCanvasCases(
   test: typeof baseTest,
@@ -81,6 +83,43 @@ export function registerCanvasCases(
       stageFrame(page, "desktop-light").locator(".mbk-highlight-mask"),
     ).toBeVisible();
     await expect(labels("desktop-light")).toHaveCount(0);
+  });
+
+  test("mobile: a pointer between frames stays 22px from a picked desktop frame", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(design("design/canvas/presence/cursors/between", "mobile"));
+    await page
+      .getByRole("combobox", { name: "Frame" })
+      .selectOption("desktop-light");
+    const frame = stageFrame(page, "desktop-light");
+    await expect(frame).toBeVisible();
+    // The pointer's point is its place's top left. Between frames it is the
+    // frame's right edge plus 22 screen pixels, at the phone's 27% as at 100%.
+    const pointer = frame.locator(".cv-cursor-place");
+    const gap = async () => {
+      const edge = await frame.boundingBox();
+      const point = await pointer.boundingBox();
+      return edge && point ? point.x - (edge.x + edge.width) : Number.NaN;
+    };
+    await expect.poll(gap).toBeCloseTo(22, 0);
+  });
+
+  test("desktop: another person's selection hides its tag below 60%, while their pointer keeps its name", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(design("design/canvas/presence/many", "desktop"));
+    const frame = stageFrame(page, "mobile-light");
+    const selection = frame.getByRole("img", {
+      name: /^Maya Chen selected /u,
+    });
+    await expect(selection).toBeVisible();
+    await expect(selection.getByText("Maya Chen")).toBeHidden();
+    await expect(
+      frame.locator(".mbk-canvas-cursor").getByText("Maya Chen"),
+    ).toBeVisible();
   });
 
   test("mobile: the Frames filter hides the picked Canvas frame that it turns off", async ({

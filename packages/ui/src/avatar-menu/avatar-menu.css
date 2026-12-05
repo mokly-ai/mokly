@@ -11,6 +11,7 @@
 }
 
 .mbk-avatar-menu[data-presentation="popover"] {
+  width: max-content;
   min-width: 220px;
   max-width: 320px;
   padding: 6px;
@@ -47,12 +48,12 @@
 }
 
 .mbk-avatar-menu-place {
-  flex: none;
   color: var(--cv-text-muted);
   font-size: 12px;
   font-weight: 400;
   line-height: 1.25;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .mbk-avatar-menu-list {
@@ -61,9 +62,8 @@
   gap: 2px;
 }
 
-/* A row: its glyph in a column of one width, its words, and, in the list of
-   people, the place at its end. Hover and keyboard focus fill it with the
-   soft accent, and keyboard focus draws the inset glow. */
+/* A row: its glyph in a column of one width and its words. Hover and keyboard
+   focus fill it with the soft accent, and keyboard focus draws the inset glow. */
 .mbk-avatar-menu-row {
   display: flex;
   align-items: center;
@@ -109,8 +109,21 @@
   color: var(--cv-text-muted);
 }
 
-.mbk-avatar-menu-text {
+.mbk-avatar-menu-labels {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.mbk-avatar-menu-labels .mbk-avatar-menu-place {
+  max-width: 100%;
+}
+
+.mbk-avatar-menu-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

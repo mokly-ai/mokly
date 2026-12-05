@@ -56,3 +56,84 @@ test("opposite reader pans still report reader input when the view returns to it
     { view: { frame: DESKTOP, zoom: 1, x: 857, y: 401 }, reader: true },
   ]);
 });
+
+test("a reader pan drops a later anchored host view in the same batch", async (t) => {
+  const { handle, mounts, nextFrame, views } = await stageViewer(t, HOME);
+  const count = views.length;
+  act(() => {
+    pan(mounts[0]!, 40);
+    handle.current!.setStageView({ frame: DESKTOP, zoom: 1, x: 100, y: 401 });
+  });
+  nextFrame();
+  assert.deepEqual(views.slice(count), [
+    { view: { frame: DESKTOP, zoom: 1, x: 897, y: 401 }, reader: true },
+  ]);
+});
+
+test("opposite reader pans in one batch still produce a reader report", async (t) => {
+  const { mounts, nextFrame, views } = await stageViewer(t, HOME);
+  const count = views.length;
+  act(() => {
+    pan(mounts[0]!, 40);
+    pan(mounts[0]!, -40);
+  });
+  nextFrame();
+  assert.deepEqual(views.slice(count), [
+    { view: { frame: DESKTOP, zoom: 1, x: 857, y: 401 }, reader: true },
+  ]);
+});
+
+for (const { order, zoom, x } of [
+  { order: "reader first", zoom: 1, x: 897 },
+  { order: "host first", zoom: 2, x: 877 },
+] as const) {
+  test(`a reader pan reports in a batch with a zoom-only host command, ${order}`, async (t) => {
+    const { handle, mounts, nextFrame, views } = await stageViewer(t, HOME);
+    const count = views.length;
+    const host = () =>
+      handle.current!.setStageView({
+        frame: { ...DESKTOP, screenPath: "absent" },
+        zoom: 2,
+        x: 100,
+        y: 200,
+      });
+    const reader = () => pan(mounts[0]!, 40);
+    act(() => {
+      const commands =
+        order === "reader first" ? [reader, host] : [host, reader];
+      for (const command of commands) command();
+    });
+    nextFrame();
+    assert.deepEqual(views.slice(count), [
+      { view: { frame: DESKTOP, zoom, x, y: 401 }, reader: true },
+    ]);
+  });
+}
+
+test("zooming in at the zoom limit leaves the next host view available", async (t) => {
+  const { handle, mounts, nextFrame, views } = await stageViewer(t, HOME);
+  act(() => {
+    handle.current!.setStageView({
+      frame: DESKTOP,
+      zoom: 3,
+      x: 100.25,
+      y: 200,
+    });
+    handle.current!.setStageView({
+      frame: { ...DESKTOP, screenPath: "absent" },
+      zoom: 4,
+      x: 100,
+      y: 200,
+    });
+  });
+  nextFrame();
+  assert.equal(views.at(-1)?.view?.zoom, 4);
+  const count = views.length;
+  const host = { frame: DESKTOP, zoom: 2, x: 100, y: 200 };
+  act(() => {
+    mounts[0]!.onEvent!({ type: "canvas-key", key: "zoom-in" });
+    handle.current!.setStageView(host);
+  });
+  nextFrame();
+  assert.deepEqual(views.slice(count), [{ view: host, reader: false }]);
+});

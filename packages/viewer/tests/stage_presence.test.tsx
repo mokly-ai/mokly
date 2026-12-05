@@ -105,6 +105,11 @@ test("a resize waits for the fitted view and reports without reader input", asyn
   assert.equal(views.length, before + 1);
   assert.equal(views.at(-1)?.reader, false);
   assert.ok(views.at(-1)!.view!.zoom < 1);
+
+  room.width = 0;
+  measureStage();
+  nextFrame();
+  assert.deepEqual(views.slice(before + 1), [{ view: null, reader: false }]);
 });
 
 test("a selected variant frame reports its own entry path and clears on Escape", async (t) => {

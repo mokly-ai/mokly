@@ -13,26 +13,13 @@ interface GoingTo {
 }
 
 /**
- * Whether the stage at a place shows the frame of a view: a frame of the
- * place's screen, in a viewport that the place shows. The app cannot compare
- * the layouts of two sections, so a frame of another screen does not count.
- */
-function placeShows(place: PresenceLocation, view: StageView): boolean {
-  const { screenPath, viewport } = view.frame;
-  return (
-    place.screenPath === screenPath &&
-    (place.viewport === "both" ||
-      viewport === undefined ||
-      viewport === place.viewport)
-  );
-}
-
-/**
  * The reader's own view across one Go to. Go to keeps the reader's last view
- * when the place shows its frame and the reader's page shows another place.
- * The stage takes that view once it shows a section at the place, unless the
- * reader moved the view first. Otherwise the canvas opens the place as it
- * opens any entry.
+ * when the reader's page shows another place. Once the stage shows a section
+ * at the place, it gets that view back, unless the reader moved the view
+ * first, and it takes the view only where it shows the view's frame. The
+ * viewer checks the frames that it shows, also in the compact layout and
+ * under the Frames filter, which the app cannot see. Otherwise the canvas
+ * opens the place as it opens any entry.
  */
 export class GoToView {
   private going: GoingTo | undefined;
@@ -43,10 +30,7 @@ export class GoToView {
     reader: PresenceLocation | null | undefined,
     view: StageView | null,
   ) {
-    const kept =
-      view !== null &&
-      !(reader && samePlace(reader, place)) &&
-      placeShows(place, view);
+    const kept = view !== null && !(reader && samePlace(reader, place));
     this.going = kept ? { place, view } : undefined;
   }
 

@@ -13,6 +13,7 @@ export function StackControl({
   disabled,
   expanded,
   followed = false,
+  hasPopup,
   kind,
   label,
   menu,
@@ -30,6 +31,7 @@ export function StackControl({
   expanded: boolean;
   /** Whether the control stands for the person whom the reader follows. */
   followed?: boolean | undefined;
+  hasPopup: "dialog" | "menu";
   kind: "compact" | "others" | "person";
   /** The control's name: the person and their place, or the count's words. */
   label: string;
@@ -52,7 +54,7 @@ export function StackControl({
     >
       <button
         aria-expanded={expanded}
-        aria-haspopup="menu"
+        aria-haspopup={hasPopup}
         aria-label={label}
         className="mbk-avatar-stack-button mbk-reset"
         disabled={disabled}

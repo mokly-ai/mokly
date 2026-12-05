@@ -49,6 +49,18 @@ export class FollowSession {
     return follow.kind === "off" ? undefined : this.person(follow.leader);
   }
 
+  /**
+   * Whom the reader follows, for as long as Follow lasts: the person's user ID
+   * and name, the name of their tab while the reader's list holds one, and
+   * else the name that Follow kept.
+   */
+  followed(): { id: string; name: string } | undefined {
+    const follow = this.follow;
+    if (follow.kind === "off") return undefined;
+    const name = this.person(follow.leader)?.name ?? follow.name;
+    return { id: follow.leader, name };
+  }
+
   /** Take Follow's next state, and wait for an absent person while it does. */
   set(next: Follow) {
     this.follow = next;
@@ -95,8 +107,12 @@ export class FollowSession {
     this.handle = handle;
   }
 
-  /** Give the stage back a view of the reader's own, as Go to keeps it. */
+  /**
+   * Give the stage back a view of the reader's own, as Go to keeps it. The
+   * stage takes it only where it shows the view's frame, and otherwise stays
+   * in Fit; the person's views of Follow keep the stage's zoom-only fallback.
+   */
   keep(view: StageView) {
-    this.handle?.setStageView(view);
+    this.handle?.setStageView(view, { exactFrame: true });
   }
 }

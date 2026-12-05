@@ -11,12 +11,13 @@ import type { SlotBar } from "./published-bar";
  * The people in the bar's end slot, before History on the full bar and
  * before More on the compact bar. Each control is the registered Button
  * through `Action`, which a published slot leads nowhere, as the bar's other
- * controls do. A person's avatar opens their menu with Go to and Follow, and
- * the overflow and the compact control open the list of people. Each control
- * says that it opens a menu, and a drawing of an open menu draws its control
- * open, as the live controls do. Their look is `viewer-canvas-presence.css`,
- * which `viewer.css` imports, so the application draws the people from the
- * same rules.
+ * controls do. A person's avatar opens their menu with Go to and Follow, the
+ * overflow opens the list of the people that the stack has no room for, and
+ * the compact control opens the list of everyone, or, for one other person,
+ * that person's menu. Each control says that it opens a menu, and a drawing
+ * of an open menu draws its control open, as the live controls do. Their
+ * look is `viewer-canvas-presence.css`, which `viewer.css` imports, so the
+ * application draws the people from the same rules.
  */
 
 /** How many avatars the full bar draws before its overflow control. */

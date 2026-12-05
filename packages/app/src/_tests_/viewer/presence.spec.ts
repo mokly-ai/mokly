@@ -1,44 +1,12 @@
-import type { Browser, Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { settingsPath } from "../../navigation/paths";
 import { publicationPathFor } from "../addresses";
-import { expect, freshEmail, open, signIn, test } from "../harness";
-import { currentUserId, grantProject } from "../members";
+import { expect, open, test } from "../harness";
 import { publish } from "../publish";
 
-import { canvasFrame, publishedProject, publishedViewerReady } from "./support";
-
-/**
- * Two members of one private project, each in their own browser: the owner,
- * who published it, and a second person with a direct grant, so both have
- * member access and a socket. A new account's display name is its address, so
- * presence names each by the part before the `@`.
- */
-async function twoReaders(page: Page, browser: Browser) {
-  const made = await publishedProject(page, "presence");
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-  });
-  const guest = await context.newPage();
-  const email = freshEmail("presence guest");
-  await signIn(guest, email);
-  await grantProject(page, made.projectId, await currentUserId(guest));
-  return {
-    made,
-    guest,
-    ownerName: made.email.split("@")[0] ?? made.email,
-    guestName: email.split("@")[0] ?? email,
-  };
-}
-
-async function openScreen(page: Page, path: string, screen: string) {
-  await open(page, `${path}?catalogueScreen=${screen}`);
-  await publishedViewerReady(page);
-}
-
-function screenOf(page: Page): string | null {
-  return new URL(page.url()).searchParams.get("catalogueScreen");
-}
+import { openScreen, screenOf, twoReaders } from "./presence-readers";
+import { canvasFrame, publishedViewerReady } from "./support";
 
 /**
  * Open a screen by its catalogue row, as a reader moves inside the viewer. A
@@ -118,14 +86,22 @@ test("a member goes to another once, follows them onto each screen, and Stop end
   await choose(guest, "Notice");
   await expect.poll(() => screenOf(page)).toBe("notice");
 
+  // The person's only tab closes: the bar lists them no more, and Follow
+  // waits for them with its Stop, until a tab of theirs comes back.
+  const person = page.getByRole("button", { name: guestName + ", Notice" });
+  await guest.close();
+  await expect(person).toBeHidden();
+  await expect(stop).toBeVisible();
+  const back = await guest.context().newPage();
+  await openScreen(back, made.publicationPath, "start");
+  await expect.poll(() => screenOf(page)).toBe("start");
+
   await stop.click();
   await expect(stop).toBeHidden();
-  await choose(guest, "Start");
-  await expect(
-    page.getByRole("button", { name: guestName + ", Start" }),
-  ).toBeVisible();
-  expect(screenOf(page)).toBe("notice");
-  await guest.context().close();
+  await choose(back, "Notice");
+  await expect(person).toBeVisible();
+  expect(screenOf(page)).toBe("start");
+  await back.context().close();
 });
 
 /** The zoom that a zoom pill shows, such as `63%`, once it shows one. */

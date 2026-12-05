@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 
+import { CanvasSelection } from "../../../../../../packages/ui/src/canvas-selection/canvas-selection.js";
+import { personColorIndex } from "../schemas.js";
+
 import { CanvasGlyph } from "./glyphs.js";
 import type { SelectionProps } from "./selection.js";
 
@@ -8,35 +11,6 @@ const HANDLES = {
   instance: ["nw", "n", "ne", "e", "se", "s", "sw", "w"],
   frame: ["nw", "ne", "se", "sw"],
 } as const;
-
-/**
- * Another person's selection: an outline in their colour, 3px outside the
- * element, so that it stays clear of the reader's own selection of the same
- * element, and the person's name in a tag of their colour over the top-right
- * corner, as the site draws an agent's selection. It draws no handles, no
- * size and no redline, because only the reader edits their own selection.
- * The tag is one of the frame's fixed-size tags, so it hides with them.
- */
-function RemoteSelection({
-  color,
-  name,
-  person,
-}: {
-  color: NonNullable<SelectionProps["color"]>;
-  name: string;
-  person: string;
-}) {
-  return (
-    <div
-      aria-label={`${person} selected ${name}`}
-      className="cv-sel cv-sel-remote"
-      data-cv-person={color}
-      role="img"
-    >
-      <span className="cv-sel-person">{person}</span>
-    </div>
-  );
-}
 
 /**
  * The selection on a frame: a signal outline with square handles and the
@@ -48,6 +22,12 @@ function RemoteSelection({
  * no name tag and no redline. The selection fills the box that its caller
  * places, and its marks keep their size at every zoom; the redline's length
  * follows the frame's scale.
+ *
+ * With a person, it is another person's selection, which the shipped
+ * selection of other readers draws: an outline in their colour 3px outside
+ * the element, clear of the reader's own selection of the same element, and
+ * their name in a tag of their colour over the top-right corner, with no
+ * handles, size or redline. Its tag is one of the frame's fixed-size tags.
  */
 export function SelectionView({
   border = 0,
@@ -60,7 +40,15 @@ export function SelectionView({
   width,
 }: SelectionProps) {
   if (person !== undefined)
-    return <RemoteSelection color={color} name={name} person={person} />;
+    return (
+      <CanvasSelection
+        kind={kind}
+        name={name}
+        people={[
+          { color: personColorIndex(color), kind: "person", name: person },
+        ]}
+      />
+    );
   const frame = kind === "frame";
   const redline:
     | (CSSProperties & Record<`--cv-sel-${"border" | "pad"}`, number>)

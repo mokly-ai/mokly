@@ -275,8 +275,14 @@ section as
 `section`, a `CanvasSection` without its reading size, and names it with
 `fitKey`: a new name fits the canvas again, a fitted canvas refits when its
 stage or the section's lengths change, and `onViewChange` hears of each pan,
-zoom, and Fit with the section's tracks, after the stage is measured. A host
-that keeps the reader's view across sections gives `keptView`: as a section
+zoom, and Fit with the section's tracks, after the stage is measured.
+`onViewCommit` also gives the measured stage and the reader move revision.
+`applyHostView` computes a move from the frames and view that the canvas
+currently shows. Pass the revision last reported to the host to give a reader
+move priority until its report. A host can pass `fitFilter` to count a refit
+from its reader's filter as a reader move.
+
+A host that keeps the reader's view across sections gives `keptView`. As a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
 tracks, and keeps that view when the tracks are the same and the reader had
 moved it. The stage is the canvas less `--mbk-canvas-inset-top`,
@@ -310,9 +316,12 @@ in the order in which they arrived: three avatars at most and the count of
 the rest on a full bar, or one control on a compact bar. A person's avatar
 opens `AvatarMenu`, their identity and place with Go to and Follow, and the
 count opens `PeopleMenu`, whose rows open a person's menu; each opens as a
-popover under its control. An open list follows the people behind its
-control. When the overflow control disappears, focus in the control or its
-menu moves to the last visible avatar or to the compact control.
+popover under its control. The first action takes focus when the popover
+opens. The named identity popover takes focus when it has no actions.
+Escape and Tab close the popover. In a list, a long place moves beneath the
+name and wraps to fit the popover. An open list follows the people behind
+its control. When the overflow control disappears, focus in the control or
+its menu moves to the last visible avatar or to the compact control.
 
 A compact host can use `onSheet` to open its own sheet. Pass `sheetOpen` to
 reflect the sheet's state on the compact control. Draw the sheet's list from
@@ -765,7 +774,9 @@ override the desktop layout rules.
   click on the empty canvas, the zoom rule of the fixed-size tags, and the
   view that a static depiction gives
 - [`src/canvas-stage/use-canvas-view.ts`](./src/canvas-stage/use-canvas-view.ts)
-  — the measured stage, the fitted view, and the handle's commands
+  — Fit and the handle's commands for the measured stage
+- [`src/canvas-stage/canvas-view-command.ts`](./src/canvas-stage/canvas-view-command.ts)
+  — the rules for applying reader, layout, and host moves in order
 - [`src/canvas-stage/canvas-view.ts`](./src/canvas-stage/canvas-view.ts) —
   Fit, the zoom steps, a zoom about a point, and a pan, over the section's
   fixed and scaled lengths

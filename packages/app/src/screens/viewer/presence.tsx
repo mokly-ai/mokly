@@ -20,6 +20,7 @@ import {
 import type { BarPlacement } from "../../viewer/bar";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue, ViewerSelection } from "../../viewer/host";
+import type { PeopleMenu } from "../../viewer/menus";
 import { ViewerPanel } from "../../viewer/panel";
 import type { PresenceSlotInput } from "../../viewer/presence-control";
 import { usePresenceMenu } from "../../viewer/presence-controls";
@@ -41,6 +42,10 @@ export interface ViewerPresenceInput {
   address: ViewerAddressState;
   catalogue?: HostedCatalogue;
   placement: BarPlacement;
+  /** The menu of the people from the bar's one open menu. */
+  menu: PeopleMenu;
+  /** Whether a menu of the bar is open, one of the people's or another. */
+  menuOpen: boolean;
   /** Write a selection and an overlay to this page's address. */
   go: (
     next: { selection: ViewerSelection; panel?: PanelId },
@@ -129,7 +134,8 @@ function barPerson(
  * that is open, and that menu as the panel's bottom sheet on a touch
  * viewport. A menu shows the current people of its control. It closes when
  * its control goes, while the channel reconnects, when an overlay opens and
- * when the bar changes composition.
+ * when the bar changes composition. The bar shows whom the reader follows
+ * for as long as Follow lasts, also while that person's tabs are away.
  */
 export function useViewerPresence(input: ViewerPresenceInput): {
   store: ProjectPresence | undefined;
@@ -148,23 +154,27 @@ export function useViewerPresence(input: ViewerPresenceInput): {
     () => bar.people.map((person) => barPerson(person, reader, titles)),
     [bar.people, reader, titles],
   );
-  const following = people.find(({ id }) => id === bar.following?.id);
+  const following = bar.following;
   const overlaid = input.address.settingsRequested || input.address.panel;
-  const menu = usePresenceMenu(people, {
-    compact: placement.compact,
-    following: following !== undefined,
-    closed: bar.reconnecting || Boolean(overlaid),
-  });
-  const shown = menu.shown;
+  const shown = usePresenceMenu(
+    people,
+    {
+      compact: placement.compact,
+      following: following !== undefined,
+      closed: bar.reconnecting || Boolean(overlaid),
+    },
+    input.menu,
+  );
   const touch = useCompact();
   if (!store) return { store, slot: undefined, sheet: undefined };
-  const close = () => menu.choose(undefined);
+  const close = () => input.menu.choose(undefined);
   const slot: PresenceSlotInput = {
     people,
     reconnecting: bar.reconnecting,
     following,
     menu: shown,
-    onMenu: menu.choose,
+    menuOpen: input.menuOpen,
+    onMenu: input.menu.choose,
     onGoTo: (id) => {
       close();
       store.goTo(id);

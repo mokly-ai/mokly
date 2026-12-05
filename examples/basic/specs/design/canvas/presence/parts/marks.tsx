@@ -14,26 +14,42 @@ export interface FramePoint {
   y: number;
 }
 
+/** An offset in screen pixels, which keep their size at every zoom. */
+export interface ScreenOffset {
+  dx: number;
+  dy: number;
+}
+
+/** The offset of a pointer over its frame. */
+const ON_POINT: ScreenOffset = { dx: 0, dy: 0 };
+
 /**
- * Another person's pointer over a frame: the registered cursor with its tip
- * on the point, at the frame's scale. The host anchors each pointer to the
- * nearest frame, so a point past the frame's edge stands between frames.
- * `flip` puts the tag on the left of a pointer near the canvas's right
- * edge. Each cursor of a document takes its person's key as its instance.
+ * Another person's pointer on a frame: the registered cursor with its tip on
+ * the point, at the frame's scale, and then moved by the offset in screen
+ * pixels. The host anchors each pointer to the nearest frame, and the point
+ * stays inside that frame's area, so a pointer between frames is a point of
+ * the frame's edge and an offset into the gap, which keeps its distance from
+ * the frame at every zoom. `flip` puts the tag on the left of a pointer near
+ * the canvas's right edge. Each cursor of a document takes its person's key
+ * as its instance.
  */
 export function RemoteCursor({
   at,
   flip = false,
+  offset = ON_POINT,
   person,
 }: {
   at: FramePoint;
   flip?: boolean;
+  offset?: ScreenOffset;
   person: CanvasPerson;
 }) {
   const place: CSSProperties &
-    Record<"--cv-cursor-x" | "--cv-cursor-y", number> = {
+    Record<`--cv-cursor-${"dx" | "dy" | "x" | "y"}`, number> = {
     "--cv-cursor-x": at.x,
     "--cv-cursor-y": at.y,
+    "--cv-cursor-dx": offset.dx,
+    "--cv-cursor-dy": offset.dy,
   };
   return (
     <span

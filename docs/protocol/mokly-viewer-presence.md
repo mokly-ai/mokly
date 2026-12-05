@@ -21,9 +21,8 @@ its area, at the frame's nominal size.
 
 A frame takes part in pointers while it shows the current document of its view
 and that document reports its pointer under the
-[canvas input rules](./mokly-frame-canvas-input.md#pointer). A frame of a page
-that an earlier Mokly built, a frame that shows a comparison or the previous
-version of a removed entry, and a frame whose document failed take no part.
+[canvas input rules](./mokly-frame-canvas-input.md#pointer). A comparison,
+the previous version of a removed entry, and a failed frame take no part.
 Decision: a compared frame takes no part, because it shows two versions, so a
 point in it names no one document.
 
@@ -73,9 +72,11 @@ The reader's own navigation reaches the host through `onSelectionChange`.
 `setStageView` takes the zoom of the view, within the canvas's zoom range, and
 moves the canvas so that the frame's point stands at the stage's centre. The
 canvas then leaves Fit, and `onStageViewChange` reports the view with `reader`
-false. When the canvas does not show the frame, the canvas takes the zoom
-about the stage's centre. A call while the canvas holds no section does
-nothing. While a reader move waits for its report, the viewer ignores host
+false. By default, a missing frame gives a zoom about the stage's centre.
+With `exactFrame: true`, the viewer applies the view only if the stage shows
+the frame at the time of the move. This preserves Fit when the requested
+frame is hidden. A call while the canvas holds no section does nothing.
+While a reader move waits for its report, the viewer ignores host
 view commands and discards any queued host views. This keeps the reader's
 move on the canvas when Follow ends. A view that leaves the zoom and the
 drawn position of the canvas as they are changes nothing and reports nothing.

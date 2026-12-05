@@ -116,6 +116,7 @@ export function AvatarMenu({
   onFollow,
   onGoTo,
   person,
+  popoverRef,
   presentation = "popover",
 }: {
   /** Receives the first row, which takes focus when the menu opens. */
@@ -125,16 +126,27 @@ export function AvatarMenu({
   onFollow(): void;
   onGoTo(): void;
   person: PresencePerson;
+  /** Receives the popover so the host can focus it when it has no actions. */
+  popoverRef?: Ref<HTMLDivElement> | undefined;
   presentation?: AvatarMenuPresentation | undefined;
 }) {
+  const popover = presentation === "popover";
+  const identityOnly = popover && person.place === undefined;
   return (
-    <div className="mbk-avatar-menu mbk-reset" data-presentation={presentation}>
-      {presentation === "popover" ? <Identity person={person} /> : null}
+    <div
+      aria-label={identityOnly ? person.name : undefined}
+      className="mbk-avatar-menu mbk-reset"
+      data-presentation={presentation}
+      onKeyDownCapture={menuKeys(onClose)}
+      ref={popover ? popoverRef : undefined}
+      role={identityOnly ? "dialog" : undefined}
+      tabIndex={identityOnly ? -1 : undefined}
+    >
+      {popover ? <Identity person={person} /> : null}
       {person.place === undefined ? null : (
         <div
           aria-label={person.name}
           className="mbk-avatar-menu-list mbk-reset"
-          onKeyDown={menuKeys(onClose)}
           role="menu"
         >
           <MenuRow
@@ -157,8 +169,8 @@ export function AvatarMenu({
 }
 
 /**
- * The list of people: each row's avatar, the name, and the place in muted
- * ink at the row's end. A press on a row hears of its person.
+ * The list of people. A place moves beneath the name when the two do not
+ * fit on one line. A press on a row hears of its person.
  */
 export function PeopleMenu({
   firstRowRef,
@@ -181,7 +193,7 @@ export function PeopleMenu({
       <div
         aria-label="People here"
         className="mbk-avatar-menu-list mbk-reset"
-        onKeyDown={menuKeys(onClose)}
+        onKeyDownCapture={menuKeys(onClose)}
         role="menu"
       >
         {people.map((person, index) => (
@@ -196,14 +208,16 @@ export function PeopleMenu({
             onSelect={() => onPerson(person.id)}
             rowRef={index === 0 ? firstRowRef : undefined}
           >
-            <span className="mbk-avatar-menu-text mbk-reset">
-              {person.name}
-            </span>
-            {person.place === undefined ? null : (
-              <span className="mbk-avatar-menu-place mbk-reset">
-                {person.place}
+            <span className="mbk-avatar-menu-labels mbk-reset">
+              <span className="mbk-avatar-menu-text mbk-reset">
+                {person.name}
               </span>
-            )}
+              {person.place === undefined ? null : (
+                <span className="mbk-avatar-menu-place mbk-reset">
+                  {person.place}
+                </span>
+              )}
+            </span>
           </MenuRow>
         ))}
       </div>

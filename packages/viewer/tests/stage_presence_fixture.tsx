@@ -14,6 +14,7 @@ import type {
   ViewerSelection,
 } from "../src/index.js";
 import { MoklyViewer } from "../src/index.js";
+import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
 import { fakeAdapter, ORIGIN, registerDom } from "./canvas_frame_fixture.js";
 import { detailFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
@@ -93,11 +94,23 @@ export async function stageViewer(
   t: TestContext,
   path: string,
   controlled = false,
+  compact = false,
 ) {
   let cleanup = () => {};
   t.after(() => cleanup());
   registerDom(t);
-  const room = { width: 1800, height: 1100 };
+  const room = compact
+    ? { width: 420, height: 800 }
+    : { width: 1800, height: 1100 };
+  if (compact) {
+    const matchMedia = window.matchMedia.bind(window);
+    t.mock.method(window, "matchMedia", (query: string) => {
+      const list = matchMedia(query);
+      if (query === NARROW_SHELL)
+        Object.defineProperty(list, "matches", { value: true });
+      return list;
+    });
+  }
   for (const [property, length] of [
     ["clientWidth", "width"],
     ["clientHeight", "height"],

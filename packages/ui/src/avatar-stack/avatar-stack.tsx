@@ -9,7 +9,7 @@
  * place. A menu opens as a popover under its control; on a compact bar, a
  * host that draws its menus in a bottom sheet hears of the menu in `onSheet`
  * instead. An open list follows the people of its control. A press outside,
- * Escape, a choice or the departure of its control closes the popover.
+ * Escape, Tab, a choice or the departure of its control closes the popover.
  *
  * The person whom the reader follows carries a ring in their colour. While
  * the host's live channel reconnects, the people wait: their controls are
@@ -110,12 +110,13 @@ export function AvatarStack({
       : others.length === 0 && lastAvatar
         ? personControl(lastAvatar.id)
         : undefined;
-  const { control, menuOf, overflowRef, root, shown, toggle } = useStackMenu({
-    menuPeople,
-    onFollow,
-    onGoTo,
-    overflowFocus: reconnecting ? undefined : overflowFocus,
-  });
+  const { control, menuOf, overflowRef, popupOf, root, shown, toggle } =
+    useStackMenu({
+      menuPeople,
+      onFollow,
+      onGoTo,
+      overflowFocus: reconnecting ? undefined : overflowFocus,
+    });
   return (
     <div
       className="mbk-avatar-stack mbk-reset"
@@ -129,6 +130,7 @@ export function AvatarStack({
           <StackControl
             disabled={reconnecting}
             expanded={onSheet ? sheetOpen : shown === "compact"}
+            hasPopup={popupOf("compact")}
             kind="compact"
             label={
               people.length === 1
@@ -163,6 +165,7 @@ export function AvatarStack({
                 disabled={reconnecting}
                 expanded={shown === personControl(person.id)}
                 followed={person.id === following}
+                hasPopup={popupOf(personControl(person.id))}
                 key={person.id}
                 kind="person"
                 label={personLabel(person)}
@@ -180,6 +183,7 @@ export function AvatarStack({
             containerRef={overflowRef}
             disabled={reconnecting}
             expanded={shown === "others"}
+            hasPopup={popupOf("others")}
             kind="others"
             label={`${others.length} more ${others.length === 1 ? "person" : "people"}`}
             menu={menuOf("others")}

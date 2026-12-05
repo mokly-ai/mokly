@@ -5,7 +5,7 @@ import type { StageView } from "@mokly/viewer";
 
 import type { PresenceLocation } from "../../api/types";
 
-import { place, presenceFixture, tab } from "./fixture";
+import { place, presenceFixture, tab, view } from "./fixture";
 
 const elsewhere = "publication-b";
 
@@ -55,14 +55,40 @@ test("Go to keeps the reader's own zoom and pan once the stage shows a section a
   assert.deepEqual(live.views, [own]);
 });
 
-test("Go to opens fitted at another screen or viewport, and after a move or a navigation of the reader's own", () => {
-  const cases: [string, PresenceLocation, (live: Live) => void][] = [
-    ["another screen", place("specs/pricing", elsewhere), () => undefined],
+test("Go to asks the stage to take the reader's view only where the stage shows its frame, at any screen and viewport, and Follow sets the person's views with no such condition", () => {
+  const places: [string, PresenceLocation][] = [
+    ["the same screen", place("specs/home", elsewhere)],
+    ["another screen", place("specs/pricing", elsewhere)],
     [
       "another viewport",
       place("specs/home", elsewhere, { viewport: "mobile" }),
-      () => undefined,
     ],
+  ];
+  for (const [name, theirs] of places) {
+    const live = readerAtHome(theirs);
+    live.presence.goTo("maya");
+    arrive(live, theirs);
+    live.shows(0.5, theirs.screenPath ?? undefined);
+    assert.deepEqual(live.set, [{ view: own, exactFrame: true }], name);
+  }
+
+  const live = presenceFixture();
+  live.at("specs/home");
+  live.shows();
+  live.open(tab("maya-1", "maya", { location: place(), view: view(2) }));
+  live.presence.startFollowing("maya");
+  live.hear({ type: "view", connection: "maya-1", view: view(3) });
+  assert.deepEqual(
+    live.set.map(({ view: { zoom }, exactFrame }) => [zoom, exactFrame]),
+    [
+      [2, false],
+      [3, false],
+    ],
+  );
+});
+
+test("Go to keeps no view after a move or a navigation of the reader's own", () => {
+  const cases: [string, PresenceLocation, (live: Live) => void][] = [
     [
       "a move of the reader's own",
       place("specs/home", elsewhere),

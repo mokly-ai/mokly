@@ -1,3 +1,6 @@
+import type { Ref } from "react";
+import type { View } from "react-native";
+
 import { Action } from "../components/action";
 
 /**
@@ -58,6 +61,7 @@ export function AccountTrigger({
   onPress,
   waiting = false,
   testID,
+  buttonRef,
 }: {
   /** The reader's whole name, or their whole address. */
   name: string;
@@ -65,6 +69,8 @@ export function AccountTrigger({
   onPress?: () => void;
   waiting?: boolean;
   testID?: string;
+  /** Takes the control, to which the account menu returns focus. */
+  buttonRef?: Ref<View>;
 }) {
   return (
     <span
@@ -87,6 +93,7 @@ export function AccountTrigger({
         disabled={waiting}
         onPress={onPress}
         testID={testID}
+        buttonRef={buttonRef}
       />
       <ReaderAvatar name={name} />
     </span>

@@ -233,10 +233,36 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
   finding 205.
 - **Ending a viewer ends its reports, 2026-12-04.** The viewer reports null
   for its selection, view and pointer when it unmounts. Review finding 202.
+- **A drawn row without a drawn outcome has no link and no role,
+  2026-12-04.** The interactive-role policy of the cloud mockups gives the
+  `menuitem` role only to an anchor with an address or a registered
+  control, so a people row or a menu item whose outcome no drawing shows
+  keeps the row's look with neither. The parity gap that this leaves is
+  the follow-up item `parity-skips-presence-menu-rows`.
+- **Such a row keeps the default cursor, and the drawn opening mark yields
+  to real focus, 2026-12-05.** A drawn row that leads nowhere shows no
+  pointer, and a drawn menu marks its first row only while no row of it holds
+  real focus. Review findings 706 and the new problem of its check.
+- **A frame takes part in pointers when its mount reports the pointer,
+  2026-12-05.** This replaces the "earlier page" clause of the call "A
+  compared frame, an earlier page and a failed frame take no part in
+  pointers". A same-origin mount runs the package's current probe in any
+  page, so it reports the pointer whatever release built the page. A
+  cross-origin mount of a version 5 or 4 probe reports none. Review finding 407.
+- **A person keeps their place in the bar for 30 seconds of absence,
+  2026-12-05.** This narrows the call that the bar shows people in the order
+  of arrival. A connection of the same user that joins within the 30-second
+  expiry gives the person their old place back, so a reconnect or the close
+  of one tab does not reorder the bar. Review finding 606.
+- **Go to restores the view only where the stage shows its frame,
+  2026-12-05.** `setStageView` takes an exact-frame option. Go to asks for
+  it, and Follow keeps the zoom-only fallback. Review finding 605.
 - **Rule for these calls, 2026-12-04.** A call that changes a rule which this
   branch wrote from an earlier call of mine, and which no recorded decision
-  of Cal covers, is my own call. A change to a rule on `origin/main`, to a
-  published package, to the API, or to a check waits for Cal.
+  of Cal covers, is my own call. So is an addition to an API that this branch
+  adds and no release has, or an additive prop of a published package. A
+  change to a rule on `origin/main`, to released behaviour of a published
+  package, or to a check waits for Cal. Refined 2026-12-05.
 - **New pages hold the overflow.** `mokly-viewer-presence.md` and
   `mokly-frame-probe-wire-v6.md` exist because their parent pages are at the
   250-line cap.

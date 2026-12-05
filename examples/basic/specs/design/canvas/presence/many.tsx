@@ -18,14 +18,15 @@ const { jordan, maya, noor, priya, sam, tomas } = PEOPLE;
 
 /**
  * Many people, at the zoom that fits Welcome's four frames. Tomás Ruiz
- * points at Desktop · Light; Sam points between the two light frames, past
- * Desktop · Light's right edge; Maya Chen points at the Toolbar on Mobile ·
- * Light, which she and the reader both selected, so her outline stands
- * outside the reader's; and Priya Shah points at Mobile · Dark. Maya's and
- * Priya's pointers stand near the right panel, which floats over the
- * canvas's right edge, so their tags stand on the left. Below 60% the frames' tags
- * hide, also the name on Maya's selection, while each pointer keeps its
- * name. The catalogue's Welcome row draws the first two of the four people
+ * points at Desktop · Light; Sam points between the two light frames, 22
+ * screen pixels past Desktop · Light's right edge, which keep their size at
+ * every zoom; Maya Chen points at the Toolbar on Mobile · Light, which she
+ * and the reader both selected, so her outline stands outside the reader's;
+ * and Priya Shah points at Mobile · Dark. Maya's and Priya's pointers stand
+ * near the right panel, which floats over the canvas's right edge, so their
+ * tags stand on the left. Below 60% the frames' tags hide, also the name on
+ * Maya's selection, while each pointer keeps its name. The catalogue's
+ * Welcome row draws the first two of the four people
  * who have Welcome open and the count of the rest, and the Details row draws
  * Jordan Lee and Noor Haddad, who reads on a phone, which sends no pointer.
  * Each person draws in their own colour, so the drawing shows the four
@@ -66,7 +67,11 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
           "desktop-light": (
             <>
               <RemoteCursor at={{ x: 430, y: 250 }} person={tomas} />
-              <RemoteCursor at={{ x: 1338, y: 330 }} person={sam} />
+              <RemoteCursor
+                at={{ x: 1280, y: 330 }}
+                offset={{ dx: 22, dy: 0 }}
+                person={sam}
+              />
             </>
           ),
           [toolbar.frame.id]: (

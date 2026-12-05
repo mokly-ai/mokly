@@ -55,6 +55,10 @@ export interface StageView {
   x: number;
   y: number;
 }
+export interface StageViewOptions {
+  /** Keep the current view if the stage does not show the requested frame. */
+  exactFrame?: boolean | undefined;
+}
 export interface StageViewEvent {
   /** Null while the canvas holds no section or when the viewer ends its reports. */
   view: StageView | null;
@@ -151,7 +155,7 @@ export interface MoklyViewerHandle {
   startPick(): Promise<void>;
   cancelPick(): void;
   /** Move the stage while no reader move waits for its report. */
-  setStageView(view: StageView): void;
+  setStageView(view: StageView, options?: StageViewOptions): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;

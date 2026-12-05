@@ -50,6 +50,7 @@ import {
 import { RemoteCursorLayer } from "./remote_cursor_layer.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
 import { StageCursorFeed } from "./stage_cursor_feed.js";
+import { useStageFrameGeometry } from "./stage_frame_geometry.js";
 import { StagePresenceContext } from "./stage_presence.js";
 import { useShellStore } from "./store_context.js";
 import { useStagePresence } from "./use_stage_presence.js";
@@ -171,7 +172,7 @@ export function CanvasEntryStage({
   // The frames' stage: the canvas between the floating panels and above
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
-  const handle = useRef<CanvasStageHandle>(null);
+  const handle = useRef<CanvasStageHandle<StageFrame>>(null);
   const zoom = useRef(1);
   const control = useMemo(() => ({ canvas, handle, zoom }), []);
   useCanvasKeys(canvas, handle, store.context.embedded ?? false);
@@ -180,21 +181,23 @@ export function CanvasEntryStage({
   const compact = !useCanvasLayout();
   const [cursors] = useState(() => new StageCursorFeed());
   const embedded = useContext(StagePresenceContext) !== undefined;
+  const filterScope = JSON.stringify([path, store.state.selection.snapshotId]);
+  const filterKey = JSON.stringify([
+    store.state.frames,
+    useCaseAxes,
+    store.state.viewportFilterRevision,
+  ]);
+  const fitFilter = useMemo(
+    () => ({ section: filterScope, filter: filterKey }),
+    [filterScope, filterKey],
+  );
+  const frameGeometry = useStageFrameGeometry(frames);
   const reportView = useStagePresence(
     canvas,
     stage,
     handle,
     registry,
-    {
-      compact,
-      fitKey,
-      frames,
-      path,
-      schemes: store.state.frames,
-      snapshotId: store.state.selection.snapshotId,
-      useCaseAxes,
-      viewportFilterRevision: store.state.viewportFilterRevision,
-    },
+    frameGeometry,
     store.interactive && !covered,
     cursors,
   );
@@ -204,10 +207,9 @@ export function CanvasEntryStage({
     (view: CanvasView, extent: CanvasExtent) => {
       zoom.current = view.zoom;
       if (last) last.current = { extent, path, view };
-      reportView(view, extent);
       refresh();
     },
-    [last, path, refresh, reportView],
+    [last, path, refresh],
   );
   // Another entry keeps the view that the reader left, such as after a
   // link in a frame opens it; the same entry's frames fit as they change.
@@ -241,10 +243,12 @@ export function CanvasEntryStage({
         <CanvasActiveFrameContext value={active.context}>
           <CanvasStage
             canvasRef={canvas}
+            fitFilter={fitFilter}
             fitKey={fitKey}
             keptView={keptView}
             onEmptyClick={emptyClick}
             onViewChange={viewChange}
+            onViewCommit={reportView}
             overlay={
               embedded ? <RemoteCursorLayer feed={cursors} /> : undefined
             }

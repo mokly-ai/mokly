@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
+import type { PeopleMenu } from "./menus";
 import type {
   BarPerson,
   MenuChoice,
@@ -85,19 +86,18 @@ function shownMenu(
 }
 
 /**
- * The menu of the people that the reader opened, as the bar draws it now. A
- * menu whose control goes closes, and so does each menu while the bar is
- * `closed` and when the bar changes composition; it stays closed after.
+ * The menu of the people that the reader opened, from the bar's one open
+ * menu, as the bar draws it now. A menu whose control goes closes, and so
+ * does each menu while the bar is `closed`; it stays closed after. The bar's
+ * menus close each menu when the bar changes composition.
  */
 export function usePresenceMenu(
   people: readonly BarPerson[],
   bar: { compact: boolean; following: boolean; closed: boolean },
-): {
-  shown: OpenMenu | undefined;
-  choose: (choice: MenuChoice | undefined) => void;
-} {
+  menu: PeopleMenu,
+): OpenMenu | undefined {
   const { compact, following, closed } = bar;
-  const [choice, choose] = useState<MenuChoice>();
+  const { choice, choose } = menu;
   const shown = useMemo(
     () =>
       closed
@@ -107,7 +107,6 @@ export function usePresenceMenu(
   );
   useEffect(() => {
     if (choice && !shown) choose(undefined);
-  }, [choice, shown]);
-  useEffect(() => choose(undefined), [compact]);
-  return { shown, choose };
+  }, [choice, shown, choose]);
+  return shown;
 }

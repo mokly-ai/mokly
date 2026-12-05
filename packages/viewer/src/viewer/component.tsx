@@ -10,6 +10,7 @@ import {
 import { sameOriginAdapter } from "@mokly/frame";
 import { RootState } from "@mokly/ui/shell-layout";
 
+import { keepEqualJson } from "../catalogue/json_values.js";
 import {
   MoklyVersionError,
   VERSION_ERROR_MESSAGE,
@@ -21,6 +22,10 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import {
+  HostContentProvider,
+  useHostSlotLayout,
+} from "../shell/host_content.js";
 import {
   CatalogueReadersContext,
   NO_CURSORS,
@@ -49,10 +54,16 @@ export function MoklyViewer(props: MoklyViewerProps) {
   const source = useIndexSource(props.index, props.baseUrl);
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
-  const hostedEvents = useRef(hosted);
-  hostedEvents.current = hosted;
+  const slotLayout = useHostSlotLayout(props.slots);
+  const selection = useRef(props.selection);
+  selection.current = keepEqualJson(selection.current, props.selection);
+  const defaultSelection = useRef(props.defaultSelection);
+  defaultSelection.current = keepEqualJson(
+    defaultSelection.current,
+    props.defaultSelection,
+  );
   const [presence] = useState(
-    () => new StagePresence(() => hostedEvents.current),
+    () => new StagePresence(() => hosted.callbacks.current),
   );
   useLayoutEffect(() => presence.start(), [presence]);
   const pointerEvents = Boolean(props.onStagePointer);
@@ -63,6 +74,10 @@ export function MoklyViewer(props: MoklyViewerProps) {
     key: unknown;
     error: MoklyVersionError;
   }>();
+  const onVersionError = useCallback(
+    (error: MoklyVersionError) => setDetailVersion({ key: source.key, error }),
+    [source.key],
+  );
   // A source that the shell cannot render fails until Try again reloads it.
   const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
   const versionError =
@@ -195,18 +210,32 @@ export function MoklyViewer(props: MoklyViewerProps) {
           >
             <CatalogueReadersContext value={props.readers ?? NO_READERS}>
               <RetryContent value={focus}>
-                <ReadyViewer
-                  {...hosted}
-                  loaded={source.loaded}
-                  adapter={selectedAdapter}
-                  bridgeOwner={bridgeOwner.current}
-                  identifierPrefix={identifierPrefix}
-                  onVersionError={(error) =>
-                    setDetailVersion({ key: source.key, error })
-                  }
-                  replaced={replaced}
-                  scrollTogether={scrollTogether}
-                />
+                <HostContentProvider
+                  handleRef={hosted.ref}
+                  markers={hosted.markers}
+                  slots={hosted.slots}
+                >
+                  <ReadyViewer
+                    adapter={selectedAdapter}
+                    bridgeOwner={bridgeOwner.current}
+                    callbacks={hosted.callbacks}
+                    defaultSelection={defaultSelection.current}
+                    detail={props.detail}
+                    identifierPrefix={identifierPrefix}
+                    index={
+                      props.index instanceof URL
+                        ? props.index.href
+                        : props.index
+                    }
+                    loaded={source.loaded}
+                    onVersionError={onVersionError}
+                    replaced={replaced}
+                    scrollTogether={scrollTogether}
+                    selection={selection.current}
+                    slotLayout={slotLayout}
+                    theme={root.theme}
+                  />
+                </HostContentProvider>
               </RetryContent>
             </CatalogueReadersContext>
           </RemoteSelectionsContext>

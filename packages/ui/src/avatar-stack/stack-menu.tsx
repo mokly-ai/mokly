@@ -17,6 +17,15 @@ interface OpenMenu {
   person?: string;
 }
 
+function personFor(
+  control: string,
+  people: readonly PresencePerson[] | undefined,
+  personId?: string,
+): PresencePerson | undefined {
+  if (personId !== undefined) return people?.find(({ id }) => id === personId);
+  return control !== "others" && people?.length === 1 ? people[0] : undefined;
+}
+
 /** Keep a popover under its control and read the people that control now names. */
 export function useStackMenu({
   menuPeople,
@@ -32,17 +41,14 @@ export function useStackMenu({
   const root = useRef<HTMLDivElement>(null);
   const controls = useRef(new Map<string, HTMLButtonElement>());
   const firstRow = useRef<HTMLButtonElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<OpenMenu>();
   const people = open ? menuPeople.get(open.control) : undefined;
-  const person =
-    open?.person === undefined
-      ? open?.control !== "others" && people?.length === 1
-        ? people[0]
-        : undefined
-      : people?.find(({ id }) => id === open.person);
+  const person = open && personFor(open.control, people, open.person);
   const shown =
     people && (open?.person === undefined || person) ? open : undefined;
-  const personMenu = person !== undefined;
+  const personId = person?.id;
+  const identityOnly = person !== undefined && person.place === undefined;
 
   const restoreOverflowFocus = useRef(false);
   const overflowRef = useCallback((element: HTMLSpanElement | null) => {
@@ -62,8 +68,8 @@ export function useStackMenu({
     if (open && !shown) setOpen(undefined);
   }, [open, shown]);
   useLayoutEffect(() => {
-    if (shown) firstRow.current?.focus();
-  }, [shown, personMenu]);
+    if (shown) (firstRow.current ?? popover.current)?.focus();
+  }, [shown, personId, identityOnly]);
   useEffect(() => {
     const element = root.current;
     if (!shown || !element) return;
@@ -93,6 +99,7 @@ export function useStackMenu({
         onFollow={() => choose(onFollow, person.id)}
         onGoTo={() => choose(onGoTo, person.id)}
         person={person}
+        popoverRef={popover}
       />
     ) : (
       <PeopleMenu
@@ -110,6 +117,13 @@ export function useStackMenu({
       return () => {
         controls.current.delete(key);
       };
+    },
+    popupOf: (control: string) => {
+      const target =
+        shown?.control === control
+          ? person
+          : personFor(control, menuPeople.get(control));
+      return target && target.place === undefined ? "dialog" : "menu";
     },
     menuOf,
     overflowRef,

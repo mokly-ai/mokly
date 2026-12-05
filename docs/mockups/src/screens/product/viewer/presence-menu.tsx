@@ -20,7 +20,10 @@ import { PersonAvatar, placeOf } from "./presence-person";
 /** The name of the list's popover and of the list itself. */
 export const peopleLabel = "People here";
 
-/** Who the menu is for: the avatar, the name and the place. */
+/**
+ * Who the menu is for: the avatar, the name and, below it, the place, which
+ * wraps as the place of a row of the list does.
+ */
 function Identity({
   person,
   reader,
@@ -28,14 +31,18 @@ function Identity({
   person: PresencePerson;
   reader: string | undefined;
 }) {
+  const place = placeOf(person, reader);
   return (
     <div className="fo-canvas-menu-head fo-presence-menu-head">
       <div className="fo-canvas-menu-identity">
         <PersonAvatar person={person} size="large" />
         <span className="fo-canvas-menu-who">
           <span className="fo-canvas-menu-name">{person.name}</span>
-          <span className="fo-canvas-menu-email">
-            {placeOf(person, reader)}
+          <span
+            className="fo-canvas-menu-email fo-presence-menu-place"
+            title={place}
+          >
+            {place}
           </span>
         </span>
       </div>
@@ -105,8 +112,8 @@ export function PersonSheetRows({ person }: { person: PresencePerson }) {
 
 /**
  * The list of people: each row's avatar in the glyph column, the name, and
- * the place in muted ink at the row's end. Each row opens that person's
- * menu.
+ * the place in muted ink, at the row's end while both fit on one line and
+ * else below the name. Each row opens that person's menu.
  */
 function PeopleItems({
   people,
@@ -132,9 +139,14 @@ function PeopleItems({
           <span className="fo-canvas-menu-glyph">
             <PersonAvatar person={person} size="small" />
           </span>
-          <span className="fo-canvas-menu-text">{person.name}</span>
-          <span className="fo-presence-menu-place">
-            {placeOf(person, reader)}
+          <span className="fo-presence-menu-labels">
+            <span className="fo-canvas-menu-text">{person.name}</span>
+            <span
+              className="fo-presence-menu-place"
+              title={placeOf(person, reader)}
+            >
+              {placeOf(person, reader)}
+            </span>
           </span>
         </MenuRow>
       ))}

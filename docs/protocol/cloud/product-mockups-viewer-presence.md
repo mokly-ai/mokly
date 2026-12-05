@@ -46,16 +46,18 @@ pill's reference whole. The compact bar draws one control before More: the
 first avatar and the count of the rest, so that a phone's pill keeps its room.
 
 A person's avatar opens their menu: the avatar, the name and the place, then
-Go to and Follow. Go to opens the reference, the screen and the viewport that
-the person looks at once, and keeps the reader's own zoom and pan. Follow goes
-there too, then keeps the reader's view in step with the person's screen, zoom
-and pan. The overflow opens the list of the people that the stack has no room
-for, and the compact control the list of everyone. A row of the list names a
-person and their place, and opens that person's menu in the list's place,
-under the control that opened the list. A desktop opens each as a non-modal
-popover under its control, and draws that control open. A phone opens each as
-the panel's bottom sheet, titled with the person and their place or with
-People here, whose rows are 44px touch targets.
+Go to and Follow. Go to opens the person's place once, and Follow keeps the
+reader with the person.
+[Live presence](./live-presence.md#go-to-and-follow) says what each does to
+the reader's view. The overflow opens the list of the people that the stack
+has no room for, and the compact control the list of everyone. With one other
+person, the compact control is named by that person and their place, and
+opens their menu. A row of the list names a person and their place, and opens
+that person's menu in the list's place, under the control that opened the
+list. A desktop opens each as a non-modal popover under its control, and draws
+that control open. A phone opens each as the panel's bottom sheet, titled with
+the person and their place or with People here, whose rows are 44px touch
+targets.
 
 While the reader follows somebody, the full bar draws Following and the name,
 with Stop, beside the publication pill, after the pill's badges. Decision: the

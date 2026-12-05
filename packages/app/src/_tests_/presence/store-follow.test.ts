@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import type { StageView } from "@mokly/viewer";
 
+import { personColor } from "../../presence/colors";
+
 import { place, presenceFixture, tab, view } from "./fixture";
 
 const elsewhere = "publication-b";
@@ -50,7 +52,13 @@ test("Go to opens the place of the person's most recently active tab once and co
     connection: "maya-1",
     location: place("specs/account", elsewhere),
   });
-  assert.deepEqual(live.views, []);
+  // The stage keeps Fit there: it shows no Home frame to take this view on.
+  const own = { screenPath: "specs/home", colorScheme: "light" } as const;
+  assert.deepEqual(
+    live.set,
+    [{ view: { zoom: 1, frame: own, x: 0, y: 0 }, exactFrame: true }],
+    "only the reader's own view, where the stage shows its frame",
+  );
   assert.equal(live.navigations.length, 1);
   assert.equal(following(live), undefined);
 });
@@ -159,7 +167,12 @@ test("Follow pauses when the person's last tab leaves, resumes when a tab of the
   live.hear({ type: "leave", connection: "maya-2" });
   assert.equal(following(live), "maya");
   live.hear({ type: "leave", connection: "maya-1" });
-  assert.equal(following(live), undefined, "the bar draws no absent person");
+  assert.deepEqual(
+    live.presence.bar().following,
+    { id: "maya", name: "Maya Chen", color: personColor("maya") },
+    "the bar keeps whom the reader follows, with Stop, while she is away",
+  );
+  assert.deepEqual(live.presence.bar().people, [], "and lists her nowhere");
   live.clock.tick(29_999);
   live.hear({
     type: "join",
@@ -194,7 +207,7 @@ test("Follow pauses while the socket reconnects, resumes at once when the new li
     live.failOpen();
     assert.equal(following(live), "maya", name);
     live.open(...(holds ? [moved] : []));
-    assert.equal(following(live), holds ? "maya" : undefined, name);
+    assert.equal(following(live), "maya", name);
     live.clock.tick(wait);
     if (!holds) live.hear({ type: "join", participant: moved });
     assert.equal(following(live), follows ? "maya" : undefined, name);

@@ -176,7 +176,8 @@ Use `onStagePointer` to read the pointer's position relative to a frame. Use
 `onStageSelectionChange` to read the selected frame or instance. Use
 `onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
 identifies changes from reader input. Call `setStageView` on the viewer ref
-to apply a view from the host. A reader move takes priority until its report.
+to apply a view from the host. Pass `{ exactFrame: true }` to restore a view
+only when its frame is visible. A reader move takes priority until its report.
 The viewer clears its active reports when it unmounts.
 [Viewer presence](../../docs/protocol/mokly-viewer-presence.md)
 

@@ -30,14 +30,12 @@ A participant is one connection of the project, with these fields:
 | `view`       | The last `view` of the connection, or null                               |
 | `selection`  | The last `selection` of the connection, or null                          |
 
-A participant has no email field. While the display name equals the
-account email, `name` holds only the part before the `@`, because only
-workspace owners and admins read emails, as the
-[platform model](./platform-model.md) says. A rename shows on the user's next
-socket. A
-socket never hears of its own connection: no list holds it, and no `join`,
-`leave` or event names it. The reader's other tabs are participants with the
-reader's `user`.
+A participant has no email field. While the display name equals the account
+email, `name` holds only the part before the `@`, because only workspace
+owners and admins read emails, as the [platform model](./platform-model.md)
+says. A rename shows on the user's next socket. A socket never hears of its
+own connection: no list holds it, and no `join`, `leave` or event names it.
+The reader's other tabs are participants with the reader's `user`.
 
 ## Client Event Kinds
 
@@ -96,13 +94,12 @@ of the live channel, as the client sends it and as the server delivers it.
 | A presence kind | `connection` and the field of the kind | The event of a participant                                                 |
 
 The server sends `presence` when a socket opens and after each `resync` that
-it sends to the socket. It can also send `presence` in place of several
-`join` and `leave` messages. The client replaces its list with each
-`presence`. A `join` adds its participant, or replaces the entry of the same
-connection. A `leave` removes the entry. An event replaces the value of its
-kind for its connection. The client ignores an event or a `leave` of a
-connection that its list does not hold. Clients send no `presence`, `join` or
-`leave`.
+it sends to the socket. It can also send `presence` in place of several `join`
+and `leave` messages. The client replaces its list with each `presence`. A
+`join` adds its participant, or replaces the entry of the same connection. A
+`leave` removes the entry. An event replaces the value of its kind for its
+connection. The client ignores an event or a `leave` of a connection that its
+list does not hold. Clients send no `presence`, `join` or `leave`.
 
 Decision: the whole list when a socket opens, then one entry for each change,
 not the whole list on each change, because tabs open and close often, and
@@ -159,8 +156,8 @@ stops without its leaves would otherwise keep its people present forever.
 
 On `resync`, the client sends nothing again, because its own replica keeps
 its state and relays it in each heartbeat. The `presence` that follows the
-`resync` replaces the list of the reader. The new list holds no cursor, so each remote cursor shows again at its
-next move.
+`resync` replaces the list of the reader. The new list holds no cursor, so
+each remote cursor shows again at its next move.
 
 ## In The App
 
@@ -189,9 +186,11 @@ would change the hub and the wire format.
 
 ### People
 
-- The bar shows each other user once, in the order in which they arrived. The
-  app shows nothing of the reader's own other tabs: no avatar, reader, cursor
-  or selection.
+- The bar shows each other user once, in the order in which they arrived. A
+  person keeps their place while the list holds a connection of theirs, and
+  for 30 seconds after it holds none, so a reconnect or the close of one tab
+  does not reorder the bar. The app shows nothing of the reader's own other
+  tabs: no avatar, reader, cursor or selection.
 - The colour of a person is one of the palette's eight
   [people colours](../mokly-viewer-palette.md#canvas-palette), so a person has
   one colour in every tab and for every reader. Its index is the top three
@@ -215,12 +214,12 @@ would change the hub and the wire format.
 
 - Go to opens the publication, the screen, the viewport and the colour scheme
   of the place of the person once, and keeps the zoom and the pan of the
-  reader: when the place shows the frame of the reader's last stage view, a
-  frame of its screen in a viewport that it names, the stage takes that view
-  as it first shows a section there, unless the reader moves the view first.
-  Otherwise the canvas opens the entry as for any navigation. Decision: the
-  frame, not the layout of the section, which the app cannot compare. A
-  person whose place names no publication offers no Go to and no Follow.
+  reader: when the reader's stage shows the frame of the reader's last stage
+  view at the place, the stage takes that view as it first shows a section
+  there, unless the reader moves the view first. Otherwise the canvas opens
+  the entry as for any navigation. Decision: the frame, not the layout of the
+  section, because a view on a frame lands exactly wherever that frame shows.
+  A person whose place names no publication offers no Go to and no Follow.
 - Follow goes to the person, and then keeps the reader in step. It goes to
   each new place of the person. It sets the view of the person on the stage of
   the reader each time that view changes, and each time the stage of the
@@ -231,11 +230,12 @@ would change the hub and the wire format.
   such as a click on another screen, Back, or a move off the pages of the
   project. The Stop control of the bar also stops it.
 - While the list of the reader holds no connection of the person, Follow
-  pauses. It resumes when a connection of the person appears, and it stops
-  when none appears within 30 seconds, the expiry of a connection. While the
-  socket of the reader reconnects, Follow pauses, and the 30 seconds start
-  when it opens again. Decision: a pause, not a stop, because each reconnect
-  makes a new connection, and a first list can miss the person.
+  pauses, and the bar still shows whom the reader follows, with Stop. It
+  resumes when a connection of the person appears, and it stops when none
+  appears within 30 seconds, the expiry of a connection. While the socket of
+  the reader reconnects, Follow pauses, and the 30 seconds start when it
+  opens again. Decision: a pause, not a stop, because each reconnect makes a
+  new connection, and a first list can miss the person.
 
 ### Reconnect
 

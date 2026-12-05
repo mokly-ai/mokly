@@ -59,7 +59,10 @@ comparison, `stageOverlay`, as the [private artifact
 limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
 `railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
 cloud overlay, the account trigger and **More** open a menu, and only one
-overlay is open at a time.
+overlay is open at a time. With the controls of the people who have the
+project open, which also open menus, only one menu of the bar is open at a
+time: opening a menu closes the open one and leaves the focus to the new
+menu, and an overlay that opens closes the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and

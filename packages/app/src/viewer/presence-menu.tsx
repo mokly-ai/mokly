@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, Ref, RefObject } from "react";
 
 import { FollowGlyph, GoToGlyph } from "./glyphs";
@@ -57,7 +56,10 @@ export function personLabel(person: BarPerson): string {
     : person.name + ", " + person.place;
 }
 
-/** Who a person's menu is for: the avatar, the name and the place. */
+/**
+ * Who a person's menu is for: the avatar, the name and, below it, the place,
+ * which wraps as the place of a row of the list does.
+ */
 function Identity({ person }: { person: BarPerson }) {
   return (
     <div className="fo-canvas-menu-head fo-presence-menu-head">
@@ -66,7 +68,12 @@ function Identity({ person }: { person: BarPerson }) {
         <span className="fo-canvas-menu-who">
           <span className="fo-canvas-menu-name">{person.name}</span>
           {person.place !== undefined && (
-            <span className="fo-canvas-menu-email">{person.place}</span>
+            <span
+              className="fo-canvas-menu-email fo-presence-menu-place"
+              title={person.place}
+            >
+              {person.place}
+            </span>
           )}
         </span>
       </div>
@@ -113,12 +120,19 @@ function peopleItems(
   }));
 }
 
+/** Which menu a target shows: one person's, or the list of people. */
+export function menuKey(target: MenuTarget): string {
+  return target.kind === "person" ? "person:" + target.id : "people";
+}
+
 /**
  * The rows of one menu: in a popover, a person's identity, then Go to and
  * Follow, or the list of people; in the panel's bottom sheet, whose title
- * names the person or the list, the rows alone. A popover's first row takes
- * focus as the menu opens and as a row shows another menu in its place.
- * `bodyRef` receives the element that holds the rows.
+ * names the person or the list, the rows alone. `firstRef` receives the
+ * popover's first row, which takes focus as the menu opens and as a row shows
+ * another menu in its place. A person with no place offers no row, so their
+ * popover's body, named by them, receives it instead. `bodyRef` receives the
+ * element that holds the rows.
  */
 export function PresenceMenuBody({
   target,
@@ -137,24 +151,20 @@ export function PresenceMenuBody({
   bodyRef?: Ref<HTMLDivElement>;
   style?: CSSProperties;
 }) {
-  const own = useRef<HTMLElement | null>(null);
-  const first = firstRef ?? own;
   const shown = menuPeople(target, people);
   const person = target.kind === "person" ? shown[0] : undefined;
   const items = person
     ? personItems(person, actions)
     : peopleItems(shown, actions);
-  const key = person ? "person:" + person.id : "people";
-  useLayoutEffect(() => {
-    if (!sheet) first.current?.focus();
-  }, [first, key, sheet]);
   if (target.kind === "person" && !person) return null;
+  const alone = person !== undefined && items.length === 0 && !sheet;
   return (
     <MenuBody
-      key={key}
+      key={menuKey(target)}
       first={items[0]?.id ?? ""}
-      firstRef={first}
+      firstRef={firstRef}
       bodyRef={bodyRef}
+      named={alone ? person.name : undefined}
       className={
         sheet
           ? "fo-canvas-menu-body fo-canvas-menu-sheet"

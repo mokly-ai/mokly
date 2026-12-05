@@ -1,23 +1,35 @@
 /** Validated public viewer composition over the shared React shell. */
 
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type RefObject,
 } from "react";
 
 import { RootState } from "@mokly/ui/shell-layout";
 
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
-import type { LoadedIndex } from "../catalogue/sources.js";
+import type {
+  DetailSource,
+  IndexSource,
+  LoadedIndex,
+} from "../catalogue/sources.js";
 import { DeploymentChangedError } from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
-import type { MoklyViewerProps, ViewerSelection } from "../host/types.js";
+import type {
+  MoklyViewerProps,
+  ViewerEvents,
+  ViewerSelection,
+  ViewerTheme,
+} from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
+import type { HostSlotLayout } from "../shell/host_content.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import {
   defaultSelection,
@@ -27,7 +39,6 @@ import {
 import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
-import { normalizeTheme } from "../shell/theme.js";
 
 import {
   viewerComparisonEnvironment,
@@ -36,7 +47,11 @@ import {
 import { ViewerHostBridge } from "./host_bridge.js";
 import { embeddedDataSource } from "./index_source.js";
 
-type ReadyProps = MoklyViewerProps & {
+interface ReadyProps {
+  callbacks: RefObject<ViewerEvents>;
+  defaultSelection: Partial<ViewerSelection> | undefined;
+  detail: DetailSource;
+  index: IndexSource;
   loaded: LoadedIndex;
   onVersionError(error: MoklyVersionError): void;
   adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
@@ -45,14 +60,17 @@ type ReadyProps = MoklyViewerProps & {
   replaced: () => boolean;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
-};
+  selection: ViewerSelection | undefined;
+  slotLayout: HostSlotLayout;
+  theme: ViewerTheme;
+}
 
 const subscribeBrowser = () => () => undefined;
 const browserSnapshot = () => true;
 const serverSnapshot = () => false;
 
 /** Validate host props before React constructs an interactive runtime. */
-export function ReadyViewer(props: ReadyProps) {
+export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
   const [defaults] = useState(props.defaultSelection);
   const model = useMemo(
     () => shellCatalogueModel(props.loaded.index, new Map()),
@@ -71,8 +89,7 @@ export function ReadyViewer(props: ReadyProps) {
     }
   }, [model, props.selection, defaults]);
   const reported = useRef(false);
-  const callbacks = useRef(props);
-  callbacks.current = props;
+  const { callbacks } = props;
   useEffect(() => {
     if (normalized) reported.current = false;
     else if (!reported.current) {
@@ -82,16 +99,16 @@ export function ReadyViewer(props: ReadyProps) {
         message: "The requested catalogue selection is unavailable.",
       });
     }
-  }, [normalized]);
+  }, [callbacks, normalized]);
   if (!normalized)
     return (
       <RootState
-        root={{ kind: "embedded", theme: normalizeTheme(props.theme) }}
+        root={{ kind: "embedded", theme: props.theme }}
         state="unavailable"
       />
     );
   return <MountedViewer {...props} normalized={normalized} />;
-}
+});
 
 function MountedViewer(
   props: ReadyProps & {
@@ -100,8 +117,7 @@ function MountedViewer(
 ) {
   const root = useRef<HTMLDivElement>(null);
   const navigationEnd = useRef<(() => void) | undefined>(undefined);
-  const callbacks = useRef<MoklyViewerProps>(props);
-  callbacks.current = props;
+  const { callbacks } = props;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -131,7 +147,7 @@ function MountedViewer(
         () => callbacks.current,
         () => navigationEnd.current?.(),
       ),
-    [props.loaded, props.normalized, props.selection !== undefined],
+    [callbacks, props.loaded, props.normalized, props.selection !== undefined],
   );
   const comparisonEnvironment = useMemo(
     () =>
@@ -152,10 +168,7 @@ function MountedViewer(
     <ShellIdentifierProvider prefix={props.identifierPrefix}>
       <ShellStoreProvider
         comparisonEnvironment={comparisonEnvironment}
-        context={{
-          embedded: true,
-          ...(props.theme ? { theme: props.theme } : {}),
-        }}
+        context={{ embedded: true, theme: props.theme }}
         embeddedHost={environment}
         frameAdapter={props.adapter}
         frameBaseUrl={props.loaded.root}
@@ -172,24 +185,21 @@ function MountedViewer(
         source={source}
       >
         <EmbeddedViewerShell
+          callbacks={callbacks}
           inspection={
             interactive ? (
               <ViewerHostBridge
                 callbacks={callbacks}
                 failureOwner={props.bridgeOwner}
-                handleRef={props.ref}
                 navigationEnd={navigationEnd}
                 replaced={props.replaced}
                 root={root}
               />
             ) : undefined
           }
-          markers={props.markers ?? []}
-          onError={props.onError}
-          onMarkerChange={props.onMarkerChange}
           rootRef={root}
-          {...(props.theme ? { theme: props.theme } : {})}
-          {...(props.slots ? { slots: props.slots } : {})}
+          slotLayout={props.slotLayout}
+          theme={props.theme}
         />
       </ShellStoreProvider>
     </ShellIdentifierProvider>

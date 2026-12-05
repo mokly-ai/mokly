@@ -2,6 +2,7 @@ import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
 import {
   ZOOM_MAX,
   ZOOM_MIN,
+  zoomAbout,
   type CanvasExtent,
   type CanvasRect,
   type CanvasView,
@@ -16,6 +17,7 @@ export interface StageFrame extends CanvasSectionFrame {
   /** A current document can take part when its session reports its pointer. */
   current?: true;
 }
+export type StageFrameGeometry = Omit<StageFrame, "key" | "node">;
 
 export function stageFrameRef(plan: CanvasFramePlan): FrameRef {
   return {
@@ -48,7 +50,7 @@ export interface FrameArea extends CanvasRect {
 
 export interface StageLayout {
   extent: CanvasExtent;
-  frames: readonly StageFrame[];
+  frames: readonly StageFrameGeometry[];
   room: CanvasRect;
   view: CanvasView;
 }
@@ -141,17 +143,12 @@ export function readStageView(layout: StageLayout): StageView | null {
   };
 }
 
-export interface StageMove {
-  zoom: number;
-  /** The target section origin. Omitted for a zoom about the stage centre. */
-  origin?: Point;
-}
-
 export function stageMove(
   layout: StageLayout,
   target: StageView,
-): StageMove | undefined {
-  const { room, view } = layout;
+  exactFrame: boolean,
+): CanvasView {
+  const { extent, room, view } = layout;
   const zoom = Number.isNaN(target.zoom)
     ? ZOOM_MIN
     : Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, target.zoom));
@@ -165,16 +162,19 @@ export function stageMove(
     x: centre.x - drawn.x,
     y: centre.y - drawn.y,
   });
-  if (!anchor) return zoom === view.zoom ? undefined : { zoom };
+  if (!anchor)
+    return exactFrame || zoom === view.zoom
+      ? view
+      : zoomAbout(view, extent, zoom, centre);
   // Comparison panes can share a frame reference. Keep the pane nearest the centre.
   const projected = frameAreas(layout, zoom)[shown.indexOf(anchor.area)];
-  if (!projected) return;
+  if (!projected) return view;
   const origin = drawnOrigin({
     x: centre.x - projected.left - target.x * zoom,
     y: centre.y - projected.top - target.y * zoom,
   });
-  if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return;
+  if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return view;
   if (zoom === view.zoom && origin.x === drawn.x && origin.y === drawn.y)
-    return;
-  return { zoom, origin };
+    return view;
+  return { ...origin, zoom, fitted: false };
 }

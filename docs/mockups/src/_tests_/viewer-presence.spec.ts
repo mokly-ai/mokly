@@ -14,7 +14,8 @@ import { productRun } from "./product-runs";
  * draws History's label, which moves the people's controls, so the check
  * runs on a full bar on each side of that width and on a compact bar. Where
  * the rows and the items lead, and which control a drawing draws open, is
- * checked in `viewer-presence.test.ts`.
+ * checked in `viewer-presence.test.ts`. A row that leads nowhere keeps the
+ * default cursor, so only a row that leads somewhere looks like a control.
  */
 
 const { url } = productRun("desktop", "light");
@@ -85,3 +86,27 @@ for (const width of widths)
       }
     },
   );
+
+test("a drawn row that leads nowhere keeps the default cursor, and a row that leads somewhere the pointer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Priya Shah's row opens the list, and Jordan Lee's Follow ends his menu:
+  // no drawing shows either outcome. Jordan Lee's row and his Go to lead to
+  // drawings.
+  for (const { path, plain, linked } of [
+    { path: peoplePath, plain: "Priya Shah", linked: "Jordan Lee" },
+    { path: listedMenuPath, plain: "Follow", linked: "Go to" },
+  ]) {
+    await page.goto(url(path));
+    const menu = page.getByRole("dialog", { name: "People here", exact: true });
+    await expect(menu.getByText(plain, { exact: true }), path).toHaveCSS(
+      "cursor",
+      "default",
+    );
+    await expect(menu.getByRole("menuitem", { name: linked }), path).toHaveCSS(
+      "cursor",
+      "pointer",
+    );
+  }
+});

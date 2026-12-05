@@ -57,6 +57,7 @@ async function pillTitle(author: string | null): Promise<string> {
     view: "all",
     settingsOpen: false,
     placement: barPlacement(false),
+    menuOpen: false,
     moreOpen: false,
     accountOpen: false,
     shareable: true,

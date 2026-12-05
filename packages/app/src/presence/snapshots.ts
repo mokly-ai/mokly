@@ -1,8 +1,17 @@
+import type { PersonColorIndex } from "@mokly/viewer";
+
 import { canvasOf, emptyCanvas } from "./people";
 import type { CanvasPresence, Person } from "./people";
 import { sameLocation } from "./place";
 import { emptyRoster } from "./roster";
 import type { Roster } from "./roster";
+
+/** The person whom the reader follows, as the bar draws them. */
+export interface FollowedPerson {
+  id: string;
+  name: string;
+  color: PersonColorIndex;
+}
 
 /** What the bar shows of the other people. */
 export interface PresenceBar {
@@ -10,8 +19,11 @@ export interface PresenceBar {
   people: readonly Person[];
   /** Whether the live channel reconnects after its first retry failed. */
   reconnecting: boolean;
-  /** The person whom the reader follows. */
-  following: Person | undefined;
+  /**
+   * The person whom the reader follows, for as long as Follow lasts, also
+   * while the reader's list holds no tab of theirs.
+   */
+  following: FollowedPerson | undefined;
 }
 
 export const emptyBar: PresenceBar = {
@@ -19,6 +31,18 @@ export const emptyBar: PresenceBar = {
   reconnecting: false,
   following: undefined,
 };
+
+function sameFollowed(
+  left: FollowedPerson | undefined,
+  right: FollowedPerson | undefined,
+): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  return (
+    left.id === right.id &&
+    left.name === right.name &&
+    left.color === right.color
+  );
+}
 
 /** Whether the bar draws a person the same: it draws no view. */
 function sameShown(left: Person, right: Person | undefined): boolean {
@@ -40,16 +64,15 @@ function sameShown(left: Person, right: Person | undefined): boolean {
 export function barSnapshot(
   previous: PresenceBar,
   people: readonly Person[],
-  next: { reconnecting: boolean; following: string | undefined },
+  next: { reconnecting: boolean; following: FollowedPerson | undefined },
 ): PresenceBar {
   const same =
     previous.people.length === people.length &&
     previous.people.every((person, index) => sameShown(person, people[index]));
   const shown = same ? previous.people : people;
-  const following =
-    next.following === undefined
-      ? undefined
-      : shown.find(({ id }) => id === next.following);
+  const following = sameFollowed(previous.following, next.following)
+    ? previous.following
+    : next.following;
   if (
     shown === previous.people &&
     following === previous.following &&
@@ -120,7 +143,7 @@ export class PresenceSnapshots {
     people: readonly Person[],
     next: {
       reconnecting: boolean;
-      following: string | undefined;
+      following: FollowedPerson | undefined;
       publication: string | undefined;
     },
   ) {

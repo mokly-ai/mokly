@@ -57,24 +57,6 @@ export function canvasProperties(
     "--cv-signal-fill": colors.signalFill,
     // The label of a filled button.
     "--cv-on-signal-fill": colors.onSignalFill,
-    // The people on the canvas: the outline and the name tag fill of another
-    // person's selection, and the text on that fill.
-    "--cv-person-pink": colors.people.pink.fill,
-    "--cv-on-person-pink": colors.people.pink.ink,
-    "--cv-person-blue": colors.people.blue.fill,
-    "--cv-on-person-blue": colors.people.blue.ink,
-    "--cv-person-orange": colors.people.orange.fill,
-    "--cv-on-person-orange": colors.people.orange.ink,
-    "--cv-person-violet": colors.people.violet.fill,
-    "--cv-on-person-violet": colors.people.violet.ink,
-    "--cv-person-cyan": colors.people.cyan.fill,
-    "--cv-on-person-cyan": colors.people.cyan.ink,
-    "--cv-person-red": colors.people.red.fill,
-    "--cv-on-person-red": colors.people.red.ink,
-    "--cv-person-yellow": colors.people.yellow.fill,
-    "--cv-on-person-yellow": colors.people.yellow.ink,
-    "--cv-person-fuchsia": colors.people.fuchsia.fill,
-    "--cv-on-person-fuchsia": colors.people.fuchsia.ink,
     // Geist for the interface, and Geist Mono for labels, paths, and sizes.
     "--cv-sans": fonts.sans,
     "--cv-mono": fonts.mono,

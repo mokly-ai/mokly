@@ -2,17 +2,20 @@ import { useCallback, useContext, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import type {
-  CanvasExtent,
   CanvasStageHandle,
-  CanvasView,
+  CanvasViewCommit,
 } from "@mokly/ui/canvas-stage";
 
-import { frameAreas } from "./canvas_stage_geometry.js";
+import {
+  frameAreas,
+  type StageFrame,
+  type StageFrameGeometry,
+} from "./canvas_stage_geometry.js";
 import {
   bindStagePointer,
   participatingAreas,
 } from "./canvas_stage_pointer.js";
-import { CanvasStageView, type StageSection } from "./canvas_stage_view.js";
+import { CanvasStageView } from "./canvas_stage_view.js";
 import type { ShellFrameRegistry } from "./frame_registry.js";
 import type { StageCursorFeed } from "./stage_cursor_feed.js";
 import { StagePresenceContext } from "./stage_presence.js";
@@ -54,40 +57,35 @@ function feedCursors(
 export function useStagePresence(
   canvas: RefObject<HTMLDivElement | null>,
   stage: RefObject<HTMLDivElement | null>,
-  handle: RefObject<CanvasStageHandle | null>,
+  handle: RefObject<CanvasStageHandle<StageFrame> | null>,
   registry: ShellFrameRegistry | undefined,
-  section: StageSection,
+  frames: readonly StageFrameGeometry[],
   visible: boolean,
   cursors: StageCursorFeed,
 ) {
   const presence = useContext(StagePresenceContext);
   const tracker = useRef<CanvasStageView | undefined>(undefined);
-  const latestSection = useRef(section);
-  const latestView = useRef<
-    { view: CanvasView; extent: CanvasExtent } | undefined
-  >(undefined);
+  const latestFrames = useRef(frames);
+  const latestView = useRef<CanvasViewCommit | undefined>(undefined);
   useLayoutEffect(() => {
-    latestSection.current = section;
+    latestFrames.current = frames;
     if (!tracker.current) return;
-    tracker.current.section = section;
+    tracker.current.frames = frames;
     presence?.refresh();
     cursors.changed();
-  }, [cursors, presence, section]);
+  }, [cursors, frames, presence]);
   useLayoutEffect(() => {
     const element = canvas.current;
     const room = stage.current;
     const control = handle.current;
     if (!presence || !visible || !element || !room || !control) return;
     const current = new CanvasStageView(
-      latestSection.current,
-      room,
-      element,
+      latestFrames.current,
       control,
       presence.reportsView,
+      latestView.current,
     );
     tracker.current = current;
-    if (latestView.current)
-      current.update(latestView.current.view, latestView.current.extent);
     const pointer = bindStagePointer(
       element,
       stage,
@@ -102,7 +100,7 @@ export function useStagePresence(
     const detach = presence.attach({
       readPointer: () => pointer.read(current.layout()),
       readView: () => current.readView(),
-      setView: (target) => current.setView(target),
+      setView: (target, options) => current.setView(target, options),
     });
     const stopCursors = feedCursors(cursors, current, stage, registry);
     return () => {
@@ -114,10 +112,10 @@ export function useStagePresence(
     };
   }, [canvas, cursors, handle, presence, registry, stage, visible]);
   return useCallback(
-    (view: CanvasView, extent: CanvasExtent) => {
+    (commit: CanvasViewCommit) => {
       if (!presence) return;
-      latestView.current = { view, extent };
-      tracker.current?.update(view, extent);
+      latestView.current = commit;
+      tracker.current?.update(commit);
       presence.refresh();
       cursors.changed();
     },

@@ -66,11 +66,11 @@ The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`
 and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
 Swipe divider's line and grip take the surface of the document under them.
-Another person's selection reads `--cv-person`, which
-`design-canvas-presence.css` maps from the person's colour.
-`canvas/cursor.css` and `chrome/row-readers.css` only import the package
-stylesheets of the pointer, and of the readers and their avatars, which take
-a person's colour from the theme's people roles by the index of the colour.
+`canvas/selection.css` also imports the package sheet of the selection, which
+draws another person's selection. `canvas/cursor.css` and
+`chrome/row-readers.css` only import the package stylesheets of the pointer,
+and of the readers and their avatars. These package parts take a person's
+colour from the theme's people roles by the index of the colour.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
 panes and stage, whose stacked layers a frame holds in a comparison. No
 Canvas sheet names a colour: a role that the Canvas palette lacks mixes

@@ -98,6 +98,9 @@ interface StageViewEvent {
   /** Whether the reader's own input moved the view. */
   reader: boolean;
 }
+interface StageViewOptions {
+  exactFrame?: boolean;
+}
 /** The canvas selection: a frame, or the instance of `key` in it. */
 interface StageSelection {
   frame: FrameRef;
@@ -136,7 +139,7 @@ interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
-  setStageView(view: StageView): void;
+  setStageView(view: StageView, options?: StageViewOptions): void;
 }
 interface MoklyViewerProps {
   index: IndexSource;

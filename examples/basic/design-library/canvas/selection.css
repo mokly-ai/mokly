@@ -6,7 +6,10 @@
    through. Its marks keep their size at every zoom; the redline starts after
    the border and runs the padding's length, both at the frame's scale, which
    a sample without a frame takes as 1. A handle takes the surface of the
-   document under it. */
+   document under it. Another person's selection is the shipped selection of
+   other readers, from the @mokly/ui stylesheet of the selection. */
+@import "../../../../packages/ui/src/canvas-selection/canvas-selection.css";
+
 .cv-sel {
   box-shadow: 0 0 0 1.5px var(--cv-signal);
   inset: 0;
@@ -133,38 +136,4 @@
   right: calc(100% + 5px);
   top: 50%;
   transform: translateY(-50%);
-}
-
-/* Another person's selection: their outline 3px outside the element, so that
-   it stays clear of the reader's own selection of the same element, and
-   their name in a tag of their colour over the top-right corner, after a
-   dot, as the site draws an agent's selection. It draws no handles, no size
-   and no redline. */
-.cv-sel-remote {
-  box-shadow: 0 0 0 1.5px var(--cv-person);
-  inset: -3px;
-}
-
-.cv-sel-person {
-  align-items: center;
-  background: var(--cv-person);
-  border-radius: 4px;
-  bottom: calc(100% + 6px);
-  color: var(--cv-on-person);
-  display: inline-flex;
-  font: 600 11px/1 var(--cv-sans);
-  gap: 6px;
-  height: 20px;
-  padding: 0 7px;
-  position: absolute;
-  right: -1.5px;
-  white-space: nowrap;
-}
-
-.cv-sel-person::before {
-  background: currentColor;
-  border-radius: 999px;
-  content: "";
-  height: 6px;
-  width: 6px;
 }

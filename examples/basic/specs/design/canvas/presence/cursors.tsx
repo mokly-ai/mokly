@@ -20,12 +20,22 @@ const { maya } = PEOPLE;
 
 /**
  * Where Maya Chen's pointer stands: over Mobile · Light, beside the View
- * details Action that she selected, or between frames, past the right edge
- * of Desktop · Light, the frame nearest to it, to which the host anchors it.
+ * details Action that she selected, or between frames, beside Desktop ·
+ * Light, the frame nearest to it, to which the host anchors it: a point of
+ * its right edge and an offset of 22 screen pixels, so the pointer stands
+ * 22px from that frame at every zoom.
  */
 const POINTERS = {
-  over: { frame: "mobile-light", at: { x: 104, y: 150 } },
-  between: { frame: "desktop-light", at: { x: 1302, y: 300 } },
+  over: {
+    frame: "mobile-light",
+    at: { x: 104, y: 150 },
+    offset: { dx: 0, dy: 0 },
+  },
+  between: {
+    frame: "desktop-light",
+    at: { x: 1280, y: 300 },
+    offset: { dx: 22, dy: 0 },
+  },
 } as const;
 
 /**
@@ -47,9 +57,9 @@ function Cursors({
 }) {
   const entry = CANVAS_ENTRIES.welcome;
   const details = WELCOME_INSTANCES.details;
-  const { at, frame } = POINTERS[pointer];
+  const { at, frame, offset } = POINTERS[pointer];
   const selection = <RemoteSelection instance={details} person={maya} />;
-  const cursor = <RemoteCursor at={at} person={maya} />;
+  const cursor = <RemoteCursor at={at} offset={offset} person={maya} />;
   const overlays =
     frame === details.frame.id
       ? {
@@ -106,7 +116,7 @@ export const canvasPresenceScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Maya Chen's pointer between Desktop · Light and Mobile · Light: the host anchors it to the nearer frame, Desktop · Light, at a point past its right edge. On a phone, the one frame does not hold her pointer.",
+          "Maya Chen's pointer between Desktop · Light and Mobile · Light: the host anchors it to the nearer frame, Desktop · Light, at a point of its right edge and an offset of 22 screen pixels, so it stands as far from that frame at every zoom. On a phone, the one frame does not hold her pointer.",
         desktop: <Cursors pointer="between" viewport="desktop" />,
         mobile: <Cursors pointer="between" viewport="mobile" />,
         slug: "between",

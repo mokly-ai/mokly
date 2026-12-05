@@ -1,7 +1,4 @@
-import type { DropdownPlacement } from "@firna/ui/dropdown";
-import { Popover } from "@firna/ui/popover";
-import { useRef } from "react";
-import type { CSSProperties, RefObject } from "react";
+import type { RefObject } from "react";
 
 import { Choice } from "../components/controls";
 import { Icon } from "../components/icons";
@@ -13,6 +10,7 @@ import { AccountTrigger, ReaderAvatar } from "./account-trigger";
 import { Slot } from "./chrome";
 import { MenuBody, MenuList } from "./menu-list";
 import type { MenuItem } from "./menu-list";
+import { MenuPopover, popoverBody } from "./menu-popover";
 
 /** Who is signed in, as the account rows name them. */
 export interface AccountReader {
@@ -136,72 +134,54 @@ export function AccountRows({
 }
 
 /**
- * Where the account menu and More open on a pointer viewport: a 260px
- * non-modal popover in the package's menu chrome, end-aligned 6px below its
- * trigger, which is the package's own gutter.
- */
-export const menuPopover = {
-  align: "end",
-  minWidth: 260,
-  maxWidth: 260,
-  maxHeight: 480,
-} as const;
-
-/** The popover surface's padding and border, above and below, in px. */
-const surfaceInset = 14;
-
-/** The popover's rows scroll within the room the placement leaves them. */
-export function popoverBody(placement: DropdownPlacement): CSSProperties {
-  return { maxHeight: placement.maxHeight - surfaceInset };
-}
-
-/**
  * The full bar's account control and the account menu it opens. The menu
  * opens on Settings; Escape and a press outside close it and return focus to
- * the avatar.
+ * the avatar, unless another menu of the bar opened in its place.
  */
 export function AccountMenu({
   reader,
   open,
+  another,
   onOpenChange,
   actions,
   slotRef,
 }: {
   reader: AccountReader;
   open: boolean;
+  /** Whether another menu of the bar is open in this one's place. */
+  another: boolean;
   onOpenChange: (open: boolean) => void;
   actions: AccountActions;
   slotRef: RefObject<HTMLSpanElement | null>;
 }) {
-  const first = useRef<HTMLElement | null>(null);
   return (
     <Slot name="account" slotRef={slotRef} className="fo-top-fixed">
-      <Popover
-        {...menuPopover}
+      <MenuPopover
         label="Account"
         open={open}
+        another={another}
         onOpenChange={onOpenChange}
-        initialFocusRef={first}
-        trigger={() => (
+        trigger={(control) => (
           <AccountTrigger
             name={reader.name}
             open={open}
             onPress={() => onOpenChange(!open)}
             testID="viewer-account"
+            buttonRef={control}
           />
         )}
       >
-        {({ placement }) => (
+        {({ placement, firstRef }) => (
           <MenuBody
             first="settings"
-            firstRef={first}
+            firstRef={firstRef}
             className="fo-canvas-menu-body"
             style={popoverBody(placement)}
           >
             <AccountRows reader={reader} actions={actions} />
           </MenuBody>
         )}
-      </Popover>
+      </MenuPopover>
     </Slot>
   );
 }

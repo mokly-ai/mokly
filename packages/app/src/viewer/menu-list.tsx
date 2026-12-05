@@ -22,9 +22,9 @@ import { Icon } from "../components/icons";
  * real link to a page of the public site, which the browser follows as it
  * follows any link; it draws the external glyph in place of a glyph of its
  * own. A person is an action that draws the person's avatar, their name and,
- * in muted ink at the row's end, where they read. `@firna/ui` menu rows take
- * no address, so the cloud draws these rows itself, in the package's menu
- * row metrics.
+ * in muted ink, where they read: at the row's end while both fit on one line,
+ * and else below the name. `@firna/ui` menu rows take no address, so the
+ * cloud draws these rows itself, in the package's menu row metrics.
  */
 export type MenuItem =
   | {
@@ -85,6 +85,12 @@ function documentOrder(first: HTMLElement, second: HTMLElement): number {
     : 1;
 }
 
+/** Give `element` to a ref of either kind. */
+function assignRef<T>(ref: Ref<T> | undefined, element: T | null) {
+  if (typeof ref === "function") ref(element);
+  else if (ref) ref.current = element;
+}
+
 /**
  * The body of a popover or a sheet that holds menus, and the one keyboard
  * model over all of their rows. Each menu is one tab stop: the row that last
@@ -94,12 +100,15 @@ function documentOrder(first: HTMLElement, second: HTMLElement): number {
  * button and a link take them, and Space follows a link too. A key pressed
  * anywhere else in the body, such as in the Theme choice, is left alone.
  * `firstRef` receives the first row, which a popover focuses as it opens, and
- * `bodyRef` the body itself.
+ * `bodyRef` the body itself. A body that holds no row and is `named` is a
+ * group with that name, which `firstRef` receives in place of a row, so a
+ * popover still has a place for focus inside it.
  */
 export function MenuBody({
   first,
   firstRef,
   bodyRef,
+  named,
   className,
   style,
   children,
@@ -107,6 +116,8 @@ export function MenuBody({
   first: string;
   firstRef?: RefObject<HTMLElement | null>;
   bodyRef?: Ref<HTMLDivElement>;
+  /** The body's name, while it holds no row. */
+  named?: string;
   className: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -120,6 +131,13 @@ export function MenuBody({
       if (firstRef && id === first) firstRef.current = element;
     },
     [first, firstRef],
+  );
+  const holdBody = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (firstRef && named !== undefined) firstRef.current = element;
+      assignRef(bodyRef, element);
+    },
+    [bodyRef, firstRef, named],
   );
   const focus = useMemo(
     () => ({ current, setCurrent, register }),
@@ -144,9 +162,12 @@ export function MenuBody({
   return (
     <MenuFocusContext.Provider value={focus}>
       <div
-        ref={bodyRef}
+        ref={holdBody}
         className={className}
         style={style}
+        role={named === undefined ? undefined : "group"}
+        aria-label={named}
+        tabIndex={named === undefined ? undefined : -1}
         onKeyDown={onKeyDown}
       >
         {children}
@@ -209,10 +230,15 @@ function MenuRow({ item }: { item: MenuItem }) {
         }
         onClick={item.onSelect}
       >
-        <RowParts glyph={item.glyph} label={item.label} />
-        {item.place !== undefined && (
-          <span className="fo-presence-menu-place">{item.place}</span>
-        )}
+        <span className="fo-canvas-menu-glyph">{item.glyph}</span>
+        <span className="fo-presence-menu-labels">
+          <span className="fo-canvas-menu-text">{item.label}</span>
+          {item.place !== undefined && (
+            <span className="fo-presence-menu-place" title={item.place}>
+              {item.place}
+            </span>
+          )}
+        </span>
       </button>
     );
   return (

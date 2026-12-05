@@ -48,9 +48,11 @@ view, and selection. [Viewer presence](../../../../docs/protocol/mokly-viewer-pr
 | `scrollToInstance(instance)`    | Bring an exact instance into view                                    |
 | `startPick()`                   | Start component picking after the current view is inspectable        |
 | `cancelPick()`                  | Idempotently cancel active or pending picking                        |
-| `setStageView(view)`            | Move the canvas to another reader's zoom and centre                  |
+| `setStageView(view, options?)`  | Move the canvas to another reader's zoom and centre                  |
 
-`setStageView` has no effect while a reader move waits for its report.
+The default when a frame is absent is to take the zoom about the stage's
+centre. With `{ exactFrame: true }`, the viewer applies the view only when
+its frame is displayed. A reader move takes priority until its report.
 [Stage view](../../../../docs/protocol/mokly-viewer-presence.md#stage-view)
 
 Highlighting, scrolling, and picking are asynchronous because preview frames

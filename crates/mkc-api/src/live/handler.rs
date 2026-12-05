@@ -198,3 +198,7 @@ impl Drop for LiveServer {
         self.shutdown();
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/handler_tests.rs"]
+mod handler_tests;

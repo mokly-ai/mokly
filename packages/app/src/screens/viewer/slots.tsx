@@ -93,7 +93,11 @@ export interface SlotInput {
   settingsOpen: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
-  /** The menus are controlled above either slot implementation. */
+  /**
+   * The menus are controlled above either slot implementation, and one of
+   * them is open at most.
+   */
+  menuOpen: boolean;
   moreOpen: boolean;
   accountOpen: boolean;
   shareable: boolean;
@@ -234,6 +238,7 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
       <AccountMenu
         reader={reader}
         open={input.accountOpen}
+        another={input.menuOpen && !input.accountOpen}
         onOpenChange={input.onAccountOpen}
         actions={input.account}
         slotRef={input.refs.account}

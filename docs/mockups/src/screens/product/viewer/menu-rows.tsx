@@ -9,7 +9,7 @@ import { MockLink } from "@mokly/mokly";
  * leads to the drawing of what it opens, or to a page of the public site. A
  * row whose outcome no drawing shows keeps the row's look and leads nowhere.
  * A drawing gives the role of a menu item only to a link or a registered
- * control, so that row draws no role.
+ * control, so that row draws no role and takes the default cursor.
  */
 
 /**

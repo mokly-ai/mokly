@@ -136,6 +136,8 @@ export function ViewerScreen({
     pullRequest,
     address,
     placement,
+    menu: menus.people,
+    menuOpen: menus.slots.menuOpen,
     catalogue: catalogue.hosted,
     go,
     open: follow,

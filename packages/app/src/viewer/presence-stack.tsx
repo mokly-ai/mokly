@@ -14,6 +14,14 @@ import { personLabel } from "./presence-menu";
 import type { BarPerson } from "./presence-menu";
 
 /**
+ * What a person's control opens: a menu of Go to and Follow, or, for a
+ * person whose page shows no publication, a popover of who they are alone.
+ */
+function personPopup(person: BarPerson): "menu" | "dialog" {
+  return person.place === undefined ? "dialog" : "menu";
+}
+
+/**
  * One person in the full bar's stack: their avatar laid over the quiet
  * Button that is the control, as the account's avatar is. The Button is named
  * by the person and their place. The person whom the reader follows carries
@@ -34,7 +42,7 @@ function PersonControl({
       input={input}
       control={personControl(person.id)}
       label={person.name}
-      trigger={(open, toggle, anchor) => (
+      trigger={({ open, toggle, anchor, control }) => (
         <span
           ref={anchor}
           className={
@@ -51,11 +59,14 @@ function PersonControl({
             block
             singleLine
             expanded={open}
-            hasPopup="menu"
+            hasPopup={personPopup(person)}
             disabled={input.reconnecting}
             onPress={toggle}
             testID="viewer-person"
-            buttonRef={buttonRef}
+            buttonRef={(button: View | null) => {
+              control(button);
+              buttonRef(button);
+            }}
           />
           <PersonAvatar person={person} />
         </span>
@@ -103,7 +114,7 @@ function FullStack({ input }: { input: PresenceSlotInput }) {
           onFocusLost={() => {
             refocus.current = true;
           }}
-          trigger={(open, toggle, anchor) => (
+          trigger={({ open, toggle, anchor, control }) => (
             <span
               ref={anchor}
               className="fo-presence-person"
@@ -125,6 +136,7 @@ function FullStack({ input }: { input: PresenceSlotInput }) {
                 disabled={input.reconnecting}
                 onPress={toggle}
                 testID="viewer-people-more"
+                buttonRef={control}
               />
               <span
                 className="fo-canvas-avatar fo-presence-avatar fo-presence-bar fo-presence-count"
@@ -154,7 +166,7 @@ function CompactControl({ input }: { input: PresenceSlotInput }) {
       input={input}
       control="compact"
       label={alone ? first.name : "People here"}
-      trigger={(open, toggle) => (
+      trigger={({ open, toggle, control }) => (
         <Action
           label={
             alone
@@ -165,10 +177,11 @@ function CompactControl({ input }: { input: PresenceSlotInput }) {
           size="sm"
           singleLine
           expanded={open}
-          hasPopup="menu"
+          hasPopup={alone ? personPopup(first) : "menu"}
           disabled={input.reconnecting}
           onPress={toggle}
           testID="viewer-people"
+          buttonRef={control}
           content={
             <span className="fo-presence-face">
               <PersonAvatar person={first} size="small" />
@@ -189,12 +202,15 @@ function CompactControl({ input }: { input: PresenceSlotInput }) {
  * The people in the bar's end slot, before History on the full bar and
  * before More on the compact bar, in the order in which they arrived. The
  * compact bar draws the control that stops following in place of its
- * people's control. While the live channel reconnects, the people wait,
- * faded and disabled, after the retry glyph. A reader alone sees nothing.
+ * people's control, also while the person whom the reader follows is away
+ * and nobody else is here. While the live channel reconnects, the people
+ * wait, faded and disabled, after the retry glyph. A reader alone sees
+ * nothing.
  */
 export function PresenceSlot({ input }: { input: PresenceSlotInput }) {
   const compact = useCompactBar();
-  if (input.people.length === 0) return null;
+  const stop = compact && input.following !== undefined;
+  if (input.people.length === 0 && !stop) return null;
   return (
     <span
       className={

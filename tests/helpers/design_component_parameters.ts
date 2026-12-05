@@ -39,4 +39,16 @@ export const COMPONENT_PARAMETERS = new Map([
     "--mokly-top-bar-inset-end",
     "a host insets the bar from its window buttons",
   ],
+  [
+    "--mbk-canvas-frame-scale",
+    "the canvas frame sets the scale of its document",
+  ],
+  ["--mbk-selection-x", "a selection at a box sets the box's place"],
+  ["--mbk-selection-y", "a selection at a box sets the box's place"],
+  ["--mbk-selection-width", "a selection at a box sets the box's size"],
+  ["--mbk-selection-height", "a selection at a box sets the box's size"],
+  ["--mbk-selection-border", "a selection's redline sets its start"],
+  ["--mbk-selection-padding", "a selection's redline sets its length"],
+  ["--mbk-selection-ring", "each outline of other readers sets its place"],
+  ["--mbk-selection-rings", "the selection of other readers sets its count"],
 ]);

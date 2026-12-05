@@ -1,81 +1,13 @@
 import "../dom";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { createElement } from "react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
-import type { BarPerson } from "../../viewer/presence-menu";
+import { alex, focused, loadBar, maya, noor, priya, sam } from "./bar-menus";
 
-// Expo Router cannot load outside its runtime, so the router resolves to the
-// press doubles. The package Button and Popover stay the real ones, because
-// the menus open from them.
-const doubles = new URL("../press-doubles.ts", import.meta.url).href;
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "expo-router")
-      return { url: doubles, shortCircuit: true };
-    return next(specifier, context);
-  },
-});
-
-// happy-dom lays nothing out, so React Native Web reads a document 0px wide,
-// and the app would draw its touch composition, whose menus open as sheets.
-// A pointer viewport is wide, so the document takes a desktop width.
-for (const [side, size] of [
-  ["clientWidth", 1280],
-  ["clientHeight", 800],
-] as const)
-  Object.defineProperty(document.documentElement, side, { value: size });
-window.dispatchEvent(new Event("resize"));
-
-const maya: BarPerson = { id: "maya", name: "Maya Chen", color: 1 };
-const sam: BarPerson = { id: "sam", name: "Sam", color: 2 };
-const alex: BarPerson = { id: "alex", name: "Alex", color: 3 };
-const priya: BarPerson = { id: "priya", name: "Priya Shah", color: 7 };
-const noor: BarPerson = { id: "noor", name: "Noor Haddad", color: 5 };
-
-/** The full bar's people over the viewer screen's menu state, in the DOM. */
-async function load() {
-  const { CompactBarProvider } = await import("../../viewer/bar-width");
-  const { PresenceSlot } = await import("../../viewer/presence-stack");
-  const { usePresenceMenu } = await import("../../viewer/presence-controls");
-
-  function Bar({ people }: { people: readonly BarPerson[] }) {
-    const menu = usePresenceMenu(people, {
-      compact: false,
-      following: false,
-      closed: false,
-    });
-    return createElement(PresenceSlot, {
-      input: {
-        people,
-        reconnecting: false,
-        menu: menu.shown,
-        onMenu: menu.choose,
-        onGoTo: () => undefined,
-        onFollow: () => undefined,
-        onStop: () => undefined,
-      },
-    });
-  }
-
-  return (people: readonly BarPerson[]) =>
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(CompactBarProvider, {
-        compact: false,
-        labels: true,
-        children: createElement(Bar, { people }),
-      }),
-    });
-}
-
-const loaded = load();
+const loaded = loadBar();
 
 /** Open the count's list, and wait until its popover shows it. */
 async function openCount(name: string) {
@@ -91,30 +23,107 @@ function rows(): string[] {
     .map((row) => row.getAttribute("aria-label") ?? "");
 }
 
+/** Press Escape where focus is: false when a handler prevented its default. */
+function escape(): boolean {
+  const target = document.activeElement ?? document.body;
+  return fireEvent.keyDown(target, { key: "Escape" });
+}
+
 test("an open list names the people behind the count now", async () => {
   const bar = await loaded;
-  const view = render(bar([maya, sam, alex, priya, noor]));
+  const view = render(bar({ people: [maya, sam, alex, priya, noor] }));
   await openCount("2 more people");
   assert.deepEqual(rows(), ["Priya Shah", "Noor Haddad"]);
-  view.rerender(bar([maya, alex, priya, noor]));
+  view.rerender(bar({ people: [maya, alex, priya, noor] }));
   assert.deepEqual(rows(), ["Noor Haddad"]);
 });
 
 test("a list whose count went stays closed when a count comes back, and the last avatar takes its focus", async () => {
   const bar = await loaded;
-  const view = render(bar([maya, sam, alex, priya]));
+  const view = render(bar({ people: [maya, sam, alex, priya] }));
   await openCount("1 more person");
   const list = screen.getByRole("menu", { name: "People here" });
   assert.ok(list.contains(document.activeElement), "the list holds focus");
 
-  view.rerender(bar([maya, alex, priya]));
+  view.rerender(bar({ people: [maya, alex, priya] }));
   const avatar = screen.getByRole("button", { name: "Priya Shah" });
   assert.equal(
     document.activeElement?.getAttribute("aria-label"),
     "Priya Shah",
   );
   assert.ok(avatar.contains(document.activeElement), "the avatar holds focus");
-  view.rerender(bar([maya, alex, priya, noor]));
+  view.rerender(bar({ people: [maya, alex, priya, noor] }));
   const count = screen.getByRole("button", { name: "1 more person" });
   assert.equal(count.getAttribute("aria-expanded"), "false");
+});
+
+/** How many menus of this name show. */
+function menus(name: string): number {
+  return screen.queryAllByRole("menu", { name }).length;
+}
+
+test("a person's menu opens on Go to, and Escape closes it and gives the focus back to their avatar", async () => {
+  const bar = await loaded;
+  render(bar({ people: [maya, sam] }));
+  const avatar = screen.getByRole("button", { name: "Maya Chen, Home" });
+  assert.equal(avatar.getAttribute("aria-haspopup"), "menu");
+  act(() => avatar.focus());
+  fireEvent.click(avatar);
+  await screen.findByRole("menu", { name: "Maya Chen" }, { timeout: 10_000 });
+  assert.equal(focused(), "menuitem Go to");
+  assert.equal(escape(), false, "Escape's default is prevented");
+  assert.equal(menus("Maya Chen"), 0);
+  assert.equal(focused(), "button Maya Chen, Home");
+});
+
+test("Escape closes the list of people and gives the focus back to its count", async () => {
+  const bar = await loaded;
+  render(bar({ people: [maya, sam, alex, priya, noor] }));
+  const count = screen.getByRole("button", { name: "2 more people" });
+  act(() => count.focus());
+  await openCount("2 more people");
+  assert.equal(focused(), "menuitem Priya Shah");
+  assert.equal(escape(), false, "Escape's default is prevented");
+  assert.equal(menus("People here"), 0);
+  assert.equal(focused(), "button 2 more people");
+});
+
+test("a row that shows a person with no place gives the focus to who they are, and Escape gives it back to the count", async () => {
+  const bar = await loaded;
+  render(bar({ people: [maya, sam, alex, priya, noor] }));
+  const count = screen.getByRole("button", { name: "2 more people" });
+  act(() => count.focus());
+  await openCount("2 more people");
+  const list = screen.getByRole("menu", { name: "People here" });
+  const first = within(list).getByRole("menuitem", { name: "Priya Shah" });
+  fireEvent.keyDown(first, { key: "ArrowDown" });
+  const row = within(list).getByRole("menuitem", { name: "Noor Haddad" });
+  assert.equal(focused(), "menuitem Noor Haddad");
+
+  fireEvent.click(row);
+  assert.equal(focused(), "group Noor Haddad");
+  assert.equal(menus("People here"), 0);
+  assert.equal(escape(), false, "Escape's default is prevented");
+  assert.equal(
+    screen.queryAllByRole("group", { name: "Noor Haddad" }).length,
+    0,
+  );
+  assert.equal(focused(), "button 2 more people");
+});
+
+test("a person whose page shows no publication opens a dialog of who they are, which takes the focus until Escape", async () => {
+  const bar = await loaded;
+  render(bar({ people: [maya, noor] }));
+  const avatar = screen.getByRole("button", { name: "Noor Haddad" });
+  assert.equal(avatar.getAttribute("aria-haspopup"), "dialog");
+  act(() => avatar.focus());
+  fireEvent.click(avatar);
+  await screen.findByRole(
+    "group",
+    { name: "Noor Haddad" },
+    { timeout: 10_000 },
+  );
+  assert.equal(focused(), "group Noor Haddad");
+  assert.equal(escape(), false, "Escape's default is prevented");
+  assert.equal(focused(), "button Noor Haddad");
 });

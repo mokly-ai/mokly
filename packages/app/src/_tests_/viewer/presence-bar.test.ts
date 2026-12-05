@@ -35,6 +35,7 @@ function input(overrides: Partial<PresenceSlotInput> = {}): PresenceSlotInput {
   return {
     people,
     reconnecting: false,
+    menuOpen: false,
     onMenu: () => undefined,
     onGoTo: () => undefined,
     onFollow: () => undefined,
@@ -104,6 +105,13 @@ test("while the reader follows, the compact bar's control stops following, and t
     buttons(await slot(true, { following: alex })).map(([name]) => name),
     ["Stop following Alex"],
   );
+  assert.deepEqual(
+    buttons(await slot(true, { people: [], following: alex })).map(
+      ([name]) => name,
+    ),
+    ["Stop following Alex"],
+    "while Alex's tabs are away and nobody is here",
+  );
   const chip = await drawn(
     false,
     createElement(FollowChip, { person: alex, onStop: () => undefined }),
@@ -137,7 +145,7 @@ test("a person's menu names them and their place, then Go to and Follow; one wit
   const maya = await menu({ kind: "person", id: "maya" });
   assert.match(
     maya,
-    /fo-canvas-menu-name">Maya Chen<.*fo-canvas-menu-email">Home</s,
+    /fo-canvas-menu-name">Maya Chen<.*fo-presence-menu-place" title="Home">Home</s,
   );
   assert.deepEqual(
     buttons(maya).map(([, , text]) => text),
