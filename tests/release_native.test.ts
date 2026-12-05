@@ -7,40 +7,48 @@ import {
   inspectDryRun,
   validatePackageReport,
 } from "../scripts/release/archive.mjs";
-import { validatePackageManifest } from "../scripts/release/manifest.mjs";
+import {
+  readPackageManifest,
+  validatePackageManifest,
+} from "../scripts/release/manifest.mjs";
+import { NATIVE_TARGETS } from "../scripts/release/targets.mjs";
 
 import { repositoryRoot } from "./helpers/fixture.js";
 
-const targets = [
-  "linux-x64-gnu",
-  "linux-arm64-gnu",
-  "darwin-x64",
-  "darwin-arm64",
-  "win32-x64-msvc",
-];
-
 test("every native archive contains exactly its executable and package metadata", async () => {
-  for (const target of targets) {
-    const name = `@mokly/native-${target}`;
-    const executable = target.startsWith("win32") ? "mokly.exe" : "mokly";
-    const manifest = JSON.parse(
-      await fs.readFile(
-        path.join(repositoryRoot, `packages/native-${target}/package.json`),
-        "utf8",
-      ),
+  for (const {
+    target,
+    name,
+    directory,
+    executable,
+    hasThirdPartyNotices,
+  } of NATIVE_TARGETS) {
+    const manifest = await readPackageManifest(
+      path.join(repositoryRoot, directory),
     );
-    validatePackageManifest(manifest, name);
+    const binary = `bin/${executable}`;
+    const files = [binary, "package.json", "README.md", "LICENSE"].map(
+      (path) => ({ path, size: 1 }),
+    );
+    const withNotices = [...files, { path: "THIRD-PARTY-NOTICES", size: 1 }];
     const report = {
       name,
       version: manifest.version,
       filename: `mokly-native-${target}-${manifest.version}.tgz`,
       integrity: "sha512-fixture",
       shasum: "a".repeat(40),
-      files: [`bin/${executable}`, "package.json", "README.md", "LICENSE"].map(
-        (path) => ({ path, size: 1 }),
-      ),
+      files: hasThirdPartyNotices ? withNotices : files,
     };
     validatePackageReport(report, name);
+    assert.throws(
+      () =>
+        validatePackageReport(
+          { ...report, files: hasThirdPartyNotices ? files : withNotices },
+          name,
+        ),
+      /must contain exactly/,
+      `${name} accepted the wrong notice inventory`,
+    );
     for (const changed of [
       {
         ...report,
@@ -53,12 +61,18 @@ test("every native archive contains exactly its executable and package metadata"
       },
     ])
       assert.throws(() => validatePackageReport(changed, name));
+    validatePackageManifest(manifest, name);
     for (const changed of [
       { ...manifest, cpu: ["unsupported"] },
       { ...manifest, os: ["unsupported"] },
       { ...manifest, files: ["bin"] },
+      ...(hasThirdPartyNotices ? [{ ...manifest, files: [binary] }] : []),
     ])
-      assert.throws(() => validatePackageManifest(changed, name));
+      assert.throws(
+        () => validatePackageManifest(changed, name),
+        { code: "ERR_ASSERTION" },
+        `${name} accepted invalid metadata ${JSON.stringify(changed)}`,
+      );
   }
 });
 

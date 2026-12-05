@@ -1312,11 +1312,12 @@ Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
       variable that is left empty. State the rule for every child on
       `docs/protocol/mokly-connect.md`, with tests.
       Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
-- [ ] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
+- [x] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
       Unix native packages, with the notices of agent-runner, libgit2 with
       its linking exception, its bundled PCRE code and the xdiff LGPL code.
       Let the package check accept it for those targets, with a pack test.
       `LICENSE` stays MIT.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 
 My calls of 2026-12-05 in the workspace of the 181 C settlements, for the
 TODOs above:
@@ -1326,6 +1327,14 @@ TODOs above:
   `/opt/lib;lib` would otherwise keep the relative entry `lib`. The filter
   prints no warning, because the decision rejected a refusal and the filter
   cannot fail.
+- 204 D: one field of the release target table names the four targets with
+  notices, and the exact inventory of each of these packages holds the file.
+  Reason: the package check already requires an exact inventory, so no release
+  can drop the notices. The bundled regex code is PCRE2, so the file holds the
+  PCRE2 licence. It also holds libgit2's whole `COPYING`, with the notices of
+  all its bundled code, and the Eclipse Distribution License notice of
+  `xhistogram.c`, the one xdiff file that is not LGPL. Reason: the build
+  compiles all of that code into the binary.
 
 Evidence of the branch: `.context/mokly-connect/181c/` in its workspace.
 

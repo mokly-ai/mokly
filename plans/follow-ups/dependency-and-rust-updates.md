@@ -6,7 +6,7 @@
   user decision 65 A of 2026-10-21.
 - **Location:** `rust-toolchain.toml:2`, `Cargo.toml:10`, `Cargo.lock`,
   `package-lock.json`, and the Rust version text in
-  `docs/development/README.md:7`, `docs/protocol/npm-release.md:94-95`,
+  `docs/development/README.md:7`, `docs/protocol/npm-release.md:100-101`,
   `docs/protocol/ci-workflow.md:102-105`, and
   `docs/protocol/remote-verification-testbox.md:35-37`.
 - **Reason:** On 2026-10-21 the user chose to close pull request #197 and
