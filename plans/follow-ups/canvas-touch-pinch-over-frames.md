@@ -3,7 +3,12 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m25-canvas-gestures-mp0s`. The primary orchestrator kept the touch pinch out of that branch on 2026-11-23.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:106`, `docs/protocol/mokly-shell-device-chrome.md:123`, `docs/protocol/mokly-frame-canvas-input.md`, `packages/frame/src/probe/canvas_input.ts`
+- **Location:**
+  - `docs/protocol/mokly-shell-canvas-stage.md` lines 127 and 128, the pinch rule of the section "Pan, Zoom And Fit".
+  - `docs/protocol/mokly-shell-device-chrome.md` line 140, the pinch rule of the compact layout.
+  - The section "Wheel And Pinch" of `docs/protocol/mokly-frame-canvas-input.md`, from line 64.
+  - `packages/frame/src/probe/canvas_input.ts` lines 106 to 117, the forwarded WebKit gesture, and lines 153 to 155, its subscription.
+  - `docs/protocol/mokly-frame-probe.md` line 94, the probe cap.
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame and more probe bytes, and that trade needs its own decision.
 
 - **Terms:**
@@ -16,16 +21,22 @@
   - A frame's document receives every touch that starts over it. The host page never sees those touches.
   - Canvas input forwards a wheel event with Ctrl or Command, which is how Chrome, Edge and Firefox report a trackpad pinch. It also forwards the WebKit gesture events, which Safari sends for a trackpad pinch and iOS sends for a two-finger touch pinch.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.
-  - Frame wire version 6 is the current version. A probe rejects a `subscribe` request that names an event that it does not know. The version 6 probe has 49 bytes free under its budget as of 2026-12-04.
+  - Frame wire version 6 is the current version. A probe rejects a `subscribe` request that names an event that it does not know.
+  - On 2026-12-05 the built version 6 probe had 13,263 bytes, so 49 bytes were free under the 13,312-byte cap of `docs/protocol/mokly-frame-probe.md` line 94. A higher cap changes that protocol rule, so it needs the user.
 - **Problem:** On Android and on touch-screen Windows, a two-finger pinch that starts over a frame does not reach the canvas. The browser zooms the whole page instead.
 - **Impact if no action:** In the compact layout the frame fills most of the canvas, so most pinches on an Android phone zoom the page and not the canvas. A new event name for the touch pinch needs a new wire version.
 - **Root question:** How does a two-finger touch pinch over a frame zoom the canvas in browsers that report it only as touch and pointer events?
 - **Options:**
-  - **A.** Forward a two-touch pinch as `canvas-pinch`. While the subscription names `canvas-pinch`, the probe and the shared runtime track two touches. They send the change of the touch distance as the scale factor and the midpoint as the position, and they prevent the touch moves while two touches are down. Each canvas frame's document then holds a non-passive `touchmove` listener, so the browser waits for that listener before each touch scroll in the frame. In a same-origin frame that listener runs on the viewer's main thread, so a busy viewer delays the start of the scroll. The probe needs about 300 more bytes, and it had 732 bytes free under its cap on 2026-12-01. Effort: Medium.
+  - **A.** Forward a two-touch pinch as `canvas-pinch`. While the subscription names `canvas-pinch`, the probe and the shared runtime track two touches. They send the change of the touch distance as the scale factor and the midpoint as the position, and they prevent the touch moves while two touches are down. Each canvas frame's document then holds a non-passive `touchmove` listener, so the browser waits for that listener before each touch scroll in the frame. In a same-origin frame that listener runs on the viewer's main thread, so a busy viewer delays the start of the scroll. The probe needs about 300 more bytes, and it had 49 bytes free on 2026-12-05. So A fits only if the user raises the probe cap. Effort: Medium.
   - **B.** Change the requirement. On touch screens without gesture events, a pinch over a frame keeps the browser's page zoom, and only a pinch over the canvas around the frames zooms the canvas. Update both contracts above. Effort: Small.
   - **C.** Change nothing. The contracts then promise a pinch that Android readers do not get. Effort: Small.
 - **Left out:** A transparent layer above the frames, because the first touch of a pinch already reaches the frame, and a layer that stays stops taps and scrolling in the frame.
 - **Wider fix:** None, because this is one missing input, not a class of defects.
 - **Previous examples:** None found.
-- **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first.
-- **Action:** ask the user, because option A trades touch scrolling and probe bytes for the pinch, and no option is clearly best before a measurement.
+- **Related:**
+  - `plans/follow-ups/wheel-pan-keeps-stale-hover.md`: the same file and cap. Its option B follows the forwarded plain-wheel pan of `canvas_input.ts` with a null hover, and option A here adds a touch pinch to the same file. Both need probe bytes.
+  - `plans/follow-ups/probe-clip-reads-every-ancestor.md`: its options also need probe bytes under the same cap.
+  - `plans/follow-ups/probe-nested-range-candidate-search.md`: its recommended D also needs probe bytes under the same cap.
+  - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same cap. The user chose its option C on 2026-12-02: the probe also answers each earlier wire version. That work spends the same free probe bytes. Each later wire version then adds rules that the probe keeps, so a new event name for the touch pinch costs more bytes.
+- **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first. A needs about 300 probe bytes and 49 were free on 2026-12-05, so A also needs the user to raise the probe cap.
+- **Action:** ask the user, because option A trades touch scrolling and probe bytes for the pinch, and no option is clearly best before a measurement. A also needs a higher probe cap, which changes the rule at `docs/protocol/mokly-frame-probe.md` line 94.

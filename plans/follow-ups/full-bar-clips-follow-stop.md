@@ -1,0 +1,72 @@
+# The full bar clips Stop
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 601. It also holds the band from 86rem that its finding check found, and the paused Follow chip with no listed people, which the app's fix of the paused Follow left open.
+- **Location:**
+  - `packages/app/src/viewer/bar-width.tsx` lines 24 to 35, the end rooms of each platform, and lines 74 to 122, `useViewerBarWidth`, which chooses the composition and History's label from two probes of the shared rules.
+  - `docs/mockups/styles/product/viewer-bar.css` lines 72 to 99, the publication's slot and the centre's cap, line 231, the switch at 63.875rem, and lines 270 to 283, History's label from 73.25rem.
+  - `docs/mockups/styles/product/viewer-canvas-presence.css` lines 43 to 72, the room of the people and the label rule from 86rem while people show.
+  - `packages/app/src/screens/viewer/slots.tsx` lines 169 to 185, the centre's Changes badge, GitHub link, View latest and Follow chip.
+  - `packages/app/src/viewer/presence-stack.tsx` lines 210 to 229, `PresenceSlot`, which draws no `.fo-presence` on the full bar while nobody is listed.
+  - `docs/protocol/cloud/viewer-chrome.md` lines 17 and 18, the centre in the middle, lines 29 and 30, fixed actions that never overlap, and lines 32 to 39, the one switch width.
+  - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 42 to 45, the 1280px bar with people, and lines 62 to 66, the place of the Follow chip.
+- **Reason:** The recommended C replaces the one switch width in rem that `docs/protocol/cloud/viewer-chrome.md` states, and no recorded user decision covers that change.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Full bar and compact bar:** the two compositions of the cloud viewer's top bar. The full bar draws each action as its own control. The compact bar draws the publication and More, which carries the grouped actions.
+  - **Centre:** the middle slot of the full bar. It holds the publication pill and, when each applies, the Changes badge, the pull request's GitHub link, View latest, and the Follow chip.
+  - **Follow chip:** the full bar's part that names whom the reader follows, with Stop.
+  - **End room:** the room that the centre's cap leaves each outer column of the bar.
+- **Background:**
+  - One switch width in rem chooses the composition. It is the narrowest bar that keeps every control of the full layout whole, also beside the Mac window's buttons (`viewer-chrome.md` lines 32 to 35). Fixed actions never overlap at supported widths (lines 29 and 30).
+  - The switch is 63.875rem, 1022px at the default text size (`viewer-bar.css` line 231). The full bar drops History's label below 73.25rem (lines 270 to 283).
+  - The bar keeps its centre in the middle (`viewer-chrome.md` lines 17 and 18). The centre's cap is the bar's width, less twice the end room, less the padding and the two gaps (`viewer-bar.css` lines 92 to 99). The centre hides what passes its cap (line 79).
+  - The app sets the end rooms of each platform (`bar-width.tsx` lines 24 to 35). With History's glyph alone they are 18.125rem on Apple platforms and 19.5625rem elsewhere. With its label they are 21.8125rem and 23.25rem. The search's key hint is wider outside Apple platforms.
+  - While people show, each end room grows by the room of the people: 6.5rem, or 7.875rem during a reconnect (`viewer-canvas-presence.css` lines 47 to 55). History then draws its label only from 86rem (lines 60 to 72).
+  - A design call of the live presence work, on 2026-12-04, keeps a 1280px bar with people a full bar with the pill's reference whole. The inventory states it at `product-mockups-viewer-presence.md` lines 42 to 45. It is not a user decision.
+  - The full bar draws the Follow chip in the centre, after the pill's badges (`slots.tsx` lines 180 to 185). The inventory's decision keeps it there, because a part in the end slot takes twice its width from the centre (`product-mockups-viewer-presence.md` lines 62 to 66).
+  - Since 2026-12-05, Follow keeps its chip with Stop while it pauses for the followed person, also when nobody is listed. `PresenceSlot` then draws no `.fo-presence` on the full bar (`presence-stack.tsx` lines 212 and 213), so the room of the people is absent.
+  - The widest centre is a pull request's older publication in Changes, with the Changes badge, GitHub and View latest beside the pill. `packages/app/src/_tests_/viewer/widest-centre.ts` opens it at the switch width without people, and `packages/app/src/_tests_/mac-window/switch-width.spec.ts` checks it.
+- **Problem:**
+  - At 1022px with people, outside Apple platforms, the centre has 140px. The widest centre needs about 320px without the chip and about 400px with it. So the centre hides Stop and the publication's other fixed actions.
+  - From 86rem with people, History's label comes back, and each end room grows to 28.3125rem on Apple platforms or 29.75rem elsewhere. At 1376px the centre then has about 348px beside the Mac window's buttons, or 376px elsewhere. Stop clips again up to about 1440px in the Mac app.
+  - While Follow pauses with nobody listed, the room of the people is absent. At 1022px the centre then has 348px, or 320px beside the Mac window's buttons, which is less than the widest centre with the chip.
+  - The two-browser smoke test of 2026-12-05 found the same squeeze on a plain branch at 1440px: with the Follow chip beside the pill, the pill's state phrase keeps 9 of its 81 pixels, and CSS draws only its first letter, so the pill reads `main · R 9808448`. The phrase's ellipsis rule is at `docs/mockups/styles/product/viewer-bar.css` lines 205 to 211, with its `flex-shrink: 1000` at line 114. A rule of the pill that drops the phrase whole when it cannot show its first word would also prevent this case.
+- **Screenshot:** The review took no picture of the widest centre. The smoke test captured B's bar before and while following, with the pill's phrase cut to "R".
+- **Impact if no action:** A reader can lose the pointer target of Stop and of the publication's other fixed actions at normal desktop widths.
+- **Root question:** How does the full bar keep each control that it draws whole, whatever presence and Follow add to the end slot and the centre?
+- **Options:**
+  - **A.** Raise the one switch width to fit the widest full bar with people and Follow. Cost: readers without people get the compact bar at more widths. With Follow, the widest centre needs a bar of about 1290 to 1360px, so a 1280px bar with people goes compact. A misses the band from 86rem unless the 86rem rule moves too. Effort: Small.
+  - **B.** Add a minimum width of the full bar for presence, which counts the stack and the widest centre. The existing width stays for a reader alone. Cost: it reserves room for the widest state when fewer controls show, and it sends a 1280px bar with people to the compact bar, as A does. It keys on the people, so it misses the paused chip with nobody listed. Effort: Medium.
+  - **C.** Use one fit calculation of the centre and end controls that the bar draws now. Use it to choose the compact bar and History's label. Cost: the measurements must stay stable across the two compositions, and they must count the Mac window's buttons. The one-switch rule of `viewer-chrome.md` lines 32 to 35 changes. Effort: Medium.
+  - **D.** Compute the need from the state, not from drawn boxes. Effort: Medium.
+    - The slot input already says which parts the centre draws: a pull request, Changes, View latest and Follow. It also says whether people or a reconnect show.
+    - Give each part a floor in rem, beside the platform rooms of `bar-width.tsx` lines 24 to 35. Choose the composition and History's label from that need, the window inset and the bar's width.
+    - Mark the bar's root with the result, and let the styles show the parts of the full bar from that mark. The choice then cannot change only because the other composition is drawn.
+    - Cost: a table of floors that must follow the styles and the copy, as the end rooms already must. Each computed boundary needs a browser check. A drawing near the switch can differ from the app. The one-switch rule changes.
+  - **E.** Let the centre leave the middle only as far as it must. Effort: Medium.
+    - Add a column rule to the package bar, beside its rule for an empty start slot (`packages/ui/src/embedded-layout/embedded-layout.css` lines 142 to 151). The end column keeps the width of its content, and the start column gives way first. The stack and History's label then cost the centre their width once.
+    - Compute the cloud's centre cap from the end room and a floor of the start column. Set the one switch again for the widest state with people, Follow and a reconnect, about 67rem by estimate.
+    - The one-switch rule, the full bar at 1280px and the CSS that the drawings share all stay. The band from 86rem is covered, and no switch of composition happens when people come and go.
+    - Cost: the pill leaves the middle in that band, which changes `viewer-chrome.md` lines 17 and 18 and `product-mockups-viewer-presence.md` lines 42 and 43. The rule reaches the package bar of every host. A reader alone gets the compact bar from 1022px to about 1070px. The estimate needs a browser check on both platforms.
+- **Left out:**
+  - A shorter publication label alone. The fixed controls already need more than the centre's cap.
+  - Narrower forms on the full bar, such as a stack of one avatar and a count, or More that carries History and Share. By estimate they give the centre about 100 to 230px more at 1022px with people, against a need of about 400px and 140px free. So they still need C, D or E to choose a step. They can refine C or E later, with new drawings.
+  - Stop in another place. In the end slot it costs the centre twice its width, which is the reason of the inventory's decision. Over the stage it frees the centre of the chip only, and the Changes badge, GitHub and View latest still clip at 1022px with people.
+- **Wider fix:** C. It measures what the bar draws, so it still holds when the next part has another width. B, D and E must know the width of each part.
+- **Previous examples:** Commit `6d4f4f6cf` introduced the full and compact bars. `packages/app/src/_tests_/viewer/widest-centre.ts` and `packages/app/src/_tests_/mac-window/switch-width.spec.ts` check the widest centre without people.
+- **Related:**
+  - `plans/follow-ups/full-bar-avatars-lose-overlap.md`: the same code. The room of 6.5rem holds the overlapped stack. Without the overlap, the app's stack and its margin take 112px, which is more than the room. A, B, D and E depend on the room, so their widths hold only after that fix. C measures the stack, so it does not depend on it.
+  - `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`: work that waits for an answer. Its option B makes the stack about 65 to 80 pixels wider. The fixed widths of A, B, D and E here must include that answer. C measures the drawn controls and needs no change.
+  - `plans/follow-ups/viewer-bar-resize-drops-held-focus.md`: the same class. Under C or D an arrival or a new part can switch the composition at a fixed width, which removes the controls that the other composition does not draw. The placement rule of its option C keeps focus on the action's new control.
+  - `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md` and `plans/follow-ups/compact-viewer-hides-pull-request-context.md`: the same composition. The compact bar draws no Changes badge, GitHub link or View latest (`slots.tsx` lines 169 to 179). Each width that an option here sends to the compact bar also hides these parts, so A and B make those items reach more readers.
+  - `plans/follow-ups/follow-starts-from-stale-presence.md`: the same state. Its option B starts Follow paused while the list of people is old, which is another way into the paused chip with nobody listed. Each option here must count that state.
+- **Recommendation:** C, with three conditions.
+  - Count the chip's floor while people show or Follow is active. Then a press on Follow does not switch the composition, and the paused Follow keeps Stop whole.
+  - Choose History's label in the same calculation, with the 86rem rule as its lower bound while people show. Then the label gives way before the composition, and a wider bar never turns compact.
+  - Keep focus on the people's controls when an arrival or a new part switches the composition at a fixed width.
+  - A and B cost more than their text says. They send a 1280px bar with people to the compact bar, which the inventory and two specs treat as a full bar: `packages/app/src/_tests_/viewer/presence.spec.ts` line 30 and `docs/mockups/src/_tests_/viewer-presence.spec.ts` lines 24 to 27. A does the same for a reader alone.
+  - Choose E if one switch that the drawings share matters more than a pill that always stays in the middle. Choose D if the measured widths cannot stay stable across the two compositions.
+- **Action:** ask the user, because the recommended C replaces the one switch width in rem that `docs/protocol/cloud/viewer-chrome.md` states, and no recorded user decision covers that change.

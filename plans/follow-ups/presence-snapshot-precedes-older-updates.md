@@ -1,0 +1,49 @@
+# A presence snapshot can precede older updates
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 104.
+- **Location:**
+  - `crates/mkc-live/src/state.rs` lines 91 to 102 (`queue`, which applies a change at admission, at line 98), lines 104 to 140 (`finish_tick`), and line 190 (the answer to a sync request).
+  - `crates/mkc-live/src/project.rs` line 54 (the opening list), lines 73 to 84 (`snapshot`), lines 95 to 101 (`refresh_introductions`), and lines 143 to 161 (`update` and `relay_event`).
+  - `crates/mkc-live/src/_tests_/presence_tests.rs` line 58, the snapshot test.
+- **Reason:** The likelihood is Rare, because the visible rewind needs two changes of the same kept field in one tick, and the fix changes no wire format.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Tick:** the 50 ms interval in which the hub of a replica collects client events and then sends them in the order that it received them, under `docs/protocol/cloud/live-channel.md` lines 157 to 164.
+  - **Kept state:** the last place, view and selection of each connection, which each replica keeps in memory, under `docs/protocol/cloud/live-presence.md` lines 10 to 12.
+  - **Snapshot:** a message that carries the kept state of each connection at once: the opening `presence` list, the list after a `resync`, a heartbeat with its introductions, and the answer to a sync request.
+  - **Follow:** the app mode in which the reader's view goes to each new place of another person, under `live-presence.md` lines 223 to 227.
+- **Background:**
+  - `location` and `selection` have no coalesce key, so every event of those kinds goes out in its tick (`live-presence.md` lines 44 to 49, `crates/mkc-live/src/connection.rs` lines 27 to 44).
+  - The server can send a full state at any moment of a tick: the opening list, a resync list, a heartbeat, or a sync answer (`live-presence.md` lines 96 to 102, 131 to 134 and 146 to 150). The client replaces its list with each `presence` and applies each event to its participant.
+  - The hub builds the snapshots from the kept state. The opening list comes from `Project::register` (`project.rs` line 54), the heartbeat and the introductions from `finish_tick` (`state.rs` lines 109 to 119), and the sync answer from `deliver_relay` (`state.rs` line 190).
+  - The app resumes Follow from the opening list after a reconnect (`packages/app/src/presence/store.ts` lines 259 to 261, through `socketBack` in `packages/app/src/presence/follow.ts` lines 198 to 207).
+- **Problem:** The hub applies a kept change when it admits the event (`queue`, `state.rs` line 98), before the tick sends the event. When a person sends two `location` changes X and Y in one tick, a snapshot in that tick already carries Y, and then the tick sends X and Y. A reader who gets that snapshot sees Y, then X, then Y again.
+- **Screenshot:** None, because nobody ran the case: it needs two changes of one kept field in one tick, and a snapshot in that tick.
+- **Impact if no action:** Follow can navigate back to a place that the person already left. Remote selections can move back before they catch up.
+- **Root question:** How can each reader see a participant's states in the same order as the changes that produced them?
+- **Options:**
+  - **A.** Save the previously published fields while a participant has queued changes. Read those fields for lists and heartbeats until the changes go out. This adds a second copy of the kept state. Effort: Small.
+  - **B.** Apply each kept change when its event leaves the tick, in delivery order. Build the introductions and the heartbeats before those events, from the same published state. All snapshots then stand at the same point of the event order. Effort: Medium.
+    - `finish_tick` already builds the heartbeat entries and the introductions before its drain loop (`state.rs` lines 109 to 119). So B moves the `update` call from `queue` (lines 95 to 99) into that loop, after the socket check at lines 122 to 126.
+    - `refresh_introductions` (`project.rs` lines 95 to 101) then has no effect and can go.
+    - B covers all six readers of the kept state: the opening list, the gap resync and the overflow recovery, which all call `snapshot`, the heartbeat and the introductions in `finish_tick`, and the sync answer at `state.rs` line 190.
+    - Test a newcomer, a heartbeat tick and a sync answer, each with two pending `location` changes. The current snapshot test opens its socket after the tick advances (`presence_tests.rs` line 58), so it does not catch the defect.
+  - **C.** Attach revision numbers to the kept fields and their events. Readers ignore an event that a snapshot already covers. This changes the socket and relay formats. Effort: Large.
+  - **D.** Give `location` and `selection` a coalesce key in `PRESENCE_EVENT_KINDS` (`connection.rs` lines 27 to 44), as `cursor` and `view` have. A tick then keeps one event of each kept kind for each connection, with the newest value. A snapshot in the middle of a tick can then only repeat the event that follows it. The active-tab rule still works, because a kept event moves to its newest position in the tick (`crates/mkc-live/src/tick.rs` lines 26 to 35). Effort: Small.
+    - This changes a requirement, so it needs the user's decision. Update the kind table (`live-presence.md` lines 44 to 49) and the Follow rule "goes to each new place" (lines 223 and 224). Change the coalescing test (`presence_tests.rs` lines 85 to 124), and add the test of a snapshot in the middle of a tick.
+    - Cost: readers and Follow skip a place or a selection that lasted less than one tick. A later kept kind without a key brings the rewind back, so D is a direct fix.
+- **Left out:**
+  - Flush the tick before each snapshot, or hold each snapshot until the tick ends. Both give the order of B. The first adds a relay transaction outside the tick, and the second adds a wait of up to one tick. In both, a heartbeat built after the events needs a separate relay message or a new order of the parts of a relay message. B is better on every point.
+  - Let the app settle Follow over a short time. It fails the goal. Other clients still get the rewind, remote selections still move back, and a settle shorter than one tick does not cover the gap after an opening list.
+  - Fix the order in the relay of `mkc-live-pg`. The order breaks in the hub before publication, and the relay keeps the order of the messages of one replica.
+- **Wider fix:** C. Each reader then ignores an event that a snapshot already covers, so the order holds for every snapshot path, also when something after the hub reorders a snapshot and an event. B is the structural fix inside the hub: all snapshots read the same state that the events advance, so each later snapshot path of the hub keeps the order.
+- **Previous examples:** Commit `525b4d7e5` fixed an app session read that could replace a newer answer with an older one. `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md` records another late answer that overrides a newer state.
+- **Related:**
+  - `plans/follow-ups/presence-sync-bursts-drop-replies.md`: the same code and a shared fix. The sync answer at `state.rs` lines 186 to 196 is one of the snapshots of this item. Its options D and G build the answers in `finish_tick`, where B here puts every heartbeat in order. Its option B must read the published state that B here defines. B here costs least in the same change as that item's fix.
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: for its option D only. That option reads the kept `location` of each tab, and a snapshot can move a kept `location` back for a moment.
+  - [follow-starts-from-stale-presence.md](./follow-starts-from-stale-presence.md): the same input. Its recommended B starts a Follow that the reader presses on an old list as paused, and the first list of the new socket then gives the person's place, as the resume step already does. B here keeps that list in the order of the events, so that Follow does not go back to a place that the person already left. The fixes do not conflict.
+- **Recommendation:** B. It keeps the order without new wire fields, and its code change is small, because `finish_tick` already builds the snapshots of a tick before it sends the events. C best protects the codebase, because it also survives a reorder after the hub, but it changes the socket and relay formats.
+- **Action:** fix after merge, apply B, because the likelihood is Rare and B changes no wire format.

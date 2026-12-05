@@ -1,0 +1,64 @@
+# Focus falls when a held people control goes
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the app fix round of the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a new problem that the fix of finding 4 found. On 2026-12-05 the round 2 review of the same branch added two cases, which the finding checks of findings 602 and 603 found: a keyboard press on Stop, and Follow on the compact bar.
+- **Location:**
+  - `packages/app/src/viewer/presence-menu.tsx` lines 108 to 121 (`peopleItems`) and 137 to 181 (`PresenceMenuBody`), where the rows of a list follow the current people.
+  - `packages/app/src/viewer/menu-popover.tsx` lines 38 to 57 (`OpenFocus`), where the first row takes focus as a menu opens and as it shows another menu in its place, and lines 97 to 101, where focus goes back to the menu's own trigger as the menu closes.
+  - `packages/app/src/viewer/presence-stack.tsx` lines 30 to 76 (`PersonControl`), which passes no `onFocusLost`, lines 84 to 153 (`FullStack`), with the focus rule of the count's control at lines 88 to 95 and 114 to 116, and lines 210 to 229 (`PresenceSlot`), which draws the compact Stop control in place of the compact people's control while the reader follows.
+  - `packages/app/src/viewer/presence-control.tsx` lines 105 to 119, where `MenuControl` reports a lost focus as it unmounts.
+  - `packages/app/src/viewer/presence-controls.ts` lines 65 to 86 (`shownMenu`), where a menu whose control or person goes shows nothing.
+  - `packages/app/src/viewer/presence-follow.tsx` lines 25 to 49 (`FollowChip`, with Stop at lines 38 to 46) and 57 to 82 (`CompactFollow`).
+  - `packages/app/src/screens/viewer/presence.tsx` lines 182 to 186, where Follow closes the menu and starts following, and Stop stops it, and `packages/app/src/screens/viewer/slots.tsx` lines 180 to 185, where the full bar draws the chip.
+  - `packages/ui/src/avatar-stack/stack-menu.tsx` lines 53 to 66 and `packages/ui/src/avatar-stack/avatar-stack.tsx` lines 106 to 119, the same gap in `@mokly/ui`.
+- **Reason:** No requirement says where focus goes when the bar removes a focused people row, people's control or Stop control, so the choice waits for the user.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **People's controls:** the controls of the viewer bar that stand for the other readers. The full bar draws an avatar for each of the first three people and the count's control. The compact bar draws one control.
+  - **Count's control:** the `+N` control of the full bar, which opens the list of the people who have no avatar of their own.
+  - **List of people:** the menu that the count's control or the compact control opens. Each row names a person, and a row opens that person's menu in the list's place.
+  - **Stop control:** the control that ends Follow. The full bar draws Stop in the Follow chip beside the publication pill. The compact bar draws one Stop control in place of the people's control.
+- **Background:**
+  - The app draws the people's controls and their menus in `packages/app/src/viewer/`. `@mokly/ui` draws the same bar for other hosts in `AvatarStack`, under `packages/ui/src/avatar-stack/`.
+  - An open menu shows the people behind its control now (`packages/ui/README.md` lines 322 and 323, and `presence-control.tsx` lines 71 and 72). So when a person leaves, their row leaves an open list (`presence-menu.tsx` lines 108 to 121 and 154).
+  - When a person leaves, their own control goes too, with their open menu. A menu that a row opened for that person closes (`presence-controls.ts` lines 65 to 86).
+  - Since 2026-12-05, one adapter, `MenuPopover`, owns the focus of each menu of the bar. The first row takes focus as a menu opens, and as a row shows another menu in its place. A person with no place has no row, so their menu's body, named by them, takes focus.
+  - When a menu closes, focus goes back to its own trigger, unless another menu opened in its place (`menu-popover.tsx` lines 97 to 101). The package does the same in `stack-menu.tsx` lines 70 to 72 and 85 to 88.
+  - The live presence work gave the count's control one rule on 2026-12-04: when it goes while it or its list holds focus, the last avatar takes the focus. The app checks this as the control unmounts (`presence-control.tsx` lines 105 to 119, `presence-stack.tsx` lines 88 to 95 and 114 to 116).
+  - The package does the same for its overflow control (`stack-menu.tsx` lines 53 to 66, `avatar-stack.tsx` lines 106 to 119, `packages/ui/README.md` lines 323 and 324).
+  - On the full bar, Follow in a person's menu closes the menu, and focus goes back to the person's avatar. The bar then draws the Follow chip with Stop beside the pill (`slots.tsx` lines 180 to 185).
+  - On the compact bar, Follow closes the menu and starts following in one update (`presence.tsx` lines 182 to 185). The bar then draws the compact Stop control in place of the people's control (`presence-stack.tsx` lines 221 to 227).
+  - Stop ends Follow, so the chip or the compact Stop control goes (`presence.tsx` line 186). Follow also ends by itself, for example after the followed person stays away for 30 seconds.
+- **Problem:**
+  - A person's control passes no `onFocusLost` (`presence-stack.tsx` lines 41 to 74), and a row of a list has no focus rule. So when a person leaves while their control, their menu or their row holds focus, the focused element leaves the page, and focus falls to the document body. The package has the same gap.
+  - Before the rule of the count's control, the DOM test "a list whose count went stays closed when a count comes back, and the last avatar takes its focus" in `packages/app/src/_tests_/viewer/presence-stack.test.ts` line 41 saw focus fall to the body in the same way.
+  - On the compact bar, Follow removes the menu's trigger in the same update that closes the menu. `MenuPopover` then has no trigger to give focus back to, and focus falls to the body.
+  - A keyboard press on Stop removes the focused Stop control on both bars, and no code moves focus, so focus falls to the body.
+- **Screenshot:** None, because nobody ran the case with a second live reader, and a still picture does not show where focus goes.
+- **Impact if no action:** A keyboard or screen reader user loses their place in the bar and must start again from the top of the page. Each Follow on the compact bar and each Stop on either bar does this.
+- **Root question:** Where does focus go when the bar removes the people's row, the people's control or the Stop control that holds it?
+- **Options:**
+  - **A.** Change nothing. Focus falls to the body. Effort: Small.
+  - **B.** Move focus to the nearest control that stays. Effort: Small.
+    - The first row of the open list takes focus when the focused row goes. The nearest remaining control of the stack takes focus when a person's control goes.
+    - When Follow or Stop swaps the control in the compact bar's end slot, the new control in that place takes focus. That is the compact Stop control after Follow, and the people's control after Stop.
+    - When the full bar's chip goes while its Stop holds focus, the followed person's avatar takes focus while the stack draws it. Otherwise the publication pill takes it.
+    - Apply the rule for a departure in `@mokly/ui` too.
+    - B must also name where focus goes when the last person leaves and the stack draws nothing.
+  - **C.** Answer it with option C of `plans/follow-ups/viewer-bar-resize-drops-held-focus.md`: one placement rule for each bar control that goes while it holds focus, the people's controls and the Stop controls included. State the rule in the viewer contract. Effort: Medium.
+- **Left out:**
+  - Keep the row of a person who left the list. It breaks the rule that an open list shows the people behind its control now.
+  - Keep the compact people's control drawn while the reader follows. It breaks the inventory, which draws one control in place of the people's control while the reader follows (`docs/protocol/cloud/product-mockups-viewer-presence.md` lines 66 to 69).
+- **Wider fix:** C. One rule covers each bar control that goes while it holds focus, whether a resize, a departure, Follow or Stop removes it.
+- **Previous examples:**
+  - The bar resize case in `plans/follow-ups/viewer-bar-resize-drops-held-focus.md`.
+  - `plans/follow-ups/account-shell-remounts-drop-focus.md`, where a state change removes the focused link of the account frame.
+  - The rule of the count's control above, which the live presence work added for one control only.
+- **Related:**
+  - `plans/follow-ups/viewer-bar-resize-drops-held-focus.md`: a shared wider fix, and options that interact. Option C here is option C of that item, widened to the controls that a departure, Follow or Stop removes. That item asks where focus goes when a resize removes a control whose action still has another carrier, the people's controls and the Stop controls included. This item asks about a control or a row whose person is gone, or a Stop control whose Follow ended. Ask the user about both items together.
+  - `plans/follow-ups/menu-rows-take-no-link.md`: the same code. Its option B deletes the cloud's people menus and their rows, and moves the menus onto the keyboard of Firna's `ResponsiveMenu`. B and C here add focus rules to those rows and to `menu-popover.tsx`. The change that lands second keeps the focus rules of the first.
+  - `plans/follow-ups/people-menu-focus-rules-unstated.md`: the same requirement page. That item asks which protocol page states the focus rules of the people's menus. The rule that this item chooses belongs in the same paragraph, so make the two page edits together. Neither item waits for the other.
+- **Recommendation:** B. It keeps the reader in the menu, the stack or the slot that they use, with a small change in both stacks. C best protects the codebase.
+- **Action:** ask the user, because no requirement says where focus goes when the bar removes a focused people row, people's control or Stop control, and B adds that behaviour.

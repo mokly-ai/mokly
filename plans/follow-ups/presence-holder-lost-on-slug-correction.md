@@ -1,0 +1,42 @@
+# A slug change can leave presence unheld
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Low. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the app fix round of the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a problem outside the scope of that round, which nobody reproduced.
+- **Location:**
+  - `packages/app/src/presence/scope.tsx` line 30, where the scope lets the presence go when the project's address changes.
+  - `packages/app/src/presence/use-presence.ts` lines 24 to 26, where a page holds the presence again only when the holder, the project ID, the reader or the member flag changes.
+  - `packages/app/src/presence/holder.ts` lines 21 to 39, the holder, and `packages/app/src/presence/registry.ts` lines 63 to 75, where the last release makes the presence idle at once and stops it after the grace.
+  - `packages/app/app/[workspace]/[project]/_layout.tsx` lines 10 to 20, which mounts the scope with the address `{workspace}/{project}`.
+- **Reason:** Nobody has reproduced the loss: it needs a flow that changes the project's address while the page that holds the presence stays mounted, and nobody checked whether the router keeps the page mounted then.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Holder:** the object of the project's layout route that holds the project's presence for every page of the project, from `createPresenceHolder` in `holder.ts`. A page asks it to hold, and the layout lets go.
+  - **Grace:** the 10 seconds for which the app keeps a project's presence after its last holder lets go (`graceMs` in `packages/app/src/presence/document.ts` line 24).
+  - **Slug correction:** a change of the address to the canonical slugs of the same project, such as after a rename of the project.
+- **Background:**
+  - The layout route of the project's pages mounts `ProjectPresenceScope` with the address string `{workspace}/{project}` (`_layout.tsx` line 16). The scope lets the presence go when that string changes, or when the scope unmounts (`scope.tsx` line 30). Its comment gives the reason: a page that cannot read the project of a new address must keep the reader in no earlier project (lines 16 to 19).
+  - A page holds the presence through `useProjectPresence`, in an effect that runs again only when the holder, the project ID, the reader or the member flag changes (`use-presence.ts` lines 24 to 26). `holder.hold` holds again only when its key, the project ID and the reader, changes (`holder.ts` lines 26 to 33).
+  - When the last holder lets go, the registry makes the presence idle at once, and it stops the presence after the grace (`registry.ts` lines 63 to 75). Idle ends Follow, drops a kept Go to view, and forgets the page's place.
+  - The root layout and the project layout render their pages in an Expo Router `Slot` (`packages/app/app/_layout.tsx` line 28 and `_layout.tsx` line 17), not in a stack. Nobody checked whether a `Slot` keeps the page mounted when only the slugs of the address change.
+  - Two flows change the address of one project:
+    - `project-route.tsx` replaces an address whose slugs are not canonical (`packages/app/src/screens/app/project-route.tsx` lines 65 to 89). It draws no page while the slugs differ (lines 91 to 96), so the page mounts again and holds again.
+    - The compact settings layer replaces its address with the canonical one after the project's slug changes (`packages/app/src/settings/layer-address.ts` lines 50 to 57). Its `PresenceWithoutPlace` may stay mounted (`packages/app/src/settings/layer-screen.tsx` lines 283 to 288).
+- **Problem:** When the address string changes and the page that holds the presence stays mounted with the same project ID, the scope lets the presence go, and the page does not hold it again. The presence then has no holder: it goes idle at once, which ends Follow, and it stops after 10 seconds. The page shows no people and sends nothing until another page holds the presence.
+- **Screenshot:** None, because nobody reproduced the case.
+- **Impact if no action:** After a rename of the project, a reader can lose the people, the cursors and Follow on the page that they still read, until they open another page of the project.
+- **Root question:** How does a page of a project keep the presence of that project when the address names the same project by new slugs?
+- **Options:**
+  - **A.** Change nothing. A reader who meets the loss gets the presence back on the next page that holds it. Effort: Small.
+  - **B.** Hold again after each release. Effort: Small.
+    - The holder tells its pages when it lets go, and `useProjectPresence` holds again at once while its page shows a project with member access. The presence then keeps a holder while any page of the project is mounted.
+    - Cost: the release still makes the presence idle first, so a slug correction ends Follow and forgets the page's place.
+    - Test a change of the scope's address with the page still mounted: the registry still holds the presence after the grace. The test needs no router.
+  - **C.** Let the scope go on a change of the project, not of its address. The scope keeps the project ID that its pages hold, and it lets go on an address change only when the new address resolves to another project or to no readable project. A slug correction then keeps Follow and the place. Cost: the scope must learn the project of the new address from its pages or from the project read, which ties the layout to that read. Effort: Medium.
+- **Left out:** Let the scope go only when it unmounts. A page of the same layout that cannot read the project of a new address then keeps the reader present in the earlier project, against the reason in `scope.tsx` lines 16 to 19.
+- **Wider fix:** C. The scope and its pages then use one key, the project ID, so no address change can drop a presence that a page still holds.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/direct-grantees-get-no-presence.md`: the same code. Both items change `useProjectPresence` in `use-presence.ts`: that item its `member` input, and this item when it holds the presence. The fixes do not conflict.
+- **Recommendation:** B, after a reproduction. First check whether the compact settings layer keeps its page mounted across a change of the project's slug. If it does, B keeps a holder with a small change and a test that needs no router. C best protects the codebase.
+- **Action:** fix after merge, apply B, because nobody has reproduced the loss, and B changes no requirement.

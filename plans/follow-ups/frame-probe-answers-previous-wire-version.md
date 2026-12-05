@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/mokly-desktop-preview-error-13rm`, plan item 1 "Desktop 0.4.1 cannot talk to the current probe".
-- **Location:** `packages/frame/src/probe/index.ts:40`, `packages/frame/src/probe/schema.ts:107`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/index.ts` line 44, where the probe accepts only a message of its own version. `packages/frame/src/probe/schema.ts` line 109 (`WIRE_VERSION`) and lines 121 to 130 (`envelope`, which compares the version). The section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** On 2026-12-02 the user accepted the outage for now, because the product has no users and is not live, and chose this fix for later.
 
 - **Terms:**
@@ -19,7 +19,7 @@
 - **Root question:** How does an installed desktop shell keep its previews when its adapter is older than the cloud's probe?
 - **Options:**
   - **A.** Keep the outage, and record the limit in `docs/protocol/cloud/desktop-app.md`. Effort: Small.
-  - **C.** The probe also answers earlier wire versions. It keeps the version of the first hello that it accepts. Each session uses its own version's event list. The probe keeps each previous version until the user retires the desktop releases that speak it. On 2026-12-04 the version 6 probe had 49 bytes left in its 13,312-byte budget. Effort: Medium.
+  - **C.** The probe also answers earlier wire versions. It keeps the version of the first hello that it accepts. Each session uses its own version's event list. The probe keeps each previous version until the user retires the desktop releases that speak it. On 2026-12-05 the built version 6 probe had 13,263 bytes, so 49 bytes were left in its 13,312-byte budget. Effort: Medium.
 - **Left out:**
   - A rule that a desktop release ships before each wire change makes each change wait for installed shells to update.
   - A probe served by the shell cannot reach shells already installed, and probe fixes then reach the shell only by release.
@@ -27,5 +27,14 @@
   - An update message in the frame and a minimum desktop version keep no previews.
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
 - **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
+- **Related:** Each item below spends probe bytes under the same 13,312-byte cap. C here spends them too, so the change that lands second counts the free bytes again. After C, each new wire version also adds rules that the probe keeps.
+  - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: its option A needs about 300 bytes for a touch pinch, so it needs a higher cap.
+  - `plans/follow-ups/probe-clip-reads-every-ancestor.md`: its options A and B need probe bytes, and a count at the time of its fix decides which fits.
+  - `plans/follow-ups/probe-nested-range-candidate-search.md`: its option A alone is about 55 bytes, and its recommended D includes A.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: its option A changes the probe size by a few bytes.
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its option C adds a null hover to the probe tick.
+  - `plans/follow-ups/wheel-pan-keeps-stale-hover.md`: its options B and C need probe bytes, and C needs a new wire version. Its recommended A needs none.
+  - `plans/follow-ups/remote-outlines-repeat-page-measurements.md`: its option C adds a probe request in a new wire version. Its recommended B needs no probe bytes.
+  - `plans/follow-ups/static-stage-frame-deployment-mix.md`: its option B makes the probe send the key of each current document, which needs probe bytes and a new wire version. Its recommended C needs none.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

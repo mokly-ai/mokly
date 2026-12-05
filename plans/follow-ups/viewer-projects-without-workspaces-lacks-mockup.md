@@ -3,8 +3,8 @@
 - **Severity:** Low (estimate). **Effort:** Large (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestone 12J of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `docs/mockups/src/entries/product/viewer/projects.mockup.tsx`, `docs/mockups/src/screens/product/viewer/projects-screen.tsx`, `packages/app/src/viewer/panels/projects.tsx:122-141` and `docs/mockups/src/_tests_/app-parity-allowances.ts:85-89`.
-- **Reason:** The recommended drawing adds a new mockup page, which is Large, and no recorded user decision approves it.
+- **Location:** `docs/mockups/src/entries/product/viewer/projects.mockup.tsx`, `docs/mockups/src/screens/product/viewer/projects-screen.tsx`, `packages/app/src/viewer/panels/projects.tsx:239-253` and `docs/mockups/src/_tests_/app-parity-allowances.ts:85-89`.
+- **Reason:** The recommended B decides that the product's side of a difference between the product and the catalogue is right, and no recorded user decision makes that choice.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The app still renders "No workspaces yet", and the `empty` drawing still shows a workspace without projects. The allowance is still there.
 - **Category:** Mockup.
 
@@ -12,7 +12,7 @@
   - **Parity suite:** The mockup tests in `docs/mockups/src/_tests_/app-parity.test.ts`, which compare the drawn labels and state titles with the app's.
   - **Allowance:** One entry in `docs/mockups/src/_tests_/app-parity-allowances.ts` that lets one known difference pass until a follow-up item removes it.
   - **Projects panel:** The viewer panel that lists the reader's workspaces and their projects.
-- **Background:** The running projects panel says "No workspaces yet" when the reader belongs to no workspace. `packages/app/src/viewer/panels/projects.tsx:133` writes that title. The mockup `product/viewer/projects` has the variants `empty`, `loading` and `error`. Its `empty` variant draws a workspace without projects, not a reader without a workspace. Earlier parity work, Milestone 12E, found the gap.
+- **Background:** The running projects panel says "No workspaces yet" when the reader belongs to no workspace. `packages/app/src/viewer/panels/projects.tsx:242` writes that title. The mockup `product/viewer/projects` has the variants `empty`, `loading` and `error`. Its `empty` variant draws a workspace without projects, not a reader without a workspace. Earlier parity work, Milestone 12E, found the gap.
 - **Problem:** No mockup page draws the panel's own empty state. The product announces the state, and no reviewer sees it.
 - **Impact if no action:** Nobody reviews the design of that state. The parity suite keeps one allowance for it in `allowedStates`.
 - **Root question:** How does the catalogue show the projects panel for a reader who belongs to no workspace?
@@ -24,9 +24,10 @@
     - The suite fails with "the catalogue caught up; drop the allowlist line" until the entry goes.
 - **Left out:** Keep the allowance without a drawing. The suite rule keeps an allowance only while an item removes it.
 - **Wider fix:** None. The parity suite already finds this class.
-- **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md` and `plans/follow-ups/switcher-failed-attempt-over-ready-lacks-mockup.md`.
+- **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md` and `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md`.
+- **Related:** `plans/follow-ups/projects-panel-offers-reviewer-create-project.md`: the same entry and the same panel. Its fix draws a reviewer state as the fourth variant of `product/viewer/projects`. The entry has three variants, and `docs/protocol/cloud/mockups.md:156-158` allows at most four, so only one of the two states fits as a variant. The other needs a sibling screen, or one drawing shows both. Its fix also gives no Create project to a reader with no role in the viewer's workspace, so the drawing of this item shows the footer with Create workspace only.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
-- **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
+- **Action:** ask the user, because the recommended B decides that the product's side of a difference between the product and the catalogue is right, and only the user decides that. A, which removes the state from the product, is a real alternative.
 
 Checks for the work:
 

@@ -1,0 +1,58 @@
+# Follow can start from stale presence
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 607.
+- **Location:**
+  - `packages/app/src/presence/store.ts` lines 223 to 229 (`startFollowing`), lines 236 to 245 (`changed`, which sets `listing` when the socket opens and pauses Follow when it closes), and lines 252 to 265 (`hear`, which resumes Follow at the first list).
+  - `packages/app/src/presence/follow.ts` lines 100 to 115 (`startFollow`, which starts with `paused: false` at line 106), lines 188 to 191 (`socketDown`), and lines 198 to 207 (`socketBack`, which returns early at line 203 for a Follow that is not paused).
+  - `packages/app/src/presence/follow-session.ts` lines 65 to 77 (`set`, which runs the 30-second wait only while Follow is absent and not paused).
+  - `packages/app/src/viewer/presence-stack.tsx` lines 63, 136 and 181, where each control of the people is disabled only while the bar shows a reconnect.
+  - `packages/app/src/_tests_/presence/store-follow.test.ts` lines 158, 194 and 222, the pause and reconnect tests.
+- **Reason:** The likelihood is Rare: the reader must press Follow after the socket closes and before the first list of the next socket.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Follow:** the app mode that keeps the reader's viewer in step with another person's place and view, until the reader moves.
+  - **Presence list:** the `presence` message that replaces the reader's list of the other tabs. The server sends it when a socket opens, and later messages update it.
+  - **Old list:** the list that the bar shows before the open socket sends its first list. The socket is down, or it is up and its first `presence` has not arrived.
+  - **Pause:** a state in which Follow moves nothing. Follow pauses while the reader's socket reconnects, and while the list holds no tab of the person.
+- **Background:**
+  - `docs/protocol/cloud/live-presence.md` lines 242 to 246: the bar shows a reconnect only after the first retry of the live channel fails. Until then, it keeps the last people, enabled. A design call of the live presence work, on 2026-12-04, chose this, so that a short network drop does not make the people flash. It is an agent's call, not a user decision.
+  - The store shows the reconnect when the socket is down and an open has failed (`store.ts` line 278). Each control of the people is disabled only then (`presence-stack.tsx` lines 63, 136 and 181). So the people's menus offer Follow on the old list from the close of the socket until a retry fails.
+  - The old list also shows after a tab that stayed hidden for 30 seconds closes its socket (`packages/app/src/data/live-client.ts` lines 126 to 131, `live-presence.md` lines 166 and 167). That tab connects again when it shows, with no failed retry. The old list also shows between the open of any socket and its first list (`store.ts` lines 239 to 242 and 259 to 261).
+  - `live-presence.md` lines 232 to 238: while the list holds no tab of the person, Follow pauses, and it stops when none appears within 30 seconds. While the reader's socket reconnects, Follow pauses, and the 30 seconds start when the socket opens again. A design call of 2026-12-04 made Follow pause, not stop, for any absence of the person. It serves Cal's decision of 2026-11-24 that Follow lasts until the reader moves.
+  - `socketDown` pauses an active Follow when the socket closes (`follow.ts` lines 188 to 191, `store.ts` line 243). The first list of the next socket runs `socketBack` (`store.ts` lines 259 to 261). It resumes a paused Follow at the person's current place, or it starts the 30-second wait when the list does not hold the person (`follow.ts` lines 198 to 207).
+  - `startFollowing` takes the person from the current list, which can be the old list, and runs `startFollow` (`store.ts` lines 223 to 229). `startFollow` starts with `paused: false` and opens the person's place at once (`follow.ts` lines 100 to 115).
+  - The fix of the paused Follow keeps the person's name in the Follow state, from the press and from each later list (`follow.ts` lines 19 to 23, 105 and 130). While Follow lasts, the bar draws whom the reader follows, with Stop, also while the list holds no tab of the person (`follow-session.ts` lines 57 to 62).
+- **Problem:** A press on Follow on the old list starts a Follow that is not paused, and it opens the person's old place at once. At the first list of the new socket, `socketBack` returns early, because this Follow is not paused (`follow.ts` line 203). So a person who moved during the drop moves the reader only at their next change, and a person who left starts no 30-second wait.
+- **Screenshot:** None, because nobody ran the case: it needs a press on Follow before the first retry fails, and a person who moves meanwhile.
+- **Impact if no action:** The reader can stay on an old screen while the bar shows that they follow the person. A person who left during the drop never ends this Follow, because its 30-second wait does not start.
+- **Root question:** How does Follow move the reader only from a list of the open socket, also when the reader starts Follow before that list arrives?
+- **Options:**
+  - **A.** Reconcile every active Follow with the first list of the new socket. This catches up after the list arrives. But the reader still goes to the old place during the drop, against the rule that Follow pauses while the socket reconnects (`live-presence.md` lines 235 to 237). Effort: Small.
+  - **B.** Start Follow paused while the list is old. Take the person's first place, and start any 30-second wait, only when the new list arrives. Effort: Small.
+    - The list is old while the socket is down, or while it is up and `listing` is still true (`store.ts` lines 73 and 241). This also covers the reconnect of a hidden tab and the time between an open and its first list.
+    - `startFollowing` passes this state to `startFollow`, which then starts with `paused: true` and moves nothing. The first list runs `socketBack`, which resumes Follow at the person's current place, or starts the wait.
+    - Keep the person's name from the press, so that the bar draws Stop during the wait. The fix of the paused Follow already takes it (`follow.ts` line 105).
+    - Test a person who moved and a person who left before the first list. In the second case, check that Stop shows during the 30-second wait.
+    - Keep the reconnect tests at `store-follow.test.ts` lines 158, 194 and 222.
+  - **C.** Disable Follow at the first drop, and keep the avatars visible. The reader then presses Follow again when the socket opens. Effort: Small.
+  - **D.** Derive the pause from the list, not from a stored flag. Effort: Medium.
+    - Remove `paused` from `Follow` (`follow.ts` lines 13 to 34). The store gives each Follow step one value: the socket is up and its first list arrived (`store.ts` lines 70 to 73).
+    - `startFollow`, `leaderMoved`, `readerMoved` and `stageMoved` move nothing while the value is false. The first list runs the resume step for each active Follow.
+    - The absence wait runs only while the value is true (`follow-session.ts` lines 65 to 77).
+    - Test a Follow that starts after a drop, once with the person moved in the first list and once with the person missing from it. Keep the reconnect tests at `store-follow.test.ts` lines 194 and 222.
+    - Cost: it changes the pause and the wait that the fix of the pause for any absence added. It also changes the Follow type, which the fix of the paused Follow changed too.
+- **Left out:**
+  - Clear the bar at every drop. It breaks the reconnect rule at `live-presence.md` lines 242 to 246, whose reason holds: a short drop must not make the people flash.
+  - A faster first retry (`firstRetryMs` at `live-client.ts` line 55). It makes the window shorter but does not close it, because the handshake and the reconnect of a hidden tab still show the old list.
+  - Close the open menu of the people at the drop. It fails the goal, because each trigger stays enabled until the retry fails, so a menu that opens after the drop still offers Follow. To disable the triggers at the drop brings back the flash that the reconnect rule avoids.
+  - Follow on the server. While the socket is closed, no request reaches the server, so it also waits for the open socket, as B does. It also changes the wire contract.
+- **Wider fix:** D. B must know that `startFollowing` is the one step that can run on an old list. D gates every Follow step on one value, so a later step that starts Follow cannot move the reader from an old list.
+- **Previous examples:** None found. The test at `store-follow.test.ts` line 194 starts Follow before the drop, so its resume step begins paused.
+- **Related:**
+  - [presence-snapshot-precedes-older-updates.md](./presence-snapshot-precedes-older-updates.md): the same input. The resume step of Follow takes the person's current place from the first list of a new socket (`store.ts` lines 259 to 261). B here also starts a paused Follow from that list. That item fixes a list that carries a newer place than the events after it, which can make Follow go back for a moment. The fixes do not conflict.
+  - [full-bar-clips-follow-stop.md](./full-bar-clips-follow-stop.md): the same state. B here starts Follow paused, so the full bar can draw the Follow chip with Stop while nobody is listed. The fix of that item must count the chip in that state, so that Stop stays whole. Neither item waits for the other.
+- **Recommendation:** B. It keeps the reader's press and moves the reader only from a list of the open socket, through the pause that Follow already has. A moves the reader during the reconnect, against the pause rule. C drops the reader's press. D best protects the codebase, but it replaces the stored pause that the reconnect tests cover, which is more risk than a Rare defect needs.
+- **Action:** fix after merge, apply B, because the likelihood is Rare: the reader must press Follow before the first list of the next socket arrives.

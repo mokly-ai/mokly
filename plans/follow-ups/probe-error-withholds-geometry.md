@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/frame/src/probe/runtime.ts:111-118`
+- **Location:** `packages/frame/src/probe/runtime.ts` lines 104 to 129, the probe tick: the `try` at lines 115 to 117, the `catch` and its `return` at lines 118 to 121, and `geometry` at lines 124 to 127.
 - **Reason:** The `catch` that holds back `geometry` predates #634, and changing it changes when the host lists again.
 
 - **Terms:**
@@ -11,11 +11,11 @@
   - **Geometry event:** a change that the probe watches, such as a scroll, a resize, or a document mutation. It sets `dirty`, and the tick sends `geometry`.
   - **Box model readout:** the viewer's display of one instance's margins and padding, which moves on `geometry` (`packages/viewer/src/shell/instance_box_model.ts:126`).
 - **Background:** A measurement fails with `limit` when one instance has more than 64 boxes or one list has more than 8,192 (`packages/frame/src/probe/inspection.ts:30`). The kept failed result stays until the next geometry event, `list`, or `highlight`. A pointer exit reads no measurement, so it cannot fail.
-- **Problem:** When the hit test or the active measurement at `runtime.ts:112-113` throws, the `catch` sends the error and returns before `geometry`. `dirty` stays set, but no new tick runs until another event schedules one, so after a scroll over a failing page the host can miss `geometry`.
+- **Problem:** When the hit test or the active measurement at `runtime.ts` lines 116 and 117 throws, the `catch` sends the error and returns before `geometry`. `dirty` stays set, but no new tick runs until another event schedules one, so after a scroll over a failing page the host can miss `geometry`.
 - **Impact if no action:** The box model readout and other host overlays that follow `geometry` can stay in their old place after a scroll over a failing page.
 - **Root question:** How does a failed measurement leave the other events of its frame intact?
 - **Options:**
-  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. Check that the result fits the 13,312-byte cap with `packages/frame/tests/probe_budget.test.ts`. Effort: Small.
+  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. Check that the result fits the 13,312-byte cap with `packages/frame/tests/probe_budget.test.ts`. On 2026-12-05, 49 bytes were free under that cap. Effort: Small.
   - **B.** Send `geometry` before the hit test. The order of `geometry` and hover in one frame stays as the wire protocol says, but `geometry` then goes out before the error of the same frame. Effort: Small.
 - **Left out:** Only two approaches are real, because `geometry` must go out either before or after the failing call.
 - **Wider fix:** A. No failure of one event can drop another.
@@ -25,5 +25,7 @@
   - `plans/follow-ups/probe-highlight-double-measurement.md`: it changes the same `try` block.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also needs probe bytes under the same cap.
+  - `plans/follow-ups/wheel-pan-keeps-stale-hover.md`: the same probe tick and cap. Its option B sends a null hover from the tick after a forwarded plain-wheel pan, after the `catch` that A here changes. Both change the probe's size under the same cap.
+  - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same cap. The user chose its option C on 2026-12-02: the probe also answers each earlier wire version. That work spends the same free probe bytes, and A here changes the probe size by a few bytes.
 - **Recommendation:** A. It keeps the error before `geometry`, as hosts see it today, and still sends `geometry`, where B reorders the events.
 - **Action:** fix after merge, apply A, because #634, the change that found it, did not change the `catch`.

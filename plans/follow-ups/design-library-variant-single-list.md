@@ -32,9 +32,10 @@
   - A, which derived only the Node count from `sharedComponents`. The count is gone, so A has nothing left to do.
   - Read the inventory from the served catalogue. It removes the check that a new design gets a test.
 - **Wider fix:** B. The browser inventory then reads the list that the Node and Rust checks read, so no library variant needs a second edit.
-- **Previous examples:** Commits `9f68de169` and `8c2bbff2c` edited the same duplicate lists. Commit `a1206fc1f` of 2026-11-23 updated the Rust count, and the External link sample of 2026-11-28 left it stale again.
+- **Previous examples:** Commits `9f68de169` and `8c2bbff2c` edited the same duplicate lists. Commit `a1206fc1f` of 2026-11-23 updated the Rust count, and the External link sample of 2026-11-28 left it stale again. The live presence branch added 12 design entries to `tests/fixtures/design/expectations.json` and `tests/fixtures/design/inventory.json`, but not to the browser inventory, so both design library browser specs failed in their `beforeAll` until commit `9cdd67652` of 2026-12-05 added them.
 - **Related:**
   - `plans/follow-ups/design-screen-lists-single-source.md`: the same browser inventory and a shared fix. Its option D derives the whole browser inventory from one list of design entries, which is C here. Give the two changes one design.
   - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B adds a library component with a saved variant, which needs the two edits of this item.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the same test data. Its option D removes the saved variants of `chrome/row-readers` and adds one to `chrome/catalogue-navigation`, which needs the two edits of this item. The branch that lands second edits only the list that stays.
 - **Recommendation:** B. One list removes the last duplicate edit of a library variant. C does the same and also covers the design screens, at the cost of one list of every entry.
 - **Action:** fix after merge, apply B, because it changes the shared browser setup outside the change that found it.

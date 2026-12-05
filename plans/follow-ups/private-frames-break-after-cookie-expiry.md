@@ -13,7 +13,7 @@
   - The app renews private access once when a detail read gets 401. `renewCatalogueAccess` in `access.ts` does this without a remount of the viewer.
   - The viewer keeps each entry detail for the life of the page. Each screen frame needs the catalogue cookie.
   - The catalogue server checks project membership on every private request, so removed access ends at once. The 300-second limit matters only after sign-out or for a stolen cookie.
-  - The viewer sends no event to its host when a frame fails to load: `packages/viewer/src/shell/frame_mount_hook.ts:151-158` only sets the frame's error state. A frame that gets 401 shows "This preview could not be loaded."
+  - The viewer sends no event to its host when a frame fails to load: `packages/viewer/src/shell/frame_mount_hook.ts` lines 152 to 159 only set the frame's error state. A frame that gets 401 shows "This preview could not be loaded."
 - **Problem:** A screen that opens again, or a viewport or colour change, loads new frames without a detail read. After 300 seconds those frames get 401, and nothing renews the cookie.
 - **Impact if no action:** A reader who stays more than five minutes on a private publication sees broken screens until they reload the page.
 - **Root question:** How does a reader keep reading a private publication for as long as the page stays open?
@@ -30,5 +30,7 @@
   - A token in frame addresses, because tokens never go in URLs.
 - **Wider fix:** E, because no read meets an expired cookie while the session lives.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same adapter. Its option B makes a later load of a ready frame end with "This preview could not be loaded." and Try again. Under D here, Try again mounts again through the cloud adapter that wraps `postMessageAdapter`. That mount renews the cookie first when the last renewal is older than four minutes.
 - **Recommendation:** D. It renews right before each read that needs the cookie, works after a tab sleeps, and keeps the five-minute limit. E protects the code best.
 - **Action:** ask the user, because D adds a renewal rule at the catalogue boundary that no requirement covers.

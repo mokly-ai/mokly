@@ -1,6 +1,6 @@
 # Default display names hold the account email
 
-- **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the branch `calummoore/live-presence-cursors-implementation-degj`, the protocol docs milestone of live presence.
 - **Location:**
@@ -9,7 +9,7 @@
   - `crates/mkc-api/src/platform/grants.rs` lines 24 and 50, the grant read, and `packages/app/src/settings/panes/access-pane.tsx` lines 115 and 131, which show its names.
   - `docs/protocol/cloud/screen-comments.md` lines 31 and 102, the comment authors, which are not built yet.
   - `docs/protocol/cloud/viewer-chrome-account.md` lines 11 and 12 and `docs/protocol/cloud/product-mockups-viewer.md` lines 76 to 83, which name a reader without a display name by their address.
-  - `docs/protocol/cloud/live-presence.md` line 30, the participant `name`, and lines 35 to 38, the presence rule. Its code is `participant_name` in `crates/mkc-api/src/live/access.rs` lines 105 to 110.
+  - `docs/protocol/cloud/live-presence.md` line 28, the participant `name`, and lines 33 to 36, the presence rule, in its section Connections. Its code is `participant_name` in `crates/mkc-api/src/live/access.rs` lines 106 to 111.
   - `packages/app/src/api/labels.ts` lines 3 to 14 and the settings panes under `packages/app/src/settings/panes/`, which treat a name equal to the email as no name.
 - **Reason:** The structural fix changes the default name that `platform-model.md` requires and the naming rules of two viewer pages, and no user decision covers those changes.
 - **Category:** Security.
@@ -28,7 +28,7 @@
   - The Access settings pane of the app shows the `grant.name` of each row, at `packages/app/src/settings/panes/access-pane.tsx` lines 115 and 131.
   - Comment authors will show the display name to readers of the project, and the GitHub App will write it to GitHub, as `screen-comments.md` lines 31 and 102 say. Comments are deferred: every comment operation answers 503 today.
   - A design call of the live presence work, on 2026-12-04, added a rule at its own surface. While the display name equals the account email, the participant `name` holds only the part before the `@`.
-  - `participant_name` in `access.rs` lines 105 to 110 holds that rule. The test `presence_uses_the_account_name_at_open_without_exposing_the_default_email` in `crates/mkc-api/tests/live/presence_tests.rs` line 13 checks it. `crates/mkc-api/README.md` lines 53 and 54 state it.
+  - `participant_name` in `access.rs` lines 106 to 111 holds that rule. The test `presence_uses_the_account_name_at_open_without_exposing_the_default_email` in `crates/mkc-api/tests/live/presence_tests.rs` line 13 checks it. `crates/mkc-api/README.md` lines 53 and 54 state it.
   - The rename route accepts any valid name, the email included, at `crates/mkc-api/src/platform/workspaces.rs` line 46.
 - **Problem:** Each new account stores its email as its display name and keeps it until its user edits it. The grant read gives that name to each project admin, also to one who is not a workspace owner or admin. That reader then reads emails that `platform-model.md` lines 152 and 157 keep from them, so this is a security problem.
 - **Impact if no action:** A project-only guest with an admin grant reads the email of each workspace member who kept the default name today. When comments ship, they show such emails to each reader of the project and write them to GitHub, unless each surface gets its own rule.
@@ -45,12 +45,16 @@
     - For a magic-link account, C stores the name that B shows, with the same two costs: two people can share it, and `jane.doe` still shows much of the email.
     - `crates/mkc-domain/src/validation.rs` lines 11 to 28 limit only the whole email, to 254 bytes. So the part before the `@` can pass the 80-character name limit, and C must cut it.
     - C changes `platform-model.md` lines 71 to 73, `sessions.rs` line 174, and `identity.rs` line 54.
-    - The migration goes under `crates/mkc-db/migrations`, as a `{YYYYMMDDHHMM}_{description}` directory with an `up.sql` and a `down.sql` that reverses it. `crates/mkc-db/migration-lock.txt` records the checksum of each SQL file, as `crates/mkc-db/README.md` lines 27 to 29 say.
+    - The migration goes under `crates/mkc-db/migrations`, as a `{YYYYMMDDHHMM}_{description}` directory with an `up.sql` and a `down.sql` that reverses it. `crates/mkc-db/migration-lock.txt` records the checksum of each SQL file, as `crates/mkc-db/README.md` lines 27 to 29 say. Lines 30 to 35 of that README require the record of changed rows that the bullets below describe. Each line of the lock is `fnv1a64:{hex} {path}`, sorted by path, and a change may only append lines. No command writes a line, and `cargo xtask migration-immutability` checks them, as `docs/protocol/cloud/repository-rust-workspace.md` lines 96 to 110 say.
     - The migration reads `users.name` and `users.email`, from `crates/mkc-db/migrations/202609161100_platform/up.sql` lines 1 to 6.
     - The GitHub login of an account is `github_user_identities.login`, one row for each user, from `crates/mkc-db/migrations/202609161530_github_app/up.sql` lines 49 to 54. The store reads it as `login` in `crates/mkc-store-interface/src/github_identity.rs` line 17.
     - A magic-link account that later connected GitHub has a login too, so the migration uses the login whenever one exists.
-    - The migration cannot tell the default from a name that a user set to the email on purpose. Its `down.sql` can set the email back only where the name still equals the derived name.
-    - A user can still rename the account to its email at `workspaces.rs` line 46. So C keeps `participant_name` in `access.rs` lines 105 to 110, the presence rule of `live-presence.md` lines 35 to 38, and the README lines 53 and 54.
+    - The migration cannot tell the default from a name that a user set to the email on purpose, so it changes both.
+    - Its `up.sql` records the ID of each account that it changes and the name that it assigns, in a table of its own. Its `down.sql` gives the email back only to the recorded accounts whose name still equals the recorded name, and then drops the table. `crates/mkc-db/migrations/202611011910_build_failure_causes` is the example: its `up.sql` lines 3 to 8 record the IDs of the rows that it changes, and its `down.sql` lines 11 to 14 restore only those rows that still hold the assigned value.
+    - An account that the new code creates after the migration is not in the record, so it keeps its derived name after a rollback. An account whose owner renamed it after the migration no longer holds the recorded name, so it keeps its new name.
+    - A rollback by the current derived name is wrong in two ways. It gives the email back to an account that the migration left alone: `sam@example.com` whose owner had already named it `sam`. It also misses an account that the migration changed and whose GitHub login changed after the migration, because each GitHub sign-in rewrites the stored login (`crates/mkc-api/src/github/identity.rs` lines 71 to 78, an upsert at `crates/mkc-store-pg/src/github_identity.rs` lines 35 to 44) and a disconnect deletes it (`identity.rs` line 94).
+    - Prove the rollback once and save the output under `.context/`: the `testing` skill treats a migration as a one-time proof. Run it on a scratch schema of the database that `MKC_TEST_DATABASE_URL` names, by default `postgres://postgres:postgres@localhost/mkc_test` (`crates/mkc-db/README.md` lines 86 to 91). Apply each earlier `up.sql` in order, insert the accounts, apply the new `up.sql`, change the accounts as below, and run the new `down.sql`, as the older committed test `crates/mkc-db/tests/slug_migration_tests.rs` does from line 79 to its `down.sql` at line 180. The proof holds four accounts: one that the migration changed, which gets its email back; one whose name already equaled the derived name before the migration, such as `sam` for `sam@example.com`, which keeps it; one that the migration changed and whose GitHub login changed after it, which gets its email back; and one that the migration changed and whose owner renamed it after it, which keeps the new name.
+    - A user can still rename the account to its email at `workspaces.rs` line 46. So C keeps `participant_name` in `access.rs` lines 106 to 111, the presence rule of `live-presence.md` lines 33 to 36, and `crates/mkc-api/README.md` lines 53 and 54.
     - C renames the test at `presence_tests.rs` line 13, because its name calls the email the default.
     - The app treats a name equal to the email as no name in five files. They are `packages/app/src/api/labels.ts` lines 3 to 14, the `displayName` function, and these lines under `packages/app/src/settings/panes/`: `account-pane.tsx` line 157, `member-rows.tsx` lines 50 and 52, `member-remove.tsx` line 34, and `member-details.tsx` line 82.
     - C keeps these five rules for a user who renames the account to its email.
@@ -60,20 +64,22 @@
     - C changes two protocol pages that say every account is created by an email address, so a reader without a display name is named by their address. They are `docs/protocol/cloud/viewer-chrome-account.md` lines 11 and 12 and `docs/protocol/cloud/product-mockups-viewer.md` lines 76 to 83.
     - `product-mockups-viewer.md` lines 77 to 83 also require the drawing `product/viewer/standalone/account`, of a reader named by a long address. Under C, a new reader has a name, so C changes that requirement together with the mockups below.
     - C changes the cloud mockups that draw a person who has set no name, because a new account then has a name. They start with `unnamedMember` in `docs/mockups/src/fixtures/product-states.ts` lines 40 to 49 and its note in `docs/mockups/src/fixtures/README.md` line 134.
-    - The other mockup files are `docs/mockups/src/screens/product/settings/members-pane.tsx` lines 178 to 193, `docs/mockups/src/screens/product/settings/account-pane.tsx` line 69, `docs/mockups/src/screens/product/viewer/account-trigger.tsx` line 10, and `docs/mockups/src/entries/product/viewer/standalone/account.mockup.tsx` line 8.
+    - The other mockup files are `docs/mockups/src/screens/product/settings/members-pane.tsx` lines 178 to 193, `docs/mockups/src/screens/product/settings/account-pane.tsx` line 69, `docs/mockups/src/screens/product/viewer/account-trigger.tsx` line 10, `docs/mockups/src/entries/product/viewer/standalone/account.mockup.tsx` line 8, and `docs/mockups/src/screens/product/viewer/standalone-screen.tsx` lines 63 to 70, whose comment says that every account has no display name until its owner sets one.
   - **D.** C, and ask each new user to confirm their name at the first sign-in. A magic-link user then chooses the name that other people see, so the costs of the derived name go. This is a new onboarding step. Effort: Large.
 - **Left out:**
   - Initials only, because the person menu, the cursor tags and the comment headers need a name.
   - Hiding the name from guests only, because `platform-model.md` line 157 keeps emails from workspace members too.
-  - C without the presence rule, because a renamed account can still hold its email, and the removal changes the presence requirement of `live-presence.md` lines 35 to 38.
+  - C without the presence rule, because a renamed account can still hold its email, and the removal changes the presence requirement of `live-presence.md` lines 33 to 36.
 - **Wider fix:** C, because a correct stored default covers every later surface without a rule at each one. Only a user who renames the account to its email still meets the presence rule.
 - **Previous examples:**
-  - The presence rule, `participant_name` in `crates/mkc-api/src/live/access.rs` lines 105 to 110.
+  - The presence rule, `participant_name` in `crates/mkc-api/src/live/access.rs` lines 106 to 111.
   - The five app rules that option C lists, which treat a name equal to the email as no name.
   - The cloud mockups apply the same rule in `docs/mockups/src/screens/product/settings/members-sections.tsx` lines 94 and 151 and `docs/mockups/src/screens/product/settings/access-pane.tsx` lines 87 to 89. Line 47 of `members-sections.tsx` sends the person who has set no name to its own mockup.
   - `plans/follow-ups/access-drawing-shows-grantee-addresses.md`, where the Access drawing shows addresses that the grant read does not give a project admin.
 - **Related:**
   - `plans/follow-ups/access-drawing-shows-grantee-addresses.md`, the same grant read and the same access rule. Its recommendation keeps member addresses from project-only guests, and a default name that is the email breaks that rule.
+  - `plans/follow-ups/manage-members-shown-to-project-guests.md`, the same reader and code: a project-only guest with an admin grant on the Access pane, which reads the grant read through `project_admin`. Neither item waits for the other.
+  - `plans/follow-ups/direct-grantees-get-no-presence.md`, the same file, `crates/mkc-api/src/live/access.rs`. Its fix gives presence to project-only guests, and the `participant_name` rule that C keeps then keeps their emails from the other readers too. Neither item waits for the other.
   - `plans/follow-ups/drawn-initials-of-one-word-names.md`, the same code: both items change what the account avatar shows. Under C, a magic-link account such as `sam@example.com` gets the one-word name `sam`. The answer of that item, one letter or two, then sets the avatar of each such account. Neither item waits for the other.
 - **Recommendation:** C. It gives each account a name that its owner sees and can change, and a GitHub account gets its public login.
 - **Action:** ask the user, because C changes protocol requirements that no user decision covers: the default name of `platform-model.md` lines 71 to 73, and the address naming of the two viewer pages.

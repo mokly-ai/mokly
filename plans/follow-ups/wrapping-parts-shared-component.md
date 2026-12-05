@@ -226,6 +226,10 @@
   - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
     same `file-card.tsx`. Its option C changes the disclosure of `FileCard`,
     and C here moves `Parts` out of the file. They do not conflict.
+  - `plans/follow-ups/bounded-host-text-part.md`: the same class. Its option
+    B gives `@mokly/ui` one bounded text part for a name or a place beside a
+    fixed control. The component of C here can use that part, or stand beside
+    it. They do not conflict.
 - **Recommendation:** C. One component and one browser test then hold both
   halves of the rule for the card, the path chip, and the mockups.
 - **Action:** fix after merge, apply C, because C changes `MetadataPath`,

@@ -166,7 +166,8 @@
     - The probe must send the key, so it needs probe bytes. The probe budget
       is 13,312 bytes, under `docs/protocol/mokly-frame-probe.md:94`. The
       active frame change in #642 built a 12,580-byte probe, which left 732
-      bytes under the cap. A higher budget changes a protocol rule.
+      bytes under the cap. On 2026-12-05 the built probe was 13,263 bytes,
+      which left 49 bytes. A higher budget changes a protocol rule.
     - The bytes of every current document change once. It binds the
       document, not its resources. It also covers the first load. Effort:
       Medium.
@@ -215,6 +216,11 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [frame-probe-answers-previous-wire-version.md](./frame-probe-answers-previous-wire-version.md):
+    option B here needs a new wire version and probe bytes. Option C there,
+    which the user chose on 2026-12-02, keeps each earlier wire version in the
+    probe and spends the same free bytes. The change that lands second counts
+    the free bytes again.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

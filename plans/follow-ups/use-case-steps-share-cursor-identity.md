@@ -1,0 +1,62 @@
+# Use-case steps share one cursor identity
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 5 and a new problem that its finding check found.
+- **Location:**
+  - `packages/viewer/src/shell/canvas_stage_geometry.ts` lines 22 to 39 (`stageFrameRef` and `sameFrameRef`) and lines 158 to 160 (the frame match of `stageMove`).
+  - `packages/viewer/src/shell/canvas_use_case_frames.ts` lines 46 to 82 (`stepFrame`, whose entry is the screen, at line 64). `stepFrame` is private: `useCaseFrames` calls it at line 99, and `packages/viewer/src/shell/canvas_use_case.tsx` line 50 calls `useCaseFrames`.
+  - `packages/viewer/src/shell/remote_cursor_places.ts` lines 120 to 122 and `packages/viewer/src/shell/remote_selections.tsx` lines 39 to 42, the cursor and selection matches.
+  - `docs/protocol/mokly-viewer-api.md` lines 68 to 76 (`FrameRef`) and `docs/protocol/mokly-viewer-presence.md` lines 15 to 20.
+  - `crates/mkc-live-interface/src/presence.rs` lines 131 to 158 (`PresenceFrame`).
+  - `packages/app/src/presence/people.ts` lines 115 to 157 (`canvasOf`).
+  - The code that option C changes beside `PresenceFrame`: `FrameRef` in `packages/viewer/src/host/types.ts` lines 35 to 41, `frameRef` in `packages/app/src/presence/people.ts` lines 96 to 103, the frame anchor build `anchor` in `packages/app/src/presence/place.ts` lines 72 to 88, and the generated `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`.
+- **Reason:** Option C adds a use-case field to the frame reference and the live message, with a new server rejection, and option D is a host-side fallback with a different trade-off.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Use case:** an ordered list of steps. Each step shows one screen in its own frame, and the steps stand in one row.
+  - **`FrameRef`:** the viewer's public name of one canvas frame: `screenPath`, an optional `stepIndex`, an optional `viewport`, and `colorScheme`.
+  - **Frame anchor:** the frame that a remote cursor, selection or view names. The live message carries it as `PresenceFrame`, which adds the publication.
+  - **Place:** the last `location` of a tab: its publication, branch, pull request, `screenPath`, viewport and colour scheme.
+- **Background:**
+  - Live presence shows each reader the cursors and selections of the other readers. `docs/protocol/mokly-viewer-presence.md` lines 15 to 20 say that a `FrameRef` names one frame, "as an `InstanceRef` names its view: the entry path of the frame's view, its use-case step, its viewport and its colour scheme".
+  - The design call "Cursors anchor to a frame" of the live presence work, on 2026-11-24, says that a cursor names "the full identity of the nearest frame", including "the variant or use-case step". It is an agent's call, not a user decision.
+  - For a use-case step, the viewer builds the frame plan with the screen as its entry (`canvas_use_case_frames.ts` line 64). So `stageFrameRef` gives the screen's path and the step's index (`canvas_stage_geometry.ts` lines 22 to 30), and `sameFrameRef` compares those four fields (lines 32 to 39).
+  - A use case can reuse a screen that another use case also shows.
+  - The cloud app passes the viewer the cursor and the selection of each other tab whose frame anchor names the reader's publication (`people.ts` lines 127 to 149, `docs/protocol/cloud/live-presence.md` lines 210 and 211).
+  - `@mokly/viewer` is a public npm package, at version 0.25.1. `FrameRef` and the frame anchor are new in the live presence change, so no release carries them yet.
+- **Problem:** Two use cases whose steps show the same screen at the same index have equal frame references at the same viewport and scheme. The viewer then draws the pointer (`remote_cursor_places.ts` lines 120 to 122) and the selection outline (`remote_selections.tsx` lines 39 to 42) of a reader in a use case that the reader never opened. `stageMove` matches the frame of `setStageView`, which Follow uses, in the same way (`canvas_stage_geometry.ts` lines 158 to 160).
+- **Screenshot:** None, because nobody ran the case: it needs a catalogue in which two use cases show one screen at the same step, and two live readers.
+- **Impact if no action:** Readers can see a cursor or a selection on a step of a workflow that its person never opened. A host cannot ask for an exact step match through the current API.
+- **Root question:** Do the cursor and the selection of a person on a use-case step belong only to that use case, and if so, where does the canvas of each reader learn the use case of the step?
+- **Options:**
+  - **A.** Allow the shared match, and state the rule in the viewer contract for cursors and selections. Readers can then point to the same screen from separate use cases. Effort: Small.
+  - **B.** Let the existing path field of a step name the use case, and resolve its screen by the step number. This changes the meaning of a field that the API documents as the frame's screen path. Effort: Medium.
+  - **C.** Carry the use-case path with the step number in `FrameRef` and in `PresenceFrame`, and keep the screen path for the document. Require both values for a use-case step. Cursors, selections and stage views then share one identity that needs no other message. Effort: Medium.
+    - Give the new path field the same rules as `screen_path`. Reuse the `PresencePath` type of `crates/mkc-live-interface/src/presence_path.rs`.
+    - Beside `PresenceFrame`, change `FrameRef` in `packages/viewer/src/host/types.ts` lines 35 to 41 and in the viewer API doc, `docs/protocol/mokly-viewer-api.md` lines 68 to 76. Change `stageFrameRef` and `sameFrameRef`, which build and compare the reference. Change `frameRef` in `packages/app/src/presence/people.ts` lines 96 to 103, which turns a frame anchor into a `FrameRef`, and `anchor` in `packages/app/src/presence/place.ts` lines 72 to 88, which turns a `FrameRef` into a frame anchor.
+    - Run `cargo xtask openapi`, which writes `docs/api/openapi.json` and regenerates `packages/app/src/api/generated/schema.ts`. Both carry `PresenceFrame`.
+    - The rule that a step needs both values is a new server rejection, so it needs the user's approval.
+    - Test two use cases that reuse one screen at the same step, for cursors and for selections.
+  - **D.** Filter step frames in the cloud app, with no wire change. Effort: Small.
+    - In `canvasOf` (`people.ts` line 115), pass a cursor or a selection whose frame has a `stepIndex` only while the place of the sending tab and the reader's own place name the same publication and entry. `sameSpot` (`packages/app/src/presence/place.ts` lines 135 to 140) already compares two places.
+    - The `screenPath` of a place already names the open use case, because the app's selection `screen` is "a screen, page, flow, component or variant path" (`packages/app/src/viewer/host.ts` line 40, `place.ts` lines 50 to 65).
+    - State in the viewer presence contract that a step frame names a step of the use case that the canvas shows, so a host passes step frames only from readers of that use case. Add the condition to the canvas rule of `live-presence.md` lines 210 and 211. Test two use cases that share their first screen.
+    - Risk: the use case comes from a separate message, so the match depends on the order of the `location` of a tab and its frames. Each other host must also repeat the rule.
+- **Left out:**
+  - Filter every cursor by the reader's open route. It breaks the variant frames that a set and its variant share, because the contract names a set's row by its variant's path (`mokly-viewer-presence.md` line 17). D filters only frames with a step, and no variant frame has one, so that reason does not apply to D.
+  - Check the place in the viewer, with the place of the sender on each `RemoteCursor` and `RemoteSelection`. It changes the public viewer API as C does, and it still takes the use case from a separate message.
+  - Reject catalogues in which two use cases show one screen at the same step. Such catalogues are valid.
+  - Check in the server. The live crates check the shape of the fields and read no catalogue, so they cannot tell two use cases apart.
+- **Wider fix:** C. A step then carries both the list that owns it and its position in that list. The same gap in the marker `InstanceRef` is the separate item `plans/follow-ups/instance-refs-share-use-case-steps.md`.
+- **Previous examples:** No earlier case of a cursor across use cases found. The older `InstanceRef` contract includes the owning entry path, because instance keys recur across views (`docs/protocol/mokly-instances.md` lines 39 to 45).
+- **Related:**
+  - `plans/follow-ups/instance-refs-share-use-case-steps.md`: the same cause. A marker or highlight reference names a step by its screen path and step index only. One answer on the identity of a step serves both items.
+  - `plans/follow-ups/compare-panes-share-frame-identity.md`: the same cause, a shared wider fix, and a decision to answer together. There, the two panes of a Side by side comparison share one `FrameRef`, so a replayed stage view can land on the wrong version. Its option C adds a pane side to `FrameRef` and to `PresenceFrame`, as C here adds the use case. One change of the frame identity, one contract revision and one run of `cargo xtask openapi` can carry both.
+  - `plans/follow-ups/mutual-follow-drifts.md`: the same file. Its options change `readStageView` and `stageMove` in `canvas_stage_geometry.ts`. Its option B passes the host's frame reference on unchanged, so it also carries the field that C adds. The fixes do not conflict.
+  - `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md`: the same code. Both items change `remote_cursor_places.ts`, at different lines. The fixes do not conflict.
+  - `plans/follow-ups/selection-burst-exceeds-frame-request-limit.md`: the same code. This item decides which selections reach a frame in `remote_selections.tsx`, and that item decides how the frame measures them. The fixes do not conflict.
+  - `plans/follow-ups/presence-snapshot-precedes-older-updates.md`: for D only. D reads the kept `location` of each tab, and a snapshot can move a kept `location` back for a moment.
+- **Recommendation:** C. It gives cursors, selections and stage views one exact identity at the least cost, before a release of `@mokly/viewer` carries `FrameRef`. One change of the frame identity can carry C here and option C of `plans/follow-ups/compare-panes-share-frame-identity.md`, the pane side of a Side by side comparison, with one contract revision and one generation run. D is the fallback if the user wants no wire change. A shares a pointer by the position of a step only, although a step frame never shares a pointer with the frame of its screen in the screen's own section.
+- **Action:** ask the user, because C adds a use-case field to the documented frame reference and the live message with a new server rejection, which needs the user's approval, and D is a host-side fallback with a different trade-off.

@@ -156,8 +156,9 @@
   [storybook-row-rule-single-source.md](storybook-row-rule-single-source.md)
   shares the stories branch file and covers its link to published Storybook.
   [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
-  changes the same code: its option B merges readers into the row mapping of
-  `CanvasCatalogue` and sets them in the record that `rowLink` builds. The two
+  changes the same code: its options B, C and D share the steps that merge
+  readers into the row mapping of `CanvasCatalogue` and set them in the record
+  that `rowLink` builds. The two
   items do not conflict, so one branch rebases on the other.
 - **Recommendation:** C. It gives every aggregate row the same destination
   rule while keeping the branch-specific artboards and existing mark logic.

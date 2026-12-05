@@ -16,7 +16,9 @@
 .mbk-canvas-selection[data-selection-box] {
   inset: auto;
   top: calc(var(--mbk-selection-y, 0) * var(--mbk-canvas-frame-scale, 1) * 1px);
-  left: calc(var(--mbk-selection-x, 0) * var(--mbk-canvas-frame-scale, 1) * 1px);
+  left: calc(
+    var(--mbk-selection-x, 0) * var(--mbk-canvas-frame-scale, 1) * 1px
+  );
   width: calc(
     var(--mbk-selection-width, 0) * var(--mbk-canvas-frame-scale, 1) * 1px
   );
@@ -127,7 +129,8 @@
   background: var(--cv-signal);
   scale: clamp(
     0,
-    (var(--mbk-selection-padding, 0) * var(--mbk-canvas-frame-scale, 1) - 6) * 1000,
+    (var(--mbk-selection-padding, 0) * var(--mbk-canvas-frame-scale, 1) - 6) *
+      1000,
     1
   );
 }

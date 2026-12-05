@@ -1,0 +1,54 @@
+# Package parts copy their host text bounds
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 405. It is the wider fix F, which the branch split off its direct fix G. It also holds the problem of the `FollowBar` chip that the finding check found.
+- **Location:**
+  - `packages/ui/src/follow-bar/follow-bar.css` lines 4 to 20, the chip `.mbk-follow-bar` with `flex: none` at line 6, and lines 22 to 27, the text rule `.mbk-follow-bar-text`.
+  - `packages/ui/src/follow-bar/follow-bar.tsx` lines 48 to 66, the chip, whose text at lines 54 to 56 has no `title`.
+  - `packages/ui/src/avatar-menu/avatar-menu.css` lines 41 to 57, the name and the place of the identity header, and lines 112 to 131, the labels of a row of the list.
+  - The 12 copies of `text-overflow: ellipsis` in 8 stylesheets of `packages/ui/src`: `canvas-frame/canvas-frame.css` lines 72 and 224, `canvas-cursor/canvas-cursor.css` line 63, `highlight-label/highlight-label.css` line 8, `follow-bar/follow-bar.css` line 25, `avatar-menu/avatar-menu.css` lines 46 and 129, `selection-pill/selection-pill.css` line 63, `inspect-selection/inspect-selection.css` line 56, and `entry-bar/entry-bar.css` lines 41, 56 and 91.
+  - `packages/ui/src/reset/reset.css`, a possible home of a shared class.
+  - `tests/browser/avatar_menu_wrap.spec.ts`, the browser spec of the menu rule, which renders through `renderWithShellStyles` of `tests/browser/shell_styles_page.ts`.
+- **Reason:** The wider fix reaches `FollowBar` and other package parts outside the menus that the branch fixed, and no host in the repository renders the chip, so its defect is Rare.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Host text:** text that a host of the viewer words and a `@mokly/ui` part draws, such as a person's name or the place that they look at.
+  - **`FollowBar`:** the `@mokly/ui` part that draws whom the reader follows, with Stop. The full bar draws it as a chip beside the publication pill.
+  - **Bar parts:** `AvatarStack`, `AvatarMenu` and `FollowBar`, which a host puts in the bar slots of the viewer.
+- **Background:**
+  - `@mokly/ui` draws the bar parts for each host of the viewer. Each part draws host text beside fixed controls, such as an avatar or Stop.
+  - Each part's stylesheet copies its own overflow rule. The package holds 12 copies of `text-overflow: ellipsis` in 8 stylesheets, as **Location** lists.
+  - On 2026-12-05 the people menus of `AvatarMenu` got a rule that fits the place. A row keeps the place at its end when the name and the place fit on one line. Otherwise the place moves below the name.
+  - The place wraps at any character in the list and in the identity header (`avatar-menu.css` lines 50 to 57 and 112 to 124). The popover takes `width: max-content` under its 320px cap (lines 13 to 16). The name of the header keeps its own ellipsis (lines 41 to 48).
+  - The browser spec `tests/browser/avatar_menu_wrap.spec.ts` checks the menus with a long place. The unit tests of the package run on happy-dom, which computes no layout.
+  - The cloud app does not render `FollowBar`. It draws its own chip, whose name takes at most 10rem and ends with an ellipsis (`docs/mockups/styles/product/viewer-canvas-presence.css` lines 208 to 216).
+- **Problem:** `FollowBar` gives its chip `flex: none` and no maximum width (`follow-bar.css` line 6). The text has an ellipsis rule (lines 22 to 27), but the chip grows with the name, so the ellipsis never acts. No shared part bounds host text, so each part copies the rule, and a copy can miss a part of it, as the chip does.
+- **Screenshot:** None, because no host in this repository renders `FollowBar`, and no drawing shows it with a long name.
+- **Impact if no action:** In a host that renders the chip, a long name widens it, and the publication pill and the other controls lose their room. The next part that draws host text can repeat the defect.
+- **Root question:** How does each `@mokly/ui` part keep host text, such as a name or a place, inside its room beside a fixed control?
+- **Options:**
+  - **A.** Fix the chip alone. Give `.mbk-follow-bar` a basis that can shrink, such as `flex: 0 1 auto`, and give its text a maximum width, as the cloud's chip caps its name at 10rem. Put the whole text in the text's `title`. Add a browser case with a long name. Cost: the next part that draws host text copies the rule again. Effort: Small.
+  - **B.** Give `@mokly/ui` one bounded text part for host text beside a fixed control. It is a class in the reset sheet, or a small component with its own stylesheet. Effort: Medium.
+    - The part sets `min-width: 0` and lets the text shrink. It has one overflow mode for each use: wrap at any character, or an ellipsis that keeps the whole text in the accessible name and in a `title`.
+    - Use it in the `FollowBar` chip, in the rows and the identity header of `AvatarMenu`, and in the name of the header. Keep the result of the menu rule: the place moves below the name only when the two do not fit.
+    - Replace each other copy of the ellipsis rule where the part fits. A part whose text must keep its own rule, such as the cursor's tag, keeps it, and its comment says why.
+    - Check the chip with a long name in a browser spec through `renderWithShellStyles`, as `tests/browser/avatar_menu_wrap.spec.ts` does. Keep that spec passing.
+    - Cost: the change reaches eight stylesheets and their components, and their screens need a visual check.
+  - **C.** Add a browser check of every package part with long host text. It is a test for the class, a detection fix, so it needs the user's approval. Effort: Medium.
+- **Left out:**
+  - A wider chip or popover fails the goal for a longer name or place.
+  - A cut in each host fails the goal, because a host cannot know the room of the part.
+  - A `title` alone fails the goal, because the chip still grows.
+- **Wider fix:** B. A later part that draws a name or a place then gets the bound by default. C only detects the class, and the `implementation-review` skill prefers a structural fix.
+- **Previous examples:**
+  - On 2026-12-05 a long place hid the person's name in the people menus of `@mokly/ui` and in the cloud app's People here list. Each got its own wrap rule.
+  - `plans/follow-ups/inspect-long-words-overflow.md`: long names pass the edge of Inspect.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: two copies of a wrap rule drift in the path chip and the evidence cards.
+  - `plans/follow-ups/build-time-hour-overflow-narrow-card.md`: a group of one line passes the edge of a narrow card.
+- **Related:**
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same approach and possibly the same file. That item moves a rule that each part copies into one class of `packages/ui/src/reset/reset.css`. B here can put its class in the same sheet. The fixes do not conflict, and neither waits for the other.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same class. Its option C adds a shared `@mokly/ui` component for a path that wraps only between its parts. B here bounds a name or a place. The path component can use the part of B, or stand beside it. The fixes do not conflict.
+- **Recommendation:** B. One part bounds each name and place by default, so it fixes the chip and keeps the next part from copying the rule.
+- **Action:** fix after merge, apply B, because B reaches `FollowBar` and other package parts outside the menus that the branch fixed, and no host in this repository renders the chip.

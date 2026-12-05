@@ -1,60 +1,86 @@
 # Design rows place readers by CSS anchors
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Fix after merge.
-- **Added:** 2026-12-04, from the branch `calummoore/live-presence-cursors-implementation-degj`, the viewer components milestone of live presence.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/live-presence-cursors-implementation-degj`, the viewer components milestone of live presence. Rewritten on 2026-12-05 after the round 2 implementation review of that branch, finding 702, which found that the recorded fix failed the library consumer check.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx` line 41, the `readers` prop of `CatalogueView`. Lines 44 to 68 hold `RowReadersPlace`, lines 118 to 121 the row mapping, and lines 123 to 125 the use of `RowReadersPlace`.
-  - `examples/basic/design-canvas-presence.css` lines 66 to 90, the anchor rules.
+  - `examples/basic/specs/design/canvas/parts/catalogue.tsx` line 41, the `readers` prop of `CatalogueView`. Lines 44 to 68 hold `RowReadersPlace`, which renders the registered `chrome/row-readers` component at lines 62 to 65. Lines 118 to 121 hold the row mapping, and lines 123 to 125 the use of `RowReadersPlace`.
+  - `examples/basic/design-canvas-presence.css` lines 33 to 57, the anchor rules.
   - `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx` lines 19 to 48, the row schema of the design catalogue navigation part.
   - `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts` lines 96 to 120, `rowLink`, which builds the package record of each row.
   - `examples/basic/design-library/chrome/catalogue-navigation.css` lines 3 and 4, the package stylesheets of that part.
   - `tests/fixtures/design/adoption.json` lines 860 to 877, the two `chrome/row-readers` entries.
-  - `docs/protocol/mokly-design-component-library.md` lines 70 to 73, the record list of the catalogue navigation entry.
+  - `tests/design_catalogue.test.ts` lines 65 to 71, the test "shared components keep their pages, saved variants, and consumers", and its consumer check in `tests/helpers/design_catalogue_checks.ts` lines 61 to 78 and 107 to 109.
+  - The `chrome/row-readers` part: `row-readers.tsx`, `row-readers.view.tsx` and `row-readers.mockup.ts` under `examples/basic/specs/design/library/chrome/`, its sheet `examples/basic/design-library/chrome/row-readers.css`, its entries at `examples/basic/specs/design/library/metadata.ts` line 33 and `style_files.ts` line 25, its host rule at `examples/basic/design-library.css` line 110, and its saved variants at `tests/fixtures/design/expectations.json` line 55.
+  - `packages/ui/src/catalogue-tree/tree-link.tsx` line 121, where the package row draws `RowReaders`.
+  - `docs/protocol/mokly-design-components.md` lines 62 and 83 to 84, `docs/protocol/mokly-design-component-library.md` lines 29, 39 to 42 and 70 to 73, and `docs/protocol/mokly-design-component-library-canvas.md` lines 5 to 10, 27 and 123 to 126.
   - `examples/basic/specs/design/library/README.md` lines 162 to 165 and `examples/basic/design-library/README.md` lines 47 and 48, which describe the anchors.
-- **Reason:** The fix changes the shared catalogue navigation part that the desktop design screens render, and the presence drawings already show the readers where the product draws them.
+- **Reason:** Each way to draw the readers from the row record needs a user decision, and the drawings already show the readers where the product draws them, so the work waits until after the merge.
 
 - **Terms:**
   - **Design mockups:** the example catalogue pages under `examples/basic/specs/design` that draw the Browse shell, built from shared parts under `examples/basic/specs/design/library`.
   - **Row readers:** the avatars of the other people who read a catalogue entry, drawn at the end of its catalogue row before the changed mark.
   - **CSS anchor positioning:** the CSS feature of `anchor-name`, `position-anchor` and `anchor()` that places one element relative to another named element.
   - **Adoption table:** `tests/fixtures/design/adoption.json`, which names the shared design parts that the views of a design family must record.
+  - **Registered use:** a component instance whose component ID the catalogue records in the usage data of a design screen's view. A view records it when it renders the registered design component.
+  - **Library consumer rule:** the requirement at `docs/protocol/mokly-design-components.md` lines 83 and 84 that every inventory component has a page, its saved variants, and real screen consumers, directly or through composition.
 - **Background:**
-  - `docs/protocol/mokly-viewer-presence.md` lines 117 to 123 require the catalogue to draw each reader at the end of the row of its entry, before the row's changed mark.
-  - The live presence change gave the `@mokly/ui` catalogue link record a `readers` field, at `packages/ui/src/catalogue-tree/tree-records.ts` line 41. The package row draws them with `RowReaders`, and the viewer fills the field.
+  - `docs/protocol/mokly-viewer-presence.md` lines 132 to 136 require the catalogue to draw each reader at the end of the row of its entry, before the row's changed mark.
+  - The live presence change gave the `@mokly/ui` catalogue link record a `readers` field, at `packages/ui/src/catalogue-tree/tree-records.ts` line 41. The package row draws them with `RowReaders`, at `packages/ui/src/catalogue-tree/tree-link.tsx` line 121, and the viewer fills the field. The product draws `RowReaders` nowhere else. A design call of the live presence work, on 2026-12-04, made the readers a field of the row record.
   - The design catalogue navigation part renders the package tree. Its view passes the rows to `navigationSections` at `catalogue-navigation.view.tsx` line 101, and `rowLink` builds each package record.
   - The part's row schema has no `readers` field, and `rowLink` sets none.
   - `CanvasCatalogue` in `catalogue.tsx` passes its rows to the part through `NavTree` in `examples/basic/specs/design/parts/nav.tsx` lines 24 to 36. `NavNode`, at line 10 of that file, is the part's row type.
-  - The presence drawings give readers by row key. `examples/basic/specs/design/canvas/presence/many.tsx` lines 43 to 46 give them to the rows `welcome` and `details`. `cursors.tsx` line 69, in the same folder, gives them to `welcome`.
+  - The presence drawings give readers by row key. `examples/basic/specs/design/canvas/presence/many.tsx` lines 44 to 47 give them to the rows `welcome` and `details`. `cursors.tsx` line 79, in the same folder, gives them to `welcome`.
   - `CanvasCatalogue` draws the readers of each row in a separate `RowReadersPlace`, with the `chrome/row-readers` design part.
   - The anchor rules in `design-canvas-presence.css` pin each `RowReadersPlace` to its row: one `anchor-name` for each of the rows `welcome` and `details`. No other design file uses CSS anchors.
   - The two adoption entries make the three presence views record `chrome/row-readers`. `requiredComponents` in `tests/helpers/design_expectations.ts` lines 123 to 140 makes each view record each part that the adoption table names for it.
-- **Problem:** The drawings place readers by a mechanism that the product does not use. Each new row with readers needs a new anchor rule in `design-canvas-presence.css`.
+  - The test "shared components keep their pages, saved variants, and consumers" checks the library consumer rule. For each viewport, it asks that a design screen view records the component's ID in its usage, directly or inside another instance. Otherwise it reports `design/library/chrome/row-readers has no mobile screen consumer`, and the same for desktop. This check is separate from the adoption table.
+  - `RowReadersPlace` is the only design screen code that renders the registered `chrome/row-readers` component, so the three presence views are its only recorded uses.
+  - `@mokly/ui` is a published package, at version 0.25.1 in `packages/ui/package.json`.
+- **Problem:**
+  - The drawings place readers by a mechanism that the product does not use. Each new row with readers needs a new anchor rule in `design-canvas-presence.css`.
+  - Drawing the readers from the row record alone renders the package `RowReaders` inside the navigation part, which records only `chrome/catalogue-navigation`. The presence views then record no use of `chrome/row-readers`, and the test above fails for it in both viewports.
 - **Impact if no action:** The design drawing and the product can drift apart where a row's layout changes, and each new drawing with readers costs another CSS rule.
-- **Root question:** How do the design mockups draw the readers of a catalogue row?
+- **Root question:** How do the design mockups draw the readers of a catalogue row from the row record, as the product does, and still pass the library consumer rule?
 - **Options:**
   - **A.** Change nothing. Each new row with readers then needs another anchor rule. Effort: Small.
-  - **B.** Draw the readers from the row record, as the product does. Effort: Medium.
+  - B, C and D share these steps, which draw the readers from the row record:
     - Add an optional `readers` field to the row schema at `catalogue-navigation.tsx` lines 19 to 48. Use the reader schema of `examples/basic/specs/design/library/chrome/row-readers.tsx` lines 8 to 13: a name and a colour.
     - In `rowLink`, set `readers` from the row. Map each reader to the package record as `examples/basic/specs/design/library/chrome/row-readers.view.tsx` lines 17 to 21 do: the index of its colour, and its name as its `id`.
     - In `CanvasCatalogue`, merge each entry of `view.readers` into the row of its key, in the row mapping at `catalogue.tsx` lines 118 to 121.
-    - Delete `RowReadersPlace` at `catalogue.tsx` lines 44 to 68, its use at lines 123 to 125, and the anchor rules at `design-canvas-presence.css` lines 66 to 90.
+    - Delete `RowReadersPlace` at `catalogue.tsx` lines 44 to 68, its use at lines 123 to 125, and the anchor rules at `design-canvas-presence.css` lines 33 to 57.
     - Import the package stylesheets of the readers and of the avatars in `examples/basic/design-library/chrome/catalogue-navigation.css`, as `AGENTS.md` requires for each package part that a design part renders. `examples/basic/design-library/chrome/row-readers.css` lines 3 and 4 import them today.
-    - Delete the two `chrome/row-readers` entries at `adoption.json` lines 860 to 877, because the presence views then do not render that part. Otherwise `requiredComponents` still requires them to record it.
-    - Keep the `chrome/row-readers` part and its library entry, whose saved variants `tests/fixtures/design/expectations.json` line 55 lists.
     - Add `readers` to the record list at `docs/protocol/mokly-design-component-library.md` lines 70 to 73.
     - Update the anchor text in `examples/basic/specs/design/library/README.md` lines 162 to 165 and `examples/basic/design-library/README.md` lines 47 and 48.
-- **Left out:** A slot at each row's end, because the product draws readers from the row record, not from a slot. Fewer than three approaches are real, because the drawing either takes the readers from the row record or places them over the row.
+    - Each way must pass the test "shared components keep their pages, saved variants, and consumers" at `tests/design_catalogue.test.ts` lines 65 to 71, in both viewports.
+  - **B.** The shared steps, and an input of the package tree with which the design navigation draws the registered `chrome/row-readers` component inside its row. The design view renders the package `CatalogueNavigation`, which renders `CatalogueTree` (`packages/ui/src/catalogue-tree/catalogue-tree.tsx` line 172), which renders `RowLink` (`tree-link.tsx` line 85 in the same folder). So the input goes on `CatalogueNavigation`, and the two parts pass it down to `RowLink`, which draws the readers at line 121. The package row keeps drawing `RowReaders` when no input is given, as the product needs. The presence views then still record `chrome/row-readers`, inside the instance range of `chrome/catalogue-navigation`, so the two adoption entries and the part's page stay. Cost: the input changes the published `@mokly/ui` for the design alone, so its API needs the user's agreement, and it needs package tests. Effort: Medium.
+  - **C.** The shared steps, and a change of the library consumer rule: a package part that a recorded parent renders counts as a use of the shared part that renders the same package part. Delete the two `chrome/row-readers` entries at `adoption.json` lines 860 to 877, and keep the part and its page. The check at `design_catalogue_checks.ts` lines 61 to 78 compares only the `componentId` of each recorded use, so C also needs a way to find the package part inside a recorded parent, such as a map from each shared part to the root class of the package part that it renders. Cost: it changes the requirement at `docs/protocol/mokly-design-components.md` lines 83 and 84 and loosens the consumer check at `design_catalogue_checks.ts` lines 61 to 78, so it needs the user's approval. Effort: Medium.
+  - **D.** The shared steps, and retire `chrome/row-readers`: show the readers in the gallery through a saved variant or a control of `chrome/catalogue-navigation`.
+    - Remove the part's page and its three saved variants, its entry at `tests/fixtures/design/expectations.json` line 55, its entries at `examples/basic/specs/design/library/metadata.ts` line 33 and `style_files.ts` line 25, its stylesheet `examples/basic/design-library/chrome/row-readers.css`, the host rule at `examples/basic/design-library.css` line 110 and its comment at lines 103 and 104, and the two adoption entries.
+    - Move the reader type, `RowReadersProps["readers"]`, to the navigation part, because `examples/basic/specs/design/canvas/presence/parts/people.ts` lines 2 and 35 and `catalogue.tsx` lines 6 and 41 import it from `row-readers.tsx`.
+    - A new saved variant of the navigation part also changes its list at `tests/fixtures/design/expectations.json` line 4, its table row at `docs/protocol/mokly-design-component-library.md` line 29, and its entries in `tests/fixtures/design-library/browser-inventory.json` from line 835.
+    - Update the Canvas parts page at `docs/protocol/mokly-design-component-library-canvas.md` lines 5 to 10, 27 and 123 to 126, the counts at `docs/protocol/mokly-design-component-library.md` lines 39 to 42 and `docs/protocol/mokly-design-components.md` line 62, `examples/basic/specs/design/library/README.md` lines 138 and 162 to 165, and `examples/basic/design-library/README.md` lines 70 to 72.
+    - Cost: it removes a gallery part that is on `origin/main` after the merge and changes protocol inventory pages, so it needs the user's approval. It needs no new package input and no looser check. Effort: Medium.
+- **Left out:**
+  - A slot at each row's end, because the product draws readers from the row record, not from a slot.
+  - Removing only the adoption entries, because the consumer check is separate and still fails.
+  - A hidden or off-row `chrome/row-readers` instance only for the record, because the library consumer rule asks for real screen consumers.
+  - Drawing the rows in the design part, because a design part renders the package component and keeps no copy (`docs/protocol/mokly-design-components.md` lines 13 to 20).
+  - Replacing the package's `RowReaders` module in the design build, because the package never imports consumer code (`docs/protocol/mokly-ui-package.md` lines 27 and 28).
 - **Wider fix:** None. The class is a drawing that keys its own CSS rule to one named row or frame, because a shared design part lacks a fact that the drawing needs.
-  - No single change prevents the class, because each shared part must carry its own fact. B does so here, and option B of `plans/follow-ups/canvas-side-by-side-pair-rules.md` does so for frames.
+  - No single change prevents the class, because each shared part must carry its own fact. B, C and D do so here, and option B of `plans/follow-ups/canvas-side-by-side-pair-rules.md` does so for frames.
   - A lint against design selectors keyed to one name would add a new gate, which needs the user. It would also hit the 22 `option[value=…]` selectors with which the native pickers of the Canvas stylesheets show the checked frame or step.
-- **Previous examples:** `plans/follow-ups/canvas-side-by-side-pair-rules.md`. There, the design stylesheets need one hide rule for each chosen frame name, at `examples/basic/design-canvas-components.css` lines 93 to 100 and `examples/basic/design-canvas-changes.css` lines 136 to 145.
+- **Previous examples:**
+  - `plans/follow-ups/canvas-side-by-side-pair-rules.md`. There, the design stylesheets need one hide rule for each chosen frame name, at `examples/basic/design-canvas-components.css` lines 93 to 100 and `examples/basic/design-canvas-changes.css` lines 136 to 145.
+  - `plans/follow-ups/design-views-draw-unregistered-links.md` records the consumer requirement of another shared design component, the external link.
 - **Related:**
-  - `plans/follow-ups/canvas-aggregate-row-targets.md`: the same code. Its options change the row mapping of `CanvasCatalogue` at `catalogue.tsx` lines 99 to 122 and the record that `rowLink` builds. B adds readers to the same mapping and record. They do not conflict, so one branch rebases on the other. That item waits for the user, and B does not wait for it.
+  - `plans/follow-ups/canvas-aggregate-row-targets.md`: the same code. Its options change the row mapping of `CanvasCatalogue` at `catalogue.tsx` lines 99 to 122 and the record that `rowLink` builds. B, C and D add readers to the same mapping and record. They do not conflict, so one branch rebases on the other. That item waits for the user, and this work does not wait for it.
   - `plans/follow-ups/removal-branch-action-row-target.md`: the same code, as above. Its options change the links that the same row mapping assigns. They do not conflict.
   - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same class. Its design stylesheets key one hide rule to each chosen frame name, because the shared stage does not mark the chosen pair.
   - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same cause, a design part that does not follow its package part. That item copies package markup, and this item lacks a package record field.
-  - `plans/follow-ups/ui-design-package-import.md`: B adds two repository-path imports of `@mokly/ui` stylesheets to `catalogue-navigation.css`. The answer there decides the form of those imports.
-  - `plans/follow-ups/design-views-draw-unregistered-links.md`: options that conflict. Its option D checks that the root element of each shared component lies in an instance range of its registered design part. Under B here, the presence views draw the package `RowReaders` inside the range of `chrome/catalogue-navigation`, and they stop recording `chrome/row-readers`. So D there must accept a package part inside the range of a registered part that renders it.
-- **Recommendation:** B. The drawing then takes the readers from the row record, as the product does, and a new row with readers needs no CSS rule.
-- **Action:** fix after merge, apply B, because it changes the shared catalogue navigation part of the desktop design screens, and the drawings already show the readers correctly. The doc edit needs no user decision. It lists a field that depicts the readers rule in force at `docs/protocol/mokly-viewer-presence.md` lines 117 to 123, and no drawing changes.
+  - `plans/follow-ups/ui-design-package-import.md`: the shared steps add two repository-path imports of `@mokly/ui` stylesheets to `catalogue-navigation.css`. The answer there decides the form of those imports.
+  - `plans/follow-ups/design-library-variant-single-list.md`: the same test data. D removes the saved variants of `chrome/row-readers` and adds one to `chrome/catalogue-navigation`. Today each such change edits both `tests/fixtures/design/expectations.json` and `tests/fixtures/design-library/browser-inventory.json`. That item keeps one list, so the branch that lands second edits only the list that stays.
+  - `plans/follow-ups/design-views-draw-unregistered-links.md`: options that conflict, for C only. Its option D checks that the root element of each shared component lies in an instance range of its registered design part. Under C here, the presence views draw the package `RowReaders` inside the range of `chrome/catalogue-navigation`, and they stop recording `chrome/row-readers`, so D there must accept a package part inside the range of a registered part that renders it. Under B, the presence views still record `chrome/row-readers`, inside the range of `chrome/catalogue-navigation`, and under D, the part leaves the inventory, so neither conflicts with D there.
+  - `plans/follow-ups/phone-gap-pointer-cut-off.md`: the same drawing files, at other lines. That item moves Maya Chen's gap pointer in `examples/basic/specs/design/canvas/presence/cursors.tsx`, and this item changes the readers of the rows that `cursors.tsx` and `many.tsx` draw. The fixes do not conflict.
+- **Recommendation:** D. The product draws the readers only inside a catalogue row, and D draws them there too, with no new package input and no looser check. If the user wants to keep the gallery part, B keeps its recorded uses.
+- **Action:** ask the user, because each way needs a user decision: B changes the API of the published `@mokly/ui`, C changes the library consumer requirement and loosens its check, and D removes a gallery part and changes protocol inventory pages.

@@ -1,0 +1,62 @@
+# Parity skips the presence menu rows
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 206 and a problem outside the scope that its finding check found.
+- **Location:**
+  - `docs/mockups/src/_tests_/control-labels.ts` lines 6 to 22, `controlLabels`, which reads only Firna buttons and radios, at lines 10 and 11.
+  - `docs/mockups/src/_tests_/app-parity-reads.ts` lines 42 to 50, `drawnLabels`.
+  - `docs/mockups/src/_tests_/owners/viewer-presence.ts` lines 3 to 33, the owners of the presence pages, and `docs/mockups/src/_tests_/owners/viewer-panels.ts` lines 24 to 27, the owner comment of the account menu.
+  - `docs/mockups/src/screens/product/viewer/presence-menu.tsx` lines 58 to 76 (`PersonItems`) and `packages/app/src/viewer/presence-menu.tsx` lines 88 to 106 (`personItems`), the drawn and the live Go to and Follow.
+  - `docs/mockups/src/screens/product/viewer/menu-rows.tsx` lines 35 to 57 (`MenuRow`), the drawn menu rows.
+  - `docs/protocol/cloud/product-mockups.md` lines 84 to 98, the parity rule.
+- **Reason:** The recommended option makes the parity check read the menu rows of every page, which is a test for the class, and that choice needs the user's approval.
+- **Category:** Test.
+
+- **Terms:**
+  - **Parity check:** the mockup tests that compare the labels of the built cloud drawings with the app source that renders each screen, in `docs/mockups/src/_tests_/app-parity.test.ts`.
+  - **Owner:** an app source file that a drawn page names in `docs/mockups/src/_tests_/owners/`. Each label that the page draws must be a string literal in one of its owners.
+  - **Presence menu:** the menu of one person in the viewer bar, which their avatar or their row in the list of people opens. It offers Go to and Follow.
+- **Background:**
+  - `docs/protocol/cloud/product-mockups.md` lines 84 to 98 require that every action label, segmented option and state title that a screen draws is a string literal in the app source that renders the screen.
+  - `drawnLabels` (`app-parity-reads.ts` lines 42 to 50) collects the labels of a page through `controlLabels`. That reader takes only elements with a `firna-button-*` test ID or the `radio` role (`control-labels.ts` lines 10 and 11).
+  - The app writes Go to and Follow as menu rows (`packages/app/src/viewer/presence-menu.tsx` lines 88 to 106), and so does the drawing (`docs/mockups/src/screens/product/viewer/presence-menu.tsx` lines 58 to 76).
+  - The account, More and presence drawings share the drawn rows of `docs/mockups/src/screens/product/viewer/menu-rows.tsx`. Each row holds its label in `fo-canvas-menu-text` (line 86). A row that leads to a drawing or a site page is a link with the `menuitem` role (lines 44 to 55).
+  - A row whose outcome no drawing shows is a plain element with no link and no role (line 56). The live presence work chose this on 2026-12-04. The comment at lines 5 to 13 gives the reason: the catalogue's interactive-role policy gives the `menuitem` role only to a link with an address or to a registered control (`docs/mockups/src/_tests_/interactive-role-policy.ts` lines 45 to 60). Since 2026-12-05 such a row also takes the default cursor, not a control's pointer (`docs/mockups/styles/product/viewer-canvas-menu.css` lines 117 to 123), so it does not look like a control that does nothing.
+  - Two pages draw a person's menu with Go to and Follow: `product/viewer/standalone/person-menu`, the menu of Alex, and `product/viewer/standalone/person-menu/from-list`, the menu of Jordan Lee that a row of the list opens. `product/viewer/standalone/person-menu/people` draws the list of people. The owners of all three name only the files of the bar (`owners/viewer-presence.ts` lines 11 to 33). They do not name `viewer/presence-menu.tsx`.
+  - Alex's Go to and Follow link to drawings. Jordan Lee's Go to links to the drawing of many people, but his Follow has no link and so no role, because no drawing follows him (`docs/mockups/src/screens/product/viewer/presence-destinations.ts` lines 46 to 62).
+  - A design call of the live presence work, on 2026-11-24, says that a click on an avatar opens a menu with Go to and Follow, and that the mockups check this.
+- **Problem:**
+  - The parity check never compares the presence menu rows. A rename of Follow in the drawing alone passes the parity check and the app's own label test, the test at `packages/app/src/_tests_/viewer/presence-bar.test.ts` line 134, which checks Go to and Follow at lines 150 to 153.
+  - The same gap exists on `origin/main` for every menu. The parity check does not compare the row labels of the account, More, GitHub and token menus either, and no other item records that.
+- **Impact if no action:** The catalogue can teach reviewers an action name that differs from the one that the app shows, in the presence menu and in each other menu.
+- **Root question:** How do the drawings and the app keep the same names for the actions of their menus?
+- **Options:**
+  - **A.** Give the two pages that draw a person's menu, `person-menu` and `person-menu/from-list`, their real owner, `viewer/presence-menu.tsx`, and compare the fixed action labels of that menu. Prove that the check fails when only the drawing renames Follow. The owner alone is not enough: the owner check fails while no label that the reader finds on the page is a literal of that file (`docs/mockups/src/_tests_/app-parity-owners.ts` lines 79 to 83). So A also makes the reader take the rows of this menu, by their `menuitem` role. The reader then skips a row with no link, such as Jordan Lee's Follow on `person-menu/from-list`. A rename of Follow still fails on `person-menu`, where Alex's Follow links, because both pages draw one `PersonItems`. Effort: Small.
+  - **B.** Declare the actionable parts of each viewer menu in the parity owner model, and compare their labels by role. This also reaches the other viewer menus. Effort: Medium.
+  - **C.** Share the menu action names at the cloud layer. The app gives the handlers, and each drawing gives its destinations. This needs an agreed shared source for the copy of the mockups and the app. It changes the rule that each label is a literal in the owning app source (`product-mockups.md` lines 84 and 85), unless the shared module counts as that source. Effort: Large.
+  - **D.** Make the label reader read the menu rows of every page. Effort: Small.
+    - `controlLabels` also takes the `menuitem`, `menuitemradio` and `menuitemcheckbox` roles. It reads the label part of a row, `fo-canvas-menu-text` when the row has one, so avatar letters and places stay out.
+    - Name `viewer/presence-menu.tsx` as an owner of the two pages that draw a person's menu, `person-menu` and `person-menu/from-list`, but not of `person-menu/people`, which draws only data.
+    - Like A, D skips a drawn row with no link, because such a row has no role: Jordan Lee's Follow, and each later row whose outcome no drawing shows. Option B of `plans/follow-ups/menu-rows-take-no-link.md` closes that gap only if the user accepts a package row that keeps the `menuitem` role and a control's feedback without an address. As written, that B asks for a package row with no role where the row has no address, so D still skips such a row.
+    - Correct the owner comment that calls the Theme choice the only compared control of the menus (`owners/viewer-panels.ts` lines 24 to 27), and the comment of the presence owners (`owners/viewer-presence.ts` lines 3 to 10).
+    - Prove once that the parity test fails when only the drawing renames Follow.
+    - On 2026-12-04 the built pages showed that the owners of the account, More, GitHub and token menus already write each row label, so D needs no allowance.
+    - No protocol doc changes, because the contract already asks for every action label.
+    - Risk: D is a test for the class, so it needs the user's approval.
+  - **E.** Draw both menus with one component. The app renders the `@mokly/ui` `AvatarMenu`, which already writes Go to and Follow (`packages/ui/src/avatar-menu/avatar-menu.tsx` lines 152 to 164), and the drawing renders the same part. The names then have one source, and no comparison is necessary. Cost: the app needs `@mokly/ui` as a direct dependency or an export from `@mokly/viewer`, against the rule that `@mokly/viewer` is the app's only direct Mokly dependency (`docs/protocol/cloud/repository-typescript.md` line 36). The menu takes the keyboard model of the package in place of the cloud `menu-list.tsx`. Package rows take no address, so the drawn rows stop linking to the Go to and Follow drawings. Effort: Large.
+- **Left out:**
+  - Name the app owner alone. The owner check then fails, and the menu labels stay outside the comparison.
+  - An assertion in the app only. It cannot detect a change to the drawing.
+  - Declare Go to and Follow as sentences in `app-sentences.ts`. It fails the goal. The sentence check finds a substring anywhere in the page and in the owner source (`docs/mockups/src/_tests_/app-parity-sentences.ts` lines 34 and 78). The catalogue links below a person's menu say "Go to: " and then the person's place, and "Follow: following " and then the person's name (`docs/mockups/src/screens/product/viewer/presence-menu-screen.tsx` lines 50 to 55), and the app file holds `FollowGlyph` and `onFollow`. So a rename on either side still passes.
+  - A drawing test with the labels copied into it, as `docs/mockups/src/_tests_/viewer-account-menu.test.ts` line 42 does for the account rows. It fails the goal, because each side meets a copy, not the other side.
+  - A render comparison of the app's `PresenceMenuBody` with the drawn rows. The parity suite already tests this contract, and a new case goes into that test, not into a second mechanism.
+  - A reader of every interactive role, links included. For this item, D is better on every point: links carry no presence action, and the catalogue links of each drawing would need allowances. That choice stays with `plans/follow-ups/parity-skips-pane-facts-and-links.md`, and D works with either answer there.
+- **Wider fix:** D. It still catches the drift when the next menu has another shape or stands on another screen. C and E protect only the names or the component that they share, and each waits for a larger decision.
+- **Previous examples:** `plans/follow-ups/parity-skips-pane-facts-and-links.md` records other labels that the same reader does not compare.
+- **Related:**
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`: the same code. Both items widen what `controlLabels` reads. That item asks about fact values and external links, and this item asks about menu rows. D works with either answer there.
+  - `plans/follow-ups/menu-rows-take-no-link.md`: the same code, and a trade-off between the two items. Its option B moves the cloud menus onto the `@firna/ui` `DropdownList` and deletes the cloud rows. It also asks the `@firna/ui` change for a row without an address that keeps the form of a drawn row that leads nowhere: no role, no tab stop, no pointer and no hover fill. With that row, the reader of A and D still skips a row that leads nowhere, such as Jordan Lee's Follow. Only if the user accepts a package row that keeps the `menuitem` role and a control's feedback without an address does the reader see that row. That row then looks like a control that does nothing. A package row has no `fo-canvas-menu-text`, so the reader of D then reads the row's whole text.
+  - `plans/follow-ups/full-bar-avatars-lose-overlap.md`: a shared wider fix, through E here and F there. E here draws the people's menus with the `@mokly/ui` `AvatarMenu`, and F there draws the stack with `AvatarStack`. Both need the app to depend on `@mokly/ui` directly, so one answer serves both.
+- **Recommendation:** D. It costs about the same as A, closes the gap of the reader for every menu, needs no allowance, and also catches a new person-menu page that misses its owner. If the user declines a test for the class, apply A, which the design call of the live presence work already asks for.
+- **Action:** ask the user, because D is a test for the class: it makes the parity check read the menu rows of every page, and the user approves each such test.

@@ -1,0 +1,58 @@
+# Compare views replay on the wrong pane
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 402.
+- **Location:**
+  - `packages/viewer/src/shell/comparison_cells.tsx` lines 113 to 138 (`sideCells`), which gives both panes one frame reference at line 122.
+  - `packages/viewer/src/shell/canvas_stage_geometry.ts` lines 22 to 39 (`stageFrameRef` and `sameFrameRef`), lines 130 to 144 (`readStageView`) and lines 146 to 180 (`stageMove`), with the frame match at lines 158 to 164 and its comment at line 169.
+  - `docs/protocol/mokly-viewer-presence.md` lines 55 to 88, the Stage View section, and `docs/protocol/mokly-viewer-api.md` lines 68 to 76 (`FrameRef`).
+  - The code that option C changes beside the viewer: `FrameRef` in `packages/viewer/src/host/types.ts` lines 35 to 41, `PresenceFrame` in `crates/mkc-live-interface/src/presence.rs` lines 131 to 158, `frameRef` in `packages/app/src/presence/people.ts` lines 96 to 103, `anchor` in `packages/app/src/presence/place.ts` lines 72 to 88, and the generated `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`.
+- **Reason:** The recommended C adds a pane side to the frame identity of the viewer API and the live message, which no recorded user decision covers.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Side by side:** the compare mode of the Changes tab that draws the Before and Current versions of one chosen frame in two panes, next to each other.
+  - **Stage view:** a `StageView`: the canvas's zoom and the point under the stage's centre, as a point of the frame nearest that centre.
+  - **`FrameRef`:** the viewer's public name of one canvas frame: `screenPath`, an optional `stepIndex`, an optional `viewport`, and `colorScheme`.
+  - **Pane side:** the version that a Side by side pane draws: Before or Current.
+- **Background:**
+  - The host can replay the stage view of one viewer in another viewer. The cloud app does this for Follow: it sets the person's views on the follower's stage with `setStageView` (`packages/app/src/presence/follow-session.ts` line 87).
+  - `docs/protocol/mokly-viewer-presence.md` lines 57 to 59 say that a stage view gives the point under the stage's centre as a point of the frame nearest that centre. `docs/protocol/mokly-viewer-api.md` line 68 says that a `FrameRef` names one canvas frame.
+  - Side by side draws two panes of one compared frame (`docs/protocol/mokly-comparison-panes.md` lines 145 to 153). `sideCells` gives both panes the same frame reference (`comparison_cells.tsx` line 122).
+  - `readStageView` (`canvas_stage_geometry.ts` lines 130 to 144) measures the point from whichever pane is nearest the centre. `stageMove` (lines 146 to 180) anchors on whichever matching pane is nearest the centre in the receiver's own layout (lines 158 to 164). The comment at line 169 records that choice.
+  - Go to restores the reader's own kept view with `exactFrame: true` (`follow-session.ts` lines 115 to 117, `mokly-viewer-presence.md` lines 76 to 78). In Side by side, that restore also anchors on the nearest pane.
+  - Each viewer keeps its own compare mode, which starts at Current, with no compare (`packages/viewer/src/shell/use_comparison.ts` lines 149 to 152). Follow keeps the reader's own tab on the same publication, and it opens Browse on another publication (`packages/app/src/screens/viewer/presence.tsx` lines 101 to 106). So the usual pair is a sender in Side by side and a receiver with no compare.
+  - The gap between the columns of a screen section keeps its size at every zoom. It is 44 pixels in the wide layout and 16 pixels in the compact layout (`packages/ui/src/canvas-section/section-layout.ts` lines 73 and 104).
+  - Compared frames take no part in pointers (`mokly-viewer-presence.md` lines 24 to 27), and Changes draws no remote selection (lines 152 and 153). So the shared reference reaches the stage views only.
+  - Each option changes a requirement of the Stage View section. A names a point over Before from Current, B makes the area of a frame cover both panes, and C and D add a rule. So each option states its Side by side rule in that section in the same change.
+- **Problem:** Both panes match one `FrameRef`, so a report cannot say which version its point names. The receiver anchors on its own nearest pane. So a report from the centre of Current can put the matching point of Before at the receiver's centre.
+- **Screenshot:** None, because nobody ran the case: it needs two live readers, one of them in Side by side, and a replay of the sender's view.
+- **Impact if no action:** A host cannot use a reported view to move a second viewer to the version that the first reader studies. The second reader can study the wrong version.
+- **Root question:** Which version, and which point of it, does a stage view name while the sender's canvas draws two versions of one frame? A receiver can show Side by side, a compare mode that draws both versions in one frame, or no compare. The answer must put each of them on the same version and point.
+- **Options:**
+  - **A.** Use the Current pane as the origin of every Side by side report and replay, and measure a point over Before as an offset from Current. This adds a comparison rule to both paths. A report over Before is then a negative point of Current, so a receiver with no compare moves left of its one frame. Effort: Small.
+  - **B.** Give each compared frame one logical area for stage views, with one origin for both panes, and use that area to read and to apply views. Test a replay from a receiver over Before to a sender over Current. Effort: Medium.
+    - Take the origin at the top left of the pair as an example. A report over Current then moves a receiver with no compare right of its frame, by the gap plus the offset. The current code keeps that receiver on its frame, so B makes the usual pair worse.
+    - The gap differs by 28 pixels between a wide and a compact reader, so one origin misplaces the other pane by 28 pixels between them. `mokly-viewer-presence.md` lines 84 to 86 give this layout difference as the reason against canvas points.
+    - Build the area in the view path only. `frameAreas` (`canvas_stage_geometry.ts` lines 77 to 102) also feeds the gap limits of remote cursors (`packages/viewer/src/shell/remote_cursor_places.ts` line 117) and the pointer report (`packages/viewer/src/shell/canvas_stage_pointer.ts` line 194).
+  - **C.** Carry the pane side in `FrameRef` and in `PresenceFrame`. Define where a view of one side lands when the receiver shows another compare mode. Update the viewer API, the viewer presence contract and the cloud message contract. Effort: Large.
+    - Change `stageFrameRef`, `sameFrameRef`, `sideCells`, `readStageView` and `stageMove`. Change `frameRef` in `people.ts` and `anchor` in `place.ts`, which turn the frame anchor of the live message into a `FrameRef` and back.
+    - Run `cargo xtask openapi`, which writes `docs/api/openapi.json` and regenerates `packages/app/src/api/generated/schema.ts`.
+    - In one change with option C of `plans/follow-ups/use-case-steps-share-cursor-identity.md`, the two new fields share one revision of the frame identity, one contract revision and one generation run. C then costs less.
+  - **D.** Keep the reports per pane, as now. In `stageMove`, when two shown areas match the frame, anchor on the Current pane, not on the pane nearest the centre. Mark the pane in `sideCells`, and test a replay on a receiver whose centre is over Before. Cost: a Side by side receiver shows Current while the sender reads Before, so D meets the goal only for Current. That receiver also still jumps by one pane width when the sender crosses the gap. D keeps each receiver that shows one frame as now, and it needs no wire change. Effort: Small.
+- **Left out:**
+  - Choose the first pane only on replay. It fails the goal for each report from Current. This reason does not apply to D, which chooses Current.
+  - Remove comparison views from the reports. It breaks the rule that the viewer reports each change of the view (`mokly-viewer-presence.md` lines 61 and 62). It also removes the sharing of pan and zoom in Changes.
+  - Let Follow take the tab and the compare mode of the sender, so that A or B sees one mode on both sides. It needs a wire change and a viewer API for the compare mode, which is more work than C. It also overrides the reader's own tab, which `presence.tsx` lines 101 to 106 keep. C is better on every point.
+  - Change only the report rule. It fails the goal, because the receiver still anchors on its own nearest pane.
+  - Fix it in the host. The cloud app sees neither the panes nor the compare mode of either reader.
+- **Wider fix:** C. With a pane side here and the use case of a step from option C of the use-case item, a `FrameRef` names one drawn frame everywhere. B does not prevent the class, because it must know the layout and the compare mode of the receiver.
+- **Previous examples:** `plans/follow-ups/canvas-side-by-side-pair-rules.md` lines 32 and 33 record, in the Canvas design drawings, a Side by side pair whose two frames carry one frame name. `plans/follow-ups/use-case-steps-share-cursor-identity.md` records another `FrameRef` that names more than one frame.
+- **Related:**
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same cause, a shared wider fix, and a decision to answer together. Both problems occur because one `FrameRef` can name more than one drawn frame. There, two use cases show one screen at the same step. Here, the two panes of Side by side share one reference. `sameFrameRef` (`canvas_stage_geometry.ts` lines 32 to 39) and the frame match of `stageMove` (lines 158 to 160) match both. Option C there and option C here each add a field to `FrameRef` and to `PresenceFrame`, so one change of the frame identity can carry both.
+  - `plans/follow-ups/mutual-follow-drifts.md`: the same code. Its options change `readStageView` and `stageMove`, which each option here also changes. The fixes do not conflict, and one test harness with two stages that exchange views can serve both items.
+  - `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md`: the same code, for B only. That item changes how the receiver limits a gap cursor by the frame areas. If B here built its pair area inside `frameAreas`, it would change those areas too, so B builds the area in the view path only.
+  - `plans/follow-ups/instance-refs-share-use-case-steps.md`: the same public types file. Its option B adds the use case of a step to `InstanceRef` in `packages/viewer/src/host/types.ts`, beside the `FrameRef` that C here changes. With C here, one release of the public types can carry both changes.
+- **Recommendation:** C, done with option C of `plans/follow-ups/use-case-steps-share-cursor-identity.md` as one change of the frame identity. Only a pane side tells the receiver which version a point names. So only C keeps correct both the Side by side receivers and the receivers that show one frame. B moves a receiver with no compare off its frame each time the sender reads the pane that is not the origin. D is the fallback if the user refuses the wire change.
+- **Action:** ask the user, because C adds a pane side to the documented frame identity and the live message, and no recorded user decision covers that change.

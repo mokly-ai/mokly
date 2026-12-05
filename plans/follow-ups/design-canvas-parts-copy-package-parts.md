@@ -10,8 +10,8 @@
   - The sheet of each of these eleven views, with the same name under `examples/basic/design-library/{group}/`.
   - The package parts under `packages/ui/src/`: `canvas-selection/`, `canvas-frame/`, `canvas-zoom-pill/`, `swipe-divider/`, `change-stepper/`, `compare-modes/`, `floating-panel/`, `panel-tabs/`, `canvas-dock/`, `frames-filter/`, `inspect-selection/box-model.tsx`, and `icons/canvas-icons.tsx`.
   - The shared Canvas sheets under `examples/basic/` that select the classes and the `data-` hooks of these parts: `design-canvas.css`, `design-canvas-changes.css`, `design-canvas-compact.css`, `design-canvas-components.css`, `design-canvas-flows.css`, `design-canvas-inspect.css`, `design-canvas-loading.css`, `design-canvas-outcomes.css`, `design-canvas-presence.css`, `design-canvas-props.css`, `design-canvas-sections.css` and `design-canvas-shell.css`.
-  - `docs/protocol/mokly-design-component-library-canvas.md` lines 8 to 10, and `AGENTS.md` lines 213 to 221.
-- **Reason:** The copies were on `origin/main` before this branch, and each move changes the requirement at `mokly-design-component-library-canvas.md` lines 8 to 10, which needs the user.
+  - `docs/protocol/mokly-design-component-library-canvas.md` lines 8 to 11, and `AGENTS.md` lines 213 to 221.
+- **Reason:** The copies were on `origin/main` before this branch, and each move changes the requirement at `mokly-design-component-library-canvas.md` lines 8 to 11, which needs the user.
 
 - **Terms:**
   - **Design library part:** a shared component of the design mockups under `examples/basic/specs/design/library`, with its own sheet under `examples/basic/design-library`.
@@ -21,11 +21,11 @@
   - **Keyboard-stop check:** `keyboardStopViolations` in `tests/helpers/design_rules.ts` lines 110 to 128. On a design screen, it reports each enabled button. It also reports each element with a `tabindex` other than `-1`, unless the element is an `a` element.
 - **Background:**
   - `AGENTS.md` lines 213 to 221, under Product, say that for a shared component that `@mokly/ui` provides, the design view imports the package component. The sheet imports the package stylesheets of that component and of each package component that it renders.
-  - `mokly-design-component-library-canvas.md` lines 8 to 10 say that each of its thirteen parts implements its own markup and stylesheet, apart from the cursor and the row readers.
+  - `mokly-design-component-library-canvas.md` lines 8 to 11 say that each of its thirteen parts implements its own markup and stylesheet, apart from the cursor and the row readers, and that the selection draws another person's selection with the `@mokly/ui` selection of other readers.
   - PR #488, commit `6d4f4f6cf` of 2026-11-24, added these design parts, their package parts, and that sentence. On `origin/main`, the sentence gives the reason that `@mokly/ui` does not provide these parts. The package parts of the same commit made that reason false, and this branch removed it.
-  - Some design files render package parts already. `canvas/cursor.view.tsx` renders `CanvasCursor`, and `examples/basic/design-library/canvas/cursor.css` line 3 imports its stylesheet. `examples/basic/specs/design/library/chrome/row-readers.view.tsx` renders `RowReaders`.
+  - Some design files render package parts already. `canvas/cursor.view.tsx` renders `CanvasCursor`, and `examples/basic/design-library/canvas/cursor.css` line 3 imports its stylesheet. `examples/basic/specs/design/library/chrome/row-readers.view.tsx` renders `RowReaders`. `canvas/selection.view.tsx` renders `CanvasSelection` for another person's selection, at line 44, and `examples/basic/design-library/canvas/selection.css` line 11 imports its stylesheet.
   - `canvas/frame_compare.tsx` lines 7 and 8 import the package `comparison-pane` and `comparison-stage`. `canvas-frame.view.tsx` imports `FrameComparison` from it at line 9, and `examples/basic/design-library/canvas/canvas-frame.css` lines 8 and 9 import their stylesheets.
-  - The presence change added a `people` form to the package `CanvasSelection` and a `remote` variant to the design selection, each drawn separately.
+  - The presence change added a `people` form to the package `CanvasSelection` and a `remote` variant to the design selection. Since 2026-12-05 that variant renders the `people` form with its one person. The other variants of the design selection keep their own markup.
   - The design parts and the package parts that they copy:
 
     | Design part                                      | Package part                                                 |
@@ -46,14 +46,14 @@
   - `CanvasGlyph` has 20 names and `CanvasIcon` has 22. The 15 names that both sets hold draw the same strokes.
   - The design `minus`, `plus` and `folder-branch` draw the strokes of the package `zoom-out`, `zoom-in` and `branch`. The design `chevron-up` is the package `chevron` turned 180 degrees, as the sheet of `ChangeStepper` turns it.
   - The design `refresh` draws the strokes of `RefreshGlyph`, which only `packages/ui/src/compare-modes/compare-icons.tsx` holds, at a fixed 15 pixels.
-- **Problem:** Eleven design parts and the design glyphs copy the package parts in the table above, against the rule of `AGENTS.md`. Only the cursor and the row readers render their package parts.
+- **Problem:** Eleven design parts and the design glyphs copy the package parts in the table above, against the rule of `AGENTS.md`. Only the cursor, the row readers and the `remote` variant of the selection render their package parts.
 - **Impact if no action:** Each change to a package part needs a matching hand edit of its design copy. The drawings can show a part that the product no longer draws.
 - **Root question:** How do the design parts of the Canvas viewer stay the same as the parts that the product renders?
 - **Options:**
   - **A.** Change nothing. Each change of a package part then needs a hand edit of its copy. Effort: Small.
-  - **B.** Move the five parts and the glyphs that need no new package form, and keep the other six as copies. Name the six in lines 8 to 10 of the canvas library doc. Effort: Large.
-    - The selection draws each variant with `CanvasSelection`. The design stylesheets hide its tags through `.cv-sel-name`, `.cv-sel-size` and `.cv-sel-pad` at `examples/basic/design-canvas-compact.css` line 145. They hide those three and `.cv-sel-person` at `examples/basic/design-canvas-shell.css` lines 138 to 141.
-    - `.cv-sel-person` is the name tag of the design `remote` selection. The package classes start with `mbk-canvas-selection-`, so B maps each of these four hooks to the package selection.
+  - **B.** Move the five parts and the glyphs that need no new package form, and keep the other six as copies. Name the six in lines 8 to 11 of the canvas library doc. Effort: Large.
+    - The selection draws each variant with `CanvasSelection`, as its `remote` variant does. The design stylesheets hide the tags of the reader's own selection through `.cv-sel-name`, `.cv-sel-size` and `.cv-sel-pad`, and each tag of the package selection through `.mbk-canvas-tag`, at `examples/basic/design-canvas-compact.css` lines 148 to 151 and `examples/basic/design-canvas-shell.css` lines 138 to 141.
+    - The package writes `.mbk-canvas-tag` on each of its tags: the name, the size, the redline and the tag of other readers. So after the move `.mbk-canvas-tag` hides every tag, and B deletes the three `.cv-sel-` hooks from both rules.
     - The package redline of the selection reads `--mbk-canvas-frame-scale`, which the design frame does not set. The design redline reads `--cv-frame-scale`.
     - The change stepper draws each variant with `previousHref` and `nextHref`.
     - The compare modes draw each variant with `interactive={false}`. The package link form lacks the `aria-keyshortcuts` that the design tile has at `compare-modes.view.tsx` line 75.
@@ -65,7 +65,7 @@
     - The glyphs map by the strokes above. The design needs a package glyph for `refresh`, so the package exports `RefreshGlyph` or adds `refresh` to `CanvasIcon`.
     - `CanvasGlyph` has 27 call sites in 14 files besides `glyphs.tsx`. Nine of the files are library views of the table above. Five are under `examples/basic/specs/design/canvas/parts/`: `catalogue.tsx`, `inspect.tsx`, `inspect_selection.tsx`, `selection.tsx` and `stage.tsx`.
     - `CanvasGlyph` writes the class `cv-glyph`, at `glyphs.tsx` line 127. `CanvasIcon` writes only `mbk-reset`, at `packages/ui/src/icons/canvas-icons.tsx` line 150.
-    - So six `.cv-glyph` rules then match nothing: `examples/basic/design-canvas-compact.css` line 250, `design-canvas-inspect.css` lines 187, 192 and 231, and `design-canvas-sections.css` lines 90 and 208. B gives each rule another hook.
+    - So six `.cv-glyph` rules then match nothing: `examples/basic/design-canvas-compact.css` line 257, `design-canvas-inspect.css` lines 187, 192 and 231, and `design-canvas-sections.css` lines 90 and 208. B gives each rule another hook.
     - Cost: six copies stay, the canvas frame among them. `tests/fixtures/design/adoption.json` requires the canvas frame on each Canvas screen that shows a frame.
   - **C.** Add the package forms that the other six parts need, then move all eleven parts and the glyphs. Effort: Large.
     - The zoom pill draws each control as a design link, at `zoom-pill.view.tsx` lines 12 to 14 and 42, to the three destinations of `zoom-pill.tsx` lines 16 to 18. `CanvasZoomPill` draws buttons or pictures only, so it needs a link form.
@@ -74,18 +74,18 @@
     - The design draws the sheet's close control as a design link, at `floating-panel.view.tsx` lines 8, 9 and 24. Each tab is a design link at `panel-tabs.view.tsx` lines 10 to 12 and 43. Each dock control is a design link at `phone-dock.view.tsx` lines 19, 20 and 36.
     - `FloatingPanel`, `PanelTabs` and `CanvasDock` draw buttons or pictures only, so each needs a link form. `ChangeStepper` and `CompareModes` already take an address for each control.
     - The design panel writes the class `cv-float` and `data-sheet`, at `floating-panel.view.tsx` lines 48 and 49. The package panel writes `mbk-float`, `data-floating-panel` and `data-sheet-open`, at `packages/ui/src/floating-panel/floating-panel.tsx` lines 127 to 131.
-    - `.cv-float` is on 30 lines of `design-canvas-compact.css`, `design-canvas-inspect.css`, `design-canvas-loading.css`, `design-canvas-presence.css` and `design-canvas-shell.css`. `[data-sheet]` is on nine lines: `examples/basic/design-canvas-compact.css` lines 8, 12, 35, 40, 56 and 226, `design-canvas-inspect.css` lines 255 and 260, and `design-canvas-loading.css` line 17.
+    - `.cv-float` is on 30 lines of `design-canvas-compact.css`, `design-canvas-inspect.css`, `design-canvas-loading.css`, `design-canvas-presence.css` and `design-canvas-shell.css`. `[data-sheet]` is on nine lines: `examples/basic/design-canvas-compact.css` lines 8, 12, 35, 40, 56 and 233, `design-canvas-inspect.css` lines 255 and 260, and `design-canvas-loading.css` line 17.
     - The design tabs write the class `cv-ptab`, which `design-canvas-inspect.css` lines 255 and 260 select.
     - `CanvasFrame` lacks the `zoom` and the `entry` of `canvas-frame.tsx` lines 33 and 30. It reads the inherited `--mbk-canvas-zoom` and takes no style, and it draws no entry name.
     - The design frame writes `data-cv-frame` and the other `data-cv-` attributes at `canvas-frame.view.tsx` lines 113 to 118. The package frame writes `data-canvas-frame` with the frame's kind only.
-    - 30 lines of `design-canvas-changes.css`, `design-canvas-compact.css` and `design-canvas-components.css`, and 24 lines in 12 files under `tests/`, read `data-cv-frame`. Examples are `tests/browser/component_controls_cases.ts` line 14 and `tests/helpers/design_view_facts.ts` line 61.
+    - 27 lines of `design-canvas-changes.css`, `design-canvas-compact.css` and `design-canvas-components.css`, and 24 lines in 12 files under `tests/`, read `data-cv-frame`. Three more lines of those sheets read the attribute `data-cv-frame-pick` of the frame picker. Examples are `tests/browser/component_controls_cases.ts` line 14 and `tests/helpers/design_view_facts.ts` line 61.
     - The classes that the design frame writes, such as `cv-frame` and `cv-frame-label`, are on 58 lines of `design-canvas.css`, `design-canvas-changes.css`, `design-canvas-compact.css`, `design-canvas-components.css`, `design-canvas-outcomes.css` and `design-canvas-props.css`. The package frame writes `mbk-canvas-frame` classes.
     - `CanvasFrame` has no comparison form for the `compare` prop of `canvas-frame.tsx` line 34, which `frame_compare.tsx` draws. It is not known how much of it the `children` and `overlay` slots of the package frame can hold.
     - The package frame link has no current mark, where the design link sets `aria-current` at `canvas-frame.view.tsx` line 41. Its chevron is the 24-unit `ChevronIcon`, where the design draws the 16-unit canvas `chevron`.
     - The viewer renders each of these package parts, so each new form needs package tests, and the viewer must keep its behaviour.
     - Cost: the package gains forms that only the design uses.
   - **D.** C, and add a check that fails when a design library view draws a part that `@mokly/ui` provides without rendering it. The check needs a list that pairs design parts with package parts. It is a new gate, which needs the user. Effort: Large.
-  - B, C and D also change lines 8 to 10 of the canvas library doc and the design library READMEs.
+  - B, C and D also change lines 8 to 11 of the canvas library doc. The design library READMEs need no change: since 2026-12-04 they only link that doc for which Canvas parts render their package part (`examples/basic/README.md` lines 184 to 187 and `examples/basic/specs/design/library/README.md` lines 12 to 14).
   - B, C and D also move each rule of the shared Canvas sheets, `examples/basic/design-canvas*.css`, that selects a hook that the package part does not write. A missed selector then matches nothing, and no build fails. The counts above leave out comment lines.
   - B, C and D also update the design tests and fixtures. 24 files under `tests/` name the paths of these parts, the classes and the `data-` hooks that their views write, or the glyphs:
     - The fixtures `tests/fixtures/design/adoption.json`, `tests/fixtures/design/expectations.json` and `tests/fixtures/design-library/browser-inventory.json`.
@@ -110,4 +110,4 @@
   - `plans/follow-ups/package-pictures-act-like-controls.md`: the same picture forms. B, C and D make the design views draw the picture forms of `@mokly/ui`, such as the compare modes with `interactive={false}`. Its one picture rule then styles them in the design views too. They do not conflict.
   - `plans/follow-ups/design-views-draw-unregistered-links.md`: a shared wider fix, in part. Its option D checks that the root element of each shared component in a design view lies in an instance range of its registered part. D here checks that a design view renders the package part where `@mokly/ui` provides one. Both checks need a map from design parts to package parts.
 - **Recommendation:** C. Every design part then renders the part that the product renders, as `AGENTS.md` asks, and no copy is left to drift. D best protects the codebase, because only a check stops a new copy.
-- **Action:** ask the user, because B, C and D change the requirement of `mokly-design-component-library-canvas.md` lines 8 to 10 that each part draws its own markup, and no user decision covers that change.
+- **Action:** ask the user, because B, C and D change the requirement of `mokly-design-component-library-canvas.md` lines 8 to 11 that each part draws its own markup, and no user decision covers that change.

@@ -63,14 +63,18 @@
     row, the prop field, the empty state, and the comparison panes through
     the package. Since PR #664 of 2026-12-03, it renders the external link
     through the package. Since the live presence branch of 2026-12-04, it
-    renders the cursor and the row readers through the package, and its
-    schemas read the people colours of the package palette. The appearance
+    renders the cursor, the row readers and the selection of another reader
+    through the package, and its schemas read the people colours of the
+    package palette. The reader's own selection stays a design copy. The
+    appearance
     selector sheet also imports the CSS of the change mark, which the
     selector renders. The views
     import the package sources by repository path, such as
     `../../../../../../packages/ui/src/appearance-selector/appearance-selector.js`.
     The sheets import the package CSS by repository path too. These imports
-    grew from 5 lines at `f93afcea` to 35 lines in 29 files.
+    grew from 5 lines at `f93afcea` to 37 lines in 31 files on 2026-12-05.
+    `git grep -n packages/ui/src -- examples/basic/design-library examples/basic/specs/design/library`
+    lists them, with one more line of prose in the library README.
   - Outside the design library, the shared design sheets and the design
     screens import 57 more lines by repository path, in 39 files.
     `origin/main` has the same 57 lines. These commands list them:
@@ -126,9 +130,10 @@
     parts, and its options C and D make all eleven parts do so. Each moved
     part adds at least one view import and one sheet import by repository
     path. The answer here decides the form of those imports.
-  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: its option B
-    adds the readers and avatar stylesheets of `@mokly/ui` to the catalogue
-    navigation sheet by repository path. The answer here decides their form.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the steps that
+    its options B, C and D share add the readers and avatar stylesheets of
+    `@mokly/ui` to the catalogue navigation sheet by repository path. The
+    answer here decides their form.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

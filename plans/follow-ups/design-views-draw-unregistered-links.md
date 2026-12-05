@@ -12,15 +12,16 @@
     view records the shared components of its family" at
     `tests/design_catalogue.test.ts:73` runs it.
   - `tests/helpers/design_expectations.ts:123`, `requiredComponents`.
-  - `tests/fixtures/design/adoption.json`, the adoption table.
+  - `tests/fixtures/design/adoption.json`, the adoption table, and its part
+    for `controls/external-link` at lines 599 to 608.
   - `tests/helpers/design_catalogue_checks.ts:107`, where each shared
     component needs one consumer in each viewport.
   - `tests/helpers/served_design.ts:21`, `ServedView`, whose `document` is the
     parsed document of a served design view.
-  - `packages/ui/src/external-link/external-link.tsx`, `ExternalLink`, which
+  - `packages/ui/src/external-link/external-link.tsx:50`, `ExternalLink`, which
     draws the `a` element with the class `mbk-external-link`.
 - **Reason:** A test for the class waits for the user, and the branch that
-  found it covered only the two pages that draw the link.
+  found it covered only the three pages that draw the link.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -29,7 +30,8 @@
     `examples/basic/specs/design/library` that `defineComponent` declares.
     Mokly records each use of it and links its stylesheet.
   - **Instance range:** The region between a `mokly-instance:start` comment,
-    such as `<!--mokly-instance:start id="r-3" path="…"-->`, and its
+    such as `<!--mokly-instance:start id="r-3" path="…" instance="…" props="…"-->`,
+    and its
     `mokly-instance:end` comment. Served and built documents keep it around
     each rendered registered component.
   - **Adoption table:** `tests/fixtures/design/adoption.json`. Each part
@@ -63,9 +65,10 @@
     `tests/helpers/design_catalogue_checks.ts:107` asks only for one consumer
     in each viewport.
   - On 2026-11-28 the branch added a part for `controls/external-link` to
-    the adoption table. It lists `design/canvas/stories/storybook` and
-    `design/canvas/stories/failed`, in both viewports, as the tag picker part
-    does.
+    the adoption table. It lists `design/canvas/stories/failed`,
+    `design/canvas/stories/storybook` and
+    `design/canvas/stories/storybook/changes-filter`, in both viewports, as
+    the tag picker part does.
   - That part lists pages by hand. A new page that draws the package link
     without its registered use passes while no part lists the page.
   - The design checks parse each served view with parse5 into
@@ -80,7 +83,7 @@
 - **Root question:** How do the design checks make sure that each shared
   component that a design view draws is a registered use?
 - **Options:** The letters follow the options of the finding check on the
-  source branch. The branch applied A, the adoption part for the two story
+  source branch. The branch applied A, the adoption part for the three story
   pages. B is under **Left out**.
   - **C.** In each design view, check that each element with the class
     `mbk-external-link` lies inside an instance range whose `path` is
@@ -128,11 +131,13 @@
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
   - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: options that
-    conflict. Its option B makes the presence views draw the package
-    `RowReaders` inside the instance range of `chrome/catalogue-navigation`,
-    and they stop recording `chrome/row-readers`. D here must then accept a
-    package part inside the range of a registered component that renders it,
-    as for `MetadataRow`.
+    conflict, for one way of that item only. Its option C makes the presence
+    views draw the package `RowReaders` inside the instance range of
+    `chrome/catalogue-navigation`, and they stop recording
+    `chrome/row-readers`. D here must then accept a package part inside the
+    range of a registered component that renders it, as for `MetadataRow`.
+    Its option B keeps the record of `chrome/row-readers` inside that range,
+    and its option D retires that part, so neither conflicts with D here.
   - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: a shared
     wider fix, in part. Its option D checks that a design view renders the
     package part where `@mokly/ui` provides one. D here checks that each

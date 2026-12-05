@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/refused-relay-ticks-flood-the-hub-log.md`: the same driver difference. A sender connect that hangs past `connect_timeout` keeps the tick queue full, so the hub logs a warning for each refused tick until the connect ends.
   - `plans/follow-ups/database-connection-budget.md`: a shared wider fix, for C only. Its option A gives each binary its pool settings from one checked-in budget. C here and A there can share one owner of the connection settings.
+  - `plans/follow-ups/relay-drops-departures-during-backoff.md`: the same file. Its option D keeps each dropped departure in the store of gap marks of `crates/mkc-live-pg/src/sender.rs`. The wider fix here moves both relay workers, `sender.rs` included, to another driver. The change that lands second keeps the store of departures.
 - **Recommendation:** B. It removes every driver difference in one change, where A covers only the settings that it translates. B best protects the codebase.
 - **Action:** fix after merge, apply B, because option D already keeps REST serving, and B rewrites both relay workers on another driver.

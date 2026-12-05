@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from [PR #77](https://github.com/mokly-ai/mokly-cloud/pull/77).
-- **Location:** `docs/mockups/src/screens/product/settings/access-pane.tsx:68` and `packages/app/src/settings/panes/access-pane.tsx:29`.
+- **Location:** `docs/mockups/src/screens/product/settings/access-pane.tsx:63` and `packages/app/src/settings/panes/access-pane.tsx:30`.
 - **Reason:** No requirement chooses between the app title and the mockup title, so the user must choose.
 - **Checked:** 2026-10-31, at commit `f568853e`. The titles still differ, and neither owning protocol chooses one. The wording choice remains pending.
 - **Category:** UX wording (estimate).
 
 - **Background:** The Access pane of the project settings dialog lists the inherited workspace access and the project's own grants. The mockup `docs/mockups/src/screens/product/settings/access-pane.tsx` draws the pane. The app pane `packages/app/src/settings/panes/access-pane.tsx` implements it. Both give the inherited section the description "Everyone in the workspace already has this access."
-- **Problem:** The title of the inherited section differs. The mockup says "From Mokly". The app says "From the workspace", and `packages/app/src/_tests_/settings/panes.spec.ts:96` expects that text. The same difference was on `origin/main` before the rename of PR #77.
+- **Problem:** The title of the inherited section differs. The mockup says "From Mokly". The app says "From the workspace", and `packages/app/src/_tests_/settings/panes.spec.ts:50` expects that text. The same difference was on `origin/main` before the rename of PR #77.
 - **Impact if no action:** The design specification shows a title that the product does not show. A reviewer who compares the two finds a difference that nobody chose.
 - **Root question:** Which title names the inherited workspace access in both the mockup and the app?
 - **Options:**
@@ -23,4 +23,4 @@
   - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, same class. It holds the open choice to widen the parity suite to fact values and external-link labels.
   - `plans/follow-ups/access-drawing-shows-grantee-addresses.md`: another difference between the same drawing and the app pane. One change can apply both answers.
 - **Recommendation:** A (estimate). The inherited grants come from the workspace, and the section description already says so.
-- **Action:** ask the user, because condition 3 holds. A and B choose between the mockup and the product. C adds stricter validation. No user choice is recorded.
+- **Action:** ask the user, because A and B each decide which side of a difference between the mockup and the product is right, and only the user decides that. C also adds stricter validation, which the always-on rules give to the user. No user choice is recorded.

@@ -1,0 +1,39 @@
+# A reopened socket in the grace takes the place
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the app fix round of the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a problem outside the scope of that round, in the class of finding 205.
+- **Location:**
+  - `packages/app/src/presence/outbox.ts` lines 107 to 124 (`opened`), which sends the view of a visible tab when a socket opens, also after the tab left the project's pages, lines 138 to 144 (`away`), which forgets only the place, and lines 172 to 179 (`shown`), which sends the view that a hidden open owes.
+  - `packages/app/src/presence/roster.ts` lines 113 to 119, where each `view` event, a null one included, marks its connection as heard last.
+  - `packages/app/src/presence/people.ts` lines 50 to 64 (`activeTab`), which takes the connection heard last as the tab of the person's place.
+  - `docs/protocol/cloud/live-presence.md` lines 177 to 185, the send rule of a tab, and lines 203 to 207, the People rule.
+- **Reason:** The likelihood is Rare: the case needs a socket that opens again within the 10-second grace after the reader left the project's pages, while the tab shows.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Place:** the publication, screen, viewport and colour scheme that a tab shows, which it sends as `location`.
+  - **Most recently active tab:** the tab of a person whose `location`, `view` or non-null `cursor` the reader's app heard last. The person's menu, Go to and Follow use its place.
+  - **Grace:** the 10 seconds for which the app keeps a project's presence and its socket after the reader leaves the project's pages (`graceMs` in `packages/app/src/presence/document.ts` line 24).
+- **Background:**
+  - The People rule takes the place of a person from their most recently active tab. A null `cursor` does not count, because a tab sends one as it hides (`live-presence.md` lines 203 to 207). The app applies the rule in `roster.ts` lines 93 to 119 and `people.ts` lines 50 to 64.
+  - The live presence work chose on 2026-12-04 that a hidden tab sends nothing that counts as activity. A hidden tab keeps each new place until it shows. A socket that opens while the tab is hidden sends its place and its view only when the tab shows (`live-presence.md` lines 177 to 182, `outbox.ts` lines 107 to 124 and 167 to 179).
+  - After the reader leaves the project's pages, the tab sends no `location` again until a page of the project shows a place (`live-presence.md` lines 181 and 182). The presence goes idle at once, and idle forgets the place through `away` (`outbox.ts` lines 138 to 144). The socket stays open for the grace.
+  - When the viewer unmounts, it reports a null view, so the outbox keeps a null view (`outbox.ts` lines 146 to 149).
+  - When a socket opens while the tab shows, `opened` sends the place only when the tab has one, but it always sends the view (`outbox.ts` lines 114 to 118).
+- **Problem:** A socket can open again in the grace, after a network drop or a replica shutdown, while the tab shows a page outside the project. It then sends a null `view` and no place. The other readers count that `view` as activity, so the left tab, a new connection with no place, becomes the person's most recently active tab. Until the grace ends and that connection leaves, the person shows with no place and offers no Go to and no Follow, although another tab of theirs shows a place of the project.
+- **Screenshot:** None, because nobody ran the case: it needs a socket that opens again within the grace, and a second tab of the same person.
+- **Impact if no action:** For up to 10 seconds, the other readers see the person with no place, and they cannot use Go to or Follow on them.
+- **Root question:** Which events of a tab that left the project's pages may make it the person's most recently active tab?
+- **Options:**
+  - **A.** Send the view on a socket open only while the tab keeps a place, as the place itself already goes (`outbox.ts` lines 114 to 118). Apply the same condition to the view that a hidden open owes when the tab shows (lines 176 to 178). Forget the kept view in `away` too. A tab that left the project's pages then sends only its selection, which does not count as activity. Test a socket that opens in the grace while the tab shows: the person keeps the place of their other tab. Effort: Small.
+  - **B.** Count no null `view` as activity, as a null `cursor` already does not (`roster.ts` lines 93 to 98 and 113 to 119). Change the People rule at `live-presence.md` lines 203 to 207. Cost: a shown tab whose canvas stops showing a section, a real change of its view, then no longer marks the tab. Effort: Small.
+  - **C.** Keep in the state of each connection whether its tab shows a place of the project, and let each reader prefer such tabs, then the most recent activity among them. The hub, the client and the message contract change. Effort: Large.
+- **Left out:**
+  - Close the socket at once when the reader leaves the project's pages. It fails the purpose of the grace: an address that passes through another route keeps the same socket and people (`packages/app/src/presence/registry.ts` lines 28 to 35).
+  - Let each reader prefer a tab with a place over a tab without one, from the events alone. It breaks the People rule, which takes the most recently active tab also when that tab shows a page of the project without a publication, such as the project's settings.
+- **Wider fix:** C. Each reader then reads where each tab is from its state, not from the order of its events, so no later event of any kind can make a tab without a place win. On 2026-12-04 the review of a hidden tab that took the person's place proposed the same kind of state, the visibility of each tab, as its widest option.
+- **Previous examples:** On 2026-12-04, the live presence branch found that a hidden tab could take the person's place with a late null `cursor`, or with each place that Follow opened in it. It then made a hidden tab send nothing that counts as activity.
+- **Related:** [hidden-tab-strands-cursor.md](./hidden-tab-strands-cursor.md): the same code. Its recommended B changes how the `Throttle` of `outbox.ts` keeps a send that `soon` armed, and A here changes which view `opened` and `shown` send through `soon`. Both keep the rule that a hidden tab sends nothing that counts as activity. The fixes do not conflict.
+- **Recommendation:** A. It stops the reopened socket of a left tab from counting as activity, with no change of a rule, and it matches the rule that a left tab sends no `location` again. C best protects the codebase.
+- **Action:** fix after merge, apply A, because the likelihood is Rare: the case needs a socket that opens again within the 10-second grace after the reader left the project's pages.

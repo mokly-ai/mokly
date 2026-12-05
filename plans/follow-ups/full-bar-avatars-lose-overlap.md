@@ -1,0 +1,70 @@
+# Full bar avatars lose their overlap
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 611, with the new problem that its finding check found: the compact face's rule that never matches.
+- **Location:**
+  - `docs/mockups/styles/product/viewer-canvas-presence.css` lines 126 to 134: each `.fo-presence-person`, and the overlap rule `.fo-presence-person + .fo-presence-person` at lines 132 to 134.
+  - The same sheet, lines 47 to 55, the room of the people, and lines 171 to 176, the compact face's rule for a second avatar.
+  - `packages/app/src/viewer/presence-stack.tsx` lines 30 to 76, `PersonControl`, and lines 109 to 150, the count's control. Each draws its control through `MenuControl`.
+  - `packages/app/src/viewer/menu-popover.tsx` lines 103 to 118, where `MenuPopover` renders the Firna `Popover`.
+  - `node_modules/@firna/ui/dist/popover/Popover.js` line 38, the anchor `View` around each trigger, with the style `alignSelf: "flex-start"` at lines 50 to 52.
+  - `docs/mockups/src/screens/product/viewer/presence-stack.tsx` lines 253 to 271, where the drawing's controls are direct children of the stack.
+  - The compact face of one avatar: `packages/app/src/viewer/presence-stack.tsx` lines 185 to 194, and the drawing's `compactStack` at line 30, drawn at lines 185 to 194.
+  - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 37 to 39, the overlap.
+- **Reason:** The fix waits for the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`, whose options keep the overlap or remove it.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Stack:** the full viewer bar's people: an avatar for each of the first three other people who have the project open, then the count of the rest. Each is a control that opens a menu.
+  - **Firna anchor:** the `View` that the Firna `Popover` draws around its trigger, so that it can place the popover under it.
+  - **Hit slop:** the area outside a button that takes the same press as the button. Each desktop cloud `Action` takes 8 pixels on each side.
+- **Background:**
+  - The full cloud viewer bar draws the stack in its end slot, before History. The inventory says that each avatar overlaps the one before it (`product-mockups-viewer-presence.md` lines 37 to 39).
+  - An agent's design call of the live presence work, on 2026-12-04, set the overlap at 3 pixels. It is not a user decision.
+  - The app and the cloud drawings share one stylesheet, `viewer-canvas-presence.css`. Its rule `.fo-presence-person + .fo-presence-person` gives each avatar after the first a margin of -3px (lines 132 to 134).
+  - In the drawings, each `.fo-presence-person` is a direct child of `.fo-presence-stack` (drawing lines 253 to 271), so the rule matches.
+  - In the app, each control is a `MenuControl`, which renders the Firna `Popover` through `MenuPopover`. The `Popover` draws each trigger inside its own anchor `View` (`Popover.js` line 38).
+  - The room of the people is 6.5rem, 104px (`viewer-canvas-presence.css` lines 47 to 51). It holds the overlapped stack, 95px, and its end margin, 8px.
+  - `@mokly/ui` draws the same stack for other hosts in `AvatarStack`, with its own -3px rule between sibling controls (`packages/ui/src/avatar-stack/avatar-stack.css` lines 24 to 26). Its popover sits inside the control's span (`packages/ui/src/avatar-stack/stack-control.tsx` lines 68 to 70), so its rule holds.
+  - The compact bar's control draws the first avatar and the count of the rest. Both surfaces draw one avatar in that face. The sheet's rule `.fo-presence-face .fo-presence-avatar + .fo-presence-avatar` gives a second avatar -5px (lines 171 to 176).
+- **Problem:**
+  - In the app, an anchor stands around each control, so no `.fo-presence-person` follows another, and the -3px rule never matches. The app draws the avatars and the count side by side.
+  - A full stack and its margin then take 112px in the app, 9px more than in the drawings and 8px more than the room.
+  - No face draws a second avatar, so the compact face's -5px rule never matches. It is dead code.
+- **Screenshot:** None, because the review took no picture. A full stack needs four other readers, and the live journey has two members, so each reader sees one avatar.
+- **Impact if no action:** The app's avatars differ from the reviewed drawing. At the centre's cap the end column runs 8px past its room, so the package's search gives way. The dead rule misleads the next reader of the sheet.
+- **Root question:** How does the one shared stack rule draw the same spacing in the app as in the drawings, whatever element wraps each control?
+- **Options:** Every option also deletes the compact face's rule at lines 171 to 176. No face draws a second avatar, so the deletion removes dead code and changes no drawing.
+  - **A.** Set the offset through the public `style` prop of the Firna `Popover` anchor, for each control after the first, in `MenuPopover`. The app then holds its own copy of the spacing. Effort: Small.
+  - **B.** Apply the spacing to the direct children of the stack, `.fo-presence-stack > * + *`. The shared sheet then moves the Firna anchors in the app and the controls in the drawings by the same 3px. Check the overlap with four people. Effort: Small.
+  - **C.** Give the app and the drawings one shared item wrapper of the stack, as a shared component. The layout then uses that wrapper, whatever control it holds. Both surfaces must consume the component. Effort: Medium.
+  - **D.** B with a browser case that fails today. Effort: Small.
+    - Write the rule as `[data-color-scheme] .fo-presence-stack > * + *`. It outweighs the Firna reset `.firna-view { margin: 0 }` (`node_modules/@firna/ui/dist/primitives/dom/css.js` lines 44 and 179).
+    - In `packages/app/src/_tests_/viewer/presence.spec.ts`, show two other people. Add a third member with `member` of `packages/app/src/_tests_/viewer/presence-readers.ts`, or route a fake live socket, as `packages/app/src/_tests_/build-routes.ts` lines 59 to 63 route one.
+    - Check that each avatar's box starts before the box of the avatar before it ends.
+    - No test reads the stack's geometry today. The DOM test `packages/app/src/_tests_/viewer/presence-stack.test.ts` runs on happy-dom, which lays nothing out, and the drawing test `docs/mockups/src/_tests_/viewer-presence.test.ts` lines 158 to 208 checks only the control in each wrapper.
+    - Cost: one more browser context, or a fake presence socket.
+  - **E.** Drop the overlap from the requirement, so both surfaces draw adjacent avatars, as the app does now. Effort: Small.
+    - Remove the rule at lines 132 to 134. Change the inventory sentence at `product-mockups-viewer-presence.md` line 38.
+    - Grow both values of `--fo-presence-room`, at lines 48 and 54, by 0.5625rem, the 9px that the overlap saved.
+    - Cost: it changes a protocol sentence and the reviewed look, so it needs the user. Alone, it keeps the strip where the hit slop of each later control takes the presses of the avatar before it.
+  - **F.** Draw the cloud bar's people with the `@mokly/ui` `AvatarStack`. Its controls are siblings, so its overlap holds, and its plain buttons have no hit slop over a neighbour. Effort: Large.
+    - Cost: the app then needs `@mokly/ui` as a direct dependency, against the rule that `@mokly/viewer` is the app's only direct Mokly dependency (`docs/protocol/cloud/repository-typescript.md` line 36). That change waits for the user.
+    - The parity owners of the presence drawings change, and so do the look and the keys of the cloud's people controls.
+- **Left out:**
+  - A selector that names Firna's anchor class. B is better on every point: it gives the same layout and does not depend on Firna's private markup.
+  - One popover for the whole stack, anchored to the open control through Firna's `DropdownPortal` and its `anchorRef`. B is better on every point. That approach rebuilds the open state, the anchor and the focus handling that `MenuPopover` now owns.
+  - A change in Firna, such as a class name on the anchor or a trigger without a wrapper. B is better on every point, and it needs no `@firna/ui` release.
+  - A check that compares the app's bar with each drawing. The shared viewer sheets hold only one sibling rule across controls, the one at line 132, so the check covers one rule.
+- **Wider fix:** B, inside D. It holds for any element that a surface puts between the stack and a control. F is the structural fix if the user lets the app draw the `@mokly/ui` bar parts.
+- **Previous examples:** Commit `6d4f4f6cf` introduced the pattern of an avatar over its Button for the account control. No earlier sibling rule across Firna anchors found.
+- **Related:**
+  - `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`: the same code, options that conflict, and work that waits for the answer.
+    - Its option B gives each person an adjacent 44px target and changes the overlap rule, so it replaces this fix. Its option C puts the avatars in one control, so the rule between controls goes.
+    - Its options A, D and E keep the overlap, so D here stands, and their slop must suit the 3px overlap that D restores.
+    - Today the 8px hit slop of each later control covers 8px of the earlier 26px avatar. B or D here alone, before that fix, makes that strip 11px.
+  - `plans/follow-ups/full-bar-clips-follow-stop.md`: the same code. The room of 104px holds the overlapped stack, and the app's stack takes 112px. A to D bring back the width that the room holds. E and option B of the slop item need larger rooms, which change the fixed widths of options A and B there. Its option C measures the stack, so it does not depend on this item.
+  - `plans/follow-ups/parity-skips-presence-menu-rows.md`: a shared wider fix through F only. Its option E draws the people's menus with the `@mokly/ui` `AvatarMenu`, and F here draws the stack with `AvatarStack`. Both need the app to depend on `@mokly/ui` directly, so one answer serves both.
+- **Recommendation:** D. It differs from B only by the browser case, which a found defect needs. Land it with the answer of the slop item: with its A, D or E, apply D in the same change, and with its B or C, that change replaces this one.
+- **Action:** ask the user, because no option is clearly best before the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`. B or D here alone widens the strip that opens the next person's menu from 8px to 11px.

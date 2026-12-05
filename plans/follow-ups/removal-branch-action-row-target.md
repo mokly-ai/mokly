@@ -122,8 +122,9 @@
   [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
   covers the pointer cursor and hover styling of the pictures in A.
   [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
-  changes the same code: its option B merges readers into the row mapping of
-  `CanvasCatalogue` that assigns these links. The two items do not conflict,
+  changes the same code: its options B, C and D share the steps that merge
+  readers into the row mapping of `CanvasCatalogue` that assigns these links.
+  The two items do not conflict,
   so one branch rebases on the other.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
