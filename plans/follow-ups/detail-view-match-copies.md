@@ -98,6 +98,7 @@
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 38-40, which B and C here move. Neither item waits for the other.
   - `plans/follow-ups/pass-holds-head-usage-until-closing.md`: the same code. Its option B moves the match of `apply_usage` in `assembly_views.rs` into the view pass, where it fills each detail view as the pass stages its page. Neither item waits for the other.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same function. Its options B and D remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match a change here keeps. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same code. The page writes of head-only builds call `apply_usage`, whose match this item cites at `assembly_views.rs:179-181`, and step 3 there moves those writes into the view pass. A Changes build still calls it through `apply_staged_usage`. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

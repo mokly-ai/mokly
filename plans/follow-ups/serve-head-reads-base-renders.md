@@ -1,7 +1,7 @@
 # Serve head pages can show base renders
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, the check of review finding 12 of round 3, which listed this problem outside the scope. A fresh check of the item on the same day added the second trigger, the other write paths, and the render store path. A test on 2026-12-05 reproduced the problem in Serve.
 - **Location:**
   - `crates/mokly-render/src/runtime_base.rs:11-39`, `RenderCacheMode` and `Runtime::cache_handle`. Every runtime starts in the `Shared` mode, at `crates/mokly-render/src/runtime.rs:191`, and a Serve base runtime keeps it, at `runtime_base.rs:19-24` and `:62`. So both sides of Serve get the plain handle, at `runtime_base.rs:36`.
@@ -11,7 +11,7 @@
   - The head reads: `crates/mokly-graph/src/session_lookup.rs:32-37`, which takes the plain key first, for a Serve request at `crates/mokly-server/src/backend.rs:117` through `RenderGeneration::render` at `crates/mokly-graph/src/session.rs:235`, and for the background pass at `crates/mokly-graph/src/background_render.rs:79`.
   - The render store: `crates/mokly-graph/src/session_collection.rs:98-100` and `crates/mokly-graph/src/session_persistence.rs:12-17` and `:61-73`, where a base view offers its plain key, `crates/mokly-compare/src/render_batch.rs:63`, where the store writer reads that key from the render cache, and `crates/mokly-graph/src/session_persistence.rs:50-58`, the store key.
   - `docs/protocol/mokly-runtime.md:65-67`, `docs/protocol/mokly-sidecar.md:101-105`, `docs/protocol/mokly-build-pass.md:58-68`, and `docs/protocol/mokly-render-store.md:49` and `:56-57`, the sharing rules.
-- **Reason:** The same behaviour is on `origin/main`, and each fix changes the sharing rules of Serve in the protocol, which needs a decision of the user.
+- **Reason:** Option A builds on `RenderCacheHandle` and `RenderCacheMode` of the branch `calummoore/screen-capture-optimization-dtjg`, which `main` does not hold until that branch merges.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -31,12 +31,13 @@
   - The render store gives the same exposure. Serve offers each validated base view to the store. A document without a sidecar render gets a store key with no side part, at `session_persistence.rs:50-58`, and both sides share a stored document under equal keys, under `docs/protocol/mokly-render-store.md:49` and `:56-57`. So a head cache miss can read a document that the base stored.
   - The same behaviour is on `origin/main` at `218468b1e`, where `crates/mokly-graph/src/evaluation.rs:123-125` and `crates/mokly-graph/src/session_prefetch.rs:31` keep base renders under the shared key.
   - A test on 2026-12-05 reproduced the second trigger with a release core of the branch at `bb3e046a8`, whose Serve code has the same behaviour as `main`:
-    1. A Git repository held one page, `specs/page.mockup.ts`, whose render prints "Version one" and the value of `process.cwd()`. Its one commit was the base.
+    1. A Git repository held one page, `specs/page.mockup.ts`, with the title "Folder probe". Its render prints "Version one", and "Rendered in:" with the value of `process.cwd()`. Its one commit was the base.
     2. The working tree changed the page to "Version two". `mokly serve --base HEAD --sidecars 2` showed "Version two" with the folder of the checkout, and Changes became ready.
     3. `git checkout -- specs/page.mockup.ts` reverted the edit. Within two seconds, `/static/mokly-generated/page/index.html` showed "Version one" with the base folder that Serve extracts under the Mokly cache, `.../sources/entries/<id>/data`. The viewer listed the page as unmodified.
     4. `mokly build --no-changes` of the same reverted tree wrote the page with the folder of the checkout.
+  - Each option changes the sharing rules of Serve in `docs/protocol/mokly-runtime.md` and `docs/protocol/mokly-render-store.md`, so the item waited for a decision of Cal. On 2026-12-05 Cal chose option A, in his words "1 = A". The number names the question in the message of the performance orchestrator. So Serve takes the one-way sharing of builds, in the render cache and in the render store. The performance orchestrator starts that work in a later branch after the view pass of `calummoore/screen-capture-optimization-dtjg` merges.
 - **Problem:** In Serve, a base render of an equal-key view enters the render cache, and can enter the render store, under the key that the head reads. The next head read of that view takes the base render. So the page that Serve shows for the working tree can hold the output of the base when the render depends on its folder or on an input that no key covers. The test of 2026-12-05 showed a page of the working tree with the folder of the base.
-- **Screenshot:** After the revert, the Serve viewer showed the page "Folder probe" of the working tree with the text "Rendered in:" and the base folder under the Mokly cache. The red box marked that text.
+- **Screenshot:** After the revert, the Serve viewer showed the page "Folder probe" of the working tree, and a red box marked its text "Rendered in:" with the base folder under the Mokly cache.
 - **Impact if no action:** A developer can see a page that the base rendered in place of the page of the working tree, while a build of the same tree shows the page of the working tree. The wrong page stays until the render cache drops it or an edit changes its key, and a wrong stored document also stays after a restart of Serve.
 - **Root question:** How does every head read of Serve take only renders that the sources of the working tree made, while an equal-key base read still reuses the head render?
 - **Options:**
@@ -64,5 +65,6 @@
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same code. Its options keep track of early base results in the render cache, and option A here moves those results under the `base:` marker. The change that lands second reads the early results through the base handle.
   - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same code. Its option A changes the order of `RenderCacheHandle::read` in the base handle, and option A here brings that base handle to Serve. Neither item waits for the other.
   - `plans/follow-ups/coalesce-document-composition.md`: the same lookup, at `session_lookup.rs:32`. If it shares renders in flight by document key, a head read could wait for a base render, so its fix must keep the rule of the side that reads.
+  - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md`: a weak link, the same condition, a build in another folder. There, a moved checkout moves every document key. Here, a base render keeps the document key of the head view, and its output can depend on its folder. Neither item waits for the other.
 - **Recommendation:** A. It applies to Serve the rule and the base handle that builds already use, so no command shows a base render as a page of the working tree. Its costs are a second head render for views that the base renders first, and the store rule. B needs a new cache call and leaves two mechanisms.
-- **Action:** ask the user, because each option changes the sharing rules of Serve in `docs/protocol/mokly-runtime.md` and `docs/protocol/mokly-render-store.md`, and no recorded decision covers Serve.
+- **Action:** fix after merge, apply A, because Cal chose A on 2026-12-05, and A builds on `RenderCacheHandle` and `RenderCacheMode`, which reach `main` only with the merge of `calummoore/screen-capture-optimization-dtjg`.

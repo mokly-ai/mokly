@@ -115,10 +115,6 @@
   `output.stage` spans. It also records one managed cloud build interval of
   conductive with a release from 0.25.1 on, and its build reference.
 - **Related:**
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the
-    `output.stage` span of step 2 bounds the cloud cost of the second renders
-    that its option A keeps. That span also holds the file writes and the
-    restores of the kept views, so it does not measure those renders alone.
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.
@@ -129,4 +125,4 @@
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
   - `plans/follow-ups/view-pass-cloud-build-time.md`: the same pin bump. It measures a managed pull request build of Conductive with the view pass, and the merge of its pin-bump pull request starts the push build that step 3 here needs.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: it moves head-only builds into the view pass, so it changes the `output.stage` span that step 2 here records.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: it moves head-only builds into the view pass, so it changes the `output.stage` span that step 2 here records. Cal chose that work on 2026-12-05. Until it lands, that span bounds the cloud cost of the second renders of the views that the head capture drops. The span also holds the file writes and the restores of the kept views, so it does not measure those renders alone.

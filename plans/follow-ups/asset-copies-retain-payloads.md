@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 2, "Build retains written public asset bytes". It holds the wider fix that the branch split off. The branch fixed the public-file copy of the main output. Updated on 2026-12-02, when the branch `calummoore/comparison-copies-by-reference-nvrk` removed the after side, so that the comparison copies only base files. Updated again on 2026-12-02 after round 2 of the review of that branch: the embed scan of the comparison is a second reader of the bytes of each base public file, so the item gives three designs for the files that the scan reads.
 - **Location:**
-  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. The main output calls it at `crates/mokly-static/src/assembly.rs:183`. The comparison calls it at `crates/mokly-static/src/comparison_files.rs:37`.
+  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. The main output calls it at `crates/mokly-static/src/assembly.rs:178`. The comparison calls it at `crates/mokly-static/src/comparison_files.rs:37`.
   - `crates/mokly-static/src/comparison_files.rs:42-53`: the comparison copy of the base side's public files in `write_resources`. Line 45 reads each file with `generation.resource_bytes`. Line 48 gives its bytes to `EmbeddedDocuments::collect_file` at `crates/mokly-static/src/comparison_embeds.rs:48-55`.
   - `crates/mokly-html/src/delivered_document.rs:16-37`: `mokly_html::delivered_document::read`, the reader of the embed scan.
   - `crates/mokly-graph/src/asset_delivery.rs:21-31` and `:45-50`: `read_bytes` and `copy_to`.
@@ -67,8 +67,7 @@
   - `plans/follow-ups/unread-comparison-snapshots.md`: it changes which before files the loop writes, which changes how much this loop copies.
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C moves the view writes of a head-only build into the view pass. The copies that this item changes stay in the closing work, at `crates/mokly-static/src/assembly.rs:179-226` and in `write_resources`. Neither item waits for the other.
   - `plans/follow-ups/page-write-window-head-of-line.md`: it changes the bound of rendered views of a build without Changes, at `docs/protocol/mokly-export.md:139-140`, which this item copies. Neither item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves the writes of head-only builds into the view pass, with `assembly.rs` and the stage writer.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves the writes of head-only builds into the view pass, with `assembly.rs` and the stage writer. Cal chose that work on 2026-12-05. The copies that this item changes stay in the closing work, at `crates/mokly-static/src/assembly.rs:174-221` and in `write_resources`. Neither item waits for the other.
 - **Recommendation:** A. It keeps each copy within the memory rule. The one-file rule allows the whole read of each scanned file. A needs no parser work.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

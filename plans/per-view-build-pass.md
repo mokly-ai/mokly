@@ -1,6 +1,6 @@
 # Build And Publish Send Each View Through All Stages In One Pass
 
-Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. On 2026-12-04 Cal chose F for Decision 5, C for Decision 2, and D for Decision 3. The work of Decisions 2 and 3 moved to `plans/follow-ups/view-pass-progress-and-timings.md`, after the merge. Decision 4 waits for Cal in `plans/follow-ups/head-only-builds-view-pass.md`. Milestone 6d waits for Cal's answer to the orchestrator's item 33, the lead reads at four sidecars.
+Status: Active. On branch `calummoore/screen-capture-optimization-dtjg`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator of workspace 4 manages the work since 2026-12-03. On 2026-12-04 Cal chose F for Decision 5, C for Decision 2, and D for Decision 3. The work of Decisions 2 and 3 moved to `plans/follow-ups/view-pass-progress-and-timings.md`, after the merge. On 2026-12-05 Cal chose C for Decision 4, C and D for the orchestrator's item 33, C for its item 29, and A for its item 34. The work of Decision 4 and of item 34 waits for later branches after the merge, in `plans/follow-ups/head-only-builds-view-pass.md` and `plans/follow-ups/serve-head-reads-base-renders.md`. Milestone 6d measures the answer to item 33.
 
 `mokly build` and `mokly publish` run stage by stage. With Changes, the build
 renders every head view into a head capture. Then it prepares the base,
@@ -155,7 +155,7 @@ Open branches of the performance orchestrator change the same code.
 - **Previous examples:**
   - The rejected "reordered build" in `docs/protocol/mokly-comparison-capture.md:11-15`.
   - The left-out approach of `plans/follow-ups/equal-key-base-views-render.md`.
-  - Option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`.
+  - Option C of the deleted item `head-capture-overflow-renders-twice.md`, as it stood at commit `f9f482654` of 2026-12-03: assembly writes each head view to the private stage during the capture, at its turn in route order.
   - Commit `a9dd1e815` (#220), which added the bounded head capture.
 - **Recommendation:** D. It keeps no whole side in memory or on disk, and it removes the equal-key base renders under the sharing rule in force. The options check kept D: G keeps a whole-side capture, and H keeps the idle CPU between the stages. H comes anyway with stage 1 of workspace 449, so D's gain over that `main` can be smaller than its guess.
 - **Decision:** D, by Cal, on 2026-12-03: "D - make sure to test with E2B on the conductive repo." So Milestone 7 and the last milestone test the change with E2B builds of Conductive. The decision covers the costs that option D named: the change of the stage-order decision, the rule that all renders and Changes end before the first write, the rule that `build` prepares no base early, the progress phases that merge into one pass, both sides' sidecars at once with a split that follows the work, the deletion of comparison files after a base failure part way, a head error that shows after base work starts, and two flows for `build` and Serve.
@@ -232,13 +232,13 @@ Open branches of the performance orchestrator change the same code.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The options check of 2026-12-03 found that a design call of the first draft went beyond Decision 1.
 - **Category:** Performance.
-- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:44-146`, `docs/protocol/mokly-comparison-capture.md:12-18`, `docs/protocol/mokly-export.md:130-135`, and `plans/follow-ups/head-capture-overflow-renders-twice.md`.
+- **Location:** `crates/mokly-cli/src/build_prepare.rs:57-76`, `crates/mokly-static/src/assembly_views.rs:44-146`, `docs/protocol/mokly-comparison-capture.md:12-18`, `docs/protocol/mokly-export.md:130-135`, and `plans/follow-ups/head-only-builds-view-pass.md`.
 - **Terms:**
   - **Head-only build:** a `build` or `publish` without a comparison: `--no-changes`, or a default-branch build of Mokly Cloud. No configuration setting turns Changes off.
 - **Background:**
   - A head-only build also renders every view into the head capture before it writes. A view that does not fit renders again when the page writes read it. On #709 that is 217 views.
   - Decision 1 names the pass for pull request builds. Its text does not name head-only builds.
-  - The open user item `plans/follow-ups/head-capture-overflow-renders-twice.md` asks how head-only builds render each head view once. Its option C lets head-only builds use the view pass. Since 2026-12-03 it recommends C, as this decision recommends B. Before, it recommended a private disk store.
+  - The user item `head-capture-overflow-renders-twice.md`, the overflow item, asked how head-only builds render each head view once. Its option C let head-only builds use the view pass. Since 2026-12-03 it recommended C, as this decision recommends B. Before, it recommended a private disk store. After Cal's answer of 2026-12-05, this branch deleted it and moved its facts into `plans/follow-ups/head-only-builds-view-pass.md`.
   - Mokly Cloud builds a project's default branch without Changes.
   - The protocol pages of Milestone 2 keep today's rules for head-only builds until this answer: the head capture, and a strict check before any write.
 - **Problem:** After Decision 1, Changes builds and head-only builds run two flows, unless head-only builds join the pass.
@@ -250,10 +250,11 @@ Open branches of the performance orchestrator change the same code.
   - **C.** Keep today's order for head-only builds, and write each view that the head capture cannot keep to a private disk store, as option B of the overflow item says. Cost: a disk store with its own cleanup rule, and the capture code stays. Effort: Large.
 - **Left out:** A larger head capture: memory would grow with the catalogue.
 - **Wider fix:** B. One flow serves every build, and no view of any build renders twice.
-- **Previous examples:** option C of `plans/follow-ups/head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
-- **Related:** Milestone 5 and the last TODO of Milestone 2 wait for this answer, and Milestone 6 keeps the head capture for head-only builds until then. B settles `plans/follow-ups/head-capture-overflow-renders-twice.md` with that item's option C, which the item recommends.
+- **Previous examples:** option C of the deleted overflow item `head-capture-overflow-renders-twice.md`, and Decision 1 of this plan.
+- **Related:** Milestone 5 and the last TODO of Milestone 2 held this work, which moved to `plans/follow-ups/head-only-builds-view-pass.md`. Milestone 6 keeps the head capture for head-only builds until that work lands. B settled the deleted overflow item `head-capture-overflow-renders-twice.md` with that item's option C, which the item recommended.
 - **Recommendation:** B. It reuses the pass of Decision 1, deletes the head capture, and gives the default-branch builds of Mokly Cloud the same gain.
 - **Action:** ask the user, because B applies Decision 1 to builds that its text does not name, and it settles an open user item.
+- **Decision:** C of the deleted overflow item `head-capture-overflow-renders-twice.md`, the view pass for head-only builds, by Cal, on 2026-12-05: "3 = C". It is B here. The performance orchestrator starts that work in a later branch after the merge of this branch. `plans/follow-ups/head-only-builds-view-pass.md` holds it.
 
 ### 5. Sidecars of each root during the pass
 
@@ -499,9 +500,11 @@ on 2026-12-03 and updated or deleted it, as the `plans` skill says.
   now comes first, so a key gap cannot reach a published head page.
 - `plans/follow-ups/parallel-snapshot-renders.md`: deleted. The pass writes
   each before document at its view's turn.
-- `plans/follow-ups/head-capture-overflow-renders-twice.md`: now covers
-  head-only builds only, and recommends its option C, the pass of Decision 4.
-  It waits for Cal.
+- `plans/follow-ups/head-capture-overflow-renders-twice.md`: deleted on
+  2026-12-05. Milestone 6 narrowed it to head-only builds, and it recommended
+  its option C, the pass of Decision 4. Cal chose C, and
+  `plans/follow-ups/head-only-builds-view-pass.md` holds its facts and the
+  work.
 - `plans/follow-ups/input-changes-from-view-comparison.md`: updated for the
   bounded store of base usage.
 - `plans/follow-ups/unchanged-uncaptured-views-render-base.md` and
@@ -666,8 +669,9 @@ each view in one pass. Changes builds keep the old flow until Milestone 6.
 This milestone runs only when Decision 4 chooses B. Under its option A, it
 drops out, and Milestone 6 keeps the head capture for head-only builds.
 
-Moved on 2026-12-04 to `plans/follow-ups/head-only-builds-view-pass.md`, which
-holds Decision 4.
+Moved on 2026-12-04 to `plans/follow-ups/head-only-builds-view-pass.md`. Cal
+chose B on 2026-12-05, so that item holds the work, and a later branch does it
+after the merge.
 
 - [ ] Write the failing tests first: the event order with stage writes during
       the pass, the strict failure that abandons the stage, the report of every
@@ -1133,12 +1137,38 @@ Design of F, my calls of 2026-12-04 under Cal's choice:
       marker, so a head read never takes a base render. Serve keeps two-way
       sharing.
   - Commit `4c2638698`.
-- [ ] Implement Cal's answer to the orchestrator's item 33, the lead reads at
+- [x] Implement Cal's answer to the orchestrator's item 33, the lead reads at
       four sidecars, in one round with D.
-- [ ] Measure the lead-read variant in one E2B sandbox: four sidecars against
+  - Cal chose on 2026-12-05: "2 = C + D". C: lead reads run only at a read
+    capacity of one, or below the core count. D: while its thread runs a lead
+    read, a waiting base read holds back no other base read.
+  - Design call of 2026-12-05, approved by the performance orchestrator on the
+    same day: lead reads still run at a read capacity of one, also on a
+    one-core host. Reason: Cal chose F to keep one-sidecar builds at least as
+    fast as `main`. Without lead reads, one sidecar changes roots for nearly
+    every view. C targets the case where the CPUs are already full and
+    read-ahead only adds pack work.
+  - Commit `100a81e1d`.
+- The orchestrator's item 29, the peak memory of +0.63 % in its official
+  check: C, by Cal, on 2026-12-05: "5 = C". Cal accepts it as his exception,
+  and `plans/follow-ups/view-pass-end-peak-memory.md` keeps the end-of-pass
+  memory. The next official check uses the bar of +2 % on the mean.
+- The orchestrator's item 34, Serve shares renders one way: A, by Cal, on
+  2026-12-05: "1 = A". A later branch after the merge does it, as
+  `plans/follow-ups/serve-head-reads-base-renders.md` says.
+- [x] Measure the lead-read variant in one E2B sandbox: four sidecars against
       the core of `2b0010e33`, and one and two sidecars against `main`.
-- [ ] Merge the newest `main` right before the SHA. Send the orchestrator one
+  - Measured on 2026-12-05 with the core of `c1d05afec`, one timed build each,
+    against `main` at `218468b1e` and the core of `2b0010e33`. One sidecar:
+    547.4 s against 938.5 s, 5 root changes against 104. Two sidecars: 330.7 s
+    against 398.4 s, 0 root changes against 4. Four sidecars: 231.8 s against
+    223.2 s for `2b0010e33`, with no lead read and no root change. Every tree
+    was byte-identical, and every pass made 9,596 renders. The results are in
+    `.context/per-view-build-pass/e2b/proof13-results/`.
+- [x] Merge the newest `main` right before the SHA. Send the orchestrator one
       SHA, and name the `main` commit that it contains.
+  - Sent `c1d05afec` on 2026-12-05. It contains `main` `218468b1e`. The
+    orchestrator started its official check at 11:44 UTC.
 
 ## Milestone 7: Proof on Conductive with E2B
 

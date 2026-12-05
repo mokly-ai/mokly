@@ -153,7 +153,6 @@
   document through `comparison_document` only for its usage, until
   2026-11-16.
 - **Related:**
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:129-131` that this item's function holds.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: the same kind of
     second base read, for the input changes of the workspace projection. Its

@@ -77,7 +77,7 @@
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
   - The parallel second renders:
     - The user chose the parallel second render on 2026-11-30. #639, commit `d2155653a`, merged it at 13:49:40Z on 2026-12-01.
-    - This item recorded four sentences about these renders, in `head-capture-overflow-renders-twice.md` and `conductive-cloud-build-time-check.md`. On 2026-12-03, the branch `calummoore/screen-capture-optimization-dtjg` corrected all four, so this item no longer lists them.
+    - This item recorded four sentences about these renders, in the deleted item `head-capture-overflow-renders-twice.md` and in `conductive-cloud-build-time-check.md`. On 2026-12-03, the branch `calummoore/screen-capture-optimization-dtjg` corrected all four, so this item no longer lists them.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
@@ -102,14 +102,14 @@
     - At `ci-timing-shards.mjs:74`, write "One warning for each group whose spread is above its budget."
     - In `build-template.md`, after the sentence that ends at line 680, add "It released main-preview at 00:05:54Z on 2026-12-01."
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
-  - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
+  - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: on 2026-12-05 Cal chose option C of that item in place of its option B, so B here has no rule to apply. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** None here. For the copies of protocol sections, option C of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md), which Cal chose on 2026-12-05, holds the wider fix: an item links to the protocol section on `main` and does not copy its rule. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.
 - **Related:**
-  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a shared wider fix. Its report would list three of the four items here that copy the old rule, the three that name `docs/protocol/mokly-sidecar-recipes.md`.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a shared wider fix. Its option B would report three of the four items here that copy the old rule, the three that name `docs/protocol/mokly-sidecar-recipes.md`. On 2026-12-05 Cal chose its option C in place of B, so items link to the protocol section on `main` and do not copy its rule.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same cause. With no release time in the runbook, two items dated the main-preview switch to `mokly-build-v11` by its configuration change.
   - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same code. Its option D changes the spread warning of `ci-timing-shards.mjs`, whose comment at line 74 this item rewords.
   - [actions-cache-budget-failing-mode.md](./actions-cache-budget-failing-mode.md): the same page. It names the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, whose line 129 this item rewords.

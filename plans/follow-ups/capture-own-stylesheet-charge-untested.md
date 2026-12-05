@@ -150,6 +150,11 @@
     option B charges the route and digest strings by their blocks, so the
     full charge that A here pins changes. Whichever lands second updates the
     expected value. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its
+    work removes the head capture of a `build` or `publish` without Changes,
+    which the impact here names, and it changes `capture_weight.rs`, which
+    this item cites at `:12`. Serve's base capture stays. Cal chose that work
+    on 2026-12-05. Neither item waits for the other.
 - **Recommendation:** A. One small case in the existing test file checks the
   charge of the path that a catalogue past the 64 MiB bound uses.
 - **Action:** fix after merge, apply A, because the gap is the same on

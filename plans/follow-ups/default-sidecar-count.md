@@ -239,11 +239,6 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md):
     a shared cost, the warm Serve background pass, whose window the pool size
     bounds. That item left the default pool size to this item.
-  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
-    a shared cost, the second renders of the JavaScript views that neither the
-    head capture nor the render cache holds. Since #639, the sidecar capacity
-    limits how many of them render at once. The default limit bounds that
-    capacity. Memory admission can hold it below that limit.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a shared cost, the build time of Conductive at `3371d05f2`. That task
     compares CLI 0.23.0 with 0.24.0 or later on the 4-vCPU template
@@ -267,7 +262,7 @@
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and that work moves the pass to `output.views`, under the timing records that Cal chose on 2026-12-04.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture. Cal chose that work on 2026-12-05. Until it lands, the two items share a cost, the second renders of the JavaScript views that neither the head capture nor the render cache holds. Since #639, the sidecar capacity limits how many of them render at once. The default limit bounds that capacity. Memory admission can hold it below that limit.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

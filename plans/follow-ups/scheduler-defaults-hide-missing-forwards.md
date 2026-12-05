@@ -267,6 +267,11 @@
     option C adds a usage read to `RenderGeneration` with a default that
     reads `render`, and `BaseReader` must forward it. Neither item waits for
     the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same class and the
+    same wrappers. Its new pass method of `Comparison` or `RenderGeneration`
+    has no default body, so that every decorator must forward it. Its work
+    also removes the head capture, `CapturedGeneration`, from the reads of a
+    build without Changes. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D
   also fails the build on a dropped forward, but a new wrapper escapes it

@@ -253,10 +253,11 @@
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same read
     path. It records why the base capture renders a view again after the
     render cache evicted its early result. Neither item waits for the other.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: a weak link,
-    the same read path. It records the second renders of the views that a
-    capture drops, such as the renders after both captures here. Neither item
-    waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same
+    read path. It records the second renders of the views that a capture
+    drops, such as the renders after both captures here. Its work removes the
+    head capture, and Cal chose that work on 2026-12-05. Neither item waits
+    for the other.
   - `plans/follow-ups/prepare-only-describe.md`: a weak link, the same code.
     Its options B to E change how `Response::decode_result` treats a
     `Describe` reply, and `decode_result` calls the `decode` that option A

@@ -35,11 +35,11 @@
 - **Previous examples:** The `BTreeMap` that held the finished views until commit `406de1f5f`. Commit `439c6bb99` removed repeated work from the plan-candidate collector of the sidecar.
 - **Related:**
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: the same files. Its option C removes the `Encoder` at `capture_collection.rs:99-113` and changes `comparison_capture.rs:59-73` and the trait in `collection_input.rs`.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it cites `collect` at `capture_collection.rs:73-96`, which C rewrites, and its disk-store option changes where dropped views live.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: it cites `collect` at `capture_collection.rs:73-96`, and its option B charges the identities of dropped views to the same bound.
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: another hand-written charge of the same capture bound.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge of kept values in Serve's reuse bound. Its derived-charge option would also need to know the container of this store.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the 768-byte block and the rounding check of C use the size classes of mimalloc v3.3.2. Check them again after the upgrade.
   - `plans/follow-ups/capture-style-buffers-charge-length.md`: another hand-written charge of the same capture bound, the charge of the kept stylesheets. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its work removes the head capture of a `build` or `publish` without Changes, which **Terms** here names. After that work, the collector and the retain step at `comparison_capture.rs:128-139` serve only Serve's base capture. Cal chose that work on 2026-12-05. Neither item waits for the other.
 - **Recommendation:** C with the admission check of B. It removes the sort and the trust in the handoff, and it keeps the slot charge next to the storage that it pays for.
 - **Action:** fix after merge, apply C with the admission check of B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.

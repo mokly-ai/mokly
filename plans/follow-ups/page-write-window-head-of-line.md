@@ -136,9 +136,6 @@
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.
 - **Related:**
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it describes
-    the same second renders at `assembly_views.rs:88`, and its fixes remove
-    most of them, so this loss would shrink.
   - `plans/follow-ups/ordered-results-helper.md`: it keeps index order in a
     shared stream helper, which conflicts with B's completion-order writes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: it changes
@@ -151,7 +148,13 @@
     stream chain that it tests.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
     head-only builds into the view pass, which replaces the page-write window
-    at `assembly_views.rs:45` for those builds.
+    at `assembly_views.rs:45` for those builds. It describes the same second
+    renders at `assembly_views.rs:88`, and its work removes them. Only the two
+    `assemble` calls at `crates/mokly-cli/src/static_build.rs:226` and `:229`
+    reach that window, through `crates/mokly-static/src/assembly.rs:172`, and
+    a build with Changes already skips it. So after that work no `build` or
+    `publish` reaches the window, and this loss ends. Cal chose that work on
+    2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same
     question of write order. Its option D writes each recovered head page of
     the view pass when its read ends, so it decides this question for those

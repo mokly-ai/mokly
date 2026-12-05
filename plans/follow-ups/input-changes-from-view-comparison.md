@@ -307,9 +307,9 @@
     counterpart map that C reads and B needs at the comparison.
   - `plans/follow-ups/changes-detail-revision-copies.md`: it makes Serve's
     projection cheaper, which B also affects.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same cause,
-    a capture that drops views, for the head capture of a build without
-    Changes.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same cause, a
+    capture that drops views, for the head capture of a build without Changes.
+    Its work removes that capture. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: the same
     cause in Serve, a base capture that drops views, in the view comparison.
     Neither item waits for the other.
