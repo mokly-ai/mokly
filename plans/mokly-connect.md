@@ -719,7 +719,8 @@ stays 14. The item as it was asked follows.
 - **Previous examples:** None found.
 - **Related:** Follow-ups `serving-memory-limits-not-tuned.md`,
   `index-parse-copies-titles.md`, `screen-page-memory-bound.md` and
-  `connect-link-cap-memory-room.md`.
+  [link-admission-ignores-api-memory.md](./follow-ups/link-admission-ignores-api-memory.md),
+  which holds the wider fix G since this decision was applied.
 - **Recommendation:** E. Only E reserves the memory of both estimates and
   keeps 14 links on each replica, at a small price. F is right if you prefer
   to wait for the real cost of the agents panel.
@@ -1409,15 +1410,36 @@ Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
       there. Then move the pin of the four runner crates in `Cargo.toml` and
       `Cargo.lock` to the merged commit, and run the connect tests.
 
-- [ ] Decision 206 E: at start, before any thread starts, `connect` keeps only
+- [x] Decision 206 E: at start, before any thread starts, `connect` keeps only
       the absolute entries of `PATH` and `LD_LIBRARY_PATH`, and removes a
       variable that is left empty. State the rule for every child on
       `docs/protocol/mokly-connect.md`, with tests.
-- [ ] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
+- [x] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
       Unix native packages, with the notices of agent-runner, libgit2 with
       its linking exception, its bundled PCRE code and the xdiff LGPL code.
       Let the package check accept it for those targets, with a pack test.
       `LICENSE` stays MIT.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
+
+My calls of 2026-12-05 in the workspace of the 181 C settlements, for the
+TODOs above:
+
+- 206 E: an entry of `LD_LIBRARY_PATH` also ends at `;`, as for the glibc
+  loader, and an entry of `PATH` ends at `:` only, as for `execvp`. Reason:
+  `/opt/lib;lib` would otherwise keep the relative entry `lib`. The filter
+  prints no warning, because the decision rejected a refusal and the filter
+  cannot fail.
+- 204 D: one field of the release target table names the four targets with
+  notices, and the exact inventory of each of these packages holds the file.
+  Reason: the package check already requires an exact inventory, so no release
+  can drop the notices. The bundled regex code is PCRE2, so the file holds the
+  PCRE2 licence. It also holds libgit2's whole `COPYING`, with the notices of
+  all its bundled code, and the Eclipse Distribution License notice of
+  `xhistogram.c`, the one xdiff file that is not LGPL. Reason: the build
+  compiles all of that code into the binary.
+
+Evidence of the branch: `.context/mokly-connect/181c/` in its workspace.
 
 ## Milestone 7: Codes and links in Postgres
 
@@ -1658,9 +1680,12 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
   leaves above the 512 MiB upload budget. That half is 512 MiB, so the
   default is floor(512 / 35.85), which is 14. Reason: the other half stays
   for the rest of the API. The API memory estimate of
-  `docs/ops/environment.md` leaves less room than this rule assumes, so the
-  rule and the default wait for the user, as the follow-up item
-  `plans/follow-ups/connect-link-cap-memory-room.md` asks.
+  `docs/ops/environment.md` leaves less room than this rule assumes.
+  Decision 209 E settled the default on 2026-12-05: the API memory request
+  and limit became 2,048 MiB, so the request holds 14 busy links beside the
+  peaks of uploads and index reads, and the cap stays 14. Its wider fix G, a
+  refusal of a link upgrade by measured memory, waits in
+  [link-admission-ignores-api-memory.md](./follow-ups/link-admission-ignores-api-memory.md).
 - `MKC_CONNECT_INTERNAL_ADDRESS` defaults to `127.0.0.1:0`, and Helm sets
   `$(MKC_POD_IP):8090`. Reason: local servers and tests then need no setting.
 - The two connect NetworkPolicies are plain chart resources in both modes,
@@ -1714,10 +1739,20 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
 Evidence of the branch: `.context/mokly-connect/m9/` in its workspace, with
 the measurement in `.context/mokly-connect/m9/link-memory/report.md`.
 
-- [ ] Decision 209 E: set the API memory request and limit to 2,048 MiB in
+- [x] Decision 209 E: set the API memory request and limit to 2,048 MiB in
       the chart, keep the cap of 14, and update the memory table of
       `docs/ops/environment.md` and the "Limits" section of
       `docs/protocol/cloud/connected-machines.md`.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
+
+My call of 2026-12-05 in the workspace of the 181 C settlements, for the TODO
+above: the CPU request of the API container becomes 308m. Reason: GKE
+Autopilot allows at most 6.5 GiB of memory for each vCPU and raises the
+smaller resource of a pod outside that ratio. The PR preview API pod has no
+Cloud SQL proxy sidecar, so 2,048 MiB needs at least 0.3077 vCPU, and 308m is
+the smallest whole value. The branch deleted the follow-up item of decision
+209, updated the items that quoted the old memory, and recorded the wider fix
+G of the decision as its own follow-up item.
 
 ## Milestone 10: Link notices
 
@@ -1777,8 +1812,11 @@ Depends on: every other milestone
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
       report.
-- [ ] Record the follow-up items of decisions 204 G, 205 and 219, settled
-      under agents-panel decision 181 C.
+- [x] Record the follow-up items of decisions 204 G, 205 and 219, settled
+      under agents-panel decision 181 C. Item 219 went into the existing item
+      `plans/follow-ups/follow-up-protocol-pointers-by-section.md`, which
+      holds the same root question.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 - [ ] Record each item of "Later work" as a follow-up item.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".

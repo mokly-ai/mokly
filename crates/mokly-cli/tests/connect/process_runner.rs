@@ -1,5 +1,6 @@
 //! Prove that the real binary serves both embedded runner helpers.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
@@ -20,7 +21,7 @@ use super::runner_backend::{TURN_TOKEN, hello, open, ready, turn, turn_end, welc
 const GITHUB_TOKEN: &str = "fixture-github-token";
 
 /// Run one Claude turn that calls the real MCP and Git credential helpers.
-pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path) {
+pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path, expected_path: &OsStr) {
     let (requests, mut received) = mpsc::unbounded_channel();
     let gateway = listen(service_fn(move |request: Request<Incoming>| {
         let requests = requests.clone();
@@ -74,6 +75,14 @@ pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path) {
 
     let record = claude::record(checkout);
     assert_helpers(&record);
+    assert_eq!(
+        record.get("search_paths"),
+        Some(&json!({
+            "PATH": expected_path.to_str().unwrap(),
+            "LD_LIBRARY_PATH": null,
+        })),
+        "Claude must inherit the filtered search paths"
+    );
     let (method, headers) = received
         .try_recv()
         .expect("Git reached the loopback gateway");

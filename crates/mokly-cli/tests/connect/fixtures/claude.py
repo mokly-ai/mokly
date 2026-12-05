@@ -87,6 +87,7 @@ servers = json.loads(config.read_text())["mcpServers"]
 helper = servers["agent-runner"]
 record = {
     "environment": sorted(os.environ),
+    "search_paths": {key: os.environ.get(key) for key in ("PATH", "LD_LIBRARY_PATH")},
     "mokly": servers.get("mokly"),
     "mcp_helper": {"command": helper["command"], "args": helper["args"]},
 }

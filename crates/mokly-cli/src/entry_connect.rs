@@ -46,7 +46,7 @@ use {
 };
 
 #[cfg(unix)]
-use crate::entry::take_connect_endpoint;
+use crate::entry::prepare_connect_environment;
 use crate::terminal::Terminal;
 
 #[cfg(not(unix))]
@@ -70,7 +70,7 @@ pub(super) fn run(
     redactor: &Redactor,
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
-    let endpoint = take_connect_endpoint();
+    let endpoint = prepare_connect_environment();
     let Some(platform) = platform(env::consts::OS) else {
         return unsupported(style, redactor, terminal.as_ref());
     };

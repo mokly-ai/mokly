@@ -31,14 +31,14 @@ impl Tool {
     }
 }
 
-/// Build a child PATH with required tools and at most the fixture's Claude.
+/// Build the absolute PATH entries for the required tools and optional Claude.
 /// The test owns the private tools directory through its temporary home.
-pub(super) fn child_path(
+pub(super) fn child_path_entries(
     home: &Path,
     stub_bin: Option<&Path>,
     programs: &[Tool],
-    test_path: &OsStr,
-) -> OsString {
+) -> Vec<PathBuf> {
+    let test_path = env::var_os("PATH").unwrap_or_default();
     let bin = Builder::new()
         .prefix("connect-tools-")
         .permissions(Permissions::from_mode(0o700))
@@ -47,14 +47,15 @@ pub(super) fn child_path(
     for tool in programs {
         let name = tool.name();
         let path = match tool {
-            Tool::Python => python_executable(test_path),
-            _ => executable(test_path, name),
+            Tool::Python => python_executable(&test_path),
+            _ => executable(&test_path, name),
         };
         symlink(path, bin.path().join(name))
             .unwrap_or_else(|error| panic!("link {name} for the Connect child: {error}"));
     }
-    env::join_paths(std::iter::once(bin.keep()).chain(stub_bin.map(Path::to_owned)))
-        .expect("join the Connect child PATH")
+    std::iter::once(bin.keep())
+        .chain(stub_bin.map(Path::to_owned))
+        .collect()
 }
 
 /// Locate the requested executable on the test's PATH.

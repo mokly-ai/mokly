@@ -8,7 +8,7 @@
   was its option D and is option B here, and the problem outside the scope
   that the check of that finding found.
 - **Location:**
-  - `crates/mokly-cli/src/entry.rs:83-93`: the command dispatch of `main`,
+  - `crates/mokly-cli/src/entry.rs:86-96`: the command dispatch of `main`,
     where option B installs the default.
   - `crates/mokly-git/src/checkout.rs:145`: `Checkout::new` makes the
     `mokly-git-converted-` directory.
@@ -178,6 +178,10 @@
   - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same class,
     temporary files in the checkout, for the `yarn--*` directory of a base
     install, and the same section No Writes.
+  - `plans/follow-ups/connect-children-inherit-search-variables.md`: the same file and a similar cause, because
+    `crates/mokly-cli/src/entry.rs` also prepares the environment of the
+    children of `connect`, and its option G decides whether an empty
+    `TMPDIR` reaches serve.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
 - **Action:** fix after merge, apply B, because the fix rule gives

@@ -1,0 +1,63 @@
+# Connect children inherit unfiltered search variables
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the branch `calummoore/mokly-connect-181-c-settlements-pqsm`: the wider fix G of decision 206 of the Mokly connect plan, which came from item 306 of the Milestone 6 re-review of that plan.
+- **Location:**
+  - The filter: `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:147-164`, and `SEARCH_PATHS` and `absolute_entries` at `crates/mokly-cli/src/connect/environment.rs:7-20`.
+  - The launches: `ChildProcess::start` at `crates/mokly-cli/src/connect/serve/process.rs:42`, for serve and the CLI probes, and `git_command` at `crates/mokly-git/src/system_command.rs:7-37`.
+  - In `Firna-AI/agent-runner` at `ae0c8c4`: `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, and `configure` at `:82-104`. The pins of the five `runner-*` dependencies at `Cargo.toml:36-40`.
+  - The requirement: the section "Secrets" of `docs/protocol/mokly-connect.md`.
+- **Reason:** G changes the rule for each child process in the section "Secrets" of `docs/protocol/mokly-connect.md`, and on 2026-12-05 the user let the agents that run the plans leave such a choice until someone takes the item.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Child process:** a process that `mokly connect` starts: serve, the CLI probes, Git, the agent processes, and the runner helpers, which are processes of `mokly` that the runner starts for each agent process.
+  - **Turn:** one run of an agent process on a request of the host. The credentials of a turn are its turn token, which the host signs for that turn, and its GitHub token when its credential names a Git credential route. The agent process of the turn can read them.
+  - **Work tree:** the folder of the checkout, whose files come from the branch and from agents.
+  - **Search variable:** an environment variable that names files or folders in which a loader or an interpreter finds code, such as `PATH`.
+  - **Checkout shim of serve:** `node_modules/.bin/mokly` of the checkout, an `env node` launcher, which `SystemProbe::candidate` at `crates/mokly-cli/src/connect/serve/select.rs:56-62` finds.
+- **Background:**
+  - Decision 206 of the Mokly connect plan found that a relative or empty entry of an inherited search variable resolves in the work tree. A program, an interpreter or a library from the work tree can then run in a child process and read the credentials of a turn.
+  - Option E of decision 206 is the current state. On 2026-12-05 an agent made it as a design call under the process rule of the user, agents-panel decision 181 C, and the user can reverse it. Commit `6a66f6fef` applied it.
+  - At start, before any thread starts, `prepare_connect_environment` keeps only the absolute entries of the two variables of `SEARCH_PATHS`, `PATH` and `LD_LIBRARY_PATH`, in their order. It removes a variable with no entry left. `PATH` splits at `:` only, as `execvp` does, and `LD_LIBRARY_PATH` also splits at `;`, as the glibc loader does. The section "Secrets" of `docs/protocol/mokly-connect.md` states the rule for each child process.
+  - Each child gets the rest of the environment of `connect`, with these differences:
+    - `ChildProcess::start` removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` for serve and the CLI probes, at `crates/mokly-cli/src/connect/serve/process.rs:49-50`.
+    - `git_command` removes 13 `GIT_*` variables, such as `GIT_DIR`, and sets `GIT_NO_LAZY_FETCH=1`, at `crates/mokly-git/src/system_command.rs:15-32`.
+    - `inherit` of agent-runner copies the whole environment of the runner into each agent process. It leaves out only names that start with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_` or `AGENT_RUNNER_`, the name `CLAUDECODE`, four GitHub token names, and the Git author and committer names and addresses. `configure` then adds the variables of the env file, the author, and the Git credential configuration.
+  - These inherited variables can point a child at work-tree code through a relative or empty entry, and E does not filter them. Each fact comes from the document of the loader or the interpreter, and the tests ran on 2026-12-05:
+    - `LD_PRELOAD` on Linux lists the objects that the loader loads before all others, separated by spaces or colons. `ld.so(8)` reads an entry that contains a slash as "a (relative or absolute) pathname". With glibc 2.39, `LD_PRELOAD=./pre.so` loaded `pre.so` of the current folder.
+    - `LD_AUDIT` on Linux lists, separated by colons, the audit objects that the loader loads "before all others in a separate linker namespace", by `ld.so(8)`. With glibc 2.39, `LD_AUDIT=./audit.so` loaded `audit.so` of the current folder.
+    - `DYLD_LIBRARY_PATH` and `DYLD_FALLBACK_LIBRARY_PATH` on macOS list folders in which dyld finds libraries, and `DYLD_INSERT_LIBRARIES` lists libraries that it loads before those of the program, by `dyld(1)`. dyld ignores them for a program that System Integrity Protection protects.
+    - `PYTHONPATH` is a `:`-separated list of folders before the default module search path, by `python3 --help-env`. Python 3.12 turned the entry `lib` into the folder `lib` of the current folder, and an empty entry into the current folder. `python3 -I` ignores the variable.
+    - `NODE_PATH` is a `:`-separated list of folders before the module search path, by the Node.js documentation. Node.js 24 loaded a module through the relative entry `nm`, and it skipped an empty entry.
+    - `NODE_OPTIONS` is a space-separated list of command-line options, by the Node.js documentation, whose own example is `--require "./my path/file.js"`. With `NODE_OPTIONS="--require ./hook.js"`, Node.js 24 ran `hook.js` of the current folder.
+    - `BASH_ENV` names a file that each non-interactive Bash reads and runs, and Bash does not search `PATH` for it, by `bash(1)`. With Bash 5.2, `BASH_ENV=env.sh bash -c true` ran `env.sh` of the current folder.
+  - In v1 the sandbox template of the agents panel sets the environment of `connect`. On the own machines of members, which are later work, the shell of the member sets it.
+- **Problem:** E filters two search variables, and the others above reach each child. A relative or empty entry in one of them lets work-tree code run in a child process that can read the credentials of a turn. The documents and the tests show each path, but nobody reproduced it through `connect`.
+- **Impact if no action:** With such an entry, code from the checkout can take the token of a turn, for one turn.
+- **Root question:** Which environment does each process that `connect` starts get, so that no work-tree file runs as a program, a library or a module that the process finds through an inherited variable?
+- **Options:** E and G are the letters of decision 206. H is new.
+  - **E.** Keep the filter of `PATH` and `LD_LIBRARY_PATH` only. The other search variables stay. Effort: Small.
+  - **G.** Every child gets only named variables. The list is a product decision, because serve, Git, the agent programs and their tools each need some variables, such as `HOME`, `LANG`, `TERM` and the proxy settings. Effort: Medium.
+    - In its first form, `prepare_connect_environment` reduces the environment of `connect` to the list before any thread starts, so each child inherits only the named variables. It changes one function, but each child needs a test with the list.
+    - In its other form, each launch clears the environment: `ChildProcess::start`, `git_command`, and `inherit` and `configure` of agent-runner. A change of `inherit` needs a new agent-runner commit and a new pin of the five `runner-*` dependencies at `Cargo.toml:36-40`.
+  - **H.** Add `LD_PRELOAD`, `LD_AUDIT`, the three `DYLD_` variables, `PYTHONPATH`, `NODE_PATH` and `BASH_ENV` to `SEARCH_PATHS`, keep only their absolute entries, and remove `NODE_OPTIONS`. A list of known variables misses the next one, such as a variable of another interpreter. Effort: Medium.
+- **Left out:**
+  - Option A of decision 206, an absolute `PATH` in the sandbox template only: it leaves the own machines of members open.
+  - Options C and D of decision 206, an explicit launch `PATH` in agent-runner and a private env file for the runner: they miss the checkout shim of serve.
+  - Option B of decision 206, which filters `PATH` only: E replaced it.
+  - Option F of decision 206, a narrower reason for the rule of the `claude` lookup, which uses only the absolute entries of `PATH` in `PathClaude::find` at `crates/mokly-cli/src/connect/runner/settings.rs:30-37`: it protects no other child.
+  - A wrapper that pins the interpreter of `claude`: the checkout shim of serve and the commands of a turn still search by name.
+  - A refusal to start when a variable holds a relative entry: it adds a failure, and decision 206 rejected it.
+- **Wider fix:** G. Only a list of named variables also covers a variable that nobody has named yet.
+- **Previous examples:**
+  - `PATH` and `LD_LIBRARY_PATH`, which decision 206 E filtered on 2026-12-05, in commit `6a66f6fef`.
+  - Base installs pass only the absolute entries of `PATH`, at `crates/mokly-compare/src/programs.rs:22-44`, and only a list of allowed variables, `allowed` at `crates/mokly-compare/src/manager_environment.rs:17-69`, as the sections "Environment" and "Manager Executables" of `docs/protocol/mokly-base-install-processes.md` require.
+  - In agent-runner, `isolated` at `crates/runner-files/src/program.rs:9-26` of `ae0c8c4` passes only `PATH`, `LANG`, `LC_ALL` and `TMPDIR`, and it sets `HOME` and `XDG_CONFIG_HOME`.
+- **Related:**
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: the same file and a similar cause. Its option B changes `crates/mokly-cli/src/entry.rs`, and an empty `TMPDIR` resolves in the working folder, as an empty search entry does. Under G, the named list decides whether an empty `TMPDIR` reaches serve.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: a weak link, only if G reuses the list of a base install, which the **Location** of that item names at `crates/mokly-compare/src/manager_environment.rs:32` and `:42-43`.
+- **Recommendation:** G. It closes the class for each child, and H misses the next variable. E keeps the two known variables closed until then.
+- **Action:** ask the user, because the section "Secrets" of `docs/protocol/mokly-connect.md` states a rule in force for each child process, and G changes that requirement, which needs a user decision.

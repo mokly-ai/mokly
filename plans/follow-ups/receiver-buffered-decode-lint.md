@@ -50,5 +50,6 @@
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same files. One of its options also adds a rule under `rules/rust` with its test under `rules/_tests_`.
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same files. Its option B adds a rule directory to `sgconfig.yml` and widens the ast-grep scan in `xtask/src/check/commands.rs`.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, because a new buffered decode can use up the memory that option G of that item reads.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
 - **Action:** ask the user, because option C adds a new lint, which the always-on rules leave to the user.

@@ -1,6 +1,7 @@
 //! Start and own a real Connect child in an isolated checkout.
 
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -13,7 +14,7 @@ use tokio::process::{ChildStderr, ChildStdout};
 
 use super::checkout_tests::{commit, git, init};
 use super::host::CODE;
-use super::process_path::{Tool, child_path};
+use super::process_path::{Tool, child_path_entries};
 
 /// Own the Connect child and stop its process tree if the test unwinds.
 pub(super) struct Owned {
@@ -128,7 +129,20 @@ pub(super) fn start(
     stub_bin: Option<&Path>,
     tools: &[Tool],
 ) -> (Owned, ChildStdout, ChildStderr) {
-    let test_path = env::var_os("PATH").unwrap_or_default();
+    let path = env::join_paths(child_path_entries(home, stub_bin, tools))
+        .expect("join the Connect child PATH");
+    start_with_search_paths(root, home, endpoint, output, &path, None)
+}
+
+/// Start the real binary with explicit search paths for the child environment test.
+pub(super) fn start_with_search_paths(
+    root: &Path,
+    home: &Path,
+    endpoint: &str,
+    output: &str,
+    path: &OsStr,
+    library_path: Option<&str>,
+) -> (Owned, ChildStdout, ChildStderr) {
     let temp = TempDir::new_in(home).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
@@ -138,7 +152,7 @@ pub(super) fn start(
         .env("MOKLY_OUTPUT", output)
         .env("MOKLY_CONNECT_CODE", CODE)
         .env("MOKLY_ENDPOINT", endpoint)
-        .env("PATH", child_path(home, stub_bin, tools, &test_path))
+        .env("PATH", path)
         .env("LC_ALL", "C")
         .env("TZ", "UTC")
         .env("HOME", home)
@@ -156,6 +170,9 @@ pub(super) fn start(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if let Some(library_path) = library_path {
+        command.env("LD_LIBRARY_PATH", library_path);
+    }
     let groups: &dyn ProcessGroups = &SystemProcessGroups;
     groups.configure(&mut command).unwrap();
     let mut child = command.spawn().unwrap();

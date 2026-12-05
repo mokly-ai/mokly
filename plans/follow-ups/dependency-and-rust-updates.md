@@ -6,7 +6,7 @@
   user decision 65 A of 2026-10-21.
 - **Location:** `rust-toolchain.toml:2`, `Cargo.toml:10`, `Cargo.lock`,
   `package-lock.json`, and the Rust version text in
-  `docs/development/README.md:7`, `docs/protocol/npm-release.md:94-95`,
+  `docs/development/README.md:7`, `docs/protocol/npm-release.md:100-101`,
   `docs/protocol/ci-workflow.md:102-105`, and
   `docs/protocol/remote-verification-testbox.md:35-37`.
 - **Reason:** On 2026-10-21 the user chose to close pull request #197 and
@@ -61,5 +61,11 @@
     policy.
   - `plans/follow-ups/code-suggester-override-breaks-shared-glob.md`: its
     option D moves the exact `release-please` pin that this task keeps.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same file,
+    `Cargo.lock`, because an update here can change the crates whose license
+    notices the native packages must carry.
+  - `plans/follow-ups/release-builds-can-link-system-libgit2.md`: the same
+    file, `Cargo.lock`, because under its option A each update of `git2`
+    must also move the direct pins of `libgit2-sys` and `libz-sys`.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).

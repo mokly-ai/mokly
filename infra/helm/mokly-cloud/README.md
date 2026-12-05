@@ -108,8 +108,10 @@ reach it. They are plain chart resources, not Helm hooks.
 
 `api.connectLinksPerProcess` renders `MKC_CONNECT_LINKS_PER_PROCESS`, the cap
 on the link sockets of one API process. The default comes from the measured
-memory of one busy link, about 36 MiB, against the 1.5 GiB memory limit of the
-API container. Review the cap when you change that limit or the upload budget.
+memory of one busy link, about 36 MiB. At the cap, 14 busy links take about
+502 MiB of the 2 GiB memory request and limit of the API container, beside the
+upload and index-read peaks. Review the cap when you change that memory or the
+upload budget.
 Invalid types and ranges fail schema validation before a workload is rendered.
 
 ## Network Policies
@@ -200,8 +202,13 @@ The chart renders these values as exact quoted decimal environment variables
 in every environment. `catalogue.hotCacheBytes: 0` disables the hot cache.
 Invalid types and ranges fail schema validation before a workload is rendered.
 
-The API Deployment has a 1.5 GiB (`1536Mi`) memory limit and a 512 MiB memory
-request. The process-wide upload budget is 512 MiB. The API and preview-seed
+The API container requests 308m of CPU and 2 GiB (`2048Mi`) of memory, and its
+memory limit is the same 2 GiB. GKE Autopilot reserves and bills only the
+request, so the request equals the limit. Its general-purpose class allows at
+most 6.5 GiB of memory for each vCPU, and it raises the smaller resource of a
+pod outside that ratio. So 308m is the smallest CPU request for 2 GiB. In Cloud
+SQL mode, the proxy sidecar adds 100m of CPU and 128 MiB of memory to the pod.
+The process-wide upload budget is 512 MiB. The API and preview-seed
 containers set `MALLOC_ARENA_MAX` to `"2"` to limit glibc allocator arenas.
 API jobs and the migration init container use `api.jobResources`, with a 1 GiB
 memory limit.
@@ -209,7 +216,8 @@ Raw Blob buffers remain charged through storage writes. Gzip Blob requests
 charge both encoded and decoded sizes until the encoded body is decoded, then
 keep the decoded reservation through storage. The remaining headroom is a
 sizing estimate from measured workloads, not a bound, for compressed requests,
-index parsing, provider responses, database clients and runtime overhead.
+index parsing, busy connect links, provider responses, database clients and
+runtime overhead.
 The catalogue's 1 GiB limit pairs with the 128
 MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)

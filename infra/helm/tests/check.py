@@ -111,7 +111,7 @@ def check(update=False):
                 resources["requests"]["memory"],
                 api_env.get("MALLOC_ARENA_MAX"),
             )
-            assert api_memory == ("1536Mi", "512Mi", {"value": "2"}), (
+            assert api_memory == ("2048Mi", "2048Mi", {"value": "2"}), (
                 environment, api_memory
             )
             desktop_client = "false" if environment == "preview-pr" else "true"
