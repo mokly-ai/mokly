@@ -9,6 +9,7 @@ import type { CanvasEntry } from "./entries.js";
 import type { CanvasFrameSpec } from "./frames.js";
 import type { CanvasInstance } from "./instances.js";
 import { SelectionPill } from "./selection.js";
+import type { SheetPan } from "./sheet_pan.js";
 import { CanvasShell, type CanvasSheet } from "./shell.js";
 import { FITS } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
@@ -20,7 +21,8 @@ import { CanvasStage } from "./stage.js";
  * details at the Selection section. Under a highlight, the selection's name
  * tag takes the place of the instance's label on that frame. On a phone, the
  * one frame draws the selection, and the pill above the dock names it, or
- * the Inspect sheet that the caller opens holds the selection.
+ * the Inspect sheet that the caller opens holds the selection, and the
+ * canvas pans the selection above the sheet.
  */
 export function ScreenSelection({
   catalogue,
@@ -30,6 +32,7 @@ export function ScreenSelection({
   instance,
   panel,
   sheet,
+  sheetPan,
   view,
   viewport,
 }: {
@@ -43,6 +46,8 @@ export function ScreenSelection({
   panel: ReactNode;
   /** The sheet that a phone shows open; none by default. */
   sheet?: CanvasSheet | undefined;
+  /** How the canvas pans otherwise than by default, on a phone. */
+  sheetPan?: SheetPan | undefined;
   view: DepictedView;
   viewport: ArtboardViewport;
 }) {
@@ -64,7 +69,8 @@ export function ScreenSelection({
         frames={frames}
         pan="end"
         picked={instance.frame.id}
-        selection={instance}
+        selection={{ instance }}
+        sheetPan={sheetPan}
         view={view}
         zoom={100}
       />

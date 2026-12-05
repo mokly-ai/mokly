@@ -27,7 +27,10 @@ export type SketchTargets = Readonly<
  */
 const DepictedTab = createContext<PanelTab | undefined>(undefined);
 
-/** Holds the tab that an artboard depicts, which its page sketches read. */
+/**
+ * Holds the tab that an artboard depicts, which its page sketches and its
+ * stage read.
+ */
 export function DepictedTabScope({
   children,
   tab,
@@ -38,6 +41,11 @@ export function DepictedTabScope({
   return <DepictedTab value={tab}>{children}</DepictedTab>;
 }
 
+/** The tab that the Canvas artboard depicts; none outside a Canvas artboard. */
+export function useDepictedTab(): PanelTab | undefined {
+  return useContext(DepictedTab);
+}
+
 /**
  * The artboards that a page sketch's links open. On a Browse artboard a
  * click follows a link, so each link opens its screen's artboard in the
@@ -46,7 +54,7 @@ export function DepictedTabScope({
  * own, the links stay inert.
  */
 export function useSketchTargets(inert: boolean | undefined): SketchTargets {
-  const tab = useContext(DepictedTab);
+  const tab = useDepictedTab();
   return inert || tab !== "browse" ? {} : SCREEN_TARGETS;
 }
 

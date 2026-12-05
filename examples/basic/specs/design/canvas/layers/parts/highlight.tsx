@@ -132,10 +132,12 @@ export function HighlightInspect({ viewport }: { viewport: ArtboardViewport }) {
  * while Highlight components is on: the highlight moves to the Toolbar's two
  * Actions, the selection's outline marks the first, the tree opens its path
  * and its own row, and the details open at the Selection section. On a
- * phone, the Inspect sheet holds the tree and the selection, or, once the
- * reader closes the sheet, the canvas shows the selection under the
- * highlight, and the pill above the dock names it. A desktop shows the same
- * Inspect in both states.
+ * phone, the Inspect sheet at its first height holds the tree and the
+ * selection, and the canvas pans the selection, its tags, and the label of
+ * the second Action above the sheet. Once the reader closes the sheet, the
+ * canvas keeps that pan and shows the selection under the highlight, and
+ * the pill above the dock names it. A desktop shows the same Inspect in both
+ * states.
  */
 export function NestedHighlight({
   closed = false,
@@ -162,6 +164,7 @@ export function NestedHighlight({
         />
       }
       sheet={closed ? undefined : "panel"}
+      sheetPan={closed ? "kept" : undefined}
       view={welcomeNestedHighlight()}
       viewport={viewport}
     />

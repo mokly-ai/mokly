@@ -6,7 +6,6 @@ import {
 } from "../../parts/artboards.js";
 import type { CanvasElement } from "../parts/elements.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
-import { ElementSelection } from "../parts/selection.js";
 
 import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS, type WelcomeElementId } from "./parts/records.js";
@@ -17,8 +16,9 @@ import { WelcomeElementStage } from "./parts/stage.js";
  * Layers tree: the canvas draws the selected element, the tree opens its
  * path and marks its row, with its parent's row above it and its children's
  * rows under it, and the details open at the Selection section, whose owner
- * chip names the Toolbar. On a phone, the expanded sheet holds the same tree
- * and section.
+ * chip names the Toolbar. On a phone, the Inspect sheet at its first height
+ * holds the same tree and section, and the canvas pans the selected element
+ * and its tags above the sheet.
  */
 function PathStep({
   element,
@@ -30,8 +30,6 @@ function PathStep({
   return (
     <WelcomeElementStage
       design={element.page}
-      expanded
-      overlay={<ElementSelection element={element} />}
       panel={
         <WelcomeInspect
           design={element.page}
@@ -39,6 +37,7 @@ function PathStep({
           initial="selection"
         />
       }
+      selection={{ element }}
       sheet="panel"
       viewport={viewport}
     />
@@ -57,14 +56,14 @@ function step(id: WelcomeElementId) {
 export const elementPathScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the expanded sheet holds the same tree and section.",
+    "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected element and its tags above the sheet.",
   ...artboardStates(
     { state: "toolbar", title: "Toolbar · section", ...step("toolbar") },
     [
       {
         colorSchemes: elementDesignMetadata.colorSchemes,
         description:
-          "One step down: the Toolbar's row of Actions, whose row stands under the section's row. Each of its child rows is a nested Action, which selects that component.",
+          "One step down: the Toolbar's row of Actions, whose row stands under the section's row. Each of its child rows is a nested Action, which selects that component. On a phone, the canvas pans the selected element and its tags above the Inspect sheet at its first height.",
         ...step("actions"),
         slug: "actions",
         title: "Toolbar · actions",

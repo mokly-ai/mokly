@@ -35,7 +35,7 @@
   - `tests/browser/comparison_page_evidence.spec.ts:188`, a spec that opens a
     page's evidence in Inspect.
   - `packages/ui/README.md:202-212`, the paragraph of `ComparisonEvidence`, and
-    `examples/basic/design-library/README.md:88-92`, the paragraph that says
+    `examples/basic/design-library/README.md:99-103`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
   Inspect evidence, which the file cards did not need.

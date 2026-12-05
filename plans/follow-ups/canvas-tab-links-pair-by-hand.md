@@ -5,13 +5,22 @@
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: the wider fix of
   findings 2 and 3 of its first review. Its second review added the wider
-  fixes of findings 11, 13, and 14.
+  fixes of findings 11, 13, and 14. On 2026-12-04 the review of pull request
+  #727, branch `calummoore/element-inspection-phone-sheet-mockups-ui49`,
+  added the wider fix of its finding 1.
 - **Location:** `examples/basic/specs/design/canvas/parts/tab_pairs.ts`, the
   pair record; `examples/basic/specs/design/canvas/parts/navigation_states.ts:68-72`,
   `:82-84`, and `:180-198`, the tab targets of Welcome's states, and
   `:115-117` and `:204-233`, those of Details' states;
   `examples/basic/specs/design/canvas/elements/parts/navigation.ts:12-17`;
-  `examples/basic/specs/design/canvas/layers/parts/navigation.ts:8`;
+  `examples/basic/specs/design/canvas/layers/parts/navigation.ts:8`, and
+  `:41`, the dock of `design/canvas/layers/default/closed`; the target of the
+  selection pill at `examples/basic/specs/design/canvas/parts/selection.tsx:173`
+  and of the dock at `examples/basic/specs/design/canvas/parts/shell.tsx:215`,
+  which both read the one `panelSheet` field at
+  `examples/basic/specs/design/canvas/parts/navigation_states.ts:52-56`;
+  `examples/basic/specs/design/canvas/layers/default.tsx:44`, the expanded
+  sheet of `design/canvas/layers/default`;
   `examples/basic/specs/design/canvas/browse/parts/navigation.ts:13-17`; the
   other navigation files under
   `examples/basic/specs/design/canvas/{components,evidence,flows,outcomes,props,search,stories}/parts/navigation.ts`;
@@ -145,8 +154,8 @@
     The chips of the Action and the Toolbar open
     `design/canvas/stage/component-set` and
     `design/canvas/stage/component-set/toolbar`, although both sets have
-    Inspect artboards (`canvas/parts/instance_records.ts:56`, `:68`, `:100`,
-    and `:112`, and `canvas/parts/instances.ts:132`).
+    Inspect artboards (`canvas/parts/instance_records.ts:57`, `:69`, `:101`,
+    and `:113`, and `canvas/parts/instances.ts:137`).
   - Two zoom links leave their state too, as the navigation controls allow
     (`docs/protocol/mokly-design-links-navigation.md:32-33`). Zoom in on
     `design/canvas/inspect/props` opens `design/canvas/stage/zoomed`, which
@@ -157,6 +166,21 @@
     Highlight components is off (`canvas/browse/parts/navigation.ts:13-17`
     and `:32-35`). Line 33 of the navigation controls calls the overview the
     fitted artboard of the same state.
+  - On a phone, the panel sheet holds the right panel, and it opens at its
+    compact height (`docs/protocol/mokly-shell-device-chrome.md`, section
+    "Compact Layout"). The dock at the bottom of the canvas and the
+    selection pill above it open that sheet. The review of pull request #727
+    on 2026-12-04 found a defect of this class in these links. Its finding 1:
+    the pill and the dock of `design/canvas/inspect/selection` opened
+    `design/canvas/inspect/sections`, which drew the sheet expanded over the
+    selected View details Action (`navigation_states.ts:182`). Fix round 1 of
+    that review redrew `inspect/sections` at the compact height, with its
+    phone details open at the Usage section.
+  - The check of that finding found one more case. The dock of
+    `design/canvas/layers/default/closed` opens `design/canvas/layers/default`,
+    which draws the panel sheet expanded (`layers/parts/navigation.ts:41` and
+    `layers/default.tsx:44`). Nothing is selected there. No record says at
+    which height each opener opens a sheet.
   - The contract's canonical-state rule allows these fallbacks. But no record
     says which states are pairs and which fall back, so each new state
     chooses again. A wrong pair passes the tests unless the fixture or a
@@ -183,9 +207,13 @@
     promise to the navigation links page, so it is a separate choice.
     Effort: Large.
   - **C.** B, and the sheet joins the record: each Canvas state names its
-    entry, its tab, and its sheet once. The tab strip, the catalogue rows,
-    the sheet's close, and the dock look up the state that shows their
-    outcome. Effort: Large.
+    entry, its tab, its sheet, and the height at which the sheet opens, once.
+    The tab strip, the catalogue rows, the sheet's close, the dock, and the
+    selection pill look up the state that shows their outcome. The dock and
+    the selection pill look up the state with the compact sheet, because a
+    sheet opens at its compact height. Where no state draws the compact
+    sheet, the record names the current destination as a stated fallback, as
+    B does for an unpaired state. Effort: Large.
   - **D.** C for every link that opens another entry or another state: the
     tab strips, the catalogue rows, the Selection head chip, the Changes
     filter, the dock's Catalogue, and the sheet links. Effort: Large.
@@ -216,7 +244,10 @@
   (`docs/protocol/mokly-design-links-comparisons.md:35-37`). For one entry,
   `ADDED_STATES` in `canvas/outcomes/added.tsx:29-49` already names the
   artboard, the tab, and the sheet of each Details state with nothing
-  selected, as C does for every state.
+  selected, as C does for every state. Finding 1 of the review of pull
+  request #727 on 2026-12-04: the pill and the dock of
+  `design/canvas/inspect/selection` opened `design/canvas/inspect/sections`
+  with its expanded sheet.
 - **Related:**
   - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
     covers phone artboards that are ends of the recorded pairs, such as
@@ -251,6 +282,36 @@
     regions and the focus of `welcomeNestedHighlight` into the record, and
     that item asks where the labels and tags stand. The label places stay
     in the drawing part, so the two changes do not meet.
+  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
+    the same links. The Close panel, pill, and dock links of
+    `design/canvas/layers/default/highlight-nested` and of its closed state
+    are written by hand at
+    `examples/basic/specs/design/canvas/layers/parts/navigation.ts:49-64`,
+    and C here moves them into the record. Cal chose option C there on
+    2026-12-04, and those links stay, so neither answer depends on the other.
+    Finding 1 of the review of pull request #727 came from the redraw under
+    that answer: the pill and the dock of `design/canvas/inspect/selection`
+    opened `design/canvas/inspect/sections` with its sheet expanded.
+  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
+    the same kind of link. Its `Action · details` row keeps the loading state
+    through a link that the code pairs by hand: `loadingPage` at
+    `examples/basic/specs/design/canvas/parts/instance_records.ts:56`, copied
+    to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65`
+    and used at lines 174-179. Options D and E here would move that link into
+    the record. Neither answer depends on the other.
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same links. Its option C checks each Close panel link of the phone
+    sheets over every artboard, and A here is a test for the class over the
+    Canvas links. Both wait for the user's approval of a test for the class,
+    and neither answer depends on the other.
+  - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
+    the same state and the same source review. The review of pull request
+    #727 found that the pill and the dock of `design/canvas/inspect/selection`
+    opened the expanded `inspect/sections`, and its fix redrew that state with
+    its phone details at Usage. Those details now reach Usage only through
+    `scroll-initial-target`, which Safari and Firefox ignore, and that item
+    fixes it after the merge with its option B. Neither answer depends on
+    the other.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.

@@ -178,6 +178,17 @@ frame at a time:
   [highlight labels](./mokly-component-explorer.md#highlight-components) at
   the selection's depth stand above the sheet. A selection made in an expanded
   panel sheet first lowers the sheet to its compact height.
+- A selection fits when its box, its tags, and those labels fit between the
+  bottom of the entry bar and 8px above the top of the panel sheet at its
+  compact height. For a selection that fits, the pan moves the canvas the
+  least distance that puts them there. When they already stand there, the
+  canvas does not move. When the entry bar covers any of them, the canvas
+  moves down until their top meets the bar's bottom.
+- A selection that does not fit pans until the top of its name tag, or of a
+  selected frame's label, meets the entry bar's bottom. Its lower part stays
+  under the sheet, and a highlight label above that tag can pass under the bar.
+- The canvas keeps its pan when the panel sheet expands or closes. A tap on
+  the canvas above the open panel sheet does not pan the canvas.
 - The top bar has no menu button: the dock's Catalogue opens the catalogue
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
@@ -207,6 +218,26 @@ the reader chooses in the Browse tab's Variants can stand under that sheet
 too, and the sheet then hides it as it hides a selection in Inspect. The
 Inspect sheet alone was rejected, because it would leave such a selection
 under the sheet.
+
+Decision of the element inspection orchestrator on 2026-12-04: for a
+selection that fits, the pan is the least that puts it 8px or more above the
+sheet, because a least pan keeps the most of the canvas where the reader saw
+it, and the gap keeps the size tag off the sheet's edge. For such a selection,
+a place centred between the entry bar and the sheet, or just below the bar,
+was rejected, because both places move the canvas further for no gain in view.
+The canvas keeps its pan when the sheet expands or closes, because no other
+rule moves the canvas then. A canvas that returns to rest when the sheet
+closes was rejected, because no requirement asks for that move. A tap on the
+canvas does not pan, because a tap selects a point that the reader sees, so
+the sheet hides no selection that the reader just made. A pan for every
+selection while the sheet is open was rejected, because it moves the canvas
+under the finger.
+
+Decision by Cal on 2026-12-05: a selection that does not fit pans its name
+tag, or its frame's label, to the entry bar, because its start and its name
+then stay in view at every phone height, wherever it stood. Rejected: a box
+centred between the bar and the sheet, a zoom down to 60%, the least
+distance, the marks' bottom at the sheet, and an entry bar that hides.
 
 ## Related Docs
 

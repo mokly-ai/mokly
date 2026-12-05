@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
-import { ElementPill, ElementSelection } from "../parts/selection.js";
+import { ElementPill } from "../parts/selection.js";
 
 import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS } from "./parts/records.js";
@@ -25,7 +25,6 @@ function Selected({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <WelcomeElementStage
       design={CANVAS_PAGES.elementSelected}
-      overlay={<ElementSelection element={ELEMENT} />}
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.elementSelected}
@@ -34,6 +33,7 @@ function Selected({ viewport }: { viewport: ArtboardViewport }) {
         />
       }
       pill={<ElementPill element={ELEMENT} />}
+      selection={{ element: ELEMENT }}
       viewport={viewport}
     />
   );

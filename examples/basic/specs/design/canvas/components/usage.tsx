@@ -44,9 +44,9 @@ const USAGE_PAGES = {
  * while the parent's detail loads, or after that load failed, the stage
  * holds the shipped state in place of the frames, with no zoom controls,
  * because the canvas holds no section, and Props and Usage wait or say that
- * they could not be loaded. On a phone, the selected frame with the Inspect
- * sheet open at its expanded height; while the details are pending, the
- * sheet opens at its first height, so the stage's state shows above it.
+ * they could not be loaded. On a phone, the Inspect sheet opens at its first
+ * height, below the selected frame, or, while the details are pending, below
+ * the stage's state.
  */
 function DefaultUsage({
   state,
@@ -65,7 +65,6 @@ function DefaultUsage({
       catalogue={catalogue}
       design={design}
       entry={CHANGED_DEFAULT}
-      expanded
       fit={SET_FITS.action}
       frames={frames}
       panel={panel}
@@ -122,7 +121,7 @@ function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerUsageScreen = defineScreen({
   ...explorerMetadata,
   description:
-    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison.",
+    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame.",
   ...artboardStates(
     {
       state: "affected",

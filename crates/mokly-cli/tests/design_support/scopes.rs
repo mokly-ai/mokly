@@ -12,7 +12,7 @@ use mokly_html::tree::Node;
 use mokly_model::catalogue::EntryContent;
 
 /// The shared sheets that the design routes link, in link order.
-pub const SHEETS: [&str; 17] = [
+pub const SHEETS: [&str; 18] = [
     "design-preview.css",
     "design-shots.css",
     "design-canvas.css",
@@ -27,6 +27,7 @@ pub const SHEETS: [&str; 17] = [
     "design-canvas-props.css",
     "design-canvas-shell.css",
     "design-canvas-compact.css",
+    "design-canvas-pan.css",
     "design-components.css",
     "design-component-details.css",
     "design-library.css",

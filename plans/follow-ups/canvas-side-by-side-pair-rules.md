@@ -7,18 +7,18 @@
   finding 1. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:186`, where
-    `CanvasStage` sets `data-cv-chosen`, and `:242-286`, the `StageFrame`
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:213`, where
+    `CanvasStage` sets `data-cv-chosen`, and `:217-227`, the `StageFrame`
     slot of each frame.
   - `examples/basic/design-canvas-components.css:93-100` and
     `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,
     one for each chosen frame name.
   - `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:100-113`,
     which writes the frame name to `data-cv-frame`.
-  - The compact picker rules: `examples/basic/design-canvas-compact.css:115-132`
-    and `:160-193`, and `examples/basic/design-canvas-components.css:167-188`
-    and `:284-298`.
-  - `examples/basic/design-canvas-shell.css:133`, the wide container query.
+  - The compact picker rules: `examples/basic/design-canvas-compact.css:130-139`
+    and `:206-239`, and `examples/basic/design-canvas-components.css:167-188`
+    and `:266-280`.
+  - `examples/basic/design-canvas-shell.css:142`, the wide container query.
   - `tests/browser/component_design_cases.ts`, the regression case of the
     direct fix.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
@@ -134,7 +134,9 @@
   - Generated per-frame rules: a generated stylesheet needs a drift check,
     which is a new gate, and B removes the list without one.
   - A test or a lint for the class: B is structural and needs no guard.
-- **Wider fix:** B.
+- **Wider fix:** B. It prevents the class, because one mark from the shared
+  stage and one generic rule hide the other frames of every Side by side
+  stage, whatever its frame name.
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf`, added
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
@@ -149,6 +151,17 @@
     evidence type rules at lines 90-125 and shifts the wide hide rules at
     lines 136-145. Update those line pointers after that change. The options
     can land in either order.
+  - [canvas-fitted-zooms-ignore-stage-width.md](canvas-fitted-zooms-ignore-stage-width.md):
+    the same stage. Both items come from the same review, both rewrite
+    `CanvasStage`, and both use the Side by side pairs. Option B there
+    computes the fitted zoom from the frames that the stage shows, so it must
+    fit only the pair that B here marks.
+  - [evidence-paired-props-unstyled.md](evidence-paired-props-unstyled.md):
+    the same stylesheet. Its option A deletes
+    `examples/basic/design-canvas-components.css:111-140`, which moves the
+    compact picker rules that this item cites at `:167-188` and `:266-280`.
+    Update those line pointers after that change. The options can land in
+    either order.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection

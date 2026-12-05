@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import type { test as baseTest } from "./browser_test.js";
 
 /** The document of a design entry in one viewport, in the delivery under test. */
-type DesignDocument = (entryPath: string, viewport: string) => string;
+export type DesignDocument = (entryPath: string, viewport: string) => string;
 
 /** A frame of a Canvas stage, by its id. */
 const stageFrame = (page: Page, id: string) =>
@@ -20,9 +20,8 @@ const framesToggle = (page: Page, frames: string) =>
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
  * labels; the head of a phone's Layers tree names the picked frame, and a
- * pick of another frame clears a selection; a selection's box model and
- * padding redline follow the selected element's own box; and a phone opens
- * the Inspect sheet of a loading state below the selection on the canvas.
+ * pick of another frame clears a selection; and a selection's box model and
+ * padding redline follow the selected element's own box.
  */
 export function registerCanvasCases(
   test: typeof baseTest,
@@ -123,27 +122,6 @@ export function registerCanvasCases(
     await expect(pill).toBeHidden();
     await picker.selectOption("mobile-light");
     await expect(pill).toBeVisible();
-  });
-
-  test("mobile: a loading state opens the Inspect sheet below the selected Action and its tags", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(
-      design("design/canvas/layers/default/loading-selected", "mobile"),
-    );
-    // The sheet stands over the canvas, so a part under it still counts as
-    // visible: compare each part's bottom edge with the sheet's top edge.
-    const sheet = (await page.locator(".cv-float[data-sheet]").boundingBox())!;
-    const selection = stageFrame(page, "mobile-light").locator(".cv-sel");
-    for (const [part, locator] of [
-      ["name tag", selection.locator(".cv-sel-name")],
-      ["box", selection],
-      ["size tag", selection.locator(".cv-sel-size")],
-    ] as const) {
-      const box = (await locator.boundingBox())!;
-      expect(box.y + box.height, part).toBeLessThanOrEqual(sheet.y);
-    }
   });
 
   test("mobile: the Frames filter hides the picked Canvas frame that it turns off", async ({
