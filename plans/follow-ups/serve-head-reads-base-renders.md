@@ -1,8 +1,8 @@
 # Serve head pages can show base renders
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, the check of review finding 12 of round 3, which listed this problem outside the scope. A fresh check of the item on the same day added the second trigger, the other write paths, and the render store path.
+- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, the check of review finding 12 of round 3, which listed this problem outside the scope. A fresh check of the item on the same day added the second trigger, the other write paths, and the render store path. A test on 2026-12-05 reproduced the problem in Serve.
 - **Location:**
   - `crates/mokly-render/src/runtime_base.rs:11-39`, `RenderCacheMode` and `Runtime::cache_handle`. Every runtime starts in the `Shared` mode, at `crates/mokly-render/src/runtime.rs:191`, and a Serve base runtime keeps it, at `runtime_base.rs:19-24` and `:62`. So both sides of Serve get the plain handle, at `runtime_base.rs:36`.
   - `crates/mokly-cli/src/static_setup.rs:73-75`, where only a `build` or `publish` with a pinned base turns on one-way sharing. The one call that makes a base runtime is at `crates/mokly-cli/src/changes_base.rs:166`.
@@ -30,7 +30,13 @@
   - Equal keys promise equal bytes. `docs/protocol/mokly-rendering.md:206-207` says that identical inputs give identical bytes, and `docs/protocol/mokly-shell-delivery.md:70-73` says that the checkout folder is not an input of the document key. But a renderer that reads `process.cwd()`, as the fixture at `crates/mokly-cli/tests/sidecar_diagnostic_tests.rs:191` does, or an input that no key covers, can give other bytes on the base under an equal key.
   - The render store gives the same exposure. Serve offers each validated base view to the store. A document without a sidecar render gets a store key with no side part, at `session_persistence.rs:50-58`, and both sides share a stored document under equal keys, under `docs/protocol/mokly-render-store.md:49` and `:56-57`. So a head cache miss can read a document that the base stored.
   - The same behaviour is on `origin/main` at `218468b1e`, where `crates/mokly-graph/src/evaluation.rs:123-125` and `crates/mokly-graph/src/session_prefetch.rs:31` keep base renders under the shared key.
-- **Problem:** In Serve, a base render of an equal-key view enters the render cache, and can enter the render store, under the key that the head reads. The next head read of that view takes the base render. So the page that Serve shows for the working tree can hold the output of the base when the render depends on its folder or on an input that no key covers.
+  - A test on 2026-12-05 reproduced the second trigger with a release core of the branch at `bb3e046a8`, whose Serve code has the same behaviour as `main`:
+    1. A Git repository held one page, `specs/page.mockup.ts`, whose render prints "Version one" and the value of `process.cwd()`. Its one commit was the base.
+    2. The working tree changed the page to "Version two". `mokly serve --base HEAD --sidecars 2` showed "Version two" with the folder of the checkout, and Changes became ready.
+    3. `git checkout -- specs/page.mockup.ts` reverted the edit. Within two seconds, `/static/mokly-generated/page/index.html` showed "Version one" with the base folder that Serve extracts under the Mokly cache, `.../sources/entries/<id>/data`. The viewer listed the page as unmodified.
+    4. `mokly build --no-changes` of the same reverted tree wrote the page with the folder of the checkout.
+- **Problem:** In Serve, a base render of an equal-key view enters the render cache, and can enter the render store, under the key that the head reads. The next head read of that view takes the base render. So the page that Serve shows for the working tree can hold the output of the base when the render depends on its folder or on an input that no key covers. The test of 2026-12-05 showed a page of the working tree with the folder of the base.
+- **Screenshot:** After the revert, the Serve viewer showed the page "Folder probe" of the working tree with the text "Rendered in:" and the base folder under the Mokly cache. The red box marked that text.
 - **Impact if no action:** A developer can see a page that the base rendered in place of the page of the working tree, while a build of the same tree shows the page of the working tree. The wrong page stays until the render cache drops it or an edit changes its key, and a wrong stored document also stays after a restart of Serve.
 - **Root question:** How does every head read of Serve take only renders that the sources of the working tree made, while an equal-key base read still reuses the head render?
 - **Options:**
