@@ -1,5 +1,7 @@
 # Frame Mount Lifecycle
 
+Status: When a later load ends a `postMessageAdapter` mount before the React shell has applied a usage change that came while the frame mounted, the frame still shows an error with Try again, although its page stays usable. The [follow-up item on mount ends](../../plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md) keeps such a frame ready.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a new session replaces an old
 one, which later loads end a mount, and how a host mounts the frame again.

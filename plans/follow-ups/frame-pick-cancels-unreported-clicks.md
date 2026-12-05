@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 3 of the review of Milestone 6, the blocked wider fix, option D, of finding 94. Option B here is that option D.
-- **Location:** `packages/frame/src/probe/runtime.ts:146-174` (`activate`, with the measure condition at line 152 and the cancel condition at lines 159-165), `packages/frame/src/adapters/frame_usage.ts:52-63` (`frameEvents`), `packages/frame/src/adapters/same_origin_adapter.ts:56-61`, `docs/protocol/mokly-frame-elements.md` (section "Element Pick"), `docs/protocol/mokly-frame-mount-lifecycle.md:28-34`, `docs/protocol/mokly-frame-adapter.md:142-144` and `:153-154`, `docs/protocol/mokly-frame-usage.md:7-14`
+- **Location:** `packages/frame/src/probe/runtime.ts:146-174` (`activate`, with the measure condition at line 152 and the cancel condition at lines 159-165), `packages/frame/src/adapters/frame_usage.ts:52-63` (`frameEvents`), `packages/frame/src/adapters/same_origin_adapter.ts:56-61`, `docs/protocol/mokly-frame-elements.md` (section "Element Pick"), `docs/protocol/mokly-frame-mount-lifecycle.md:30-36`, `docs/protocol/mokly-frame-adapter.md:142-144` and `:153-154`, `docs/protocol/mokly-frame-usage.md:7-14`
 - **Reason:** This wider fix changes a pick rule in force for both adapters, so the user decides it after the direct fix of 2026-12-02.
 
 - **Terms:**
@@ -37,7 +37,7 @@
     - Add one runtime case to `packages/frame/tests/probe_element_pick.test.ts`: a pick, then a subscription without `click`, then a link click that navigates.
     - Write the rule in the section "Element Pick" of `docs/protocol/mokly-frame-elements.md` and in `docs/protocol/mokly-frame-adapter.md:142-144`.
     - Effort: Small.
-  - **C.** Each adapter ends the element pick and sets the instance highlight `off` when the host removes its last listener, as a usage update does. It starts no pick or highlight while the mount has no listener. No probe byte changes. A host that adds a listener again must start its pick and set its highlight again. Each later pick or highlight path that stops the clicks must also remember this stop. Update the subscription rules of `docs/protocol/mokly-frame-mount-lifecycle.md:28-34` and `docs/protocol/mokly-frame-adapter.md:153-154` and the section "Element Pick". Effort: Medium.
+  - **C.** Each adapter ends the element pick and sets the instance highlight `off` when the host removes its last listener, as a usage update does. It starts no pick or highlight while the mount has no listener. No probe byte changes. A host that adds a listener again must start its pick and set its highlight again. Each later pick or highlight path that stops the clicks must also remember this stop. Update the subscription rules of `docs/protocol/mokly-frame-mount-lifecycle.md:30-36` and `docs/protocol/mokly-frame-adapter.md:153-154` and the section "Element Pick". Effort: Medium.
 - **Left out:**
   - Change nothing, with no contract sentence. The contract then stays silent on a pick without a listener. A gives the same code and closes that gap, so A is better on every point.
   - The probe ends the pick when its subscription drops `click`. It ends a pick that the host still runs, with no event, when the host only replaces its listener. B gives the same protection and keeps the pick, so B is better on every point.

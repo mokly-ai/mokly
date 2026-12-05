@@ -2921,14 +2921,15 @@ the implementors are in `.context/element-inspection/m20/`.
 
 ### Design calls of Milestone 31
 
-The orchestrator of the Milestone 31 workspace made the first ten calls on
-2026-12-05, the tenth after review round 1 of pull request #731. Each settles a detail inside one of Cal's answers of 2026-12-05.
-Under answer A to item 135, catalogue preparation checks the source path of
-each JavaScript definition with the source path rule, and Cal approved the new
-build error. Under answer C to item 149, a same-origin mount ends when a
-completed load leaves its assigned resource, and Cal approved the change of
-the tested later-load step on `main`. The briefs and the reports of the
-implementors are in `.context/element-inspection/m31/`.
+The orchestrator of the Milestone 31 workspace made the first eleven calls on
+2026-12-05, the tenth after review round 1 and the eleventh after review round
+2 of pull request #731. Each settles a detail inside one of Cal's answers of
+2026-12-05. Under answer A to item 135, catalogue preparation checks the
+source path of each JavaScript definition with the source path rule, and Cal
+approved the new build error. Under answer C to item 149, a same-origin mount
+ends when a completed load leaves its assigned resource, and Cal approved the
+change of the tested later-load step on `main`. The briefs and the reports of
+the implementors are in `.context/element-inspection/m31/`.
 
 - One builder makes the `invalid-source-path` issue of the discovery check and
   of the definitions check. The text, the code, and the location shape stay
@@ -3009,6 +3010,29 @@ implementors are in `.context/element-inspection/m31/`.
   reason, and no usage update reaches the ended mount. The wider fix B, one
   private end callback for every end of a built-in mount, waits in
   `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`.
+- After finding 2 of review round 2, which its check removed: when a later
+  load ends a `postMessageAdapter` mount while the viewer still applies a usage
+  change that came while the adapter mounted, the frame shows an error with
+  Try again, although its page stays visible and usable. The adapter's own
+  `load` listener ends the mount first and rejects the pending update with
+  `disposed`. Those microtasks run before the viewer's watch of later loads,
+  so the viewer sets the status `error` before it ends the session. The window
+  is one round trip of the update, and it opens only when the usage changed
+  while the adapter mounted. `sameOriginAdapter` and `temporaryPreviewAdapter`
+  have no such window, because their `updateUsage` settles in microtasks. The
+  same race ends in `error` on the primary branch and on `main`. The section
+  "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` keeps the
+  rule of the call above that keeps the frame status `ready` when a load ends
+  the mount, and the page gets a status line for the race. The status line
+  links `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`, whose
+  option B now gives a session that a load end ends before it is ready the
+  rendered status `ready`, also when its status was `loading`. As first
+  written, B ran its callback inside `dispose`, before those microtasks, so
+  the frame would have stayed `loading`. Reason: the page states the intended
+  behaviour, and the fix rule gives a Rare, Medium product bug that predates
+  the branch `fix after merge`. Rejected: a fix in this branch, because the
+  race predates the branch, its likelihood is Rare, and its fix is the end
+  callback of B.
 
 The docs implementor of the milestone made these calls on the same day:
 
