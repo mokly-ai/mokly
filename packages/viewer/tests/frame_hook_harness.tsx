@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { sameOriginAdapter } from "@mokly/frame";
 import type { FrameErrorCode, FrameEvent } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
@@ -74,6 +75,7 @@ interface FrameHookHarness {
       deferredMount?: boolean;
       deferredUpdates?: boolean;
       generatedUsage?: boolean;
+      builtIn?: boolean;
       strict?: boolean;
       supportsUsageUpdates?: boolean;
     },
@@ -186,17 +188,20 @@ export function installFrameHookHarness(): void {
       };
     },
     start: (id, options = {}) => {
+      const builtIn = options.builtIn ?? false;
       const element = document.createElement("section");
       element.id = id;
       document.body.append(element);
       const host: HookHost = {
         activeSubscriptions: 0,
-        adapter: {
-          mount: (_frame, view) => {
-            host.receive = view.onEvent;
-            return mountFrame(host);
-          },
-        },
+        adapter: builtIn
+          ? sameOriginAdapter()
+          : {
+              mount: (_frame, view) => {
+                host.receive = view.onEvent;
+                return mountFrame(host);
+              },
+            },
         deferredMount: options.deferredMount ?? false,
         deferredUpdates: options.deferredUpdates ?? false,
         disposals: 0,
@@ -210,7 +215,9 @@ export function installFrameHookHarness(): void {
         registry: undefined,
         retry: undefined,
         root: createRoot(element),
-        source: "/static/mokly-generated/frame-hook/index.html",
+        source: builtIn
+          ? "/static/mokly-generated/home/index.mobile.html"
+          : "/static/mokly-generated/frame-hook/index.html",
         status: "unavailable",
         strict: options.strict ?? false,
         supportsUsageUpdates: options.supportsUsageUpdates ?? true,
@@ -269,6 +276,7 @@ function HookFrame({ host, usage }: { host: HookHost; usage: CatalogueUsage }) {
     <iframe
       data-frame-hook-status={mounted.status}
       ref={mounted.frameRef}
+      sandbox="allow-same-origin"
       src="about:blank"
       title="Frame hook"
     />

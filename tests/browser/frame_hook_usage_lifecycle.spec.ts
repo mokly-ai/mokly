@@ -182,3 +182,63 @@ test("a later evidence update retries a current update failure", async ({
     await page.evaluate(() => window.frameHookHarness.ready("retry")),
   ).toBe("ready");
 });
+
+test("a native load ends its built-in session and later usage stays ready", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    window.frameHookHarness.start("native-ended", { builtIn: true }),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 1, status: "ready" });
+
+  const frame = page.locator("#native-ended iframe");
+  const loaded = frame.evaluate(
+    (iframe: HTMLIFrameElement) =>
+      new Promise<void>((resolve) =>
+        iframe.addEventListener("load", () => resolve(), { once: true }),
+      ),
+  );
+  await frame.evaluate((iframe: HTMLIFrameElement) =>
+    iframe.contentWindow!.location.assign("/static/unowned.html"),
+  );
+  await loaded;
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({
+      sessionStatus: undefined,
+      sessions: 0,
+      status: "ready",
+    });
+  await expect(frame.contentFrame().getByText("Unowned action")).toBeVisible();
+
+  await page.evaluate(() =>
+    window.frameHookHarness.renderUsage("native-ended", "pending"),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 0, status: "ready", usageStatus: undefined });
+
+  const returned = frame.evaluate(
+    (iframe: HTMLIFrameElement) =>
+      new Promise<void>((resolve) =>
+        iframe.addEventListener("load", () => resolve(), { once: true }),
+      ),
+  );
+  await frame.evaluate((iframe: HTMLIFrameElement) =>
+    iframe.contentWindow!.history.back(),
+  );
+  await returned;
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 1, status: "ready" });
+});

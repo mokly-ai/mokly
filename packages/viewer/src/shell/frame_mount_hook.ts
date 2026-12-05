@@ -10,7 +10,10 @@ import {
 import type { RefObject } from "react";
 
 import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
-import { FrameError, cancelFrameMount } from "@mokly/frame/internal";
+import {
+  cancelFrameMount,
+  watchSameOriginRemount,
+} from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
@@ -19,10 +22,10 @@ import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
 import type { FrameLayout } from "./frame_layout_context.js";
+import { disposeSession } from "./frame_mount_cleanup.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
 import {
   type ShellFrameIdentity,
-  type ShellFrameRegistry,
   useOptionalShellFrameRegistry,
 } from "./frame_registry.js";
 import {
@@ -31,7 +34,7 @@ import {
   type ActiveSession,
   type ShellFrameStatus,
 } from "./frame_session_usage.js";
-import { hostCleanup, useHostCleanupMark } from "./host_cleanup.js";
+import { useHostCleanupMark } from "./host_cleanup.js";
 
 interface MountedFrameInput {
   adapter?: FrameAdapter;
@@ -120,6 +123,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       return;
     }
     const controller = new AbortController();
+    const watchController = new AbortController();
     const readiness = mountedFrameReadiness();
     const session: ActiveSession = {
       appliedUsageRevision: 0,
@@ -166,6 +170,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     );
     let mountedUsageRevision = session.usageRevision;
     let mountedScroll = latestScroll.current;
+    let ended = false;
+    const endSession = () => {
+      if (ended) return;
+      ended = true;
+      disposeSession(registry, session, active, hostMark);
+      if (canvasInput) latestCanvas.current?.({ type: "canvas-blur" }, element);
+    };
     void Promise.resolve()
       .then(() => {
         mountedUsageRevision = session.usageRevision;
@@ -189,6 +200,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           return;
         }
         session.mounted = mounted;
+        watchSameOriginRemount(
+          element,
+          url,
+          watchController.signal,
+          endSession,
+          replace,
+        );
         // The frame became active, or stopped being active, while it mounted.
         if (canvasInput && latestScroll.current !== mountedScroll)
           void mounted.canvasScroll?.(latestScroll.current).catch(() => {});
@@ -215,8 +233,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         }
       });
     return () => {
-      disposeSession(registry, session, active, hostMark);
-      if (canvasInput) latestCanvas.current?.({ type: "canvas-blur" }, element);
+      watchController.abort();
+      endSession();
     };
   }, [
     hostMark,
@@ -265,21 +283,4 @@ function sameFrameIdentity(
     current.variantPath === next.variantPath &&
     current.viewport === next.viewport
   );
-}
-
-function disposeSession(
-  registry: ShellFrameRegistry,
-  session: ActiveSession,
-  active: RefObject<ActiveSession | undefined>,
-  hostMark: ((error: unknown) => void) | undefined,
-): void {
-  if (active.current === session) active.current = undefined;
-  runCleanup([
-    () => session.rejectReady(new FrameError("disposed")),
-    () => session.controller.abort(),
-    () => hostCleanup(() => session.unsubscribe?.(), hostMark),
-    () => hostCleanup(() => session.mounted?.dispose(), hostMark),
-    () => cancelFrameMount(session.element),
-    () => registry.remove(session),
-  ]);
 }

@@ -416,7 +416,7 @@ modes.
 - **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `packages/frame/src/probe/runtime.ts:165-186`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
-  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:195`).
+  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
   - Many components and elements are links or sit inside links. Each Action of the example's Toolbar is a link to Details, and the mockups draw that link as the selected element.
   - Under decision 2, a click outside every component selects its element at once, so a link outside every component, such as "Read about roles" on the invite screen, would stop following.
   - One frame handler takes pointer clicks, Enter, Space, and modified and middle clicks. Enter fires its click at the frame's top-left corner. Tests require Enter and modified clicks on frame links to keep working.
@@ -835,7 +835,7 @@ without the method keeps today's rule.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:165-167`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
+- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:142-143`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
   - **Custom adapter:** a frame adapter that a host writes itself. It can leave out each optional `MountedFrame` method.
@@ -2918,6 +2918,118 @@ the implementors are in `.context/element-inspection/m20/`.
   `documentation` skill splits a page that passes the cap, and the earlier
   splits of this plan kept each linked heading. Rejected: a reviewed cap above
   250 lines, and a rule without the version facts that hosts meet now.
+
+### Design calls of Milestone 31
+
+The orchestrator of the Milestone 31 workspace made the first ten calls on
+2026-12-05, the tenth after review round 1 of pull request #731. Each settles a detail inside one of Cal's answers of 2026-12-05.
+Under answer A to item 135, catalogue preparation checks the source path of
+each JavaScript definition with the source path rule, and Cal approved the new
+build error. Under answer C to item 149, a same-origin mount ends when a
+completed load leaves its assigned resource, and Cal approved the change of
+the tested later-load step on `main`. The briefs and the reports of the
+implementors are in `.context/element-inspection/m31/`.
+
+- One builder makes the `invalid-source-path` issue of the discovery check and
+  of the definitions check. The text, the code, and the location shape stay
+  those of the discovery check: the repository path alone, with no export,
+  line, or column. Reason: answer A asks for the one builder of that issue.
+- The check covers the source path of each definition that the sidecar
+  describes, which the index publishes as the entry `sourcePath`. It does not
+  cover the other modules that the sidecar describes. Reason: Cal did not
+  choose option B, which covers every described module.
+- A definition whose defining module breaks the rule gets that issue only,
+  not the issues "definition is not exported by a resolved entry module" and
+  "definition source is not inventoried". One build failure lists one issue
+  for each distinct defining module, in the UTF-16 order of the repository
+  path, after the issues of the definitions and before the
+  `unknown-link-definition` issues of their links. Reason: one clear issue for
+  each file, in the order of the discovery check.
+- The check of the described modules keeps its rules. A defining module whose
+  name holds a backslash already failed the build with `config-invalid` and
+  the text `invalid inventoried source {path}`. It keeps that issue, and it
+  gets `invalid-source-path` in place of the `invalid-metadata` issue. Reason:
+  Cal did not choose option B, and the backslash case already failed.
+- The end applies to each settled same-origin mount. After the mount accepted
+  a document, a completed load whose document is not the assigned resource
+  ends the mount, also while the frame's `src` still names the assignment. A
+  completed load of the assigned resource keeps the mount, and the runtime of
+  the new document takes the mount's Inspect state, as the first design call
+  of Milestone 20 says. Before the mount settles, nothing changes. Reason:
+  answer C, with the one condition that item 149 named.
+- The ended mount sends no event. Each later call rejects with `disposed`.
+  Reason: Cal did not choose option D, a new event for the host.
+- The viewer mounts a frame again at a later load of that frame only when a
+  built-in adapter made the session's mount, that mount has ended, so that no
+  built-in mount owns the frame at that load, and the frame's same-origin
+  document is its assigned resource, such as when the reader goes back. It
+  mounts nothing at a load of another resource, nothing at a load of a
+  document that it cannot read, such as a page on a separate origin, and
+  nothing for a frame of a custom adapter. Reason: answer C asks for a fresh
+  mount after the reader goes back. Rejected: a fresh mount at each later
+  load, because the fresh mount navigates the frame back to its resource and
+  undoes the reader's native navigation. Rejected: a fresh mount when a later
+  call rejects with `disposed`, for the same reason, and because the viewer
+  makes no call while nothing changes. Rejected: a fresh mount of a custom
+  adapter's frame, because the viewer cannot tell whether a custom mount
+  ended, and a custom mount that resolves before the load of its own
+  navigation would mount again without end.
+- The frame status of the viewer stays `ready` when a load ends the mount.
+  Reason: the page stays visible and usable in Browse, and no event arrives.
+- For the hold that Milestone 18 builds: a frame whose mount a load ended has
+  no ready mount. The viewer learns of such an end at that load, because no
+  built-in mount owns the frame any more. It ends its session of the frame
+  there, as the next call says, so the hold finds no ready mount. So under the
+  hold rule of the section "Clicks By Tab" of
+  `docs/protocol/mokly-viewer-selection-canvas.md`, its page takes no input in
+  Inspect until a fresh mount applies the Inspect state. Reason: the hold keeps a page from input until the frame's mount is
+  ready and its newest `inspect` call has applied the state, and the page that
+  such a load brings has no state. Rejected: option F of item 149, a hold that
+  starts again at each load with a new `inspect` call, and option D, a new
+  event, which Cal did not choose.
+- After finding 1 of review round 1: at a later load that ends the session's
+  built-in mount, the viewer ends its shell session of the frame as its own
+  disposal does. Its readiness rejects with `disposed`, the session signal
+  aborts, the subscription and the mount go, and the session leaves the
+  registry. The frame element, its page, and the status `ready` on screen
+  stay, and the canvas hears `canvas-blur`. The watch of later loads lives on
+  the signal of the effect, not of the session. So the frame still gets a
+  fresh mount when it shows its assigned resource again. A second such load
+  changes nothing more, a reload that the mount adopted ends nothing, and a
+  frame of a custom adapter gets no watch. Reason: the viewer kept its session
+  with the ended mount, a resolved readiness, and an `onReady` signal that
+  never aborted. So markers, geometry, and the selection outline kept the
+  evidence of the retired document, and a usage change set the frame to
+  `error`, against the section "Later Loads" of
+  `docs/protocol/mokly-frame-mount-lifecycle.md`. Rejected: option A of the
+  finding, a session that stays in the registry with its mount and its
+  readiness cleared, because each reader of the registry would need a new
+  state. Every reader already handles a removed session: the geometry store
+  drops its entry, markers find no session, inspection shows its waiting
+  reason, and no usage update reaches the ended mount. The wider fix B, one
+  private end callback for every end of a built-in mount, waits in
+  `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`.
+
+The docs implementor of the milestone made these calls on the same day:
+
+- `docs/protocol/mokly-frame-adapter.md` had 248 lines, so the new rules did
+  not fit under the cap of 250 lines. Its mount paragraph, from the time
+  limits of a mount to the cleanup of late custom-adapter results, moved with
+  the new section "Later Loads" to the new page
+  `docs/protocol/mokly-frame-mount-lifecycle.md`. The adapter page keeps a
+  section "Mount Lifecycle" that states the rule and links the new page, and
+  its sentence on query parameters stays beside its mount validation. No
+  heading moved, so each link to the adapter page stays. Reason: the
+  `documentation` skill splits a page that passes the cap, and the mount
+  paragraph holds the rules that the new rule changes. Rejected: a reviewed
+  cap above 250 lines.
+- The section "Diagnostics" of `docs/protocol/mokly-paths.md` says that on
+  Windows the extraction of a base commit skips a module whose Git name holds
+  a backslash or a colon, so the check of the defining modules does not see
+  such a module. Reason: the section "Tree, Blob, And Source Archive Reads" of
+  `docs/protocol/mokly-git.md` states that skip, so the page must not promise
+  the Linux result there. The calls of Milestone 29 make the same choice for a
+  Storybook folder below such a name.
 
 ### Size and cost
 
@@ -5614,21 +5726,27 @@ authored file. They are older problems. The shared path predicate
 `is_repository_path` of `crates/mokly-model/src/paths.rs` exists only on this
 branch, so their fix lands here.
 
-- [ ] Apply option A of item 114,
+- [x] Apply option A of item 114,
       [`plans/follow-ups/colon-source-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/colon-source-paths-break-the-index.md),
       which commit `f80fa60bb` of this milestone deleted on 2026-12-04. At
       discovery, check the repository path of each authored file with
       `is_repository_path`. Fail the build with a diagnostic that names the
       file.
-  - [ ] State the failure, with its code and its exact text, in
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie` and
+      `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] State the failure, with its code and its exact text, in
         `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
         changes. No published path then breaks the path rule: not in the
         index, the element maps, or the usage records. This step and its
         parent wait for Milestone 31, which builds Cal's answer A of
         2026-12-05 to item 135,
-        `plans/follow-ups/defining-module-paths-break-the-index.md`. A
+        [`plans/follow-ups/defining-module-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/defining-module-paths-break-the-index.md),
+        which Milestone 31 deleted on 2026-12-05. A
         defining module that no root matches can still give an entry
         `sourcePath` that breaks the rule until then.
+        Milestone 31 built the check of the defining modules, and the
+        section "Diagnostics" states both checks.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
   - [x] Add a build test with a file whose path holds a colon, where the
         platform allows such a name.
         Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
@@ -5794,37 +5912,63 @@ Depends on: 20, 28
 
 Apply Cal's answers of 2026-12-05 to items 135 and 149.
 
-- [ ] Apply option A of item 135,
-      `plans/follow-ups/defining-module-paths-break-the-index.md`. At
+- [x] Apply option A of item 135,
+      [`plans/follow-ups/defining-module-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/defining-module-paths-break-the-index.md),
+      which this milestone deleted on 2026-12-05. At
       catalogue preparation, check the source path of each definition with
       `is_repository_path`, where the build already checks the sources that
       the sidecar describes, in `crates/mokly-catalogue/src/prepare_definitions.rs`.
       Fail the build with `invalid-source-path` and the text of the discovery
       check, with one issue for each such defining module, built by the one
       builder of that issue. Cal approved this new build error.
-  - [ ] Extend the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
+      Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Extend the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
         Then tick the open step of Milestone 28 that waits for this answer.
-  - [ ] Add a build test in which an entry module re-exports a definition of
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Add a build test in which an entry module re-exports a definition of
         a module whose path holds a colon, where the platform allows such a
         name. The build fails with one issue that names the defining module.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 149,
-      `plans/follow-ups/same-origin-inspect-on-retired-document.md`. The
+        A preparation test with mocks also covers the issue order on every
+        platform.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Delete the item, and fix the links to it. Its wider fix E is the new
+        item `plans/follow-ups/published-source-paths-have-no-validated-type.md`.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+- [x] Apply option C of item 149,
+      [`plans/follow-ups/same-origin-inspect-on-retired-document.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/same-origin-inspect-on-retired-document.md),
+      which this milestone deleted on 2026-12-05. The
       same-origin mount ends when a completed load leaves its assigned
       resource, as `postMessageAdapter` already does. A host then needs a
       fresh mount after the reader goes back. Cal chose this over the tested
       later-load step on `main`.
-  - [ ] Change `packages/frame/src/adapters/same_origin_mount.ts` and its
+      Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Change `packages/frame/src/adapters/same_origin_mount.ts` and its
         adapter. Change the later-load case of
         `tests/same_origin_mount_timer.test.ts` to the new rule, and add a
         test in which `inspect(true)` on a retired document rejects with
-        `disposed`.
-  - [ ] State the rule in `docs/protocol/mokly-frame-adapter.md` and
+        `disposed`. The adapter needed no change.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] State the rule in `docs/protocol/mokly-frame-adapter.md` and
         `docs/protocol/mokly-frame-adapter-same-origin.md`, and state the
         recovery for a host. Check that the viewer starts a fresh mount when
         a frame's mount ends this way, and change the viewer only where it
-        does not.
-  - [ ] Delete the item, and fix the links to it.
+        does not. The rule and the recovery are in the new page
+        `docs/protocol/mokly-frame-mount-lifecycle.md`, which the adapter
+        page links, because the adapter page had no room under its cap. The
+        viewer started no fresh mount, so its mount hook now mounts a frame
+        again when a later load ended its built-in mount and shows its
+        assigned resource again. The browser spec
+        `tests/browser/browse_navigation_return.spec.ts` covers it.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Delete the item, and fix the links to it. Its wider fix D is the new
+        item `plans/follow-ups/ended-mounts-send-the-host-no-event.md`.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+
+Evidence: `.context/element-inspection/m31/` holds the briefs under
+`prompts/`, the reports `rust-report.md`, `frame-report.md`,
+`docs-report.md`, and `docs-report-phase-2.md`, the logs of the
+implementors, and the orchestrator's checks in the files that start with
+`orchestrator-`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

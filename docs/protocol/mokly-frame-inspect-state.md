@@ -10,7 +10,9 @@ state stops.
 ## State
 
 `MountedFrame.inspect(true)` turns the state on, and `inspect(false)` turns it
-off. Each mount starts with the state off. Disposal ends the state.
+off. Each mount starts with the state off. Disposal ends the state, and so
+does a load that ends the mount under the
+[later load rules](./mokly-frame-mount-lifecycle.md#later-loads).
 
 The state needs no instance usage and no passed runtime check. A usage update
 keeps the state. Escape does not end the state.

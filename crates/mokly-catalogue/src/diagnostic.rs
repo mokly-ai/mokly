@@ -180,6 +180,24 @@ impl Issue {
     }
 }
 
+/// Build the shared diagnostic for an authored file outside the repository path rule.
+pub(crate) fn invalid_source_path(path: &str) -> Issue {
+    Issue {
+        code: Code::InvalidSourcePath,
+        message: format!(
+            "{path}: the path has a backslash or a colon; rename the file or its directory"
+        ),
+        location: Some(SourceLocation {
+            path: path.into(),
+            line: 0,
+            column: 0,
+            export: None,
+        }),
+        entry_path: None,
+        message_has_location: true,
+    }
+}
+
 /// Private non-fatal warning subject. Exactly one route or subject is encoded.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum WarningSubject {

@@ -68,8 +68,9 @@ export function mountLocalDocument(
     let operations: LocalOperations | undefined;
     let disposed = false;
     let release = () => {};
-    // The document may load for as long as the server needs. A load that
-    // brings no accepted document gives the mount five seconds to see one.
+    // The document may load for as long as the server needs. Before acceptance,
+    // a load without an authenticated document gives the mount five seconds
+    // to see one.
     let timer: number | undefined;
     let accepted = false;
     // The runtime keeps its measurement for later picks and shares objects
@@ -168,7 +169,6 @@ export function mountLocalDocument(
       }
     };
     const awaitAcceptedDocument = () => {
-      if (accepted) return;
       win.clearTimeout(timer);
       timer = win.setTimeout(() => {
         reject(new FrameError("timeout"));
@@ -187,7 +187,7 @@ export function mountLocalDocument(
         url,
       );
       if (!authenticated) {
-        if (assignedFrameResource(frame, url)) {
+        if (!accepted && assignedFrameResource(frame, url)) {
           awaitAcceptedDocument();
           return;
         }

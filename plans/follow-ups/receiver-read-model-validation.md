@@ -383,10 +383,13 @@
     shares a cause: until this task lands, an upload with an older entry
     detail version is stored and shows the version failure card, whose only
     action cannot open another publication.
-  - [defining-module-paths-break-the-index.md](./defining-module-paths-break-the-index.md)
-    interacts with this task: a strict build can write an entry `sourcePath`
-    with a colon or a backslash, when a helper module that no root matches
-    creates the definition of a JavaScript entry. `readers::index_lenient`
-    rejects such an index. After this task, Mokly Cloud refuses such an
-    upload, so that item needs its answer before this task ships.
+  - [published-source-paths-have-no-validated-type.md](./published-source-paths-have-no-validated-type.md)
+    interacts with this task: `readers::index_lenient` rejects an index whose
+    entry `sourcePath` breaks the source path rule, so after this task Mokly
+    Cloud refuses such an upload. Since 2026-12-05 the build fails each
+    defining module of a JavaScript entry whose path breaks the rule, as
+    discovery fails each matched file, so no writer of today publishes such a
+    path. That item gives each published source path one validated type, so
+    that a later writer cannot publish one either. Neither item waits for the
+    other.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages. This task adds no version gate to that list. The content check answers HTTP 400 for an index with `schemaVersion` written as `10.0`, and only the gates of the list answer HTTP 426. So neither item changes the list for the other.

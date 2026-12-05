@@ -186,6 +186,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Elements](./mokly-frame-elements.md)
 - [Frame Inspect State](./mokly-frame-inspect-state.md)
 - [Frame Link Navigation](./mokly-frame-link-navigation.md)
+- [Frame Mount Lifecycle](./mokly-frame-mount-lifecycle.md)
 - [Frame Package](./mokly-frame-package.md)
 - [Frame Probe](./mokly-frame-probe.md)
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)

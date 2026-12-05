@@ -1,0 +1,52 @@
+# Shell learns of mount ends only at loads
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, pull request #731, finding 1 of review round 1: its wider fix B, which the orchestrator of the Milestone 31 workspace split off on 2026-12-05.
+- **Location:**
+  - `packages/frame/src/adapters/frame_mount.ts`: `ownFrame`, which keeps one owner for each frame element, and `watchSameOriginRemount`, the internal load watch that the viewer starts when a built-in mount resolves.
+  - `packages/frame/src/adapters/same_origin_mount.ts:140-151` (`dispose`, which calls the release of `ownFrame` at line 149).
+  - `packages/frame/src/adapters/post_message_adapter.ts:77-101` (`dispose`, which calls the release at line 96 and sends the `timeout` event at line 98) and line 110 (a request without a reply ends the mount with `timeout`).
+  - `packages/viewer/src/shell/frame_mount_hook.ts`: the shell session of each frame, and its end at a later load.
+  - `packages/viewer/src/shell/frame_failure.ts:10-28` (`isFrameFailure`, which counts `timeout` as a failed frame at line 17).
+  - `packages/viewer/src/shell/frame_registry.tsx`: the registry of shell sessions, which the geometry store, the markers, and inspection read.
+  - `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads".
+- **Reason:** The fix changes private code of the frame package and the viewer, and the branch that found the problem already fixes its main case, the end at a later load.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Built-in mount:** a mount of `sameOriginAdapter` or `postMessageAdapter`, the two adapters of `@mokly/frame`.
+  - **Shell session:** the viewer's record of one mounted frame in its frame registry: the mount, its readiness, its status, and its signal.
+  - **Owner:** the `dispose` function that `ownFrame` keeps for a frame element, so that one built-in mount owns each frame.
+  - **Load watch:** the internal function `watchSameOriginRemount` of `@mokly/frame/internal`, which listens for the later loads of a frame whose mount a built-in adapter made.
+- **Background:**
+  - On 2026-12-05 Cal chose that a later load that a settled mount does not accept ends the mount, in both built-in adapters. The section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` states it.
+  - Review round 1 of pull request #731 found that the viewer kept its shell session after such an end: the ended mount, a resolved readiness, the status `ready`, and an `onReady` signal that never aborted. So markers, geometry, and the selection outline kept the evidence of the retired document, and a usage change set the frame to `error`.
+  - On 2026-12-05 the orchestrator of the Milestone 31 workspace fixed that case in the branch. At a later load that ends the session's built-in mount, the viewer ends its shell session as its own disposal does: its readiness rejects with `disposed`, its signal aborts, its subscription and its mount go, and it leaves the registry. The frame, its page, and the status `ready` stay.
+  - So the viewer learns of the end of a built-in mount only at a later load of its frame, through the load watch.
+  - A settled built-in mount has other ends:
+    - A request without a reply in 5,000 ms. `postMessageAdapter` then disposes the mount with `timeout` and sends an `error` event with `timeout`. The viewer counts that event as a failed frame: the status `error`, with Try again. Its session stays in the registry with the ended mount.
+    - A takeover by another built-in mount of the same frame element, because `ownFrame` disposes the earlier owner.
+    - The viewer's own disposal, such as at a replacement of the frame. The viewer starts the takeover and its own disposal itself, so it knows of both.
+  - A same-origin mount has no request timeout after it settles, because its requests run in the host and need no reply.
+  - Each built-in adapter calls the release that `ownFrame` returns from its `dispose`. So `dispose` is the one place that every end of a built-in mount passes, whatever its cause.
+  - The facts of the other ends come from reading the code. No run checked a request timeout after the fix of 2026-12-05.
+- **Problem:** The viewer learns of an end of a built-in mount only at a later load of its frame. A mount that ends in another way, such as at a request timeout of `postMessageAdapter`, leaves its session in the registry with the ended mount.
+- **Impact if no action:** After a request timeout, the markers and the selection outline of that frame can keep the evidence of a document whose mount ended, until the reader presses Try again. A later change that adds a way to end a mount needs its own check in the viewer.
+- **Root question:** How does the shell learn of each end of a built-in mount, whatever its cause?
+- **Shared assumptions:**
+  - The viewer ends its session at a later load that ends the mount. Source: the call of 2026-12-05 of the orchestrator of the Milestone 31 workspace, after review round 1. Every option keeps it.
+  - The frame status stays `ready` when a load ends the mount, and a timeout makes the frame failed. Source: the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` and `isFrameFailure`. Every option keeps both.
+- **Options:**
+  - **A.** Change nothing. The viewer learns of a load end at the load, and of a timeout from its `error` event, which already marks the frame as failed. Effort: Small.
+  - **B.** Give `ownFrame` one private end callback. The release that each built-in adapter calls from `dispose` calls a callback that the shell registers for the frame, so the shell ends its session at every end, whatever its cause. The shell skips the end that it starts itself, because it aborts the session signal first. The load watch then only decides a fresh mount. Effort: Medium.
+  - **C.** In the viewer, also end the session at each `error` event that ends the mount, such as `timeout`. It covers the one other end of today, and each new way to end a mount needs its own check. Effort: Small.
+  - **D.** Send each host a public event or signal when a mount ends, which `plans/follow-ups/ended-mounts-send-the-host-no-event.md` holds. The viewer could then use it in place of B. It is a new rule for hosts, so it needs Cal. Effort: Medium.
+- **Left out:** A poll of each mount's state, because the shell would still need to know when to ask, and B tells it at the moment of the end.
+- **Wider fix:** B. One callback at the one place that every end passes, so that no later way to end a mount can skip the shell.
+- **Previous examples:** Finding 1 of review round 1 of pull request #731: the end at a later load, which the branch of that pull request fixed on 2026-12-05 by ending the viewer's session at that load.
+- **Related:**
+  - `plans/follow-ups/ended-mounts-send-the-host-no-event.md`: the same ends, for other hosts. B here tells the viewer of each end through a private callback. Option B there sends each host a public event when a load ends a mount, and option C there gives `MountedFrame` a public end signal for each cause. If Cal chooses C there, the viewer can use that signal, and B here is not needed. No option of either item depends on the other.
+- **Recommendation:** B, because it covers every end through the one place that each built-in adapter already calls, with no public change. B best protects the codebase.
+- **Action:** fix after merge, apply B, because the severity is Low, the branch that found it fixes the end at a later load, and B changes private code of two packages outside that fix.
