@@ -78,7 +78,8 @@ fn element_map_tuple_labels(name: &str) -> &'static [&'static str] {
             "source",
             "text",
         ],
-        "ElementRegion" => &["kind", "key", "placement"],
+        "ElementRegion" => &["kind", "key", "place"],
+        "ElementPlace" => &["parent", "position"],
         "ElementSource" => &["path", "line", "column"],
         _ => &[],
     }

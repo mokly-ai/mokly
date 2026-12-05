@@ -176,7 +176,11 @@ fn moving_a_component_with_a_declared_path_updates_its_consuming_view() {
         after.document.as_ref().unwrap().usage,
         fresh.document.as_ref().unwrap().usage
     );
-    let checked = element_map::read(after.elements.as_deref().unwrap()).unwrap();
+    let checked = element_map::read(
+        after.elements.as_deref().unwrap(),
+        &mut element_map::LookupBudget::new(),
+    )
+    .unwrap();
     let map = checked.as_map();
     assert_eq!(
         map.rows

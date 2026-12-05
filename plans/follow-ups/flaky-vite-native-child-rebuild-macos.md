@@ -53,6 +53,17 @@
     only failed test of the job. Nobody reran the job. The commit changes
     neither the test nor the Serve watch of native children. At commit
     `49416ef48`, line 106 holds the same assertion.
+  - On 2026-12-04 the native suite failed with the same panic and
+    `>Before</h1>` on Linux, in a local run of
+    `cargo xtask check --suite native` on the branch
+    `calummoore/element-inspection-core-answers-m25-g9kh` at `99f90c41c`. That
+    branch changes element maps and the nested `noscript` serializer, not this
+    test or the Serve watch of native children. Three isolated reruns passed.
+  - On 2026-12-04 the test failed again in the job
+    `Native (macos-26, shard 3/5)` of
+    [CI run 47390174123](https://github.com/mokly-ai/mokly/actions/runs/47390174123),
+    at commit `30a00287d` of the same branch, with the same panic and
+    `>Before</h1>`. One rerun of the failed jobs passed.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.

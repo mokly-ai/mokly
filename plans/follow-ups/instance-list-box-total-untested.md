@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 84 of review round 1 of Milestone 5, outside the scope. Review round 2 found the gap again as finding 89.
-- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:107-111` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
+- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:114-118` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
 - **Reason:** The remaining test gap is older than the branch that found it.
 
 - **Terms:**
@@ -16,7 +16,7 @@
   - `docs/protocol/mokly-frame-probe-wire.md:94-100` allows at most 64 boxes for each range and 8,192 boxes for each list. A larger result fails with `limit`, and the frame never cuts a list short.
   - `measure` (`inspection.ts:38-53`) makes one budget for each list at line 41. For each range, it checks the range at line 47 and adds its boxes to the total at line 48.
   - `box_budget.ts` holds both checks. `checkBoxEntry` throws `limit` above 64 boxes (lines 1-3). `boxListBudget` returns a counter that throws `limit` when the total passes 8,192 (lines 5-11).
-  - The element list calls the same two functions (`elements.ts:107` and `elements.ts:110-111`). The review fixes of 2026-12-02 moved both lists to these shared functions.
+  - The element list calls the same two functions (`elements.ts:114` and `elements.ts:117-118`). The review fixes of 2026-12-02 moved both lists to these shared functions.
   - The element list has a boundary pair: the test "an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:152-195`). In it, 128 elements hold 64 boxes each and the others none, and the list returns 8,192 boxes. Then one more element gets one box, and the list fails with `limit`.
   - The boxes of that pair are 1 by 1 pixel, 8 pixels apart in a row and 4 pixels apart between rows, so that no box covers another and the cover check stays fast. In a scratch run on 2026-12-02, the pair took about 0.19 s.
   - The test "element picking continues when the instance list exceeds 8,192 boxes" (`packages/frame/tests/probe_element_pick.test.ts:87-95`) checks an explicit instance list with one key and 8,193 boxes. It catches a dropped total check by requiring `limit`.

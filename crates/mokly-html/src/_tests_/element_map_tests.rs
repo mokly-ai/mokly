@@ -31,7 +31,7 @@ fn body_numbers_preserve_foreign_names_and_skip_only_html_inert_content() {
     ))));
     let map = build(&document, MAX_ELEMENTS).unwrap();
     assert_eq!(map.count, 11);
-    assert_eq!(map.tag_checksum, 891_744_488);
+    assert_eq!(map.tag_checksum, 2_663_526_923);
     assert_eq!(
         map.strings,
         [
@@ -110,10 +110,10 @@ fn regions_keep_dom_parent_and_own_text_while_the_nearest_range_owns_each_row() 
     assert_eq!(
         map.regions,
         [
-            ElementRegion(ElementRegionKind::Root, None, 0),
-            ElementRegion(ElementRegionKind::Instance, Some("shared-key".into()), 0),
-            ElementRegion(ElementRegionKind::Slot, Some("shared-key".into()), 0),
-            ElementRegion(ElementRegionKind::Slot, Some("shared-key".into()), 1),
+            ElementRegion(ElementRegionKind::Root, None, None),
+            ElementRegion(ElementRegionKind::Instance, Some("shared-key".into()), None),
+            ElementRegion(ElementRegionKind::Slot, Some("shared-key".into()), None),
+            ElementRegion(ElementRegionKind::Slot, Some("shared-key".into()), None),
         ]
     );
     assert_eq!(
@@ -194,7 +194,7 @@ fn the_builder_returns_the_complete_map_at_the_element_limit_and_none_above_it()
         Some(ElementMapV1 {
             schema_version: 1,
             count: 2,
-            tag_checksum: 1_082_810_073,
+            tag_checksum: 2_447_165_570,
             strings: vec!["main".into(), "i".into()],
             regions: vec![],
             rows: vec![
@@ -238,7 +238,7 @@ fn text(value: &str) -> Node {
     Node::Text(value.into())
 }
 
-fn region(kind: RegionKind, children: Vec<Node>) -> Node {
+pub(super) fn region(kind: RegionKind, children: Vec<Node>) -> Node {
     Node::Region {
         region: Region {
             id: String::new(),
@@ -258,7 +258,7 @@ fn ignore(id: &str, children: Vec<Node>) -> Node {
     )
 }
 
-fn slot(children: Vec<Node>) -> Node {
+pub(super) fn slot(children: Vec<Node>) -> Node {
     region(
         RegionKind::Slot {
             key: "shared-key".into(),

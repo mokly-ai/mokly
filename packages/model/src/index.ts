@@ -72,6 +72,7 @@ export type { DetailEntry } from "./generated/catalogue/DetailEntry.js";
 export type { DetailView } from "./generated/catalogue/DetailView.js";
 export type { DocumentKey } from "./generated/catalogue/DocumentKey.js";
 export type { ElementMapV1 } from "./generated/catalogue/ElementMapV1.js";
+export type { ElementPlace } from "./generated/catalogue/ElementPlace.js";
 export type { ElementRegion } from "./generated/catalogue/ElementRegion.js";
 export type { ElementRegionKind } from "./generated/catalogue/ElementRegionKind.js";
 export type { ElementRow } from "./generated/catalogue/ElementRow.js";

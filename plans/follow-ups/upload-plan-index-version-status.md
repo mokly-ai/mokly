@@ -94,6 +94,12 @@
     cause, a list of the version gates that leaves out one gate. There, two
     cloud pages leave out the marker 3 gate. Neither item waits for the
     other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same split. Its rule keeps HTTP 426 for the receiver's own version
+    gates, the index gate of the Plan included. It gives HTTP 400 to every
+    rejection of the content check at Complete. D here states the 426 of
+    the index gate in the rejection table, so the two agree. Neither item
+    waits for the other.
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426

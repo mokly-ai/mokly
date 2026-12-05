@@ -1,9 +1,11 @@
 //! Evidence for one changed row between two anchors.
 
-use crate::fixtures::{FixtureRow, map, row};
-use crate::{CheckedElementMap, ElementMatch, align};
+use mokly_model::element_map::ElementMapV1;
 
-fn bracketed(middle: FixtureRow) -> CheckedElementMap {
+use crate::ElementMatch;
+use crate::fixtures::{FixtureRow, align, map, row};
+
+fn bracketed(middle: FixtureRow) -> ElementMapV1 {
     map(&[row("header"), middle, row("footer")])
 }
 

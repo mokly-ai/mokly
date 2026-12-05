@@ -1,6 +1,7 @@
 //! Apply each matching step in order and record one result per earlier row.
 
-use mokly_model::element_map::CheckedElementMap;
+use mokly_model::element_map::{CheckedElementMap, LookupBudget};
+use mokly_model::element_map_memory::BudgetVec;
 
 use crate::anchors;
 use crate::identities::{IdentityPairs, Reservations};
@@ -42,14 +43,22 @@ pub enum ElementMatch {
 
 /// Align two checked maps of one view in earlier element-number order.
 ///
+/// The lookup charges for the result while `align` builds it. The reservation
+/// ends when `align` returns. The caller then owns that memory outside the budget.
+///
 /// # Errors
 ///
-/// Returns [`AlignError::TooLarge`] when the call needs more than the work budget.
+/// Returns [`AlignError::TooLarge`] when the call exceeds either budget, or
+/// [`AlignError::BudgetMismatch`] when a map was read on another budget.
 pub fn align(
     earlier: &CheckedElementMap,
     later: &CheckedElementMap,
+    budget: LookupBudget,
 ) -> Result<Vec<ElementMatch>, AlignError> {
-    align_with_budget(earlier, later, &mut Work::new())
+    if !earlier.is_charged_to(&budget) || !later.is_charged_to(&budget) {
+        return Err(AlignError::BudgetMismatch);
+    }
+    align_with_budget(earlier, later, &mut Work::new(budget))
 }
 
 pub(super) fn align_with_budget(
@@ -61,8 +70,8 @@ pub(super) fn align_with_budget(
     let pairs = regions::pairs(earlier, later, work)?;
     work.charge(earlier.rows.len() + later.rows.len())?;
     let mut alignment = Alignment {
-        results: vec![ElementMatch::Missing; earlier.rows.len()],
-        used: vec![false; later.rows.len()],
+        results: BudgetVec::from_fn(&work.memory, earlier.rows.len(), || ElementMatch::Missing)?,
+        used: BudgetVec::from_fn(&work.memory, later.rows.len(), || false)?,
     };
     for pair in &pairs {
         work.charge(1)?;
@@ -81,12 +90,14 @@ pub(super) fn align_with_budget(
             );
         }
     }
-    Ok(alignment.results)
+    // The lease drops here, so the result leaves the budget when `align` returns.
+    let (results, _lease) = alignment.results.into_parts();
+    Ok(results)
 }
 
 struct Alignment {
-    results: Vec<ElementMatch>,
-    used: Vec<bool>,
+    results: BudgetVec<ElementMatch, 16>,
+    used: BudgetVec<bool, 1>,
 }
 
 impl Alignment {

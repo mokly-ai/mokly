@@ -1,0 +1,46 @@
+# Fallback tests hand-write each wrapper tree
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2: options F and G of finding 602, the blocked wider fix of two wrapper defects that no test covered, findings 201 and 601.
+- **Location:** `crates/mokly-html/src/_tests_/noscript_reparse_tests.rs:59-107` (`a_popped_foreign_fallback_wrapper_leaves_authored_ancestors_open`, which runs the composed cases of the next file at line 106), `crates/mokly-html/src/_tests_/noscript_end_tag_cases.rs:17-79` (`assert_published_placements`), `crates/mokly-html/src/_tests_/noscript_nested_tests.rs:104-159` (`nested_noscript_round_trip_preserves_the_authored_tree_and_outer_boundary`, the round trip of parsed strings), `crates/mokly-html/src/serialize.rs:52-195` (`document_with_options`), `crates/mokly-html/src/noscript_tags.rs:40-59` (`Tag::for_element`), lines 89-121 (`Tag::nested`), and lines 124-161 (`Tag::open_wrapper` and `Wrapper`), `crates/mokly-html/src/text_mode.rs:193-235` (`TextMode::leave`) and lines 238-247 (`TextMode::close_wrapper`), `docs/protocol/mokly-comparison-tree.md:62-71` (the wrapper rule).
+- **Reason:** Both options add a test for the whole class, and G also needs a new test library, so only Cal can approve them.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Fallback:** the content of an HTML `noscript`, which a browser parses as elements when scripts are off.
+  - **Generated wrapper:** an HTML `applet`, an SVG `g`, or a MathML `mrow` that Mokly adds around a nested `noscript` inside a fallback, so that the end tag of the wrapper closes it.
+  - **Breakout:** an HTML start tag, such as `div`, that makes the parser close the open SVG or MathML elements before it inserts the HTML element.
+- **Background:**
+  - Mokly parses a screen and its components separately, joins their trees, and writes the joined tree as the published bytes. Browsers parse those bytes, and usage and comparison read the parsed tree (`docs/protocol/mokly-comparison-tree.md`).
+  - On 2026-12-04 Cal chose that a nested `noscript` inside a fallback keeps its name and its content inside one generated wrapper. The comparison tree page states the rule. The wrapper adds one parent to the parsed tree. The end tag of a wrapper closes no authored element outside it, and no authored end tag targets a wrapper. Parser repair of the composed content still applies, for example at a breakout.
+  - On 2026-12-04 a review of one branch found two wrapper defects while every test passed:
+    - After a breakout removed a generated SVG `g`, Mokly still wrote its `</g>`. That end tag closed an authored group above `foreignObject`, and a later label moved from HTML into SVG. Commit `84b764098` ties each generated close to its own wrapper.
+    - An authored `</g>`, whose own element a breakout had removed, closed the generated wrapper, and with it the `foreignObject`. The next fix keeps every authored end tag away from the wrappers.
+  - The first fix added hand-written rows to `a_popped_foreign_fallback_wrapper_leaves_authored_ancestors_open`. The second fix added the rows of `assert_published_placements` in `noscript_end_tag_cases.rs`, which that test runs: an SVG case, the same case with an authored `g` above the wrapper, and a MathML case. Each row composes a screen and a component through the real composer. It states the expected parent and namespace of a label, and of a later element, by hand.
+  - The round trip of `noscript_nested_tests.rs` parses authored strings. Its first parse already applies a breakout, so it cannot hold a placement that only the published parse repairs.
+  - html5ever parses the published bytes with the algorithm of the HTML standard. A parse5 probe of the review gave the same trees.
+- **Problem:** Each wrapper case states its expected tree by hand, so the tests check only the shapes that someone wrote. Two wrapper defects of 2026-12-04 passed every test until a review found them. A wrapper interaction of a new shape passes every test, such as another foreign container, another ancestor with the name of a wrapper, or another component output.
+- **Impact if no action:** Publishing can move fallback content into the wrong container or namespace while the tests pass, as it did twice in one branch.
+- **Root question:** How does a test pin the tree that browsers build from the published bytes for every shape of composed fallback, without a hand-written expected tree for each shape?
+- **Options:**
+  - **F.** Derive the expected tree. A test-only writer writes the same composed tree with every end tag. It gives each SVG or MathML nested `noscript` a reserved name that no end tag matches. Each HTML nested `noscript` keeps its `applet`, because the scope rules of `applet` change the parse. The published tree must equal that reference parse, with each wrapper as one more parent. A wrapper interaction of any composed shape then fails with no new expectation. It is a test for the class, so it needs Cal's approval. Effort: Medium.
+  - **G.** Feed generated composed fallbacks to the comparison of F. Vary the foreign containers, the ancestors with the name of a wrapper, the component outputs, and the positions of the nested `noscript`. It finds shapes that no one wrote. The workspace has no property-test library, and Cal must approve one. Effort: Large.
+- **Left out:**
+  - The item has two options, because every other approach writes each expected tree by hand, or tests at a level that the `testing` skill rules out.
+  - More hand-written rows, one for each shape that a review finds. A new shape still passes until someone writes its row.
+  - A round trip of composed cases, each with a hand-written string of the whole expected tree. It checks every node, but each expected string models parser repair by hand.
+  - A small catalogue built through the CLI, or a browser spec. The `testing` skill puts each test at the lowest level that fails, and it allows a browser spec only for layout, frames, focus, navigation, or a real host.
+  - A record of the end tags that the serializer rewrote. The placement checks prove the same thing, with no product field that only tests read.
+- **Wider fix:** F. It derives the expected tree, so a wrapper interaction of a new shape fails with no new expectation. G widens F to the shapes that no one writes.
+- **Previous examples:** The two wrapper defects of 2026-12-04 in the Background. `plans/follow-ups/escaped-retry-test-misses-retry.md`: a test of the serializer that passes without reaching the retry that it names.
+- **Related:**
+  - `plans/follow-ups/stale-end-tags-close-authored-ancestors.md`: options that interact. F writes every end tag in its reference, so it expects the result that a stale authored end tag gives today. If Cal approves the option there that writes no stale end tag, the reference writer of F must drop those end tags too. Neither item waits for the other.
+  - `plans/follow-ups/plaintext-parser-point.md`: the same code. The serializer predicts the parser stack with its own copy of the parser rules, and F checks the trees that result. Neither item waits for the other.
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same code. Its option D changes when the serializer writes a wrapper, and F here checks the trees that the wrappers give. Neither item waits for the other.
+  - `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same code. Its option B changes the nested `noscript` rule, which chooses the wrappers that F here checks. Neither item waits for the other.
+  - `plans/follow-ups/layout-order-class-tests.md`: a shared prerequisite. Its option C adds `proptest` to the workspace, and G here needs a property-test library too. One approval can cover both. Neither item waits for the other.
+  - `plans/follow-ups/escaped-retry-test-misses-retry.md`: the same class of test gap, in the tests of the same serializer. A test there passes without the case that it names, as a hand-written row here passes without the shapes that no one wrote. Neither item waits for the other.
+- **Recommendation:** F. It pins the tree of every composed fallback that the tests build against an independent parse, at Medium effort and with no new library.
+- **Action:** ask the user, because F is a test for the whole class, and G also needs a new test library, which only Cal can approve.

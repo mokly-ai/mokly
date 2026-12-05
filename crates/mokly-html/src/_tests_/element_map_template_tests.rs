@@ -10,9 +10,9 @@ use super::{build, element_map_tests::composed};
 #[test]
 fn html_templates_and_their_content_have_no_element_numbers() {
     let cases = [
-        ("div", " shadowrootmode='open'", 1_675_924_072),
-        ("button", " shadowrootmode='open'", 3_077_758_795),
-        ("div", "", 1_675_924_072),
+        ("div", " shadowrootmode='open'", 405_253_804),
+        ("button", " shadowrootmode='open'", 1_418_594_054),
+        ("div", "", 405_253_804),
     ];
     let actual = cases.map(|(host, attributes, _)| {
         let html = format!(

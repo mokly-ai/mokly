@@ -14,7 +14,7 @@ schemaVersion: 1,
  */
 count: number,
 /**
- * FNV-1a checksum of the tags in element order.
+ * FNV-1a checksum of the tag digests in element order.
  */
 tagChecksum: number,
 /**

@@ -1,0 +1,41 @@
+# Stale end tags close authored ancestors
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2: a problem that the check of finding 601 found outside the scope. Option B here is option E of that finding, and option C here is its option C.
+- **Location:** `crates/mokly-html/src/serialize.rs:74-85` (the step of `document_with_options` that writes the end tag of each authored element, with the call of `TextMode::leave` at line 77), `crates/mokly-html/src/normalization_annotate.rs:164` (the second caller of `TextMode::leave` for an authored end tag), `crates/mokly-html/src/text_mode.rs:193-235` (`TextMode::leave`, which keeps an end tag that reaches an authored element at lines 224-234), `docs/protocol/mokly-comparison-tree.md:29-37` (the ownership rule) and lines 62-71 (the wrapper rule), `crates/mokly-html/serialization.md:53-54` (end tags close the surviving matching ancestor).
+- **Reason:** The base writes the same end tags, and the fix changes output that `origin/main` writes, so Cal must approve it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Breakout:** an HTML start tag, such as `div`, that makes the parser close the open SVG or MathML elements before it inserts the HTML element.
+  - **Stale end tag:** the end tag of an authored element that the parser already closed, for example at a breakout.
+  - **Parser copy:** the copy of the parser rules in `TextMode`, which predicts the open elements while the serializer writes the bytes.
+- **Background:**
+  - Mokly parses a screen and its components separately, joins their trees, and writes the joined tree as the published bytes. Browsers, usage, and comparison read the parse of those bytes (`docs/protocol/mokly-comparison-tree.md`).
+  - A component can put an HTML element inside authored SVG or MathML. The parse of the published bytes then applies a breakout, and the build warns `html-foster-parented` for the moved content.
+  - The serializer still writes the end tag of each authored element that the breakout closed. Such a stale end tag can close an authored ancestor with the same name, also with no `noscript` in the page.
+  - A parse5 probe of 2026-12-04 shows it. In `<svg><foreignObject><svg><g>`, a component `div` inside `g` makes the stale `</svg>` close the outer `svg`. A later `<p>` then leaves `foreignObject`, and a later `<rect>` becomes an HTML element in `body`.
+  - `origin/main` writes the same bytes. The Rust rebuild, which pull request #199 merged into `main` as commit `d935e6a66`, added the handling of an authored SVG end tag whose element has already left the parser stack (commit `b0842cad3` of its branch). It keeps writing such an end tag when the end tag reaches an authored element.
+  - On 2026-12-04 the same branch made every authored end tag skip the generated wrappers of nested `noscript` elements. The comparison tree page then states: "An authored end tag closes the same element it closes without the wrapper." So that fix kept the result of a stale end tag outside the wrappers.
+- **Problem:** The published bytes hold the end tag of an authored element that a breakout already closed, because `TextMode::leave` keeps such an end tag when it reaches an authored element (`text_mode.rs:224-234`). That end tag closes an authored ancestor with the same name, so later content leaves its authored container and can change its namespace.
+- **Impact if no action:** Publishing places the later content of such a page in the wrong container, and usage and comparison read that displaced content. The page warns `html-foster-parented`, but the warning names only the moved content.
+- **Root question:** Which end tag should the published bytes hold for an authored element that parser repair has already closed?
+- **Options:**
+  - **A.** Change nothing. Keep writing every stale end tag, as `origin/main` does, and state its effect in `docs/protocol/mokly-comparison-tree.md`: a stale end tag closes an authored ancestor with the same name. The warning `html-foster-parented` already tells the author about the moved content. Cost: later content of such a page stays in the wrong container, and usage and comparison keep reading it there. Effort: Small.
+  - **B.** Write no end tag whose own element the parser copy has already closed. `TextMode::leave` reports whether it closes the frame of the element itself. Both callers, in `serialize.rs` and in `normalization_annotate.rs`, apply the same rule. No origin flag is needed. A parse5 probe with the stale end tags dropped keeps every label and every later sibling in its authored parent. Cost: it changes the published bytes and the comparison tree of pages that already warn `html-foster-parented`. `origin/main` writes that output too, so Cal must approve the change, and the comparison tree page needs one sentence. Risk: an end tag that the parser copy wrongly treats as closed is then lost instead of harmless. The Rust file length lint caps a file at 300 lines, and `text_mode.rs` is close to that cap, so B may first split it. Effort: Medium.
+  - **C.** Choose the written end tags from the open elements of the HTML tree builder itself, not from the parser copy. It needs a parser hook and a change to how Mokly writes the document. Effort: Large.
+- **Left out:**
+  - Reserved names for the generated wrappers. They change only the wrappers, and a stale end tag in a page without a `noscript` still closes its ancestor.
+  - A second warning for a stale end tag. The page already warns `html-foster-parented`, and a new warning fails `build --strict`, which needs approval.
+  - A change of the composed content, such as a move of the HTML element out of the foreign content. The parser decides the breakout, and the composition keeps the authored content as it is.
+- **Wider fix:** B. It covers every stale end tag, with or without a wrapper, in every namespace. C covers the same class without the parser copy, at Large effort.
+- **Previous examples:** Commit `b0842cad3` of the Rust rebuild handles an authored SVG end tag whose element has already left the parser stack. The two wrapper defects of 2026-12-04, which the branch that found this problem fixed, were the same class inside the generated wrappers.
+- **Related:**
+  - `plans/follow-ups/fallback-tests-hand-write-each-wrapper-tree.md`: options that interact. Its option F writes every end tag in its reference tree, so it expects the result of a stale end tag. Under B here, that reference writer drops the stale end tags too. Neither item waits for the other.
+  - `plans/follow-ups/plaintext-parser-point.md`: the same parser copy. B here depends on the copy that that item keeps for the rules of `noscript`, and C here lets the parser choose every end tag, as option B there lets it choose the plaintext point. Neither item waits for the other.
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same two functions. B here changes the end tag step of `document_with_options` and the call of `TextMode::leave` in `annotate_with_plaintext`, and option D there changes how the same two functions handle regions. Neither item waits for the other.
+  - `plans/follow-ups/link-control-anchor-splits-inside-paragraph.md`: the same cause, parser repair that changes the parent of composed content. Neither item waits for the other.
+- **Recommendation:** B. It keeps later content in its authored container on every page with a stale end tag, with the parser copy that the serializer already has. C removes the copy, but it costs a parser hook.
+- **Action:** ask the user, because B changes the published bytes and the comparison tree that `origin/main` writes for pages that already warn.

@@ -2,7 +2,8 @@
 
 use crate::canonical;
 use crate::element_map::{
-    ElementMapV1, ElementRegion, ElementRegionKind, ElementRow, ElementSource, FNV1A_OFFSET_BASIS,
+    ElementMapV1, ElementPlace, ElementRegion, ElementRegionKind, ElementRow, ElementSource,
+    FNV1A_OFFSET_BASIS,
 };
 use crate::versions::ELEMENT_MAP;
 
@@ -19,7 +20,7 @@ fn bounded_map_encoding_preserves_canonical_bytes() {
     let populated = ElementMapV1 {
         schema_version: ELEMENT_MAP,
         count: 2,
-        tag_checksum: 2_974_740_797,
+        tag_checksum: 1_391_626_633,
         strings: [
             "p",
             "s\u{00e9}l\"ect\\\n\t\u{0000}",
@@ -29,11 +30,16 @@ fn bounded_map_encoding_preserves_canonical_bytes() {
         .map(str::to_owned)
         .into(),
         regions: vec![
-            ElementRegion(ElementRegionKind::Root, None, 0),
+            ElementRegion(ElementRegionKind::Root, None, None),
             ElementRegion(
                 ElementRegionKind::Instance,
                 Some("cl\u{00e9}\"\u{0001}".into()),
-                0,
+                None,
+            ),
+            ElementRegion(
+                ElementRegionKind::Instance,
+                Some("empty".into()),
+                Some(ElementPlace(Some(0), 1)),
             ),
         ],
         rows: vec![

@@ -1,6 +1,6 @@
 # Element References
 
-Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it.
+Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it. No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that
@@ -39,8 +39,7 @@ names the map of the reference's build.
 
 A host that keeps a reference across builds aligns the map of the
 reference's build with the map of the later build. It then passes the later
-element number to the viewer in a new reference. A host without the earlier
-map cannot follow a reference.
+element number to the viewer in a new reference.
 
 Decision: an alignment of two maps, which gives certain answers first and
 marks its guesses, because common edits, such as an inserted row or a class
@@ -59,14 +58,33 @@ rejected:
   their owner region;
 - a match in the viewer only, because a server could not check it.
 
+A host cannot follow a reference in these cases:
+
+- The host has no map of the reference's build.
+- The later build has no view for the reference's [scope](#element-reference).
+- The later build has that view, but the view has no map, for example because
+  it passes a [map limit](./mokly-element-map.md#element-numbers).
+
+In each case, the host shows that it cannot follow the reference, as for a
+pair with an [invalid map](#implementation).
+
+Decision: a later build without the view gives the same state as a later build
+without the map. The result `missing` for a view that is gone was rejected,
+because a moved screen also leaves no view at its old path, and the
+[read model](./mokly-moves.md#result) does not always name the move.
+
 ## Alignment
 
 The alignment reads two maps of one view, the earlier and the later. It uses
 each map's [region table](./mokly-element-map.md#format) and the
-[text digest](./mokly-element-map.md#checksum-and-digest) of each row, and it
+[text digest](./mokly-element-map-checksum.md) of each row, and it
 works region by region:
 
-1. It pairs the regions of the two maps by kind, key, and placement. The
+1. It pairs the regions of the two maps by kind and key. Among the regions with
+   the same kind and key, it pairs them in their order in the region table,
+   which is tree start order under the
+   [usage records contract](./mokly-component-usage-records.md#ownership-and-ordering):
+   the first with the first, the second with the second, and so on. The
    elements outside every region form one more region, the entry's own, which
    always pairs.
 2. Inside each pair of regions, it anchors runs of equal rows first. Two rows
@@ -123,10 +141,33 @@ alone was rejected, because it refuses references in large screens. The budget
 sits far above the work of the largest pair of the example catalogue, and above
 the work of each measured pair of two maps of 1,000,000 rows with one edit.
 
+One lookup, the two map reads and the alignment call that follow one
+reference, also has a memory budget of 1,073,741,824 bytes (1 GiB). The budget
+counts space for both input buffers at the file limit, the scratch space of the
+reads, the checked records of both maps, the tables of their checks, and the
+tables of the alignment, its result included. The reads and the alignment
+reserve the bytes of each table before they allocate it. The counted memory of
+one lookup stays within the budget at all times, its result included while the
+alignment builds it. Each slot and each allocation has a fixed cost in bytes,
+so every platform counts the same. When a reservation would pass the budget,
+the lookup stops, and no element gets a result.
+
+Decision: one memory budget for each lookup, because the memory of a lookup
+follows the number of entries, not the file size, and one bound covers every
+table, also a table that later code adds. Compact record buffers alone were
+rejected, because they lower the memory of each map but bound no shape. A
+worker with a memory limit was rejected, because its limit counts the real
+memory of one platform, so hosts would accept different maps. A host sized
+above the worst case was rejected, because it bounds no new shape. The budget
+sits above the counted memory of each measured pair of two maps of 1,000,000
+rows with one edit, the largest of which counts 999,375,392 bytes. It refuses
+a map of one-byte strings and a map of dense region keys, both within the file
+limit.
+
 ## Results
 
-A call within its [work budget](#work-budget) gives each element of the
-earlier map exactly one result:
+A lookup within its [work and memory budgets](#work-budget) gives each element
+of the earlier map exactly one result:
 
 - `present`: a row of an anchored run. The result names the later element.
 - `present-changed`: a single changed row between anchors with the required
@@ -138,9 +179,9 @@ earlier map exactly one result:
 - `changed`: no later element, while the owner region has a pair.
 - `missing`: no later element, because the owner region has no pair.
 
-A call past its work budget gives one result for the whole call, `too-large`.
-The host then shows that it cannot follow the reference, as for a pair with a
-map that breaks a rule.
+A lookup past its work budget or its memory budget gives one result for the
+whole lookup, `too-large`. The host then shows that it cannot follow the
+reference, as for a pair with a map that breaks a rule.
 
 ## Implementation
 
@@ -154,7 +195,7 @@ can check a reference.
 
 A host reads both maps with the map reader that the alignment crate gives.
 The alignment reads only maps that this reader checked. The reader checks
-every [rule of a valid map](./mokly-element-map.md#valid-maps) except the
+every [rule of a valid map](./mokly-element-map-validity.md#rules) except the
 comparison of the region table with the view's
 [usage records](./mokly-component-usage-records.md). Only the viewer can make
 that comparison. When the reader rejects a map of the pair, the host follows
@@ -163,6 +204,7 @@ no reference across that pair. It shows that it cannot follow the reference.
 ## Related Docs
 
 - [Element map](./mokly-element-map.md)
+- [Element map validity](./mokly-element-map-validity.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Component instance identity](./mokly-instances.md)
 - [Comparison region pairing](./mokly-comparison-region-pairing.md)

@@ -14,10 +14,22 @@ pub(crate) enum Namespace {
 }
 
 impl Namespace {
-    /// Foreign elements that stop an HTML end tag's ordinary scope search.
+    /// Elements that stop an HTML end tag's ordinary scope search.
     pub(crate) fn stops_html_scope(self, name: &str) -> bool {
         match self {
-            Self::Html => false,
+            Self::Html => matches!(
+                name,
+                "applet"
+                    | "caption"
+                    | "html"
+                    | "marquee"
+                    | "object"
+                    | "select"
+                    | "table"
+                    | "td"
+                    | "template"
+                    | "th"
+            ),
             Self::Svg => matches!(name, "foreignObject" | "foreignobject" | "desc" | "title"),
             Self::Math => matches!(name, "mi" | "mo" | "mn" | "ms" | "mtext" | "annotation-xml"),
         }

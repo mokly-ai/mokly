@@ -92,7 +92,7 @@ Replaced ways:
   - the overlay rule of `docs/protocol/cloud/viewer.md:49-55`.
 - The tag checksum that hashes the full tag of each row → a checksum of one
   fixed-width digest for each distinct tag. Cal chose this on 2026-12-04, as
-  option C of `plans/follow-ups/tag-checksum-work-bypasses-budget.md`.
+  option C of [the item `tag-checksum-work-bypasses-budget.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/tag-checksum-work-bypasses-budget.md).
   Milestone 25 moves every consumer in one change and keeps no converter.
   Consumers:
   - the writer `number_body` in `crates/mokly-html/src/element_map.rs`
@@ -107,9 +107,11 @@ Replaced ways:
     `crates/mkc-mokly-contract/fixtures/`
   - the Rust tests, the frame tests, and the example of
     `crates/mokly-element-match/README.md` that pin checksum values
-- The region tuple with `placement` → the tuple without it. Cal chose this on
-  2026-12-04, as option D of
-  `plans/follow-ups/region-placement-repeats-region-order.md`. Milestone 25
+- The region tuple `[kind, key, placement]` → the tuple `[kind, key, place]`.
+  `place` is null for a region that holds an element, and `[parent, position]`
+  for a region that holds none, under Cal's answer B to item 125. Cal chose
+  the removal of `placement` on 2026-12-04, as option D of
+  [the item `region-placement-repeats-region-order.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/region-placement-repeats-region-order.md). Milestone 25
   moves every consumer in one change and keeps no converter. Consumers:
   - the writer's `region_table` in `crates/mokly-html/src/element_map.rs`
   - `ElementRegion` in `crates/mokly-model/src/element_map.rs`, its encoder
@@ -271,6 +273,9 @@ minified, uncompressed bytes.
   `window` made the probe 18,473 bytes. Milestone 25 changes the probe at the
   same time in another workspace. Whichever of the two merges second measures
   the probe again and sets the budget.
+- On 2026-12-04, Milestone 25 merged second and measured the built probe with
+  both changes at 18,569 bytes. The budget stays 18,688 bytes under the same
+  rule.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -909,7 +914,7 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - **Severity:** Low. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
 - **Category:** UX wording.
-- **Location:** `docs/protocol/README.md:158`, `docs/guides/catalogue/browse.md:2`, `packages/ui/src/empty-state/empty-state.tsx:223`, and `packages/ui/src/panel-tabs/panel-tabs.tsx:15`.
+- **Location:** `docs/protocol/README.md:162`, `docs/guides/catalogue/browse.md:2`, `packages/ui/src/empty-state/empty-state.tsx:223`, and `packages/ui/src/panel-tabs/panel-tabs.tsx:15`.
 - **Background:**
   - Cal called the mode "view/browse". Its label shows in the tab strip and in the phone's dock, beside Inspect and Changes.
   - The protocol docs use "Browse" 102 times in 56 pages, mostly as the name of the whole shell, such as "the Browse shell". Four shipped guides use it too, and the guide titled "Browse" covers the whole shell.
@@ -1048,8 +1053,8 @@ docs say "the Browse tab", so that they do not mean the whole shell.
     rules use the frame's map, not always the map of a document key (item
     137). The section "Maps" of
     `docs/protocol/mokly-viewer-element-selection.md` states the rules, and
-    Milestone 25 adds the frame's map and the read moment of item 139 to the
-    section "Reads" of `docs/protocol/mokly-element-map.md`.
+    the section "Reads" of `docs/protocol/mokly-element-map.md` states the
+    frame's map and the read moment of item 139. Milestone 25 wrote them.
 - On 2026-12-03 Cal chose option A of review finding 95: a frame names an
   element only after a runtime check passes. The first show in Inspect then
   replaced the first element interaction of Inspect, so that the first click
@@ -1117,7 +1122,7 @@ docs say "the Browse tab", so that they do not mean the whole shell.
   shifts the numbers. The checksum is a short non-cryptographic hash, because
   the probe has no room for SHA-256 and the frame is not trusted anyway.
 - Under Cal's answer C of 2026-12-04 to
-  `plans/follow-ups/tag-checksum-work-bypasses-budget.md`, the checksum uses
+  [the item `tag-checksum-work-bypasses-budget.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/tag-checksum-work-bypasses-budget.md), the checksum uses
   one fixed-width digest for each distinct tag. A reader then hashes each
   string of the map's table once, and a fixed number of bytes for each row. So
   the work of a check follows the file size and the row count. Milestone 25
@@ -1523,9 +1528,9 @@ the five questions that the answers left open with design calls on
       `plans/follow-ups/control-preview-map-has-no-address.md`, the tree
       reads the frame's map: the map of a saved view's document key, or the
       map at a control preview's path under its render id. The section
-      "Rows" of `docs/protocol/mokly-viewer-layers.md` states it, and
-      Milestone 25 adds the definition of the frame's map to the section
-      "Reads" of `docs/protocol/mokly-element-map.md`.
+      "Rows" of `docs/protocol/mokly-viewer-layers.md` states it, and the
+      section "Reads" of `docs/protocol/mokly-element-map.md` defines the
+      frame's map. Milestone 25 wrote that definition.
   - The map's region table gives each component region and each slot region.
   - The frame's usage records give each component's title and instance id.
 - Design call (2026-12-02): the tree has these rows, and no row shows text.
@@ -2030,7 +2035,7 @@ the five questions that the answers left open with design calls on
   - the kind: the entry root, an instance, or a slot;
   - the instance key or the slot key.
 - Under Cal's answer D of 2026-12-04 to
-  `plans/follow-ups/region-placement-repeats-region-order.md`, the table holds
+  [the item `region-placement-repeats-region-order.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/region-placement-repeats-region-order.md), the table holds
   no third value, the placement among the regions with the same key. The
   alignment counts that placement from region order. Under his answer B of the
   same day to `plans/follow-ups/layers-region-without-elements.md`, each region
@@ -2138,7 +2143,7 @@ state them. Each settles a detail that the decisions above leave open.
 - The tag checksum and the text digest are 32-bit FNV-1a over UTF-8, because
   the probe computes FNV-1a in a few bytes. The own text joins the child text
   nodes, collapses ASCII whitespace, and trims. Cal's answer C of 2026-12-04 to
-  `plans/follow-ups/tag-checksum-work-bypasses-budget.md` changes the tag
+  [the item `tag-checksum-work-bypasses-budget.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/tag-checksum-work-bypasses-budget.md) changes the tag
   checksum, as the section "Frames" says.
 - Serve answers maps with `no-store`, as the index and the details. A failed
   map read emits no `onError`.
@@ -2280,9 +2285,9 @@ in `.context/element-inspection/m17/`.
     `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`, adds
     a load moment: while a host listens to hover or click, the viewer reads
     the map of each frame that shows, in every tab. The section "Maps" of
-    `docs/protocol/mokly-viewer-element-selection.md` states it, and
-    Milestone 25 adds it to the section "Reads" of
-    `docs/protocol/mokly-element-map.md`.
+    `docs/protocol/mokly-viewer-element-selection.md` states it, and the
+    section "Reads" of `docs/protocol/mokly-element-map.md` states it too.
+    Milestone 25 wrote it there.
 - An instance that renders nothing has a component row at the place of its
   empty region on the page. The row holds no element row, only the rows of
   the regions inside it, as the section "Rows" of
@@ -3313,8 +3318,8 @@ as their TODOs below say.
       routes page `docs/protocol/mokly-element-map-routes.md` states the path.
       The section "Rendering Boundary" of the controls contract
       `docs/protocol/mokly-component-controls.md` states the delivery of the
-      file and links the routes page for the path. Milestone 25 adds the
-      definition to the section "Reads" of
+      file and links the routes page for the path. Milestone 25 wrote the
+      definition in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
   - [ ] Serve the map file of a preview bundle at that path, in
         `crates/mokly-server/src/preview_route.rs` and `get` of
@@ -3343,7 +3348,7 @@ as their TODOs below say.
       the section "Events" of
       `docs/protocol/mokly-viewer-element-host-features.md` state the rule,
       and `docs/protocol/cloud/catalogue-hosting.md` links the read rule.
-      Milestone 25 adds the read moment to the section "Reads" of
+      Milestone 25 wrote the read moment in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
   - [ ] Add a viewer test with a test host that listens to hover, such as
         the host of `packages/viewer/tests/browser_entry.tsx`. In the Browse
@@ -5289,24 +5294,41 @@ maps reach `main`. No release and no commit of `main` holds element maps, so
 no stored map needs a migration. This milestone changes the map page, the
 references page, and the comparison tree page with its code.
 
-- [ ] Apply option C of item 108,
+- [x] Apply option C of item 108,
       `plans/follow-ups/tag-checksum-work-bypasses-budget.md`. The tag
       checksum uses one fixed-width digest for each distinct tag. A reader
       then hashes each string of the map's table once, and a fixed number of
       bytes for each row.
-  - [ ] Change the writer in `crates/mokly-html/src/element_map.rs`, the Rust
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Change the writer in `crates/mokly-html/src/element_map.rs`, the Rust
         reader in `crates/mokly-model/src/element_map_validation.rs`, the frame
         check in `packages/frame/src/probe/elements.ts`, and the section
         "Checksum And Digest" of `docs/protocol/mokly-element-map.md`
         together.
-  - [ ] Regenerate the checksum values that the Rust tests, the frame tests,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Regenerate the checksum values that the Rust tests, the frame tests,
         and the example of `crates/mokly-element-match/README.md` pin.
         Regenerate also the corpus `packages/viewer/tests/fixtures/element-maps/`
         with its three core maps.
-  - [ ] Run `npm run build`, and raise the probe budget under decision 4 if
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Run `npm run build`, and raise the probe budget under decision 4 if
         the probe grows. Regenerate the cloud contract fixtures with
-        `cargo xtask mokly-fixtures`.
-- [ ] Apply option D of item 117,
+        `cargo xtask mokly-fixtures`. The probe grew from 18,220 to 18,316
+        bytes, inside its 18,432-byte budget, so the budget stays.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: the tag
+        digest of a tag is the 32-bit FNV-1a hash of its UTF-8 bytes. The tag
+        checksum starts at the offset basis, and it extends the hash with the
+        four bytes of each row's tag digest, least significant byte first, in
+        element-number order. A map without rows keeps 2166136261. Reason: the
+        digest uses the hash of the text digest, a reader and the frame then
+        hash each distinct tag once and four bytes for each row, and no
+        separator byte is needed after a fixed-width value. Cal had not
+        answered `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`
+        when this TODO started, so the checksum still covers the tag names
+        only.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option D of item 117,
       `plans/follow-ups/region-placement-repeats-region-order.md`. Remove
       `placement` from the region tuple. The alignment counts it from region
       order. Remove the rule `placement` with its corpus cases, and
@@ -5315,96 +5337,204 @@ references page, and the comparison tree page with its code.
       the step of the section "Alignment" of
       `docs/protocol/mokly-element-references.md` that pairs the regions.
       Regenerate the TypeScript types with `cargo xtask generate-types`.
-- [ ] Apply option B of item 125,
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option B of item 125,
       `plans/follow-ups/layers-region-without-elements.md`. For each region
       that holds no element, the map records its parent element and its
       position among the children of that parent. A region whose own content
       is only nested regions with elements needs no record.
-  - [ ] Change the writer, the encoder
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Change the writer, the encoder
         `crates/mokly-model/src/element_map_encoding.rs`, the checks of
         `validate_regions`, the generated `ElementRegion` type, the corpus, and
         the sections "Format" and "Valid Maps".
-  - [ ] Split `docs/protocol/mokly-element-map.md` for the 250-line cap. Keep
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: the
+        region tuple is `[kind, key, place]`. `place` is null for a region that
+        holds an element, itself or in a region inside it. For a region that
+        holds no element, `place` is `[parent, position]`. `parent` is the
+        nearest element with a number that holds the region, or null when no
+        such element holds it. `position` counts the children with a number
+        of that element, or of `body`, before the region. So a region in
+        `noscript` content gets that `noscript` and 0, and a region in a
+        `template` gets the place of the `template`. A new rule `place` of
+        valid maps checks that the parent is null or less than `count`, that
+        the position is at most the number of children of the parent, and
+        that no row names a region with a place as its owner. Reason: the map
+        names only elements with a number, so the nearest one stands in for a
+        parent without a number, and each region gets one defined place. The
+        checks keep a place that cannot place a row out of every reader, as
+        decision 9 requires, and each check is linear. A reader cannot check
+        that a region without a place holds an element in a nested region,
+        because the map holds no region nesting, so only the writer meets
+        that rule.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Split `docs/protocol/mokly-element-map.md` for the 250-line cap. Keep
         each heading that another page or a README links, and add the new
         page to `docs/protocol/README.md`.
-  - [ ] Milestone 21 places the rows from this record, and it deletes the
-        item.
-- [ ] Apply option D of item 110,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Milestone 21 places the rows from this record, and it deletes the
+        item. Milestone 25 keeps the item and states the record in it for
+        Milestone 21, whose own TODO places the rows.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option D of item 110,
       `plans/follow-ups/region-key-form-and-owner-order-unchecked.md`. Add
       three rules to the section "Valid Maps". Instance and slot keys are
       lowercase 64-hex digests. A row whose parent has an owner region has one
       with the same or a higher index. The `root` region is at index 0.
-  - [ ] The reader checks the key form and the root position for each region,
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] The reader checks the key form and the root position for each region,
         with `ContractViolation::ElementRegion` under the corpus rule
         `region`. It checks the owner order for each row from its parent's
         row, with a new variant such as `ElementOwner` under a new corpus rule
         `owner`. The checks stay linear.
-  - [ ] Add a corpus case for each broken rule. Two cases break the key form:
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Add a corpus case for each broken rule. Two cases break the key form:
         an uppercase key, and a short key such as `card`. One case has a
         `root` region after an `instance` region. One case has a row outside
         its parent's owner region. The matcher tests of
         `crates/mokly-element-match` use 64-hex keys.
-- [ ] Apply options A and C of item 111,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply options A and C of item 111,
       `plans/follow-ups/map-readers-disagree-on-json-input.md`. The map gets
       one portable integer rule.
-  - [ ] Every integer field and the version accept each equivalent integral
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Every integer field and the version accept each equivalent integral
         spelling within one fixed, portable range. Align the Rust checks with
         that rule, and turn on the serde_json feature `float_roundtrip` in
         `crates/mokly-model/Cargo.toml`. State the rule in the section "Valid
         Maps".
-  - [ ] Add the decimal version case to the shared corpus. Change the decimal
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Add the decimal version case to the shared corpus. Change the decimal
         case of the test
         `all_versioned_boundaries_reject_versions_before_payloads` for the map
         reader.
-  - [ ] Decide the result for repeated object keys, lone surrogates, a
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Decide the result for repeated object keys, lone surrogates, a
         leading byte order mark, and invalid UTF-8 inside a string. Record the
         result of each reader in the corpus, with a new field for the raw
         bytes of a case of invalid UTF-8. Change the paragraph "The corpus
         leaves out" of `packages/viewer/tests/fixtures/element-maps/README.md`.
-- [ ] Apply option E of item 109,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: each of
+        the four inputs keeps the result that the Rust reader gave before. A
+        field that the format names and that occurs twice, also when one
+        spelling of its key uses an escape, makes the map invalid under the
+        rule `shape`, and a repeated `schemaVersion` does so before the
+        version gate. A repeated field that the format does not name is
+        ignored. A lone surrogate in a string that the format names, in a
+        region kind or key, or in a key of the map object gives `shape`. A
+        lone surrogate in a value that the format does not name is ignored. A
+        leading byte order mark and invalid UTF-8 give `shape`. Reason: the
+        viewer can give each of these results, because it can decode the
+        response bytes as UTF-8 with the fatal flag and keep a byte order
+        mark, scan the keys of the map object for repeats, and check each
+        named string with `String.prototype.isWellFormed`. So nothing changed
+        what the Rust reader accepts or rejects. `response.json()` cannot give
+        these results, because it drops a byte order mark and replaces
+        invalid UTF-8, and `JSON.parse` keeps the last of two repeated keys.
+        The rules are in the section
+        [File And JSON](../docs/protocol/mokly-element-map-validity.md#file-and-json)
+        of the validity page.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option E of item 109,
       `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`. One lookup,
       two map reads and one `align` call, gets one memory budget in bytes.
       Every platform counts the budget the same.
-  - [ ] The reads and the tables of the alignment charge the budget before
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] The reads and the tables of the alignment charge the budget before
         each allocation, through a structural charge such as one budgeted
         constructor. A lookup past the budget gives a typed limit result.
         `Work::new` in `crates/mokly-element-match/src/work.rs` and the test of
         its default budget cover the memory limit too.
-  - [ ] Measure the memory of the largest pair that a host must accept, such
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Measure the memory of the largest pair that a host must accept, such
         as two maps of 1,000,000 rows with one edit. Set the budget from that
         measurement, and save the measurement under
         `.context/element-inspection/`.
-  - [ ] State the budget and its limit result in
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] State the budget and its limit result in
         `docs/protocol/mokly-element-references.md`, section "Work Budget".
-- [ ] Apply option B of item 112,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: the
+        reader charges its decode through serde seeds with a scratch
+        reservation made before each parse phase, not through a counting
+        pass before the decode. The budget is the largest counted lookup of
+        the pairs that a host must accept, rounded up to the next 128 MiB,
+        with 1 GiB as the floor: 1,073,741,824 bytes. The region indexes of
+        the alignment take one coarse reservation for each region. The host
+        passes one `LookupBudget` to both reads, and `align` consumes it; a
+        map read on another budget gives `AlignError::BudgetMismatch`. A read
+        past the budget gives `ReadError::TooLarge`, and `align` gives
+        `AlignError::TooLarge` for either budget. Reason: the seeds keep one
+        parser and its rules of items 110 and 111, a counting pass would
+        repeat them; the measured pairs fit the budget, and both hostile
+        shapes of item 109 are refused; one consumed budget keeps a host
+        from splitting a lookup over several budgets. The measurement is in
+        `.context/element-inspection/memory-measurement-2026-12-04.md`.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option B of item 112,
       `plans/follow-ups/nested-noscript-replacement-drops-tag-name.md`. Keep a
       nested `noscript` with its name and its attributes. Close it with a
       wrapper whose end tag closes it: an HTML `applet`, an SVG `g`, or a
       MathML `mrow`.
-  - [ ] Change `Tag::nested` in `crates/mokly-html/src/noscript_tags.rs` and
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Change `Tag::nested` in `crates/mokly-html/src/noscript_tags.rs` and
         the serializer. Update the paragraph on nested `noscript` end tags of
         `docs/protocol/mokly-comparison-tree.md`, and the serializer paragraph
         of `crates/mokly-html/README.md`.
-  - [ ] Update the tests of
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Design call (2026-12-04), the orchestrator of Milestone 25: the
+        normalization reparse marks each wrapper that the serializer adds,
+        and its parent check compares the children of a marked wrapper with
+        the wrapper's own parent. The wrapper stays in the normalized tree,
+        and its private mark reaches no served byte. Reason: without it, a
+        generated wrapper gives a false `html-foster-parented` warning,
+        which fails `build --strict`, and option B adds no warning. An
+        authored element that the parser moves still gives the warning.
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - [x] Update the tests of
         `crates/mokly-html/src/_tests_/noscript_nested_tests.rs`. Add a parse
         round trip that writes each authored tree, parses the bytes again, and
         compares the trees.
-- [ ] Apply option A of item 116,
+        Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply option A of item 116,
       `plans/follow-ups/reference-without-later-map.md`. In
       `docs/protocol/mokly-element-references.md`, section "Following A
       Reference", state when a host cannot follow a reference. It cannot when
       the later build has no view for its scope, or has the view but no map.
       The host then shows the state of a missing or a broken earlier map.
-- [ ] Keep each changed protocol page under the 250-line cap.
-- [ ] Delete each follow-up item that this milestone fixes: those of items
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Apply Cal's answers of 2026-12-04 to items 137 and 139 in the section
+      "Reads" of `docs/protocol/mokly-element-map.md`: option E of item 137
+      with the path of its option A,
+      `plans/follow-ups/control-preview-map-has-no-address.md`, and option C
+      of item 139,
+      `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`.
+      "Reads" gives one definition of the frame's map, which every rule uses:
+      the map of the document key for a saved view, and the map at one fixed
+      path under the render id for a control preview of Serve. While a host
+      listens to hover or click, the viewer reads the map and runs the runtime
+      check of each frame that shows, in every tab. The status line of the
+      page names both reads and links Milestone 7, which builds them. The
+      section keeps its heading and its anchor. The section "Checksum And
+      Digest" moved to `docs/protocol/mokly-element-map-checksum.md` for the
+      250-line cap. The section "Design calls of Milestone 27" records the
+      call that this milestone writes both rules.
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Keep each changed protocol page under the 250-line cap.
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Delete each follow-up item that this milestone fixes: those of items
       108, 109, 110, 111, 112, 116, and 117. Fix the links to them in
       `plans/`, `docs/`, and every `README.md`, and keep the **Related** lines
       of the other items true.
-- [ ] Update the follow-up items that name a changed protocol section or one
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+- [x] Update the follow-up items that name a changed protocol section or one
       of these answers, as the `plans` skill says. Examples are
       `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`,
       `plans/follow-ups/contract-violation-table-test.md`, and
       `plans/follow-ups/cloud-element-comments-alignment-step.md`.
+      Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
 
 ## Milestone 28: Path rules of authored files
 
@@ -5473,8 +5603,8 @@ orchestrator chose that this milestone builds option C, and that pull request
 #712 does not wait for it. Reason: the fix changes a shared trait in 15
 implementers outside Milestone 28, so it gets its own branch. It still lands
 before this plan's branch merges into `main`, as the fix rule says for a High
-finding. `plans/follow-ups/windows-base-names-skip-the-path-rule.md` holds the
-evidence and the options.
+finding. [`windows-base-names-skip-the-path-rule.md`](https://github.com/mokly-ai/mokly/blob/06443c5be/plans/follow-ups/windows-base-names-skip-the-path-rule.md),
+which #720 deleted on 2026-12-04, held the evidence and the options.
 
 The Linux suites of CI run on Linux. The CI job "Native" also runs the Rust
 tests of the native test scope on `windows-2025` and `macos-26` runners. The

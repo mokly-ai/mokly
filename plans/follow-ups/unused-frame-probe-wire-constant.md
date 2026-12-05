@@ -7,7 +7,7 @@
   scope that the options check of its plan found on 2026-12-01.
 - **Location:** `crates/mokly-model/src/versions.rs`,
   `crates/mokly-model/src/typescript.rs:57`,
-  `crates/mokly-model/README.md:10-11` and `:209-210`,
+  `crates/mokly-model/README.md:10-11` and `:210-211`,
   `packages/frame/src/probe/schema.ts`, and
   `docs/protocol/mokly-format-versions.md` (Version Inventory).
 - **Reason:** The branch that found it changes the comparison generation, not

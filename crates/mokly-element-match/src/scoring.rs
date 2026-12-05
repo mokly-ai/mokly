@@ -1,6 +1,6 @@
 //! Score remaining candidates without an order-based tie break.
 
-use std::collections::BTreeMap;
+use mokly_model::element_map_memory::BudgetTree;
 
 use crate::alignment::ElementMatch;
 use crate::candidate_index::{CandidateIndex, Facts, SUBSET_COUNT};
@@ -23,7 +23,7 @@ pub(super) struct Guess {
 }
 
 #[derive(Default)]
-struct BestScores {
+pub(super) struct BestScores {
     first: Option<Guess>,
     second: u8,
 }
@@ -53,7 +53,7 @@ pub(super) fn guesses(
     work: &mut Work,
 ) -> Result<impl Iterator<Item = Guess> + use<>, AlignError> {
     let mut available = None;
-    let mut claims: BTreeMap<_, BestScores> = BTreeMap::new();
+    let mut claims = BudgetTree::<usize, BestScores, 8, 40>::new(&work.memory);
     work.charge(pair.earlier.len())?;
     for earlier in &pair.earlier {
         if results[earlier.number] != ElementMatch::Changed {
@@ -70,11 +70,15 @@ pub(super) fn guesses(
         let facts = Facts::new(earlier, parent);
         if let Some(guess) = best(earlier.number, tag, facts, index, work)? {
             work.lookup(claims.len() + 1)?;
-            claims.entry(guess.later).or_default().consider(guess);
+            claims
+                .get_or_insert_with(guess.later, BestScores::default)?
+                .consider(guess);
         }
     }
     work.charge(claims.len())?;
-    Ok(claims.into_values().filter_map(BestScores::qualified))
+    Ok(claims
+        .into_entries()
+        .filter_map(|(_, scores)| scores.qualified()))
 }
 
 fn best(

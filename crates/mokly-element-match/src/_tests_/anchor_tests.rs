@@ -1,7 +1,7 @@
 //! The corpus for anchored runs, bracketed changes, and unique moves.
 
-use crate::fixtures::{map, row};
-use crate::{ElementMatch, align};
+use crate::ElementMatch;
+use crate::fixtures::{align, map, row};
 
 #[test]
 fn inserted_distinct_rows_keep_unambiguous_repeated_rows_present() {

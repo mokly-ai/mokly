@@ -22,6 +22,7 @@ fn element_map_arrays_and_tuples_are_readonly_with_their_type_imports() {
     assert!(map.contains("regions: ReadonlyArray<ElementRegion>"));
     assert!(map.contains("rows: ReadonlyArray<ElementRow>"));
     for (module, label) in [
+        ("ElementPlace.ts", "parent"),
         ("ElementRegion.ts", "kind"),
         ("ElementRow.ts", "tag"),
         ("ElementSource.ts", "path"),
@@ -32,6 +33,7 @@ fn element_map_arrays_and_tuples_are_readonly_with_their_type_imports() {
         );
     }
     assert!(modules["ElementRow.ts"].contains("import type { ElementSource }"));
+    assert!(modules["ElementRegion.ts"].contains("import type { ElementPlace }"));
     assert!(modules["ElementRegion.ts"].contains("import type { ElementRegionKind }"));
 }
 
