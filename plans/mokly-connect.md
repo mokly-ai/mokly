@@ -8,7 +8,7 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04. Decisions 204, 205, 206 and 209 were
 settled on 2026-12-05 as design calls under agents-panel decision 181 C.
-Decisions 203 and 208 are open.
+Decisions 203, 208, 210 and 211 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -725,6 +725,53 @@ stays 14. The item as it was asked follows.
   to wait for the real cost of the agents panel.
 - **Action:** ask the user, because the options trade money against link
   capacity and the risk of a stopped pod, and no option is clearly best.
+
+### 210. A host origin can match none or many (open)
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Implementation, item 340 of Milestone 14.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-server/src/host_origin.rs:27-54`, "The Option"
+  of `docs/protocol/mokly-serve-host.md`, and the follow-up item
+  `plans/follow-ups/serve-host-origin-names-one-origin.md`, which holds the
+  full item.
+- **Problem:** Serve accepts `--host-origin` values such as `https://*`,
+  upper-case or default-port forms, and Unicode hosts. A browser never sends
+  some of them, so they never match. A `*` host makes `frame-ancestors` a
+  wildcard. No current host passes such a value.
+- **Root question:** How does serve make sure that `--host-origin` names
+  exactly one browser origin, in the CORS header and in `frame-ancestors`?
+- **Options:** A, refuse a `*` host. B, refuse a value that is not its own
+  serialized origin, and a `*` host. C, B and refuse a host that is not a
+  valid CSP host, after a browser check. D, use the serialized form and
+  refuse only a `*` host. Each is Small.
+- **Wider fix:** C.
+- **Recommendation:** B. Each accepted value then names one origin.
+- **Action:** ask the user, because every option adds a refusal, which
+  decision 181 C of the agents-panel plan leaves to Cal.
+
+### 211. The serve JSON report has no stated line limit (open)
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Review, item 346 of Milestone 14.
+- **Category:** Docs or spec.
+- **Location:** `crates/mokly-cli/src/connect/serve/report.rs:7-8`, "JSON
+  Reporter" of `docs/protocol/mokly-serve-host.md`, and the follow-up item
+  `plans/follow-ups/serve-json-report-line-limit.md`, which holds the full
+  item.
+- **Problem:** `connect` drops every report line over 1,024 bytes. No page
+  states the limit, and the contract lets a later serve add fields.
+- **Root question:** How can serve add startup information while every
+  reader still finds its address?
+- **Options:** A, state the 1,024-byte limit. B, keep `listening` and
+  `ready` fixed and put new data in new lines. C, remove the bound. D, A and
+  a warning when `connect` drops a line or gets `ready` without a usable
+  address. E, parse the known fields as the line arrives (Large).
+- **Wider fix:** B.
+- **Recommendation:** D. Writers see the limit, and `connect` names the
+  cause of a start that never gets ready.
+- **Action:** ask the user, because each option is a new rule for hosts,
+  which decision 181 C of the agents-panel plan leaves to Cal.
 
 ## Design
 
