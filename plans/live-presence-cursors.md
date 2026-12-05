@@ -422,13 +422,21 @@ Depends on: every other milestone
 
 - [ ] Smoke-test two browsers on a preview with two API replicas: presence,
       cursors, Go to, Follow and selections.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
+      Evidence: the gate passed every suite on `8ce877448`, with the
+      `cloud-desktop` flake of `desktop-frame-loads-before-scripts-allowed`
+      passing on its rerun: `.context/live-presence-cursors/reports/gate-2.md`
+      and `.context/live-presence-cursors/cloud-suites/`. The review findings
+      are in `.context/reviews/calummoore/live-presence-cursors-implementation-degj/findings.md`.
+      A local smoke test with two API replicas passed:
+      `.context/live-presence-cursors/reports/smoke.md`. The preview run waits
+      for the pull request, which opens a preview environment.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
