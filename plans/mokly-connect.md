@@ -6,8 +6,9 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
-200, 201, 202 and 207 on 2026-12-04. Decisions 203 to 206, 208 and 209
-are open.
+200, 201, 202 and 207 on 2026-12-04. Decisions 204, 205, 206 and 209 were
+settled on 2026-12-05 as design calls under agents-panel decision 181 C.
+Decisions 203 and 208 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -395,7 +396,15 @@ code still keeps its row.
   upgrade table does not list, and the always-on rules give a new rejection
   to the user.
 
-### 204. License notices of the embedded runner (open)
+### 204. License notices of the embedded runner: D
+
+Decided 2026-12-05 as a design call under decision 181 C of the
+agents-panel plan; Cal can reverse it. The orchestrator of the agents panel
+plan passed it on. **D**: a committed `THIRD-PARTY-NOTICES` file in the four Unix native
+packages, with a pack test, and the package check accepts it for those
+targets. `LICENSE` stays MIT. G becomes a follow-up item. Whether Futex and
+Firna are one owner stays open as a fact for Cal, and it does not block D.
+The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Review, item 296 of the Milestone 6 review.
@@ -483,7 +492,13 @@ code still keeps its row.
 - **Action:** ask the user, because only the user knows the owner of the
   runner, D and G change the release packages, and G adds a gate.
 
-### 205. No planner check for bounded prune deletes (open)
+### 205. No planner check for bounded prune deletes: follow-up item
+
+Decided 2026-12-05 as a design call under decision 181 C of the
+agents-panel plan; Cal can reverse it. The orchestrator of the agents panel
+plan passed it on. It becomes a follow-up item under `plans/follow-ups/`, because the
+session delete is on `main`, outside this plan. Its decision waits until
+someone takes the item. The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Review, item 276 of the Milestone 7 prune review.
@@ -515,7 +530,14 @@ code still keeps its row.
 - **Action:** ask the user, because A adds a test for a defect class, and
   the session delete is on `main`, outside this plan.
 
-### 206. Work-tree programs can run with turn credentials (open)
+### 206. Work-tree programs can run with turn credentials: E
+
+Decided 2026-12-05 as a design call under decision 181 C of the
+agents-panel plan; Cal can reverse it. The orchestrator of the agents panel
+plan passed it on. **E**: at start, before any thread starts, `connect` keeps only the
+absolute entries of `PATH` and `LD_LIBRARY_PATH`, and it removes a variable
+that is left empty. `docs/protocol/mokly-connect.md` states the rule for
+every child. The item as it was asked follows.
 
 - **Severity:** High. **Effort:** Medium.
 - **Source:** Review, item 306 of the Milestone 6 re-review.
@@ -647,7 +669,12 @@ process code.
   policies.
 - **Action:** ask the user, because D adds a new Helm render rejection.
 
-### 209. The default link cap can pass the API memory limit (open)
+### 209. The default link cap can pass the API memory limit: E
+
+Decided 2026-12-05 as a design call under decision 181 C of the
+agents-panel plan; Cal can reverse it. The orchestrator of the agents panel
+plan passed it on. **E**: the API memory request and limit become 2,048 MiB, and the cap
+stays 14. The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Implementation, item 300 of Milestone 9.
@@ -1118,8 +1145,10 @@ merged commit.
       Fix after merge, for a later branch, and neither blocks this plan.
       Until then, `connect` uses one `HelperCommands` value to register and
       to parse its helper arguments (217), and it owns its own signals and
-      never calls `runner_cli::shutdown_signal()` (218). Item 219 waits for
-      Cal.
+      never calls `runner_cli::shutdown_signal()` (218). Item 219 becomes a
+      follow-up item under decision 181 C of the agents-panel plan, because it
+      changes the shared skills repository; it is no longer a
+      question for Cal.
 
 ## Milestone 4: Link crate
 
@@ -1277,6 +1306,16 @@ Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
       force-stop operation of item 301's follow-up, test it, and merge it
       there. Then move the pin of the four runner crates in `Cargo.toml` and
       `Cargo.lock` to the merged commit, and run the connect tests.
+
+- [ ] Decision 206 E: at start, before any thread starts, `connect` keeps only
+      the absolute entries of `PATH` and `LD_LIBRARY_PATH`, and removes a
+      variable that is left empty. State the rule for every child on
+      `docs/protocol/mokly-connect.md`, with tests.
+- [ ] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
+      Unix native packages, with the notices of agent-runner, libgit2 with
+      its linking exception, its bundled PCRE code and the xdiff LGPL code.
+      Let the package check accept it for those targets, with a pack test.
+      `LICENSE` stays MIT.
 
 ## Milestone 7: Codes and links in Postgres
 
@@ -1573,6 +1612,11 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
 Evidence of the branch: `.context/mokly-connect/m9/` in its workspace, with
 the measurement in `.context/mokly-connect/m9/link-memory/report.md`.
 
+- [ ] Decision 209 E: set the API memory request and limit to 2,048 MiB in
+      the chart, keep the cap of 14, and update the memory table of
+      `docs/ops/environment.md` and the "Limits" section of
+      `docs/protocol/cloud/connected-machines.md`.
+
 ## Milestone 10: Link notices
 
 Depends on: 7, and the merge of the live-channel foundation
@@ -1631,6 +1675,8 @@ Depends on: every other milestone
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
       report.
+- [ ] Record the follow-up items of decisions 204 G, 205 and 219, settled
+      under agents-panel decision 181 C.
 - [ ] Record each item of "Later work" as a follow-up item.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
