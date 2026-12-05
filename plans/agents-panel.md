@@ -1878,6 +1878,40 @@ My calls of 2026-12-04, from the second round of the mockups:
   message glyph and the message's words in the secondary ink, cut with an
   ellipsis.
 
+**Session live notices (Milestone 5)**
+
+My calls of 2026-12-05. The protocol pages name the three kinds but not
+their `id`, their `sequence` or the writes that send them, so these calls
+follow the build notices of the live channel. No client reads these kinds
+yet.
+
+- An `agent-branch` notice goes out for each new agent branch and for each
+  change to a column that the branch read shows. Its `id` is the branch ID.
+  Its `sequence` is always 0, because a branch has no sequence of its own.
+- An `agent-session` notice goes out for each new session and for each
+  change to a session column that the session read shows, other than the
+  last sequence. Its `id` is the session ID, and its `sequence` is the
+  session's last sequence, as a `build` notice carries the log sequence.
+- An `agent-event` notice goes out for each new event. Its `id` is the
+  session ID, and its `sequence` is the event's sequence, as a `build-log`
+  notice carries the build ID and the chunk's sequence.
+- An event append sends only its `agent-event` notice, which carries the
+  session's new last sequence. Reason: a turn writes many events, and one
+  notice for each event is enough, as a log append sends only `build-log`.
+- A stored message has no notice of its own. Reason: the reads show it only
+  in its `message` event, which the same transaction adds, and no write
+  changes a stored message.
+- A change to the name of an agent branch sends no `agent-session` notice,
+  though the session read shows the name. A reader of the session sees the
+  new name on its next read, by the live channel's rule for a field from
+  another record. No write changes a name.
+- A delete sends no notice, as for builds.
+- The Postgres test commits the store's own writes and a rolled-back write,
+  reads the notices through the relay listener, and ends its read at a fence
+  notice after the last write. Reason: it proves the notices of each
+  Milestone 4 write, which a raw SQL test beside the build notice test does
+  not.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2033,9 +2067,14 @@ moved to "Later work". Milestone 30 reworked the routes.
 
 Depends on: 4, 30, and the merge of the live-channel foundation
 
-- [ ] Add the triggers that call `mkc_live_notice` for agent branches,
-      sessions and events.
-- [ ] Test the notices against Postgres, a rolled-back write included.
+- [x] Add the triggers that call `mkc_live_notice` for agent branches,
+      sessions and events. Branch:
+      `calummoore/agents-panel-m5-session-live-notices-oeei`.
+- [x] Test the notices against Postgres, a rolled-back write included.
+      Branch: `calummoore/agents-panel-m5-session-live-notices-oeei`.
+
+The briefs, the reports, the test evidence and the check logs are in
+`.context/agents-panel/m5/`.
 
 ## Milestone 6: Agent logins
 
@@ -2229,7 +2268,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
       the state of its sandbox from the branch read of Milestone 9.
 - [ ] Add the app container that reads the agent branch, the sessions and the
       notices, and fills the Agent tab of Milestone 25 with the 440px width
-      of Milestone 36. It polls every 3 seconds until Milestone 5 lands.
+      of Milestone 36. It reads again on each `agent-branch`,
+      `agent-session` and `agent-event` notice of Milestone 5. State in
+      `agent-sessions.md` how it polls these kinds while it has no open live
+      socket, as the live channel requires and as the build reads do.
 - [ ] Show the + and the Agent tab only to a reader with a connected GitHub
       account, on a project that Mokly can push to (decision 152 A).
 - [ ] Add the pill's Starting, Live and Paused states.

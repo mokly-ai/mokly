@@ -11,6 +11,9 @@ use uuid::Uuid;
 #[path = "agent_sessions/support.rs"]
 mod support;
 
+#[path = "agent_sessions/notices.rs"]
+mod notices;
+
 use self::support::{run, time};
 
 #[test]

@@ -141,6 +141,7 @@ The protocol doc of each kind defines the writes that send it, its `id`, its
 `sequence` and the reads that follow it:
 
 - `build` and `build-log`: [Cloud build API](./cloud-build-api.md#live-notices).
+- `agent-branch`, `agent-session` and `agent-event`: [Agent sessions](./agent-sessions.md#notices).
 
 Only the writes that the doc of a kind names send its notices. The read of a
 kind can take a field from another record. Unless the doc of the kind names
