@@ -3113,7 +3113,8 @@ rules, and the map reader follows them. Milestone 27 first states the control
 render map in the pages, so this milestone narrows their status lines. It also
 builds Cal's later answers of 2026-12-04 to items 137, 139, and 140, the rule
 of item 141 in the canvas selection, and the runtime check again of item 130,
-as their TODOs below say.
+as their TODOs below say. Under Cal's answer A of 2026-12-05 to item 147, it
+also checks a frame whose page changed while no check was due.
 
 - [x] Add the map path and the map reader, with its version gate and the
       content check of decision 9's E, beside the index and detail readers
@@ -3255,6 +3256,26 @@ as their TODOs below say.
       one check request. The TODO of item 130 runs the same check in Inspect.
   - [ ] Add a viewer test in which a page change during an element pick
         fails the check. The pick ends once, with `evidence`.
+  - [ ] Delete the item, and fix the links to it.
+- [ ] Apply option A of item 147,
+      `plans/follow-ups/page-change-outside-inspect-skips-check.md`, which
+      Cal chose on 2026-12-05. With the checks of items 130 and 140, the
+      viewer also runs the runtime check of a frame when the frame shows in
+      Inspect again, and before an element pick starts, if a `geometry`
+      event of that frame came after its last check. The viewer keeps one
+      flag for each frame, which it sets at each `geometry` event that it
+      gets in every tab, and each such moment costs one check request. A
+      failed check makes the frame a frame without element details, which
+      offers no element to pick. No frame message changes.
+  - [ ] Build the flag and the two check moments in the element controller
+        of the viewer, and add a viewer test. A `geometry` event outside
+        Inspect, after a passed check, gives one check when the frame shows
+        in Inspect again, and one check before an element pick starts on the
+        frame. Without such an event, neither moment sends a check request.
+  - [ ] State the rule in the section "Maps" of
+        `docs/protocol/mokly-viewer-element-selection.md` and in the section
+        "Element Pick" of
+        `docs/protocol/mokly-viewer-element-host-features.md`.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option A of item 141,
       `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. A click
