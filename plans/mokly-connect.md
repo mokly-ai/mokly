@@ -719,7 +719,8 @@ stays 14. The item as it was asked follows.
 - **Previous examples:** None found.
 - **Related:** Follow-ups `serving-memory-limits-not-tuned.md`,
   `index-parse-copies-titles.md`, `screen-page-memory-bound.md` and
-  `connect-link-cap-memory-room.md`.
+  [link-admission-ignores-api-memory.md](./follow-ups/link-admission-ignores-api-memory.md),
+  which holds the wider fix G since this decision was applied.
 - **Recommendation:** E. Only E reserves the memory of both estimates and
   keeps 14 links on each replica, at a small price. F is right if you prefer
   to wait for the real cost of the agents panel.
@@ -1624,9 +1625,12 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
   leaves above the 512 MiB upload budget. That half is 512 MiB, so the
   default is floor(512 / 35.85), which is 14. Reason: the other half stays
   for the rest of the API. The API memory estimate of
-  `docs/ops/environment.md` leaves less room than this rule assumes, so the
-  rule and the default wait for the user, as the follow-up item
-  `plans/follow-ups/connect-link-cap-memory-room.md` asks.
+  `docs/ops/environment.md` leaves less room than this rule assumes.
+  Decision 209 E settled the default on 2026-12-05: the API memory request
+  and limit became 2,048 MiB, so the request holds 14 busy links beside the
+  peaks of uploads and index reads, and the cap stays 14. Its wider fix G, a
+  refusal of a link upgrade by measured memory, waits in
+  [link-admission-ignores-api-memory.md](./follow-ups/link-admission-ignores-api-memory.md).
 - `MKC_CONNECT_INTERNAL_ADDRESS` defaults to `127.0.0.1:0`, and Helm sets
   `$(MKC_POD_IP):8090`. Reason: local servers and tests then need no setting.
 - The two connect NetworkPolicies are plain chart resources in both modes,
