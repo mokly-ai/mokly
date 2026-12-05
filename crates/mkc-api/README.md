@@ -198,7 +198,9 @@ prevents seat writes. A separate meter and overage price check enables overage,
 the metered line on subscriptions and the report worker. Billing reads are available to
 owners and admins, Checkout and the Customer Portal are owner-only, and the
 webhook stores the verified bytes before it returns 202. Workspace
-deletion cancels a live subscription before its transaction.
+deletion stops overage and tries due reports before canceling a live
+subscription with a final invoice. Use `mkc-api requeue-overage-reports` to
+make safe stopped reports due again through the database.
 
 The publication upload exchange (plan, blob and completion), one-use
 catalogue access grants and the six viewer reads are implemented over

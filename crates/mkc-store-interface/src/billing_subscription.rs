@@ -48,6 +48,15 @@ pub struct BillingOverageItem {
     pub price_id: Option<String>,
     /// Meter ID confirmed on the item's recurring metered price.
     pub meter_id: Option<String>,
+    /// Earliest period boundary at which a classic item can move.
+    pub move_after: Option<DateTime<Utc>>,
+}
+
+impl BillingOverageItem {
+    /// Compare the provider identity without any locally scheduled move.
+    pub fn same_identity(&self, other: &Self) -> bool {
+        self.id == other.id && self.price_id == other.price_id && self.meter_id == other.meter_id
+    }
 }
 
 /// One provider item for an organization's derived seat kind.
@@ -90,14 +99,15 @@ pub trait BillingSubscriptions {
     ) -> Result<()>;
     /// Save the subscription and confirm the end of any matching Stripe pool.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
-    /// Record the metered identity on the same live subscription revision.
+    /// Record the metered identity and move date on the same live revision.
+    /// Return whether the revision was still current.
     fn record_billing_overage_item(
         &mut self,
         organization: OrganizationId,
         provider_subscription_id: &str,
         version: i64,
-        item: &BillingOverageItem,
-    ) -> Result<()>;
+        item: Option<&BillingOverageItem>,
+    ) -> Result<bool>;
     /// Delete an organization's subscription and its items.
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()>;
     /// List both possible seat items for an organization.

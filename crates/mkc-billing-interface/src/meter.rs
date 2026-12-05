@@ -48,8 +48,10 @@ pub struct ReportMeterEvent {
     pub customer_id: String,
     /// Whole US cents represented by the event.
     pub cents: i64,
-    /// Stable meter-event identifier, also used for request idempotency.
+    /// Stable meter-event identifier shared by every attempt.
     pub identifier: String,
+    /// Idempotency key for this provider attempt.
+    pub idempotency_key: String,
     /// Occurrence time as Unix seconds.
     pub timestamp: i64,
 }

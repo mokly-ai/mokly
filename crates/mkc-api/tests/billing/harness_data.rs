@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 
 use chrono::{DateTime, Utc};
 use mkc_auth::session_policy;
-use mkc_config::billing::BillingSettings;
+use mkc_config::billing::{BillingSettings, DEFAULT_FINALIZATION_GRACE_SECONDS};
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
 use mkc_domain::ids::UserId;
@@ -70,6 +70,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             secret_key: SECRET_KEY.into(),
             webhook_secret: WEBHOOK_SECRET.into(),
             api_origin: stripe.into(),
+            finalization_grace_seconds: DEFAULT_FINALIZATION_GRACE_SECONDS,
         }),
         secret_keys: Vec::new(),
         http_loopback: false,

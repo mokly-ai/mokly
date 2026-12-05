@@ -66,6 +66,8 @@ pub(super) struct State {
     pub(super) workspace: Option<String>,
     pub(super) status: String,
     pub(super) cancel_at_period_end: bool,
+    pub(super) billing_mode: String,
+    pub(super) period: Option<(i64, i64)>,
     pub(super) items: Vec<Item>,
     pub(super) calls: Vec<Call>,
     pub(super) rate_limit_retrievals: usize,
@@ -86,6 +88,8 @@ impl Default for State {
             workspace: None,
             status: "trialing".into(),
             cancel_at_period_end: false,
+            billing_mode: "classic".into(),
+            period: None,
             items: Vec::new(),
             calls: Vec::new(),
             rate_limit_retrievals: 0,
@@ -171,6 +175,14 @@ impl RecordedStripe {
         let mut state = self.state.lock().unwrap();
         state.status = status.into();
         state.cancel_at_period_end = cancel_at_period_end;
+    }
+
+    pub(super) fn set_billing_mode(&self, mode: &str) {
+        self.state.lock().unwrap().billing_mode = mode.into();
+    }
+
+    pub(super) fn set_period(&self, start: i64, end: i64) {
+        self.state.lock().unwrap().period = Some((start, end));
     }
 
     pub(super) fn set_payment_failed(&self) {

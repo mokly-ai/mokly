@@ -1,12 +1,14 @@
 ALTER TABLE organizations
     ADD COLUMN agent_overage_limit_usd integer NOT NULL DEFAULT 0
-    CHECK (agent_overage_limit_usd >= 0);
+    CHECK (agent_overage_limit_usd >= 0),
+    ADD COLUMN agent_overage_stopped_at timestamptz;
 
 ALTER TABLE billing_subscriptions
     ADD COLUMN current_period_start timestamptz,
     ADD COLUMN overage_item_id text,
     ADD COLUMN overage_item_price_id text,
-    ADD COLUMN overage_item_meter_id text;
+    ADD COLUMN overage_item_meter_id text,
+    ADD COLUMN overage_move_after timestamptz;
 
 ALTER TABLE billing_checkout_sessions ADD COLUMN overage_price_id text;
 
@@ -69,7 +71,8 @@ CREATE TABLE agent_overage_reports (
     sent_at timestamptz,
     attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     due_at timestamptz NOT NULL,
-    first_attempt_at timestamptz,
+    first_unknown_at timestamptz,
+    attempt_started_at timestamptz,
     lease uuid,
     lease_until timestamptz,
     failed_at timestamptz,

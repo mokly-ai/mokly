@@ -58,6 +58,10 @@ impl BillingProvider for StripeClient {
         validate_idempotency_key(&input.idempotency_key)?;
         let mut form = vec![
             ("mode".to_owned(), "subscription".to_owned()),
+            (
+                "subscription_data[billing_mode][type]".to_owned(),
+                "flexible".to_owned(),
+            ),
             ("customer".to_owned(), input.customer.clone()),
             (
                 "client_reference_id".to_owned(),
@@ -148,7 +152,10 @@ impl BillingProvider for StripeClient {
             Method::Delete,
             format!("/v1/subscriptions/{id}"),
             Some(derived_key("cancel", id)?),
-            Vec::new(),
+            vec![
+                ("invoice_now".to_owned(), "true".to_owned()),
+                ("prorate".to_owned(), "false".to_owned()),
+            ],
         )
     }
 
@@ -186,6 +193,26 @@ impl BillingProvider for StripeClient {
             format!("/v1/subscription_items/{item}"),
             Some(idempotency_key.to_owned()),
             vec![("quantity".to_owned(), quantity.to_string())],
+        )
+    }
+
+    fn replace_metered_item_price(
+        &self,
+        item: &str,
+        price: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem> {
+        let item = validate_segment(item)?;
+        let price = validate_segment(price)?;
+        validate_idempotency_key(idempotency_key)?;
+        self.call(
+            Method::Post,
+            format!("/v1/subscription_items/{item}"),
+            Some(idempotency_key.to_owned()),
+            vec![
+                ("price".into(), price.into()),
+                ("proration_behavior".into(), "create_prorations".into()),
+            ],
         )
     }
 

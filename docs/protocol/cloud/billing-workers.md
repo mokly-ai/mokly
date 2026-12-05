@@ -101,16 +101,19 @@ licensed items from Stripe to fill the dates. The webhook and seat pass confirm
 the end of an existing Stripe pool when the period start matches. The pool
 keeps its reported cents when the end changes.
 
-While the overage price is verified, the pass also checks each examined live
-subscription that has no metered item or lacks its price or meter identity.
-It reads the subscription from Stripe and records the item's price and meter.
-If the item is absent, the pass adds the
+While the overage price is verified, the pass reads a live subscription from
+Stripe when its saved metered item is missing, unconfirmed, or on a different
+price or meter. If the item is absent, the pass adds the
 [overage](./billing-catalogue.md#agent-overage) item with the verified price
-and no quantity, with the key
-`agent-overage-item:{subscription}:{price}`. After creation, the pass reads
-the subscription again to confirm that it holds the item. A failed read or
-write waits for a later pass. Seat commands never change or remove the
-metered item.
+and no quantity. It uses the key `agent-overage-item:{subscription}:{price}`
+and reads the subscription again to confirm the item.
+
+An incompatible item moves to the verified price with
+`proration_behavior=create_prorations`. A flexible subscription moves on the
+current pass. A classic subscription waits for a Stripe read that shows its
+next period has started. Overage becomes available after a later subscription
+read confirms the new price and meter. Failed reads and writes wait for
+another pass. Licensed seat commands leave the metered item alone.
 
 ## Overage Reports
 
@@ -119,16 +122,29 @@ The API records the whole cents of a Team workspace's overage as reports, as
 Stripe period with a confirmed metered item on the verified price and meter
 can incur an overage report. A report worker runs only while the overage price
 and its meter are verified. It sends each due report to the meter as one meter
-event for the workspace's Stripe customer. At
-most one worker sends a report at a time, and a worker that lost its claim
-cannot overwrite its successor's outcome.
+event for the workspace's Stripe customer. Each attempt uses its own request
+key and keeps the same meter event identifier. A lost claim cannot overwrite
+its successor's outcome.
 
-A failed send is retried as [Webhooks](#webhooks) defines: up to eight attempts
-with the same delays, and one attempt for a refusal Stripe will repeat. A
-report also stops when its next attempt would come more than 35 days after its
-occurrence or 24 hours or more after its first attempt, or when the workspace
-has no Stripe customer. A stopped report stays stored with its typed failure,
-and the worker never sends it again.
+The worker retries a timeout, a 5xx response, or a rate limit. The backoff
+starts at five seconds, doubles up to 30 minutes, and honors a longer Stripe
+retry delay. The retry window closes 24 hours after the start of the first
+attempt whose outcome is unknown. An expired claim with no saved outcome
+counts as unknown. A rate limit does not start that window.
+
+A definite refusal stops the report on its first refusal and stores a typed
+failure. A report also stops if its event is older than 35 days, its identifier
+window has closed, or its workspace has no Stripe customer. The send cutoff
+is the report's billing period end plus the configured Stripe invoice
+finalization grace, less five minutes. At the cutoff the worker logs and
+saves `missed-invoice`. If the grace is five minutes or less, the cutoff is
+the period end.
+
+A stopped report stays inspectable with its failure. The database-only
+`mkc-api requeue-overage-reports` command makes it due again if its event
+time, identifier window, and invoice cutoff still allow delivery. Reports
+already marked `missed-invoice` stay stopped. See
+[Overage report recovery](../../ops/check-recovery.md#overage-report-recovery).
 
 ## Price Integrity
 

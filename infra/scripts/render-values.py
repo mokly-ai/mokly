@@ -51,9 +51,13 @@ def github_config(config):
 def billing_config(config):
     if config is None:
         return {"enabled": False}
-    if (not isinstance(config, dict) or set(config) != {"enabled"}
+    if (not isinstance(config, dict)
+            or set(config) - {"enabled", "finalizationGraceSeconds"}
             or type(config.get("enabled")) is not bool):
-        raise ValueError("Billing config accepts exactly enabled as a boolean")
+        raise ValueError("Billing config requires enabled and accepts finalizationGraceSeconds")
+    grace = config.get("finalizationGraceSeconds", 3600)
+    if type(grace) is not int or not 0 <= grace <= 4294967295:
+        raise ValueError("Billing finalizationGraceSeconds must be an unsigned 32-bit integer")
     return config
 
 

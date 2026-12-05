@@ -100,28 +100,28 @@ and do not see the Billing pane.
 
 ## Copy
 
-| State                      | Headline and action                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Free plan                  | "Free for open-source catalogues" · **Upgrade to Team**                                                           |
-| Team                       | Seats in use and the monthly total · **Manage billing**                                                           |
-| Trial                      | "Team until <date>, then billed monthly" · **Manage billing**                                                     |
-| Confirming after Checkout  | "Confirming your subscription…"                                                                                   |
-| Confirmation delayed       | "Still confirming your subscription" · **Check again**                                                            |
-| Billing read failed        | "Billing couldn’t load" with its reference · **Try again**                                                        |
-| Payment failed             | "Payment failed" · **Update payment method** (opens the Portal)                                                   |
-| Ending                     | "Team ends <date>" · **Manage billing**                                                                           |
-| Billing unavailable        | "Billing opens soon"                                                                                              |
-| Unverified price           | Team section without amounts · **Upgrade to Team** · **Pricing** link                                             |
-| Admin reads                | "An owner manages billing." beside the facts, with no action                                                      |
-| Private visibility on free | "Private projects are on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."              |
-| Private upload on free     | "Publishing to private projects is on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team." |
-| Delete workspace on Team   | Confirmation adds "This ends Team now; the remaining days are not refunded"                                       |
-| Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, and Resets on the day the period renews                      |
-| Overage limit on Team      | Owner: **Overage limit** with **Save limit**; admin: the limit as a fact                                          |
-| Agent pool on Free         | **Agents**: Session minutes, and Resets on the first of the next month                                            |
-| Overage limit field        | "US dollars a month. Overage costs <price> a minute and the list price of credits."                               |
-| Saving the overage limit   | **Saving…**, heard as "Saving the overage limit…"; a refusal draws the write failure with **Try again**           |
-| Private session on free    | "Agent sessions on private projects are on Team" · the actions of a private upload on free                        |
+| State                      | Headline and action                                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free plan                  | "Free for open-source catalogues" · **Upgrade to Team**                                                                                            |
+| Team                       | Seats in use and the monthly total · **Manage billing**                                                                                            |
+| Trial                      | "Team until <date>, then billed monthly" · **Manage billing**                                                                                      |
+| Confirming after Checkout  | "Confirming your subscription…"                                                                                                                    |
+| Confirmation delayed       | "Still confirming your subscription" · **Check again**                                                                                             |
+| Billing read failed        | "Billing couldn’t load" with its reference · **Try again**                                                                                         |
+| Payment failed             | "Payment failed" · **Update payment method** (opens the Portal)                                                                                    |
+| Ending                     | "Team ends <date>" · **Manage billing**                                                                                                            |
+| Billing unavailable        | "Billing opens soon"                                                                                                                               |
+| Unverified price           | Team section without amounts · **Upgrade to Team** · **Pricing** link                                                                              |
+| Admin reads                | "An owner manages billing." beside the facts, with no action                                                                                       |
+| Private visibility on free | "Private projects are on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."                                               |
+| Private upload on free     | "Publishing to private projects is on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."                                  |
+| Delete workspace on Team   | Confirmation adds "Team ends now. There is no refund for the remaining days. Your final invoice includes the overage Stripe received this period." |
+| Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, and Resets on the day the period renews                                                       |
+| Overage limit on Team      | Owner: **Overage limit** with **Save limit**; admin: the limit as a fact                                                                           |
+| Agent pool on Free         | **Agents**: Session minutes, and Resets on the first of the next month                                                                             |
+| Overage limit field        | "US dollars a month. Overage costs <price> a minute and the list price of credits."                                                                |
+| Saving the overage limit   | **Saving…**, heard as "Saving the overage limit…"; a refusal draws the write failure with **Try again**                                            |
+| Private session on free    | "Agent sessions on private projects are on Team" · the actions of a private upload on free                                                         |
 
 Copy follows [Product copy](./product-copy.md): the outcome, then the one
 action, and Stripe, price identifiers and subscription statuses stay out of

@@ -137,6 +137,9 @@ fn checkout(form: &[(String, String)], state: &mut State) -> Recording {
         value(form, "subscription_data[metadata][checkout_session_id]").map(str::to_owned);
     state.status = "trialing".into();
     state.cancel_at_period_end = false;
+    state.billing_mode = value(form, "subscription_data[billing_mode][type]")
+        .unwrap_or("classic")
+        .into();
     state.latest_invoice = None;
     state.items.clear();
     for index in 0..3 {
@@ -189,10 +192,17 @@ fn create_item(form: &[(String, String)], state: &mut State) -> Recording {
 
 fn update_item(path: &str, form: &[(String, String)], state: &mut State) -> Recording {
     let id = path.trim_start_matches("/v1/subscription_items/");
-    let quantity = value(form, "quantity").unwrap().parse().unwrap();
     let item = state.items.iter_mut().find(|item| item.id == id).unwrap();
-    assert!(item.quantity.is_some());
-    item.quantity = Some(quantity);
+    if let Some(price) = value(form, "price") {
+        assert_eq!(item.quantity, None);
+        assert_eq!(value(form, "quantity"), None);
+        assert_eq!(value(form, "proration_behavior"), Some("create_prorations"));
+        item.price = price.into();
+        item.lookup_key = lookup_key(price).map(str::to_owned);
+    } else {
+        assert!(item.quantity.is_some());
+        item.quantity = Some(value(form, "quantity").unwrap().parse().unwrap());
+    }
     success(stripe_fixtures::item("subscription-item-updated", item))
 }
 

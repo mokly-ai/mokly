@@ -224,6 +224,7 @@ rendered setting cannot go undocumented.
 | `MKC_CATALOGUE_HOT_CACHE_BYTES`                                    | `env:catalogue@all`                                                | Verified-object LRU; nonnegative integer bytes, default 134217728, 0 disables                                                                 |
 | `MKC_MAILER`                                                       | `env:api@all`                                                      | Stable uses Postmark; PR uses logs                                                                                                            |
 | `MKC_BILLING`                                                      | `env:api@production,main-preview`                                  | Stable API billing mode; rendered only when `billing.enabled` is true                                                                         |
+| `MKC_STRIPE_FINALIZATION_GRACE_SECONDS`                            | `env:api@production,main-preview`                                  | Invoice grace in seconds. Set `billing.finalizationGraceSeconds` to the same value as the Stripe Dashboard. Default 3600.                     |
 | `POSTMARK_FROM`                                                    | `env:api@production,main-preview`                                  | Stable Postmark sender                                                                                                                        |
 | `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; configures it alone, and the verifier below is optional                                        |
 | `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires the preview sign-in email and capability                                        |
@@ -441,8 +442,8 @@ chart renders neither, both must be set together, and either one outside
 
 Billing configuration is all-or-none in the same way: `billing.enabled: false`
 renders no `MKC_BILLING` or `MKC_STRIPE_*` values and no Stripe CSI objects,
-and PR environments never enable it. The chart owns the billing values, secrets
-and delivery alert; see
+and PR environments never enable it. The chart owns the billing values and
+secret mounts. Terraform owns billing delivery alerts. See
 [Billing](../protocol/cloud/billing.md) for the runtime contract.
 
 [Outbound links](../protocol/cloud/web-product-shell.md#outbound-links) defines

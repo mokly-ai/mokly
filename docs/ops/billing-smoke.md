@@ -241,10 +241,14 @@ time, workspace ID and Stripe object IDs in `docs/ops/deploy.md`:
 7. Send a `POST` with a forged `Stripe-Signature` (a current `t` and a wrong
    64-hex `v1`) and confirm 401 `webhook-signature-invalid` with no queue row;
    send one without the header and confirm 400 `validation-failed`.
-8. Create a second workspace, start Checkout and complete it, then delete
-   the workspace with its name and version; confirm Stripe shows the
-   subscription canceled immediately and that the deliveries it sends afterwards
-   are marked ignored.
+8. Create a second workspace and complete Checkout in Stripe test mode. End
+   the trial with a passing test card. Send a test meter event with a known
+   cent value on the verified overage meter for that Stripe customer. Wait
+   until Stripe shows it in the meter summary. Delete the workspace with
+   its name and version. Confirm that Stripe cancels the subscription
+   immediately and that its final invoice includes the known amount on the
+   Agent overage line. Record the meter event and final invoice IDs. Confirm
+   that later subscription deliveries are marked ignored.
 
 Use only Stripe test cards and test-mode objects; never enter a real card in
 `main-preview`.

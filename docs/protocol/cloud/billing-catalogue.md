@@ -239,9 +239,9 @@ priced per US cent, and one Stripe meter that the sync owns.
   the verified overage price without a quantity when it is available.
 - The API keeps exact overage and reports each whole cent for the next invoice.
   It drops the rest below one cent at period end. A report uses its occurrence
-  time and uses its UUID as both the event identifier and request key. It follows
-  [billing delivery retry](./billing-workers.md#webhooks) within Stripe's 35-day
-  occurrence limit and 24-hour identifier window.
+  time and its UUID as the meter event identifier. Each attempt uses its own
+  request key. [Overage reports](./billing-workers.md#overage-reports) defines
+  retry and invoice cutoffs.
 
 Decision: one price per US cent with one meter that the sync owns, rather
 than a price for minutes beside a price for credits, or a meter that an

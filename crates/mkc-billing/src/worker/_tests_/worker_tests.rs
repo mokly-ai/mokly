@@ -202,6 +202,7 @@ fn subscription(status: SubscriptionStatus) -> Subscription {
         id: "sub_fixture".into(),
         customer: "cus_fixture".into(),
         status,
+        billing_mode: None,
         items: List {
             object: "list".into(),
             data: vec![

@@ -108,8 +108,8 @@ impl BillingSubscriptions for PgQueries<'_> {
         organization: OrganizationId,
         provider_subscription_id: &str,
         version: i64,
-        item: &BillingOverageItem,
-    ) -> Result<()> {
+        item: Option<&BillingOverageItem>,
+    ) -> Result<bool> {
         diesel::update(
             billing_subscriptions::table
                 .find(organization.0)
@@ -117,22 +117,20 @@ impl BillingSubscriptions for PgQueries<'_> {
                     billing_subscriptions::provider_subscription_id.eq(provider_subscription_id),
                 )
                 .filter(billing_subscriptions::version.eq(version))
-                .filter(
-                    billing_subscriptions::overage_item_id
-                        .is_null()
-                        .or(billing_subscriptions::overage_item_price_id.is_null())
-                        .or(billing_subscriptions::overage_item_meter_id.is_null()),
-                )
                 .filter(billing_subscriptions::status.eq_any(["trialing", "active", "past_due"])),
         )
         .set((
-            billing_subscriptions::overage_item_id.eq(&item.id),
-            billing_subscriptions::overage_item_price_id.eq(item.price_id.as_deref()),
-            billing_subscriptions::overage_item_meter_id.eq(item.meter_id.as_deref()),
+            billing_subscriptions::overage_item_id.eq(item.map(|value| value.id.as_str())),
+            billing_subscriptions::overage_item_price_id
+                .eq(item.and_then(|value| value.price_id.as_deref())),
+            billing_subscriptions::overage_item_meter_id
+                .eq(item.and_then(|value| value.meter_id.as_deref())),
+            billing_subscriptions::overage_move_after.eq(item.and_then(|value| value.move_after)),
+            billing_subscriptions::version.eq(billing_subscriptions::version + 1),
         ))
         .execute(self.connection)
-        .context("record subscription overage item")?;
-        Ok(())
+        .context("record subscription overage item")
+        .map(|count| count == 1)
     }
 
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()> {

@@ -26,7 +26,8 @@ to ten active prices with their products expanded in one request; catalogue
 listings follow `starting_after` for at most 100 pages before failing closed;
 subscription reads expand the items and the latest invoice. The items carry
 the billing period dates. The adapter omits quantity for metered items and
-sends each whole-cent meter event with its stable identifier as the request key.
+sends each whole-cent meter event with its stable identifier and an attempt
+key. The API uses a single-request transport for these events.
 
 `ReqwestFactory` builds a blocking client bound to one exact API origin with a
 caller-supplied timeout, no redirects, a 1 MiB response ceiling, bearer

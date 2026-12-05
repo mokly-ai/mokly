@@ -38,6 +38,18 @@ pub(super) struct NormalizedSubscription {
 }
 
 impl NormalizedSubscription {
+    pub(super) fn observed_overage_item(
+        &mut self,
+        stored: Option<&BillingSubscription>,
+    ) -> Option<BillingOverageItem> {
+        let mut observed = self.overage_item.take()?;
+        observed.move_after = stored
+            .and_then(|binding| binding.overage_item.as_ref())
+            .filter(|previous| previous.same_identity(&observed))
+            .and_then(|previous| previous.move_after);
+        Some(observed)
+    }
+
     pub(super) fn period_start(
         &self,
         stored: Option<&BillingSubscription>,

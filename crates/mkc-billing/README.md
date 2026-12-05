@@ -27,13 +27,14 @@ transaction records each whole cent in the meter outbox.
 
 `PriceVerifier` lists both seat prices in one request. `verify_overage`
 checks the metered price and its meter separately. `BillingLifecycle` cancels
-a live subscription before the deletion transaction runs. `BillingDeliveryWorker`
+a live subscription after closing overage and sending due reports. `BillingDeliveryWorker`
 claims due webhooks, reconciles subscriptions and schedules retries.
 `SeatReconciler` sends durable seat commands, backfills missing Stripe period
-dates and adds the verified metered item to live subscriptions that lack it.
+dates and keeps each live subscription's metered item on the verified price.
 `DatabaseOverageWorker` claims due reports,
-sends whole cents with a stable event identifier and schedules retries.
-`BillingRecovery` requeues failed webhooks for the operator commands.
+sends whole cents with a stable event identifier and a key per attempt, and
+stops delivery at the invoice cutoff. The requeue command makes safe stopped
+reports due again. `BillingRecovery` requeues failed webhooks.
 
 ## Quick Start
 
@@ -55,6 +56,7 @@ fn compose(
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     provider: Arc<dyn BillingProvider>,
+    single_attempt_provider: Arc<dyn BillingProvider>,
     verification: Arc<dyn BillingProvider>,
 ) -> (
     Arc<dyn Entitlements>,
@@ -72,7 +74,8 @@ fn compose(
         Arc::new(DatabaseOverageWorker {
             store: store.clone(),
             runtime: runtime.clone(),
-            provider: provider.clone(),
+            provider: single_attempt_provider,
+            finalization_grace_seconds: 3_600,
         }) as Arc<dyn BillingDeliveryWorker>
     });
     let deliveries = DatabaseBillingDeliveryWorker::new(
@@ -96,6 +99,7 @@ Operators inspect and requeue retained deliveries through the API binary:
 ```sh
 mkc-api billing-delivery-status
 mkc-api requeue-billing-delivery --event evt_example
+mkc-api requeue-overage-reports
 ```
 
 ## Development

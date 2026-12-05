@@ -10,4 +10,5 @@ pub mod http;
 pub mod meter;
 pub mod objects;
 pub mod provider;
+pub mod subscription;
 pub mod webhooks;

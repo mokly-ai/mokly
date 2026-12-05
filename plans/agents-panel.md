@@ -2567,10 +2567,11 @@ Depends on: 2, 4, decision 17 for the amounts
   - [x] The refusal, the Team stop, the spent fact and the Team notice in
         `agent-usage.md`, and the refusal and its order in
         `agent-sessions.md`.
-- [ ] Build my design calls of 2026-12-05 from the Milestone 19 review, as
+- [x] Build my design calls of 2026-12-05 from the Milestone 19 review, as
       the design's "Usage" block gives them: 504 B, 550 D, 505 F, 551 F,
       553 E and 554 E, with decision 502 F. Change the billing pages that
-      own each rule in the same change.
+      own each rule in the same change. Branch:
+      `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
 
 ## Milestone 20: Usage screens
 

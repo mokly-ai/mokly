@@ -17,6 +17,7 @@ pub(crate) struct Row {
     overage_item_id: Option<String>,
     overage_item_price_id: Option<String>,
     overage_item_meter_id: Option<String>,
+    overage_move_after: Option<DateTime<Utc>>,
     status: String,
     current_period_start: Option<DateTime<Utc>>,
     current_period_end: Option<DateTime<Utc>>,
@@ -38,6 +39,7 @@ impl Row {
                 id,
                 price_id: self.overage_item_price_id,
                 meter_id: self.overage_item_meter_id,
+                move_after: self.overage_move_after,
             }),
             status: self
                 .status
@@ -63,6 +65,7 @@ impl Row {
             overage_item_id: overage.map(|item| item.id.clone()),
             overage_item_price_id: overage.and_then(|item| item.price_id.clone()),
             overage_item_meter_id: overage.and_then(|item| item.meter_id.clone()),
+            overage_move_after: overage.and_then(|item| item.move_after),
             status: value.status.as_str().to_owned(),
             current_period_start: value.current_period_start,
             current_period_end: value.current_period_end,

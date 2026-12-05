@@ -112,7 +112,8 @@ impl PoolSnapshot {
             totals,
             plan: window.plan,
             limit_cents: i64::from(settings.overage_limit_usd) * 100,
-            accepts_overage: window.source.is_stripe()
+            accepts_overage: !settings.overage_stopped
+                && window.source.is_stripe()
                 && overage
                     .zip(subscription.as_ref())
                     .is_some_and(|(price, binding)| price.can_bill(binding, at)),

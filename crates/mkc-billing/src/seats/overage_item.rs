@@ -1,7 +1,8 @@
 //! Backfill period dates and the metered item after licensed seat reconciliation.
 
 use chrono::{DateTime, Utc};
-use mkc_billing_interface::objects::{Subscription, SubscriptionStatus};
+use mkc_billing_interface::objects::{Subscription, SubscriptionItem, SubscriptionStatus};
+use mkc_billing_interface::subscription::BillingMode;
 use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
 use mkc_store_interface::store::Callback;
 
@@ -20,11 +21,12 @@ impl DatabaseSeatReconciler {
 
     pub(super) fn reconcile_provider_details(&self, stored: &BillingSubscription) -> Result<()> {
         let needs_period = stored.current_period_start.is_none();
-        let overage = self.overage.as_ref().filter(|_| {
-            stored
-                .overage_item
-                .as_ref()
-                .is_none_or(|item| item.price_id.is_none() || item.meter_id.is_none())
+        let overage = self.overage.as_ref().filter(|price| {
+            (needs_period
+                || stored
+                    .overage_item
+                    .as_ref()
+                    .is_none_or(|item| !price.matches_item(item)))
                 && !(stored.cancel_at_period_end
                     && stored
                         .current_period_end
@@ -92,34 +94,77 @@ impl DatabaseSeatReconciler {
         current: &Subscription,
         price: &VerifiedOveragePrice,
     ) -> Result<()> {
-        let item = if let Some(item) = current
+        let matching = current
             .items
             .data
             .iter()
-            .find(|item| item.price.id == price.price_id || is_metered_item(item))
-        {
-            metered_item_identity(item)
-        } else if current.items.has_more == Some(false) {
-            match self.add_overage_item(stored, price) {
-                Some(item) => item,
-                None => return Ok(()),
+            .find(|item| item.price.id == price.price_id)
+            .or_else(|| current.items.data.iter().find(|item| is_metered_item(item)));
+        if let Some(item) = matching {
+            return self.reconcile_existing_item(stored, current, price, item);
+        }
+        if current.items.has_more == Some(false) {
+            if stored.overage_item.is_some() {
+                self.record_overage_item(stored, None)?;
+            } else if let Some(item) = self.add_overage_item(stored, price) {
+                self.record_overage_item(stored, Some(&item))?;
             }
-        } else {
-            return Ok(());
-        };
-        if item.id.is_empty() || item.price_id.is_none() || item.meter_id.is_none() {
+        }
+        Ok(())
+    }
+
+    fn reconcile_existing_item(
+        &self,
+        stored: &BillingSubscription,
+        current: &Subscription,
+        price: &VerifiedOveragePrice,
+        item: &SubscriptionItem,
+    ) -> Result<()> {
+        let mut observed = metered_item_identity(item);
+        let needs_move = !price.matches_item(&observed) && !observed.id.is_empty();
+        let flexible = current
+            .billing_mode
+            .as_ref()
+            .is_some_and(|mode| mode.mode == BillingMode::Flexible);
+        let ready = needs_move
+            && (flexible || move_at_renewal(stored, item, &mut observed, self.runtime.now()));
+        if !ready && stored.overage_item.as_ref() == Some(&observed) {
             return Ok(());
         }
+        if self.record_overage_item(stored, Some(&observed))? && ready {
+            let start = item.current_period_start.unwrap_or(item.current_period_end);
+            let key = format!(
+                "agent-overage-price:{}:{}:{}:{start}",
+                item.id, item.price.id, price.price_id
+            );
+            if let Err(error) =
+                self.provider
+                    .replace_metered_item_price(&item.id, &price.price_id, &key)
+            {
+                tracing::warn!(organization_id = %stored.organization_id, error = %error, "failed to move agent overage item");
+            }
+        }
+        Ok(())
+    }
+
+    fn record_overage_item(
+        &self,
+        stored: &BillingSubscription,
+        item: Option<&BillingOverageItem>,
+    ) -> Result<bool> {
+        let mut saved = false;
         self.store
             .transaction(&mut Callback(&mut |queries| {
-                queries.record_billing_overage_item(
+                saved = queries.record_billing_overage_item(
                     stored.organization_id,
-                    &current.id,
+                    &stored.provider_subscription_id,
                     stored.version,
-                    &item,
-                )
+                    item,
+                )?;
+                Ok(())
             }))
-            .context("record agent overage subscription item")
+            .context("record agent overage subscription item")?;
+        Ok(saved)
     }
 
     fn add_overage_item(
@@ -150,7 +195,33 @@ impl DatabaseSeatReconciler {
             .iter()
             .find(|item| item.id == id && item.price.id == price.price_id)
             .map(metered_item_identity)
+            .filter(|item| price.matches_item(item))
     }
+}
+
+fn move_at_renewal(
+    stored: &BillingSubscription,
+    item: &SubscriptionItem,
+    observed: &mut BillingOverageItem,
+    now: DateTime<Utc>,
+) -> bool {
+    let start = item
+        .current_period_start
+        .and_then(|value| DateTime::from_timestamp(value, 0));
+    observed.move_after = stored
+        .overage_item
+        .as_ref()
+        .filter(|previous| previous.same_identity(observed))
+        .and_then(|previous| previous.move_after)
+        .or_else(|| {
+            stored
+                .current_period_end
+                .filter(|end| start.is_some_and(|start| start >= *end))
+        })
+        .or_else(|| DateTime::from_timestamp(item.current_period_end, 0));
+    observed
+        .move_after
+        .is_some_and(|end| now >= end && start.is_some_and(|start| start >= end))
 }
 
 fn period_dates(subscription: &Subscription) -> Option<(DateTime<Utc>, DateTime<Utc>)> {

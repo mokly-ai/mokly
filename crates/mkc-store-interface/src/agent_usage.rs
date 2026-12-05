@@ -14,6 +14,8 @@ pub struct AgentBillingSettings {
     pub plan: Plan,
     /// The owner's limit in whole US dollars.
     pub overage_limit_usd: i32,
+    /// A workspace closing for deletion cannot incur new overage.
+    pub overage_stopped: bool,
 }
 
 /// Included use and queued overage for one workspace period.

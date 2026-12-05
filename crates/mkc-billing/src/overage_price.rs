@@ -24,11 +24,16 @@ impl VerifiedOveragePrice {
         subscription.status.is_live()
             && subscription.status != SubscriptionStatus::Trialing
             && subscription.trial_end.is_none_or(|end| at >= end)
-            && subscription.overage_item.as_ref().is_some_and(|item| {
-                !item.id.is_empty()
-                    && item.price_id.as_deref() == Some(self.price_id.as_str())
-                    && item.meter_id.as_deref() == Some(self.meter_id.as_str())
-            })
+            && subscription
+                .overage_item
+                .as_ref()
+                .is_some_and(|item| self.matches_item(item))
+    }
+
+    pub(crate) fn matches_item(&self, item: &BillingOverageItem) -> bool {
+        !item.id.is_empty()
+            && item.price_id.as_deref() == Some(self.price_id.as_str())
+            && item.meter_id.as_deref() == Some(self.meter_id.as_str())
     }
 }
 
@@ -173,5 +178,6 @@ pub(crate) fn metered_item_identity(item: &SubscriptionItem) -> BillingOverageIt
         id: item.id.clone(),
         price_id: (!item.price.id.is_empty()).then(|| item.price.id.clone()),
         meter_id,
+        move_after: None,
     }
 }

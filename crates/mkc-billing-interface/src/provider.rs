@@ -73,7 +73,7 @@ pub trait BillingProvider: Send + Sync {
     ) -> Result<PortalSession>;
     /// Retrieve a subscription with its items and latest invoice expanded.
     fn retrieve_subscription(&self, id: &str) -> Result<Subscription>;
-    /// Cancel a subscription immediately.
+    /// Cancel a subscription and invoice retained meter usage without prorating.
     fn cancel_subscription(&self, id: &str) -> Result<Subscription>;
     /// Add a recurring item to a subscription.
     fn create_subscription_item(
@@ -95,6 +95,13 @@ pub trait BillingProvider: Send + Sync {
         &self,
         item: &str,
         quantity: i64,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem>;
+    /// Replace a metered line's price and create the price change's prorations.
+    fn replace_metered_item_price(
+        &self,
+        item: &str,
+        price: &str,
         idempotency_key: &str,
     ) -> Result<SubscriptionItem>;
     /// Remove a subscription item.

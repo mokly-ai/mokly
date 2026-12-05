@@ -1,16 +1,18 @@
 //! Verified meter effects on Checkout, webhook reconciliation and seat writes.
 
+use chrono::Duration;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_billing::seats::worker::SeatReconciler;
 use mkc_store_interface::billing_subscription::BillingOverageItem;
+use mkc_store_interface::github_state::DeliveryStatus;
 use reqwest::Method;
 use serde_json::json;
 use uuid::Uuid;
 
-use super::agent_usage_support::model;
+use super::agent_usage_support::{model, time};
 use super::harness::Harness;
-use super::lifecycle_support::report_subscription;
+use super::lifecycle_support::{accept, report_subscription};
 use super::review_fixes_support::{
     checkout_calls, editor_update_keys, field, invite_editor, live_workspace, parse_workspace,
 };
@@ -20,13 +22,17 @@ use super::stripe_double::{
 };
 
 #[test]
-fn verified_overage_adds_a_quantity_free_checkout_line_and_preserves_a_historical_item() {
+fn flexible_checkout_and_price_replacement_require_a_confirming_read() {
     let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
         return;
     };
     let workspace = live_workspace(&app, "Verified agent overage", "evt_verifiedoverage");
     let calls = checkout_calls(&app);
     assert_eq!(calls.len(), 1);
+    assert_eq!(
+        field(&calls[0], "subscription_data[billing_mode][type]"),
+        Some("flexible")
+    );
     assert_eq!(field(&calls[0], "line_items[0][price]"), Some(EDITOR_PRICE));
     assert_eq!(field(&calls[0], "line_items[0][quantity]"), Some("1"));
     assert_eq!(
@@ -56,6 +62,74 @@ fn verified_overage_adds_a_quantity_free_checkout_line_and_preserves_a_historica
     });
     spend_model_pool_with_a_limit(&app, &workspace);
     assert!(credits_are_spent(&app, &path));
+
+    let worker = app.verified_seat_reconciler();
+    assert!(worker.run_once().unwrap());
+    assert_eq!(overage_price_moves(&app).len(), 1);
+    assert_eq!(
+        stored_overage_item(&app, &workspace),
+        Some(metered_item(HISTORICAL_OVERAGE_PRICE))
+    );
+    assert!(credits_are_spent(&app, &path));
+    assert!(worker.run_once().unwrap());
+    assert_eq!(
+        stored_overage_item(&app, &workspace),
+        Some(metered_item(OVERAGE_PRICE))
+    );
+    assert!(!credits_are_spent(&app, &path));
+    assert_eq!(overage_price_moves(&app).len(), 1);
+}
+
+#[test]
+fn classic_price_replacement_waits_for_the_confirmed_renewal() {
+    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+        return;
+    };
+    let workspace = live_workspace(&app, "Classic overage", "evt_classiccheckout");
+    let path = format!("/v1/workspaces/{workspace}/billing");
+    app.stripe.set_billing_mode("classic");
+    app.stripe
+        .replace_subscription_item_price(OVERAGE_ITEM, HISTORICAL_OVERAGE_PRICE);
+    report_subscription(&app, "evt_classicmeter", "active", false, &path);
+    let worker = app.verified_seat_reconciler();
+    let mut scheduled = metered_item(HISTORICAL_OVERAGE_PRICE);
+    let renewal = time(29);
+    scheduled.move_after = Some(renewal);
+    assert!(worker.run_once().unwrap());
+    assert_eq!(
+        stored_overage_item(&app, &workspace),
+        Some(scheduled.clone())
+    );
+    assert_eq!(overage_price_moves(&app).len(), 0);
+
+    app.runtime
+        .advance((renewal - app.runtime.now()).num_seconds());
+    assert!(worker.run_once().unwrap());
+    assert_eq!(overage_price_moves(&app).len(), 0);
+    app.stripe.set_period(
+        renewal.timestamp(),
+        (renewal + Duration::days(28)).timestamp(),
+    );
+    app.runtime.advance(1);
+    accept(
+        &app,
+        "evt_classicrenewal",
+        "customer.subscription.updated",
+        json!({"id":"sub_fixture","customer":"cus_fixture"}),
+        DeliveryStatus::Done,
+    );
+    assert_eq!(
+        stored_overage_item(&app, &workspace),
+        Some(scheduled.clone())
+    );
+    assert!(worker.run_once().unwrap());
+    assert_eq!(overage_price_moves(&app).len(), 1);
+    assert_eq!(stored_overage_item(&app, &workspace), Some(scheduled));
+    assert!(worker.run_once().unwrap());
+    assert_eq!(
+        stored_overage_item(&app, &workspace),
+        Some(metered_item(OVERAGE_PRICE))
+    );
 }
 
 #[test]
@@ -194,7 +268,19 @@ fn metered_item(price_id: &str) -> BillingOverageItem {
         id: OVERAGE_ITEM.into(),
         price_id: Some(price_id.into()),
         meter_id: Some(OVERAGE_METER.into()),
+        move_after: None,
     }
+}
+
+fn overage_price_moves(app: &Harness) -> Vec<Call> {
+    app.stripe
+        .calls()
+        .into_iter()
+        .filter(|call| {
+            call.path == format!("/v1/subscription_items/{OVERAGE_ITEM}")
+                && field(call, "price") == Some(OVERAGE_PRICE)
+        })
+        .collect()
 }
 
 fn overage_creates(app: &Harness) -> Vec<Call> {

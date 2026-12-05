@@ -79,7 +79,7 @@ impl DatabaseBillingDeliveryWorker {
                 return Ok(());
             };
             let local_items = queries.billing_subscription_items(organization)?;
-            let normalized = match normalize(provider, self.prices.as_ref(), &local_items) {
+            let mut normalized = match normalize(provider, self.prices.as_ref(), &local_items) {
                 Ok(normalized) => normalized,
                 Err(_) => {
                     malformed = true;
@@ -106,7 +106,7 @@ impl DatabaseBillingDeliveryWorker {
                 provider_subscription_id: normalized.provider_subscription_id.clone(),
                 status: normalized.status,
                 current_period_start: normalized.period_start(matching_binding),
-                overage_item: normalized.overage_item,
+                overage_item: normalized.observed_overage_item(matching_binding),
                 current_period_end: normalized.current_period_end,
                 trial_end: normalized.trial_end,
                 cancel_at_period_end: normalized.cancel_at_period_end,

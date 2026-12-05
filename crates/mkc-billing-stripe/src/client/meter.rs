@@ -22,10 +22,11 @@ impl StripeClient {
         validate_required(&event.event_name)?;
         validate_segment(&event.customer_id)?;
         validate_idempotency_key(&event.identifier)?;
+        validate_idempotency_key(&event.idempotency_key)?;
         let response: MeterEventResponse = self.call(
             Method::Post,
             "/v1/billing/meter_events".into(),
-            Some(event.identifier.clone()),
+            Some(event.idempotency_key.clone()),
             vec![
                 ("event_name".into(), event.event_name.clone()),
                 (

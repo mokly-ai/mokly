@@ -144,9 +144,8 @@ login pays for a turn.
 
 ## Billing The Overage
 
-- Mokly reports the overage to Stripe in whole cents. A cent that Mokly
-  cannot report before the invoice of its period closes is not billed, and
-  Mokly absorbs it.
+- Mokly reports the overage to Stripe in whole cents. Mokly absorbs the cents
+  that miss the sending cutoff for their invoice.
 - An operator command sends again each report that a temporary failure
   stopped, when the resend cannot bill a cent twice.
   [Overage reports](./billing-workers.md#overage-reports) gives both rules.

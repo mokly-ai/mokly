@@ -126,6 +126,7 @@ impl Ledger {
                         id: OVERAGE_ITEM.into(),
                         price_id: Some(OVERAGE_PRICE.into()),
                         meter_id: Some(OVERAGE_METER.into()),
+                        move_after: None,
                     }),
                     current_period_start: Some(start),
                     current_period_end: Some(end),
@@ -170,6 +171,10 @@ impl Ledger {
 
     pub(super) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
+    pub(super) fn database_url(&self) -> &str {
+        self.schema.scoped_url()
     }
 }
 

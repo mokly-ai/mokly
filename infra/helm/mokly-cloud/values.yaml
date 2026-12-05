@@ -29,6 +29,7 @@ github:
   appSlug: ""
 billing:
   enabled: false
+  finalizationGraceSeconds: 3600
 builds:
   enabled: false
   template: ""

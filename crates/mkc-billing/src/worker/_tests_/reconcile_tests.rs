@@ -123,6 +123,7 @@ fn provider_subscription(id: &str) -> Subscription {
         id: id.into(),
         customer: "cus_fixture".into(),
         status: SubscriptionStatus::Active,
+        billing_mode: None,
         items: List {
             object: "list".into(),
             data: Vec::new(),

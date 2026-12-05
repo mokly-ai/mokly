@@ -23,7 +23,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
                 Method::Delete,
                 "/v1/subscriptions/sub_fixture",
                 Some("cancel:sub_fixture"),
-                Vec::new(),
+                vec![("invoice_now", "true"), ("prorate", "false")],
             ),
             response("canceled-subscription"),
         ),

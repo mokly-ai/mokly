@@ -132,6 +132,11 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "finalizationGraceSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     },

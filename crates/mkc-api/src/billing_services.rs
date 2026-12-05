@@ -39,6 +39,8 @@ impl BillingServices {
                 lifecycle: Arc::new(SubscriptionLifecycle {
                     store,
                     provider: None,
+                    runtime,
+                    overage: None,
                 }),
                 service: None,
                 delivery_worker: None,
@@ -77,14 +79,15 @@ impl BillingServices {
             Arc::new(DatabaseOverageWorker {
                 store: store.clone(),
                 runtime: runtime.clone(),
-                provider: providers.provider.clone(),
-            }) as Arc<dyn BillingDeliveryWorker>
+                provider: providers.overage_provider,
+                finalization_grace_seconds: config.finalization_grace_seconds,
+            })
         });
         let seat_worker = prices.identities().map(|price_ids| {
             Arc::new(
                 DatabaseSeatReconciler::new(
                     store.clone(),
-                    runtime,
+                    runtime.clone(),
                     providers.provider.clone(),
                     price_ids,
                 )
@@ -96,10 +99,12 @@ impl BillingServices {
             lifecycle: Arc::new(SubscriptionLifecycle {
                 store,
                 provider: Some(providers.provider),
+                runtime,
+                overage: overage_worker.clone().map(|worker| worker as _),
             }),
             service: Some(service),
             delivery_worker: Some(delivery_worker),
-            overage_worker,
+            overage_worker: overage_worker.map(|worker| worker as _),
             seat_worker,
         })
     }

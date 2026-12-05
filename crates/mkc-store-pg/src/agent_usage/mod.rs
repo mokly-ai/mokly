@@ -27,8 +27,12 @@ impl AgentUsageQueries for PgQueries<'_> {
     ) -> Result<Option<AgentBillingSettings>> {
         let row = organizations::table
             .find(organization.0)
-            .select((organizations::plan, organizations::agent_overage_limit_usd))
-            .first::<(String, i32)>(self.connection)
+            .select((
+                organizations::plan,
+                organizations::agent_overage_limit_usd,
+                organizations::agent_overage_stopped_at.is_not_null(),
+            ))
+            .first::<(String, i32, bool)>(self.connection)
             .optional()
             .context("read organization agent billing")?;
         billing_settings(row)
@@ -40,9 +44,13 @@ impl AgentUsageQueries for PgQueries<'_> {
     ) -> Result<Option<AgentBillingSettings>> {
         let row = organizations::table
             .find(organization.0)
-            .select((organizations::plan, organizations::agent_overage_limit_usd))
+            .select((
+                organizations::plan,
+                organizations::agent_overage_limit_usd,
+                organizations::agent_overage_stopped_at.is_not_null(),
+            ))
             .for_update()
-            .first::<(String, i32)>(self.connection)
+            .first::<(String, i32, bool)>(self.connection)
             .optional()
             .context("lock organization agent billing")?;
         billing_settings(row)
@@ -209,11 +217,12 @@ impl AgentUsageQueries for PgQueries<'_> {
     }
 }
 
-fn billing_settings(row: Option<(String, i32)>) -> Result<Option<AgentBillingSettings>> {
-    row.map(|(plan, overage_limit_usd)| {
+fn billing_settings(row: Option<(String, i32, bool)>) -> Result<Option<AgentBillingSettings>> {
+    row.map(|(plan, overage_limit_usd, overage_stopped)| {
         Ok(AgentBillingSettings {
             plan: plan.parse().context("decode plan")?,
             overage_limit_usd,
+            overage_stopped,
         })
     })
     .transpose()

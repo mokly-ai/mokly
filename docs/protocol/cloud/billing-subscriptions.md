@@ -52,7 +52,8 @@ above.
 ## Checkout And Portal
 
 `POST /v1/workspaces/{workspaceId}/billing/checkout` (owner) creates the
-customer when absent, then a Checkout session in `subscription` mode with the
+customer when absent, then a Checkout session in `subscription` mode with
+flexible billing and the
 trial when eligible, automatic tax with billing-address collection saved to
 the customer, the line items above, `client_reference_id` and metadata naming
 the workspace and the Checkout request, and the composed return URLs. It
@@ -123,12 +124,13 @@ and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 
 ## Configuration
 
-| Setting                     | Meaning                                                               |
-| --------------------------- | --------------------------------------------------------------------- |
-| `MKC_BILLING`               | `stripe` enables billing; unset disables every billing operation      |
-| `MKC_STRIPE_SECRET_KEY`     | Restricted or secret key for the account's test or live mode          |
-| `MKC_STRIPE_WEBHOOK_SECRET` | Signing secret of the registered webhook endpoint                     |
-| `MKC_STRIPE_API_ORIGIN`     | Defaults to `https://api.stripe.com`; loopback only under development |
+| Setting                                 | Meaning                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `MKC_BILLING`                           | `stripe` enables billing; unset disables every billing operation               |
+| `MKC_STRIPE_SECRET_KEY`                 | Restricted or secret key for the account's test or live mode                   |
+| `MKC_STRIPE_WEBHOOK_SECRET`             | Signing secret of the registered webhook endpoint                              |
+| `MKC_STRIPE_API_ORIGIN`                 | Defaults to `https://api.stripe.com`; loopback only under development          |
+| `MKC_STRIPE_FINALIZATION_GRACE_SECONDS` | Stripe subscription invoice finalization grace in seconds. Defaults to `3600`. |
 
 When `MKC_BILLING` is unset the five billing operations return
 `operation-unavailable`, the Billing pane says billing opens soon where it
