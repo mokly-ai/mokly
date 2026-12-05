@@ -61,7 +61,7 @@ fn start_read<'scope>(
 }
 
 fn scheduler(capacity: usize) -> PassReadScheduler {
-    PassReadScheduler::new(capacity, [3, 3], [], Arc::new(AtomicBool::new(false)))
+    PassReadScheduler::new(capacity, 8, [3, 3], [], Arc::new(AtomicBool::new(false)))
 }
 
 #[test]
@@ -131,4 +131,44 @@ fn nested_reads_reuse_the_threads_permit_at_capacity_one() {
         assert_eq!(value, 7);
         assert_eq!(limit.state().active(), [0, 0]);
     }
+}
+
+#[test]
+fn a_freed_base_permit_starts_the_next_base_read_during_a_lead_read() {
+    let limit = PassReadScheduler::new(2, 8, [3, 3], [5], Arc::new(AtomicBool::new(false)));
+    thread::scope(|scope| {
+        let base = start_read(scope, &limit, ReviewSide::Before, 0, ReadState::Reading);
+        let (lead_started, leads) = mpsc::channel();
+        let (end_lead, lead_ends) = mpsc::channel::<()>();
+        let (announce, leader_states) = mpsc::channel();
+        let (release_leader, leader_finish) = mpsc::channel::<()>();
+        let scheduler = &limit;
+        scope.spawn(move || {
+            scheduler.read_with_wait(
+                ReviewSide::Before,
+                1,
+                || {
+                    let _ = announce.send(ReadState::Reading);
+                    let _ = leader_finish.recv();
+                },
+                |view| {
+                    let _ = lead_started.send(view);
+                    let _ = lead_ends.recv();
+                    None
+                },
+                || {},
+            );
+        });
+        assert_eq!(leads.recv().unwrap(), 5);
+        let next = start_read(scope, &limit, ReviewSide::Before, 2, ReadState::Waiting);
+
+        base.finish();
+        next.expect(ReadState::Reading);
+
+        // A lead read without a packed view stops the pass, so the leader reads without a permit.
+        end_lead.send(()).unwrap();
+        assert_eq!(leader_states.recv().unwrap(), ReadState::Reading);
+        release_leader.send(()).unwrap();
+        next.finish();
+    });
 }

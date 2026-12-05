@@ -53,6 +53,7 @@ impl SlotReads {
             .filter_map(|(index, routes)| routes[1].as_ref().map(|_| index));
         let scheduler = PassReadScheduler::new(
             sides[0].session.capture_parallelism(),
+            sides[0].session.comparison_parallelism(),
             remaining,
             candidates,
             stopped,

@@ -28,6 +28,7 @@ pub(crate) struct PassReadScheduler {
 impl PassReadScheduler {
     pub(crate) fn new(
         capacity: usize,
+        cores: usize,
         remaining: [usize; 2],
         candidates: impl IntoIterator<Item = usize>,
         stopped: Arc<AtomicBool>,
@@ -35,6 +36,7 @@ impl PassReadScheduler {
         Self {
             state: Mutex::new(PassReadState::new(
                 capacity,
+                cores,
                 remaining,
                 LeadBuffer::new(candidates, DEFAULT_HEAD_CAPTURE_BYTES),
             )),
@@ -110,9 +112,16 @@ impl PassReadScheduler {
                     let _permit = Permit::new(self, side, None);
                     return read();
                 }
-                Grant::Lead(index) => {
-                    let mut permit = Permit::new(self, ReviewSide::After, Some(index));
-                    permit.packed = lead(index);
+                Grant::Lead(view) => {
+                    let mut permit = Permit::new(
+                        self,
+                        ReviewSide::After,
+                        Some(LeadRead {
+                            view,
+                            waiter: index,
+                        }),
+                    );
+                    permit.packed = lead(view);
                 }
             }
         }
@@ -141,15 +150,21 @@ impl PassReadScheduler {
     }
 }
 
+/// The head view that a lead read packs and the waiting base read whose thread runs it.
+struct LeadRead {
+    view: usize,
+    waiter: usize,
+}
+
 struct Permit<'a> {
     scheduler: &'a PassReadScheduler,
     side: ReviewSide,
-    lead: Option<usize>,
+    lead: Option<LeadRead>,
     packed: Option<Lead>,
 }
 
 impl<'a> Permit<'a> {
-    fn new(scheduler: &'a PassReadScheduler, side: ReviewSide, lead: Option<usize>) -> Self {
+    fn new(scheduler: &'a PassReadScheduler, side: ReviewSide, lead: Option<LeadRead>) -> Self {
         HELD_PERMIT.set(true);
         Self {
             scheduler,
@@ -163,13 +178,15 @@ impl<'a> Permit<'a> {
 impl Drop for Permit<'_> {
     fn drop(&mut self) {
         let mut state = self.scheduler.state();
-        if let Some(index) = self.lead {
+        if let Some(lead) = &self.lead {
             if self.packed.is_none() {
                 self.scheduler.stopped.store(true, Ordering::Release);
             }
-            state.lead.complete(index, self.packed.take());
+            state.lead.complete(lead.view, self.packed.take());
+            state.release_lead(lead.waiter);
+        } else {
+            state.release(self.side);
         }
-        state.release(self.side);
         HELD_PERMIT.set(false);
         self.scheduler.changed.notify_all();
     }

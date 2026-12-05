@@ -29,11 +29,21 @@ pub(crate) struct PassReadState<T> {
     remaining: [usize; 2],
     active: [usize; 2],
     waiting: [BTreeSet<usize>; 2],
+    /// Waiting base reads whose threads run a lead read, so they hold back no other base read.
+    leading: BTreeSet<usize>,
+    /// Lead reads run at a capacity of one, where they spare root changes, or below the core
+    /// count, where they use CPU that the slot reads leave idle.
+    lead_reads: bool,
     pub(crate) lead: LeadBuffer<T>,
 }
 
 impl<T> PassReadState<T> {
-    pub(crate) fn new(capacity: usize, remaining: [usize; 2], lead: LeadBuffer<T>) -> Self {
+    pub(crate) fn new(
+        capacity: usize,
+        cores: usize,
+        remaining: [usize; 2],
+        lead: LeadBuffer<T>,
+    ) -> Self {
         let capacity = capacity.max(1);
         let base = capacity / 2;
         let mut state = Self {
@@ -46,6 +56,8 @@ impl<T> PassReadState<T> {
             remaining,
             active: [0; 2],
             waiting: Default::default(),
+            leading: BTreeSet::new(),
+            lead_reads: capacity == 1 || capacity < cores,
             lead,
         };
         state.move_capacity(0);
@@ -64,18 +76,20 @@ impl<T> PassReadState<T> {
             return Some(Grant::Stopped);
         }
         self.handover();
-        if self.waiting[position].first() == Some(&index) && self.can_start(side) {
+        if self.first_ready(side) == Some(index) && self.can_start(side) {
             self.waiting[position].remove(&index);
             self.start(side);
             return Some(Grant::Read);
         }
         if side == Before
+            && self.lead_reads
             && self.waiting[1].is_empty()
             && self.can_start(After)
-            && let Some(index) = self.lead.claim()
+            && let Some(lead) = self.lead.claim()
         {
             self.start(After);
-            return Some(Grant::Lead(index));
+            self.leading.insert(index);
+            return Some(Grant::Lead(lead));
         }
         None
     }
@@ -84,9 +98,24 @@ impl<T> PassReadState<T> {
         self.active[position(side)] -= 1;
     }
 
+    /// End the lead read of the waiting base read `waiter`, which takes its place again.
+    pub(crate) fn release_lead(&mut self, waiter: usize) {
+        self.active[position(After)] -= 1;
+        self.leading.remove(&waiter);
+    }
+
     #[cfg(test)]
     pub(crate) fn active(&self) -> [usize; 2] {
         self.active
+    }
+
+    /// The earliest waiting read of a side whose thread can start it now.
+    fn first_ready(&self, side: ReviewSide) -> Option<usize> {
+        let mut waiting = self.waiting[position(side)].iter().copied();
+        match side {
+            Before => waiting.find(|index| !self.leading.contains(index)),
+            After => waiting.next(),
+        }
     }
 
     fn can_start(&self, side: ReviewSide) -> bool {
@@ -114,7 +143,7 @@ impl<T> PassReadState<T> {
         }
         let other = match owner {
             Before => After,
-            After if self.lead.can_claim() => return,
+            After if self.lead_reads && self.lead.can_claim() => return,
             After => Before,
         };
         if !self.waiting[position(other)].is_empty() {

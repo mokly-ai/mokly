@@ -295,8 +295,11 @@ when its active read ends, it has no read to start, and the other side has a
 waiting read. Each side grants its smallest waiting stream index first.
 
 A waiting base thread can use a free head permit to read beyond the slots
-that already started when no head read is waiting. It packs the checked head
-input for that slot to use later. New lead reads stop when the packed charge
+that already started when no head read is waiting. It does so only when the
+read capacity is one or below `comparison_parallelism()`, the core count of a
+build. It packs the checked head input for that slot to use later. While it
+runs that lead read, its base read stays queued but does not hold back the
+next waiting base read. New lead reads stop when the packed charge
 reaches 256 MiB. A lead read that already runs still adds its packed input. At
 a read capacity of three or more, more than one lead read can run at once, so
 more than one can complete above the bound. A read

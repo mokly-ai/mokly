@@ -56,9 +56,10 @@ closing work: validation, catalogue-wide comparison, strict check,
    render at the same time. When one side has no reads left to start, its idle
    processes can move to the root of the other side, never back. With one read
    at a time, the sides take turns, so a process changes its root only at a
-   turn, not for each view. The head can read ahead of the slots that have
-   started: a thread whose base read waits lets the head graph read a later
-   head view, also one whose slot waits in the window. The
+   turn, not for each view. With one read at a time, or with fewer reads than
+   cores, the head can read ahead of the slots that have started: a thread
+   whose base read waits lets the head graph read a later head view, also one
+   whose slot waits in the window. The
    comparison engine keeps that view packed in its bounded lead buffer until
    the slot of the view takes it.
 6. The closing work needs every view. The comparison engine runs the closing

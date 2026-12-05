@@ -5,12 +5,15 @@ use mokly_model::review_affected::ReviewSide::{After, Before};
 use super::{Grant, LeadBuffer, PassReadState};
 use crate::pass_lead_buffer::{ChargedLead, LeadInput};
 
+/// More cores than any capacity of these tests, so lead reads run at every capacity.
+const CORES: usize = 8;
+
 fn state(
     capacity: usize,
     remaining: [usize; 2],
     candidates: impl IntoIterator<Item = usize>,
 ) -> PassReadState<usize> {
-    PassReadState::new(capacity, remaining, LeadBuffer::new(candidates, 10))
+    PassReadState::new(capacity, CORES, remaining, LeadBuffer::new(candidates, 10))
 }
 
 #[test]
@@ -123,7 +126,7 @@ fn a_base_waiter_leads_beyond_admission_when_head_has_room_and_no_waiter() {
     state.lead.admit(3);
     assert_eq!(state.lead.take(3), LeadInput::Loading);
     state.lead.complete(3, None);
-    state.release(After);
+    state.release_lead(1);
     assert_eq!(state.lead.take(3), LeadInput::Available(None));
     assert_eq!(state.grant(Before, 1, false), Some(Grant::Lead(5)));
 }
@@ -140,7 +143,7 @@ fn the_exclusive_head_keeps_its_permit_until_lead_charge_reaches_the_bound() {
             bytes: 9,
         }),
     );
-    state.release(After);
+    state.release_lead(1);
     assert_eq!(state.grant(Before, 1, false), Some(Grant::Lead(3)));
     state.lead.complete(
         3,
@@ -149,7 +152,7 @@ fn the_exclusive_head_keeps_its_permit_until_lead_charge_reaches_the_bound() {
             bytes: 4,
         }),
     );
-    state.release(After);
+    state.release_lead(1);
 
     assert_eq!(state.grant(Before, 1, false), Some(Grant::Read));
     assert_eq!(state.lead.take(3), LeadInput::Available(Some(3)));
@@ -168,4 +171,50 @@ fn stopping_bypasses_the_queue_without_consuming_a_permit_or_starting_lead_work(
     assert_eq!(state.grant(After, 2, true), Some(Grant::Stopped));
     assert_eq!(state.active(), [0, 0]);
     assert_eq!(state.lead.counts(), (0, 0));
+}
+
+#[test]
+fn lead_reads_run_at_capacity_one_or_below_the_core_count() {
+    for (capacity, cores, leads) in [
+        (1, 1, true),
+        (1, 4, true),
+        (2, 4, true),
+        (3, 4, true),
+        (4, 4, false),
+        (4, 2, false),
+    ] {
+        let mut state: PassReadState<usize> =
+            PassReadState::new(capacity, cores, [4, 4], LeadBuffer::new([9], 10));
+        for index in 0..capacity / 2 {
+            state.enqueue(Before, index);
+            assert_eq!(state.grant(Before, index, false), Some(Grant::Read));
+        }
+        state.enqueue(Before, 5);
+        assert_eq!(
+            state.grant(Before, 5, false),
+            leads.then_some(Grant::Lead(9)),
+            "capacity {capacity}, cores {cores}"
+        );
+    }
+}
+
+#[test]
+fn a_lead_read_does_not_hold_back_the_next_base_waiter() {
+    let mut state = state(2, [4, 4], [7]);
+    state.enqueue(Before, 0);
+    assert_eq!(state.grant(Before, 0, false), Some(Grant::Read));
+    state.enqueue(Before, 1);
+    assert_eq!(state.grant(Before, 1, false), Some(Grant::Lead(7)));
+    state.enqueue(Before, 2);
+    assert_eq!(state.grant(Before, 2, false), None);
+
+    state.release(Before);
+    assert_eq!(state.grant(Before, 2, false), Some(Grant::Read));
+
+    state.enqueue(Before, 3);
+    state.release_lead(1);
+    state.release(Before);
+    assert_eq!(state.grant(Before, 3, false), None);
+    assert_eq!(state.grant(Before, 1, false), Some(Grant::Read));
+    assert_eq!(state.active(), [1, 0]);
 }

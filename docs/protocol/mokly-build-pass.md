@@ -99,7 +99,8 @@ read uses the permit of the outer read. The read capacity is the smaller of
 the core count and the [sidecar capacity](./mokly-sidecar-memory.md#capacity).
 The build reads it when the view pass starts. At any time, the reads that hold
 a permit never pass the read capacity. Of the waiting reads of one side, the
-read of the earliest view in stream order starts first. The
+read of the earliest view in stream order starts first. A waiting base read
+whose thread runs a [lead read](#lead-reads) holds back no other base read. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-reads)
 give how a read finds a process.
 
@@ -143,7 +144,8 @@ capacity of one, because it keeps a second flow for builds with Changes.
 
 A lead read reads the head of a view before the slot of the view starts. A
 slot starts when a pass thread takes it, so a slot can wait in the window
-before it starts. A thread whose base read waits for its permit makes a lead
+before it starts. Lead reads run at a read capacity of one, and below the core
+count. A thread whose base read waits for its permit makes a lead
 read when a head read could start and no head read waits. It reads the
 earliest view in stream order that has a head side, has no lead read yet, and
 comes after each view whose slot has started. That view can be beyond the
@@ -170,6 +172,17 @@ heads in later turns, at about six more root changes in each turn of the head.
 Decision: the threads that wait for a base permit make the lead reads.
 Rejected: a separate lead thread, because the waiting threads already have the
 time, and a new thread needs its own cancellation and context.
+
+Decision: lead reads run only at a read capacity of one, and below the core
+count, where the slot reads leave CPU time free. Rejected: lead reads at every
+read capacity, because when the slot reads already keep the CPUs busy, a lead
+read only adds packing work. Rejected: no lead reads at a read capacity of one
+on a host with one core, because the one sidecar then changes its root for
+almost every view.
+
+Decision: while its thread runs a lead read, a waiting base read lets the next
+base read take a free permit. Rejected: a strict stream order of the base
+reads, because a free base permit then waits for the end of the lead read.
 
 ## Writes
 
