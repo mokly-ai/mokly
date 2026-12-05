@@ -3,12 +3,16 @@ import { defineScreen } from "@mokly/mokly";
 import {
   SettingsAgentsConnectApiKeyScreen,
   SettingsAgentsConnectEndpointScreen,
+  SettingsAgentsConnectErrorScreen,
+  SettingsAgentsConnectLoadingScreen,
   SettingsAgentsConnectScreen,
 } from "../../../../screens/product/settings/agents-connect-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: SettingsAgentsConnectScreen,
+  loading: SettingsAgentsConnectLoadingScreen,
+  error: SettingsAgentsConnectErrorScreen,
   "api-key": SettingsAgentsConnectApiKeyScreen,
   endpoint: SettingsAgentsConnectEndpointScreen,
 };
@@ -27,7 +31,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "api-key", "endpoint"] },
+      state: { enum: ["default", "loading", "error", "api-key", "endpoint"] },
     },
   } as const,
   props: { state: "default" },
@@ -36,6 +40,32 @@ export default defineScreen({
     return <Screen viewport={viewport} />;
   },
   variants: [
+    {
+      slug: "loading",
+      title: "Connect Claude · Working",
+      description:
+        "Connect Claude — the write in flight: Connect is busy with Connecting…, the pasted token waits in its disabled field, the kinds of login and Cancel wait disabled, and screen readers hear Connecting Claude. Static controls depict the documented action; no live writes occur.",
+      relatedDocs: [
+        "docs/protocol/cloud/product-mockups.md",
+        "docs/protocol/cloud/settings-dialog.md",
+        "docs/protocol/cloud/settings-dialog-states.md",
+      ],
+      tags: ["product", "folio", "settings", "loading"],
+      props: { state: "loading" },
+    },
+    {
+      slug: "error",
+      title: "Connect Claude · Refused",
+      description:
+        "Connect Claude — the write refused while Mokly was busy: the cause above Connect, which reads Try again, and the reference beneath it in Details. The pasted token stays in its field. Static controls depict the documented action; no live writes occur.",
+      relatedDocs: [
+        "docs/protocol/cloud/product-mockups.md",
+        "docs/protocol/cloud/settings-dialog.md",
+        "docs/protocol/cloud/settings-dialog-states.md",
+      ],
+      tags: ["product", "folio", "settings", "error"],
+      props: { state: "error" },
+    },
     {
       slug: "api-key",
       title: "Connect Claude · API key",

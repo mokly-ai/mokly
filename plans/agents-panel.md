@@ -1953,6 +1953,31 @@ My calls of 2026-12-05, from the work on the panes in `packages/app`:
   each Replace stores a new login under a new ID, the same write as a new
   connect.
 
+My calls of 2026-12-05, from the drawings of Milestone 40:
+
+- Connect's write is drawn once, over the member's pane. Reason: both panes
+  open the same modal and send it with the same Connect.
+- While Connect's write runs, the pasted value, the kinds of login and Cancel
+  wait disabled, as the app's token create holds its modal.
+- The drawn refusal of Connect is a refusal while Mokly is busy, with Try
+  again, as the other settings refusals are drawn. A refused pasted value,
+  `validation-failed`, shows its cause on the one field of the subscription
+  and API key forms, as the token create does, and above Connect on the
+  endpoint form, as Create project does. Reason: the API does not say which
+  value of an endpoint it refused.
+- After a refusal, the pasted value stays in its field, unmarked, as the
+  password section of sign-in keeps the password.
+- The words: "Remove your Claude login?" and "Remove {workspace}’s Claude
+  login?", "Turns that run on it stop.", **Remove** and **Cancel**,
+  **Connecting…** and **Removing…**, heard as "Connecting Claude" and
+  "Removing Claude login", and "Logins open soon.".
+- "Logins open soon." takes the place of the whole Logins section, its
+  heading and its line included, as Billing's notice takes the place of its
+  whole body.
+- Remove's label is plain Remove, as GitHub's Remove is, and no drawing shows
+  a refused Remove, as none shows a refused GitHub Remove. The write-failure
+  rules of the settings dialog apply to it.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2822,15 +2847,18 @@ Milestone 7 found that no drawing shows the writes of the Agents panes, while
 every other settings modal draws its write in progress and its refusal. The
 calls from the login panes in the design say what to draw.
 
-- [ ] Draw the Connect modal's write: Connect busy while it runs, and a
+- [x] Draw the Connect modal's write: Connect busy while it runs, and a
       refused connect with the registered write-failure fragment.
-- [ ] Draw Remove: the question in a modal over the row, in both panes, and
+- [x] Draw Remove: the question in a modal over the row, in both panes, and
       its write in progress.
-- [ ] Draw the Agents panes of a deployment without the login key.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
+- [x] Draw the Agents panes of a deployment without the login key.
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
       changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       drawings show.
+
+The report of the drawings, the check logs and the screenshots are in
+`.context/agents-panel/m40/`.
 
 ## Milestone 41: Docs of the login writes
 

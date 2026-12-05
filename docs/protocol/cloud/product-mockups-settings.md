@@ -116,12 +116,16 @@ five drawings:
 | `product/settings/billing/limit-saving`              | `product/settings/billing`                  | Screen   | Save limit busy with Saving…, with the typed limit kept in its disabled field                     |
 | `product/settings/billing/limit-refused`             | `product/settings/billing`                  | Screen   | Save limit refused while Mokly was busy: the write failure, with Try again                        |
 | `product/settings/agents/refused`                    | `product/settings/agents`                   | Variant  | The member's refused login: Stopped working beside Claude, Replace and the row menu               |
-| `product/settings/agents/connect`                    | `product/settings/agents`                   | Screen   | The Connect modal for Claude over the member's pane, on a Claude subscription token               |
+| `product/settings/agents/unavailable`                | `product/settings/agents`                   | Screen   | Logins open soon, where a deployment has no key that seals logins                                 |
+| `product/settings/agents/connect`                    | `product/settings/agents`                   | Screen   | The member's Connect modal on a subscription token, with its working and refused states           |
 | `product/settings/agents/connect/api-key`            | `product/settings/agents/connect`           | Variant  | The same modal on an API key of the member's Anthropic account                                    |
 | `product/settings/agents/connect/endpoint`           | `product/settings/agents/connect`           | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/agents/remove`                     | `product/settings/agents`                   | Screen   | The remove question over the member's login, with its working state                               |
 | `product/settings/workspace-agents/refused`          | `product/settings/workspace-agents`         | Variant  | The workspace's refused login, read by an owner: Stopped working, Replace and the row menu        |
+| `product/settings/workspace-agents/unavailable`      | `product/settings/workspace-agents`         | Screen   | The same notice over the workspace's pane, for every reader                                       |
 | `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Claude over the workspace's pane, on an API key                             |
 | `product/settings/workspace-agents/connect/endpoint` | `product/settings/workspace-agents/connect` | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/workspace-agents/remove`           | `product/settings/workspace-agents`         | Screen   | The remove question over the workspace's login, read by an owner, with its working state          |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
 | `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu       |
 | `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
@@ -155,7 +159,17 @@ The two Agents panes, `product/settings/agents` in You and
 [Agent logins](./agent-logins.md) ahead of the application. Each lists Claude.
 The member's Connect modal offers a Claude subscription token, an API key or
 an own endpoint, and the workspace's an API key or an own endpoint; each opens
-over its pane with no login yet. The rail draws each
+over its pane with no login yet. Connect's write is drawn once, over the
+member's pane: **Connecting…** while it runs, with the pasted token, the kinds
+of login and **Cancel** disabled, and a refusal while Mokly was busy, in the
+`write-failure` fragment with **Try again**. A row menu's **Remove** opens a
+modal over the row, "Remove your Claude login?" over the member's pane and
+"Remove Mokly Team’s Claude login?" over the workspace's. It says "Turns that
+run on it stop." and offers **Remove** and **Cancel**. While its write runs,
+**Removing…** is busy, **Cancel** waits disabled, and only assistive
+technology hears "Removing Claude login". On a deployment without the key that
+seals logins, each pane says "Logins open soon." in place of its logins, with
+no **Try again**. The rail draws each
 section as a group named by the section, so the two Agents links keep their
 section in their names. Every Billing drawing that shows a plan draws the
 agent pool under it. On Team the pool shows the session minutes, the Mokly

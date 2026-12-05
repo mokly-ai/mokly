@@ -10,53 +10,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  connectedLogins,
-  kindLabels,
-  loginCopy,
-} from "../fixtures/agent-logins";
-import type { LoginScope } from "../fixtures/agent-logins";
+import { loginCopy } from "../fixtures/agent-logins";
 import { agentName } from "../fixtures/agent-session";
 import { agentPanes } from "../screens/product/settings/agents-pane";
 import { paneScreenPath } from "../screens/product/settings/panes";
 
 import {
-  attribute,
-  byClass,
-  elements,
-  label,
-} from "./design-site-test-helpers";
+  loginRow,
+  rows,
+  scopes,
+  situation,
+  viewports,
+} from "./agent-login-pages";
+import { attribute, elements, label } from "./design-site-test-helpers";
 import type { Element } from "./design-site-test-helpers";
 import { destination, drawnPage, links, only } from "./drawn-page";
-import type { DrawnPage } from "./drawn-page";
-import { agentLoginSituations } from "./situations/agent-logins";
-
-const viewports = ["desktop", "mobile"] as const;
-const scopes = [
-  "personal",
-  "workspace",
-] as const satisfies readonly LoginScope[];
-
-/** The path of a situation of one pane, by its name and its parent. */
-function situation(pane: string, name: string, parent?: string): string {
-  const found = agentLoginSituations.find(
-    (candidate) =>
-      candidate.screen === pane &&
-      candidate.name === name &&
-      ("parent" in candidate ? candidate.parent : undefined) === parent,
-  );
-  assert.ok(found, pane + " " + name);
-  return found.path;
-}
 
 /** Whether an element carries one class. */
 function hasClass(element: Element, name: string): boolean {
   return (attribute(element, "class") ?? "").split(/\s+/).includes(name);
-}
-
-/** Whether an element is a registered badge. */
-function isBadge(element: Element): boolean {
-  return (attribute(element, "data-testid") ?? "").startsWith("firna-badge-");
 }
 
 /** Whether an element is the trigger of a row's menu. */
@@ -67,25 +39,6 @@ function isMenu(element: Element): boolean {
 /** Whether an element is a link named Replace. */
 function isReplace(element: Element): boolean {
   return element.tagName === "a" && label(element) === loginCopy.replace;
-}
-
-/** Each login row: the agent, the kind of its login and its badges' words. */
-function rows(page: DrawnPage): [string, string, string[]][] {
-  return byClass(page.main, "fo-note").map((row) => [
-    label(only(row, "fo-note-title")),
-    label(only(row, "fo-note-detail")),
-    elements(only(row, "fo-note-head"), isBadge).map(label),
-  ]);
-}
-
-/** The row that a pane draws for its connected login, with these badges. */
-function loginRow(
-  scope: LoginScope,
-  badges: string[],
-): [string, string, string[]] {
-  const kind = connectedLogins[scope][agentName];
-  assert.ok(kind, scope);
-  return [agentName, kindLabels[kind], badges];
 }
 
 /** A part of a row whose place the tests check, and where it stands. */
