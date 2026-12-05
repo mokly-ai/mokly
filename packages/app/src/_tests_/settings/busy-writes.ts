@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, freshEmail, openDialog } from "../harness";
+import { pressWrite } from "../writes";
 
 import type { Subject } from "./subject";
 import type { WriteUnderTest } from "./undoable-writes";
@@ -44,6 +45,10 @@ export const busyWrites: Readonly<Record<string, BusyWrite>> = {
   "tokens/create-token": {
     working: "Creating…",
     operation: named("Creating token"),
+  },
+  "agents/connect-agent-login": {
+    working: "Connecting…",
+    operation: named("Connecting Claude"),
   },
   "danger/delete-project": {
     working: "Deleting…",
@@ -115,5 +120,29 @@ export const busyOnlyWrites: readonly (Omit<WriteUnderTest, "give" | "undo"> &
     method: "DELETE",
     working: "Removing…",
     operation: named("Removing GitHub account"),
+  },
+  {
+    // Remove needs a login to remove, so the reader connects one first.
+    where: "agents/confirm-remove-agent-login",
+    control: "confirm-remove-agent-login",
+    visit: async (page: Page, subject: Subject) => {
+      await openDialog(page, `${subject.projectPath}?settings=agents`);
+      await page.getByTestId("agent-login-connect").click();
+      await page
+        .getByLabel("Subscription token", { exact: true })
+        .fill("busy-subscription-token");
+      await pressWrite(
+        page,
+        page.getByTestId("connect-agent-login"),
+        "PUT",
+        "/v1/account/agent-logins/claude",
+      );
+      await page.getByRole("button", { name: "Actions for Claude" }).click();
+      await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+    },
+    url: "**/v1/account/agent-logins/claude",
+    method: "DELETE",
+    working: "Removing…",
+    operation: named("Removing Claude login"),
   },
 ];

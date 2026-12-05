@@ -150,6 +150,38 @@ export const places: Place[] = [
     controls: { "confirm-remove-github-account": "Try again" },
   },
   {
+    // The first render has no pasted token yet, so the control also refuses a
+    // press; the fragment around it does not depend on that.
+    name: "Agents pane: Connect",
+    screen: async () => {
+      const { ConnectLogin } = await import("../settings/panes/agents-connect");
+      const close = () => undefined;
+      return createElement(ConnectLogin, {
+        kinds: ["subscription", "api-key", "endpoint"] as const,
+        start: "subscription",
+        whose: "your",
+        send: async () => undefined,
+        onClose: close,
+        onConnected: close,
+      });
+    },
+    controls: { "connect-agent-login": "Try again" },
+  },
+  {
+    name: "Agents pane: Remove",
+    screen: async () => {
+      const { RemoveLogin } = await import("../settings/panes/agents-remove");
+      const close = () => undefined;
+      return createElement(RemoveLogin, {
+        whose: "your",
+        remove: async () => undefined,
+        onClose: close,
+        onRemoved: close,
+      });
+    },
+    controls: { "confirm-remove-agent-login": "Try again" },
+  },
+  {
     name: "Desktop connect screen: Open Mokly and Use another account",
     screen: async () => {
       const { ConnectDesktopScreen } =

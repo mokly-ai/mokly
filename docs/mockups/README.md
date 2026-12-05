@@ -227,10 +227,10 @@ directory, never in the repository, and deleting that cache is safe.
   `status: "ahead"` mark of its site drawing. The go-live removal of a drawing
   whose feature did not ship changes these mockups first, because they are the
   visual source of truth, and then the site.
-- The agents panel, the New branch dialog and the Agents panes are drawn
-  ahead of the application. Their parity owners name the application files
-  that will draw them, so the label comparison skips them until those files
-  exist. New branch's + in the viewer's bars and the agent pool in Billing are
+- The agents panel and the New branch dialog are drawn ahead of the
+  application. Their parity owners name the application files that will draw
+  them, so the label comparison skips them until those files exist. New
+  branch's + in the viewer's bars and the agent pool in Billing are
   drawn ahead too, in drawings that the application already answers for. New
   branch's + is an icon-only control, whose name the label comparison does not
   read, and allowances with their follow-up items let the pool's labels pass

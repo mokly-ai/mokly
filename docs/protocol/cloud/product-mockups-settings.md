@@ -156,7 +156,7 @@ grants without pricing a write it cannot make.
 
 The two Agents panes, `product/settings/agents` in You and
 `product/settings/workspace-agents` in Workspace, draw the logins of
-[Agent logins](./agent-logins.md) ahead of the application. Each lists Claude.
+[Agent logins](./agent-logins.md). Each lists Claude.
 The member's Connect modal offers a Claude subscription token, an API key or
 an own endpoint, and the workspace's an API key or an own endpoint; each opens
 over its pane with no login yet. Connect's write is drawn once, over the

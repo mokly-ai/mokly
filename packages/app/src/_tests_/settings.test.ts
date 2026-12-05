@@ -14,7 +14,7 @@ import { scope } from "./settings/scope";
 
 test("every pane is registered once, in one of the three sections", () => {
   assert.equal(new Set(panes.map((pane) => pane.id)).size, panes.length);
-  assert.equal(panes.length, 9);
+  assert.equal(panes.length, 11);
   for (const pane of panes) {
     assert.ok(sections.includes(pane.section), pane.section);
   }
@@ -23,9 +23,11 @@ test("every pane is registered once, in one of the three sections", () => {
 test("the route and query forms address the same pane", () => {
   const routes = {
     account: "/settings/account",
+    agents: "/settings/agents",
     workspace: "/acme/-/settings",
     github: "/acme/-/settings/github",
     members: "/acme/-/settings/members",
+    "workspace-agents": "/acme/-/settings/workspace-agents",
     billing: "/acme/-/settings/billing",
     project: "/acme/website/settings",
     tokens: "/acme/website/settings/tokens",
@@ -54,7 +56,15 @@ test("project panes appear only when a project is in scope", () => {
   });
   assert.deepEqual(
     withoutProject.map((pane) => pane.id),
-    ["account", "workspace", "github", "members", "billing"],
+    [
+      "account",
+      "agents",
+      "workspace",
+      "github",
+      "members",
+      "workspace-agents",
+      "billing",
+    ],
   );
   const alone = availablePanes({
     workspace: false,
@@ -63,7 +73,7 @@ test("project panes appear only when a project is in scope", () => {
   });
   assert.deepEqual(
     alone.map((pane) => pane.id),
-    ["account"],
+    ["account", "agents"],
   );
   const projectOnly = availablePanes({
     workspace: false,
@@ -72,7 +82,7 @@ test("project panes appear only when a project is in scope", () => {
   });
   assert.deepEqual(
     projectOnly.map((pane) => pane.id),
-    ["account", "project", "tokens", "access", "danger"],
+    ["account", "agents", "project", "tokens", "access", "danger"],
   );
   assert.equal(
     paneRoute("tokens", {
@@ -106,21 +116,26 @@ test("billing is a workspace pane only owners and admins are shown", () => {
   );
 });
 
-test("every workspace role reads the GitHub accounts pane", () => {
-  for (const role of ["owner", "admin", "member", "reviewer"] as const) {
+test("every workspace role reads the GitHub accounts and the workspace's Agents panes", () => {
+  for (const pane of ["github", "workspace-agents"] as const) {
+    for (const role of ["owner", "admin", "member", "reviewer"] as const) {
+      assert.ok(
+        availablePanes({ workspace: true, project: false, role }).some(
+          (shown) => shown.id === pane,
+        ),
+        pane + " " + role,
+      );
+    }
+    // A project-only guest has no workspace access, so no workspace pane.
     assert.ok(
-      availablePanes({ workspace: true, project: false, role }).some(
-        (pane) => pane.id === "github",
-      ),
-      role,
+      !availablePanes({
+        workspace: false,
+        project: true,
+        role: undefined,
+      }).some((shown) => shown.id === pane),
+      pane,
     );
   }
-  // A project-only guest has no workspace access, so no workspace pane.
-  assert.ok(
-    !availablePanes({ workspace: false, project: true, role: undefined }).some(
-      (pane) => pane.id === "github",
-    ),
-  );
   assert.equal(
     paneRoute("github", { workspaceSlug: "acme" }),
     "/acme/-/settings/github",

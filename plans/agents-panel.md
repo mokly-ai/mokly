@@ -1980,6 +1980,16 @@ My calls of 2026-12-05, from the drawings of Milestone 40:
 - While Connect's write runs, neither Escape nor a press outside closes the
   modal, as every settings modal with a write keeps its write. Found by the
   docs of Milestone 41.
+- The subscription token, the API key and the endpoint's key use a new
+  `secret` field type, masked, with no saved password offered and no
+  keyboard rewrite. Reason: the `password` type tells the browser that the
+  field holds the reader's Mokly password, so a password manager can fill it
+  into a key field or save a pasted key as that password. Left out: the
+  value in plain text, because a pasted secret stays masked. Found by
+  Milestone 7.
+- The endpoint's address uses the `identifier` type, as the slug fields do,
+  so that a phone keyboard never capitalizes or corrects it. Found by
+  Milestone 7.
 
 **Replaced design calls**
 
@@ -2185,22 +2195,28 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30, 38, 39, 40, 41
+Depends on: 1, 6, 23, 30, 38, 39, 40, 41, 42
 
-- [ ] Add the personal login pane and the workspace login pane in
+- [x] Add the personal login pane and the workspace login pane in
       `packages/app`, from the parts of the other settings panes, as the
       calls from the login panes say, with the Claude row only.
-- [ ] Build the writes that Milestone 40 draws: the Connect write, the
+- [x] Build the writes that Milestone 40 draws: the Connect write, the
       Remove question and its write, and the panes of a deployment without
       the login key.
-- [ ] Show a refused login in the Claude row of both panes: the badge
+- [x] Show a refused login in the Claude row of both panes: the badge
       "Stopped working" and Replace, which opens the Connect modal, as the
       drawings of Milestone 38 show (decision 403 C).
-- [ ] Name each group of the settings rail by its section, as the drawings
+- [x] Name each group of the settings rail by its section, as the drawings
       do, so that assistive technology tells the two Agents panes apart.
-- [ ] Give the Agents drawings in
+- [x] Give the Agents drawings in
       `docs/mockups/src/_tests_/owners/agent-logins.ts` the app's files in
       place of their pending owners.
+- [ ] Give the app's field the `secret` type of Milestone 42, and use it
+      and the `identifier` type in the Connect forms, as the drawings of
+      Milestone 42 do.
+
+The reports, the check logs and the screenshots of the panes are in
+`.context/agents-panel/m7/` and `.context/agents-panel/m7-check/`.
 
 ## Milestone 8: Model gateway
 
@@ -2874,6 +2890,24 @@ Depends on: 40
       new words passed the 250-line cap of `settings-dialog.md`.
 
 The report of the docs implementor is in `.context/agents-panel/m41/`.
+
+## Milestone 42: Mockups of the login fields
+
+Tags: mockup
+
+Depends on: 40
+
+The Connect forms of Milestone 7 found two field types in the drawings that
+misbehave in a browser. The calls from the login panes in the design say
+what to draw.
+
+- [ ] Give the registered input a `secret` type, which masks its value,
+      asks for no saved password and is never rewritten by the keyboard, and
+      draw the subscription token, the API key and the endpoint's key with
+      it.
+- [ ] Draw the endpoint's address with the `identifier` type, as the slug
+      fields are drawn.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
