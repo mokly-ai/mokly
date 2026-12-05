@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2: option D of finding 403, its blocked wider fix.
-- **Location:** `packages/viewer/tests/fixtures/element-maps/cases.json` (the valid cases, and `expectedNumbers` of the case `equivalent-integer-spellings`), `packages/viewer/tests/fixtures/element-maps/README.md` (the case format), `packages/viewer/tests/fixtures/element-maps/core/` (the three core maps), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`shared_corpus_enforces_each_element_map_rule`), `docs/protocol/mokly-element-map-validity.md:13-22` (one corpus for every reader).
+- **Location:** `packages/viewer/tests/fixtures/element-maps/cases.json` (the valid cases, and `expectedNumbers` of the case `equivalent-integer-spellings`), `packages/viewer/tests/fixtures/element-maps/README.md` (the case format), `packages/viewer/tests/fixtures/element-maps/core/` (the three core maps), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`shared_corpus_enforces_each_element_map_rule`), `docs/protocol/mokly-element-map-validity.md:11-20` (one corpus for every reader).
 - **Reason:** The wider fix adds a rule that fails a valid case without expected records, which acts like a lint on the corpus, so only Cal can approve it.
 
 - **Source:** Review.
@@ -17,7 +17,7 @@
   - On 2026-12-04 the branch that found the gap gave the valid case `equivalent-integer-spellings` an object `expectedNumbers`. Each key of it is a JSON Pointer into the decoded map, and each value is the integer that a reader must give there. The corpus README says that every reader compares these numbers with numeric equality, so `-0` equals `0`.
   - A TypeScript runner gets `-0` from `JSON.parse` for two numbers of that case, and `deepEqual` of `node:assert/strict` fails `-0` against `0`. So the numeric comparison is a rule of the corpus.
   - The other valid cases and the core maps still pin only acceptance.
-  - The viewer's map reader, which is not built yet, is to pass the shared corpus with the result that each case records.
+  - The viewer's map reader passes the shared corpus with the result that each case records (`packages/viewer/tests/element_map_reader.test.ts`).
 - **Problem:** The 13 valid cases other than the integer spellings, and the three core maps, pin only acceptance. Two readers can accept the same valid map and return different records, such as a value of an ignored unknown field, another place, or another source location, and both pass the corpus.
 - **Impact if no action:** The viewer and a host can show different element details, or follow a reference to different elements, from the same map, while both readers pass the corpus.
 - **Root question:** How does the shared corpus pin the records that each reader returns for every valid map, also for a valid case that a later change adds?

@@ -747,7 +747,7 @@ it.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-viewer-selection.md:177-179` and `docs/protocol/mokly-component-inspector-design.md:27-34`.
+- **Location:** `docs/protocol/mokly-viewer-selection.md:180-182` and `docs/protocol/mokly-component-inspector-design.md:27-34`.
 - **Background:**
   - Today a full page load selects Inspect. In-shell navigation keeps the selected tab when the destination has it.
   - An honoured comparison intent selects Changes, because only Changes shows the comparison.
@@ -766,7 +766,7 @@ it.
   - **D.** Browse for screens, and Inspect for components, whose Props and nested components are the point of their page. The reader learns one rule for each kind. Effort: Small.
   - **E.** A, plus an optional viewer prop that sets the first mode of an embedded viewer, such as Mokly Cloud's. It needs a public prop, its docs and tests, and a change to the design call that keeps the mode out of public inputs. Effort: Medium.
   - **F.** A, plus an address query beside `viewport` that names Inspect. A copied address then opens in the mode where the reader copied it. A mode change replaces the query of the current history entry, as a viewport change does. It changes the same design call for the address. Effort: Medium.
-  - **G.** Every navigation to another entry opens Browse, also inside the shell. A route that names an instance and an honoured comparison intent keep their tabs. A reader who inspects several entries in a row must select Inspect again on each one. It drops the rule of `docs/protocol/mokly-viewer-selection.md:177-179` that the tab survives in-shell navigation. Effort: Small.
+  - **G.** Every navigation to another entry opens Browse, also inside the shell. A route that names an instance and an honoured comparison intent keep their tabs. A reader who inspects several entries in a row must select Inspect again on each one. It drops the rule of `docs/protocol/mokly-viewer-selection.md:180-182` that the tab survives in-shell navigation. Effort: Small.
 - **Left out:** None. The options check brought back the host prop as E and the address query as F. Their reasons described today's code and timing, not the goal.
 - **Wider fix:** None. The item sets one default.
 - **Previous examples:** An honoured comparison intent selects Changes, in `docs/protocol/mokly-component-inspector-design.md:27-34`.
@@ -1539,7 +1539,7 @@ the five questions that the answers left open with design calls on
   - The element map of the frame's document key gives each element's tag,
     parent, owner region, `id`, and `class`.
     - Note of 2026-12-04: under Cal's answer E of that day to item 137,
-      `plans/follow-ups/control-preview-map-has-no-address.md`, the tree
+      [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md), the tree
       reads the frame's map: the map of a saved view's document key, or the
       map at a control preview's path under its render id. The section
       "Rows" of `docs/protocol/mokly-viewer-layers.md` states it, and the
@@ -1977,7 +1977,7 @@ the five questions that the answers left open with design calls on
 
 - The catalogue server serves any uploaded path, so it serves the maps with
   `no-cache` and `application/json` without a code change. The request-class
-  table of `docs/protocol/cloud/catalogue-hosting.md:75-92` and the paths
+  table of `docs/protocol/cloud/catalogue-hosting.md:73-90` and the paths
   table of `docs/protocol/cloud/mokly-artifact-compatibility.md:137-152` gain
   a row.
 - The receiver accepts the new files without a change. Each map counts toward
@@ -2160,7 +2160,7 @@ in `.context/element-inspection/m17/`.
   15's C removes the keyboard path, for which a component selection read the
   map, and the retry follows the load moments.
   - Note of 2026-12-04: Cal's answer C of that day to item 139,
-    `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`, adds
+    [the item `host-hover-names-no-element-outside-inspect.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/host-hover-names-no-element-outside-inspect.md), adds
     a load moment: while a host listens to hover or click, the viewer reads
     the map of each frame that shows, in every tab. The section "Maps" of
     `docs/protocol/mokly-viewer-element-selection.md` states it, and the
@@ -2755,6 +2755,114 @@ the implementors are in `.context/element-inspection/m20/`.
   splits of this plan kept each linked heading. Rejected: a reviewed cap above
   250 lines, and a rule without the version facts that hosts meet now.
 
+### Design calls of Milestone 7
+
+The orchestrator of the Milestone 7 workspace made these calls on the date
+that each call gives. A call that came from a session of the milestone names
+that session. The last call is the docs implementor's own call, which the
+orchestrator can reverse. Each other call settles an edge case inside a
+recorded decision or answer, as the section "Process from 2026-12-05" says. The briefs and the reports of
+the implementors are in `.context/element-inspection/m7/`.
+
+- On 2026-12-04: the hover outline of a host's element pick, which the
+  section "Element Pick" of
+  `docs/protocol/mokly-viewer-element-host-features.md` states, is a visible
+  part. Milestone 8 draws it with the hover outline of the canvas, and a TODO
+  of Milestone 8 says so. Reason: Milestone 7 builds no visible UI, and
+  Milestone 8 builds the same outline for the canvas. Rejected: the outline in
+  Milestone 7, and no outline, which the page rules out.
+- On 2026-12-04: the end-to-end test of item 139 runs in the Changes tab with
+  the Current compare mode. Reason: the Browse tab comes with Milestone 18,
+  the rule covers every tab, and Changes with Current is the only tab outside
+  Inspect that shows current frames now. Rejected: a test that waits for
+  Milestone 18.
+- On 2026-12-04, from the map reader session: a 404 or a 410 is a kept answer
+  only when its final URL is the map's URL. A redirected 404 or 410 is a
+  failed read, which reads again at the next moment. Reason: the section
+  "Reads" of `docs/protocol/mokly-element-map.md` accepts an answer only at
+  the map's URL, and a redirect can come from a proxy, not from the map's
+  route. Rejected: a kept 404 or 410 at any final URL.
+- On 2026-12-04, from the map load session: one runtime check runs at a time
+  for each frame. The `geometry` events that come during a check ask for one
+  more check after it settles. Reason: the answers to items 130 and 140 need
+  a check after the last `geometry` event, and a request that overlaps a
+  running check adds no result. Rejected: one request for each event.
+- On 2026-12-04, from the map load session: the viewer keeps a preview's map
+  while a mounted frame holds its render. It keeps a 404, a 410, or an invalid
+  map of a render until the source changes. Reason: "Reads" keeps a preview's
+  map for that preview, and a kept answer does not change for one render.
+  Rejected: every preview map until the source changes, which holds the
+  memory of old renders.
+- On 2026-12-04, from the map load session: a region table that does not
+  match a frame's usage makes the map unavailable for that frame's usage
+  revision only. That frame uses no part of the map, so for it the map is
+  invalid as a whole, as the section "Rules" of
+  `docs/protocol/mokly-element-map-validity.md` says. The call decides only
+  which frames lose the map: other frames whose usage matches keep the
+  shared map. Reason: the validity page checks the region table against
+  each frame's usage. Rejected: an invalid map for every frame of the
+  document key.
+- On 2026-12-04: the element state of a frame is idle until a read moment
+  comes. The pending state starts when the frame first shows in Inspect, also
+  while its mount loads. Reason: the section "Head" of
+  `docs/protocol/mokly-viewer-layers.md` starts the pending state at the
+  first show in Inspect, and a frame that no moment read is not a frame
+  without element details. Rejected: the unavailable state before a read,
+  which would show the unavailable line.
+- On 2026-12-04, from the map load session: a frame "shows in Inspect" when
+  the right panel shows the Inspect tab and the canvas draws the frame.
+  Reason: a route can show Inspect while the store keeps Changes as the
+  stored tab. Rejected: the stored tab.
+- On 2026-12-05, from the host features session: during an element pick, an
+  element or instance request that rejects with `unavailable`, with `limit` on
+  usage past its bounds, or with the `invalid-boundary` of an instance request
+  is a usage or marker error. It ends the pick once with `error` and one
+  `frame` error. The `invalid-boundary` of an element request ends the pick
+  with `error` only when an instance list of the frame confirms the marker
+  error. Otherwise the runtime check decides, with `evidence`. Reason: the
+  frame ends its pick at such an error, and an element request gives the same
+  code for a page that no longer matches its check. Rejected: `error` at each
+  `invalid-boundary`, which gives `error`, not `evidence`, for a changed page.
+- On 2026-12-05, from the host features session: `startPick("element")`
+  starts the pick on each Current frame with element details, and a frame
+  without them offers no element. When no frame offers one, the call rejects
+  with `invalid-boundary` after a failed check, else with `unavailable`, and
+  no pick-end event fires. Reason: an instance pick rejects with
+  `unavailable` when no frame can pick, and only an activated pick emits an
+  end event. Rejected: an active pick with nothing to pick.
+- On 2026-12-05: Cal's answer A of 2026-12-05 to item 147,
+  [the item `page-change-outside-inspect-skips-check.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/page-change-outside-inspect-skips-check.md),
+  is built this way. Each `geometry` event that comes while no check is due,
+  outside Inspect and outside an element pick, sets a flag on the frame. A
+  check of any moment clears the flag. When the frame shows in Inspect again,
+  and before an element pick starts on the frame, a set flag runs one check.
+  That check starts no pending state. A failed check makes the frame
+  unavailable, so the pick offers no element there. Without a `geometry` event
+  after the last check, neither moment sends a check request. Reason: Cal's
+  answer A. Rejected: the other options of the item, which were a check at
+  each switch to Inspect and at each pick start, no check until the next
+  `geometry` event in Inspect or during a pick, and a check after each
+  `geometry` event in every tab.
+- On 2026-12-05: the label rules of
+  `plans/follow-ups/highlight-label-clamp-has-no-rule.md` and
+  `plans/follow-ups/highlight-label-drops-off-stage-copy.md` also cover the
+  labels of an element highlight. The labels of `highlightElements` use the
+  same placement function as the instance labels, `inspectionLabelPosition`
+  in `packages/viewer/src/viewer/inspection_label_position.ts`, and both
+  items say so. Reason: element labels look like instance labels and share
+  one function, so one rule keeps them the same. Rejected: element labels
+  outside the scope of both items.
+- On 2026-12-05, from the docs implementor: Cal's decision paragraph on item
+  147 stands in the section "Element Pick" of
+  `docs/protocol/mokly-viewer-element-host-features.md`, beside the pick part
+  of the rule and Cal's decision on item 140. The section "Maps" of
+  `docs/protocol/mokly-viewer-element-selection.md` states the whole rule and
+  links that section. Reason: the decision paragraph would bring the element
+  selection page past the 250-line cap, and the repository rules forbid
+  compacting text to stay under a limit. Rejected: a split of the element
+  selection page, which moves content of the section "Maps" that many pages,
+  items, and TODOs name; and a reviewed cap above 250 lines.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -3167,7 +3275,7 @@ also checks a frame whose page changed while no check was due.
 - [x] Accept an `ElementRef` only on a mounted frame of its document key, for
       markers, highlights, and scrolls.
       Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-- [ ] Keep a control render's element map as a file of its preview bundle in
+- [x] Keep a control render's element map as a file of its preview bundle in
       Serve, remove `elements` from the control render response, and read the
       map from the bundle under the load rule above. Cal's answer E of
       2026-12-04 to item 137 gives that file its path, as the TODO of item 137
@@ -3183,6 +3291,7 @@ also checks a frame whose page changed while no check was due.
       with the usage." of `crates/mokly-server/README.md`, section "What This
       Crate Does", still describes the map in the response. Change it with
       the code.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [x] Apply option B of item 130,
       `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, in
       the viewer. Run the runtime check of a frame again after each
@@ -3199,8 +3308,8 @@ also checks a frame whose page changed while no check was due.
         the next check, and a later check passes. The frame loses its element
         details at the failed check, and it gets them back at the passed one.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-- [ ] Apply option E of item 137,
-      `plans/follow-ups/control-preview-map-has-no-address.md`, with the path
+- [x] Apply option E of item 137,
+      [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md), with the path
       of its option A. A control preview's map lives at one path under its
       render id, outside the `static/` prefix of the bundle's other files:
       `/mokly-viewer/components/renders/{render-id}/elements.json`. One
@@ -3213,6 +3322,7 @@ also checks a frame whose page changed while no check was due.
       file and links the routes page for the path. Milestone 25 wrote the
       definition in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] Serve the map file of a preview bundle at that path, in
         `crates/mokly-server/src/preview_route.rs` and `get` of
         `crates/mokly-server/src/preview.rs`. No bundle file can take the
@@ -3229,9 +3339,10 @@ also checks a frame whose page changed while no check was due.
   - [x] Add a Serve test for the map, the 404, and the 410 at that path, and
         a viewer test in which a preview frame reads its map there.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 139,
-      `plans/follow-ups/host-hover-names-no-element-outside-inspect.md`. While
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Apply option C of item 139,
+      [the item `host-hover-names-no-element-outside-inspect.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/host-hover-names-no-element-outside-inspect.md). While
       a host listens to hover or click, through `onInstanceHover` or
       `onInstanceClick` of `packages/viewer/src/host/types.ts`, read the map
       and run the runtime check of each frame that shows, in every tab. Hover
@@ -3245,14 +3356,16 @@ also checks a frame whose page changed while no check was due.
       and `docs/protocol/cloud/catalogue-hosting.md` links the read rule.
       Milestone 25 wrote the read moment in the section "Reads" of
       `docs/protocol/mokly-element-map.md`.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] Add a viewer test with a test host that listens to hover, such as
         the host of `packages/viewer/tests/browser_entry.tsx`. In the Browse
         tab, a frame reads its map, and its hover events carry `element`
         after its check passes.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 140,
-      `plans/follow-ups/element-pick-swallows-clicks-after-page-change.md`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Apply option C of item 140,
+      [the item `element-pick-swallows-clicks-after-page-change.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/element-pick-swallows-clicks-after-page-change.md).
       While an element pick is active, run the runtime check of a frame again
       after each `geometry` event of that frame. A failed check ends the pick
       once with `reason: "evidence"`, under the rule that already ends a pick
@@ -3260,12 +3373,14 @@ also checks a frame whose page changed while no check was due.
       `docs/protocol/mokly-viewer-element-host-features.md` states the rule.
       No frame message changes, and each `geometry` event during a pick costs
       one check request. The TODO of item 130 runs the same check in Inspect.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] Add a viewer test in which a page change during an element pick
         fails the check. The pick ends once, with `evidence`.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option A of item 147,
-      `plans/follow-ups/page-change-outside-inspect-skips-check.md`, which
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+- [x] Apply option A of item 147,
+      [the item `page-change-outside-inspect-skips-check.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/page-change-outside-inspect-skips-check.md), which
       Cal chose on 2026-12-05. With the checks of items 130 and 140, the
       viewer also runs the runtime check of a frame when the frame shows in
       Inspect again, and before an element pick starts, if a `geometry`
@@ -3274,17 +3389,20 @@ also checks a frame whose page changed while no check was due.
       gets in every tab, and each such moment costs one check request. A
       failed check makes the frame a frame without element details, which
       offers no element to pick. No frame message changes.
+      Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] Build the flag and the two check moments in the element controller
         of the viewer, and add a viewer test. A `geometry` event outside
         Inspect, after a passed check, gives one check when the frame shows
         in Inspect again, and one check before an element pick starts on the
         frame. Without such an event, neither moment sends a check request.
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
-  - [ ] State the rule in the section "Maps" of
+  - [x] State the rule in the section "Maps" of
         `docs/protocol/mokly-viewer-element-selection.md` and in the section
         "Element Pick" of
         `docs/protocol/mokly-viewer-element-host-features.md`.
-  - [ ] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [x] Apply option A of item 141,
       `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. A click
       selects the element under the pointer only when the component that
@@ -3332,6 +3450,9 @@ apply in Inspect only.
         otherwise the selection stays. The hover outline shows what a click
         there would select, so over the own text of such an instance it draws
         no outline. Delete the item, and fix the links to it.
+  - [ ] Draw the hover outline of a host's element pick, which shows the
+        element under the pointer, with the hover outline of the canvas
+        (design call of 2026-12-04 in "Design calls of Milestone 7").
 - [ ] Keep the frame active after an Escape that steps up the selection.
       Every other Escape keeps today's rule for the active frame (design call
       of 2026-12-03 in "How the frame stops links in Inspect").

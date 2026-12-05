@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A control render still returns its element map in its response, not as a file of its preview bundle, and the shell reads no map of a render, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) moves the map to its path in the bundle and reads it there. The shell has no Browse tab yet, so Inspect alone shows the current frames while Changes holds a compare mode, until [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. The shell has no Browse tab yet, so Inspect alone shows the current frames while Changes holds a compare mode, until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
 
 ## Scope And User Behaviour
 

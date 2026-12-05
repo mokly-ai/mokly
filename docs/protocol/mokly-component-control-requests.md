@@ -1,7 +1,5 @@
 # Component Control Requests
 
-Status: A preview bundle does not keep the element map of its render as a file yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds that file.
-
 This continues the
 [component controls contract](./mokly-component-controls.md#rendering-boundary).
 It defines the request, security, queue, memory, and revision rules of the

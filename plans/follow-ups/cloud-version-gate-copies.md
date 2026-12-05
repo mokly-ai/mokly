@@ -16,7 +16,7 @@
   `docs/protocol/cloud/repository-typescript.md:45-46`,
   `docs/protocol/cloud/cloud-build-runner.md:140-141`,
   `docs/protocol/cloud/publication-review.md:26-28`,
-  `docs/protocol/mokly-format-versions.md:95-96`,
+  `docs/protocol/mokly-format-versions.md:93-94`,
   `plans/follow-ups/unsupported-version-message-blames-service.md:14`, and
   `plans/follow-ups/hosted-upload-reuse-check.md:36-37` and lines 65-66.
 - **Reason:** The fix edits protocol pages and follow-up items that the
@@ -71,7 +71,7 @@
     - `publication-review.md:26-28` accepts "the integer 9 only".
       `plans/follow-ups/cloud-compatibility-stale-version-claims.md`
       corrects it.
-    - `docs/protocol/mokly-format-versions.md:95-96` says that Mokly Cloud
+    - `docs/protocol/mokly-format-versions.md:93-94` says that Mokly Cloud
       reads upload metadata v3 and catalogue v10. It leaves out the marker
       3 gate.
     - `plans/follow-ups/hosted-upload-reuse-check.md:36-37` and lines 65-66
@@ -94,7 +94,7 @@
 - **Options:**
   - **A.** Correct each wrong copy, and keep the other copies. Add the
     marker gate to `cloud-build-runner.md:140-141`,
-    `docs/protocol/mokly-format-versions.md:95-96`, and line 14 of
+    `docs/protocol/mokly-format-versions.md:93-94`, and line 14 of
     `unsupported-version-message-blames-service.md`. Add index 9 to the
     refused versions of `publication-upload.md:60-61`. Correct index 9 to 10
     in `hosted-upload-reuse-check.md`. Effort: Small.
