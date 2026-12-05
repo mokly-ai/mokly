@@ -1706,8 +1706,11 @@ Depends on: every other milestone
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
       report.
-- [ ] Record the follow-up items of decisions 204 G, 205 and 219, settled
-      under agents-panel decision 181 C.
+- [x] Record the follow-up items of decisions 204 G, 205 and 219, settled
+      under agents-panel decision 181 C. Item 219 went into the existing item
+      `plans/follow-ups/follow-up-protocol-pointers-by-section.md`, which
+      holds the same root question.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 - [ ] Record each item of "Later work" as a follow-up item.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".

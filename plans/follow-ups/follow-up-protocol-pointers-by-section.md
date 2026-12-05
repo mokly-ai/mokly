@@ -1,16 +1,26 @@
-# Item pointers into protocol pages drift
+# Item line pointers into docs drift
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`,
   Milestone 38 review round 2 of `plans/storybook-support.md`: the wider fix
   of finding 559, its options B and D, which the final call split off.
-- **Location:** The line pointers into `docs/protocol/` in the items under
+  Widened on 2026-12-05 from the branch
+  `calummoore/mokly-connect-181-c-settlements-pqsm` with review item 219 of
+  the agent-runner embedding review, pull request 21 of
+  `Firna-AI/agent-runner`, 2026-12-04.
+- **Location:** The line pointers into docs in the items under
   `plans/follow-ups/`, which
+  `grep -oE 'docs/[A-Za-z0-9_./-]+\.md:[0-9]+' plans/follow-ups/*.md` lists,
+  and the pointers into protocol pages among them, which
   `grep -o -E 'docs/protocol/[a-z0-9/-]+\.md:[0-9]+' plans/follow-ups/*.md`
-  lists. `skills/plans/templates/follow-up.md`, the **Location** slot, and
-  `skills/plans/references/follow-up-items.md`, the sections "Writing an
-  item" and "Keeping an item current", in the `Firna-AI/skills` repository.
+  lists. In the `Firna-AI/skills` repository: the **Location** slot of
+  `skills/plans/templates/follow-up.md`, the sections "Writing an item" and
+  "Keeping an item current" of `skills/plans/references/follow-up-items.md`,
+  the **Location** slot in the section "Item layout" of
+  `skills/decisions-and-findings/SKILL.md`, the section "Finding format" of
+  `skills/implementation-review/SKILL.md`, and the section "Scope" of
+  `skills/implementation-review/references/review-prompt.md`.
   `tests/markdown_links.test.ts:22-30` and `:74`, which select the checked
   files and read inline anchors.
 - **Reason:** Option D changes the shared skills of every repository that
@@ -26,9 +36,15 @@
   - **Status line:** one line directly below the title of a protocol page that
     names the behaviour of the page that is not built yet.
 - **Background:**
-  - Follow-up items point to the protocol rules that their work depends on,
-    mostly with line pointers. The **Location** slot of the template asks for
-    "Each file path and line".
+  - Follow-up items point to the doc rules that their work depends on, mostly
+    with line pointers. The **Location** slot of the template asks for "Each
+    file path and line". The **Location** slot of the item layout in
+    `skills/decisions-and-findings/SKILL.md` asks for "The file path and
+    line".
+  - A review finding asks for "The file path and line reference when
+    possible", in the section "Finding format" of
+    `skills/implementation-review/SKILL.md`. The reviewer prompt asks the same
+    in its section "Scope". Findings become follow-up items.
   - Each edit above a rule moves the lines of that rule. A branch that adds a
     status line to a page moves every pointer into that page by two lines,
     the status line and its blank line.
@@ -42,8 +58,21 @@
     pointer into a page again when the page gains or loses lines.
   - No test may assert the words of a protocol page, under the repository
     rules of `AGENTS.md`.
-  - On 2026-12-01, the `grep` command of the **Location** found 801 line
-    pointers into protocol pages, in 291 items.
+  - On 2026-12-01, the protocol `grep` command of the **Location** found 801
+    line pointers into protocol pages, in 291 items. On 2026-12-05 the same
+    command found 1,206, in 391 items.
+  - On 2026-12-05, the docs `grep` command of the **Location** found 1,368
+    line pointers into Markdown files under a `docs/` folder, 3 of them
+    outside the top `docs/` folder. `grep -lE` with the same pattern listed
+    418 of the 1,095 items. `grep -oE '(README|AGENTS)\.md:[0-9]+' plans/follow-ups/*.md`
+    found 157, in 87 items. 9 of them are also among the 1,368, so the
+    README and `AGENTS.md` files add 148. The patterns miss a line number
+    without its path, such as `:228-229` after a first pointer, so the
+    counts are lower bounds.
+  - `Firna-AI/agent-runner` uses the same skills. After its pull request 21
+    of 2026-12-04, at least 47 doc line pointers stayed in 18 of its items,
+    and its item `plans/follow-ups/follow-ups-cite-docs-by-line.md` converts
+    them there.
 - **Problem:**
   - On 2026-12-01 the commit `f0cc14f0a` of the Storybook branch changed at
     least 48 line pointers into protocol pages, after the status lines of a
@@ -62,19 +91,36 @@
     155 to 156, `vite-setup-error-location.md:32` cites line 161 for a rule
     at lines 156 to 158, and `worker-native-load-versions.md:34` cites line
     156 for a rule at lines 149 to 151.
+  - New items keep adding line pointers, because the skills ask for a line.
+    The pointers into protocol pages grew from 801 to 1,206 in four days.
 - **Impact if no action:** A later branch can edit the wrong rule, or miss the
   rule that it must keep. Three items told a later branch to change a rule at
   a wrong line: `vite-tailwind-scan-scopes.md`,
   `vite-sass-outside-root-reads.md`, and `vite-tailwind-source-edit-reload.md`.
-- **Root question:** How do follow-up items point to the protocol rules that
-  they depend on, so that each pointer leads to its rule now and after later
-  edits of the page?
+  Each doc edit needs a manual search for the pointers that it moves.
+- **Root question:** How do follow-up items point to the doc rules that they
+  depend on, so that each pointer leads to its rule now and after later
+  edits of the doc?
 - **Options:** The letters follow the options of the review finding that
   found this class.
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
-    in prose, in the 17 items that the **Previous examples** name. Cost: the
-    next edit above a rule can move the line again. Effort: Small.
+    in prose, in the 17 items that the **Previous examples** name. A also
+    re-anchors the three doc pointers below, which the branch
+    `calummoore/mokly-connect-181-c-settlements-pqsm` found on 2026-12-05.
+    Cost: the next edit above a rule can move the line again. Effort: Small.
+    - `configured-sidecar-storybook-term-unused.md` cites line 544 of
+      `crates/mokly-cli/README.md` for the sentences on the term of
+      `configured_sidecar`. They are in the bullet of `src/changes_base.rs`
+      of the section "Key Code", from "`configured_sidecar` in the source
+      phase" to "meets the last condition".
+    - `disabled-github-copy-includes-cleanup-settings.md` cites lines 412-413
+      of `docs/ops/environment.md` for the paragraph "GitHub App
+      configuration is all-or-none" of its section "Delta Upload Settings".
+    - `maintenance-copy-under-delta-upload-heading.md` cites lines 402-444 of
+      the same page for the maintenance, GitHub, billing, outbound-link and
+      proxy paragraphs of the same section, from "Retention intervals
+      accept" to the end of the section.
   - **B.** In those 17 items, point to each protocol rule with a section link
     and the opening words of the rule. Use no line number for a protocol
     rule, also in **Location**. Keep line numbers for code. Benefit: the link
@@ -85,26 +131,38 @@
   - **C.** Add an inline anchor, such as `<a id="plugin-reports"></a>`, to
     each protocol paragraph that an item cites, and link to it. The link
     test already reads such anchors. Cost: a new markup rule in protocol
-    pages only to serve plans, and `docs/protocol/mokly-export.md` is at its
-    cap of 250 lines. Effort: Small.
+    pages only to serve plans, and `docs/protocol/mokly-vite-adapter.md`, a
+    page that items cite, is at its cap of 250 lines. Effort: Small.
   - **D.** Propose a rule to the shared skills repository: a follow-up item
     points to a doc rule by section link and the opening words of the rule.
     A change that adds or removes lines of a doc finds each pointer into it
     again by reading the target, and it turns each line pointer that it
-    finds into a section link. Cost: the shared instructions of every
-    repository change, and the rule lands after the merge. Effort: Small.
+    finds into a section link. The rule changes the four places of the
+    **Location** that ask for a line: the template, the item layout of
+    `decisions-and-findings`, and the finding format and the reviewer prompt
+    of `implementation-review`. Code keeps its path and line. Cost: the
+    shared instructions of every repository change, and the rule lands after
+    the merge. Effort: Small.
   - **E.** Do D, and apply B to the 17 items in the same change. The other
     items move to section links when a later change touches the doc that
     they cite. Effort: Small.
-  - **F.** Do D, and turn each of the 801 line pointers into protocol pages,
-    in 291 items, into a section link in one pass. Cost: each pointer needs
-    a read of its rule, which takes more than a day. Effort: Large.
+  - **F.** Do D, and turn each line pointer into protocol pages, 1,206 in 391
+    items on 2026-12-05, into a section link in one pass. Cost: each pointer
+    needs a read of its rule, which takes more than a day. Effort: Large.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
     no test apart from the link check, the repository rules forbid a test
     that asserts the words of a protocol page, and a test cannot tell a
     moved target from a line that still exists.
   - Change nothing: the next status line moves the pointers again.
+  - Convert the existing pointers without the rule of D, as the agent-runner
+    item `plans/follow-ups/follow-ups-cite-docs-by-line.md` does there: new
+    items keep adding line pointers, so it fails the goal for each later
+    item.
+  - A link and anchor check for a repository that has none, such as
+    agent-runner: it is a new gate there, and this repository already runs
+    `tests/markdown_links.test.ts`, which checks the section links of B and
+    D.
 - **Wider fix:** E. Section links survive the edits that move lines, the link
   test checks them, and the skill rule keeps new items and touched items in
   that form.
@@ -115,7 +173,8 @@
     shows it. Its option D proposed file-and-symbol anchors for code
     pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-    52 line pointers into code that moved, in 13 items.
+    57 line pointers into code that moved, in 13 items, at its first check.
+    After its widening of 2026-12-05, it records 61 in 21 items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
@@ -142,10 +201,50 @@
       rule on PostCSS and Vite record keys, and the same README edits moved
       that rule 10 lines down.
     - The fix gave each pointer the opening words of its rule.
+  - In `Firna-AI/agent-runner`, nine of ten doc pointers in three items
+    pointed one line above their rules, because commits `f9104d3` of
+    2026-12-01 and `dab30a8` of 2026-12-02 had added a line above them.
+    Commit `0c440ee` of its pull request 21 moved eight of the ten further,
+    and review finding 216 of that pull request turned all ten into section
+    links in commit `61bbf8b`.
+  - On 2026-12-05 the branch `calummoore/mokly-connect-181-c-settlements-pqsm`
+    added lines to `docs/protocol/npm-release.md`, `docs/ops/environment.md`,
+    `crates/mokly-cli/README.md`, `crates/mokly-cli/src/entry.rs`,
+    `scripts/release/manifest.mjs`, `scripts/release/package_reports.mjs`
+    and `tests/release_native.test.ts`. That moved 27 line pointers with a
+    full path, in 15 items. The branch moved 14 of them, in 7 items, with
+    their text. One, line 34 of `scripts/release/package_reports.mjs` in
+    `folder-evidence-line-pointers.md`, quotes history, and the line number
+    beside it moved with the code. The other 12, in 7 items, already pointed
+    at other text at `46e5e47e0`, before the branch. They show that pointers
+    into code drift as pointers into docs do. The 9 code pointers among
+    them widen `folder-evidence-line-pointers.md`, and the 3 doc pointers
+    are part of option A here:
+    - Line 77 of `crates/mokly-cli/src/entry.rs`, 4 times in
+      `default-sidecar-count.md`, 2 times in
+      `sidecar-limit-named-core-count.md` and once in
+      `follow-up-text-errors-2026-12-03.md`. The line held a closing brace,
+      not the `Environment` value. `sidecar-limit-named-core-count.md` also
+      gives the same line twice without the path.
+    - Line 43 of `crates/mokly-cli/src/entry.rs`, 2 times in
+      `rich-width-source-stream.md`. The line read the `CI` variable, not the
+      width code.
+    - Line 544 of `crates/mokly-cli/README.md`, in
+      `configured-sidecar-storybook-term-unused.md`.
+    - Lines 412-413 of `docs/ops/environment.md`, in
+      `disabled-github-copy-includes-cleanup-settings.md`, and lines 402-444,
+      in `maintenance-copy-under-delta-upload-heading.md`.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
     beside each pointer. One change to the skills can cover both.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class, mostly for pointers into code. Its four doc pointers, two
+    into `product-accounts-and-roles.md` and two into
+    `packages/desktop/README.md`, take the form of D here.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same cause and fix. It corrects stale facts and pointers of sixteen
+    items in one pass, and one of its pointers is among the 12 above.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     an earlier case of the class in one item. Its own fix stays separate.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
@@ -154,10 +253,12 @@
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for the section "Keeping an item current". One pull request
     can carry both.
-  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md)
-    and [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md):
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md),
+    [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md),
+    [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md)
+    and [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
     other changes to the template `skills/plans/templates/follow-up.md`. One
-    pull request to the skills repository can carry all three.
+    pull request to the skills repository can carry all of them.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
     options that interact. They record the older problems of 16 of the 17
@@ -171,10 +272,16 @@
     here names that section and the **Location** slot of that template as
     the places of the rule of D. One pull request to the skills repository
     can carry both. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same goal for copied protocol rules. Its option C replaces each
+    copied rule with a section link, the form of D here.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
     options that interact. It corrects line pointers into protocol pages in
     `vite-renderer-pruning-css-modules.md`, and its option C gives them
     section links in the form of D here.
+  - [markdown-check-lacks-pr-39-rules.md](./markdown-check-lacks-pr-39-rules.md):
+    the same link test. That test checks the section links that D asks for,
+    so the link rules of that item apply to them.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

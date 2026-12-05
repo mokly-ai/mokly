@@ -1,0 +1,43 @@
+# Release builds can link system libgit2 and zlib
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from the branch `calummoore/mokly-connect-181-c-settlements-pqsm`: a problem outside the scope that the docs work on the license notices of decision 204 of the Mokly connect plan found.
+- **Location:** The Unix dependencies at `crates/mokly-cli/Cargo.toml:72-93`. `libgit2-sys` 0.18.8+1.9.7 and `libz-sys` 1.1.33 in `Cargo.lock`. The release build command at `scripts/release/native_build.mjs:20-35`. `assertNoCryptoLibrary` at `scripts/release/native_tls.mjs:7-10`, and the record of dynamic libraries at `scripts/release/native.mjs:77`. The build matrices at `.github/workflows/release.yml:163-178`, `.github/workflows/release-check.yml:19-34` and `.github/workflows/native-bootstrap.yml:39-54`. The `git2` dependency at `crates/runner-files/Cargo.toml:14` of `Firna-AI/agent-runner` at `ae0c8c4`.
+- **Reason:** This branch did not add the dependency: Milestone 6 of the Mokly connect plan added it, in commit `f1036e3d3`, which is not on `origin/main`. On 2026-12-05 the user let the agents that run the plans send a problem outside the changes of a branch to a follow-up item, so the fix waits for a later branch.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Release runner:** the GitHub-hosted machine that builds the `mokly` binary of one target in the release workflow `.github/workflows/release.yml`.
+  - **Bundled copy:** a C library that a `-sys` crate compiles from the sources that it ships, in place of linking a library of the build host.
+  - **`pkg-config`:** the tool that a build script uses to find a library that the build host has installed.
+- **Background:**
+  - The `mokly` binary of Linux and macOS embeds agent-runner. Its crate `runner-files` reads Git through `git2` 0.21.0, which links libgit2 through `libgit2-sys` 0.18.8+1.9.7, which links zlib through `libz-sys` 1.1.33.
+  - The build script of `libgit2-sys` asks `pkg-config` for a system libgit2 from 1.9.7 up to 1.10.0, unless its `vendored` feature is on: `try_to_use_system_libgit2 = !vendored && !zlib_ng_compat`. When it finds one, it links that library and compiles no bundled code. `libgit2_sys::vendored()` returns whether the build used the bundled copy.
+  - `LIBGIT2_NO_VENDOR=1` forces the system libgit2 even when the `vendored` feature is on, and the build fails when it finds none, at `build.rs:91-110` of `libgit2-sys`.
+  - `runner-files` declares `git2 = { version = "0.21.0", default-features = false }`. The default features of `git2` 0.21.0 are empty, and no crate of the graph turns on the `vendored-libgit2` feature of `git2` or the `vendored` feature of `libgit2-sys`.
+  - The build script of `libz-sys` asks `pkg-config` for zlib with its cargo metadata on, at `build.rs:47-50`. When `pkg-config` finds zlib, `pkg-config` 0.3.34 prints `cargo:rustc-link-lib=z`, at `src/lib.rs:951-953`, so the binary links the system zlib. The script also links the system zlib when a test build with `-lz` works. It compiles its bundled zlib only when that test build fails.
+  - The `static` feature of `libz-sys`, or `LIBZ_SYS_STATIC=1`, skips both probes and compiles the bundled zlib. `LIBZ_SYS_STATIC=0` overrides the `static` feature, at `build.rs:255-272` of `libz-sys`.
+  - On macOS the SDK always resolves `-lz`, so each macOS binary that holds `libz-sys` links `/usr/lib/libz.1.dylib`. That case is common but harmless, because every macOS has that library. The likelihood of this item is for the Linux case.
+  - The release builds run `cargo zigbuild --locked --release` for the Linux targets at the glibc floor 2.28, and `cargo build --locked --release` for macOS, in `nativeBuild` of `scripts/release/native_build.mjs`. The runners are `ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-26` and `macos-26-intel`. The release check and the native bootstrap run the same `nativeBuild` on the same runners, in `.github/workflows/release-check.yml` and `.github/workflows/native-bootstrap.yml`.
+  - Each release records the dynamic libraries of each binary in `tls-dependencies.txt`. `assertNoCryptoLibrary` rejects only an OpenSSL, BoringSSL or AWS-LC library, so a binary that needs a system `libgit2` or `libz` passes.
+  - Nobody checked whether a release runner has a system libgit2 of 1.9.x or the zlib development files, or whether `cargo zigbuild` lets the build scripts find them.
+- **Problem:** A Linux release runner with a system libgit2 from 1.9.7 up to 1.10.0, or with the zlib development files, gives a `mokly` binary that links that library dynamically, and no release check fails. The code shows this path, but nobody reproduced it.
+- **Impact if no action:** A released binary that needs a library that the user's machine lacks does not start. A system libgit2 1.9 is rare on users' machines, so that case breaks `mokly` for most users of the target.
+- **Root question:** How does each released `mokly` binary hold the bundled libgit2 and zlib, whatever the build host has installed?
+- **Options:**
+  - **A.** Declare `libgit2-sys` with its `vendored` feature and `libz-sys` with its `static` feature as Unix dependencies in `crates/mokly-cli/Cargo.toml`. Cargo feature unification then builds the bundled copies on each host, local builds included, unless the environment sets `LIBGIT2_NO_VENDOR=1` or `LIBZ_SYS_STATIC=0`. Add regression tests: one asserts `libgit2_sys::vendored()`, and one reads the NEEDED list of the built Linux binary, as `tls-dependencies.txt` records it, and finds no `libz`. Effort: Small.
+  - **B.** Ask agent-runner to turn on the `vendored-libgit2` feature of `git2` in `runner-files`, and move the pin of agent-runner. It needs a change in another repository, and it covers zlib only if agent-runner also asks for the static zlib. Effort: Medium.
+  - **C.** A release check that allows only a reviewed list of dynamic libraries for each target. It covers the three workflows that run `nativeBuild`: the release, the release check and the native bootstrap. It catches any library that a build host adds, also through a future crate. It is a new gate. Effort: Medium.
+- **Left out:**
+  - Environment variables in the release build: `LIBZ_SYS_STATIC=1` forces the bundled zlib, but `libgit2-sys` has no variable that forces its bundled copy, so A is better on every point.
+  - Change nothing: a release from a runner with a system libgit2 breaks the binary.
+- **Wider fix:** C. Only C catches a host library that a future crate links, while A removes the two cases that exist now.
+- **Previous examples:** The release already guards one case of this class: `assertNoCryptoLibrary` rejects a dynamically linked crypto library.
+- **Related:**
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same crates, because the notices file of the Linux and macOS packages holds the notices of the bundled libgit2 code, which a binary that links a system libgit2 does not contain.
+  - `plans/follow-ups/intel-macos-release-runner.md`: the same file. It changes the `darwin-x64` runner row of the build matrix that this item cites, and a new runner can have other system libraries.
+  - `plans/follow-ups/dependency-and-rust-updates.md`: the same file, `Cargo.lock`. Under option A, the new direct pins of `libgit2-sys` and `libz-sys` must move with each update of `git2`.
+- **Recommendation:** A. Two manifest lines force the bundled copies on each host that does not override them. C best protects the codebase, because it also catches a library that a future crate links, but it adds a gate, so only the user can choose it.
+- **Action:** fix after merge, apply A, because the fix waits for a later branch, and the pull request of the Mokly connect plan into `main` lists this item, so A can land before that merge.
