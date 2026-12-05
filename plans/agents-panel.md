@@ -1898,13 +1898,18 @@ My calls of 2026-12-05, from the drawings of a refused login:
   no control, as the member drawing reads every row.
 - The panel's line stands over the composer, in the look of the credit line,
   with the warning glyph. It says "Your Claude login stopped working" or
-  "This workspace’s Claude login stopped working", and **Replace** at its end
-  opens that login's Agents pane. Reason: decision 403 C calls it a line,
-  and the credit line is the panel's line about what pays for a turn.
+  "This workspace’s Claude login stopped working". Reason: decision 403 C
+  calls it a line, and the credit line is the panel's line about what pays
+  for a turn.
+- **Replace** ends the line of the starter's own login and opens the
+  starter's Agents pane. The workspace login's line has no Replace, for any
+  reader. Reason: the starter can always replace their own login, and
+  decision 403 C clears the workspace login's mark in the workspace Agents
+  pane, where owners and admins act. Changed on 2026-12-05 by review finding
+  801, from a Replace that showed to owners and admins only, which needed a
+  drawing for each role.
 - Only the session's starter has the line, as only the starter has the
-  composer and the credit line. Replace of the workspace login shows to
-  owners and admins only. A member reads the same line with no Replace,
-  because the turns go on, and only an owner or an admin can replace it.
+  composer and the credit line.
 - The line stands while the login that the starter's next turn tries first
   is refused, so it also explains the failed turn that marked the login. It
   goes once the owner replaces or removes that login. When both logins are
@@ -2297,6 +2302,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
+- [ ] Propose, as one decision, how the app opens the Agent tab's phone sheet
+      at its expanded height where a notice stands under the log, as
+      `viewer-chrome-agent.md` requires: `@mokly/viewer` keeps the sheet's
+      height in its own store, and a host tab cannot ask for it
+      (`packages/viewer/src/shell/sheets.tsx`). Found by the review of
+      Milestone 38 on 2026-12-05.
 
 ## Milestone 14: Publish to the branch
 
@@ -2754,8 +2765,10 @@ words that no page states yet.
 - [ ] State in `agent-logins.md`, "Login Order", and in
       `viewer-chrome-agent.md`, "The Agent Tab", the line of a turn that
       skipped a refused login: its words, its place over the composer and
-      the credit line, Replace, who reads it, and when it shows, as the
-      calls from the mockups of Milestone 38 say.
+      the credit line, Replace on the line of the starter's own login only,
+      who reads it, when it shows, and that the phone sheet keeps its
+      compact height, as for the credit line, as the calls from the mockups
+      of Milestone 38 say.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
@@ -2826,6 +2839,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - `host-tab-width-can-hide-the-stage.md` (600) and
   `catalogue-maximum-ignores-right-panel.md`, from Milestone 36.
 - `mockup-child-drawings-can-match-their-parent.md` (306), from Milestone 37.
+- `agent-sheet-height-rule-untested.md` and its decision
+  `agent-reader-line-sheet-height.md`, from the review of Milestone 38, and
+  `static-build-fails-after-an-imported-stylesheet-edit.md`, which the
+  mockup work of Milestones 30 and 38 met.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 

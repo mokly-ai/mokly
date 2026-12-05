@@ -129,3 +129,24 @@ export function SettingsWorkspaceAgentsMemberScreen({
     />
   );
 }
+
+/**
+ * Mokly Team's refused API key read by a member or a reviewer: the badge
+ * beside Claude and the kind, with no Replace and no menu.
+ */
+export function SettingsWorkspaceAgentsMemberRefusedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentsPane
+      scope="workspace"
+      state="default"
+      viewport={viewport}
+      reader="member"
+      refused
+      screen="product/settings/workspace-agents/member/refused"
+    />
+  );
+}

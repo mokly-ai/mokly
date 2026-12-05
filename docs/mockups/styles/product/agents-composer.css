@@ -33,11 +33,12 @@
   > svg {
   color: var(--mk-color-warning);
 }
-/* The skipped login's words take the room, so Replace ends the line, and
-   the line keeps 4px above and below Replace, so it stays near the credit
-   line's height; the credit line under it joins it as one group over the
-   composer. */
-[data-color-scheme] .fo-agent-skipped {
+/* The skipped login's words take the room. On the starter's own login,
+   Replace ends the line, and the line keeps 4px above and below Replace, so
+   it stays near the credit line's height; the workspace login's line has no
+   Replace and keeps the credit line's padding. A credit line under the line
+   joins it as one group over the composer. */
+[data-color-scheme] .fo-agent-skipped[data-action] {
   padding-block: var(--mk-space-1);
 }
 [data-color-scheme] .fo-agent-skipped > span {

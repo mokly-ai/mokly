@@ -35,32 +35,39 @@ export function CreditNotice({ line }: { line: CreditLine }) {
   );
 }
 
-/** The drawing of each refused login's pane, which Replace opens. */
-const refusedPanes = {
-  personal: "product/settings/agents/refused",
-  workspace: "product/settings/workspace-agents/refused",
-} as const satisfies Record<LoginScope, string>;
+/** The drawing of the starter's refused login in his pane, which Replace opens. */
+const refusedPane = "product/settings/agents/refused";
 
 /**
  * One quiet line over the composer, and over the credit line where the turn
  * ran on Mokly credits, after a turn that skipped a refused login: the
  * starter's own, or the workspace's. It names that login, with the warning
- * ink on its glyph, as a low pool's credit line does, and Replace ends it,
- * for a starter who can replace that login.
+ * ink on its glyph, as a low pool's credit line does. Replace ends the line
+ * of the starter's own login, which the starter can always replace. The
+ * workspace's line has none: owners and admins replace that login in the
+ * workspace's Agents pane, which shows the mark.
  */
 export function SkippedLoginNotice({ login }: { login: LoginScope }) {
   const copy = agentCopy.skipped;
+  const replace = login === "personal";
   return (
-    <div className="fo-agent-skipped" data-tone="warning" role="status">
+    <div
+      className="fo-agent-skipped"
+      data-tone="warning"
+      data-action={replace ? "replace" : undefined}
+      role="status"
+    >
       <Icon name="problem" size={14} />
       <span>{copy.login[login]}</span>
-      <Action
-        instance="agent-replace-login"
-        label={copy.action}
-        to={refusedPanes[login]}
-        tone="quiet"
-        size="sm"
-      />
+      {replace && (
+        <Action
+          instance="agent-replace-login"
+          label={copy.action}
+          to={refusedPane}
+          tone="quiet"
+          size="sm"
+        />
+      )}
     </div>
   );
 }

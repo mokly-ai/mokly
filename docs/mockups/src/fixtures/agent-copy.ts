@@ -85,7 +85,8 @@ export const agentCopy = {
   },
   /**
    * The line over the composer when the turn skipped a refused login: the
-   * starter's own, or the workspace's. Replace opens that login's pane.
+   * starter's own, or the workspace's. Replace ends the line of the
+   * starter's own login only.
    */
   skipped: {
     login: {

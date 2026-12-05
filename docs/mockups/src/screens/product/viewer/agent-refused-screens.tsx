@@ -42,7 +42,8 @@ export function AgentRefusedScreen({ viewport }: { viewport: Viewport }) {
 /**
  * Alex, an admin with no login of his own, after his turn in his own
  * session, which skipped the workspace's refused API key and ran on Mokly
- * credits: the line names the workspace's login, with Replace, and the
+ * credits: the line names the workspace's login, with no Replace, because
+ * owners and admins replace it in the workspace's Agents pane, and the
  * credit line stands under it, nearest the composer.
  */
 export function AgentRefusedWorkspaceScreen({

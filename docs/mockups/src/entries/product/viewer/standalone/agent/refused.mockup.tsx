@@ -39,7 +39,7 @@ export default defineScreen({
       slug: "workspace",
       title: "Agent · Refused workspace login",
       description:
-        "Agent — Alex, an admin with no login of his own, after his turn in his own session, which skipped the workspace's refused API key and ran on Mokly credits. The line says that the workspace's Claude login stopped working, with Replace, over the credit line.",
+        "Agent — Alex, an admin with no login of his own, after his turn in his own session, which skipped the workspace's refused API key and ran on Mokly credits. The line says that the workspace's Claude login stopped working, with no Replace, over the credit line.",
       tags: ["product", "canvas", "viewer", "agent", "workspace"],
       props: { state: "workspace" },
     },

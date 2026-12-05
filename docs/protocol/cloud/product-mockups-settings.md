@@ -123,6 +123,7 @@ five drawings:
 | `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Claude over the workspace's pane, on an API key                             |
 | `product/settings/workspace-agents/connect/endpoint` | `product/settings/workspace-agents/connect` | Variant  | The same modal on an own endpoint                                                                 |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
+| `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu       |
 | `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
