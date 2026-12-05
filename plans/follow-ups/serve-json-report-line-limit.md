@@ -1,0 +1,42 @@
+# The JSON reporter omits its line limit
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because `mokly connect` runs the Serve of the checkout's own CLI, so each released Connect reader stays in use with later Serve writers.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, review round 2, item 346, with the new options of its check.
+- **Location:** `docs/protocol/mokly-serve-host.md`, section "JSON Reporter" (the rule that a host ignores an unknown `state` and an unknown field, and the rule that each line is one JSON object followed by LF). `crates/mokly-cli/src/connect/serve/report.rs:7-8` (`REPORT_BYTES`) and `:18-35` (`JsonReport::ready`, which drops a longer line). `crates/mokly-cli/src/connect/serve/launch.rs:153-176` (`read_ready`). `crates/mokly-cli/src/connect/serve/_tests_/report_tests.rs:30-57` (the test `connect_json_report_ignores_non_loopback_and_oversized_listening_lines`). `crates/mokly-cli/README.md:396-400` (the sentence on the reader). `docs/protocol/mokly-connect.md:152-187` (the warnings of Connect).
+- **Reason:** Each option except C adds a rule for hosts, which the agents-panel user decision of 2026-12-05 leaves to the user, and C removes the memory bound of the reader.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **JSON reporter:** the Serve output mode that `MOKLY_OUTPUT=json` selects, which writes one JSON line on stdout for each state: `listening`, `ready`, `failed`, and `stopped`.
+  - **Connect:** `mokly connect`, the hidden command that links a checkout to a host, starts Serve with the JSON reporter, and forwards the screen requests of the host to Serve.
+  - **Report line:** one line of the JSON reporter, a JSON object followed by LF.
+- **Background:**
+  - The section "JSON Reporter" of `docs/protocol/mokly-serve-host.md` defines four report lines. The `listening` line has about 50 bytes today, such as `{"state":"listening","url":"http://127.0.0.1:43127"}`.
+  - The section says: "A host ignores a line with an unknown `state`, and it ignores an unknown field, so that a later version can add both." It also says: "Each line is one complete JSON object followed by LF." It gives no size limit.
+  - Connect starts Serve with `MOKLY_OUTPUT=json` and `--port 0` (`launch.rs:102-108`). `read_ready` reads the stdout of Serve. It keeps at most 1,025 bytes of a line and consumes the rest, so its memory stays bounded.
+  - `JsonReport::ready` drops each line longer than `REPORT_BYTES`, 1,024 bytes, LF included. It keeps the loopback address of a `listening` line and releases it on the next `ready` line. A `ready` line with no kept address gives nothing. Connect writes no warning in either case.
+  - `Supervisor::run` publishes `starting` at `crates/mokly-cli/src/connect/serve/supervisor.rs:53`. After it selects the CLI, `serve_once`, at `:90-128`, waits until a `ready` line gives a loopback address or Serve exits. The start has no time limit.
+  - The test `connect_json_report_ignores_non_loopback_and_oversized_listening_lines` gives a `listening` line with an unknown field of 1,024 bytes, and it checks that the next `ready` gives no address. It also checks that a `listening` line of exactly 1,024 bytes, LF included, still gives its address on the next `ready`.
+  - The value 1,024 came with the commit `3e7e17ead`, which added the hidden `mokly connect` command, when the reader read the plain listening line of Serve. No recorded decision chose the value.
+  - Connect bounds each stderr line of Serve at 64 KiB, and it replaces a longer line with the warning `A serve output line was too long to show.` (`docs/protocol/mokly-connect.md:160` and `:189-191`).
+  - The Connect link page states its own limits: 64 KiB for the whole 200 exchange answer, whitespace and unknown fields included (`docs/protocol/mokly-connect-link.md:52-55`), and 4 KiB for one status line, LF included (`docs/protocol/mokly-connect-link.md:233`).
+  - The Connect page says: "each failure that the command recovers from prints its cause, because the host sees only a `stopped` line" (`docs/protocol/mokly-connect.md:186-187`).
+  - Connect runs the Serve of the checkout's own CLI when the `serve --help` of that CLI lists `--host-origin`. `crates/mokly-cli/src/connect/serve/select.rs:78-81` makes that check, and `crates/mokly-cli/README.md:394-396` states it. So the Serve that writes the report can come from a later release than the Connect that reads it.
+  - A user decision of 2026-12-05 for the agents-panel plan lets the working agent settle an edge case inside a recorded decision as a design call. Under it, only a new gate or rejection, a change of a stored format or a frame message, a reversal of a user decision, or a new rule for hosts goes to the user.
+- **Problem:** Connect drops each report line over 1,024 bytes, LF included, but the section "JSON Reporter" states no limit. So a later Serve that adds a large field under the extension rule loses its `listening` line in Connect.
+- **Impact if no action:** A later Serve can follow the documented extension rule and still leave Connect in `starting` while Serve runs. The screen forwarding address stays unset, and Connect names no cause.
+- **Root question:** How can Serve add startup information while every reader still finds its address?
+- **Options:**
+  - **A.** State in the section "JSON Reporter" of `docs/protocol/mokly-serve-host.md` that each report line is at most 1,024 bytes, unknown fields and LF included. The current reader and writer stay. Effort: Small.
+  - **B.** Keep the fields of the `listening` and `ready` lines fixed, and put future startup data into new lines with their own `state`. A later writer then cannot extend a known state, so the extension rule of the section changes. Effort: Small.
+  - **C.** Remove the bound from the reader of Connect. A child process can then make Connect keep a line of any size in memory. Effort: Small.
+  - **D.** A, and Connect writes a warning when it drops a report line over the limit, or when it gets `ready` with no usable `listening` line. Add the warning to the warning list of `docs/protocol/mokly-connect.md`. Effort: Small.
+  - **E.** Read the known fields as the line arrives, and skip unknown values without keeping them, so that memory stays bounded at any line length. This keeps the extension rule, but it needs a stated size limit for the known values, such as `url`, and it adds parser work. Effort: Large.
+- **Left out:** A Connect warning without a stated limit, because a writer then still cannot learn the limit before it passes it. A larger limit alone, such as the 64 KiB bound of stderr lines, because a later field can still pass it, and the section still states no limit. A larger stated limit is A with another value.
+- **Wider fix:** B. Fixed startup lines keep the address readable whatever data a later Serve adds.
+- **Previous examples:** Since the commit `3e7e17ead`, the reader of the 200 exchange answer has refused an answer over 64 KiB (`ANSWER_BYTES` in `crates/mokly-cli/src/connect/exchange.rs`). Before the commit `effea509f` of 2026-12-04, `docs/protocol/mokly-connect-link.md` stated no such limit, and its section "Versions" let a host add answer fields with no new version. That commit stated the limit, unknown fields included, and changed that rule.
+- **Related:**
+  - `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`: a weak link. The same file, `crates/mokly-cli/src/connect/serve/launch.rs`, and the same kind of gap: Connect can run a Serve of another release, and a mismatch then leaves the host with only `starting` or `stopped` status lines.
+- **Recommendation:** D. It makes the current limit visible to each writer, and Connect then names the cause of a start that never becomes ready. B best protects the codebase, because fixed startup lines keep the address readable whatever data a later Serve adds.
+- **Action:** ask the user, because each option except C adds a rule for hosts, such as a size limit, fixed startup lines, or a warning, which the agents-panel user decision of 2026-12-05 leaves to the user, and C removes the memory bound of the reader.

@@ -100,14 +100,13 @@ command: a validation-only run is `build --strict` into a temporary
 directory. Every warning follows the count and failure boundary in
 [Build Warnings](./mokly-build-warnings.md).
 
-Common options are `--config <path>`, `--sidecars <n>` under the sidecar
-contract, and the opt-in `--debug-timings` of the
-[diagnostic contract](./mokly-timings.md). Serve accepts `--port`, `--base`,
-`--watch`, `--no-watch`, and `--open`. `build` accepts `--out`, `--base`, `--strict`, and `--no-changes`. `publish`
-accepts `--base`, `--no-changes`, and the options of the upload contract; it
-has no `--out`. `--out` on `serve` is rejected. Screen comparisons are requested
-from the catalogue. A flag after the package name belongs to Mokly; docs must
-show npx arguments in a form that is unambiguous to current npm.
+The [help and version contract](./mokly-terminal-help.md) gives the options of
+each command. The [sidecar contract](./mokly-sidecar.md) defines `--sidecars`,
+and the [diagnostic contract](./mokly-timings.md) defines the opt-in
+`--debug-timings`. `publish` has no `--out`, and `--out` on `serve` is
+rejected. Screen comparisons are requested from the catalogue. A flag after the
+package name belongs to Mokly; docs must show npx arguments in a form that is
+unambiguous to current npm.
 
 Every long option taking a value accepts `--name=value` as well as
 `--name value`. Split at the first `=` only. Assigned values may start with

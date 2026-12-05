@@ -86,6 +86,7 @@ mod serve_services;
 mod serve_shutdown;
 mod serve_signals;
 mod serve_state;
+mod serve_terminal;
 mod serve_timing;
 mod serve_trace;
 mod serve_trace_cache;

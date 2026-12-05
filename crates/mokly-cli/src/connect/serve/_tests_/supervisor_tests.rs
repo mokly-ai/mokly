@@ -44,6 +44,7 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         bundled: &bundled(),
         pause: &pause,
         checkout: &checkout(),
+        host_origin: "https://host.example",
         publish: &|_| {},
         address: &address,
         reporter: &reporter,
@@ -89,8 +90,8 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
 async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
     let launcher = Unimock::new(
         ServeLauncherMock::start
-            .each_call(matching!(_, _, _))
-            .answers(&|_, _, _, _| {
+            .each_call(matching!(_, _, "https://host.example", _))
+            .answers(&|_, _, _, _, _| {
                 Err(LaunchError::Spawn(io::Error::from_raw_os_error(
                     libc::ENOENT,
                 )))
@@ -105,6 +106,7 @@ async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
         bundled: &bundled(),
         pause: &pause,
         checkout: &checkout(),
+        host_origin: "https://host.example",
         publish: &|state| output.0.lock().unwrap().push(Observed::Status(state)),
         address: &ServeAddress::default(),
         reporter: &reporter,
@@ -213,6 +215,7 @@ impl ServeLauncher for FakeLauncher {
         &self,
         _: &SelectedCli,
         _: &Path,
+        _: &str,
         _: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (send, receive) = mpsc::unbounded_channel();

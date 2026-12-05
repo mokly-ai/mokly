@@ -11,7 +11,10 @@ other crate depends on it.
 
 - Parse `serve`, `build`, and `publish` with clap.
 - Use watched Serve when the command is omitted.
-- Select plain or rich output and protect terminal diagnostics.
+- Pass the `--host-origin` value of Serve to the server application and to
+  each document backend.
+- Select plain or rich output, or the JSON reporter of Serve, and protect
+  terminal diagnostics.
 - Keep success and failure exit statuses at 0 and 1.
 - Load JSON configuration, validate the catalogue, and render every HTML or
   JavaScript view.
@@ -350,6 +353,25 @@ and display width bounds under the
 props, or error payloads. `MOKLY_DIAGNOSTIC=1` adds the redacted cause chain
 and any supplied sidecar JavaScript stack.
 
+The binary selects plain mode, rich mode, or the
+[JSON reporter](../../docs/protocol/mokly-serve-host.md#json-reporter) of
+Serve. `MOKLY_OUTPUT=json` selects the JSON reporter only when the command is
+Serve, so the binary selects the reporter after parsing. The JSON reporter
+formats text as plain mode does. `ServeTerminal` writes the JSON state lines
+to stdout and sends the plain text of Serve to stderr. The binary creates
+`ServeTerminal` after option validation. So a `cli-invalid` failure writes no
+state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
+
+`--host-origin` lets one host page on another origin use Serve, under the
+[serve host contract](../../docs/protocol/mokly-serve-host.md). The grammar
+parses the value with the `HostOrigin` parser of `mokly-server`, so an invalid
+value fails with `cli-invalid` before Serve starts. Serve gives the same
+`HostOrigin` to its `Application` and to the `GraphDocuments` of each catalogue
+state, also after a watched rebuild. `mokly-server` then adds the response
+headers, admits the render calls of the host origin, and adds the frame probe.
+A reserved frame probe attribute in a document reaches the terminal as
+`build-invalid`, with the detail of the static build.
+
 The hidden `connect` command links a checkout to a host. The top-level help
 and the CLI guides do not list it. `mokly connect --help` prints its own help,
 and a snapshot test checks it. The
@@ -365,13 +387,17 @@ the screen forwarding to serve, the fixed loopback origin, the branch watcher,
 the machine ID file, and the output lines.
 
 Serve runs as a child process in its own process tree. Its stderr reaches the
-terminal only through the redactor. The command runs the
-serve of the checkout's CLI only when the `serve --help` of that CLI lists
-`--host-origin`. No released CLI lists that option yet, so today the command
-runs serve from its own binary. The command does not pass a host origin to
-serve yet. The `ServeReport` interface reads the startup report of serve. Its
-only implementation, `PlainReport`, selects plain output for serve and reads
-the `Mokly listening at` line.
+terminal only through the redactor. The command starts serve with `--config`,
+`--port 0`, `--host-origin` with the `hostOrigin` of the exchange, and
+`MOKLY_OUTPUT=json`. That value replaces any `MOKLY_OUTPUT` that the command
+inherits. So serve uses its JSON reporter and writes its plain text to stderr.
+The command runs the serve of the checkout's CLI only when the `serve --help`
+of that CLI lists `--host-origin`. A checkout CLI from before that option does
+not list it, so the command then runs serve from its own binary. `JsonReport`
+reads the stdout of serve. It takes the loopback address from the `listening`
+line. After the `ready` line, the command reports serve as ready and forwards
+requests to that address. The reader ignores every other line, and each line
+longer than 1,024 bytes.
 
 The binary embeds the agent runner. On Unix, `mokly-cli` depends on the
 agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
@@ -417,8 +443,8 @@ changed.
 ### Key Code
 
 - [`src/main.rs`](./src/main.rs) and [`src/entry.rs`](./src/entry.rs) start
-  the binary, select the command and the output mode, and map the result to
-  the exit status.
+  the binary, select the command and the reporter, and map the result to the
+  exit status.
 - [`src/allocator.rs`](./src/allocator.rs) defines the `PurgeDelay` boundary
   and its mimalloc implementation, `MimallocPurgeDelay`. `Source::finished`
   calls `return_freed_memory_sooner` after each ready Changes result. Only the
@@ -431,7 +457,8 @@ changed.
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`
   hold a `mokly_publish::redaction::Secret`, so `Debug` output never shows a
-  token.
+  token. `Serve.host_origin` holds the `HostOrigin` that the parser of
+  `mokly-server` gives for `--host-origin`.
 - [`src/render_runtime.rs`](./src/render_runtime.rs) creates the render cache
   and composes the shared JavaScript and HTML rendering services of one
   command. It adds the bundle store to the pool and returns the command's
@@ -482,12 +509,20 @@ changed.
 - [`src/entry_serve.rs`](./src/entry_serve.rs) and
   [`src/serve.rs`](./src/serve.rs) compose, prepare, and close Serve.
   `entry_serve.rs` passes the terminal output of Serve to
-  `ServeServices::new`, and it calls `Progress::ready` with the readiness
-  layout inside the serve phase.
+  `ServeServices::new`. Inside the serve phase, it calls `Progress::ready`
+  with the readiness layout and then `ServeTerminal::ready` with the listening
+  URL.
 - [`src/serve_progress.rs`](./src/serve_progress.rs) defines `ServeProgress`,
   the one terminal owner of Serve. It erases progress before each durable
   line, holds one cache notice until `Progress::ready` writes the readiness
   layout, and drops that notice when startup fails or is cancelled.
+- [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
+  which writes the JSON state lines to stdout and sends the plain text of
+  Serve to stderr when the binary selects `Reporter::Json`.
+- [`src/serve_state.rs`](./src/serve_state.rs) defines `NativeServeState`,
+  which gives the host origin to the `GraphDocuments` of each catalogue state,
+  and `serve_delivery::create` gives the same host origin to the
+  `Application`.
 - [`src/serve_services.rs`](./src/serve_services.rs) shares one pool and
   cache across Serve preparation and live views. It gives the sidecar gate
   the command's `Diagnostics` reporter. `ServeServices::new` takes that
@@ -566,7 +601,9 @@ changed.
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
   [`src/redaction.rs`](./src/redaction.rs) select the reporter, fix the error
-  categories and recovery copy, and redact tokens and terminal controls. The
+  categories and recovery copy, and redact tokens and terminal controls.
+  `select` in `output.rs` returns `Reporter::Text` with a `Mode`, or
+  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. The
   redactor collects the `--token`, `--code`, and `MOKLY_TOKEN` values before
   validation, so it also redacts a malformed value. `Redactor::with_secret`
   adds one more secret: the binary adds the `MOKLY_CONNECT_CODE` value, and
@@ -777,7 +814,8 @@ changed.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
-  defines `ServeLauncher` and `ServeProcess`.
+  defines `ServeLauncher` and `ServeProcess`. Its `SystemLauncher` starts
+  serve with `--host-origin` and `MOKLY_OUTPUT=json`.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
   process tree of each child. It removes `MOKLY_CONNECT_CODE` and
   `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
@@ -785,10 +823,11 @@ changed.
   through the redactor, which holds the code and the link token, to the
   command output. It reads to the end of the stream, also during a stop.
   [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
-  `ServeReport` and `PlainReport`.
+  `JsonReport`, which keeps the loopback address of the `listening` line and
+  returns it at the `ready` line.
   [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts
   serve again after each exit and puts its state on the `StatusBoard` of
-  `mokly-link`.
+  `mokly-link`. It gives the `hostOrigin` of the exchange to each start.
 - [`src/connect/branch.rs`](./src/connect/branch.rs) reads the `HEAD` file
   every 2 seconds and puts each branch change on the status board.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
@@ -816,8 +855,9 @@ changed.
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries)
   and the [render store](../../docs/protocol/mokly-render-store.md).
 - [Terminal errors](../../docs/protocol/mokly-terminal-errors.md).
-- [On-demand Serve](../../docs/protocol/mokly-on-demand.md) and
-  [watch runtime](../../docs/protocol/mokly-watch-runtime.md).
+- [On-demand Serve](../../docs/protocol/mokly-on-demand.md),
+  [watch runtime](../../docs/protocol/mokly-watch-runtime.md), and the
+  [serve host origin](../../docs/protocol/mokly-serve-host.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),
   [comparison serving](../../docs/protocol/mokly-comparison-serving.md), and
