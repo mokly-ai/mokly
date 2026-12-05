@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import type { ChangedFile } from "../../../fixtures/agent-files";
+import type { LoginScope } from "../../../fixtures/agent-logins";
 import { alexDone, turn } from "../../../fixtures/agent-session";
 
 import { AgentComposer } from "./agent-composer";
 import type { ComposerState } from "./agent-composer";
-import { CreditNotice } from "./agent-notices";
+import { CreditNotice, SkippedLoginNotice } from "./agent-notices";
 import type { CreditLine } from "./agent-notices";
 import { AgentLog, AgentPanel } from "./agent-panel";
 import { BranchLine, SessionTabs } from "./agent-tabs";
@@ -46,13 +47,14 @@ export interface BranchHead {
 
 /**
  * The Agent tab of an agent branch: the tab row and the branch line, then
- * the body, and under it a credit line, a notice and the composer, or what
- * takes the composer's place.
+ * the body, and under it the line of a skipped login, a credit line, a
+ * notice and the composer, or what takes the composer's place.
  */
 export function BranchPanel({
   viewport,
   head,
   children,
+  skipped,
   credits,
   notice,
   composer = {},
@@ -62,6 +64,11 @@ export function BranchPanel({
   viewport: Viewport;
   head: BranchHead;
   children: ReactNode;
+  /**
+   * The refused login that the turn skipped, the starter's or the
+   * workspace's, whose line only the starter reads, over the composer.
+   */
+  skipped?: LoginScope;
   credits?: CreditLine;
   /** A notice over the composer, such as a refusal. */
   notice?: ReactNode;
@@ -90,6 +97,7 @@ export function BranchPanel({
       }
       footer={
         <>
+          {skipped && <SkippedLoginNotice login={skipped} />}
           {credits && <CreditNotice line={credits} />}
           {notice}
           {footer ?? <AgentComposer {...composer} />}
@@ -117,8 +125,8 @@ export function pushedHead(screen: string): BranchHead {
  * commit: the message, the folded work, the reply, the turn's time and its
  * files. `shown` shows Alex's own session after his turn instead, for Alex as
  * the reader. `openDiff` names the file whose diff shows under the turn,
- * `after` adds what followed the turn in the log, and `pullRequest` what the
- * branch line offers.
+ * `after` adds what followed the turn in the log, `pullRequest` what the
+ * branch line offers, and `skipped` the refused login that the turn skipped.
  */
 export function FinishedPanel({
   viewport,
@@ -127,6 +135,7 @@ export function FinishedPanel({
   pullRequest = "offered",
   openDiff,
   after,
+  skipped,
   credits,
   notice,
   composer,
@@ -140,6 +149,7 @@ export function FinishedPanel({
   pullRequest?: PullRequestOffer;
   openDiff?: ChangedFile["name"];
   after?: ReactNode;
+  skipped?: LoginScope;
   credits?: CreditLine;
   notice?: ReactNode;
   composer?: ComposerState;
@@ -154,6 +164,7 @@ export function FinishedPanel({
         current: shown === "dark" ? 1 : 0,
         pullRequest,
       }}
+      {...(skipped === undefined ? {} : { skipped })}
       {...(credits === undefined ? {} : { credits })}
       {...(notice === undefined ? {} : { notice })}
       {...(composer === undefined ? {} : { composer })}

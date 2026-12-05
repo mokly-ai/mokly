@@ -33,6 +33,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/reviewer/no-sessions": panel,
   "product/viewer/standalone/agent/no-login": panel,
   "product/viewer/standalone/agent/sign-in": panel,
+  "product/viewer/standalone/agent/refused": panel,
+  "product/viewer/standalone/agent/refused/workspace": panel,
   "product/viewer/standalone/agent/plan": panel,
   "product/viewer/standalone/agent/plan/reader": panel,
   "product/viewer/standalone/agent/credits": panel,

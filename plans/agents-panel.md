@@ -1878,6 +1878,47 @@ My calls of 2026-12-04, from the second round of the mockups:
   message glyph and the message's words in the secondary ink, cut with an
   ellipsis.
 
+**Calls from the mockups of Milestone 38 (decision 403 C)**
+
+My calls of 2026-12-05, from the drawings of a refused login:
+
+- A refused row keeps Claude and the kind of its login, and a warning badge,
+  "Stopped working", with its dot stands beside Claude. Reason: the GitHub
+  accounts pane draws a suspended account the same way, and the word, not
+  the colour alone, gives the state.
+- **Replace** stands at the end of a refused row, where **Connect** stands on
+  a row with no login, and on a phone under the kind, because the badge
+  leaves no room. The row menu keeps Replace and Remove. Reason:
+  `settings-dialog.md` gives every connected row that menu, and the GitHub
+  row also keeps Manage on GitHub in its menu beside Resume on GitHub.
+- Replace opens the pane's Connect modal, "Connect Claude", on the kind of
+  the stored login. Reason: decision 403 C clears the mark with a new
+  connect, and a replace stores a new login under a new ID.
+- A member or a reviewer reads a refused workspace login with the badge and
+  no control, as the member drawing reads every row.
+- The panel's line stands over the composer, in the look of the credit line,
+  with the warning glyph. It says "Your Claude login stopped working" or
+  "This workspace’s Claude login stopped working", and **Replace** at its end
+  opens that login's Agents pane. Reason: decision 403 C calls it a line,
+  and the credit line is the panel's line about what pays for a turn.
+- Only the session's starter has the line, as only the starter has the
+  composer and the credit line. Replace of the workspace login shows to
+  owners and admins only. A member reads the same line with no Replace,
+  because the turns go on, and only an owner or an admin can replace it.
+- The line stands while the login that the starter's next turn tries first
+  is refused, so it also explains the failed turn that marked the login. It
+  goes once the owner replaces or removes that login. When both logins are
+  refused, it names the starter's own login, which the order tries first.
+- When the turn runs on Mokly credits, the credit line stands under the
+  line, nearest the composer. The line names no payer, because the copy
+  contract narrates no fallback.
+- When no login can run the next turn, the no-login notice takes the
+  composer's place as for no login, and no line stands over it, as no
+  credit line does. Its Connect Claude opens the pane, where the row shows
+  the mark and Replace.
+- On a phone the line wraps where it must, and the sheet keeps its compact
+  height, because the line stops no message.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2082,10 +2123,13 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30, 38
+Depends on: 1, 6, 23, 30, 38, 39
 
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts, with the Claude row only.
+- [ ] Show a refused login in the Claude row of both panes: the badge
+      "Stopped working" and Replace, which opens the Connect modal, as the
+      drawings of Milestone 38 show (decision 403 C).
 - [ ] Name each group of the settings rail by its section, as the drawings
       do, so that assistive technology tells the two Agents panes apart.
 - [ ] Give the Agents drawings in
@@ -2218,7 +2262,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -2252,7 +2296,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
       `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
-      drawings of Milestone 38 (decision 403 C).
+      drawings and the design calls of Milestone 38 (decision 403 C).
 
 ## Milestone 14: Publish to the branch
 
@@ -2683,12 +2727,35 @@ Depends on: 1
 Decision 403 C: the Agents pane and the agent panel show a login that a
 provider refused.
 
-- [ ] Draw the refused state of the Claude row in both Agents panes, with
-      Replace.
-- [ ] Draw the panel's line for a turn that skipped a refused login: the
-      starter's personal login, or the workspace login.
-- [ ] Update the design and the TODOs of this plan for each problem that
-      the drawings show.
+- [x] Draw the refused state of the Claude row in both Agents panes, with
+      Replace. Branch:
+      `calummoore/agents-panel-m38-refused-login-mockups-qgre`.
+- [x] Draw the panel's line for a turn that skipped a refused login: the
+      starter's personal login, or the workspace login. Branch:
+      `calummoore/agents-panel-m38-refused-login-mockups-qgre`.
+- [x] Update the design and the TODOs of this plan for each problem that
+      the drawings show. Branch:
+      `calummoore/agents-panel-m38-refused-login-mockups-qgre`.
+
+The check logs, the report of the drawings and the screenshots are in
+`.context/agents-panel/m38/`.
+
+## Milestone 39: Docs of the refused login
+
+Depends on: 38
+
+The protocol pages hold the words of the panel and the panes, as
+`agent-usage.md` holds the credit lines. The drawings of Milestone 38 add
+words that no page states yet.
+
+- [ ] State in `settings-dialog.md`, "Agents Panes", that a refused row says
+      "Stopped working" with Replace, and that Replace opens the Connect
+      modal on the kind of the stored login.
+- [ ] State in `agent-logins.md`, "Login Order", and in
+      `viewer-chrome-agent.md`, "The Agent Tab", the line of a turn that
+      skipped a refused login: its words, its place over the composer and
+      the credit line, Replace, who reads it, and when it shows, as the
+      calls from the mockups of Milestone 38 say.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

@@ -139,6 +139,10 @@
   found `ETXTBSY` when a child inherited a writable fixture handle. PR #352
   found sibling tests changed a shared fixture parent under `target/tmp`
   during capture. Neither cause was confirmed in this investigation.
+- **Related:**
+  `plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`:
+  the same error. It holds the cause of the reproduction of 2026-11-20 below,
+  which does not explain this test's flake.
 - **Recommendation:** A. The first recommendation was B, before the
   investigation of 2026-11-20. B named no source in 90 runs. A makes a later
   failure print the full rejected path, so that the failure can name the
@@ -167,3 +171,14 @@ more runs of `npm run mockups:build` both passed, with no
 `[mokly/export-invalid]` line. The commit that removed the reproduction is not
 known. So option A or B has no repeatable starting point, and the flake of the
 Rust test stays unexplained.
+
+**Cause of the reproduction, added 2026-12-05** from
+`calummoore/agents-panel-m38-refused-login-mockups-qgre`: the failure of the
+reproduction above comes from a restored compilation that holds the digest of
+an older stylesheet that a module imports.
+`plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`
+records it with its cause and a fix. The check of 2026-11-25 edited
+`account.css`, which only the configured `inventory.css` imports, so no module
+digest held it. This item's Rust test builds once with a new cache folder from
+`run_configured` in `crates/mokly-cli/tests/changes_support/mod.rs`, so that
+cause does not explain the flake.

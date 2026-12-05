@@ -59,9 +59,13 @@ export const loginCopy = {
       "Members without a login of their own use these, then Mokly credits.",
   },
   notConnected: "Not connected",
+  /** The badge of a login that the provider refused, which turns skip. */
+  refused: "Stopped working",
   connect: "Connect",
   connectWith: "Connect with",
   replace: "Replace",
+  /** Replace's name on a refused login's row, which names the agent. */
+  replaceName: (agent: LoginAgent) => "Replace " + agent,
   remove: "Remove",
   loading: "Loading logins",
   readFailed: "Logins couldn’t load",

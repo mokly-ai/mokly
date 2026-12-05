@@ -18,10 +18,12 @@ const workspace = {
 
 export const agentLoginOwners = {
   "product/settings/agents": personal,
+  "product/settings/agents/refused": personal,
   "product/settings/agents/connect": personal,
   "product/settings/agents/connect/api-key": personal,
   "product/settings/agents/connect/endpoint": personal,
   "product/settings/workspace-agents": workspace,
+  "product/settings/workspace-agents/refused": workspace,
   "product/settings/workspace-agents/connect": workspace,
   "product/settings/workspace-agents/connect/endpoint": workspace,
   "product/settings/workspace-agents/member": workspace,
