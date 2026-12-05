@@ -14,9 +14,6 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
-- [Build and publish send each view through all stages in one pass](./per-view-build-pass.md) —
-  render, compare, and write each view in one pass, so that no stage holds a
-  whole side and each view renders at most once on each side.
 
 ## Completed Plans
 
