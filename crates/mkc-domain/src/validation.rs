@@ -62,23 +62,21 @@ pub fn repository(value: &str) -> bool {
         })
 }
 
-/// Validate a Git branch name for direct checkout and refspecs.
+/// Apply the `git check-ref-format --branch` rule to literal names up to 255 UTF-8 bytes.
 pub fn branch(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 255
         && !value.starts_with('-')
-        && value != "@"
+        && value != "HEAD"
+        && !value.ends_with('.')
         && !value.contains("..")
         && !value.contains("@{")
         && !value
             .bytes()
             .any(|byte| byte <= b' ' || byte == 127 || b"~^:?*[\\".contains(&byte))
-        && value.split('/').all(|part| {
-            !part.is_empty()
-                && !part.starts_with('.')
-                && !part.ends_with('.')
-                && !part.ends_with(".lock")
-        })
+        && value
+            .split('/')
+            .all(|part| !part.is_empty() && !part.starts_with('.') && !part.ends_with(".lock"))
 }
 
 /// Restore a safe relative product destination without changing canonical bytes.

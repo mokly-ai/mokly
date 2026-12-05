@@ -951,7 +951,16 @@ follows.
 - **Action:** ask the user, because A removes the clip from the drafts that
   Cal approved on 2026-12-04, and no decision of his covers that change.
 
-### 400. How a member's Claude subscription comes into Mokly: open
+### 400. How a member's Claude subscription comes into Mokly: A
+
+Decided 2026-12-04, Cal: **A**, in his words "the same methods that
+conductive use". The member pastes a `claude setup-token` token. The gateway
+in agent-runner gains a fixed-token login kind that it never refreshes, and
+Mokly pins the change. When the token stops working, the member pastes a new
+one. Not chosen: **B**, a fake refresh token. **C**, Claude Code's sign-in
+on Mokly's servers. **D**, no subscription in v1. **E**, a second sign-in
+pasted as three values. **F**, A with a refusal report, which decision 403 C
+covers for every login kind. The record as asked follows.
 
 Raised on 2026-12-04 by Milestone 6. The options check of that day added
 options E and F and corrected the background. Its report is in
@@ -1035,7 +1044,14 @@ options E and F and corrected the background. Its report is in
   an agent-runner change, and only the owner can say what Anthropic allows
   Mokly.
 
-### 401. A replaced or removed login in a running turn: open
+### 401. A replaced or removed login in a running turn: D
+
+Decided 2026-12-04, Cal: **D**. Each replace gives the login a new ID, and a
+running turn whose turn token names a replaced or removed login ends at its
+next model request. Not chosen: **A**, the next request uses the new key.
+**B**, the turn keeps its old key. **C**, stop the turns at once. **E**, a
+replace keeps the old login until its turns end. The record as asked
+follows.
 
 Raised on 2026-12-04 by Milestone 6. The options check of that day rewrote
 the root question, added options D and E, and changed the recommendation
@@ -1099,7 +1115,13 @@ from A to D.
 - **Action:** ask the user, because it adds behaviour at a boundary that no
   requirement covers.
 
-### 402. The production key that encrypts the logins: open
+### 402. The production key that encrypts the logins: A
+
+Decided 2026-12-04, Cal: **A**. A new Secret Manager secret holds
+`MKC_SECRET_KEYS`, behind a Helm value that is off by default. Cal adds one
+value in production and one in `main-preview`, and then the value turns on.
+Not chosen: **B**, a key derived from the catalogue signing key. **C**,
+Cloud KMS. **D**, a key made in the cluster. The record as asked follows.
 
 Raised on 2026-12-04 by Milestone 6. The options check of that day corrected
 option A, which no longer needs an owner to create the secret, and added
@@ -1154,7 +1176,14 @@ option D.
 - **Action:** ask the user, because the option needs a secret version that
   only an operator with Google Cloud access can add.
 
-### 403. A stored login that stops working: open
+### 403. A stored login that stops working: C
+
+Decided 2026-12-04, Cal: **C**. The gateway reports a provider's refusal of
+a login to Mokly through agent-runner, Mokly marks the login, and the login
+order skips a marked login. The panel and the Agents pane show the mark, and
+a replace clears it. One agent-runner change carries this and decision 400
+A. Not chosen: **A**, change nothing. **B**, name the login only in the
+failed turn. **D**, the mark without the skip. The record as asked follows.
 
 Raised on 2026-12-04 by the options check of decisions 400 to 402. Its own
 options check of that day rewrote the root question, added option D, and
@@ -1323,6 +1352,60 @@ and changed the recommendation from B to E.
   owner controls.
 - **Action:** ask the user, because it adds behaviour and a refusal at a
   boundary that no requirement covers.
+
+### 200. Showing the sandbox serve in the app: F
+
+Decided 2026-12-04, Cal: **F**. The goal, in his words: "get the sandbox
+serve to show up in cloud browser and desktop". The work splits by owner:
+
+- The plan `mokly-connect` builds the `mokly serve` change: the public
+  `--host-origin` flag, which admits the Mokly app's origin, frames its pages
+  and adds the frame probe, and the JSON report of serve's states. `connect`
+  starts serve, so that plan owns it.
+- Milestone 12 of this plan builds the viewer change: the `live` prop of
+  `@mokly/viewer` and `serveLiveSource`, which follow a serve on another
+  origin and take each new revision. Milestone 12 already changes those
+  viewer files.
+- Both reuse the design of Milestones 4 and 5 of `plans/desktop-local-mode.md`
+  on branch `calummoore/local-mode-desktop-support-3cij`, so desktop local
+  mode later uses the same contract.
+
+Not chosen: **A**, wait for desktop local mode. **B**, the serve change only.
+**C**, `connect` adds the headers and the probe. **D**, the connect plan
+builds both. **E**, serve inside the `connect` process with no public flag.
+**G**, Milestone 12 builds both. The item was asked in the plan `mokly-connect`
+as its decision 200.
+
+### 303. The shared branch rule follows Git: B
+
+Decided 2026-12-04, Cal: **B**. `mkc_domain::validation::branch` refuses
+`HEAD`, and accepts `@` and names such as `a./b`, as `git check-ref-format
+--branch` does. This also removes the failed builds of item 307. The
+follow-up items `branch-rule-differs-from-git.md` and
+`invalid-build-branch-ends-as-infrastructure-failure.md` close with the fix.
+Not chosen: **A**, refuse `HEAD` only. **C**, keep the rule. **D**, the
+`gix-validate` crate.
+
+### 181. Fewer questions, and a scope freeze: C
+
+Decided 2026-12-05, Cal: **C**, the process rule of the viewer plan's item
+143, "Too many questions slow the plan", applied to this plan, the plan
+`mokly-connect`, and every sub-workspace of both.
+
+- **Design calls.** An orchestrator settles an edge case inside a recorded
+  decision as a design call. It shows each call to Cal in one line, and Cal
+  can reverse it. It asks Cal only for a new gate or rejection, a change of
+  a stored format or a frame message, a reversal of one of his decisions,
+  or a new rule for hosts.
+- **Scope freeze.** A review finding that is not a defect in the
+  milestone's own changes goes to the after-merge list, the items under
+  `plans/follow-ups/` that "After the merge" below names. A decision that
+  such an item needs waits until someone takes the item.
+- **Review rounds.** A docs or mockup milestone gets one review round. A
+  code milestone keeps two.
+
+Not chosen: **A**, keep the process. **B**, design calls without the scope
+freeze.
 
 ### Decisions in Firna-AI/agent-runner
 
@@ -2197,10 +2280,16 @@ Depends on: 8, 10, 19, 32
 
 ## Milestone 12: Session screens
 
-Depends on: 10, and the release of local mode milestones 3 to 5
+Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
+`mokly-connect` (decision 200 F)
 
 - [ ] Reach each branch's serve through the internal screen route of
       `mokly-connect`, with the session host on the catalogue domain.
+- [ ] Add the `live` prop to `MoklyViewer` and export `serveLiveSource`, as
+      Milestone 5 of `plans/desktop-local-mode.md` designs it: follow a serve
+      on another origin, adopt each revision, and switch comparisons to live
+      delivery, with viewer tests against a test serve with a host origin
+      (decision 200 F).
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
@@ -2725,6 +2814,19 @@ Depends on: every other milestone
   kind of `plans/live-presence-cursors.md`.
 - **Conductive.** Conductive adopts `Firna-AI/agent-runner` in its own
   change. It is not work of this plan.
+
+## After the merge
+
+Decision 181 C keeps these items out of the milestones. Each one waits in
+`plans/follow-ups/` until someone takes it, and it asks its decision then.
+
+- `own-endpoint-destination-rule.md` (405) and
+  `head-requests-reach-get-handlers.md` (409), from Milestone 6.
+- `host-tab-width-can-hide-the-stage.md` (600) and
+  `catalogue-maximum-ignores-right-panel.md`, from Milestone 36.
+- `mockup-child-drawings-can-match-their-parent.md` (306), from Milestone 37.
+- From the plan `mokly-connect`: the planner check of bounded prune deletes
+  (205), the skills change of item 219, and the generated notices of 204 G.
 
 ## Post-merge follow-up (non-blocking)
 

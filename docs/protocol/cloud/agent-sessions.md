@@ -197,15 +197,16 @@ route answers `not-found`.
   gets `permission-denied`. A private project on Free gets `plan-required`,
   as builds do. A reader with no connected GitHub account gets
   `permission-denied`.
-- The agent branch start and the build commands use the same Git branch name
-  rule. A name must have 1 to 255 UTF-8 bytes. It cannot start with `-` or
-  consist of `@` alone. The rule forbids `..`, `@{`, spaces, ASCII control
-  characters, and the characters `~`, `^`, `:`, `?`, `*`, `[`, and `\`.
-  Slash-separated parts must contain at least one character. They cannot
-  start or end with `.` or end with `.lock`. The start route returns
-  `validation-failed` for names outside this rule. The API does not check
-  that the start branch exists, as [Start](./agent-sessions-sandbox.md#start)
-  says.
+- The agent branch start and the build commands use the same branch name
+  rule. It is Git's branch name rule, as `git check-ref-format --branch`
+  checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
+  UTF-8 bytes. It cannot start with `-` or be `HEAD`. The rule forbids `..`,
+  `@{`, spaces, ASCII control characters, and the characters `~`, `^`, `:`,
+  `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
+  character. They cannot start with `.` or end with `.lock`. The whole name
+  cannot end with `.`. The start route returns `validation-failed` for names
+  outside this rule. The API does not check that the start branch exists, as
+  [Start](./agent-sessions-sandbox.md#start) says.
 - A route proposes a free branch name for the New branch dialog, and the
   start of an agent branch takes that name back, as
   [Agent branches](#agent-branches) says.
