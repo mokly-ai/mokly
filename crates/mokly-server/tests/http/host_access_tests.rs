@@ -45,26 +45,71 @@ async fn hosted_responses_name_the_configured_origin() {
         assert_eq!(response.status(), expected);
         cors(&response, "render POST");
     }
-    for (method, path, origin, host, status) in [
-        (Method::GET, viewer("index.json"), ORIGIN, None, 200),
-        (Method::GET, viewer("entries/home.json"), ORIGIN, None, 200),
-        (Method::GET, viewer("live.json"), ORIGIN, None, 200),
-        (Method::HEAD, viewer("events"), ORIGIN, None, 200),
-        (Method::GET, generated(DOCUMENT), ORIGIN, None, 200),
+    for (method, path, origin, host, status, content_type) in [
+        (
+            Method::GET,
+            viewer("index.json"),
+            ORIGIN,
+            None,
+            200,
+            Some("application/json; charset=utf-8"),
+        ),
+        (
+            Method::GET,
+            viewer("entries/home.json"),
+            ORIGIN,
+            None,
+            200,
+            Some("application/json; charset=utf-8"),
+        ),
+        (
+            Method::GET,
+            viewer("live.json"),
+            ORIGIN,
+            None,
+            200,
+            Some("application/json; charset=utf-8"),
+        ),
+        (
+            Method::GET,
+            viewer("events"),
+            ORIGIN,
+            None,
+            200,
+            Some("text/event-stream"),
+        ),
+        (
+            Method::HEAD,
+            viewer("events"),
+            ORIGIN,
+            None,
+            200,
+            Some("text/event-stream"),
+        ),
+        (
+            Method::GET,
+            generated(DOCUMENT),
+            ORIGIN,
+            None,
+            200,
+            Some("text/html; charset=utf-8"),
+        ),
         (
             Method::GET,
             viewer("client/frame-probe.js"),
             ORIGIN,
             None,
             200,
+            Some("text/javascript; charset=utf-8"),
         ),
-        (Method::GET, comparison(), ORIGIN, None, 204),
+        (Method::GET, comparison(), ORIGIN, None, 204, None),
         (
             Method::GET,
             "missing".into(),
             "https://other.example",
             None,
             404,
+            Some("application/json; charset=utf-8"),
         ),
         (
             Method::GET,
@@ -72,9 +117,18 @@ async fn hosted_responses_name_the_configured_origin() {
             ORIGIN,
             Some("foreign.example:80"),
             403,
+            Some("application/json; charset=utf-8"),
         ),
-        (Method::GET, viewer("components/render"), ORIGIN, None, 405),
+        (
+            Method::GET,
+            viewer("components/render"),
+            ORIGIN,
+            None,
+            405,
+            Some("application/json; charset=utf-8"),
+        ),
     ] {
+        let case = format!("{method} {path}");
         let mut request = harness
             .client
             .request(method, url(&harness, &path))
@@ -83,8 +137,16 @@ async fn hosted_responses_name_the_configured_origin() {
             request = request.header("host", host);
         }
         let response = request.send().await.unwrap();
-        assert_eq!(response.status(), status, "{path}");
-        cors(&response, &path);
+        assert_eq!(response.status(), status, "{case}");
+        cors(&response, &case);
+        assert_eq!(
+            response
+                .headers()
+                .get("content-type")
+                .and_then(|value| value.to_str().ok()),
+            content_type,
+            "{case} content type"
+        );
     }
     let response = harness.client.get(url(&harness, "")).send().await.unwrap();
     cors(&response, "GET / without Origin");

@@ -40,5 +40,6 @@
   - `plans/follow-ups/frame-probe-script-follows-an-authored-base.md`: the same `inject` lines, `frame_probe.rs:91-108`. Its option D puts the probe script first in the head and the map last, so C here must read the host field on `hello`, not when the script starts.
   - `plans/follow-ups/hosted-probe-rejection-keeps-ready-usage.md`: the same code. C here passes the host origin into `inject` through `document_file`, the same call that its own option C rewrites.
   - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same probe byte budget.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: the same header and the same function, `HostOrigin::apply`. A `304` of an authored HTML file carries no framing policy, so after A here, a browser that revalidates such a file keeps the earlier policy until that fix.
 - **Recommendation:** C. It protects the inspection data from every widened, wildcard, or invalid policy, with no new refusal of host origins and no loss of framing.
 - **Action:** ask the user, because C changes two requirements, the probe map of the publication boundary and the rule by which the probe accepts a `hello` frame message, and A and B remove framing or add a refusal.

@@ -29,5 +29,6 @@
 - **Related:**
   - `plans/follow-ups/serve-host-origin-names-one-origin.md`: a stricter Serve rule there widens the gap here. Decide both together. C here can carry the rule that the user chooses there.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: its option B makes Serve refuse an `http:` host origin off a loopback host and every `ws:` or `wss:` host origin, which widens the gap here. Decide both together.
+  - `plans/follow-ups/serve-json-report-line-limit.md`: a weak link. The same file, `crates/mokly-cli/src/connect/serve/launch.rs`, and the same kind of gap: `connect` can run a serve of another release, and a mismatch then leaves the host with only `starting` or `stopped` status lines.
 - **Recommendation:** C. The link and the bundled serve then share one rule, and the answer fails at the exchange with `connect-refused`.
 - **Action:** ask the user, because each option adds a refusal or a failure where `connect` now retries, and the always-on rules leave each new refusal to the user.

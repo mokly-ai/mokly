@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`: the same value crosses the link check and this check. A stricter rule here widens the gap there, so decide both together. One shared rule can serve both.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: the same header. Its option C pins the probe handshake to the exact host origin, which protects the inspection data whatever value this item lets through.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: a weak link. The same type, `HostOrigin`. A `304` of an authored HTML file carries no framing policy, so after a change of the header values here, a revalidated file keeps the earlier policy until that fix.
 - **Recommendation:** B. Each accepted value then names one origin in `Access-Control-Allow-Origin` and one source in `frame-ancestors`, and a wrong value fails at start with `cli-invalid`. That source still admits the secure forms of an `http:`, `ws:`, or `wss:` value, which the serve host page keeps. C best protects the codebase, but it needs a browser check first.
 - **Action:** ask the user, because each option refuses more `--host-origin` values, and the always-on rules leave each new refusal to the user.

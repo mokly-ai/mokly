@@ -99,6 +99,9 @@ them, except the secure forms that CSP matching adds:
   same host, at the same port, or at port 443 when the host origin has none.
 - For a `ws:` host origin, it also admits `wss:`, `http:`, and `https:`. For a
   `wss:` host origin, it also admits `https:`.
+- For `'self'` on Serve's own origin, `http://127.0.0.1:{port}` or
+  `http://localhost:{port}`, a browser also admits the `https:` origin of the
+  same host and port.
 
 Decision: Serve keeps these forms, because CSP has no source that matches one
 scheme only, and the owner of a host origin also controls its secure form.
