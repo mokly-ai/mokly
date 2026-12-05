@@ -1,30 +1,51 @@
 /**
  * The marks of a viewer root's state, which the stylesheets select on the
  * root: a separator that the reader drags, and the Canvas layout with the
- * catalogue's width. The standalone and the embedded root share them.
+ * widths of its floating panels. The standalone and the embedded root share
+ * them.
  */
 
 import type { CSSProperties } from "react";
 
+/** The widths that a root in the Canvas layout gives its floating panels. */
+interface CanvasWidths {
+  /**
+   * The catalogue's chosen width, in pixels. The root rounds it to whole
+   * pixels as `--mbk-nav-width`, which the floating catalogue and the
+   * canvas's start inset read.
+   */
+  navigationWidth?: number | undefined;
+  /**
+   * The right panel's width at and above the panel step, in pixels. The root
+   * gives it unchanged as `--mbk-panel-width`, which the floating right panel
+   * and the canvas's end inset read.
+   */
+  panelWidth?: number | undefined;
+}
+
+/** The root's style that holds the widths of its floating panels. */
+type CanvasWidthStyle = CSSProperties & {
+  "--mbk-nav-width"?: string;
+  "--mbk-panel-width"?: string;
+};
+
 /**
  * The attributes of a root in the Canvas layout: `data-canvas-layout`, and
- * the catalogue's chosen width as `--mbk-nav-width`, which the floating
- * catalogue and the canvas's start inset read.
+ * each width that it gives its floating panels. A panel without one takes
+ * its own width.
  */
 export function canvasLayoutMarks(
   canvas: boolean,
-  navigationWidth: number | undefined,
+  { navigationWidth, panelWidth }: CanvasWidths,
 ): { "data-canvas-layout"?: string; style?: CSSProperties } {
   if (!canvas) return {};
+  const style: CanvasWidthStyle = {};
+  if (navigationWidth !== undefined)
+    style["--mbk-nav-width"] = `${Math.round(navigationWidth)}px`;
+  if (panelWidth !== undefined) style["--mbk-panel-width"] = `${panelWidth}px`;
   return {
     "data-canvas-layout": "",
-    ...(navigationWidth === undefined
-      ? {}
-      : {
-          style: {
-            "--mbk-nav-width": `${Math.round(navigationWidth)}px`,
-          } as CSSProperties,
-        }),
+    ...(Object.keys(style).length === 0 ? {} : { style }),
   };
 }
 

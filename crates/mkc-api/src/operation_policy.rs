@@ -11,6 +11,10 @@ impl Operation {
         self.optional_configuration() == Some(OptionalConfiguration::Billing)
     }
 
+    pub(crate) fn agent_logins(self) -> bool {
+        self.optional_configuration() == Some(OptionalConfiguration::AgentLogins)
+    }
+
     pub(crate) fn github(self) -> bool {
         self.optional_configuration() == Some(OptionalConfiguration::GitHub)
     }
@@ -47,6 +51,12 @@ impl Operation {
             | Self::StartCheckout
             | Self::OpenBillingPortal
             | Self::ReceiveBillingWebhook => Some(OptionalConfiguration::Billing),
+            Self::ListAccountAgentLogins
+            | Self::SetAccountAgentLogin
+            | Self::RemoveAccountAgentLogin
+            | Self::ListWorkspaceAgentLogins
+            | Self::SetWorkspaceAgentLogin
+            | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             _ => None,
         }
     }
@@ -56,6 +66,11 @@ impl Operation {
             self,
             Self::UploadPublication | Self::UploadPublicationBlob | Self::CompletePublicationUpload
         )
+    }
+
+    /// A project WebSocket upgrade handled outside JSON dispatch.
+    pub(crate) fn live(self) -> bool {
+        self == Self::OpenLiveChannel
     }
 
     pub(crate) fn anonymous_read(self) -> bool {
@@ -84,6 +99,7 @@ impl Operation {
                 self,
                 Self::GetHealth
                     | Self::GetConfiguration
+                    | Self::OpenLiveChannel
                     | Self::UploadPublication
                     | Self::UploadPublicationBlob
                     | Self::CompletePublicationUpload

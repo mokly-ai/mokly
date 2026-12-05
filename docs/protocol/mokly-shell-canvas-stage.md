@@ -16,8 +16,10 @@ the preview scheme, and the compact layout below the layout breakpoint.
   each 8px from the canvas's top, bottom and outer edges, with a 12px radius, a
   hairline and a soft shadow. The catalogue is 252px wide and the right panel
   312px. While the shell is narrower than 73.75rem (1180px), they are 224px and
-  284px wide. The [navigation design](./mokly-shell-design-navigation.md) lets
-  the reader resize the catalogue.
+  284px wide. While a host tab is current, the right panel takes the width
+  that the [host tab rules](./mokly-viewer-api.md#host-tab) give. The
+  [navigation design](./mokly-shell-design-navigation.md) lets the reader
+  resize the catalogue.
 - The right panel shows only while an entry is selected. With nothing selected,
   the canvas holds the home guidance of the
   [shell design](./mokly-shell-design.md#layout) and no section.
@@ -114,8 +116,9 @@ meaning, the preview scheme.
 
 ## Pan, Zoom And Fit
 
-- An entry opens fitted. Fit chooses the largest zoom, up to 100%, at which
-  every shown frame and its label fit the stage, and it centres the section.
+- An entry opens fitted, unless it keeps the view of the entry before it, as
+  below. Fit chooses the largest zoom, up to 100%, at which every shown frame
+  and its label fit the stage, and it centres the section.
 - A drag on the canvas around the frames pans it. The wheel and a two-finger
   trackpad scroll over the canvas pan it too. On a touch screen, one finger
   pans.
@@ -129,12 +132,24 @@ meaning, the preview scheme.
   zoom about the stage's centre. Shift+0 shows 100%. Shift+1 and the pill's
   Fit refit the stage. These keys act while focus is not in a text field, and
   not while ⌘, Ctrl or Alt is held.
-- Opening another entry fits it. Changing the Frames filter refits the stage.
-  While the stage stays fitted, it refits when the stage changes size. After
-  the reader pans or zooms, the stage keeps its zoom and its position until the
-  next Fit.
+- Opening another entry fits it, unless its section has the same layout as
+  the section that the reader panned or zoomed: the same frame sizes in the
+  same rows and columns. That entry keeps the zoom and the position, also
+  when it loads first. This holds for every way that opens an entry, such as
+  a link in a frame, the catalogue, and Back. A component's frames take their
+  sizes from their documents after they load, so another component opens
+  fitted.
+- Changing the Frames filter refits the stage, also when the frames keep
+  their layout. While the stage stays fitted, it refits when the stage changes
+  size. After the reader pans or zooms, the stage keeps its zoom and its
+  position until the next Fit.
 - The zoom scales each frame with its document. A frame's document lays out at
   the frame's nominal size at every zoom.
+
+Decision: an entry of the same layout keeps the view, not Fit, because a
+reader who follows a link between screens of a mockup expects each frame to
+stay in its place. An entry of another layout fits, because the old view
+would not place its frames.
 
 ## Active Frame
 

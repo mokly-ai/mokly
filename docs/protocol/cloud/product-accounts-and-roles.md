@@ -17,7 +17,10 @@ token lifetimes or limits in UI; the auth API returns applicable deadlines.
 
 Onboarding is three steps: Workspace, Install, Repository. A new account
 starts at `/new`; `/dashboard` sends any signed-in reader with no workspace
-there. There is no earlier step, so the workspace step has no back link.
+there. When the device remembers a project, as it does for a reader who came from
+the viewer, the workspace step draws Back, which opens `/dashboard` and so
+returns to that project. A new account has no earlier page, so its step has
+no back link.
 The header names the signed-in reader on every step, per
 [Folio chrome](./folio-chrome.md), and no panel repeats it.
 

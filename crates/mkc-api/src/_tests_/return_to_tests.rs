@@ -127,6 +127,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
             preview_hash_slots: Default::default(),
             builds: Arc::new(Unimock::new(())),
             agent_sessions: Arc::new(Unimock::new(())),
+            agent_logins: None,
             auth: Arc::new(auth),
             platform: Arc::new(platform),
             health: Arc::new(Unimock::new(())),
@@ -136,6 +137,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
             billing: None,
         }),
         upload: Arc::new(Unimock::new(())),
+        live: Arc::new(Unimock::new(())),
         origins: AdmittedOrigins::new(APP_ORIGIN.into(), false),
         billing_configured: false,
     }

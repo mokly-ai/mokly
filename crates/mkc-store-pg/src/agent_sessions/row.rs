@@ -50,7 +50,7 @@ impl Row {
     }
 }
 
-pub(super) fn agent_column(agent: SessionAgent) -> &'static str {
+pub(crate) fn agent_column(agent: SessionAgent) -> &'static str {
     match agent {
         SessionAgent::Claude => "claude",
     }

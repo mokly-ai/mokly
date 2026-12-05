@@ -79,6 +79,10 @@
     with the closure walk. B here changes the type of generated
     assets. Neither item waits for the other, because they change different
     lookups.
+  - [rebuild-rehashes-unchanged-resources.md](./rebuild-rehashes-unchanged-resources.md):
+    the same struct. Its option G adds a stylesheet digest to `ResourcePlan`
+    at `crates/mokly-graph/src/types.rs:53` and changes both of its builders.
+    Neither item waits for the other.
 - **Recommendation:** B. It makes a generated JSON branch impossible to write.
 - **Action:** fix after merge, apply B, because it reaches three crates
   outside the diff of the branch and corrects no output.

@@ -14,7 +14,7 @@ import type {
 
 import { ChangesStartProvider } from "./changes_start.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
-import { HostTabProvider } from "./host_tab.js";
+import { HostTabProvider, hostTabWidth } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
 import { useNavigationBounds } from "./nav_resize.js";
@@ -65,12 +65,15 @@ export function EmbeddedViewerShell({
   useShellBindings(root, store);
   const canvas = useCanvasLayoutParts();
   // The host's tab reaches the right panel in the main region and the dock.
+  // While the store's tab is the host tab and the host gives one, the right
+  // panel shows it, and the root gives the panel the tab's width.
   return (
     <HostTabProvider tab={slots?.hostTab}>
       <EmbeddedLayout
         announcement={store.state.announcement}
         {...canvas}
         colorScheme={store.state.selection.colorScheme}
+        panelWidth={hostTabWidth(store.state.panelTab, slots?.hostTab)}
         resizing={shellRoot?.resizing}
         slotRef={shellRoot?.elements.slots.ref}
         emptyStateShown={

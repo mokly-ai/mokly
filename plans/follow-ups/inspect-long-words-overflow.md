@@ -17,18 +17,17 @@
     `.mbk-inspect .mbk-code`, the wrapping rule of a path chip.
   - `packages/ui/src/metadata-row/metadata-row.css:20`, `.mbk-meta-v`, and
     `:58`, `.mbk-path`, the shared value and path rules.
-  - `packages/ui/src/floating-panel/floating-panel.css:84`, the scroll body of
+  - `packages/ui/src/floating-panel/floating-panel.css:86`, the scroll body of
     the right panel.
   - `packages/ui/src/inspect-panel/inspect-head.tsx:36`, the title, and
     `:110`, `VariantContent`, the label of a variant row.
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:68`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:71`, the sections of
     Inspect in the viewer.
   - `docs/mockups/src/screens/product/viewer/published-inspect.tsx`, a cloud
     mockup that draws the package Inspect panel.
-  - `packages/ui/README.md:213-214`, the paragraph of `InspectPanel`.
-  - `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, the contract fixture
-    whose `mokly-viewer/shell.css` holds the Inspect rules.
+  - `packages/ui/README.md:220-221`, the sentence of `InspectPanel`, in the
+    paragraph at lines 215-237.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -62,11 +61,12 @@
   - The Story row shows the name as plain text. Each row of the variant list
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of
-    73.75rem, at `floating-panel.css:64` and `:102`. In Inspect, a Details row
+    73.75rem, at `floating-panel.css:66` and `:104`, unless a current host
+    tab of an embedding app gives it another width. In Inspect, a Details row
     has an 84px label column and an 8px gap, at `inspect-panel.css:90`, inside
     14px of padding. A value then has about 190px.
   - The scroll body of the panel, `.mbk-float-body[data-floating-scroll]` at
-    `floating-panel.css:84`, sets `overflow-y: auto`. So the browser also
+    `floating-panel.css:86`, sets `overflow-y: auto`. So the browser also
     scrolls it sideways when a line is wider than the panel.
   - The head, the Details rows, and the variant list set no `overflow-wrap`
     for plain text. Only a path chip has a rule there:
@@ -74,7 +74,7 @@
     and `.mbk-path-part` keeps each folder name whole with
     `white-space: nowrap`.
   - So a path wraps only after a `/`, as
-    `docs/protocol/mokly-shell-design.md:160` says.
+    `docs/protocol/mokly-shell-design.md:161` says.
   - Other sections of Inspect already wrap a long word with
     `overflow-wrap: anywhere`:
     - the prop names of the Selection section, at
@@ -86,8 +86,8 @@
   - The reset class `mbk-reset` of `packages/ui/src/reset/reset.css` sets no
     `overflow-wrap`. So a value that `.mbk-inspect` sets reaches every element
     of Inspect.
-  - In the viewer, `workspace_inspect.tsx:68` to line 98 puts these sections
-    in Inspect:
+  - In the viewer, `workspace_inspect.tsx` puts these sections in Inspect, at
+    lines 71 to 103:
     - the head with its Details rows, the evidence, and the variant list;
     - Frames and Selection;
     - the folds Props, Usage, and Components.
@@ -96,15 +96,18 @@
     imports `inspect-panel.css` at `packages/ui/src/styles.css:18`.
   - The design mockups under `examples/basic` draw their own Inspect parts,
     and they do not load `inspect-panel.css`.
-  - The contract fixture holds the built viewer. `cargo xtask mokly-fixtures`
-    regenerates it, and the drift check of the gate fails until its output is
-    committed.
+  - The cloud contract fixtures under `crates/mkc-mokly-contract/fixtures/`
+    carry a frozen copy of the browser build of `@mokly/viewer`, in
+    `viewer-client.tar.gz`. So a change of the viewer markup or styles, as in
+    each option of this item, leaves them unchanged, and
+    `cargo xtask mokly-fixtures` needs no run.
 - **Problem:** A word that is wider than its column runs past the panel edge in
   three places. They are the value of a Details row, such as the Story row,
   the title, and the label of a variant row. The title and the label are flex
   items, and a wrapped label would overflow the fixed `30px` of a variant row.
-- **Screenshot:** Nobody took the picture, which would box the Story value
-  where a long unbroken story name crosses the edge of Inspect.
+- **Screenshot:** None, because the review that found the problem took no
+  picture, and no later branch captured the screen. A picture would box the
+  Story value where a long unbroken story name crosses the edge of Inspect.
 - **Impact if no action:** Readers must scroll sideways to read the full name.
   The scroll also moves the other Details rows out of view.
 - **Root question:** How does Inspect show each complete name and value within
@@ -138,8 +141,8 @@
       on a variant. At the width of the panel, check that the scroll body has
       no sideways scroll. Check that the Story value and the variant row stay
       inside the panel.
-    - Run `cargo xtask mokly-fixtures`, and commit its output. Run the cloud
-      mockup check of `docs/mockups/README.md`, `npm run mockups:check`.
+    - Run the cloud mockup check of `docs/mockups/README.md`,
+      `npm run mockups:check`.
     - Cost: a flex item of Inspect can now shrink below its longest word.
       Compare each section of Inspect before and after the change at the
       narrow panel width, in the viewer and in the cloud mockup.
@@ -169,8 +172,21 @@
     of D uses it. That item changes the cleanup of the fixture, and D adds
     sources to it. They do not conflict.
   - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same README,
-    `packages/ui/README.md`, and the same contract fixture. Each item edits
-    another paragraph and another rule, so they do not conflict.
+    `packages/ui/README.md`, and the same variant row. That item moves the
+    rule that hides the word `Changed` of a variant row to a shared class.
+    Each item edits another paragraph and another rule, so they do not
+    conflict.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same overflow
+    in Inspect, and the same `metadata-row.css`. D keeps the path chip rules,
+    so a path segment wider than the chip still runs past its edge after D.
+    That item lets such a segment wrap inside the chip. They do not conflict.
+  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same variant
+    list, in `inspect-head.tsx` and `inspect-panel.css`. That item gives the
+    list its list role, and D changes the label and the height of each row.
+    They do not conflict.
+  - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same text of
+    the Inspect evidence, which D lets wrap a long word. That item gives the
+    text its type and its inset. They do not conflict.
 - **Recommendation:** D. One inherited default keeps every name and value of
   Inspect inside the panel, and the path chips keep their rule.
 - **Action:** fix after merge, apply D, because the overflow needs one long

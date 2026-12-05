@@ -38,7 +38,7 @@ fn unconfigured_optional_operations_precede_request_validation() {
     );
     let dispatcher = dispatcher(Arc::new(auth), None);
     let operations = optional_operations();
-    assert_eq!(operations.len(), 16);
+    assert_eq!(operations.len(), 22);
     for operation in operations {
         let valid_body = valid_body(operation);
         for (body, origin, csrf) in [
@@ -222,6 +222,7 @@ fn dispatcher(
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        agent_logins: None,
         health: Arc::new(Unimock::new(())),
         viewer: Arc::new(Unimock::new(())),
         auth,
@@ -274,6 +275,9 @@ fn valid_body(operation: Operation) -> Vec<u8> {
         }
         Operation::CompleteGitHubInstallation => {
             br#"{"installationId":7,"state":"state","codeVerifier":"verifier"}"#.to_vec()
+        }
+        Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin => {
+            br#"{"kind":"api-key","apiKey":"test-key"}"#.to_vec()
         }
         Operation::SetAgentOverageLimit => br#"{"limitUsd":0}"#.to_vec(),
         _ => Vec::new(),

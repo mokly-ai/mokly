@@ -146,8 +146,9 @@
     `crates/mokly-render/src/watch_candidate.rs:14`. The required readers
     stay strict, at `crates/mokly-render/src/postcss_nested.rs:39` and
     `crates/mokly-render/src/sources.rs:78`.
-  - The stylesheet cache maps the logical inputs again at each delivery, at
-    `crates/mokly-render/src/stylesheet_cache.rs:155`. So a cache hit after
+  - The stylesheet cache maps the logical inputs again at each delivery, in
+    `CachedStylesheets::deliver` at
+    `crates/mokly-render/src/stylesheet_commit.rs:60`. So a cache hit after
     a link retarget names the current installation. Only Serve opts in to
     this mapping, through `Runtime::with_stylesheet_watching()` at
     `crates/mokly-cli/src/serve_services.rs:152`. `build` and `publish` leave

@@ -290,7 +290,8 @@ places each slot's content and never reads it. `embedded_viewer.tsx` gives
 the `changesStart` content to the right panel through the provider of
 `changes_start.tsx`, and the Changes tab places it. It gives the host's tab
 to the right panel and the dock through the provider of `host_tab.tsx`, and
-the right panel places the tab's content; the standalone shell has
+the right panel places the tab's content. While the host tab is current, it
+gives the tab's width to the layout's root; the standalone shell has
 no slots. `right_panel.tsx` renders
 the right panel with `@mokly/ui/floating-panel`, and `sheets.tsx` the compact
 layout's dock with `@mokly/ui/canvas-dock`, and the catalogue's sheet state
@@ -476,6 +477,10 @@ the catalogue's foot. A target view puts its tabs in the right panel of
 tab where an embedded host gives one. The host tab's body is the `hostTab`
 container of `PanelHostTabBody`, which the shell registers as a host slot,
 and the dock names the host tab by its icon and label while it is current.
+While it is current, `hostTabWidth` of `host_tab.tsx` gives the layout the
+tab's `width`, where it is a positive finite number. The right panel takes
+it, 28px less below the panel step, and the canvas's end inset follows the
+panel.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or
@@ -485,7 +490,11 @@ the workspace offers its compare modes. `workspace_panel.tsx` and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
 `root_context.tsx` while it shows, also during a compare, and it hides while
-the state of a comparison covers the canvas.
+the state of a comparison covers the canvas. `root_context.tsx` also keeps the
+latest view of the routed entry's canvas and that entry's path, because the
+canvas unmounts while the next entry loads. `canvas_stage.tsx` offers that view
+as the canvas's kept view only to another entry, so the next entry of the same
+layout keeps it and the same entry's Frames filter still refits.
 
 `stages.tsx` shows the routed screen, component, page or document on the
 canvas of `@mokly/ui/canvas-stage`, under the

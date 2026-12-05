@@ -77,6 +77,26 @@ The API binary is a composition root. It constructs the concrete adapters
 sandbox runner, and the upload memory budget) and injects them into the
 services as trait objects. A service never names an adapter.
 
+### The live channel
+
+The API also serves the live channel: one WebSocket for each project that a
+member follows in the app, open only while a part of the app subscribes to it.
+Each API replica runs a hub that holds its own
+sockets and checks their access again while they stay open. The hubs share no
+state. Postgres joins them through `LISTEN` and `NOTIFY` on two channels:
+
+- Change notices. A trigger on each table with a notice kind sends a notice
+  inside the write transaction, so every writer notifies. Postgres delivers
+  the notice to every replica only after the commit. A notice names the
+  changed record but carries no content. The app reads the change through the
+  REST read of its kind, which keeps the access rule of that read.
+- Client events. Each replica relays the client events of its sockets to the
+  other replicas.
+
+A replica that stops loses only its own sockets. Their readers reconnect to
+another replica and read again. The
+[live channel](../protocol/cloud/live-channel.md) holds the requirements.
+
 ### The catalogue server
 
 The catalogue server reads a ready publication's file index from the database
@@ -131,7 +151,7 @@ requirements.
 | Origin           | Hosts                                                             | Serves                                                         |
 | ---------------- | ----------------------------------------------------------------- | -------------------------------------------------------------- |
 | Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews  | The site at its declared paths and the app at every other path |
-| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API                                                   |
+| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API and the live channel                              |
 | Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication | The publication's files                                        |
 
 Published catalogues are user-authored HTML, so they are served only from
@@ -237,6 +257,7 @@ holds the preview lifecycle requirements.
   [Model gateway](../protocol/cloud/model-gateway.md), and
   [Agent usage](../protocol/cloud/agent-usage.md).
 - [REST API](../protocol/cloud/rest-api.md),
+  [Live channel](../protocol/cloud/live-channel.md),
   [Platform model](../protocol/cloud/platform-model.md),
   [Authentication and sessions](../protocol/cloud/auth-sessions.md),
   [GitHub App](../protocol/cloud/github-app.md), [Email](../protocol/cloud/email.md), and

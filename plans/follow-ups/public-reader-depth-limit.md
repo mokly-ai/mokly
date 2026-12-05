@@ -82,6 +82,10 @@
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     plans the Mokly Cloud check of uploads with the lenient readers. Its text
     names the depth limits of the walk, which D changes.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
+    link, the same file. Its option A adds a `from_str` variant to
+    `bounded_json`, which must keep the 256-level limit that D here makes the
+    only depth limit of both reader modes. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds

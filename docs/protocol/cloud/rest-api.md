@@ -31,7 +31,8 @@ UTC strings, and 64-bit integers use JSON numbers below 2^53.
 
 [REST API surface](./rest-api-surface.md) defines operation availability and
 resource response requirements. [Agent sessions](./agent-sessions.md#routes)
-defines the routes of agent branches and their sessions.
+defines the routes of agent branches and their sessions, and
+[Agent logins](./agent-logins.md#routes) the routes of agent logins.
 
 ## Requests And Responses
 
@@ -53,6 +54,15 @@ return `validation-failed` for any other config path, including a path that
 ends in `.ts`.
 [Platform model](./platform-model.md#projects-and-visibility) defines the
 config path grammar.
+
+## Live Channel
+
+`GET /v1/live/projects/{projectId}`, operation `openLiveChannel`, upgrades the
+request to the WebSocket of one project and answers 101. It is an operation of
+the document, like every route. A refused upgrade answers with the
+`rpc-error` envelope and a reason of the catalogue below.
+[Live channel](./live-channel.md) defines its authentication, its messages,
+its limits and its close codes.
 
 ## Trusted Proxies
 
@@ -90,7 +100,7 @@ implemented operation.
 | `token-revoked`                | `unauthenticated`     | 401  | Deferred: publishing bearer credential was revoked                                                                               | —                                        |
 | `invitation-expired`           | `failed-precondition` | 400  | Invitation reached its acceptance deadline                                                                                       | —                                        |
 | `already-member`               | `already-exists`      | 409  | Active membership, pending invitation or direct grant already exists                                                             | —                                        |
-| `operation-unavailable`        | `unavailable`         | 503  | Operation is deferred, required catalogue metadata is unavailable, or GitHub, preview sign-in or billing configuration is absent | —                                        |
+| `operation-unavailable`        | `unavailable`         | 503  | Deferred, no catalogue metadata, agent login key or GitHub, preview sign-in or billing setup, or relay awaits first subscription | —                                        |
 | `migrations-pending`           | `unavailable`         | 503  | Database has unapplied migrations embedded in the running API                                                                    | —                                        |
 | `method-not-allowed`           | `bad-request`         | 400  | HTTP method unsupported on a registered path                                                                                     | —                                        |
 | `payload-too-large`            | `payload-too-large`   | 413  | Request body exceeds its operation limit                                                                                         | —                                        |

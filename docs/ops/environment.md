@@ -247,14 +247,15 @@ Secret-backed settings use mounted files and are exported by each image
 entrypoint, so they are not Kubernetes environment entries and are outside the
 workload-settings parity matrix.
 
-| Setting                                                                           | Delivery                                                                                       |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `MKC_CATALOGUE_SIGNING_KEY`                                                       | API and catalogue; stable CSI or PR namespace Secret                                           |
-| `POSTMARK_SERVER_TOKEN`                                                           | Stable API CSI mount                                                                           |
-| `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                            |
-| `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                             |
-| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                            |
-| `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL` |
+| Setting                                                                           | Delivery                                                                                                                    |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `MKC_CATALOGUE_SIGNING_KEY`                                                       | API and catalogue; stable CSI or PR namespace Secret                                                                        |
+| `MKC_SECRET_KEYS`                                                                 | Optional API setting. Comma-separated `keyId:base64url` pairs with 32-byte keys. The local API reuses its private key file. |
+| `POSTMARK_SERVER_TOKEN`                                                           | Stable API CSI mount                                                                                                        |
+| `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                                                         |
+| `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                                                          |
+| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                                                         |
+| `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL`                              |
 
 The preview sign-in verifier is the scrypt verifier of the preview password,
 which each deploy copies from `mkc-preview-sign-in-password`. A malformed
@@ -299,7 +300,20 @@ five-second acquisition timeout. The pool opens a connection only when a call
 needs one and closes each connection at most 90 seconds after its last call. Each admitted upload serializes its short marker batches
 through at most one connection regardless of worker count; object I/O remains
 parallel and outside transactions. The health reader keeps its separate
-single-connection pool.
+single-connection pool. The live relay holds up to two more dedicated
+sessions on `MKC_DATABASE_URL`: one for `LISTEN` for the whole life of the API
+pod, and one for `NOTIFY` from the first tick with client events. These are
+all the database sessions of a serving API pod. The budget below counts both
+relay sessions.
+
+Each stable Cloud SQL instance allows 178 connections. At six desired
+replicas per workload, a rollout can add one surge pod and one outgoing pod
+per workload. Full pools, relay sessions and three maintenance jobs can use
+155 connections. An eviction or autoscaler change can add a second outgoing
+pod per workload and raise the total to 174. Four more slots cover a fourth
+job and three reserved superuser connections. Changing `max_connections`
+restarts the instance on apply.
+
 `MKC_CATALOGUE_HOT_CACHE_BYTES` accepts a nonnegative integer byte count;
 empty, negative, fractional, overflowing or otherwise non-integer values fail
 with the typed configuration-key error and prevent API or catalogue startup.

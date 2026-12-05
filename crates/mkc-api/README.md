@@ -3,7 +3,7 @@
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
-GitHub, build, viewer and agent session services defined here) to the adapters
+GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
 every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
@@ -16,7 +16,7 @@ in a test. It serves no app pages and no publication HTML;
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
-publication uploads, viewer reads, cloud builds, agent branches and session records.
+publication uploads, viewer reads, cloud builds, agent branches, session records and agent logins.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -38,7 +38,7 @@ Rust owns the API boundary types. `utoipa` derives the
 operation contracts, and the Axum routes are built from the document's
 methods, paths and operation IDs. Every documented operation has a route. A
 deferred operation, and an optional operation (preview sign-in, GitHub,
-billing) whose runtime configuration is incomplete, returns
+billing, agent logins) whose runtime configuration is incomplete, returns
 `operation-unavailable` from the dispatcher before Origin, CSRF or body
 validation. The public `GET /v1/configuration` reports which of these
 optional configurations the API has, from the same configuration as that
@@ -48,6 +48,31 @@ upload, GitHub, build and billing outcomes into the pinned `rpc-error`
 envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.md)
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
+
+The agent login routes list, connect, replace and remove personal and
+workspace Claude logins. A view gives the agent and credential kind.
+The list reads those fields without reading the sealed credential. An
+owner or admin can write a workspace login. All workspace members can
+read it.
+
+`MKC_SECRET_KEYS` is optional. Set it to a comma-separated list of
+`keyId:base64url` pairs with 32-byte keys. The first key seals each write.
+Keep earlier keys in the list to open rows that use them. The API uses
+AES-256-GCM and binds each credential to its login ID, owner, agent and
+kind. An absent or empty setting disables the login routes and sets
+`agentLogins` to false in `GET /v1/configuration`. When the setting is
+unset, the development launcher creates and reuses a private key in
+`.context/secret-keys`. Set an empty value to disable local login routes.
+
+`GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
+member. The API starts one hub with the Postgres relay when it begins serving.
+Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
+to listen and one to send.
+[Environments](../../docs/ops/environment.md#workload-settings) counts every
+database session of an API pod. Tests can inject an in-memory relay.
+On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
+the upgraded sockets to finish during graceful shutdown.
+[Live channel](../../docs/protocol/cloud/live-channel.md)
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace
@@ -193,13 +218,14 @@ use their existing behavior. `GET /v1/health` is public, sets
 version, the build revision and live migration readiness; pending migrations
 return 503 `migrations-pending`.
 
-`ApplicationFactory::create` returns an `Application` with two entry points.
+`ApplicationFactory::create` returns an `Application` with three serving entry points.
 The `serve` command uses `Application::serve`, which binds the `bind` setting.
 `Application::serve_on` serves a `tokio::net::TcpListener` that the caller
 already bound, in place of the `bind` setting. An embedding caller can bind
 port 0 and write the bound address into the `api_origin` setting. No other
-socket can then take the port before the API serves. Both entry points serve
-the same routes, run the same workers and stop in the same way.
+socket can then take the port before the API serves. `Application::serve_on_until`
+accepts a shutdown future from the caller. All three entry points serve the same
+routes, run the same workers and close live sockets during graceful shutdown.
 
 ## Quick Start
 
@@ -257,7 +283,7 @@ A local API needs Postgres 16 (the root `docker-compose.yml` or a native
 instance) and these settings, which `scripts/cloud/dev-api.sh` exports with local
 defaults:
 
-- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in.
+- `MKC_ENV=development`, which allows the log mailer, loopback HTTP origins and preview sign-in. It also allows HTTP agent login endpoints on numeric loopback addresses.
 - `MKC_DATABASE_URL`, `MKC_BIND`, `MKC_APP_ORIGIN` and `MKC_API_ORIGIN`, this API's own public origin, on which upload plans build their blob and completion URLs.
 - `MKC_MAILER=log`; `postmark` needs `POSTMARK_FROM`, `POSTMARK_SERVER_TOKEN` and `MKC_SITE_ORIGIN`.
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
@@ -304,8 +330,8 @@ its reason. Endpoint fixtures validate every JSON response, including the
 `data` of each error, against the operation's response schema and status.
 Router tests exercise every documented method and path, wrong-method and
 unknown-path envelopes, and typed construction errors for malformed contracts.
-Command tests prove that every implemented operation dispatches to a typed
-command and every platform command reaches an implemented handler.
+Command tests check typed construction for operations that use the standard
+endpoint parser. They also check that each platform command reaches its handler.
 
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
@@ -382,8 +408,10 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) — `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`, the composition root that migrates, connects the store, selects the mailer, composes every service and worker and returns the `Application` that serves; the configured factory takes an injected `GitHubProviderFactory`, `BillingProviderFactory` and `BuildProviderFactory` for embedded use, and the `WorkerIntervals` of its worker loops.
-- [application_server.rs](./src/application_server.rs) — the `Application` implementation, which serves the router and runs every worker. `serve` binds the `bind` setting. `serve_on` serves a listener that the caller bound.
+- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
+- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers.
+- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the upgraded sockets and waits for the build worker to hand off its work.
+- [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
 - [contract/responses.rs](./src/contract/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
@@ -391,6 +419,10 @@ setting or test detection that selects the fake runner. The
 - [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
+- The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
+- WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
+- Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
+- Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.
 - [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop and the build claim loop. The default holds the production pauses: one second, five seconds and two seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
@@ -401,7 +433,7 @@ setting or test detection that selects the fake runner. The
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
 - [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
-- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
+- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub, billing and agent logins before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
 - [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.

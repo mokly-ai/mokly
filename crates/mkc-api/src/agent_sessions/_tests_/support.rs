@@ -2,17 +2,16 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::ConnectInfo;
 use axum::http::request::Builder;
 use axum::http::{Method, Request, header};
-use chrono::{DateTime, Utc};
 use diesel::{Connection, PgConnection};
-use mkc_auth::runtime::RuntimeMock;
+use mkc_auth::runtime::Runtime;
 use mkc_config::publications::{FileStorage, PublicationSettings};
+use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
@@ -21,19 +20,20 @@ use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use unimock::{MockFn, Unimock, matching};
+use unimock::Unimock;
 use uuid::Uuid;
 
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
 
+use super::runtime::test_runtime;
 use super::seed::seed;
 
-pub(super) const ORIGIN: &str = "https://app.mokly.example";
+pub(crate) const ORIGIN: &str = "https://app.mokly.example";
 pub(super) const NOW: &str = "2026-12-03T12:00:00Z";
 
 #[derive(Clone, Copy)]
-pub(super) enum Reader {
+pub(crate) enum Reader {
     Owner,
     Admin,
     Member,
@@ -56,7 +56,7 @@ impl Reader {
         Self::NoGitHub,
     ];
 
-    pub(super) fn id(self) -> UserId {
+    pub(crate) fn id(self) -> UserId {
         Uuid::from_u128(self as u128 + 1).into()
     }
 
@@ -82,8 +82,8 @@ impl Reader {
     }
 }
 
-pub(super) struct Fixture {
-    router: Router,
+pub(crate) struct Fixture {
+    pub(crate) router: Router,
     pub(super) store: Arc<dyn Store>,
     _files: TempDir,
     schema: ScratchSchema,
@@ -98,27 +98,30 @@ impl Fixture {
     }
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
-        let names = AtomicU64::new(0);
+        Self::build(Arc::new(test_runtime(collide)), Vec::new(), false)
+    }
+
+    pub(crate) fn with_agent_logins(
+        secret_keys: Vec<SecretKey>,
+        http_loopback: bool,
+    ) -> Option<Self> {
+        Self::build(
+            Arc::new(test_runtime(false).no_verify_in_drop()),
+            secret_keys,
+            http_loopback,
+        )
+    }
+
+    fn build(
+        runtime: Arc<dyn Runtime>,
+        secret_keys: Vec<SecretKey>,
+        http_loopback: bool,
+    ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
         let address = "127.0.0.1:0".parse().unwrap();
-        let runtime = Unimock::new((
-            RuntimeMock::secret
-                .each_call(matching!())
-                .answers_arc(Arc::new(move |_| {
-                    let next = names.fetch_add(1, Ordering::SeqCst);
-                    let number = if collide && next == 1 { 0 } else { next };
-                    Ok(format!("{number:016x}{number:048x}"))
-                })),
-            RuntimeMock::now
-                .each_call(matching!())
-                .returns(NOW.parse::<DateTime<Utc>>().unwrap()),
-            RuntimeMock::id
-                .each_call(matching!())
-                .answers(&|_| Uuid::now_v7()),
-        ));
         let app = ConfiguredApplicationFactory {
-            runtime: Arc::new(runtime),
+            runtime,
             ..Default::default()
         }
         .compose(Settings {
@@ -133,6 +136,8 @@ impl Fixture {
             github: None,
             billing: None,
             builds: None,
+            secret_keys,
+            http_loopback,
             publications: PublicationSettings {
                 upload_memory_bytes: 536_870_912,
                 upload_blob_gzip: false,
@@ -154,18 +159,18 @@ impl Fixture {
         .unwrap();
         store.transaction(&mut Callback(&mut seed)).unwrap();
         Some(Self {
-            router: app.build_router().unwrap(),
+            router: app.build_router(Arc::new(Unimock::new(()))).unwrap(),
             store,
             _files: files,
             schema,
         })
     }
 
-    pub(super) fn connection(&self) -> PgConnection {
+    pub(crate) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
     }
 
-    pub(super) async fn response(&self, request: Request<Body>, status: u16) -> Value {
+    pub(crate) async fn response(&self, request: Request<Body>, status: u16) -> Value {
         let (actual, body) = self.exchange(request).await;
         assert_eq!(actual, status, "{body}");
         body
@@ -244,7 +249,7 @@ pub(super) fn one(project: ProjectId, session: &Value) -> String {
     format!("{}/{}", sessions(project), session["id"].as_str().unwrap())
 }
 
-pub(super) fn request(method: Method, reader: Option<Reader>, path: &str, csrf: bool) -> Builder {
+pub(crate) fn request(method: Method, reader: Option<Reader>, path: &str, csrf: bool) -> Builder {
     let mut builder = Request::builder()
         .method(method)
         .uri(path)
@@ -263,7 +268,7 @@ pub(super) fn request(method: Method, reader: Option<Reader>, path: &str, csrf: 
     builder
 }
 
-pub(super) fn get(reader: Option<Reader>, path: &str) -> Request<Body> {
+pub(crate) fn get(reader: Option<Reader>, path: &str) -> Request<Body> {
     request(Method::GET, reader, path, false)
         .body(Body::empty())
         .unwrap()

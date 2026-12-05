@@ -15,7 +15,14 @@ export function deferred() {
 }
 
 export class TestWindow extends EventEmitter {
-  webContents = new EventEmitter();
+  clears = 0;
+  webContents = Object.assign(new EventEmitter(), {
+    navigationHistory: {
+      clear: () => {
+        this.clears++;
+      },
+    },
+  });
   destroyed = false;
   minimized = false;
   restores = 0;

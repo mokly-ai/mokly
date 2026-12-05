@@ -34,12 +34,21 @@ migrations; scripts and fixtures create data through the API after migrating.
 When you edit an unmerged migration that a local database has already
 applied, use a fresh disposable database.
 
+`mkc_live_notice(project, kind, id, sequence)` lets a trigger send a live
+notice in its write transaction. Postgres delivers the notice after commit.
+Build triggers call it on build and log chunk inserts. A build update calls
+it when a field of the build view or the stored log completion flag changes.
+See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
+
 The agent branch table holds each project's unique branch names, start
 branches and creators. Session rows reference their project and agent branch,
 and hold a nullable title. Message and stop events retain actor IDs and names
 from the time of each action. The runner tables hold a checkpoint for each
 bound runner and a receipt for each event in its stream. Project deletion
 removes the branches, sessions and runner records.
+
+The agent login table holds one encrypted credential of each agent for
+each user or organization. Deleting its owner deletes the login.
 
 The agent branch migration clears development session and runner records in
 both directions. Its rollback restores the session schema. These records
@@ -81,6 +90,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_logins \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_logins.rs
 cargo xtask migration-immutability
 ```
 
@@ -116,9 +128,12 @@ the existing rows are preserved.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [Agent branch migration](./migrations/202612040256_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
 - [Agent usage migration](./migrations/202612041524_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
+- [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
-- [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) — `builds`, attempt-fenced publish launch intent, and the grants, log chunks and checks that cascade with their build.
+- Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
+- Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
+- [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
 - [migrations/202609171200_retention_indexes](./migrations/202609171200_retention_indexes/) — the partial indexes behind the bounded retention and collection candidate reads: attempt deadlines, retained ages, collectible blobs by grace and by tombstone, and undelivered dead letters.

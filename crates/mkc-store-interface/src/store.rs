@@ -1,5 +1,6 @@
 //! Serializable transaction boundary; callbacks may be retried.
 
+use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
 use crate::agent_sessions::AgentSessions;
 use crate::agent_usage::AgentUsageQueries;
@@ -37,6 +38,9 @@ use crate::session::Sessions;
 use crate::token::Tokens;
 use crate::user::Users;
 use crate::viewer::ViewerReads;
+
+/// Maximum attempts in a serializable write, including the first attempt.
+pub const TRANSACTION_ATTEMPTS: usize = 8;
 
 /// All queries available inside one transaction.
 pub trait Queries:
@@ -76,6 +80,7 @@ pub trait Queries:
     + AgentSessions
     + AgentUsageQueries
     + AgentOverageDelivery
+    + AgentLogins
 {
 }
 

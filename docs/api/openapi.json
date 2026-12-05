@@ -773,6 +773,412 @@
         ]
       }
     },
+    "/v1/account/agent-logins": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List your agent logins.",
+        "operationId": "listAccountAgentLogins",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/account/agent-logins/{agent}": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Connect or replace your agent login.",
+        "operationId": "setAccountAgentLogin",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Remove your agent login.",
+        "operationId": "removeAccountAgentLogin",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Login removed or already absent."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-logins": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List the workspace's agent logins.",
+        "operationId": "listWorkspaceAgentLogins",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-logins/{agent}": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Connect or replace an agent login as an owner or admin.",
+        "operationId": "setWorkspaceAgentLogin",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Remove an agent login as an owner or admin.",
+        "operationId": "removeWorkspaceAgentLogin",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Login removed or already absent."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/auth/github": {
       "post": {
         "tags": [
@@ -4179,6 +4585,66 @@
         ]
       }
     },
+    "/v1/live/projects/{projectId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Open a project WebSocket for a signed-in member.",
+        "operationId": "openLiveChannel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols. The WebSocket sends ServerMessage objects in text frames."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "503": {
+            "description": "The live relay has yet to subscribe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/branches": {
       "get": {
         "tags": [
@@ -6089,6 +6555,31 @@
         },
         "additionalProperties": false
       },
+      "AgentLogin": {
+        "type": "object",
+        "description": "The agent and credential kind of a connected login.",
+        "required": [
+          "agent",
+          "kind"
+        ],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgentLoginKind"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentLoginKind": {
+        "type": "string",
+        "enum": [
+          "subscription",
+          "api-key",
+          "endpoint"
+        ]
+      },
       "AgentPool": {
         "type": "object",
         "description": "Included agent use and overage of the current pool period.",
@@ -7027,6 +7518,20 @@
         },
         "additionalProperties": false
       },
+      "ClientEvent": {
+        "type": "object",
+        "description": "A client event uses its kind as the message type.\n\nEach registered kind defines its own fields in the same JSON object.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^(?!(?:notice|resync)(?![\\s\\S]))"
+          }
+        },
+        "additionalProperties": {}
+      },
       "Comment": {
         "type": "object",
         "required": [
@@ -7086,6 +7591,7 @@
         "required": [
           "github",
           "billing",
+          "agentLogins",
           "previewPassword"
         ],
         "properties": {
@@ -7093,6 +7599,9 @@
             "type": "boolean"
           },
           "billing": {
+            "type": "boolean"
+          },
+          "agentLogins": {
             "type": "boolean"
           },
           "previewPassword": {
@@ -8161,6 +8670,53 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notice": {
+        "type": "object",
+        "description": "A stored record changed. Read the record through its REST operation.",
+        "required": [
+          "kind",
+          "id",
+          "sequence"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind of stored record."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The identity of the changed record."
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The sequence defined by the notice kind."
+          }
+        }
+      },
+      "Page_AgentLogin": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentLogin"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
@@ -9496,6 +10052,62 @@
         },
         "additionalProperties": false
       },
+      "ServerMessage": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ServerSignal",
+            "description": "A notice or resync signal from the server."
+          },
+          {
+            "$ref": "#/components/schemas/ClientEvent",
+            "description": "An event sent by another socket of the project."
+          }
+        ],
+        "description": "A message sent to a project socket in one text frame."
+      },
+      "ServerSignal": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Notice",
+                "description": "One stored record changed."
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "notice"
+                    ]
+                  }
+                }
+              }
+            ],
+            "description": "One stored record changed."
+          },
+          {
+            "type": "object",
+            "description": "Read again each kind shown by the client.",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "resync"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The messages that the server creates."
+      },
       "Session": {
         "type": "object",
         "required": [
@@ -9543,6 +10155,60 @@
           }
         },
         "additionalProperties": false
+      },
+      "SetAgentLogin": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "apiKey",
+              "kind"
+            ],
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "api-key"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "url",
+              "apiKey",
+              "kind"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes.",
+                "maxLength": 2048
+              },
+              "apiKey": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "endpoint"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       },
       "SetAgentOverageLimit": {
         "type": "object",

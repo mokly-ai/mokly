@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 use super::support::{NOW, OTHER, PROJECT, Reader};
 
-const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(100));
+pub(crate) const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(100));
 
 pub(super) fn seed(queries: &mut dyn Queries) -> Result<()> {
     let now = NOW.parse::<DateTime<Utc>>().unwrap();

@@ -159,6 +159,76 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/v1/account/agent-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List your agent logins. */
+        get: operations["listAccountAgentLogins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/agent-logins/{agent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect or replace your agent login. */
+        put: operations["setAccountAgentLogin"];
+        post?: never;
+        /** Remove your agent login. */
+        delete: operations["removeAccountAgentLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/agent-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the workspace's agent logins. */
+        get: operations["listWorkspaceAgentLogins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/agent-logins/{agent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect or replace an agent login as an owner or admin. */
+        put: operations["setWorkspaceAgentLogin"];
+        post?: never;
+        /** Remove an agent login as an owner or admin. */
+        delete: operations["removeWorkspaceAgentLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/github": {
         parameters: {
             query?: never;
@@ -787,6 +857,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open a project WebSocket for a signed-in member. */
+        get: operations["openLiveChannel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/branches": {
         parameters: {
             query?: never;
@@ -1244,6 +1331,13 @@ export interface components {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
         };
+        /** @description The agent and credential kind of a connected login. */
+        AgentLogin: {
+            agent: components["schemas"]["SessionAgent"];
+            kind: components["schemas"]["AgentLoginKind"];
+        };
+        /** @enum {string} */
+        AgentLoginKind: "subscription" | "api-key" | "endpoint";
         /** @description Included agent use and overage of the current pool period. */
         AgentPool: {
             plan: components["schemas"]["Plan"];
@@ -1519,6 +1613,16 @@ export interface components {
              */
             url: string;
         };
+        /**
+         * @description A client event uses its kind as the message type.
+         *
+         *     Each registered kind defines its own fields in the same JSON object.
+         */
+        ClientEvent: {
+            type: string;
+        } & {
+            [key: string]: unknown;
+        };
         Comment: {
             /** Format: uuid */
             id: string;
@@ -1539,6 +1643,7 @@ export interface components {
         Configuration: {
             github: boolean;
             billing: boolean;
+            agentLogins: boolean;
             previewPassword: {
                 /** Format: email */
                 account: string;
@@ -1833,6 +1938,25 @@ export interface components {
             status: "active" | "invited";
             /** Format: int64 */
             version: number;
+        };
+        /** @description A stored record changed. Read the record through its REST operation. */
+        Notice: {
+            /** @description The kind of stored record. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The identity of the changed record.
+             */
+            id: string;
+            /**
+             * Format: int64
+             * @description The sequence defined by the notice kind.
+             */
+            sequence: number;
+        };
+        Page_AgentLogin: {
+            items: components["schemas"]["AgentLogin"][];
+            nextCursor: string | null;
         };
         Page_AgentSession: {
             items: components["schemas"]["AgentSession"][];
@@ -2236,6 +2360,16 @@ export interface components {
             /** @description Non-empty after trimming whitespace. */
             body: string;
         };
+        /** @description A message sent to a project socket in one text frame. */
+        ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["ClientEvent"];
+        /** @description The messages that the server creates. */
+        ServerSignal: (components["schemas"]["Notice"] & {
+            /** @enum {string} */
+            type: "notice";
+        }) | {
+            /** @enum {string} */
+            type: "resync";
+        };
         Session: {
             user: components["schemas"]["User"];
             csrfToken: string;
@@ -2249,6 +2383,17 @@ export interface components {
         SessionIssued: {
             session: components["schemas"]["Session"];
             returnTo: string;
+        };
+        SetAgentLogin: {
+            apiKey: string;
+            /** @enum {string} */
+            kind: "api-key";
+        } | {
+            /** @description Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes. */
+            url: string;
+            apiKey: string;
+            /** @enum {string} */
+            kind: "endpoint";
         };
         /** @description The new limit in whole US dollars. */
         SetAgentOverageLimit: {
@@ -2916,6 +3061,192 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listAccountAgentLogins: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AgentLogin"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    setAccountAgentLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                agent: components["schemas"]["SessionAgent"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAgentLogin"];
+            };
+        };
+        responses: {
+            /** @description Login metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLogin"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    removeAccountAgentLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                agent: components["schemas"]["SessionAgent"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login removed or already absent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listWorkspaceAgentLogins: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AgentLogin"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    setWorkspaceAgentLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                workspaceId: string;
+                agent: components["schemas"]["SessionAgent"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAgentLogin"];
+            };
+        };
+        responses: {
+            /** @description Login metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLogin"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    removeWorkspaceAgentLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                workspaceId: string;
+                agent: components["schemas"]["SessionAgent"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Login removed or already absent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
@@ -4432,6 +4763,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    openLiveChannel: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Switching Protocols. The WebSocket sends ServerMessage objects in text frames. */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The live relay has yet to subscribe. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

@@ -71,6 +71,8 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             webhook_secret: WEBHOOK_SECRET.into(),
             api_origin: stripe.into(),
         }),
+        secret_keys: Vec::new(),
+        http_loopback: false,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,

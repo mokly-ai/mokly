@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use diesel::result::{DatabaseErrorKind, Error as DieselError};
 use mkc_store_interface::error::{Error, Result};
+use mkc_store_interface::store::TRANSACTION_ATTEMPTS;
 
 use crate::runtime::Runtime;
 
@@ -25,10 +26,12 @@ pub(crate) struct Backoff<'a> {
 
 impl Retry for Backoff<'_> {
     fn execute(&self, attempt: &mut dyn Attempt) -> Result<()> {
-        for index in 0..8 {
+        for index in 0..TRANSACTION_ATTEMPTS {
             match attempt.run() {
                 Ok(()) => return Ok(()),
-                Err(error) if index == 7 || !retryable(&error) => return Err(error),
+                Err(error) if index + 1 == TRANSACTION_ATTEMPTS || !retryable(&error) => {
+                    return Err(error);
+                }
                 Err(_) => {
                     let base = Duration::from_millis((5_u64 << index).min(250));
                     self.runtime.sleep(base + self.runtime.jitter(base)?);

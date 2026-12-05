@@ -29,6 +29,7 @@ fn chain(depth: usize) -> MatchTree {
                 regions: Default::default(),
                 input_regions: Default::default(),
                 owner: EvidenceOwner::Entry,
+                ignored: false,
             })
             .collect(),
     }

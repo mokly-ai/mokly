@@ -1,6 +1,7 @@
 //! Rust-owned schemas and operation contracts for the platform HTTP API.
 
 mod account;
+mod agent_logins;
 mod agent_sessions;
 pub(crate) mod aliases;
 mod approvals;
@@ -17,6 +18,7 @@ pub(crate) mod error;
 mod github;
 mod grants;
 mod health;
+mod live;
 mod members;
 mod metadata;
 pub(crate) mod operations;

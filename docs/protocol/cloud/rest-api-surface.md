@@ -46,18 +46,21 @@ write, and the Stripe webhook. An unconfigured environment returns
 `operation-unavailable`. The Stripe webhook has the same 2 MiB body limit
 as GitHub deliveries.
 
-For preview sign-in and every implemented GitHub operation, absent runtime
-configuration returns 503 `operation-unavailable` before operation-specific
-Origin, CSRF or JSON-body validation, so malformed JSON and a missing or wrong
-Origin or CSRF never mask absent configuration. A configured operation
-performs required session authentication, validates Origin and CSRF before the
-body, and consumes admission only after JSON decoding and body-shape checks
-pass; an operation skips the steps it does not use. The preview, desktop grant
-and GitHub authentication operations follow the same precedence.
+For preview sign-in, agent logins and every implemented GitHub operation,
+absent runtime configuration returns 503 `operation-unavailable` before
+required session authentication and operation-specific Origin, CSRF or
+JSON-body validation. A configured operation performs required session
+authentication and validates Origin and CSRF before the body. It consumes
+admission after JSON decoding and body-shape checks pass. Each operation
+uses the steps it needs. The preview, desktop grant and GitHub authentication
+operations follow the same precedence.
 
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and
 [REST catalogue](./rest-api.md#reason-catalogue) describe them.
+
+`GET /v1/live/projects/{projectId}` upgrades to a WebSocket for a signed-in
+member and answers 101. [Live channel](./live-channel.md)
 
 The running router's methods, paths and operation IDs match the generated
 document exactly, as [Contract source](./rest-api.md#contract-source) requires.
@@ -157,10 +160,12 @@ the app can draw a feature before a reader acts. Like `GET /v1/health`, it has
 explicit OpenAPI `security: []`, needs no session or token and never sets a
 session cookie. Its 200 JSON has one required field for each optional
 configuration of the operation gate that answers 503 `operation-unavailable`:
-`github` and `billing` are true when that configuration is present, and
-`previewPassword` follows [Preview sign-in](./preview-sign-in.md#configuration-answer).
+`github`, `billing` and `agentLogins` are true when that configuration is
+present, and `previewPassword` follows
+[Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
+reads the key that seals [agent logins](./agent-logins.md#routes).
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "billing": false, "agentLogins": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map

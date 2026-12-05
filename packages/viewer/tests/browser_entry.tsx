@@ -36,6 +36,8 @@ interface HostOptions {
   topBarCenter?: boolean;
   /** The content of the right panel's host tab, the Agent tab. */
   hostTab?: HarnessHostTab;
+  /** With `hostTab`, the right panel's width while the host tab is current. */
+  hostTabWidth?: number;
 }
 interface Host {
   root: Root;
@@ -197,7 +199,7 @@ const start = (id: string, options: HostOptions = {}) => {
   if (options.hostTab)
     host.props.slots = {
       ...host.props.slots,
-      hostTab: harnessHostTab(options.hostTab),
+      hostTab: harnessHostTab(options.hostTab, options.hostTabWidth),
     };
   hosts.set(id, host);
   host.render();

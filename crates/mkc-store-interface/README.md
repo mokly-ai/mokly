@@ -34,6 +34,11 @@ outcomes and `mkc-publications` the ingest and retention outcomes.
 Secret-bearing records have no serialization derives, and every query trait
 has a unimock API for service unit tests.
 
+[`AgentLogins`](./src/agent_logins.rs) exposes metadata-only reads and whole
+sealed credential replacements. A turn reads candidates for its starter
+and workspace together. `TurnLoginCandidates::select` picks the personal
+login, then the workspace login, then Mokly credits.
+
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or
 historical slug claims, reporting whether the requested spelling is retired;

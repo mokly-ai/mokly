@@ -30,7 +30,7 @@ async fn configuration_is_public_and_reports_github_in_production() {
     let router = router(Some(Arc::new(Unimock::new(()))), None, None);
     assert_eq!(
         configuration(router).await,
-        json!({"github": true, "billing": false, "previewPassword": null})
+        json!({"github": true, "billing": false, "agentLogins": false, "previewPassword": null})
     );
     assert_eq!(document()["paths"][PATH]["get"]["security"], json!([]));
 }
@@ -44,7 +44,7 @@ async fn configuration_reports_billing_and_hides_a_preview_account_without_a_ver
     );
     assert_eq!(
         configuration(router).await,
-        json!({"github": false, "billing": true, "previewPassword": null})
+        json!({"github": false, "billing": true, "agentLogins": false, "previewPassword": null})
     );
 }
 
@@ -67,6 +67,7 @@ async fn configuration_reports_the_preview_account_when_a_verifier_is_configured
         json!({
             "github": false,
             "billing": false,
+            "agentLogins": false,
             "previewPassword": {"account": "reviewer@mock.test"}
         })
     );
@@ -100,6 +101,7 @@ fn router(
     factory.dispatcher = Arc::new(ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        agent_logins: None,
         auth: Arc::new(AuthService {
             store: Arc::new(Unimock::new(())),
             mailer: Arc::new(Unimock::new(())),

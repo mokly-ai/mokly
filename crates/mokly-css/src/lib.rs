@@ -72,6 +72,10 @@ mod attribution_records;
 mod rule_tests;
 
 #[cfg(test)]
+#[path = "_tests_/custom_property_tests.rs"]
+mod custom_property_tests;
+
+#[cfg(test)]
 #[path = "_tests_/has_depth_tests.rs"]
 mod has_depth_tests;
 

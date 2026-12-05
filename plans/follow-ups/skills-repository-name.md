@@ -23,5 +23,6 @@
 - **Left out:** A test or a lint of the name, because the `testing` skill gives no test to doc prose, and a new gate needs the user.
 - **Wider fix:** None. One fix of the names closes the class, and `AGENTS.md` already states the name.
 - **Previous examples:** The three items of the **Location** line.
+- **Related:** [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): the same fix. Its option B adds `follow-up-list-hides-item-choices.md:6` and `doc-splits-have-no-removal-audit.md:29` to the list here. It also fixes the `AGENTS.md` lines of `follow-up-list-approval-state.md:31`, whose repository name this item fixes. Neither item waits for the other.
 - **Recommendation:** B. The documents of both repositories then agree.
 - **Action:** fix after merge, apply B, because the items belong to other branches, and the skills repository is outside this repository.
