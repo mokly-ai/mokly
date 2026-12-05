@@ -115,7 +115,7 @@
   - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code.
     Since 2026-12-04, a second pass after the walk checks the base files whose
     Git names Windows cannot hold. It applies the suffix rule again, for its
-    output check at `crates/mokly-catalogue/src/discovery_non_native.rs:76-87`
+    output check at `crates/mokly-catalogue/src/discovery_non_native.rs:75-86`
     and for the identity of each such file, which its overlap check uses, at
     lines 48-63. B there removes that pass, and B here carries one resolved
     path through discovery, so the branch that lands second keeps one

@@ -87,9 +87,7 @@
       `packages/mokly/src/authoring/data.ts:12` → `:22`, `copyData`.
     - `story-parameter-surrogate-warnings-merge.md`, in its **Location**:
       `story-parameters.ts:21` and `:33` → `:22` and `:39`, the two
-      `toWellFormed()` calls. `diagnostic.rs:219-229` →
-      `crates/mokly-catalogue/src/diagnostic.rs:221-230`,
-      `normalize_warnings`.
+      `toWellFormed()` calls.
     - `base-batch-fallback-processes.md`, at its lines 30 and 49:
       `docs/protocol/mokly-git.md:106` → `:158-161`, "When a batch conversion
       fails", the retry of each file alone.

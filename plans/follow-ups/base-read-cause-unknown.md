@@ -59,7 +59,7 @@
       directory and file lookup failures.
       `crates/mokly-catalogue/src/discovery_folders.rs:120` handles a
       `_folder.json` read failure. Each can receive a base Git failure.
-    - Since 2026-12-04, `crates/mokly-catalogue/src/discovery_non_native.rs:27-37`
+    - Since 2026-12-04, `crates/mokly-catalogue/src/discovery_non_native.rs:26-36`
       handles a failed listing of `SourceTree::non_native_paths` after the
       walk of each root. It can receive a base Git failure too, because
       `GitTree::non_native_paths` expands and reads the commit index as
@@ -191,7 +191,7 @@
   - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code.
     The pass over the base files whose Git names Windows cannot hold reduces
     a failed listing to its error code, at
-    `crates/mokly-catalogue/src/discovery_non_native.rs:27-37`, and options B
+    `crates/mokly-catalogue/src/discovery_non_native.rs:26-36`, and options B
     and C here change that text. B there removes that listing. No option of
     either item depends on the other.
   - `plans/follow-ups/folder-records-one-resolved-path.md`: a weak link, the

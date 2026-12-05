@@ -180,25 +180,47 @@ repository path breaks the
 [source path rule](./mokly-instances.md#optional-invocation-source). The
 check covers a file that a folder record excludes too, but no folder record.
 
+The build also fails with `invalid-source-path` for each defining module of a
+JavaScript entry whose repository path breaks the rule. The defining module is
+the module that calls the definition function, such as `defineScreen`. Its
+path is the published `sourcePath` of the entry, under the
+[export collection](./mokly-entry-modules.md#export-collection). So the check
+also covers a helper module that no root matches. It covers no other module
+of the bundle.
+
 The repository path keeps each character of each file and directory name. In
 the working tree, only the path separators of the platform become `/`. In a
 base commit, the repository path is the Git name of the file: its path in the
 Git tree of that commit. A backslash or a colon in a Git name stays a
 character of a file or directory name on every platform. A file name of the
 working tree can hold a backslash and a colon on Linux and macOS, and neither
-on Windows. A Git name can hold both on every platform.
+on Windows. A Git name can hold both on every platform. On Windows, the
+extraction of a base commit skips a module whose Git name holds a backslash or
+a colon, under the
+[source archive reads](./mokly-git.md#tree-blob-and-source-archive-reads), so
+the check of the defining modules does not see such a module.
 
-The issue names the file by its repository path alone, with no export, line,
-or column. One build failure lists one issue for each such file, in the UTF-16
-order of the repository path. When another discovery check fails, the build
-reports that failure and none of these issues. Decision: such a file fails the
-build, because a published source path is the literal repository path, and the
-source path rule forbids a backslash and a colon in it. Rejected: a path rule
-that allows a colon inside a segment, because a first segment such as
-`my:specs` reads as a URL scheme, and an escaped published path, because it is
-no longer the literal repository path. Rejected: a skip of such a base file on
-Windows, because Changes would then compare against an incomplete base with no
-diagnostic.
+Each issue names the file by its repository path alone, with no export, line,
+or column. In its build failure, each check lists one issue for each such
+file, in the UTF-16 order of the repository path. When another discovery check
+fails, the build reports that failure and none of these issues. The build
+checks the defining modules only when discovery passes.
+
+Decision: such a file fails the build, because a published source path is the
+literal repository path, and the source path rule forbids a backslash and a
+colon in it. Rejected: a path rule that allows a colon inside a segment,
+because a first segment such as `my:specs` reads as a URL scheme, and an
+escaped published path, because it is no longer the literal repository path.
+Rejected: a skip of such a base file on Windows, because Changes would then
+compare against an incomplete base with no diagnostic.
+
+Decision by Cal on 2026-12-05: the build also checks each defining module,
+because its path is the published `sourcePath` of its entry, and discovery
+does not see a helper module that no root matches. Rejected: a check of every
+module of the bundle, because it also fails a build for a module whose path
+the build never publishes. Rejected: the path of the exporting entry module in
+place of such a defining module, because the `sourcePath` would then name a
+file that does not define the entry.
 
 ## Related Docs
 
