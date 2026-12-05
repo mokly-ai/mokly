@@ -370,6 +370,7 @@ spec:
                   optional: true
                   items:
                     - { key: preview-sign-in, path: preview-sign-in }
+                    - { key: secret-keys, path: secret-keys }
 
 ---
 # Source: mokly-cloud/templates/workloads.yaml

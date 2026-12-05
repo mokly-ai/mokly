@@ -2,53 +2,36 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
-
-use chrono::{DateTime, Utc};
 use diesel::connection::SimpleConnection;
-use diesel::prelude::*;
 use diesel::result::{DatabaseErrorKind, Error as DatabaseError};
-use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_db::schema::agent_logins::agent_logins::{
-    self, created_at, secret, secret_key_id, updated_at,
-};
-use mkc_domain::ids::{OrganizationId, UserId};
-use mkc_domain::values::{Plan, SessionAgent};
-use mkc_store_interface::agent_logins::{
-    AgentLogin, AgentLoginKind, AgentLoginOwner, AgentLoginWrite, TurnLogin,
-};
-use mkc_store_interface::error::{Error, Result};
-use mkc_store_interface::organization::Organization;
-use mkc_store_interface::store::{Callback, Queries, Store};
-use mkc_store_interface::user::User;
-use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
-use mkc_store_pg::runtime::SystemRuntime;
-use mkc_test_pg::scratch_schema::ScratchSchema;
+use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind, TurnLogin};
+use mkc_store_interface::error::Error;
+use mkc_store_interface::store::Callback;
 use uuid::Uuid;
 
-const AGENT: SessionAgent = SessionAgent::Claude;
-const USER: UserId = UserId(Uuid::from_u128(1));
-const OTHER_USER: UserId = UserId(Uuid::from_u128(2));
-const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(3));
-const OTHER_WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(4));
-const PERSONAL: AgentLoginOwner = AgentLoginOwner::User(USER);
-const WORKSPACE_OWNER: AgentLoginOwner = AgentLoginOwner::Organization(WORKSPACE);
+#[path = "agent_logins/refusal_tests.rs"]
+mod refusal_tests;
+#[path = "agent_logins/support.rs"]
+mod support;
+
+use support::{
+    AGENT, Fixture, OTHER_USER, OTHER_WORKSPACE, PERSONAL, USER, WORKSPACE, WORKSPACE_OWNER,
+    insert, replacement, write,
+};
 
 #[test]
-fn replacing_keeps_the_id_and_removing_before_connecting_changes_it() {
+fn replacing_removes_the_old_id_and_reconnecting_after_removal_uses_a_new_id() {
     let Some(fixture) = Fixture::new() else {
         return;
     };
     let first = write(PERSONAL, 5, AgentLoginKind::ApiKey);
     fixture.edit(|queries| queries.save_agent_login(&first));
     let old = fixture.login(PERSONAL).unwrap();
-    fixture.edit(|queries| {
-        let id = queries.lock_agent_login_id(PERSONAL, AGENT)?.unwrap();
-        assert_eq!(id, first.id);
-        queries.save_agent_login(&replacement(id))
-    });
+    let replaced = replacement();
+    fixture.edit(|queries| queries.save_agent_login(&replaced));
+    assert_eq!(old.id, first.id);
     assert_eq!(old.kind, AgentLoginKind::ApiKey);
-    fixture.assert_replacement(first.id);
+    fixture.assert_replacement(replaced.id);
 
     fixture.edit(|queries| {
         queries.delete_agent_login(PERSONAL, AGENT)?;
@@ -61,21 +44,21 @@ fn replacing_keeps_the_id_and_removing_before_connecting_changes_it() {
 }
 
 #[test]
-fn concurrent_first_connect_retries_with_the_committed_login_id() {
+fn concurrent_first_connect_retries_and_keeps_its_reserved_login_id() {
     let Some(fixture) = Fixture::new() else {
         return;
     };
     let first = write(PERSONAL, 5, AgentLoginKind::ApiKey);
-    let reserved_id = Uuid::from_u128(6);
+    let reserved = replacement();
     let mut attempts = Vec::new();
 
     let outcome = fixture.store.transaction(&mut Callback(&mut |queries| {
-        let existing_id = queries.lock_agent_login_id(PERSONAL, AGENT)?;
+        let existing_id = queries.agent_login(PERSONAL, AGENT)?.map(|login| login.id);
         if attempts.is_empty() {
             assert_eq!(existing_id, None);
             fixture.edit(|other| other.save_agent_login(&first));
         }
-        let result = queries.save_agent_login(&replacement(existing_id.unwrap_or(reserved_id)));
+        let result = queries.save_agent_login(&reserved);
         let serialization_failure = matches!(&result, Err(Error::Internal(error)) if
             error.source_chain().any(|source| matches!(source.downcast_ref::<DatabaseError>(),
                 Some(DatabaseError::DatabaseError(DatabaseErrorKind::SerializationFailure, _)))));
@@ -86,10 +69,10 @@ fn concurrent_first_connect_retries_with_the_committed_login_id() {
     assert_eq!(
         attempts,
         [(None, true), (Some(first.id), false)],
-        "the stale connect must retry with the committed ID: {outcome:?}"
+        "the stale connect must retry after it sees the concurrent commit: {outcome:?}"
     );
     outcome.unwrap();
-    fixture.assert_replacement(first.id);
+    fixture.assert_replacement(reserved.id);
 }
 
 #[test]
@@ -155,6 +138,7 @@ fn metadata_reads_work_without_secret_columns_and_choose_only_the_turn_owners() 
     let [personal, workspace] = [personal, workspace].map(|login| AgentLogin {
         id: login.id,
         kind: login.kind,
+        refused: false,
     });
     assert_eq!(fixture.login(PERSONAL), Some(personal));
     assert_eq!(fixture.login(WORKSPACE_OWNER), Some(workspace));
@@ -170,131 +154,4 @@ fn metadata_reads_work_without_secret_columns_and_choose_only_the_turn_owners() 
         }
         Ok(())
     });
-}
-
-fn time(seconds: i64) -> DateTime<Utc> {
-    DateTime::from_timestamp(1_700_000_000 + seconds, 0).unwrap()
-}
-
-fn write(owner: AgentLoginOwner, id: u128, kind: AgentLoginKind) -> AgentLoginWrite {
-    AgentLoginWrite {
-        id: Uuid::from_u128(id),
-        owner,
-        agent: AGENT,
-        kind,
-        secret_key_id: "first-key".into(),
-        secret: vec![1, 2, 3],
-        at: time(0),
-    }
-}
-
-fn replacement(id: Uuid) -> AgentLoginWrite {
-    AgentLoginWrite {
-        id,
-        at: time(1),
-        secret_key_id: "new-key".into(),
-        secret: vec![6, 7, 8],
-        ..write(PERSONAL, 6, AgentLoginKind::Endpoint)
-    }
-}
-
-fn insert(
-    connection: &mut PgConnection,
-    owner: AgentLoginOwner,
-    id: u128,
-    agent: &str,
-    kind: &str,
-) -> QueryResult<usize> {
-    let (subject_kind, subject_id) = owner.subject();
-    diesel::insert_into(agent_logins::table)
-        .values((
-            agent_logins::id.eq(Uuid::from_u128(id)),
-            agent_logins::subject_kind.eq(subject_kind),
-            agent_logins::subject_id.eq(subject_id),
-            agent_logins::agent.eq(agent),
-            agent_logins::kind.eq(kind),
-            agent_logins::secret_key_id.eq("key"),
-            agent_logins::secret.eq(vec![1_u8]),
-            agent_logins::created_at.eq(time(0)),
-            agent_logins::updated_at.eq(time(0)),
-        ))
-        .execute(connection)
-}
-
-struct Fixture {
-    store: Arc<dyn Store>,
-    schema: ScratchSchema,
-}
-
-impl Fixture {
-    fn new() -> Option<Self> {
-        let schema = ScratchSchema::create("agent_logins_store")?;
-        DieselMigrations.migrate(schema.scoped_url()).unwrap();
-        let store = PgStoreFactory {
-            runtime: Arc::new(SystemRuntime),
-        }
-        .connect(schema.scoped_url())
-        .unwrap();
-        let fixture = Self { store, schema };
-        fixture.edit(|queries| {
-            for (id, email) in [
-                (USER, "member@example.test"),
-                (OTHER_USER, "other@example.test"),
-            ] {
-                queries.insert_user(&User {
-                    id,
-                    email: email.into(),
-                    name: "Member".into(),
-                    created_at: time(0),
-                })?;
-            }
-            for (id, slug) in [(WORKSPACE, "team"), (OTHER_WORKSPACE, "other")] {
-                queries.insert_organization(&Organization {
-                    id,
-                    name: slug.into(),
-                    slug: slug.parse().unwrap(),
-                    version: 1,
-                    created_at: time(0),
-                    plan: Plan::Free,
-                })?;
-            }
-            Ok(())
-        });
-        Some(fixture)
-    }
-
-    fn connection(&self) -> PgConnection {
-        PgConnection::establish(self.schema.scoped_url()).unwrap()
-    }
-
-    fn edit(&self, mut work: impl FnMut(&mut dyn Queries) -> Result<()>) {
-        self.store.transaction(&mut Callback(&mut work)).unwrap();
-    }
-
-    fn read<T>(&self, mut work: impl FnMut(&mut dyn Queries) -> Result<T>) -> T {
-        let mut result = None;
-        self.store
-            .read(&mut Callback(&mut |queries| {
-                result = Some(work(queries)?);
-                Ok(())
-            }))
-            .unwrap();
-        result.unwrap()
-    }
-
-    fn login(&self, owner: AgentLoginOwner) -> Option<AgentLogin> {
-        self.read(|queries| queries.agent_login(owner, AGENT))
-    }
-
-    fn assert_replacement(&self, id: Uuid) {
-        let login = self.login(PERSONAL).unwrap();
-        assert_eq!(login.id, id);
-        assert_eq!(login.kind, AgentLoginKind::Endpoint);
-        let stored = agent_logins::table
-            .find(id)
-            .select((created_at, updated_at, secret_key_id, secret))
-            .first::<(DateTime<Utc>, DateTime<Utc>, String, Vec<u8>)>(&mut self.connection())
-            .unwrap();
-        assert_eq!(stored, (time(0), time(1), "new-key".into(), vec![6, 7, 8]));
-    }
 }

@@ -1,4 +1,4 @@
-//! A retried login write seals its credential for the ID in the new snapshot.
+//! A retried login write reuses its reserved ID and sealed credential.
 
 #![allow(clippy::unwrap_used)]
 
@@ -15,7 +15,6 @@ use mkc_store_interface::agent_logins::{
 use mkc_store_interface::error::{Error, ErrorResultExt};
 use mkc_store_interface::store::{Decision, StoreMock, Transaction};
 use mkc_store_interface::user::{User, UsersMock};
-use ring::aead::NONCE_LEN;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
@@ -26,14 +25,13 @@ use super::{Action, AgentLoginsApi, AgentLoginsService, associated_data};
 const ACTOR: UserId = UserId(Uuid::from_u128(1));
 const OWNER: AgentLoginOwner = AgentLoginOwner::User(ACTOR);
 const AGENT: SessionAgent = SessionAgent::Claude;
-const FIRST_ID: Uuid = Uuid::from_u128(2);
-const COMMITTED_ID: Uuid = Uuid::from_u128(3);
+const RESERVED_ID: Uuid = Uuid::from_u128(2);
 
 #[test]
-fn retry_seals_the_credential_again_for_the_committed_login_id() {
+fn retry_reuses_the_reserved_login_id_and_sealed_credential() {
     let writes = Arc::new(Mutex::new(Vec::new()));
-    let first = record_attempt(FIRST_ID, Arc::clone(&writes), true);
-    let retry = record_attempt(COMMITTED_ID, Arc::clone(&writes), false);
+    let first = record_attempt(Arc::clone(&writes), true);
+    let retry = record_attempt(Arc::clone(&writes), false);
     let store = Unimock::new(
         StoreMock::transaction
             .next_call(matching!(_))
@@ -47,7 +45,7 @@ fn retry_seals_the_credential_again_for_the_committed_login_id() {
     let service = AgentLoginsService {
         store: Arc::new(store),
         runtime: Arc::new(Unimock::new((
-            RuntimeMock::id.some_call(matching!()).returns(FIRST_ID),
+            RuntimeMock::id.some_call(matching!()).returns(RESERVED_ID),
             RuntimeMock::now
                 .some_call(matching!())
                 .returns(DateTime::UNIX_EPOCH),
@@ -68,14 +66,14 @@ fn retry_seals_the_credential_again_for_the_committed_login_id() {
     assert_eq!(writes.len(), 2);
     let first = &writes[0];
     let retry = &writes[1];
-    assert_eq!(first.id, FIRST_ID);
-    assert_eq!(retry.id, COMMITTED_ID);
-    assert_ne!(
-        first.secret[..NONCE_LEN],
-        retry.secret[..NONCE_LEN],
-        "the retry must seal with a fresh nonce"
+    assert_eq!(first.id, RESERVED_ID);
+    assert_eq!(retry.id, RESERVED_ID);
+    assert_eq!(first.secret_key_id, retry.secret_key_id);
+    assert_eq!(
+        first.secret, retry.secret,
+        "the retry must reuse the sealed credential"
     );
-    let context = associated_data(COMMITTED_ID, OWNER, AGENT, AgentLoginKind::ApiKey);
+    let context = associated_data(RESERVED_ID, OWNER, AGENT, AgentLoginKind::ApiKey);
     let opened = service
         .keys
         .open(&retry.secret_key_id, context.as_bytes(), &retry.secret)
@@ -83,7 +81,7 @@ fn retry_seals_the_credential_again_for_the_committed_login_id() {
     assert_eq!(opened.expose(), br#"{"apiKey":"retry-credential"}"#);
 }
 
-fn record_attempt(id: Uuid, writes: Arc<Mutex<Vec<AgentLoginWrite>>>, fail_write: bool) -> Unimock {
+fn record_attempt(writes: Arc<Mutex<Vec<AgentLoginWrite>>>, fail_write: bool) -> Unimock {
     Unimock::new((
         UsersMock::user
             .next_call(matching!(&ACTOR))
@@ -93,9 +91,6 @@ fn record_attempt(id: Uuid, writes: Arc<Mutex<Vec<AgentLoginWrite>>>, fail_write
                 name: "Member".into(),
                 created_at: DateTime::UNIX_EPOCH,
             }))),
-        AgentLoginsMock::lock_agent_login_id
-            .next_call(matching!(&OWNER, &AGENT))
-            .returns(Ok(Some(id))),
         AgentLoginsMock::save_agent_login
             .next_call(matching!(_))
             .answers_arc(Arc::new(move |_, write: &AgentLoginWrite| {

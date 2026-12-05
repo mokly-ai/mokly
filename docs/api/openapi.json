@@ -1075,7 +1075,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetAgentLogin"
+                "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
               }
             }
           },
@@ -6478,10 +6478,11 @@
       },
       "AgentLogin": {
         "type": "object",
-        "description": "The agent and credential kind of a connected login.",
+        "description": "The agent, credential kind and readiness of a connected login.",
         "required": [
           "agent",
-          "kind"
+          "kind",
+          "state"
         ],
         "properties": {
           "agent": {
@@ -6489,6 +6490,9 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AgentLoginKind"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentLoginState"
           }
         },
         "additionalProperties": false
@@ -6499,6 +6503,13 @@
           "subscription",
           "api-key",
           "endpoint"
+        ]
+      },
+      "AgentLoginState": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "refused"
         ]
       },
       "AgentSession": {
@@ -9970,6 +9981,37 @@
         "additionalProperties": false
       },
       "SetAgentLogin": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
+          },
+          {
+            "type": "object",
+            "description": "The subscription request uses one setup token.",
+            "required": [
+              "kind",
+              "token"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subscription"
+                ]
+              },
+              "token": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "A new personal credential, with subscription support."
+      },
+      "SetWorkspaceAgentLogin": {
         "oneOf": [
           {
             "type": "object",

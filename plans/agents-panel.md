@@ -1534,6 +1534,23 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     fragment. Development also takes `http` on a loopback address. A key has
     no prefix check, so a new vendor prefix breaks nothing.
   - The login order of decision 14 is a store read. Milestone 11 calls it.
+- My calls of 2026-12-05, from the answers to decisions 400 to 403:
+  - A subscription token follows the key rule, 1 to 4096 visible ASCII
+    characters with no prefix check. The workspace route has its own body
+    schema without the subscription, so the generated app types show the
+    rule, and a subscription body there gets `validation-failed`. No new
+    reason code.
+  - The mark keeps the time and the cause, `unauthorized` or
+    `refresh-rejected`, and a read gives only `state`, `ready` or
+    `refused`. A mark applies once and only to its login ID, so a late
+    report for a replaced login marks nothing.
+  - The panel line shows for a skipped workspace login too, because the
+    text of option C says that the panel shows a line when a turn skips a
+    marked login.
+  - The key secret's purpose is `secret-keys`, not a login name, because
+    Milestone 32 seals GitHub tokens with the same keys. A pull request
+    preview keeps its own generated key in its Secret `preview-sign-in`,
+    which only the API reads.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -2027,29 +2044,45 @@ Depends on: 2
 Claude only in v1 (decision 180). Decision 15 D keeps Claude subscription
 tokens, API keys and own endpoints in the cloud gateway.
 
-- [ ] Store personal and workspace Claude logins encrypted, with their REST
+- [x] Store personal and workspace Claude logins encrypted, with their REST
       routes.
   - [x] API keys and own endpoints, personal and workspace, sealed with the
         keys of `MKC_SECRET_KEYS`, with their routes and the `agentLogins`
         field of the configuration answer.
         Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
-  - [ ] The personal subscription, as decision 400 chooses.
-  - [ ] The rule of decision 401 for a replace or a remove while a turn runs.
-  - [ ] The production key, as decision 402 chooses.
-  - [ ] The rule of decision 403 for a login that stops working.
-- [ ] Define how a member's Claude subscription comes into Mokly:
+  - [x] The personal subscription, as decision 400 chooses, in the store
+        and the routes. Milestone 8 reads it as a fixed token.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [x] The rule of decision 401 for a replace or a remove while a turn runs:
+        each replace writes a new login ID.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [x] The production key, as decision 402 chooses, off until Cal adds the
+        secret values.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+  - [x] The rule of decision 403 for a login that stops working: the mark,
+        the skip in the login order, and the `state` of a read. Milestone 8
+        wires the gateway's report to the mark.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+- [x] Define how a member's Claude subscription comes into Mokly:
       `runner-sidecar` needs a refresh token, and a `claude setup-token`
       token has none. An edit of a login, such as a rename, never writes back
       tokens that it read earlier, as the store guarantees of the
-      agent-runner page `docs/sidecar-stores.md` require.
+      agent-runner page `docs/sidecar-stores.md` require. Decision 400 A:
+      a pasted `claude setup-token` token, which the gateway carries as a
+      fixed token. Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 - [x] Add the login order of decision 14.
+      Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+- [x] Pin the `Firna-AI/agent-runner` commit that adds the fixed-token login
+      kind and the refusal report, and link its docs from `model-gateway.md`:
+      `d0ea263`, the merge of
+      [PR #23](https://github.com/Firna-AI/agent-runner/pull/23).
       Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 
 ## Milestone 7: Login panes
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30
+Depends on: 1, 6, 23, 30, 38
 
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts, with the Claude row only.
@@ -2066,12 +2099,13 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `08d8587`, the merge of
-      [PR #20](https://github.com/Firna-AI/agent-runner/pull/20) on
-      2026-12-03. It holds the store traits of PR #16, the spawn lint of
+- [ ] Add `runner-sidecar` at commit `d0ea263`, the merge of
+      [PR #23](https://github.com/Firna-AI/agent-runner/pull/23) on
+      2026-12-05. It holds the store traits of PR #16, the spawn lint of
       PR #17, the usage sink of PR #18, decisions 20 E, 21 C and 22 A of
-      PR #19, and the answers of Milestone 27, among them
-      `UsageSink::meters`.
+      PR #19, the answers of Milestone 27, among them `UsageSink::meters`,
+      and the fixed-token login kind and the refusal report of decisions
+      400 A and 403 C.
       Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
@@ -2088,6 +2122,11 @@ Depends on: 3, 4, 6
       use one copy of `runner-protocol`.
 - [ ] Propose, as a decision, how an operator learns that Anthropic refused
       one of Mokly's own keys.
+- [ ] Read a stored subscription as `ModelCredential::FixedToken`, with the
+      login kind `token`, and implement `LoginStore::login_refused` over the
+      mark of Milestone 6 (decisions 400 A and 403 C): `Unauthorized` and
+      `UnauthorizedAfterRefresh` mark `unauthorized`, and `RefreshRefused`
+      marks `refresh-rejected`.
 
 ## Milestone 9: Session sandbox
 
@@ -2179,7 +2218,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -2212,6 +2251,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
       width of Milestone 36. Then delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
       `docs/mockups/styles/product/viewer-host-tab.css`.
+- [ ] Show the line of a turn that skipped a refused login, from the
+      drawings of Milestone 38 (decision 403 C).
 
 ## Milestone 14: Publish to the branch
 
@@ -2632,6 +2673,22 @@ Depends on: none
       255-byte limit, and test `bad branch`, `..`, `feature//one` and `-x`.
       State the rule in `agent-sessions.md`, and delete
       `plans/follow-ups/agent-start-branch-name-rule.md`.
+
+## Milestone 38: Mockups of a refused login
+
+Tags: mockup
+
+Depends on: 1
+
+Decision 403 C: the Agents pane and the agent panel show a login that a
+provider refused.
+
+- [ ] Draw the refused state of the Claude row in both Agents panes, with
+      Replace.
+- [ ] Draw the panel's line for a turn that skipped a refused login: the
+      starter's personal login, or the workspace login.
+- [ ] Update the design and the TODOs of this plan for each problem that
+      the drawings show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

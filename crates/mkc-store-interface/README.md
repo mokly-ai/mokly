@@ -35,9 +35,10 @@ Secret-bearing records have no serialization derives, and every query trait
 has a unimock API for service unit tests.
 
 [`AgentLogins`](./src/agent_logins.rs) exposes metadata-only reads and whole
-sealed credential replacements. A turn reads candidates for its starter
-and workspace together. `TurnLoginCandidates::select` picks the personal
-login, then the workspace login, then Mokly credits.
+sealed credential replacements. Each replacement reserves a new ID. The
+first refusal applies only to its login ID. A turn reads candidates for its
+starter and workspace together. `TurnLoginCandidates::select` picks the
+ready personal login, then the ready workspace login, then Mokly credits.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or

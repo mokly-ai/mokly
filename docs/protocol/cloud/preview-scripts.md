@@ -92,12 +92,14 @@ assertions fail instead of copying secrets or silently choosing another origin.
 4. Upsert the two exact principal/role/condition tuples in the bucket's IAM
    policy. Preserve unrelated bindings; retry a concurrent-change conflict at
    most five times with bounded backoff, then fail.
-5. Copy the verifier privately into Secret `preview-sign-in`, or warn and
+5. Keep the preview's own key that seals agent logins in Secret
+   `preview-sign-in`, and generate it once when the Secret holds none.
+   Copy the verifier privately into the same Secret, or warn and
    delete that copy when the verifier is missing or malformed, as
    [Preview sign-in](./preview-sign-in.md#deploy) defines. Keep the existing
-   value and marker when the store read fails for another reason.
+   verifier when the store read fails for another reason.
 6. Install or upgrade release `mokly-cloud` in `mkc-preview-pr-N` from the
-   chart's PR overlay and rendered values. Pass the verifier's nonsecret
+   chart's PR overlay and rendered values. Pass the Secret's nonsecret
    rollout marker to Helm for the API pod template. A new marker replaces the
    API pod as part of the upgrade. Wait at most 15 minutes for Helm.
 7. Wait at most 900s for `Certificate/catalogue-tls` Ready; never disable TLS

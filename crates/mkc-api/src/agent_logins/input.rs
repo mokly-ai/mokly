@@ -48,11 +48,13 @@ impl Action {
             {
                 Self::List(Pagination::parse(&request.query)?)
             }
-            Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin
-                if request.query.is_empty() =>
-            {
+            Operation::SetAccountAgentLogin if request.query.is_empty() => {
                 Self::Set(agent()?, endpoints::body(&request.body)?)
             }
+            Operation::SetWorkspaceAgentLogin if request.query.is_empty() => Self::Set(
+                agent()?,
+                SetAgentLogin::Shared(endpoints::body(&request.body)?),
+            ),
             Operation::RemoveAccountAgentLogin | Operation::RemoveWorkspaceAgentLogin
                 if request.body.is_empty() && request.query.is_empty() =>
             {
@@ -64,13 +66,38 @@ impl Action {
     }
 }
 
-const KEY_BYTES: usize = 4096;
+const SECRET_BYTES: usize = 4096;
 const URL_BYTES: usize = 2048;
 
-/// A new credential. The payload has no debug representation.
+/// A new personal credential, with subscription support.
+#[derive(Deserialize, ToSchema)]
+#[serde(untagged)]
+pub(crate) enum SetAgentLogin {
+    Shared(SetWorkspaceAgentLogin),
+    Subscription(#[schema(inline)] SubscriptionLogin),
+}
+
+/// The subscription request uses one setup token.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SubscriptionLogin {
+    #[serde(rename = "kind")]
+    #[schema(inline)]
+    _kind: SubscriptionKind,
+    #[schema(min_length = 1, max_length = 4096, pattern = "^[!-~]+$")]
+    token: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "kebab-case")]
+enum SubscriptionKind {
+    Subscription,
+}
+
+/// A shared credential kind accepted by both account and workspace routes.
 #[derive(Deserialize)]
 #[serde(transparent)]
-pub(crate) struct SetAgentLogin(CredentialInput);
+pub(crate) struct SetWorkspaceAgentLogin(CredentialInput);
 
 #[derive(Deserialize, ToSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
@@ -92,38 +119,51 @@ enum CredentialInput {
 
 /// Credential fields persisted inside the sealed JSON document.
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Credential<'a> {
-    api_key: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    url: Option<&'a str>,
+#[serde(untagged, rename_all_fields = "camelCase")]
+pub(super) enum Credential<'a> {
+    /// A provider API key.
+    ApiKey { api_key: &'a str },
+    /// The URL and key for an own endpoint.
+    Endpoint { api_key: &'a str, url: &'a str },
+    /// A setup token.
+    Subscription { token: &'a str },
 }
 
 impl SetAgentLogin {
+    /// Validate the submitted values and return only the fields to seal.
     pub(super) fn credential(
         &self,
         http_loopback: bool,
     ) -> Result<(AgentLoginKind, Credential<'_>)> {
-        let (kind, api_key, url) = match &self.0 {
-            CredentialInput::ApiKey { api_key } => (AgentLoginKind::ApiKey, api_key.as_str(), None),
-            CredentialInput::Endpoint { url, api_key } => {
+        let (kind, credential, secret) = match self {
+            Self::Shared(SetWorkspaceAgentLogin(CredentialInput::ApiKey { api_key })) => (
+                AgentLoginKind::ApiKey,
+                Credential::ApiKey { api_key },
+                api_key,
+            ),
+            Self::Shared(SetWorkspaceAgentLogin(CredentialInput::Endpoint { url, api_key })) => {
                 if !valid_endpoint(url, http_loopback) {
                     return Err(ApiError::ValidationFailed);
                 }
                 (
                     AgentLoginKind::Endpoint,
-                    api_key.as_str(),
-                    Some(url.as_str()),
+                    Credential::Endpoint { api_key, url },
+                    api_key,
                 )
             }
+            Self::Subscription(SubscriptionLogin { token, .. }) => (
+                AgentLoginKind::Subscription,
+                Credential::Subscription { token },
+                token,
+            ),
         };
-        if api_key.is_empty()
-            || api_key.len() > KEY_BYTES
-            || !api_key.bytes().all(|byte| byte.is_ascii_graphic())
+        if secret.is_empty()
+            || secret.len() > SECRET_BYTES
+            || !secret.bytes().all(|byte| byte.is_ascii_graphic())
         {
             return Err(ApiError::ValidationFailed);
         }
-        Ok((kind, Credential { api_key, url }))
+        Ok((kind, credential))
     }
 }
 
@@ -164,7 +204,7 @@ fn dns_name(host: &str) -> bool {
         })
 }
 
-impl PartialSchema for SetAgentLogin {
+impl PartialSchema for SetWorkspaceAgentLogin {
     fn schema() -> RefOr<Schema> {
         let mut schema = CredentialInput::schema();
         if let RefOr::T(Schema::OneOf(union)) = &mut schema {
@@ -179,9 +219,9 @@ impl PartialSchema for SetAgentLogin {
     }
 }
 
-impl ToSchema for SetAgentLogin {
+impl ToSchema for SetWorkspaceAgentLogin {
     fn name() -> Cow<'static, str> {
-        Cow::Borrowed("SetAgentLogin")
+        Cow::Borrowed("SetWorkspaceAgentLogin")
     }
 
     fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {

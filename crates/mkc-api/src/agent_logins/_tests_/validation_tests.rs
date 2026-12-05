@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::agent_sessions::tests::support::{Reader, get, request};
 use crate::contract::response_validation::validator_at;
 
-use super::{ACCOUNT, ENDPOINT, KEY, fixture, item, put, remove, workspace};
+use super::{ACCOUNT, ENDPOINT, KEY, TOKEN, fixture, item, put, remove, workspace};
 
 #[tokio::test]
 async fn login_put_rejects_invalid_credential_fields_and_accepts_the_byte_limits() {
@@ -23,7 +23,7 @@ async fn login_put_rejects_invalid_credential_fields_and_accepts_the_byte_limits
         fixture
             .response(put(Reader::Owner, &target, &body), 200)
             .await,
-        json!({"agent":"claude","kind":"endpoint"})
+        json!({"agent":"claude","kind":"endpoint","state":"ready"})
     );
     for body in [
         json!({"kind":"api-key","apiKey":""}),
@@ -36,6 +36,12 @@ async fn login_put_rejects_invalid_credential_fields_and_accepts_the_byte_limits
         json!({"kind":"endpoint","url":ENDPOINT}),
         json!({"kind":"api-key","apiKey":KEY,"url":ENDPOINT}),
         json!({"kind":"subscription","apiKey":KEY}),
+        json!({"kind":"subscription","token":""}),
+        json!({"kind":"subscription","token":"x".repeat(4097)}),
+        json!({"kind":"subscription","token":"not visible"}),
+        json!({"kind":"subscription","token":"not\tvisible"}),
+        json!({"kind":"subscription","token":"noté"}),
+        json!({"kind":"subscription","token":TOKEN,"apiKey":KEY}),
     ] {
         let error = fixture
             .response(put(Reader::Owner, &target, &body), 400)
@@ -43,20 +49,19 @@ async fn login_put_rejects_invalid_credential_fields_and_accepts_the_byte_limits
         assert_eq!(error["error"]["reason"], "validation-failed");
         assert!(!error.to_string().contains(KEY));
         assert!(!error.to_string().contains(ENDPOINT));
+        assert!(!error.to_string().contains(TOKEN));
     }
-    assert_eq!(
-        fixture
-            .response(
-                put(
-                    Reader::Owner,
-                    &target,
-                    &json!({"kind":"api-key","apiKey":"!"})
-                ),
-                200
-            )
-            .await,
-        json!({"agent":"claude","kind":"api-key"})
-    );
+    for (body, kind) in [
+        (json!({"kind":"api-key","apiKey":"!"}), "api-key"),
+        (json!({"kind":"subscription","token":"!"}), "subscription"),
+    ] {
+        assert_eq!(
+            fixture
+                .response(put(Reader::Owner, &target, &body), 200)
+                .await,
+            json!({"agent":"claude","kind":kind,"state":"ready"})
+        );
+    }
 }
 
 #[tokio::test]
@@ -99,7 +104,7 @@ async fn development_http_admits_only_numeric_loopback() {
             fixture
                 .response(put(Reader::Owner, &target, &body), 200)
                 .await,
-            json!({"agent":"claude","kind":"endpoint"})
+            json!({"agent":"claude","kind":"endpoint","state":"ready"})
         );
     }
     for url in [
@@ -155,21 +160,47 @@ async fn login_routes_validate_parameters_json_and_body_size() {
 }
 
 #[test]
-fn put_schema_closes_both_credential_kinds() {
-    let validator = validator_at("/components/schemas/SetAgentLogin");
-    for (input, valid) in [
-        (json!({"kind":"api-key","apiKey":KEY}), true),
-        (json!({"kind":"endpoint","url":ENDPOINT,"apiKey":KEY}), true),
-        (json!({"kind":"api-key","apiKey":"a b"}), false),
-        (json!({"kind":"api-key","apiKey":KEY,"url":ENDPOINT}), false),
+fn put_schemas_close_each_kind_and_allow_subscriptions_only_for_the_account() {
+    let account = validator_at(
+        "/paths/~1v1~1account~1agent-logins~1{agent}/put/requestBody/content/application~1json/schema",
+    );
+    let workspace = validator_at(
+        "/paths/~1v1~1workspaces~1{workspaceId}~1agent-logins~1{agent}/put/requestBody/content/application~1json/schema",
+    );
+    for (input, account_valid, workspace_valid) in [
+        (json!({"kind":"api-key","apiKey":KEY}), true, true),
+        (
+            json!({"kind":"endpoint","url":ENDPOINT,"apiKey":KEY}),
+            true,
+            true,
+        ),
+        (json!({"kind":"subscription","token":TOKEN}), true, false),
+        (json!({"kind":"api-key","apiKey":"a b"}), false, false),
+        (
+            json!({"kind":"api-key","apiKey":KEY,"url":ENDPOINT}),
+            false,
+            false,
+        ),
         (
             json!({"kind":"endpoint","url":ENDPOINT,"apiKey":KEY,"extra":true}),
             false,
+            false,
         ),
-        (json!({"kind":"endpoint","apiKey":KEY}), false),
-        (json!({"kind":"subscription","apiKey":KEY}), false),
-        (Value::Null, false),
+        (json!({"kind":"endpoint","apiKey":KEY}), false, false),
+        (json!({"kind":"subscription","apiKey":KEY}), false, false),
+        (json!({"kind":"subscription","token":"a b"}), false, false),
+        (
+            json!({"kind":"subscription","token":TOKEN,"apiKey":KEY}),
+            false,
+            false,
+        ),
+        (Value::Null, false, false),
     ] {
-        assert_eq!(validator.is_valid(&input), valid, "{input}");
+        assert_eq!(account.is_valid(&input), account_valid, "account: {input}");
+        assert_eq!(
+            workspace.is_valid(&input),
+            workspace_valid,
+            "workspace: {input}"
+        );
     }
 }

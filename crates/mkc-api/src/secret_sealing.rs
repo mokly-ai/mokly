@@ -6,7 +6,7 @@ use std::iter;
 use ring::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
 use ring::rand::SecureRandom;
 
-/// A nonce reserved before a transaction attempt. Sealing consumes it.
+/// A nonce reserved for one seal. Sealing consumes it.
 pub(crate) struct SealingNonce([u8; NONCE_LEN]);
 
 impl SealingNonce {
