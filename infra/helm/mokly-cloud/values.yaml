@@ -30,6 +30,8 @@ github:
 billing:
   enabled: false
   finalizationGraceSeconds: 3600
+agentLogins:
+  enabled: false
 builds:
   enabled: false
   template: ""

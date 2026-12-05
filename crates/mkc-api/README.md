@@ -50,10 +50,12 @@ is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 
 The agent login routes list, connect, replace and remove personal and
-workspace Claude logins. A view gives the agent and credential kind.
-The list reads those fields without reading the sealed credential. An
-owner or admin can write a workspace login. All workspace members can
-read it.
+workspace Claude logins. Personal logins accept a Claude setup token, an
+API key or an own endpoint. An owner or admin can connect an API key or
+an own endpoint for the workspace. All workspace members can read it.
+The view gives the agent, credential kind and state, either `ready` or
+`refused`. List reads use only login metadata. A replacement gets a
+new login ID and starts in the `ready` state.
 
 `MKC_SECRET_KEYS` is optional. Set it to a comma-separated list of
 `keyId:base64url` pairs with 32-byte keys. The first key seals each write.

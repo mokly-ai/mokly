@@ -1075,7 +1075,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetAgentLogin"
+                "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
               }
             }
           },
@@ -6560,10 +6560,11 @@
       },
       "AgentLogin": {
         "type": "object",
-        "description": "The agent and credential kind of a connected login.",
+        "description": "The agent, credential kind and readiness of a connected login.",
         "required": [
           "agent",
-          "kind"
+          "kind",
+          "state"
         ],
         "properties": {
           "agent": {
@@ -6571,6 +6572,9 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AgentLoginKind"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentLoginState"
           }
         },
         "additionalProperties": false
@@ -6581,6 +6585,13 @@
           "subscription",
           "api-key",
           "endpoint"
+        ]
+      },
+      "AgentLoginState": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "refused"
         ]
       },
       "AgentMinutesSpent": {
@@ -10265,6 +10276,53 @@
       "SetAgentLogin": {
         "oneOf": [
           {
+            "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
+          },
+          {
+            "type": "object",
+            "description": "The subscription request uses one setup token.",
+            "required": [
+              "kind",
+              "token"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subscription"
+                ]
+              },
+              "token": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "A new personal credential, with subscription support."
+      },
+      "SetAgentOverageLimit": {
+        "type": "object",
+        "description": "The new limit in whole US dollars.",
+        "required": [
+          "limitUsd"
+        ],
+        "properties": {
+          "limitUsd": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetWorkspaceAgentLogin": {
+        "oneOf": [
+          {
             "type": "object",
             "required": [
               "apiKey",
@@ -10315,22 +10373,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "SetAgentOverageLimit": {
-        "type": "object",
-        "description": "The new limit in whole US dollars.",
-        "required": [
-          "limitUsd"
-        ],
-        "properties": {
-          "limitUsd": {
-            "type": "integer",
-            "format": "int32",
-            "maximum": 2147483647,
-            "minimum": 0
-          }
-        },
-        "additionalProperties": false
       },
       "ShareLink": {
         "type": "object",

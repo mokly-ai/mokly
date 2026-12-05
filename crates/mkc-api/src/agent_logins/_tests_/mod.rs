@@ -18,6 +18,7 @@ mod validation_tests;
 
 const ACCOUNT: &str = "/v1/account/agent-logins";
 const KEY: &str = "private-test-credential";
+const TOKEN: &str = "private-test-subscription";
 const ENDPOINT: &str = "https://private.example.test/anthropic";
 const KEY_ID: &str = "local-test";
 

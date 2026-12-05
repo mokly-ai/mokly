@@ -17,7 +17,7 @@ async fn all_workspace_roles_read_and_only_owners_and_admins_write() {
     let workspace = workspace();
     let target = item(&workspace);
     let body = json!({"kind":"api-key","apiKey":KEY});
-    let view = json!({"agent":"claude","kind":"api-key"});
+    let view = json!({"agent":"claude","kind":"api-key","state":"ready"});
     assert_eq!(
         fixture
             .response(put(Reader::Owner, &target, &body), 200)

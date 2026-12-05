@@ -2,3 +2,5 @@ environment: production
 desktopClient: true
 database:
   mode: cloudsql
+agentLogins:
+  enabled: false

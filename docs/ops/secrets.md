@@ -14,6 +14,7 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | Suffix                  | Consumer / owner                                      | Rotation                                                                                                                                                                     |
 | ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `catalogue-signing-key` | API and catalogue capability signing / operations     | Generate 32 random bytes as lowercase hex; add version and restart both workloads; existing grants/cookies expire                                                            |
+| `secret-keys`           | API encryption of stored secrets / operations         | Add a new first key and retain keys that open stored values. See [enablement](#agent-login-encryption-keys).                                                                 |
 | `postmark-token`        | API mail adapter / Postmark sync / operations         | Replace Postmark server token, add version, roll API, revoke old token after smoke                                                                                           |
 | `origin-tls-key`        | Ingress bootstrap / operations                        | Generate new key and Cloudflare Origin CA certificate together before expiry                                                                                                 |
 | `origin-tls-id`         | Legacy stable certificate history / operations        | Retained stable identifiers; no new per-PR history ID                                                                                                                        |
@@ -389,6 +390,40 @@ exports its mounted file as `MKC_E2B_API_KEY` at startup. API process restarts
 are required after rotation. Follow [Build template](./build-template.md) for
 initial provisioning, imports, overlap, rollout and the real build proof.
 
+## Agent Login Encryption Keys
+
+The API uses `MKC_SECRET_KEYS` to encrypt stored agent logins. The value is a
+comma-separated list of `keyId:base64url` pairs. Each key contains 32 random
+bytes encoded as base64url without padding. Use a unique ID for each key.
+The first key seals new values. All listed keys can open values that they sealed.
+
+Let [Foundation](./foundation.md) create the stable secret IDs and grant each
+environment's API service account access to its own ID.
+
+| Environment    | Secret Manager ID              |
+| -------------- | ------------------------------ |
+| `main-preview` | `mkc-main-preview-secret-keys` |
+| `production`   | `mkc-production-secret-keys`   |
+
+Set `secret` to one ID from the table. Run this command once for each ID to
+generate and upload its first version.
+
+```bash
+python3 -c 'import secrets, sys; sys.stdout.write(f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}")' |
+  gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
+```
+
+After both secrets have active versions, set `agentLogins.enabled` to `true`
+in both stable overlays under `infra/helm/mokly-cloud/environments/`.
+Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership) to
+start the API pods with the mounted key. Check that `GET /v1/configuration`
+returns `agentLogins: true`. The default and both stable overlays set the flag
+to `false` until provisioning.
+
+For a rotation, add a version with the new key first and the previous keys
+after it. Restart the API pods to load the new version. Keep every key that
+still opens a stored value.
+
 ## Preview Secrets
 
 Foundation implements the four shared IDs and deploy grants; an operator
@@ -436,6 +471,10 @@ Each deploy also copies the verifier into the PR namespace Secret
 `preview-sign-in`, key `preview-sign-in`, which the API mounts as optional.
 A missing or malformed verifier deletes that copy, as
 [Preview sign-in](../protocol/cloud/preview-sign-in.md#deploy) defines.
+The deploy creates and validates a namespace encryption key under `secret-keys`
+in the same Secret. The API mounts that key when `agentLogins.enabled` is true.
+The PR overlay turns it on. Subsequent deploys reuse the key across verifier
+changes.
 
 The exact URL is
 `postgres://mokly:<password>@postgres:5432/mokly?sslmode=disable&connect_timeout=5`.

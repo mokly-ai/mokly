@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No caller charges the pools yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds the rules of billing the overage, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [spent minutes mockups milestone](../../../plans/agents-panel.md#milestone-38-mockups-of-spent-session-minutes) draws the Team spent notice and the spent notice before a send, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
+Status: No caller charges the pools yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds the rules of billing the overage, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [spent minutes mockups milestone](../../../plans/agents-panel.md#milestone-39-mockups-of-spent-session-minutes) draws the Team spent notice and the spent notice before a send, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -195,7 +195,7 @@ login pays for a turn.
   grows with each Editor seat.
 - On Free, the line names the member's own trial credit:
   "On your trial credit · {amount} left".
-- A turn on a personal or a workspace login draws no line.
+- A turn on a personal or a workspace login draws no credit line.
 - When a Free workspace's minutes are spent, a notice takes the composer's
   place until the pool resets: "Sessions resume on {date}" and "This workspace
   used its {minutes} session minutes for {month}.". An owner gets

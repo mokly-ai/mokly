@@ -58,18 +58,39 @@ impl AgentLoginKind {
     }
 }
 
-/// Login fields needed to display its kind and to identify it for a turn.
+/// A provider refusal that requires a new credential.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentLoginRefusal {
+    /// The provider did not authorize the credential.
+    Unauthorized,
+    /// The provider rejected a request to refresh the credential.
+    RefreshRejected,
+}
+
+impl AgentLoginRefusal {
+    /// Return the stable refusal value used in storage.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Unauthorized => "unauthorized",
+            Self::RefreshRejected => "refresh-rejected",
+        }
+    }
+}
+
+/// Login metadata for display and turn selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AgentLogin {
-    /// Stable login ID.
+    /// ID of this credential. Each replacement has its own ID.
     pub id: Uuid,
     /// Credential kind.
     pub kind: AgentLoginKind,
+    /// Whether a provider refusal was recorded for this login.
+    pub refused: bool,
 }
 
 /// Whole credential replacement, sealed for its target login ID.
 pub struct AgentLoginWrite {
-    /// Login ID read under lock or reserved for a new row.
+    /// ID reserved for this write before its transaction begins.
     pub id: Uuid,
     /// Owner selected by the caller's access policy.
     pub owner: AgentLoginOwner,
@@ -106,11 +127,16 @@ pub enum TurnLogin {
 }
 
 impl TurnLoginCandidates {
-    /// Pick the personal login first, then the workspace login, then Mokly credits.
+    /// Pick the ready personal login first, then the ready workspace login, then Mokly credits.
     pub fn select(self) -> TurnLogin {
         self.personal
+            .filter(|login| !login.refused)
             .map(TurnLogin::Personal)
-            .or_else(|| self.workspace.map(TurnLogin::Workspace))
+            .or_else(|| {
+                self.workspace
+                    .filter(|login| !login.refused)
+                    .map(TurnLogin::Workspace)
+            })
             .unwrap_or(TurnLogin::MoklyCredits)
     }
 }
@@ -125,18 +151,21 @@ pub trait AgentLogins {
         agent: SessionAgent,
     ) -> Result<Option<AgentLogin>>;
 
-    /// Lock the existing login and return its ID before replacing its credential.
-    fn lock_agent_login_id(
-        &mut self,
-        owner: AgentLoginOwner,
-        agent: SessionAgent,
-    ) -> Result<Option<Uuid>>;
-
-    /// Write the whole credential and preserve the ID and creation time on replacement.
+    /// Replace the owner's login with a new row under the reserved ID.
+    ///
+    /// Call inside a store transaction so the delete and insert commit together.
     fn save_agent_login(&mut self, write: &AgentLoginWrite) -> Result<()>;
 
     /// Remove the owner's login for the agent, if any.
     fn delete_agent_login(&mut self, owner: AgentLoginOwner, agent: SessionAgent) -> Result<()>;
+
+    /// Record the first refusal for this login ID. A missing or marked ID is a no-op.
+    fn mark_agent_login_refused(
+        &mut self,
+        id: Uuid,
+        refusal: AgentLoginRefusal,
+        at: DateTime<Utc>,
+    ) -> Result<()>;
 
     /// Read a turn's two candidates in one statement without reading either secret.
     fn turn_login_candidates(

@@ -1331,13 +1331,16 @@ export interface components {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
         };
-        /** @description The agent and credential kind of a connected login. */
+        /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
             agent: components["schemas"]["SessionAgent"];
             kind: components["schemas"]["AgentLoginKind"];
+            state: components["schemas"]["AgentLoginState"];
         };
         /** @enum {string} */
         AgentLoginKind: "subscription" | "api-key" | "endpoint";
+        /** @enum {string} */
+        AgentLoginState: "ready" | "refused";
         /** @description The session allowance of a workspace that cannot start more sandbox time. */
         AgentMinutesSpent: {
             /** @description Plan whose session minutes are spent. */
@@ -2413,7 +2416,18 @@ export interface components {
             session: components["schemas"]["Session"];
             returnTo: string;
         };
-        SetAgentLogin: {
+        /** @description A new personal credential, with subscription support. */
+        SetAgentLogin: components["schemas"]["SetWorkspaceAgentLogin"] | {
+            /** @enum {string} */
+            kind: "subscription";
+            token: string;
+        };
+        /** @description The new limit in whole US dollars. */
+        SetAgentOverageLimit: {
+            /** Format: int32 */
+            limitUsd: number;
+        };
+        SetWorkspaceAgentLogin: {
             apiKey: string;
             /** @enum {string} */
             kind: "api-key";
@@ -2423,11 +2437,6 @@ export interface components {
             apiKey: string;
             /** @enum {string} */
             kind: "endpoint";
-        };
-        /** @description The new limit in whole US dollars. */
-        SetAgentOverageLimit: {
-            /** Format: int32 */
-            limitUsd: number;
         };
         ShareLink: {
             /** Format: uri */
@@ -3233,7 +3242,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetAgentLogin"];
+                "application/json": components["schemas"]["SetWorkspaceAgentLogin"];
             };
         };
         responses: {

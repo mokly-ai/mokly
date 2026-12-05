@@ -21,6 +21,7 @@ PREVIEW_ROLLOUT_MARKER = "mokly.ai/preview-sign-in-rollout-marker"
 PREVIEW_VERIFIER = re.compile(
     rb"\$scrypt\$ln=(?:[1-9]|1[0-6]),r=8,p=[1-8]\$([A-Za-z0-9+/]{22})\$([A-Za-z0-9+/]{43})"
 )
+PREVIEW_SECRET_KEYS = re.compile(r"[a-f0-9]{32}:([A-Za-z0-9_-]{43})")
 
 
 def load_stdin():
@@ -104,6 +105,21 @@ def valid_preview_verifier(value):
     return True
 
 
+def ensure_preview_secret_keys(secret):
+    data = secret.setdefault("data", {})
+    if "secret-keys" not in data:
+        value = f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}"
+        data["secret-keys"] = base64.b64encode(value.encode("ascii")).decode("ascii")
+
+    value = secret_value(secret, PREVIEW_SECRET, "secret-keys")
+    match = PREVIEW_SECRET_KEYS.fullmatch(value)
+    if match is not None:
+        padded = (match[1] + "=").encode("ascii")
+        if base64.urlsafe_b64encode(base64.urlsafe_b64decode(padded)) == padded:
+            return
+    raise ValueError(f"Secret/{PREVIEW_SECRET} has invalid secret-keys")
+
+
 def prepare_preview_secret(store_result, verifier_path, manifest_path):
     current = sys.stdin.read()
     secret = json.loads(current) if current else {
@@ -114,8 +130,10 @@ def prepare_preview_secret(store_result, verifier_path, manifest_path):
     }
     if secret.get("kind") != "Secret" or secret["metadata"].get("name") != PREVIEW_SECRET:
         raise ValueError(f"expected Secret/{PREVIEW_SECRET}")
+    previous_data = secret.get("data", {}).copy()
+    ensure_preview_secret_keys(secret)
     annotations = secret["metadata"].setdefault("annotations", {})
-    data = secret.setdefault("data", {})
+    data = secret["data"]
     stored = data.get(PREVIEW_SECRET)
 
     desired = stored if store_result == "unavailable" else None
@@ -130,6 +148,7 @@ def prepare_preview_secret(store_result, verifier_path, manifest_path):
             del data[PREVIEW_SECRET]
         else:
             data[PREVIEW_SECRET] = desired
+    if data != previous_data:
         annotations[PREVIEW_ROLLOUT_MARKER] = secrets.token_hex(32)
         write_private(Path(manifest_path), json.dumps(secret))
 

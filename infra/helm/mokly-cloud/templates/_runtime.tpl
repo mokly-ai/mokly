@@ -101,6 +101,9 @@ capabilities:
           optional: true
           items:
             - { key: preview-sign-in, path: preview-sign-in }
+            {{- if .root.Values.agentLogins.enabled }}
+            - { key: secret-keys, path: secret-keys }
+            {{- end }}
       {{- end }}
   {{- else }}
   csi:

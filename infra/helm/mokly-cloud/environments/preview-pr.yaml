@@ -3,6 +3,8 @@ environment: preview-pr
 desktopClient: false
 database:
   mode: namespace
+agentLogins:
+  enabled: true
 api:
   trustedProxyHops: 2
   # The shared cloudflare.trustedProxyCidrs are appended by the helper.

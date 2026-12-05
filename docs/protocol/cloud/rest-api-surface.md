@@ -165,7 +165,7 @@ present, and `previewPassword` follows
 [Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
 reads the key that seals [agent logins](./agent-logins.md#routes).
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "agentLogins": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "billing": false, "agentLogins": true, "previewPassword": {"account": "preview@mokly.ai"}}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map
