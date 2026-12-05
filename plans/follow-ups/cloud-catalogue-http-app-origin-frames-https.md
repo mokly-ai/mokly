@@ -1,0 +1,34 @@
+# An http app origin also frames over https
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, a new problem of the check of review item 341.
+- **Location:** `crates/mkc-catalogue-server/src/response.rs:204-209` (`csp`, whose line 207 writes `frame-ancestors 'self' {origins}`), `crates/mkc-domain/src/client_origins.rs:48-50` (`AdmittedOrigins::iter`, the origins that `csp` joins), and `docs/protocol/cloud/catalogue-delivery.md:22-25` (the rule that the only cross-origin ancestor is the exact app origin, joined by the desktop origin when `MKC_DESKTOP_CLIENT` is `true`).
+- **Reason:** The cloud catalogue server is outside the branch that found it, and its fix is a doc change of a cloud contract.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **App origin:** the origin of the Mokly Cloud app, which the catalogue server names in the `frame-ancestors` directive of each publication file.
+  - **Desktop origin:** `mokly-app://desktop`, the origin of the installed desktop shell, which the catalogue server also admits when `MKC_DESKTOP_CLIENT` is `true`.
+  - **Secure upgrade:** the CSP rule by which an `http:` source also matches the `https:` origin of the same host.
+- **Background:**
+  - The cloud catalogue server sends `frame-ancestors 'self' {origins}` on publication files. `csp` joins the origins of `AdmittedOrigins::iter`: the app origin, and the desktop origin when `MKC_DESKTOP_CLIENT` is `true`.
+  - The cloud catalogue delivery page says that the only cross-origin ancestor is the exact app origin, joined by the desktop origin when `MKC_DESKTOP_CLIENT` is `true`.
+  - `validate_origin` in `crates/mkc-config/src/settings.rs:209-226` accepts an `http:` app origin only on a loopback host, and only when the deployment permits `http_loopback`. Only the `development` environment permits it (`crates/mkc-config/src/capabilities.rs:45-50`).
+  - The local dev stack of `npm run dev:cloud` uses the app origin `http://localhost:8081` (`scripts/cloud/dev-publication-env.sh:6`). It also sets `MKC_DESKTOP_CLIENT=true` (`scripts/cloud/dev-catalogue.sh:5`).
+  - Browsers apply the secure upgrade to `frame-ancestors`. The desktop origin uses its own scheme, so the upgrade adds nothing to it.
+  - A user decision of 2026-12-05 for the agents-panel plan lets the working agent settle an edge case inside a recorded decision as a design call. Under it, only a new gate or rejection, a change of a stored format or a frame message, a reversal of a user decision, or a new rule for hosts goes to the user.
+- **Problem:** With the app origin `http://localhost:8081`, a browser also lets `https://localhost:8081` frame the publication files, so the page's "exact app origin" rule is not exact there.
+- **Impact if no action:** Only the local dev stack has an `http:` app origin, and the same machine serves both forms, so no reader meets a real exposure. The doc states a rule that the browser does not keep.
+- **Root question:** What does the cloud contract promise about the origins that can frame publication files when the app origin uses `http:`?
+- **Options:**
+  - **A.** State on the cloud catalogue delivery page that an `http:` app origin also admits its `https:` form, as the serve host page states for Serve. No code changes. Effort: Small.
+  - **B.** Run the dev stack over HTTPS, so that no deployment has an `http:` app origin. This needs local certificates for the app, the API, and the catalogue server. Effort: Large.
+- **Left out:** A CSP source that matches one scheme only, because CSP3 has none. A third approach is not real, because the policy is the only framing control of the catalogue server.
+- **Wider fix:** None. The class is the browser's CSP rule, and each contract that names an exact ancestor states it once.
+- **Previous examples:** `docs/protocol/mokly-serve-host.md`, section "Frame Ancestors", which states the secure upgrade for Serve since 2026-12-05.
+- **Related:**
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: the same cause, the secure upgrade of an `http:` source, on the Serve side.
+  - `plans/follow-ups/dev-cloud-custom-ports-split-stack.md`: a weak link. It uses the same dev app origin setting, `scripts/cloud/dev-publication-env.sh:6`, and B here changes the same launch settings.
+- **Recommendation:** A. It makes the contract true at Small cost.
+- **Action:** fix after merge, apply A, because A states a browser rule inside the recorded catalogue delivery contract, an edge case that the agents-panel user decision of 2026-12-05 leaves to the working agent, and the cloud contract is outside the branch that found it.
