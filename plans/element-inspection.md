@@ -2009,16 +2009,18 @@ the five questions that the answers left open with design calls on
     that they draw no pan at any phone height, after finding 2 of the review
     of pull request #727. The orchestrator of Milestone 30 made this call.
     Milestone 30 draws it.
-  - Design call (2026-12-04): in the mockups, the shared stage draws the pan
-    by default. Each stage that draws a selection pans it in a mobile render
-    while the panel sheet of the Browse tab or Inspect is open, at every phone
-    height. Only `highlight-nested-closed` states that its canvas keeps the
-    pan with the sheet closed. At 390 × 844 the default pans only the ten
-    states that need it. Reason: the product pans by its rule wherever the
-    sheet would cover the marks, so a default draws the rule in each state,
-    also in a state that a later milestone adds. A first build in which each
-    artboard stated its pan left about 20 states unpanned at 390 × 664, where
-    the compact sheet then covered 3.3px to 3.7px of their size tags.
+  - Design call (2026-12-04, changed on 2026-12-05): in the mockups, the
+    shared stage draws the pan by default. Each stage that draws a selection
+    pans it in a mobile render while the panel sheet of the Browse tab or
+    Inspect is open, at every phone height. Only `highlight-nested-closed`
+    states that its canvas keeps the pan with the sheet closed. At 390 × 844
+    the canvas pans only in the states that need it. On 2026-12-04 it panned
+    in ten states: nine with the open panel sheet, and
+    `highlight-nested-closed`. Reason: the product pans by its rule wherever
+    the sheet would cover the marks, so a default draws the rule in each
+    state, also in a state that a later milestone adds. A first build in which
+    each artboard stated its pan left about 20 states unpanned at 390 × 664,
+    where the compact sheet then covered 3.3px to 3.7px of their size tags.
     Rejected: a statement in each artboard that needs the pan, because a state
     that needs no pan at 390 × 844 then breaks the rule on a shorter phone,
     and a new artboard can forget it. On 2026-12-04 the default also got a
@@ -2030,13 +2032,15 @@ the five questions that the answers left open with design calls on
     moved the top 61.6px of the marks of `design/canvas/browse/variant`
     above the bottom of the entry bar, and a fit height in each artboard,
     which must change with the frame or its tags. Finding 2 of the review of
-    pull request #727 led to the fit test. Changed on 2026-12-05: under
-    Cal's answer A of that day, marks that do not fit pan until the top of
-    the selection's own name tag, or of a selected frame's label, meets the
-    bottom of the entry bar. At 390 × 664, `design/canvas/browse/variant`
-    then pans 13.0px, to y 100.0 to 323.4, and the compact sheet covers
-    53.6px of its marks. The orchestrator of Milestone 30 made this call.
-    Milestone 30 draws it.
+    pull request #727 led to the fit test. Changed on 2026-12-05: under Cal's
+    answer A of that day, marks that do not fit pan until the top of the
+    selection's own name tag, or of a selected frame's label, meets the
+    bottom of the entry bar. At 390 × 844, `design/canvas/stories/failed` and
+    `design/canvas/stories/failed/inspect` then pan 13.0px each, so the
+    canvas pans in twelve states there. At 390 × 664,
+    `design/canvas/browse/variant` then pans 13.0px, to y 100.0 to 323.4, and
+    the compact sheet covers 53.6px of its marks. The orchestrator of
+    Milestone 30 made this call. Milestone 30 draws it.
 
 ### Public API
 
