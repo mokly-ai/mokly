@@ -24,6 +24,7 @@ mod maintenance;
 mod records;
 mod registry;
 mod replica_client;
+mod route;
 mod screen;
 mod screen_failure;
 mod screen_request;
@@ -39,12 +40,14 @@ pub use error::{ScreenError, UpgradeError};
 pub use handshake::ConnectLinkListener;
 pub use internal::{InternalScreenBindError, InternalScreenServer};
 pub use replica_client::{HyperReplicaScreenClient, ReplicaScreenClient};
+pub use route::open;
 pub use screen_request::{ScreenField, ScreenRequest, ScreenRequestError};
 
 use records::LinkRecords;
 use registry::Registry;
 
 /// The connect link listener of one API replica.
+#[cfg_attr(test, unimock::unimock(api = LinkListenerMock))]
 pub trait LinkListener: Send + Sync {
     /// Bind the internal HTTP listener and record its address before serving the API.
     fn bind_internal(

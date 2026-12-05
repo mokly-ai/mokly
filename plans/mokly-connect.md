@@ -1301,25 +1301,26 @@ Depends on: 2
         deferred, so that the router answers it with 503
         `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-  - [ ] Add the three reasons of decision 201 D to the reason catalogue,
+  - [x] Add the three reasons of decision 201 D to the reason catalogue,
         `docs/protocol/cloud/rest-api.md` and the OpenAPI document, and
         replace the three lists of status overrides with one function that
         gives the HTTP status of each reason. Behaviour does not change.
-  - [ ] Give the unaccepted link version and the refused code the reasons
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
+  - [x] Give the unaccepted link version and the refused code the reasons
         of decision 201 D, connect the handler to the router, and mark the
         operation implemented. First make the
         exchange read its clock after its lock waits, as review finding 235
         of the branch says, so that no wait keeps an expired code valid.
-        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
 - [ ] Test the route and each refusal against Postgres.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
   - [x] Test each check of the exchange handler against Postgres, a code
         used by two exchanges at the same time, and the replacement of an
         earlier link.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-  - [ ] Test the answers of the route over HTTP, the two refusals of
+  - [x] Test the answers of the route over HTTP, the two refusals of
         decision 201 D included.
-        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
 - [x] Add the connect step of `mkc-api prune` of decision 202 D: delete
       codes at their expiry, links at their replacement or their sandbox's
       end, each plus `MKC_AUTH_LINK_RETENTION_SECONDS`, and replica rows
@@ -1357,14 +1358,14 @@ Depends on: 4, 7
         `openConnectLink` to the OpenAPI document as deferred, so that the
         router answers it with 503 `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
-  - [ ] Give the refused link token the reason of decision 201 D, connect the
+  - [x] Give the refused link token the reason of decision 201 D, connect the
         handler to the router, mark the operation implemented, and test the
         answers of the route over HTTP. In the same change, refuse a method
         other than `GET` before the token lookup, and make the shutdown wait
         cover the upgrades that are still in progress, because both become
         reachable when the router calls the handler (review findings 266 and
         263 of the branch).
-        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
 - [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas. The sweeper also ends each link whose sandbox record ended,

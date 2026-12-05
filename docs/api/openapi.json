@@ -836,7 +836,15 @@
           }
         },
         "security": [],
-        "x-deferred": true
+        "x-reasons": [
+          "connect-code-invalid",
+          "connect-unsupported-version",
+          "internal-error",
+          "payload-too-large",
+          "permission-denied",
+          "rate-limited",
+          "validation-failed"
+        ]
       }
     },
     "/v1/connect/link": {
@@ -920,7 +928,12 @@
             "connectLinkToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "connect-token-invalid",
+          "internal-error",
+          "unavailable",
+          "validation-failed"
+        ]
       }
     },
     "/v1/auth/github": {
@@ -6751,7 +6764,7 @@
       },
       "Error": {
         "type": "object",
-        "description": "The rpc-error envelope. `code` is one of rpc-error's fixed standard codes;\nupload refusals use HTTP 426 for unsupported versions, 408 for request\ndeadlines and 410 for expired or closed attempts; `reason`\nis this API's stable kebab-case identifier for the condition, catalogued in\ndocs/protocol/cloud/rest-api.md; `message` is client-safe; `request_id` correlates\nserver diagnostics. `error` is one closed variant per `data` type, keyed by\n`reason`, and one variant without `data` for every other reason.",
+        "description": "The rpc-error envelope. `code` is one of rpc-error's fixed standard codes.\nSome reasons carry their own HTTP status in place of the status of their code.\nSee the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.\n`reason` is the API's stable kebab-case identifier for the condition. `message` is client-safe.\n`request_id` correlates server diagnostics. `error` has one closed variant per\n`data` type, keyed by `reason`, and one variant without `data` for every other reason.",
         "required": [
           "error"
         ],
@@ -7151,6 +7164,9 @@
                     "enum": [
                       "already-member",
                       "builds-unavailable",
+                      "connect-code-invalid",
+                      "connect-token-invalid",
+                      "connect-unsupported-version",
                       "csrf-rejected",
                       "desktop-grant-invalid",
                       "github-auth-invalid",
@@ -7216,6 +7232,9 @@
           "build-already-published",
           "build-ineligible",
           "builds-unavailable",
+          "connect-code-invalid",
+          "connect-token-invalid",
+          "connect-unsupported-version",
           "csrf-rejected",
           "desktop-grant-invalid",
           "duplicate-project",
@@ -9611,7 +9630,7 @@
     },
     "responses": {
       "ErrorResponse": {
-        "description": "rpc-error envelope; the standard code fixes the status, except for the upload statuses that the Error schema names, and the reason names the condition. See the API conventions and rest-api.md.",
+        "description": "The rpc-error envelope. Some reasons carry their own HTTP status in place of the status of their code. See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.",
         "content": {
           "application/json": {
             "schema": {

@@ -11,6 +11,7 @@ use rpc_error::{RpcError, validate_unique_reasons};
 use crate::error::ApiError;
 use crate::error_data::PlanRequired;
 use crate::platform::error::Error;
+use crate::response::reason_status;
 
 #[test]
 fn every_reason_is_unique_and_matches_the_rest_catalogue() {
@@ -38,12 +39,7 @@ fn every_reason_is_unique_and_matches_the_rest_catalogue() {
                 entry.reason,
                 (
                     entry.code.as_str(),
-                    match entry.reason {
-                        "upload-unsupported-version" => 426,
-                        "upload-timeout" => 408,
-                        "upload-expired" => 410,
-                        _ => entry.code.status_code_u16(),
-                    },
+                    reason_status(entry.reason, entry.code).as_u16(),
                 ),
             )
         })

@@ -14,8 +14,9 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::fixture::Harness;
+use crate::machine_fixture::{Peer, board, guarded, wait_link};
 
-use super::fixture::{OTHER_REPLICA, Peer, REPLICA, Server, board, guarded, wait_link};
+use super::fixture::{OTHER_REPLICA, REPLICA, Server};
 
 const SANDBOX: Uuid = Uuid::from_u128(61);
 const LINK: Uuid = Uuid::from_u128(62);

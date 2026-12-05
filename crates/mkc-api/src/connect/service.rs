@@ -110,7 +110,6 @@ impl ConnectApi for ConnectService {
             request,
             link_token,
             link_id: self.runtime.id(),
-            now,
         };
         run_transaction(
             self.store.as_ref(),

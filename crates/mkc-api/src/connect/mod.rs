@@ -1,11 +1,10 @@
 //! One-use codes and transactional link grants for branch sandboxes.
 //!
-//! Unsupported link versions and refused codes have service errors without REST reasons.
-//! `exchangeConnectCode` returns the deferred response.
-//! Direct callers use `ConnectService::exchange`.
+//! The exchange grants a sandbox link in return for a valid connect code.
 
 mod admission;
 mod credentials;
+mod dispatch;
 pub mod error;
 mod exchange;
 mod grammar;

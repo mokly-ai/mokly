@@ -4,8 +4,9 @@ use mokly_link::socket::CloseCode;
 use uuid::Uuid;
 
 use crate::fixture::Harness;
+use crate::machine_fixture::{board, guarded, wait_link};
 
-use super::fixture::{OTHER_REPLICA, REPLICA, Server, board, guarded, wait_link};
+use super::fixture::{OTHER_REPLICA, REPLICA, Server};
 
 const SANDBOX: Uuid = Uuid::from_u128(41);
 

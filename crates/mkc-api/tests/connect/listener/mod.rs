@@ -1,7 +1,6 @@
 //! Postgres-backed host and machine roles over loopback.
 
 mod application_tests;
-mod capacity_tests;
 mod fixture;
 mod lifecycle;
 mod ownership;

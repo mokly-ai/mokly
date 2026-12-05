@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use axum::body::Body;
 use axum::extract::Request;
 use axum::http::header::{self, HeaderName, HeaderValue};
-use axum::http::{HeaderMap, StatusCode, Version};
+use axum::http::{HeaderMap, Method, StatusCode, Version};
 use axum::response::Response;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -95,23 +95,27 @@ impl LinkListener for ConnectLinkListener {
 
     fn upgrade(&self, mut request: Request) -> BoxFuture<'_, Result<Response, UpgradeError>> {
         Box::pin(async move {
-            let (key, token) = validate(&request)?;
-            let token_hash = hash(token);
-            let row = self
-                .state
-                .query("find link token", move |records| {
-                    records.find_token(&token_hash)
-                })
-                .await
-                .context("read connect link token")?
-                .filter(|row| !row.ended && !row.replaced)
-                .ok_or(UpgradeError::TokenRefused)?;
-            let accept = accept_key(key)?;
-            let upgrade = request
-                .extensions_mut()
-                .remove::<OnUpgrade>()
-                .ok_or_else(|| UpgradeError::internal(MissingUpgrade))?;
-            let admission = self.state.registry.admit(&self.state.tasks)?;
+            let (row, accept, upgrade, admission) = {
+                let _pending_upgrade = self.state.tasks.token();
+                let (key, token) = validate(&request)?;
+                let token_hash = hash(token);
+                let row = self
+                    .state
+                    .query("find link token", move |records| {
+                        records.find_token(&token_hash)
+                    })
+                    .await
+                    .context("read connect link token")?
+                    .filter(|row| !row.ended && !row.replaced)
+                    .ok_or(UpgradeError::TokenRefused)?;
+                let accept = accept_key(key)?;
+                let upgrade = request
+                    .extensions_mut()
+                    .remove::<OnUpgrade>()
+                    .ok_or_else(|| UpgradeError::internal(MissingUpgrade))?;
+                let admission = self.state.registry.admit(&self.state.tasks)?;
+                (row, accept, upgrade, admission)
+            };
             let mut response = Response::new(Body::empty());
             *response.status_mut() = StatusCode::SWITCHING_PROTOCOLS;
             response
@@ -150,6 +154,9 @@ impl LinkListener for ConnectLinkListener {
 struct MissingUpgrade;
 
 fn validate(request: &Request) -> Result<(&str, &str), UpgradeError> {
+    if request.method() != Method::GET {
+        return Err(UpgradeError::InvalidRequest);
+    }
     let headers = request.headers();
     if request.version() != Version::HTTP_11
         || !has_token(headers, header::UPGRADE, b"websocket")
@@ -217,3 +224,7 @@ mod admission_tests;
 #[cfg(test)]
 #[path = "_tests_/admission_cleanup_tests.rs"]
 mod admission_cleanup_tests;
+
+#[cfg(test)]
+#[path = "_tests_/upgrade_shutdown_tests.rs"]
+mod upgrade_shutdown_tests;

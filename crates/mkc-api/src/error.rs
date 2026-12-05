@@ -6,8 +6,10 @@ use internal_error::InternalError;
 use thiserror::Error;
 
 use crate::build_error::BuildError;
+use crate::connect_error::ConnectError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, VersionConflict};
 use crate::github_error::GitHubError;
+use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
 
 /// Stable HTTP reasons with client-safe messages and optional typed data.
@@ -17,10 +19,18 @@ pub enum ApiError {
     #[error("[mkc-api/error] build: {0}")]
     #[delegate]
     Build(BuildError),
+    /// Code exchange and link upgrade reasons.
+    #[error("[mkc-api/error] connect: {0}")]
+    #[delegate]
+    Connect(ConnectError),
     /// GitHub sign-in, installation and webhook reasons.
     #[error("[mkc-api/error] github: {0}")]
     #[delegate]
     GitHub(GitHubError),
+    /// Desktop grant and email sign-in link reasons.
+    #[error("[mkc-api/error] sign-in: {0}")]
+    #[delegate]
+    SignIn(SignInError),
     /// Publication upload reasons retain the producer's HTTP status contract.
     #[error("[mkc-api/error] upload: {0}")]
     #[delegate]
@@ -160,42 +170,6 @@ pub enum ApiError {
         message = "Refresh the page and try again."
     )]
     CsrfRejected,
-    /// Start desktop sign-in again.
-    #[error("[mkc-api/error] desktop-grant-invalid")]
-    #[rpc_error(
-        code = "bad-request",
-        severity = "warn",
-        reason = "desktop-grant-invalid",
-        message = "Start desktop sign-in again."
-    )]
-    DesktopGrantInvalid,
-    /// Request a new sign-in link.
-    #[error("[mkc-api/error] magic-link-invalid")]
-    #[rpc_error(
-        code = "bad-request",
-        severity = "warn",
-        reason = "magic-link-invalid",
-        message = "Request a new sign-in link."
-    )]
-    MagicLinkInvalid,
-    /// Request a new sign-in link.
-    #[error("[mkc-api/error] magic-link-expired")]
-    #[rpc_error(
-        code = "failed-precondition",
-        severity = "warn",
-        reason = "magic-link-expired",
-        message = "Request a new sign-in link."
-    )]
-    MagicLinkExpired,
-    /// Request a new sign-in link.
-    #[error("[mkc-api/error] magic-link-used")]
-    #[rpc_error(
-        code = "failed-precondition",
-        severity = "warn",
-        reason = "magic-link-used",
-        message = "Request a new sign-in link."
-    )]
-    MagicLinkUsed,
     /// Sign in to continue.
     #[error("[mkc-api/error] session-expired")]
     #[rpc_error(

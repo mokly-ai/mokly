@@ -31,6 +31,10 @@ pub(super) const SANDBOX: Uuid = Uuid::from_u128(8);
 const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(9));
 const BRANCH: &str = "topic/work";
 pub(super) const PEER: &str = "192.0.2.6";
+/// Public route that exchanges a connect code.
+pub(super) const EXCHANGE_PATH: &str = "/v1/connect/exchange";
+/// Public route that upgrades a link.
+pub(super) const LINK_PATH: &str = "/v1/connect/link";
 
 pub(super) fn time(value: &str) -> DateTime<Utc> {
     value.parse().unwrap()
@@ -119,8 +123,20 @@ impl Harness {
         at: DateTime<Utc>,
         seed: String,
     ) -> ConnectService {
+        self.service_with_clock(sequence, seed, move || at)
+    }
+
+    /// Build an exchange service with a clock the caller can move.
+    pub(super) fn service_with_clock(
+        &self,
+        sequence: u128,
+        seed: String,
+        now: impl Fn() -> DateTime<Utc> + Send + Sync + 'static,
+    ) -> ConnectService {
         let runtime = Unimock::new((
-            RuntimeMock::now.each_call(matching!()).returns(at),
+            RuntimeMock::now
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| now())),
             RuntimeMock::id
                 .each_call(matching!())
                 .returns(Uuid::from_u128(sequence)),
@@ -183,6 +199,11 @@ impl Harness {
 
     pub(super) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
+    /// Return the API's isolated database settings source.
+    pub(super) fn schema(&self) -> &ScratchSchema {
+        &self.schema
     }
 
     fn transaction<T>(&self, mut query: impl FnMut(&mut dyn Queries) -> error::Result<T>) -> T {
