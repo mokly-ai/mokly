@@ -23,16 +23,17 @@ lazy image or an image that a hover rule loads, have the same gap.
 
 On `main`, the Current stage frames have this gap: the live frame of a screen
 or component view, the frame of a use case step, and the reading frame of a
-page or a Markdown document. The branch
-`calummoore/comparison-copies-by-reference-nvrk` (W-443) gives the pinned
-comparison panes the same gap, because its "after" pane, and the "before"
-pane of a view with `sameDocument: true`, read current pages. W-443 adds a
-status line to `docs/protocol/mokly-export-delivery.md` and two follow-up
-items, `plans/follow-ups/static-pane-deployment-mix.md` and
-`plans/follow-ups/static-stage-frame-deployment-mix.md`. W-443 is
-[PR #667](https://github.com/mokly-ai/mokly/pull/667), open on 2026-12-02.
-Mokly Cloud has no gap, because each publication has its own origin,
-`p-{publication UUID}.{catalogue domain}`, and its files never change.
+page or a Markdown document. The pinned comparison panes have the same gap
+since W-443, the branch `calummoore/comparison-copies-by-reference-nvrk`,
+which merged as [PR #667](https://github.com/mokly-ai/mokly/pull/667) on
+2026-12-02. Its "after" pane, and the "before" pane of a view with
+`sameDocument: true`, read current pages. W-443 added a status line to
+`docs/protocol/mokly-export-delivery.md` and two follow-up items,
+`plans/follow-ups/static-pane-deployment-mix.md` and
+`plans/follow-ups/static-stage-frame-deployment-mix.md`. This branch merged
+`main` on 2026-12-05. Mokly Cloud has no gap, because each publication has
+its own origin, `p-{publication UUID}.{catalogue domain}`, and its files never
+change.
 
 Goal: an open tab of a static build reads only the files of its own
 deployment, in every frame that loads replaceable files. These are the
@@ -73,7 +74,7 @@ protocol docs, the guides, and the Mokly Cloud docs, tooling, and fixtures.
 The stub, the index, the details, the deployment file, the shell bundle, and
 the comparison generation keep their fixed paths and today's fences. The
 shell script is one file without lazy chunks. The shell document loads its
-own faces late, with `font-display: swap`, from `mokly-viewer/fonts/`, which
+own fonts late, with `font-display: swap`, from `mokly-viewer/fonts/`, which
 each deployment replaces. They are not frame files, so the goal does not
 cover them, and option C of decision 5 would also fix them. Serve's live
 comparison delivery does not change unless decision 6 changes it. The shell's
@@ -98,8 +99,8 @@ Contract owners:
 - [Shell fetch and fences](../docs/protocol/mokly-shell-fences.md), under
   decision 3, and [format versions](../docs/protocol/mokly-format-versions.md),
   under decision 2.
-- [Comparison panes](../docs/protocol/mokly-comparison-panes.md), after W-443
-  merges.
+- [Comparison panes](../docs/protocol/mokly-comparison-panes.md), which W-443
+  changed.
 - The Mokly Cloud docs under decision 4:
   [catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md) and
   [artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md),
@@ -123,25 +124,24 @@ Replaced ways, under the recommended options:
   through `packages/frame/src/adapters/frame_mount.ts`. The tools that read a
   build by path: `apps/site/src/docs/sample-render.ts`,
   `apps/mockups/scripts/determinism.mjs`,
-  `docs/mockups/src/_tests_/catalogue-paths.ts`, and the test helpers. The
-  Mokly Cloud fixtures, smoke scripts, and desktop test. The docs of
-  Milestone 1. Moved in Milestones 2 and 3. Deleted in Milestone 3, when the
-  build stops writing current files outside the folder. Serve keeps
-  `static/` under decision 6, so `currentDocumentPath` stays as the path
-  below a current root.
+  `docs/mockups/src/_tests_/catalogue-paths.ts`, the smoke fixture test, and
+  the test helpers. The docs of Milestone 1. Moved in Milestones 2 and 3.
+  Deleted in Milestone 3, when `build` stops writing current files outside
+  the folder. `publish` and Serve keep `static/` under decisions 4 and 6, so
+  `currentDocumentPath` stays as the path below a current root.
 - The root-absolute frame probe address `/mokly-viewer/client/frame-probe.js`
-  in each current page → a relative address inside the folder, under
-  decision 5. Consumer: `crates/mokly-static/src/frame_probe.rs` and its
-  snapshot. Moved and deleted in Milestone 3.
-- After W-443 merges, the pinned pane's current page at the origin root →
-  the current root. Consumer: `packages/viewer/src/shell/comparison_selection.ts`.
+  in each current page → a relative address, under decision 5 A. Consumer:
+  `crates/mokly-static/src/frame_probe.rs` and its snapshot. Moved and
+  deleted in Milestone 3.
+- The pinned pane's current page at the origin root, which W-443 added → the
+  current root. Consumer: `packages/viewer/src/shell/comparison_selection.ts`.
   Moved in Milestone 5.
 
 ## Terms
 
 - **Deployment folder:** under option A of decision 1, the folder
   `static/{folder}/` of one build. A hash of its files names it, and it holds
-  every file that a frame loads.
+  the pages and resources that frames load.
 - **Deployment check:** a read of `mokly-viewer/deployment.json`. On another
   `deploymentId`, the standalone shell performs a full page load, and an
   embedded viewer emits one `onError`.
@@ -152,19 +152,21 @@ Replaced ways, under the recommended options:
   then shows it in a script-disabled `srcdoc` frame that loads its resources.
 - **Frame probe:** the script `mokly-viewer/client/frame-probe.js`, 12,580
   bytes, that the build links from each current page. Only a frame on
-  another origin runs it, because same-origin frames have scripts off.
+  another origin runs it, because same-origin frames have scripts off. Mokly
+  Cloud answers that path of every publication with the probe of its own
+  deploy.
 
 ## Decisions
 
-| #   | Decision                                              | Severity | Effort | Recommended                    |
-| --- | ----------------------------------------------------- | -------- | ------ | ------------------------------ |
-| 1   | Where each deployment gets fixed addresses            | High     | Large  | A, a deployment folder         |
-| 2   | How an earlier viewer meets the new layout            | High     | Small  | B, no new number               |
-| 3   | How an old tab recovers from a deleted folder         | Medium   | Medium | C, check at the first failure  |
-| 4   | How Mokly Cloud takes the new layout                  | Medium   | Medium | A, take the layout as uploaded |
-| 5   | How frames reach the viewer faces and the frame probe | Medium   | Small  | A, copy them, raise the limit  |
-| 6   | Where Serve puts the current files                    | Low      | Small  | A, keep `/static/`             |
-| 7   | How hosts cache the deployment folder                 | Low      | Small  | A, may cache it as immutable   |
+| #   | Decision                                              | Severity | Effort | Recommended                     |
+| --- | ----------------------------------------------------- | -------- | ------ | ------------------------------- |
+| 1   | Where each deployment gets fixed addresses            | High     | Large  | A, a deployment folder          |
+| 2   | How an earlier viewer meets the new layout            | High     | Small  | B, no new number                |
+| 3   | How an old tab recovers from a deleted folder         | Medium   | Medium | C, check at the first failure   |
+| 4   | How Mokly Cloud takes the new layout                  | Medium   | Medium | B, publish keeps today's layout |
+| 5   | How frames reach the viewer fonts and the frame probe | Medium   | Small  | A, copy the fonts and the probe |
+| 6   | Where Serve puts the current files                    | Low      | Small  | A, keep `/static/`              |
+| 7   | How hosts cache the deployment folder                 | Low      | Small  | A, may cache it as immutable    |
 
 ### 1. Where each deployment gets fixed addresses
 
@@ -176,7 +178,7 @@ Replaced ways, under the recommended options:
   `packages/frame/src/adapters/frame_mount.ts:22-31`,
   `crates/mokly-static/src/assembly.rs:91-139`,
   `crates/mokly-static/src/frame_probe.rs:91-102`, and
-  `docs/protocol/mokly-export-delivery.md:15-23`.
+  `docs/protocol/mokly-export-delivery.md:17-25`.
 - **Terms:**
   - **PostMessage adapter:** the frame adapter for a frame on another origin.
     The frame needs `allow-scripts`, so consumer scripts run in it.
@@ -185,15 +187,16 @@ Replaced ways, under the recommended options:
 - **Background:**
   - The viewer loads current pages from fixed paths under `static/`. Pages
     name every resource by a relative address, except the frame probe at
-    the root-absolute `/mokly-viewer/client/frame-probe.js`. A Markdown page
-    loads two viewer font files by a relative address that climbs out of
-    `static/` to `mokly-viewer/fonts/`. Decision 5 covers these files.
+    the root-absolute `/mokly-viewer/client/frame-probe.js`, which Mokly
+    Cloud answers with its own probe. A Markdown page loads two viewer font
+    files by a relative address that climbs out of `static/` to
+    `mokly-viewer/fonts/`. Decision 5 covers these files.
   - A comparison generation already mirrors this layout. `snapshots/before/`
     stands for `static/`, and `snapshots/mokly-viewer/fonts/` holds font
     copies. Serve's temporary renders also use a mirror root.
   - Each option adds an index field that says where the current files are.
     That changes the rule that the index carries no layout-prefix field, in
-    `docs/protocol/mokly-artifact-paths.md:160-163`. The viewer cannot work
+    `docs/protocol/mokly-artifact-paths.md:171-174`. The viewer cannot work
     out a hash name or a host origin by itself.
   - Cloudflare Pages, Vercel, and Netlify give each deployment its own
     permanent origin. A host fixes the files of a deployment when it creates
@@ -210,8 +213,8 @@ Replaced ways, under the recommended options:
   no later deployment reuses, for every file that a frame or a pane loads?
 - **Options:**
   - **A.** C2, a deployment folder inside the output.
-    - The build writes every file that a frame or a pane loads under
-      `static/{folder}/`. A hash of those files names the folder.
+    - The build writes the pages and resources that a frame or a pane loads
+      under `static/{folder}/`. A hash of those files names the folder.
     - The folder mirrors the origin root:
       `static/{folder}/static/mokly-generated/{route}` and
       `static/{folder}/static/{closure path}`. Decision 5 says how frames
@@ -245,7 +248,7 @@ Replaced ways, under the recommended options:
       `docs/protocol/mokly-frame-adapter-same-origin.md:64` forbids today.
     - Pane reads and Markdown fonts cross origins. The host must send
       exact-origin CORS headers, which today only cross-origin consumers
-      need, under `docs/protocol/mokly-export-delivery.md:104-113`.
+      need, under `docs/protocol/mokly-export-delivery.md:106-115`.
     - It breaks the decision that the standalone shell reads only the
       stub's origin, in `docs/protocol/mokly-shell-fences.md:52-58`. So a
       private preview proxy that needs the stub's cookie rejects those reads.
@@ -261,12 +264,12 @@ Replaced ways, under the recommended options:
     - The shell, its frames, and its fetches then share one origin. Frames
       keep `allow-same-origin` with scripts off, and panes need no CORS.
     - A reload stays on the old deployment. That changes "reload the page
-      to adopt a newer one" in `docs/protocol/mokly-export-delivery.md:139-140`.
+      to adopt a newer one" in `docs/protocol/mokly-export-delivery.md:142-143`.
       The address bar, bookmarks, and shared links carry the deployment
       origin.
     - A check of the stable origin's deployment file needs CORS for an
       origin that changes at each deploy, which the rule against wildcard
-      CORS in `docs/protocol/mokly-export-delivery.md:111-112` forbids.
+      CORS in `docs/protocol/mokly-export-delivery.md:113-114` forbids.
       Without that check, a tab moves to a newer deployment only when the
       reader opens the stable address again.
     - It works only on hosts that run the build, and Vercel's default
@@ -278,7 +281,7 @@ Replaced ways, under the recommended options:
     and the detail fence binds each detail, so it adds no protection. A is
     better on every point.
   - Name each file by its own hash. Copied public files keep their exact
-    bytes under `docs/protocol/mokly-public-closure.md:127-130`, so their
+    bytes under `docs/protocol/mokly-public-closure.md:125-128`, so their
     relative addresses to each other would break.
   - Pin each tab with a service worker that checks file digests. It gives
     no fixed addresses, so it breaks the decision of 2026-12-02. It also
@@ -308,16 +311,25 @@ Replaced ways, under the recommended options:
 
 ### 2. How an earlier viewer meets the new layout
 
+Updated on 2026-12-05: releases 0.25.0 and 0.25.1 shipped on 2026-12-02 with
+index 10, so option A now means index 11. The options check of 2026-12-05
+added options F, G, and H. It also found that the Mokly Cloud desktop app
+ships the viewer of its own release, so under option A of decision 4 an
+install that has not updated can meet the folder. The recommendation stays B,
+now under option B of decision 4.
+
 - **Severity:** High. **Effort:** Small.
 - **Source:** Design.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-format-versions.md:26-36`,
-  `crates/mokly-model/src/versions.rs:4`,
-  `crates/mkc-mokly-contract/src/index.rs:30`, and
-  `crates/mkc-build-sandbox/src/versions.rs:6`.
+- **Location:** `docs/protocol/mokly-format-versions.md:26-36` and
+  `:104-109`, `crates/mokly-model/src/versions.rs:4`,
+  `crates/mkc-mokly-contract/src/index.rs:30`,
+  `crates/mkc-build-sandbox/src/versions.rs:6`, and
+  `packages/desktop/README.md:3-6`.
 - **Terms:**
-  - **Embedded viewer:** `@mokly/viewer` in a React host. The Mokly Cloud
-    app uses the viewer of the same commit.
+  - **Embedded viewer:** `@mokly/viewer` in a React host. The Mokly Cloud web
+    app uses the viewer of the same commit. The Mokly Cloud desktop app ships
+    the web app of its own release, so its viewer can be older.
   - **Index number:** the `schemaVersion` of `mokly-viewer/index.json`. A
     viewer rejects every other number with "This catalogue needs a
     compatible viewer".
@@ -331,47 +343,55 @@ Replaced ways, under the recommended options:
     most one new number between two releases.
   - Index 10 arrived after release 0.24.0, in #646. Viewers up to 0.24.0
     read only index 9, so they already show the version failure for every
-    index-10 build. Release 0.25.0 is pull request #653, open on
-    2026-12-02. The Mokly Cloud build floor is 0.25.0, the first release
-    that writes index 10.
+    index-10 build. Releases 0.25.0 and 0.25.1 shipped on 2026-12-02. They
+    write and read index 10. The Mokly Cloud build floor is 0.25.0, the
+    first release that writes index 10.
   - The Mokly Cloud receiver accepts only index 10, and it ignores unknown
     index fields. Cloud reads each stored index again through the same
     reader.
-  - Decision of 2026-12-01 in W-443: a comparison generation layout change
-    raises no number. A new index number makes the viewer reject stored
-    publications, and Mokly Cloud refuses or cannot show uploads from
-    released CLIs.
-- **Problem:** The change moves the current pages, so a viewer that predates
-  it cannot find them. No rule says yet what an earlier viewer shows for the
-  new layout.
+  - The Mokly Cloud desktop app ships the web app of its own release, and it
+    updates from its own release feed. Under option A of decision 4, an
+    install that has not updated reads new publications that carry the
+    folder.
+  - Decision of 2026-12-01 in W-443, for the comparison generation layout: a
+    layout change raises no number. A new index or entry detail number was
+    rejected, because the viewer then rejects stored publications, and Mokly
+    Cloud refuses or cannot show uploads from released CLIs. A layout number
+    of its own was rejected, because it protects only the viewers that ship
+    it.
+- **Problem:** The change moves the current pages of a static build, so a
+  viewer that predates it cannot find them. No rule says yet what an earlier
+  viewer shows for the new layout.
 - **Impact if no action:** An earlier embedded viewer shows a missing page in
   every frame, or Mokly Cloud stops showing its stored publications, as the
-  option and the release order decide.
+  option decides.
 - **Root question:** What does a viewer that predates the deployment folder
   show for a newer build, and what does a newer viewer show for an older
   build?
 - **Options:**
-  - **A.** `currentUrl` is required, and `null` in Serve. The index takes a
-    new number unless this release window already raised it: 10 if this
-    change merges before 0.25.0, else 11.
-    - When a reader requires the field, the index-10 publications that
-      Mokly Cloud stored before this change no longer read.
-    - With 11, an earlier viewer shows the version failure. The Cloud
-      receiver refuses uploads from released CLIs with HTTP 426, and each
-      stored publication shows the version failure.
-    - With 11, Cloud code that names index 10 also changes:
-      `crates/mkc-publications/src/stored_index.rs:92`,
+  - **A.** `currentUrl` is required, and `null` in Serve. Releases 0.25.0 and
+    0.25.1 shipped index 10, so the index takes the new number 11.
+    - An earlier viewer, 0.25.1 included, shows the version failure.
+    - The Cloud receiver refuses uploads from the released CLIs, with the
+      status 426. The Cloud viewer then reads only index 11, so each
+      publication that Cloud stored shows the version failure.
+    - Cloud code that names index 10 also changes: the shared reader at
+      `crates/mkc-mokly-contract/src/index.rs:30`, which the receiver and
+      `crates/mkc-publications/src/stored_index.rs:92` use,
       `crates/mkc-build-sandbox/src/versions.rs:6`, and
-      `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:37`.
-    - Effort: Small.
+      `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:37`. So do
+      the fixtures that name it, such as
+      `crates/mkc-mokly-contract/fixtures/index-v10.json`.
+    - Effort: Medium.
   - **B.** Raise no number. `currentUrl` is optional, and an index without it
     keeps today's addresses at the origin root.
     - A newer viewer reads older and newer builds, and Serve omits the
       field. Mokly Cloud keeps every stored publication and every released
       CLI.
-    - Only a 0.25.0 embedded viewer can meet the folder, when 0.25.0 ships
-      before this change. It then shows a missing page in each frame and a
-      comparison failure, not the version failure.
+    - A released 0.25.0 or 0.25.1 embedded viewer can meet the folder. Under
+      option A of decision 4, so can a desktop install that has not updated.
+      It then shows a missing page in each frame and a comparison failure,
+      not the version failure.
     - The upgrade guide tells an embedding host to upgrade `@mokly/viewer`
       together with the CLI, as it does for the generation layout.
     - Effort: Small.
@@ -395,25 +415,62 @@ Replaced ways, under the recommended options:
       stored publications do not change.
     - It does not help a viewer that is older than this change. It adds a
       new rejection in the viewer.
+    - The decision of 2026-12-01 rejected a layout number of its own for the
+      generation layout, because it protects only the viewers that ship it.
+      E asks that question again for this layout.
     - Effort: Medium.
-- **Left out:** A redirect page at each old path. An earlier viewer's
-  adapter accepts only the address that it mounted, so a page that moves the
-  frame into the folder fails its mount.
-- **Wider fix:** E. Under B, the format rule no longer covers layout
-  changes, so the question comes back at each layout change. A also
-  prevents it, but it costs a new number at each change.
+  - **F.** B, and release the desktop app from a commit with this change
+    before the npm release that writes the folder, as
+    `plans/follow-ups/desktop-release-before-layout-release.md` does for the
+    generation layout. Desktop installs that update first never meet a
+    missing page, and an install that does not update still does. It matters
+    only under option A of decision 4. Effort: Small.
+  - **G.** B, and split the change across two releases. The first release
+    ships the viewer that reads `currentUrl`, and `build` writes the folder
+    only from the next release. Embedders and desktop installs that update
+    to the first release never meet a missing page. It needs two pull
+    requests, and the goal ships one release later. Effort: Medium.
+  - **H.** Tie a new index number to the folder. `build` writes index 11 with
+    a required `currentUrl`, and `publish` and Serve keep writing index 10.
+    - A newer viewer reads both numbers, and every earlier viewer shows the
+      version failure for a folder build.
+    - Mokly Cloud, its stored publications, its receiver, and the released
+      CLIs keep index 10.
+    - It needs a writer and a reader of two numbers, which
+      `docs/protocol/mokly-format-versions.md:48-49` forbids today, as for D.
+      It needs option B of decision 4.
+    - Effort: Medium.
+- **Left out:** A redirect page at each old path. An earlier viewer's adapter
+  accepts only the address that it mounted, so a page that moves the frame
+  into the folder fails its mount. A pane fetches the redirect page itself as
+  its document, so it fails too.
+- **Wider fix:** E. Under B, the format rule no longer covers layout changes,
+  so the question comes back at each layout change. A also prevents it, but
+  it costs a new number at each change. The open item
+  `plans/follow-ups/generation-layout-requirement.md` covers the same class
+  for the generation layout.
 - **Previous examples:** The decision of 2026-12-01 in W-443 for the
-  generation layout. #646 raised the index to 10 in this release window.
-- **Related:** Decision 1, work that waits for the answer: this item assumes
-  option A there.
-- **Recommendation:** B. It keeps Mokly Cloud and released CLIs working
-  whatever the release order, it follows the reasoning of 2026-12-01, and the
-  viewer needs the case without a field for Serve anyway. A gives the
-  clearest failure for an earlier viewer. E protects later layout changes,
-  at the cost of a new rejection.
-- **Action:** ask the user, because B adds a compatibility rule at the
-  format boundary beside the format rule, and the cost of A depends on the
-  release order, which Cal controls.
+  generation layout. #646 raised the index to 10, which releases 0.25.0 and
+  0.25.1 shipped. `plans/follow-ups/desktop-release-before-layout-release.md`
+  orders a desktop release before a layout release.
+- **Related:**
+  - Decision 1, work that waits for the answer: this item assumes option A
+    there.
+  - Decision 4, options that interact: under option B there, no Cloud viewer
+    meets the folder. Under option A there, F here protects desktop installs
+    that update first.
+  - `plans/follow-ups/generation-layout-requirement.md`: the same class of
+    question, for the comparison generation layout. Neither waits for the
+    other.
+- **Recommendation:** B, under option B of decision 4. It keeps every
+  publication that Mokly Cloud stored and every released CLI working, it
+  follows the reasoning of 2026-12-01, and the viewer needs the case without a
+  field for Serve anyway. Under option A of decision 4, F is better, because
+  desktop installs that update first never meet the folder. A gives the
+  clearest failure for an earlier viewer, at the cost of index 11 for Cloud
+  and every released CLI.
+- **Action:** ask the user, because B adds a compatibility rule at the format
+  boundary beside the format rule, and the best option depends on decision 4.
 
 ### 3. How an old tab recovers from a deleted folder
 
@@ -422,7 +479,7 @@ Replaced ways, under the recommended options:
 - **Category:** Product bug.
 - **Location:** `packages/frame/src/adapters/same_origin_identity.ts:53-66`
   and `:81-91`, `packages/viewer/src/shell/frame_mount_hook.ts:209-216`,
-  `packages/viewer/src/previews/presentation.ts:125-130`, and
+  `packages/viewer/src/previews/presentation.ts:178-183`, and
   `docs/protocol/mokly-shell-fences.md:12-19`.
 - **Terms:**
   - **Frame failure state:** `This preview could not be loaded.` with
@@ -475,7 +532,7 @@ Replaced ways, under the recommended options:
     again, so a returning reader reloads before a frame loads. It adds one
     read at each return. It reloads a returning tab also when the host kept
     its folder, which changes "An open tab keeps its loaded deployment for
-    the page's lifetime" in `docs/protocol/mokly-export-delivery.md:139-140`.
+    the page's lifetime" in `docs/protocol/mokly-export-delivery.md:142-143`.
     Effort: Medium.
   - **E.** Keep the earlier folder for a time through the deploy step.
     - The guide gives an upload order for hosts that copy files: first the
@@ -515,7 +572,7 @@ Replaced ways, under the recommended options:
 - **Previous examples:** The generation rule "Hosts may keep prior
   generations for old tabs; if they remove them, the comparison failure
   state applies until the page reloads", in
-  `docs/protocol/mokly-export-delivery.md:196-197`. The `Try again` of a
+  `docs/protocol/mokly-export-delivery.md:204-205`. The `Try again` of a
   comparison and of a removed preview, which runs a deployment check first.
 - **Related:** Decision 1, work that this item completes: under option A
   there, a host that deletes earlier files turns a mixed page into a missing
@@ -531,155 +588,274 @@ Replaced ways, under the recommended options:
 
 ### 4. How Mokly Cloud takes the new layout
 
+Updated on 2026-12-05: Mokly Cloud now serves its own frame probe at the
+probe's root path (#677). The options check of 2026-12-05 wrote a new root
+question, added option C, and moved the recommendation from A to B. A
+publication gains nothing from the folder, and B keeps every Cloud reader and
+the older desktop installs on today's addresses.
+
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design.
 - **Category:** Code structure.
-- **Location:** `crates/mkc-mokly-contract/fixtures/inventory.json`,
-  `apps/site/src/docs/sample-render.ts:83-91` and `:135-139`,
-  `apps/mockups/scripts/determinism.mjs:65`,
-  `docs/mockups/src/_tests_/catalogue-paths.ts`,
+- **Location:** `docs/protocol/mokly-public-closure.md:127-128`,
+  `docs/guides/cli/publish.md:41`,
+  `crates/mkc-mokly-contract/fixtures/inventory.json`,
+  `xtask/scripts/mokly-fixture-artifacts.mjs:135`,
+  `scripts/cloud/viewer_index_smoke.py:46-49`,
   `docs/protocol/cloud/catalogue-hosting.md:79-80`, and
   `docs/protocol/cloud/mokly-artifact-compatibility.md:142-144`.
 - **Background:**
-  - Mokly Cloud receives each publication from `mokly publish`, which runs
-    the same static pipeline as `build`. It serves each publication on its
-    own origin, whose files never change, so Cloud has no race.
+  - Mokly Cloud receives each publication from `mokly publish`. Publish runs
+    the same static pipeline as `build` into its own private directory,
+    which it removes after the upload, so only Cloud reads that output.
+  - Cloud serves each publication on its own origin, whose files never
+    change, so Cloud has no race, and the folder protects nothing there.
   - The receiver has no allowlist of top-level folders, and it ignores
     unknown index fields. Storage keys blobs by content hash for each
     project, so the same bytes at a new path cost no upload and no storage.
   - The catalogue server has no rule for `static/`. It sends `no-cache` with
     a weak content ETag for the frame files of a public project, and
     `no-store` for a private one.
-  - These parts name today's addresses: the contract fixtures, a desktop
-    test, two smoke scripts, eight Cloud protocol docs, and two mockup
-    READMEs. The site's docs samples and the mockup tooling run
-    `mokly build` themselves, and they read its output through
-    `currentDocumentPath`. The mockup tests join `static/` to a build path in
-    `docs/mockups/src/_tests_/catalogue-paths.ts`, which 61 test files import.
-- **Problem:** Each Cloud part that reads a build by path must find the
-  current files in the folder, or Cloud must get a build without the folder.
-- **Impact if no action:** The fixture drift check of the gate fails, and
-  the site and mockup builds cannot find the rendered pages.
-- **Root question:** How does Mokly Cloud receive, store, and serve a
-  publication whose current files sit in a deployment folder?
+  - Since #677, the catalogue server answers
+    `mokly-viewer/client/frame-probe.js` of each publication with the probe of
+    its own deploy, under the decision of 2026-12-02. It matches that exact
+    path only, in `crates/mkc-catalogue-server/src/catalogue.rs:168-171`.
+  - The Mokly Cloud desktop app ships the web app, and so the viewer, of its
+    own release (`packages/desktop/README.md:3-6`). An install that has not
+    updated cannot find the pages of a publication that carries the folder.
+  - These parts name the current paths of a publication: the contract
+    fixtures, which the generator builds with `mokly build`,
+    `scripts/cloud/viewer_index_smoke.py:46-49`, a desktop test, and five
+    Cloud protocol docs.
+  - These parts read the output of `mokly build` and move to the folder under
+    every option: the site's docs samples, the mockup tooling, about 60
+    mockup tests and helpers that import
+    `docs/mockups/src/_tests_/catalogue-paths.ts`, the smoke fixture test
+    `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:36`, three
+    Cloud docs about the mockup build, and two mockup READMEs.
+- **Problem:** No rule says yet whether a publication carries the folder, and
+  each Cloud part that reads a publication by path depends on the answer.
+- **Impact if no action:** The fixture drift check of the gate fails. An
+  older desktop install cannot show new publications, or Cloud carries a
+  folder that protects nothing.
+- **Root question:** Which layout does `mokly publish` send to Mokly Cloud,
+  whose publications never change at their addresses, and what in Cloud
+  changes for it?
 - **Options:**
   - **A.** Take the new layout as `publish` uploads it. The receiver, the
-    storage, and the catalogue server need no code change. The fixtures, the
-    site and mockup tooling and tests, the desktop test, the smoke scripts,
-    and the Cloud docs move to the folder. Effort: Medium.
-  - **B.** `publish` builds without the folder, because each publication
-    already has its own origin. `publish` runs the same pipeline as `build`,
-    so this needs a new build input, and two output layouts stay in the
-    build and its tests. The site and mockup tooling run `mokly build`, so
-    they move to the folder anyway. `publish` then no longer uploads the
-    output of the same build, which `docs/protocol/mokly-public-closure.md:129-130`
-    states. Effort: Medium.
-- **Left out:** Cloud rewrites the paths when it receives a publication. The
-  receiver checks the index bytes against the marker digest, in
-  `crates/mkc-mokly-contract/src/bundle_validation.rs:92-102`, so a rewrite
-  breaks that check, and Cloud gets a second layout reader. A is better on
-  every point. Only two places can hold the change, the build that Cloud
-  receives or Cloud itself, so the item has two options.
+    storage, and the catalogue server need no code change while the frame
+    probe keeps its root path, as options D, E, and G of decision 5 do. The
+    fixtures, `scripts/cloud/viewer_index_smoke.py`, the desktop test, and
+    the five publication docs move to the folder. Each stored path grows by
+    72 bytes. A desktop install that has not updated shows missing pages in
+    each new publication. Effort: Medium.
+  - **B.** `publish` writes no folder, so a publication keeps today's layout,
+    and its index has no `currentUrl`.
+    - Every Cloud reader, the fixtures, the smoke scripts, the desktop test,
+      and the publication docs keep today's paths. Older desktop installs
+      keep working.
+    - The static writer gets a publish mode without the folder, with its
+      tests, and the fixture generator builds its export in that mode.
+    - `publish` then no longer uploads the same layout as `build`, which
+      `docs/protocol/mokly-public-closure.md:127-128` states.
+    - Effort: Medium.
+  - **C.** A, and when Cloud stores a publication, it also records each file
+    of the folder at its root path, with the same stored content.
+    - An older desktop install then finds new publications at today's
+      addresses. The upload check of the bytes stays.
+    - Cloud's storage code and its database tests change, each current file
+      gets a second path, and the exact-path rule of
+      `docs/protocol/cloud/catalogue-hosting.md` changes.
+    - Effort: Medium.
+- **Left out:** Cloud rewrites the paths when it receives a publication. A
+  rewritten index fails the digest check at
+  `crates/mkc-mokly-contract/src/bundle_validation.rs:92-102`, and C reaches
+  the same addresses without a rewrite, so C is better on every point.
 - **Wider fix:** None, because Cloud already reads each file by its exact
   stored path.
-- **Previous examples:** W-443 regenerates the contract fixtures for its
+- **Previous examples:** W-443 regenerated the contract fixtures for its
   generation layout change.
-- **Related:** Decision 1, work that waits for the answer: under option B or
-  D there, Cloud needs no change.
-- **Recommendation:** A. Cloud needs no code change in its receiver, its
-  storage, or its server, and B does not spare the site, the mockup tooling,
-  or their tests.
-- **Action:** ask the user, because Cal asked for this choice.
+- **Related:**
+  - Decision 1, work that waits for the answer: under option B or D there,
+    Cloud needs no change.
+  - Decision 2, options that interact: under option B here, no Cloud viewer
+    meets the folder. Under option A here, option F there protects desktop
+    installs that update first.
+  - Decision 5, options that interact: under option B here, options A and B
+    there keep the Cloud probe and raise no fixture limit, because the
+    fixtures keep the publish layout. Under option A here, options A, B, and
+    C there stop the Cloud probe for new publications, and option F there
+    changes the catalogue server.
+- **Recommendation:** B, where the first recommendation was A. A publication
+  gains nothing from the folder, and B keeps every Cloud reader, the
+  fixtures, and the older desktop installs on today's addresses. A stays the
+  better choice if one output layout for `build` and `publish` matters more
+  than these gains.
+- **Action:** ask the user, because Cal asked for this choice, and B changes
+  the requirement that `publish` uploads the same output as `build`.
 
-### 5. How frames reach the viewer faces and the frame probe
+### 5. How frames reach the viewer fonts and the frame probe
+
+Updated on 2026-12-05: Mokly Cloud now serves its own frame probe at the
+probe's root path (#677). The first update of 2026-12-05 added options E and
+F and recommended E. The options check of 2026-12-05 then wrote a new root
+question, added options G and H, and moved the recommendation back to A, now
+under option B of decision 4, where a publication keeps the root probe path.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design.
 - **Category:** Code structure.
 - **Location:** `crates/mokly-static/src/frame_probe.rs:91-102`,
   `crates/mokly-html/src/document_style.rs:25-38`,
-  `crates/mokly-static/src/comparison_output.rs:58-69`,
+  `crates/mokly-static/src/comparison_output.rs:68-78`,
+  `crates/mkc-catalogue-server/src/catalogue.rs:168-171`,
   `crates/mkc-mokly-contract/tests/dogfood.rs:92`,
   `crates/mkc-mokly-contract/tests/compatibility/moves_tests.rs:105`,
-  `xtask/scripts/mokly-fixture-artifacts.mjs:183-186`, and
-  `docs/protocol/cloud/mokly-fixture-regeneration.md:25`.
+  `xtask/scripts/mokly-fixture-artifacts.mjs:197-200`,
+  `crates/mkc-mokly-contract/fixtures/README.md:116`, and
+  `docs/protocol/cloud/mokly-fixture-regeneration.md:26-28`.
 - **Terms:**
-  - **Viewer faces:** the font files `mokly-viewer/fonts/Geist-Variable.woff2`
+  - **Viewer fonts:** the font files `mokly-viewer/fonts/Geist-Variable.woff2`
     and `mokly-viewer/fonts/GeistMono-Variable.woff2`, of 69,488 and 71,212
     bytes. The shell and every Markdown page use them.
 - **Background:**
   - Every current page of a build names the frame probe at the root-absolute
     `/mokly-viewer/client/frame-probe.js`. A Markdown page names the viewer
-    faces by a relative address that climbs out of `static/` to
+    fonts by a relative address that climbs out of `static/` to
     `mokly-viewer/fonts/`. Each deployment replaces both paths.
-  - Under decision 1 A, the folder mirrors the origin root, so the relative
-    face address of a Markdown page resolves inside the folder. The folder
-    then needs its own face copies, as each generation holds copies at
-    `snapshots/mokly-viewer/fonts/`.
-  - The faces are already compressed, so gzip cannot shrink a copy. The Cloud
-    contract fixtures `dogfood.tar.gz` (513,976 bytes) and
-    `moves-export.tar.gz` (527,176 bytes) already hold the faces twice. A
-    third copy and the probe put both over their limit of 640 KiB, which is
-    655,360 bytes. `docs/protocol/cloud/mokly-fixture-regeneration.md:25`
-    states that limit for the complete export archive.
-- **Problem:** The plan's first design copied the faces and the probe into
-  each folder, which breaks the fixture size limits. No rule says yet where a
-  frame in a folder finds these viewer files.
-- **Impact if no action:** The build cannot keep both the fixture limit and
-  a Markdown page whose faces load from its own deployment, so the gate
-  fails or the faces stay replaceable.
-- **Root question:** Where do the frames of a deployment find the viewer
-  files that its pages name: the faces and the frame probe?
+  - Under decision 1 A, the folder mirrors the origin root. A root-absolute
+    address still reaches the root path, so a page that keeps today's probe
+    address needs no probe copy. The relative font address of a Markdown page
+    resolves inside the folder, so the folder needs its own font copies, as
+    each generation holds copies at `snapshots/mokly-viewer/fonts/`.
+  - Only a frame on another origin runs the probe. The probe sends no request
+    and reads only the map that its own page carries. The adapter runs a
+    version 4 probe with a reduced session, fails a version 3 probe at once
+    with `version`, and fails a newer probe after its 5,000 ms timeout
+    (`packages/frame/src/adapters/post_message_adapter.ts:206-216` and
+    `:256`).
+  - Mokly Cloud answers `mokly-viewer/client/frame-probe.js` of every
+    publication with the probe of its own deploy, under the decision of
+    2026-12-02. Since #677, its server matches that exact path only.
+  - Under option B of decision 4, a publication has no folder. A relative
+    probe address of its pages then resolves to the root path, which Cloud
+    serves itself.
+  - The fonts are already compressed, so gzip cannot shrink a copy. The Cloud
+    contract fixtures hold them twice today. Under option A of decision 4,
+    the folder and a third font copy give `dogfood.tar.gz` 657,913 bytes,
+    2,553 over its limit of 640 KiB, which is 655,360 bytes, and
+    `moves-export.tar.gz` 669,366 bytes, 14,006 over. A repack with the
+    generator's settings gives these sizes. Under option B of decision 4, the
+    fixtures keep the publish layout and need no font copy.
+- **Problem:** A page in the folder names two viewer files outside the pages
+  of the build: the fonts by a relative address and the probe by a
+  root-absolute one. When Cloud receives the folder, a probe copy in it
+  bypasses the probe that Cloud serves, and font copies break the fixture
+  limit. No rule says yet where a frame in a folder finds these files.
+- **Impact if no action:** Cloud stops serving its own probe to new
+  publications, or the gate fails, or the fonts stay at addresses that each
+  deploy replaces.
+- **Root question:** How do the frames of a static deployment load fonts and a
+  probe from their own deployment, while every Cloud publication keeps
+  loading the Cloud's own probe?
 - **Options:**
-  - **A.** Copy both faces and the probe into every folder, and raise the
-    export limit of the contract fixtures from 640 KiB to 704 KiB. Every
-    frame file is then bound to its deployment, as a generation binds its
-    faces. Each self-hosted deployment grows by about 141 KB. Mokly Cloud
-    stores equal bytes once per project, so it uploads and stores nothing
-    new after the first publication. Effort: Small.
-  - **B.** Copy the probe into every folder, and the faces only into a folder
-    whose build has a Markdown page. Raise only the limit of
-    `dogfood.tar.gz`, whose fixture has a Markdown page. A build without
-    Markdown carries no face copy. Effort: Small.
+  - **A.** Copy both fonts and the probe into every folder, and give each page
+    a relative probe address.
+    - Under option B of decision 4, a publication has no folder, so its pages
+      reach the root probe that Cloud serves, and no fixture limit changes.
+    - Under option A there, published pages load the uploaded probe from the
+      folder, so the Cloud probe no longer reaches new publications unless
+      Cloud changes too, as in F. The fixture limit then rises to 704 KiB.
+    - Effort: Small.
+  - **B.** A, but copy the fonts only into a folder whose build has a current
+    Markdown page. Under option A of decision 4, only the limit of
+    `dogfood.tar.gz` rises, and the one size check of both fixtures then needs
+    a separate limit for each. Effort: Small.
   - **C.** Place the folder at the output root, where it stands for
     `static/`, such as `static-{hash}/mokly-generated/{route}`.
-    - A page's relative face address then resolves to `mokly-viewer/fonts/`
-      at the origin root, as a snapshot's face address resolves one level
+    - A page's relative font address then resolves to `mokly-viewer/fonts/`
+      at the origin root, as a snapshot's font address resolves one level
       above its side today.
-    - Give the faces and the probe content-hash names there, such as
-      `mokly-viewer/fonts/Geist-Variable.{hash}.woff2`, so that a new face
-      or probe gets a new address.
-    - No copy is needed, the fixtures stay under their limit, and the
-      shell's own late faces get fixed addresses too.
-    - The viewer package's file names, the browser module inventory, the
-      face exception of the closure, the shell stylesheet, and the
-      generation's face copies change. A host needs a cache pattern for a
-      root folder whose name changes.
-    - It changes the folder location of decision 1 A.
+    - Give the fonts and the probe content-hash names there, such as
+      `mokly-viewer/fonts/Geist-Variable.{hash}.woff2`, so that a new font or
+      probe gets a new address.
+    - No copy is needed, and the fixtures stay under their limit. The shell's
+      own late fonts get fixed addresses too.
+    - A hash-named probe escapes the Cloud swap of the exact probe path, so
+      Cloud must change too.
+    - The viewer package's file names, the browser module inventory, the font
+      exception of the closure, the shell stylesheet, and the generation's
+      font copies change. A host needs a cache pattern for a root folder whose
+      name changes. It changes the folder location of decision 1 A.
     - Effort: Medium.
-  - **D.** C without the hashed names. The faces and the probe keep their
-    fixed root paths, so no page byte changes. A deploy that changes their
-    bytes, which only a Mokly release does, can give an old tab's frame a
-    newer face or probe. A probe of another wire version fails its mount
-    with `version`. It changes the folder location of decision 1 A. Effort:
-    Small.
-- **Left out:** Keep the faces at the root, and rewrite the face address of
-  each Markdown page in the folder so that it climbs out of the folder. Each
-  such page then differs from its before render, so W-443 keeps a before
-  copy of every unchanged Markdown page. D reaches the same files with no
-  byte change, so D is better on every point.
-- **Wider fix:** C. It gives every viewer file a fixed address, for frames
-  and for the shell, with no copy.
-- **Previous examples:** Each generation holds copies of both faces at
+  - **D.** C without the hashed names. The fonts and the probe keep their
+    fixed root paths, so no page byte changes, and the Cloud swap keeps
+    working. A deploy that changes the font bytes, which only a Mokly release
+    does, can give an old tab's frame a newer font. It changes the folder
+    location of decision 1 A. Effort: Small.
+  - **E.** Copy both fonts into every folder, and keep the probe at its root
+    path with today's root-absolute address. No page byte changes, and the
+    Cloud swap keeps working under both options of decision 4. Under option A
+    of decision 4, the fixture limit rises to 704 KiB. The probe is the one
+    frame file outside the folder. Effort: Small.
+  - **F.** A, and the catalogue server of Mokly Cloud also answers the probe
+    copy of each folder, `static/{64 hex}/mokly-viewer/client/frame-probe.js`,
+    with the probe of its own deploy. Every frame file is then in the folder,
+    and Cloud keeps its decision of 2026-12-02. Cloud's server, its tests,
+    and its hosting doc change. It matters only under option A of decision 4.
+    Effort: Medium.
+  - **G.** E, but copy the fonts only into a folder whose build has a current
+    Markdown page. The probe keeps its root path. Under option A of decision
+    4, `moves-export.tar.gz` has no current Markdown page and stays under its
+    limit, `dogfood.tar.gz` is about 2.5 KB over, and the one size check of
+    both fixtures then needs a separate limit for each. Effort: Small.
+  - **H.** Put the viewer fonts at a root path that their content hash names,
+    such as `mokly-viewer/fonts/{hash}/Geist-Variable.woff2`, and let each
+    Markdown page name that path from the origin root.
+    - Every folder and every generation reach one copy, which no deploy
+      replaces until the font bytes change. No folder or generation copy is
+      needed, and no fixture limit rises.
+    - A current page and its before page keep the same font address, so
+      W-443 can still skip an unchanged before page.
+    - The probe keeps its root path, so Cloud changes nothing. The shell's
+      own fonts can use the same address.
+    - The Markdown stylesheet, the hashed copy that the build and Serve
+      deliver, the rule of `docs/protocol/mokly-public-closure.md:79-91` that
+      rejects a root-absolute font path, the generation's font rule, and
+      their docs change. A Markdown page that a reader opens straight from
+      disk loses the viewer fonts.
+    - Effort: Medium.
+- **Left out:**
+  - Rewrite the font address of each Markdown page in the folder so that it
+    climbs out of the folder. H reaches a fixed font address with no rewrite
+    for each folder, and current and before pages stay byte-equal, so H is
+    better on every point.
+  - Embed the fonts as `data:` URLs in each page. Mokly Cloud sends
+    `font-src 'self'` (`docs/protocol/cloud/catalogue-delivery.md:13`), so
+    they do not load there.
+  - Drop the viewer fonts from Markdown pages. That breaks the decision that
+    one Canvas look covers every surface, in
+    `docs/protocol/mokly-public-closure.md:88-91`.
+- **Wider fix:** H. It gives the fonts one fixed address with no copy, no move
+  of the folder, and no Cloud change.
+- **Previous examples:** Each generation holds copies of both fonts at
   `snapshots/mokly-viewer/fonts/`, under
-  `docs/protocol/mokly-public-closure.md:136-145`.
-- **Related:** Decision 1, work that waits for the answer: this item assumes
-  option A there, and options C and D change its folder location.
-- **Recommendation:** A. It binds every frame file with the least code, it
-  follows the face copies of the generation, and Cloud stores the copies
-  once. C protects best, because it also fixes the shell's own faces.
-- **Action:** ask the user, because A and B raise a limit that a Cloud
-  protocol doc states, and C and D change the folder layout of decision 1.
+  `docs/protocol/mokly-public-closure.md:134-143`. #677 made the probe path a
+  path that Cloud serves itself.
+- **Related:**
+  - Decision 1, work that waits for the answer: this item assumes option A
+    there, and options C and D change its folder location.
+  - Decision 4, options that interact: under option B there, A here keeps the
+    Cloud probe and raises no fixture limit. Under option A there, E or G here
+    keeps the Cloud probe with no Cloud change.
+- **Recommendation:** A, under option B of decision 4. Every frame file of a
+  self-hosted build then sits in its folder, the probe included, Cloud keeps
+  its own probe, and no fixture limit rises. The first update of 2026-12-05
+  recommended E without that condition, and E stays the better choice under
+  option A of decision 4. H protects the fonts best.
+- **Action:** ask the user, because the best option depends on decision 4,
+  and under option A there, every option that copies the fonts raises a
+  fixture limit that a Cloud protocol doc states.
 
 ### 6. Where Serve puts the current files
 
@@ -710,7 +886,7 @@ Replaced ways, under the recommended options:
     resolves Serve's current files at the origin root, as today. The viewer
     picks the address form by whether the index names a folder, which
     changes "payload metadata select no other layout" in
-    `docs/protocol/mokly-artifact-paths.md:160-163`. Effort: Small.
+    `docs/protocol/mokly-artifact-paths.md:171-174`. Effort: Small.
   - **B.** Name one folder for the life of each process, so that every
     delivery has one address form. Its files still change in place within
     the process. Serve's routes, its on-demand renders, and their tests
@@ -734,9 +910,9 @@ Replaced ways, under the recommended options:
 - **Severity:** Low. **Effort:** Small.
 - **Source:** Design.
 - **Category:** Performance.
-- **Location:** `docs/protocol/mokly-export-delivery.md:90-102`,
+- **Location:** `docs/protocol/mokly-export-delivery.md:92-104`,
   `docs/guides/cli/export.md`, `docs/guides/catalogue/export-and-host.md:31-34`,
-  and `crates/mkc-catalogue-server/src/catalogue.rs:172-187`.
+  and `crates/mkc-catalogue-server/src/catalogue.rs:176-191`.
 - **Background:**
   - Today the hosting contract asks for revalidation of every replaced path,
     `Cache-Control: no-cache` or an equal validator policy. The contract
@@ -782,7 +958,7 @@ Replaced ways, under the recommended options:
 - **Wider fix:** None, because the trade-off follows from the folder of
   decision 1.
 - **Previous examples:** The generation rule in
-  `docs/protocol/mokly-export-delivery.md:98-101`, and Serve's
+  `docs/protocol/mokly-export-delivery.md:100-103`, and Serve's
   `private, max-age=31536000, immutable` for generation files.
 - **Recommendation:** A. Immutable caching removes the conditional requests
   within a deployment. The lost reuse costs one download of each viewed
@@ -791,7 +967,7 @@ Replaced ways, under the recommended options:
 
 ## Design
 
-This design follows the recommended options: 1 A, 2 B, 3 C, 4 A, 5 A, 6 A,
+This design follows the recommended options: 1 A, 2 B, 3 C, 4 B, 5 A, 6 A,
 and 7 A. An answer that differs changes this section and the milestones
 before any implementation.
 
@@ -802,10 +978,17 @@ before any implementation.
   - each current page, with its frame probe parts, and each generated
     stylesheet and asset, under `static/mokly-generated/`,
   - each copied public file at `static/{closure path}`,
-  - the two viewer faces at `mokly-viewer/fonts/Geist-Variable.woff2` and
+  - the two viewer fonts at `mokly-viewer/fonts/Geist-Variable.woff2` and
     `mokly-viewer/fonts/GeistMono-Variable.woff2`, with the bytes of the
-    viewer's own faces,
-  - the frame probe at `mokly-viewer/client/frame-probe.js`.
+    viewer's own fonts,
+  - the frame probe at `mokly-viewer/client/frame-probe.js`, with the bytes
+    of the viewer's own probe.
+- Each current page names the frame probe by a relative address, under
+  decision 5 A. A page in a folder reaches the folder's copy. A page of an
+  output without a folder reaches the root path.
+- `publish` writes no folder, under decision 4 B. Its output keeps today's
+  layout, and its index has no `currentUrl`. So Mokly Cloud keeps today's
+  paths, and its pages reach the root probe that Cloud serves itself.
 - Nothing else of the output sits under `static/`. The stubs, the index, the
   deployment file, the details, the generation, and the shell bundle keep
   their paths.
@@ -813,8 +996,9 @@ before any implementation.
   JSON array of the sorted `[folder-relative path, sha256]` pairs of its
   files, as for a generation name.
 - The index carries `currentUrl: "static/{folder}/"`, a `PublicPath` that
-  ends with `/`, as `comparisonUrl` does. An index without it, from Serve or
-  from an earlier build, keeps today's addresses at the origin root.
+  ends with `/`, as `comparisonUrl` does. An index without it, from Serve,
+  from `publish`, or from an earlier build, keeps today's addresses at the
+  origin root.
 - The deployment identity keeps its algorithm. The folder's paths and bytes
   take part in it, as every other output file does.
 - A host may keep the folders of earlier deployments for old tabs, as it may
@@ -826,8 +1010,8 @@ before any implementation.
   `currentDocumentPath(route)`, against the current root: the origin root
   joined with `currentUrl` when the index has it, and the origin root
   otherwise.
-- The stage frames, the use case frames, the reading frames, and, after
-  W-443 merges, the pinned panes that read a current page use that rule.
+- The stage frames, the use case frames, the reading frames, and the pinned
+  panes that read a current page use that rule.
 - The frame adapters accept a current page under `/static/mokly-generated/`
   or under `/static/{64 hex}/static/mokly-generated/`, and derive the same
   route from both.
@@ -836,15 +1020,16 @@ before any implementation.
 
 ### Design calls
 
-These are my calls, made on 2026-12-02 under the decision test. Each follows
-the recommended options.
+These are my calls, made on 2026-12-02 under the decision test. I updated
+calls 1, 4, and 9 on 2026-12-05, after the merge of `main` and its options
+check. Each follows the recommended options.
 
 1. The folder mirrors the origin root, so that every relative address of a
    page resolves inside it, and no page byte changes except the probe
    address. W-443 compares a before page with its current page without the
-   probe parts, so that comparison keeps working. Rejected: a folder under
-   `static/` that stands for `static/` only, because a Markdown page's face
-   address climbs one level above `static/`. Options C and D of decision 5
+   probe parts, so that comparison keeps working. Rejected: a folder under `static/` that stands for
+   `static/` only, because a Markdown page's font address climbs one level
+   above `static/`. Options C and D of decision 5
    hold the folder at the output root.
 2. The folder sits under `static/`. Every file that a frame loads then stays
    under `static/`, so a host can give `static/**` one cache rule, and the
@@ -856,9 +1041,12 @@ the recommended options.
    keeps the folder, so an old tab keeps working across it. The
    `deploymentId` also hashes every path, so a name from it would hash
    itself.
-4. Each current page names the probe by a relative address inside the
-   folder, under decision 5 A. A page that opens from disk then finds its
-   probe too.
+4. Each current page names the probe by a relative address, under decision
+   5 A. A page in a folder then reaches the folder's copy, and a page of a
+   publication reaches the root path, which Mokly Cloud serves itself. A page
+   that opens from disk finds its probe too. The first update of 2026-12-05
+   kept the root-absolute address under decision 5 E. The options check of
+   that day moved decision 5 back to A under decision 4 B.
 5. The index field is `currentUrl`, a `PublicPath` like `comparisonUrl`.
 6. The frame adapters accept the two forms by their shape, like the separate
    temporary render form. Rejected: a new `FrameMount` field that names the
@@ -871,12 +1059,13 @@ the recommended options.
 8. The internal artifact paths of the core stay relative to a current root.
    Only the static writer adds the folder, so Serve, the graph, and the
    comparison keep their keys.
-9. The panes move in Milestone 5, after W-443 merges, because on `main` the
-   panes read only the generation.
+9. The panes move in Milestone 5, after the build writes the folder, so that
+   one milestone ends both W-443 items and their status line. W-443 merged on
+   2026-12-02, so the panes of this branch read current pages too.
 10. The folder name has 64 hex characters, as a generation name has. The
     folder adds 72 bytes to each path. Milestone 3 checks the longest output
-    path against the Windows path limit and the 1024-byte path limit of the
-    Mokly Cloud receiver.
+    path against the Windows path limit. Under decision 4 B, no folder path
+    reaches the 1024-byte path limit of the Mokly Cloud receiver.
 
 ## Milestone 1: Documentation and protocol
 
@@ -894,7 +1083,7 @@ builds it.
       when it passes 250 lines.
 - [ ] `docs/protocol/mokly-export.md`, `docs/protocol/mokly-export-public-files.md`,
       and `docs/protocol/mokly-public-closure.md`: the output table, the
-      writes under the folder, and the face and probe copies.
+      writes under the folder, and the font and probe copies.
 - [ ] `docs/protocol/mokly-export-browser.md`: the folder name.
 - [ ] `docs/protocol/mokly-artifact-paths.md`: Layout, Shared Functions,
       Frames And Reverse Mapping with the `currentUrl` field, and Reserved
@@ -910,16 +1099,18 @@ builds it.
 - [ ] `docs/protocol/mokly-shell-fences.md` and `docs/protocol/mokly-viewer.md`:
       the deployment read of decision 3.
 - [ ] `docs/protocol/mokly-format-versions.md`: the rule of decision 2.
-- [ ] The Mokly Cloud docs of decision 4: `catalogue-hosting.md`,
-      `mokly-artifact-compatibility.md`, `mockup-tooling.md`,
-      `email-authoring.md`, `site-mockups.md`, `viewer-catalogue.md`,
-      `product-copy.md`, `product-mockups-viewer.md`, and
-      `publication-upload-validation.md` under `docs/protocol/cloud/`, and
-      `docs/mockups/README.md` and `apps/mockups/README.md`. Under decision
-      5 A, the limit in `docs/protocol/cloud/mokly-fixture-regeneration.md:25`.
-      Also correct the index number 9 that `mokly-artifact-compatibility.md:93`
-      and `publication-review.md:26-28` still give, because the receiver
-      reads index 10.
+- [ ] `docs/protocol/mokly-export.md`, `docs/protocol/mokly-publication.md`,
+      `docs/protocol/mokly-upload.md`, `docs/protocol/mokly-public-closure.md:127-128`,
+      and `docs/guides/cli/publish.md`: `publish` writes no folder, under
+      decision 4 B.
+- [ ] The Mokly Cloud docs about the mockup build: `mockup-tooling.md`,
+      `email-authoring.md`, and `site-mockups.md` under
+      `docs/protocol/cloud/`, and `docs/mockups/README.md` and
+      `apps/mockups/README.md`. Also correct the index version 9 that
+      `docs/mockups/README.md:87` gives, and the index number 9 that
+      `docs/protocol/cloud/publication-review.md:26-28` gives, because the
+      build and the receiver use index 10. The publication docs keep their
+      paths under decision 4 B.
 - [ ] The guides `docs/guides/cli/export.md`,
       `docs/guides/catalogue/export-and-host.md`, and
       `docs/guides/start/upgrade.md`: the folder, earlier folders for open
@@ -973,32 +1164,27 @@ Depends on: 2.
 names the folder in the index. Serve does not change.
 
 - [ ] Write the current pages, the generated stylesheets and assets, and the
-      closure copies into a pending folder. Add the two faces and the frame
+      closure copies into a pending folder. Add the two fonts and the frame
       probe. Hash the folder like a generation, rename it to
       `static/{folder}/`, and write `currentUrl` into the index. The writer
       is in `crates/mokly-static/src/assembly.rs`, `assembly_views.rs`, and
       `stage_writer.rs`. Read the `rust` skill first.
 - [ ] Give each current page a relative frame probe address in
       `crates/mokly-static/src/frame_probe.rs`, and update its snapshot.
+- [ ] Give `publish` the layout without the folder, under decision 4 B: no
+      folder and no `currentUrl`. Build the export of the contract fixtures
+      in that layout, in `xtask/scripts/mokly-fixture-artifacts.mjs:135`.
 - [ ] Keep the identity, the marker, and the collision checks over the final
       paths, in `identity.rs` and `ownership.rs`.
 - [ ] Check the longest output path against the Windows path limit of the
-      platform code and the 1024-byte path limit of the Mokly Cloud
-      receiver, with a long entry path.
+      platform code, with a long entry path.
 - [ ] Move the tests that read a static output by path: the Node tests under
       `tests/`, the browser specs and helpers under `tests/browser/`, and the
       Rust tests of `mokly-static`, `mokly-cli`, and `mokly-publish`.
-- [ ] Raise the export limit to 704 KiB, under decision 5 A, in
-      `xtask/scripts/mokly-fixture-artifacts.mjs:183-186`,
-      `crates/mkc-mokly-contract/tests/dogfood.rs:92`, and
-      `crates/mkc-mokly-contract/tests/compatibility/moves_tests.rs:105`.
-      Regenerate the Mokly Cloud contract fixtures with
-      `cargo xtask mokly-fixtures`. Keep the Plan limit of
-      `crates/mkc-mokly-contract/tests/dogfood.rs:84`.
-- [ ] Move the Cloud parts that name the paths, under decision 4:
-      `packages/desktop/src/_tests_/viewer.ts`,
-      `scripts/cloud/publication_smoke_catalogue.py`, and
-      `scripts/cloud/_tests_/publication_smoke_fixture_tests.py`.
+- [ ] Regenerate the Mokly Cloud contract fixtures with
+      `cargo xtask mokly-fixtures`, and keep their size limits.
+- [ ] Move `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:36`,
+      which reads the output of `mokly build`, to the folder.
 - [ ] Add a browser spec: a tab of deployment 1 stays open while deployment
       2 replaces the files and keeps the folder of deployment 1. A viewport
       switch then shows the page of deployment 1, and an image that a hover
@@ -1027,13 +1213,13 @@ under decision 3.
 
 ## Milestone 5: Comparison panes after W-443
 
-Depends on: 3, and the merge of W-443,
-`calummoore/comparison-copies-by-reference-nvrk`, into `main`.
+Depends on: 3. W-443 merged into `main` on 2026-12-02, and this branch merged
+`main` on 2026-12-05.
 
 The pinned panes that read a current page read it under the current root.
 This milestone ends both follow-up items of W-443 and its status line.
 
-- [ ] Merge `main` into this branch with the `git-merge` skill.
+- [x] Merge `main` into this branch with the `git-merge` skill.
 - [ ] Resolve the pinned pane addresses that read a current page against the
       current root: the after pane, and the before pane of a view with
       `sameDocument: true`, in `packages/viewer/src/shell/comparison_selection.ts`.
