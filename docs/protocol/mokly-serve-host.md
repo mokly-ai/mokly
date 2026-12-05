@@ -93,7 +93,15 @@ With a host origin, every response with the media type `text/html` carries
 the `Content-Security-Policy` directive `frame-ancestors 'self' {origin}`, with
 the host origin as `{origin}`. The Browse shell pages carry it too. Serve's
 own Browse shell keeps framing its documents, and no other origin can frame
-them.
+them, except the secure forms that CSP matching adds:
+
+- For an `http:` host origin, a browser also admits the `https:` origin of the
+  same host, at the same port, or at port 443 when the host origin has none.
+- For a `ws:` host origin, it also admits `wss:`, `http:`, and `https:`. For a
+  `wss:` host origin, it also admits `https:`.
+
+Decision: Serve keeps these forms, because CSP has no source that matches one
+scheme only, and the owner of a host origin also controls its secure form.
 
 ## Frame Probe
 
