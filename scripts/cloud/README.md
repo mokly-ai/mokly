@@ -18,6 +18,12 @@ The Rust API tests also run `smoke_preview_plan.py`, `smoke_api.py` and
 paths. The desktop origin scripts check origin admission without a catalogue
 format dependency.
 
+The `Api` helper of `smoke_support.py` waits up to the
+[start allowance](../../docs/protocol/ci-test-timing.md#assertion-rule) in
+`MKC_TEST_START_ALLOWANCE_SECONDS` for each server start and each later log
+event. The Rust test of each smoke sets that variable from `mkc-test-support`,
+so a smoke runs through its Rust test.
+
 ### Key Code
 
 - `smoke_catalogue_origins.py` checks framing, CORS and both rollout admission

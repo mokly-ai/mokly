@@ -84,9 +84,9 @@ The crates and what each owns:
   the runner and publication reconciliation depend on the provider interface.
   See [Cloud build runner](./cloud-build-runner.md) and the
   [build interface guide](../../../crates/mkc-build-interface/README.md).
-- `mkc-test-support` and `mkc-test-pg`: pure shared fixtures and
-  disposable, verified Postgres scratch schemas; both are
-  dev-dependencies only.
+- `mkc-test-support` and `mkc-test-pg`: pure shared fixtures, the shared
+  start allowance of a cloud server process in the tests, and disposable,
+  verified Postgres scratch schemas; both are dev-dependencies only.
 
 ## Dependencies And Migrations
 

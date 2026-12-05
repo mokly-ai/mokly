@@ -23,7 +23,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/cloud"))
-from smoke_support import Api
+from smoke_support import Api, read_server_start_allowance
 from publication_exchange import ENVELOPE, INDEX, MARKER, publish, with_marker
 from publication_smoke_support import Catalogue, files_from_tar, fixture_mokly_version, project_and_token
 
@@ -231,6 +231,7 @@ def main():
     if sys.argv[1:]:
         raise SystemExit("Usage: smoke-images.py")
     os.environ["MKC_TEST_DATABASE_URL"]
+    read_server_start_allowance()
     scratch = ROOT / ".context"
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="image-smoke-", dir=scratch) as temporary:

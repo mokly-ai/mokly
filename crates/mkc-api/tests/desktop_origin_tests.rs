@@ -6,6 +6,7 @@ use std::path::Path;
 use std::process::Command;
 
 use mkc_test_pg::scratch_schema::ScratchSchema;
+use mkc_test_support::server_start::pass_server_start_allowance;
 
 #[test]
 fn api_admits_only_configured_origins_and_selects_each_request_cookie() {
@@ -14,12 +15,12 @@ fn api_admits_only_configured_origins_and_selects_each_request_cookie() {
     };
     let script =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/cloud/smoke_desktop_origins.py");
-    let output = Command::new("python3")
+    let mut command = Command::new("python3");
+    command
         .arg(script)
         .arg(env!("CARGO_BIN_EXE_mkc-api"))
-        .env("MKC_TEST_DATABASE_URL", schema.scoped_url())
-        .output()
-        .unwrap();
+        .env("MKC_TEST_DATABASE_URL", schema.scoped_url());
+    let output = pass_server_start_allowance(&mut command).output().unwrap();
     let report = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),

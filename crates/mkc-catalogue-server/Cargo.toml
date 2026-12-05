@@ -53,6 +53,7 @@ mkc-github-interface = { workspace = true }
 mkc-api = { workspace = true }
 mkc-mokly-contract = { workspace = true }
 mkc-upload-memory = { workspace = true }
+mkc-test-support = { workspace = true }
 diesel = { version = "2.3.13", features = ["postgres"] }
 tower = { version = "0.5.3", features = ["util"] }
 tokio = { version = "1.53.1", features = ["test-util"] }
