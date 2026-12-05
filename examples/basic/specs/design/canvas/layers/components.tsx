@@ -14,13 +14,13 @@ import { layersMetadata } from "./parts/metadata.js";
  * the component that holds it on the page, so the Toolbar's row opens around
  * the selected Action's row. The tree's head and the Selection section each
  * say that element details are not available for this frame. On a phone,
- * the expanded Inspect sheet holds the same tree and section.
+ * the Inspect sheet at its first height holds the same tree and section, and
+ * the canvas pans the selected Action and its tags above the sheet.
  */
 function Components({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <WelcomeElementStage
       design={L.layersComponents}
-      expanded
       panel={
         <WelcomeInspect
           design={L.layersComponents}
@@ -29,7 +29,7 @@ function Components({ viewport }: { viewport: ArtboardViewport }) {
           elementDetails="unavailable"
         />
       }
-      selection={WELCOME_INSTANCES.primary}
+      selection={{ instance: WELCOME_INSTANCES.primary }}
       sheet="panel"
       viewport={viewport}
     />
@@ -39,7 +39,7 @@ function Components({ viewport }: { viewport: ArtboardViewport }) {
 export const layersComponentsScreen = defineScreen({
   ...layersMetadata,
   description:
-    "A frame that gives no element details, with the Toolbar's first Action selected: the Layers tree lists component rows alone, each under the component that holds it on the page, as the usage ranges nest, so the Toolbar's row opens around the selected Action's row. The tree's head and the Selection section each say that element details are not available for this frame. On a phone, the expanded Inspect sheet holds the same tree and section.",
+    "A frame that gives no element details, with the Toolbar's first Action selected: the Layers tree lists component rows alone, each under the component that holds it on the page, as the usage ranges nest, so the Toolbar's row opens around the selected Action's row. The tree's head and the Selection section each say that element details are not available for this frame. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected Action and its tags above the sheet.",
   ...artboards({
     desktop: <Components viewport="desktop" />,
     mobile: <Components viewport="mobile" />,

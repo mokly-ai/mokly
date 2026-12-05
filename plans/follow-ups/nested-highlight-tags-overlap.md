@@ -10,7 +10,7 @@
   and `packages/viewer/src/viewer/inspection_layer.tsx:236` give the shipped
   label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
   gives the viewer's name tag and size tag.
-  `examples/basic/specs/design/components/parts/label_places.ts:129-161`
+  `examples/basic/specs/design/components/parts/label_places.ts:137-169`
   gives `placeLabels` in the mockups. Lines 7-24 give the label's offset,
   height, and padding. Lines 32-37 give `labelWidth`. Lines 77-85 give the
   smallest rectangle of an instance's boxes.
@@ -18,14 +18,14 @@
   gives `HighlightLayer`, which skips the selected instance's label at
   line 64. `examples/basic/specs/design/parts/depicted_view.tsx:83-119`
   gives `selected`, `FrameLabelsScope`, and `useFrameLabels`.
-  `examples/basic/specs/design/canvas/parts/stage.tsx:124-132` gives the
+  `examples/basic/specs/design/canvas/parts/stage.tsx:133-142` gives the
   `selection` prop of `CanvasStage`.
-  `examples/basic/specs/design/canvas/parts/stage_frame.tsx:32-98`
+  `examples/basic/specs/design/canvas/parts/stage_frame.tsx:31-100`
   gives `StageFrame`.
   `examples/basic/specs/design/canvas/parts/frame_labels.tsx:47-78`
   gives `FrameLabels`.
   `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:43-83`
-  and lines 130-169 give the nested regions in `welcomeNestedHighlight`
+  and lines 142-172 give the nested regions in `welcomeNestedHighlight`
   and `NestedHighlight`. The mockups' selection part gives both tags in
   `examples/basic/specs/design/library/canvas/selection.view.tsx` and
   `examples/basic/design-library/canvas/selection.css:69-95`. The pages are
@@ -197,12 +197,14 @@
     the second Action. The size tag `107 × 26` still covers the second
     Action's text. It is 20px high and starts 8px below the selected box,
     2px inside the second Action. The mockups use the same selection part.
-  - At 390 × 844 the open Inspect sheet covers the second Action and its
-    moved label. Close panel opens the saved state
+  - At 390 × 844 the open Inspect sheet covered the second Action and its
+    moved label. Since Milestone 30 of `plans/element-inspection.md` on
+    2026-12-04, the canvas pans the selection, its tags, and that label
+    above the sheet. Close panel opens the saved state
     `design/canvas/layers/default/highlight-nested-closed`. It shows the
-    same selection and moved label with the sheet closed. Its phone pill
-    and dock open the sheet again. Its desktop artboard matches the open
-    state. All other artboards keep their labels in place.
+    same selection and moved label with the sheet closed, and it keeps the
+    pan. Its phone pill and dock open the sheet again. Its desktop artboard
+    matches the open state. All other artboards keep their labels in place.
   - The mockups scale a label with its frame, so their test gives the same
     result at every zoom. The shipped viewer and the protocol keep the label
     at its size while the boxes scale (`workspace_inspection_labels.tsx:58-59`
@@ -282,14 +284,20 @@
     copy, and the pages correct it to the first copy that shows a box,
     which can be a later copy.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    the same artboard, and the moved label that the sheet hides. On a phone,
-    the open Inspect sheet covers the label `Action · secondary` below the
+    the same artboard, and the moved label that the sheet hid. On a phone,
+    the open Inspect sheet covered the label `Action · secondary` below the
     second Action. Cal chose option C there on 2026-12-04: on a phone, the
     canvas pans the selection, with its tags and the labels of its highlight
     depth, above the open sheet, and a selection in an expanded sheet first
     lowers the sheet to its compact height. Milestone 30 of
-    `plans/element-inspection.md` redraws the artboard, and Milestones 18
-    and 19 build the rule.
+    `plans/element-inspection.md` redrew the artboard on 2026-12-04, and
+    Milestones 18 and 19 build the rule.
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same states. The label check of `tests/helpers/design_label_places.ts`
+    reads `design/canvas/layers/default/highlight-nested` and its closed
+    state, and that item asks which rules of the mockups get one check
+    over every artboard. It waits for Cal, and neither answer depends on
+    the other.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
     `workspace_inspection_labels.tsx:77` and `inspection_layer.tsx:236` for
@@ -319,10 +327,11 @@
     here reads that chosen copy. Milestone 21 builds D before Milestone 19
     builds C.
   - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
-    the same marks. That item asks which part of a selection taller than
-    the strip above a phone's compact sheet the pan shows. C here sets where
-    the name tag and the labels stand, so it sets the top of the marks that
-    its option A keeps in view. It waits for Cal.
+    the same marks. That item sets which part of a selection taller than
+    the strip above a phone's compact sheet the pan shows: Cal chose its
+    option A on 2026-12-05, which puts the name tag at the top of the strip.
+    C here sets where the name tag and the labels stand, so it sets the
+    anchor of that pan and the labels that can leave the strip.
   - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md):
     the same copy. Under Cal's answer B of 2026-12-04 there and a call of
     the orchestrator of Milestone 27 of the same day, a route selects the

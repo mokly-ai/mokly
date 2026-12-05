@@ -12,9 +12,9 @@
     counts an `a` element as a focus stop only when it has an `href`.
   - `tests/helpers/design_rules.ts:87` and `:90`, where `linkViolations` uses
     `focusStop`.
-  - `tests/design_catalogue.test.ts:209`, the test "no design keyboard stop
+  - `tests/design_catalogue.test.ts:236`, the test "no design keyboard stop
     opens nothing".
-  - `tests/design_catalogue.test.ts:158`, the test "design views reject
+  - `tests/design_link_rule.test.ts:16`, the test "design views reject
     unmarked external hrefs", which builds its catalogue from a parsed
     snippet.
   - `docs/protocol/mokly-design-links.md:48` to line 52, the rules on keyboard
@@ -42,15 +42,15 @@
     control, such as the frame picker or a Frames filter toggle, operates in
     place without navigation.
   - The Canvas screens draw such native controls: the frame `select` at
-    `examples/basic/specs/design/canvas/parts/stage.tsx:88`, the `summary` of
-    a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:103`, and
+    `examples/basic/specs/design/canvas/parts/stage.tsx:90`, the `summary` of
+    a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:108`, and
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
     `docs/protocol/mokly-design-component-library.md:128-131` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
   - `keyboardStopViolations` checks each served design screen. The test at
-    `tests/design_catalogue.test.ts:209` runs it over one Serve of the example.
+    `tests/design_catalogue.test.ts:236` runs it over one Serve of the example.
   - It reports each enabled `button`. Its second branch reports each element with a
     `tabindex` other than `-1`, but only when the element is not an `a`. So it
     skips each `a` element, also one without `href`.
@@ -66,11 +66,12 @@
     anchor. They are the slider at
     `packages/ui/src/swipe-divider/swipe-divider.tsx:156` and the separator at
     `packages/ui/src/catalogue-navigation/navigation-resize.tsx:138`.
-  - The test at `tests/design_catalogue.test.ts:158` builds a
+  - The test at `tests/design_link_rule.test.ts:16` builds a
     `ServedCatalogue` from a parsed snippet, with no Serve, so a regression
-    case can do the same. That file has 267 lines, and the repository gate caps
-    a changed TypeScript file at 300 lines. So a second hand-made catalogue can
-    need a shared builder or a file of its own.
+    case can do the same. That file has 57 lines, so a second hand-made
+    catalogue fits beside it, and it needs no shared builder or file of its
+    own. `tests/design_catalogue.test.ts` has 296 lines, and the repository
+    gate caps a changed TypeScript file at 300 lines.
 - **Problem:** The keyboard-stop check skips each `a` element. An anchor
   without `href` that `tabindex="0"` makes focusable is a keyboard stop that
   opens nothing, and the check passes it. `focusStop` also counts it as no

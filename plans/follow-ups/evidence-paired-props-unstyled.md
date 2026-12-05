@@ -119,6 +119,11 @@
   evidence lacks it. `plans/follow-ups/evidence-type-in-package-sheet.md`
   records that case.
 - **Related:**
+  - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same
+    `design-canvas-components.css`. A here deletes lines 111-140, which moves
+    the compact picker rules that that item cites at lines 167-188 and
+    266-280. The item that lands second updates its line pointers. The two
+    fixes do not conflict.
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: a shared fix. Its
     option C moves the type of the evidence into `comparison-evidence.css`,
     and A here moves the type of the paired props there. Do them in one

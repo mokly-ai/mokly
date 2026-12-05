@@ -114,6 +114,14 @@ export interface PlacedLabel {
 }
 
 /**
+ * The bottom edge of a placed label, in pixels from the depicted document's
+ * top, or none where a string places its top.
+ */
+export function labelBottom({ top }: PlacedLabel): number | undefined {
+  return typeof top === "number" ? top + LABEL_HEIGHT : undefined;
+}
+
+/**
  * The labels of one frame's highlighted instances at their places, in the
  * regions' order. A label stands 22px above its instance's first box, at the
  * box's left edge. Where that place, with the label's height and estimated

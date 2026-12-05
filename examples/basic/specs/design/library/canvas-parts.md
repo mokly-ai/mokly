@@ -190,11 +190,18 @@ and scheme, so the filter keeps one row per scheme when it hides a
 viewport. They take the destination, the viewport, the catalogue's
 filter and row, the entry's title, path, and status, a render of each
 frame's sketch by viewport and scheme, and the body of the selected tab.
-`CanvasStage` draws the selection of the instance that a state gives it over
-the frame that holds it, as Inspect draws it, and lights that frame's label.
-That frame's highlight draws no label for the instance, because the
-selection's name tag takes its place, while the size tag keeps its place below
-the selection. `ScreenSelection` composes them for a screen with an instance
+`CanvasStage` draws the selection that a state gives it over the frame that
+holds it, and lights that frame's label: an instance's selection, as Inspect
+draws it, an element's, or a whole frame's. That frame's highlight draws no
+label for a selected instance, because the selection's name tag takes its
+place, while the size tag keeps its place below the selection. In a mobile
+render, while the panel sheet of the Browse tab or Inspect is open, the stage
+moves that frame up the least distance that puts the selection's marks 8px
+above the sheet at its first height. Where the marks do not fit between the
+entry bar and that place, it moves the frame until the top of the selection's
+name tag, or of a selected frame's label, meets the bottom of the entry bar,
+and the lower part of the marks stays under the sheet. A state can keep that
+pan with the sheet closed. `ScreenSelection` composes them for a screen with an instance
 selected, and `VariantSetArtboard` for a variant set with or without a
 selection; Browse and Changes keep an instance's selection without drawing it,
 so their highlights keep every label. The

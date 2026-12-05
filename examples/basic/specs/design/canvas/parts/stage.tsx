@@ -12,8 +12,9 @@ import {
 
 import type { CanvasEntry } from "./entries.js";
 import { stageTags, type CanvasFrameSpec } from "./frames.js";
-import type { CanvasInstance } from "./instances.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
+import { drawnFrame, type DrawnSelection } from "./selection.js";
+import { useSheetPan, type SheetPan } from "./sheet_pan.js";
 import { StageFrame } from "./stage_frame.js";
 
 /** A compare mode of the Changes tab. */
@@ -109,6 +110,20 @@ interface CanvasStageProps {
    */
   pan?: "end" | "start" | undefined;
   /**
+   * How the canvas of a phone pans the drawn selection above the panel
+   * sheet. By default, on the Browse tab and on Inspect, while the panel
+   * sheet is open, the selection's frame moves up the least distance that
+   * puts the selection's box, its tags, and the highlight labels at its
+   * depth 8px above the top of the sheet at its first height, also while
+   * the sheet is expanded. Where those marks do not fit between the entry
+   * bar and that place, it moves until the top of the selection's name tag,
+   * or of a selected frame's label, meets the bottom of the entry bar, and
+   * the lower part of the marks stays under the sheet. `kept` keeps that pan
+   * with the sheet closed. A desktop render, the Changes tab, and a stage
+   * without a drawn selection keep the rest position.
+   */
+  sheetPan?: SheetPan | undefined;
+  /**
    * The frame that the compact form picks: by default, the frame that holds
    * the selection, else the frame that a screen opens on, its Mobile frame
    * in the scheme that the artboard renders in. A variant set shows its
@@ -116,28 +131,23 @@ interface CanvasStageProps {
    */
   picked?: string | undefined;
   /**
-   * The frame that holds the selection, whose label takes the signal: a
-   * selected frame, or the frame under another mark of a selection, such as
-   * an element's; by default, the frame that holds the drawn `selection`.
-   */
-  selected?: string | undefined;
-  /**
-   * The instance whose selection the stage draws over its frame, as Inspect
-   * draws a selection. The selection's name tag takes the place of the
-   * instance's highlight label, so that frame's highlight draws no label for
-   * it, while every other frame keeps the label. A tab that keeps a
-   * selection without drawing it, as Browse and Changes do, passes none, so
+   * The selection that the stage draws over its frame, whose label takes the
+   * signal: an instance's, as Inspect draws it, an element's, or a whole
+   * frame's. An instance's name tag takes the place of the instance's
+   * highlight label, so that frame's highlight draws no label for it, while
+   * every other frame keeps the label. A tab that keeps a selection without
+   * drawing it, as Browse and Changes do with an instance, passes none, so
    * its highlight keeps every label.
    */
-  selection?: CanvasInstance | undefined;
+  selection?: DrawnSelection | undefined;
   /**
    * The frames that the compact frame picker lists, every frame by default,
    * in the shell's order: a screen's Mobile frames first.
    */
   pickable?: readonly CanvasFrameSpec[] | undefined;
   /**
-   * What else lies over a frame, by the frame's id, such as an element's
-   * selection or the pointer, above a drawn `selection`.
+   * What else lies over a frame, by the frame's id, such as the pointer or
+   * the outline under it, above a drawn `selection`.
    */
   overlays?: Readonly<Record<string, ReactNode>> | undefined;
   /** The depicted view, whose regions the Highlight components switch reveals. */
@@ -173,13 +183,14 @@ export function CanvasStage({
   pickable = frames,
   picked: pick,
   previous,
-  selected: chosen,
   selection,
+  sheetPan,
   view,
   zoom,
 }: CanvasStageProps) {
   const scheme = useRenderedAppearance();
-  const selected = chosen ?? selection?.frame.id;
+  const panned = useSheetPan(selection, frames, view, sheetPan);
+  const selected = selection === undefined ? undefined : drawnFrame(selection);
   const picked =
     pick ??
     selected ??
@@ -210,8 +221,7 @@ export function CanvasStage({
             frames={frames}
             key={frame.id}
             overlay={overlays[frame.id]}
-            selected={frame.id === selected}
-            selection={selection?.frame.id === frame.id ? selection : undefined}
+            selection={frame.id === selected ? selection : undefined}
             zoom={zoom}
           />
         ))}
@@ -240,6 +250,7 @@ export function CanvasStage({
         data-cv-highlight={view?.highlight === "on" ? "on" : undefined}
         data-cv-pan={pan}
         data-cv-tags={stageTags(zoom)}
+        {...panned}
       >
         {view === undefined ? (
           section

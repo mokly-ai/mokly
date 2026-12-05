@@ -12,12 +12,21 @@
     `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
     compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:60`, the optional
+  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:61`, the optional
     `sheet` prop of `VariantSetArtboard`.
-  - The wrappers with an optional sheet of their own:
+  - The six wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
-    `examples/basic/specs/design/canvas/components/affected.tsx:67`, and
-    `examples/basic/specs/design/canvas/flows/tour.tsx:33`.
+    `examples/basic/specs/design/canvas/components/affected.tsx:67`,
+    `examples/basic/specs/design/canvas/flows/tour.tsx:33`,
+    `WelcomeBrowseStage` at
+    `examples/basic/specs/design/canvas/browse/parts/stage.tsx:38`,
+    `ScreenSelection` at
+    `examples/basic/specs/design/canvas/parts/selection_stage.tsx:48`, and
+    `WelcomeElementStage` at
+    `examples/basic/specs/design/canvas/elements/parts/stage.tsx:40`. Their
+    callers pass `undefined` on one branch of a condition, as at
+    `examples/basic/specs/design/canvas/layers/element.tsx:62` and
+    `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:166`.
   - Every use of `CanvasShell` and `VariantSetArtboard` under
     `examples/basic/specs/design/canvas/`.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
@@ -25,6 +34,12 @@
     the sheet form of a floating panel.
   - `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`, the
     Phone sheet column and its family rule.
+  - The pan of G: `examples/basic/design-canvas-pan.css:24` and `:32`, the
+    `:has()` tests of the open sheet; `useSheetPan` at
+    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, which
+    reads the tab with `useDepictedTab()` at line 162; `DepictedTabScope` at
+    `examples/basic/specs/design/canvas/parts/shell.tsx:175`; and the kept pan
+    at `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:167`.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
   branch draws.
@@ -96,6 +111,14 @@
   - A design link opens its target in the same viewport, as
     `docs/protocol/mokly-design-links.md:43-46` says. So a dock link in a
     desktop document opens a desktop document.
+  - The review of pull request #727 on 2026-12-04 split off a wider fix, G
+    below. The pan of a phone's canvas above the panel sheet reads the open
+    sheet in its stylesheet: `examples/basic/design-canvas-pan.css:24` and
+    `:32` test it with `:has()`. Meanwhile `useSheetPan`, at
+    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, gives
+    pan values to every stage that draws a selection, also with the sheet
+    closed. `CanvasShell` knows the open sheet from its `sheet` prop, at
+    `examples/basic/specs/design/canvas/parts/shell.tsx:58`.
 - **Problem:** A compact form can drop the sheet that its state specifies,
   and nothing tells the author:
   - In a mobile render, the default of `sheet` hides the panel. The three
@@ -108,6 +131,14 @@
     linked to their own artboard. So in a narrow window it reopened the same
     document with the panel hidden. The branch removed those three links on
     2026-11-25.
+  - The pan of a phone's canvas can disagree with the drawn sheet. A check
+    of the review of pull request #727 removed the open-sheet condition from
+    both selectors, today at `examples/basic/design-canvas-pan.css:24` and
+    `:32`.
+    Nine closed states then moved at 390 × 844, and no assertion failed.
+    Since then, a browser case checks one of them,
+    `design/canvas/inspect/selection/secondary`, at its rest place, so with
+    the condition removed only that row fails now.
 - **Screenshot:** The finding of round 1 asked for a picture of Link to
   Storybook and Added story on mobile. It boxes the Inspect control of the
   dock above the empty sheet area. No picture was saved. Before the direct
@@ -130,7 +161,9 @@
   2026-12-03, `StoryArtboard` in that file opens the panel sheet at Browse,
   where the Details rows are. The branch also added the
   three views to the phone lists of the adoption fixture. F is the wider fix
-  B of round 2, for the narrow desktop window.
+  B of round 2, for the narrow desktop window. G is the wider fix that the
+  review of pull request #727 split off on 2026-12-04, for the pan of a
+  phone's canvas.
   - **D.** Add a family `^design/canvas/stories/` to
     `tests/fixtures/design/adoption.json`. Give it a mobile
     `inspector/metadata-row` part that leaves out
@@ -143,11 +176,14 @@
       default. The typecheck then names every use that states no sheet.
     - Give `"none"` to the twelve uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
-    - Give the same required prop to the three wrappers with an optional
+    - Give the same required prop to the six wrappers with an optional
       sheet:
       - `PreviousArtboard` in `outcomes/parts/removed_artboard.tsx`
       - the Side by side screen of `components/affected.tsx`
       - the tour artboard of `flows/tour.tsx`, whose prop is a boolean today
+      - `WelcomeBrowseStage` in `browse/parts/stage.tsx`
+      - `ScreenSelection` in `parts/selection_stage.tsx`
+      - `WelcomeElementStage` in `elements/parts/stage.tsx`
     - The generated views do not change. Compare a build before and after
       the change.
     - Check each value against the Phone sheet column of its entry. A wrong
@@ -169,6 +205,14 @@
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
       both renders.
+  - **G.** The shell passes the open panel sheet into the canvas, as it
+    already passes the tab through `DepictedTabScope` at
+    `examples/basic/specs/design/canvas/parts/shell.tsx:175`, which
+    `useDepictedTab()` reads at `parts/sheet_pan.ts:162`. `useSheetPan` then
+    gives pan values only for an open panel sheet or the kept pan of
+    `layers/parts/highlight.tsx:167`, and the stylesheet drops its `:has()`
+    test at `examples/basic/design-canvas-pan.css:24` and `:32`. It needs
+    the required `sheet` prop of E. Effort: Medium.
 - **Left out:**
   - Moving the Details rows onto the canvas: the compact layout gives the
     entry bar only the title, the kind, the status, and the frame picker.
@@ -181,9 +225,10 @@
     gives the rule, and a sentence checks nothing.
   - A link from the dock of a desktop document to the mobile document: a
     design link opens its target in the same viewport.
-- **Wider fix:** E for the mobile render. F extends the same rule to a
-  desktop render, after the user's decision. D only detects the case, and
-  only for the stories.
+- **Wider fix:** E and G together for the mobile render, because G removes
+  the one place where the drawn sheet and the pan can disagree, and it needs
+  E. F extends the same rule to a desktop render, after the user's decision.
+  D only detects the case, and only for the stories.
 - **Previous examples:** None found before commit `54e0a948e`, which drew the
   three story Inspect views without a sheet. That commit also linked their
   dock's Inspect to their own artboards. Sixteen older states link the dock's
@@ -205,20 +250,33 @@
   check can read the explicit sheet. Neither answer depends on the other.
   [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
   the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
-  `plans/element-inspection.md` redraws the phone artboards that draw a
-  selection under an open sheet, such as those that set `sheet` at
-  `stories/parts/artboard.tsx:51` and `browse/variant.tsx:32`. The redraw
-  can change their Phone sheet column, which E here checks. Neither answer
-  depends on the other.
+  `plans/element-inspection.md` redrew the phone artboards that drew a
+  selection under an open sheet. The redraw removed the `expanded` prop of
+  nine states and kept their `sheet` prop, so no value that E here checks
+  changed. Their Phone sheet changed from "Inspect, expanded" to
+  "Inspect": eight rows in `docs/protocol/mokly-shell-canvas-inventory.md`
+  and one in `docs/protocol/mokly-component-design-inventory.md`. The last
+  of them, `design/canvas/inspect/sections`, changed in fix round 1 of the
+  review of pull request #727 on 2026-12-04. The panned artboard of
+  `browse/variant.tsx:33` sets its `sheet`. The failed story states set
+  theirs at `stories/parts/artboard.tsx:51`, and they pan under Cal's
+  answer A to `selection-taller-than-sheet-strip.md`. The wider fix in the
+  Background, which passes the open panel sheet into the canvas, changes how
+  the mockups draw the pan of C there. Neither answer depends on the other.
   [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-  the same artboard. That item asks which part of a selection taller than
-  the strip above the compact sheet the pan shows, and Milestone 30 of
-  `plans/element-inspection.md` redraws `design/canvas/stories/failed`
-  under its answer. That artboard sets `sheet` at
+  the same artboard. That item sets which part of a selection taller than
+  the strip above the compact sheet the pan shows: Cal chose A there on
+  2026-12-05, and Milestone 30 of `plans/element-inspection.md` drew
+  `design/canvas/stories/failed` under it. That artboard sets `sheet` at
   `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
-- **Recommendation:** E. Each artboard then states its phone sheet in the
-  code, so a dropped panel shows in the typecheck and in review. F best
-  serves a reader of a narrow desktop document, but it needs the user's
-  decision.
-- **Action:** fix after merge, apply E, because E changes two shared
-  scaffolds and their uses across the Canvas folders.
+  [sketch-links-mode-by-hand.md](sketch-links-mode-by-hand.md): the same
+  scope. Its option A gives the canvas scope one more value beside the tab,
+  the canonical branch, in the same way as G here gives it the open panel
+  sheet. One branch can add both values. Neither answer depends on the
+  other.
+- **Recommendation:** E, which G joins. Each artboard then states its phone
+  sheet in the code, so a dropped panel shows in the typecheck and in review,
+  and the pan reads the same sheet. F best serves a reader of a narrow
+  desktop document, but it needs the user's decision.
+- **Action:** fix after merge, apply E and G together, because G removes the
+  one place where the drawn sheet and the pan can disagree, and it needs E.

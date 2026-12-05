@@ -4,7 +4,7 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { WELCOME_ELEMENTS } from "../elements/parts/records.js";
 import { WelcomeElementStage } from "../elements/parts/stage.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
-import { ElementPill, ElementSelection } from "../parts/selection.js";
+import { ElementPill } from "../parts/selection.js";
 
 import { LAYERS_PAGES as L } from "./parts/destinations.js";
 import { layersMetadata } from "./parts/metadata.js";
@@ -25,7 +25,6 @@ function Slot({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <WelcomeElementStage
       design={L.layersSlot}
-      overlay={<ElementSelection element={PARAGRAPH} />}
       panel={
         <WelcomeInspect
           design={L.layersSlot}
@@ -34,6 +33,7 @@ function Slot({ viewport }: { viewport: ArtboardViewport }) {
         />
       }
       pill={<ElementPill element={PARAGRAPH} />}
+      selection={{ element: PARAGRAPH }}
       viewport={viewport}
     />
   );

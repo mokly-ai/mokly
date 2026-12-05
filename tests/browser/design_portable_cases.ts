@@ -9,6 +9,7 @@ import { test } from "./browser_test.js";
 import { registerCanvasCases } from "./design_canvas_cases.js";
 import { designFileUrl } from "./design_fixture.js";
 import { CATALOGUE_LINKS } from "./design_links_cases.js";
+import { registerSheetPanCases } from "./design_sheet_pan_cases.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
 /** Run the same assertions against each catalogue delivery. */
@@ -26,6 +27,7 @@ export function registerDesignPortable() {
       ),
     ).href;
   registerCanvasCases(test, design);
+  registerSheetPanCases(test, design);
 
   test("desktop: the selected catalogue row keeps its full hit area and color as a portable link", async ({
     page,

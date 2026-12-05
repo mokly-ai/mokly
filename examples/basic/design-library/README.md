@@ -53,7 +53,12 @@ form uses its copy of Inspect with a cleared selection after a pick of
 another frame. The sheet imports the package stylesheets of the supplied
 props, the usage list, and the props form. It also imports
 `design-canvas-elements.css`, which styles the selected element's source line
-and the loading and unavailable states of the frame's element details.
+and the loading and unavailable states of the frame's element details. A
+panel that a state draws open at a section, and the selected row of the
+Layers tree, open in view through `scroll-initial-target`, which this sheet
+and `inspector/layers-tree.css` set. Chromium supports the property, and
+Safari, Firefox, and the browsers of iPhone and iPad do not. There, such a
+panel opens at its top.
 
 `design-canvas-changes.css` comes next. It styles the Changes tab's Compared
 rail, the comparison details, and Side by side on the stage. It imports the
@@ -69,7 +74,13 @@ reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
 shell's layout, the package parts that it restyles, and the highlight of a
 view that the shell highlights where no switch is drawn, and
-`design-canvas-compact.css` holds its compact form.
+`design-canvas-compact.css` holds its compact form. `design-canvas-pan.css`
+comes last: in a mobile render, while the panel sheet is open on the Browse
+tab or on Inspect, it moves the selected frame up until the selection's
+marks stand above the sheet at its first height. For marks that do not fit
+between the entry bar and the sheet, it moves the frame until the top of the
+selection's name tag, or of a selected frame's label, meets the bottom of the
+entry bar.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
 `inspector/box-model.css`, and `inspector/layers-tree.css` read the `--cv-*`
