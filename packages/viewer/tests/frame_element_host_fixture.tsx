@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import type { TestContext } from "node:test";
+
+import { act, fireEvent, render } from "@testing-library/react";
+import { createRef } from "react";
+
+import type { Box, FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
+import type { ElementMapV1 } from "@mokly/model";
+
+import { elementMapPath } from "../src/catalogue/delivery_paths.js";
+import type {
+  ElementRef,
+  InstanceEvent,
+  InstanceRef,
+  MarkerState,
+  MoklyViewerHandle,
+  PickEnd,
+  ViewerError,
+  ViewerMarker,
+  ViewerTransport,
+} from "../src/host/types.js";
+import { MoklyViewer } from "../src/viewer/component.js";
+
+import { ORIGIN, registerDom } from "./canvas_frame_fixture.js";
+import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { flush } from "./data_fakes.js";
+import {
+  atMapUrl,
+  elementMount,
+  map,
+  readyUsage,
+} from "./frame_elements_fixture.js";
+import { instanceKey } from "./frame_inspection_fixture.js";
+
+const screenPath = "product/browse/home";
+const component = {
+  componentId: "components/action",
+  id: "action",
+  key: instanceKey("action"),
+  order: 0,
+  owner: { kind: "entry" },
+  props: {},
+  propsKey: "props",
+} as const;
+const usage = {
+  ...readyUsage,
+  instances: [component],
+  ranges: [
+    { id: "r-0", target: { kind: "instance", instanceKey: component.key } },
+  ],
+} satisfies MountedUsage;
+type MountedUsage = Extract<
+  Parameters<FrameAdapter["mount"]>[1]["usage"],
+  { status: "ready" }
+>;
+
+const fixtureMap: ElementMapV1 = {
+  ...map,
+  strings: ["main", "  action secondary"],
+  regions: [["instance", component.key, null]],
+  rows: [[0, 0, null, 0, null, 1, null, 2166136261]],
+};
+
+export async function elementHost(
+  t: TestContext,
+  {
+    mapStatus = 200,
+    mounted = elementMount(),
+    mobileMounted = elementMount(),
+    viewport = "desktop",
+  }: {
+    mapStatus?: number;
+    mounted?: MountedFrame;
+    mobileMounted?: MountedFrame;
+    viewport?: "desktop" | "both";
+  } = {},
+) {
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  fakeLayout(t);
+  const index = rawIndexFixture();
+  const details = rawDetailFixtures().current;
+  const home = details[screenPath]!;
+  home.views = home.views.map((view) => ({ ...view, usage }));
+  const screens = index.screens.find(({ path }) => path === screenPath)!;
+  const view = screens.views.find(({ viewport }) => viewport === "desktop")!;
+  const instance: InstanceRef = {
+    screenPath,
+    viewport: "desktop",
+    colorScheme: "light",
+    key: component.key,
+  };
+  const element: ElementRef = {
+    screenPath,
+    viewport: "desktop",
+    colorScheme: "light",
+    documentKey: view.documentKey,
+    element: 0,
+  };
+  const mounts = new Map<string, (event: FrameEvent) => void>();
+  const adapter: FrameAdapter = {
+    async mount(frame, options) {
+      const axis = frame.dataset["workspaceFrame"]!;
+      mounts.set(axis, options.onEvent!);
+      return axis === "desktop" ? mounted : mobileMounted;
+    },
+  };
+  const errors: ViewerError[] = [];
+  const reads: string[] = [];
+  const transport: ViewerTransport = async ({ url }) => {
+    reads.push(url.pathname);
+    return atMapUrl(url.href, fixtureMap, mapStatus);
+  };
+  const hovered: InstanceEvent[] = [];
+  const clicked: InstanceEvent[] = [];
+  const picks: ("start" | PickEnd)[] = [];
+  const markerStates: (readonly MarkerState[])[] = [];
+  const ref = createRef<MoklyViewerHandle>();
+  const detail = (path: string) => details[path]!;
+  const viewer = (markers?: readonly ViewerMarker[], listens = false) => (
+    <MoklyViewer
+      baseUrl={ORIGIN}
+      defaultSelection={{ screenPath, viewport: "mobile" }}
+      detail={detail}
+      frameAdapter={adapter}
+      index={index}
+      onError={(error) => errors.push(error)}
+      onMarkerChange={(states) => markerStates.push(states)}
+      onPickEnd={(end) => picks.push(end)}
+      onPickStart={() => picks.push("start")}
+      ref={ref}
+      transport={transport}
+      {...(markers ? { markers } : {})}
+      {...(listens
+        ? {
+            onInstanceHover: (event: InstanceEvent) => hovered.push(event),
+            onInstanceClick: (event: InstanceEvent) => clicked.push(event),
+          }
+        : {})}
+    />
+  );
+  const rendered = render(viewer());
+  unmount = rendered.unmount;
+  await act(flush);
+  fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
+  act(() => ref.current?.select({ viewport }));
+  await act(flush);
+  assert.equal(
+    rendered
+      .getByRole("tab", { name: "Changes" })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+  return {
+    clicked,
+    element,
+    errors,
+    hovered,
+    instance,
+    markerStates,
+    picks,
+    reads,
+    mapPath: `/${elementMapPath(view.documentKey)}`,
+    rendered,
+    handle: () => {
+      assert.ok(ref.current);
+      return ref.current;
+    },
+    emit: (event: FrameEvent, viewport = "desktop") => {
+      const listener = mounts.get(viewport);
+      assert.ok(listener);
+      act(() => listener(event));
+    },
+    update: (markers?: readonly ViewerMarker[], listens = false) =>
+      rendered.rerender(viewer(markers, listens)),
+  };
+}
+
+export const visibleBox: Box = { x: 20, y: 30, width: 40, height: 20 };
+
+function fakeLayout(t: TestContext): void {
+  const rect = new DOMRect(0, 0, 320, 240);
+  document.documentElement.style.visibility = "visible";
+  t.mock.method(HTMLElement.prototype, "getBoundingClientRect", () => rect);
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => 320);
+  t.mock.getter(HTMLElement.prototype, "clientHeight", () => 240);
+  t.mock.method(
+    HTMLIFrameElement.prototype,
+    "getClientRects",
+    function (this: HTMLIFrameElement) {
+      return { length: this.closest("[hidden]") ? 0 : 1, item: () => null };
+    },
+  );
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetWidth", () => 320);
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetHeight", () => 240);
+}

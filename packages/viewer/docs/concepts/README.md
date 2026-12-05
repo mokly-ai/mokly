@@ -4,10 +4,9 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 ## Catalogue sources
 
-`MoklyViewer` reads two shapes of the
-[shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
-catalogue index, read model v10, and one entry detail v4 per entry. Each index
-record carries the detail's content `detailId`.
+`MoklyViewer` reads the catalogue index, read model v10, and one entry detail
+v4 per entry. Each index record carries the detail's content `detailId`. See
+the [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md).
 
 | Prop     | Accepts                                                 | Rule                                                                                |
 | -------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -39,6 +38,11 @@ the viewer and cancels pending work.
 
 You can replace `transport` without remounting the viewer. The viewer keeps
 its state and accepted documents. Each later read uses the current transport.
+
+An element map lists the elements of a view. The viewer reads maps for element
+features. If you supply `transport`, the viewer sends each map read to it with
+kind `element-map`. See the
+[element map read rules](../../../../docs/protocol/mokly-element-map.md#reads).
 
 ## Selection
 
@@ -132,12 +136,13 @@ The host owns the surrounding product experience and connects it through:
 
 - **Slots** — add React content to the top bar, the navigation rail, a side
   panel, the preview stage overlay, or the catalogue home.
-- **Events** — observe selection, screen navigation, instance hover and click,
-  picking, marker visibility, and safe viewer errors.
-- **Markers** — place host-owned React content on an exact `InstanceRef`; the
-  host keeps ownership of comment data and interaction.
-- **Imperative methods** — select entries, highlight or scroll to component
-  instances, and start or cancel instance picking.
+- **Events** — observe selection, screen navigation, hover and click with
+  instance and element references, picking, marker visibility, and safe viewer
+  errors.
+- **Markers** — place host-owned React content on an exact `InstanceRef` or
+  `ElementRef`. The host owns the comment data and interaction.
+- **Imperative methods** — select entries, highlight or scroll to instances and
+  elements, and start or cancel an instance or element pick.
 
 Slot children are ordinary host-owned React nodes. The viewer does not inspect
 their DOM or event handlers, and updating a slot does not reset selection or
@@ -145,10 +150,22 @@ frame sessions.
 
 ## Component instance references
 
-Instance events carry `frame: { entryPath, stepIndex? }` and an `InstanceRef`
-scoped to a screen, component variant, or flow step, a viewport, a colour
-scheme, and a stable component key. Persist that value to reconnect external
-data such as a review comment. `resolveInstance` compares a saved
+`onInstanceHover` and `onInstanceClick` receive an `InstanceEvent` with
+`frame: { entryPath, stepIndex? }`. Its `instance` field is an `InstanceRef`
+or `null`. The click callback always receives an instance. The `element`
+field is the reference of the element under the pointer. It is `null` when
+the frame names no element. Use `startPick("element")` to get an element
+outside every component.
+
+With either callback, the viewer reads the map and runs the runtime check for
+each shown frame that supports element details. This applies in every tab.
+The runtime check compares the frame's element count and tag checksum with the
+map. See the
+[element event rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#events).
+
+An `InstanceRef` names a stable component key in a screen, component variant,
+or flow step, for a viewport and colour scheme. Persist that value to reconnect
+external data such as a review comment. `resolveInstance` compares a saved
 `ComponentInstanceRecord` with the record of the same key in a newer catalogue
 and returns `"present"`, `"moved"`, or `"missing"`, without fetching preview
 evidence.
@@ -160,13 +177,45 @@ id. `snapshotId` is present when the removed record publishes an opaque
 identity, under the
 [viewer contract](../../../../docs/protocol/mokly-viewer.md#package-and-props).
 
-A marker takes a unique `id`, an exact `instance`, and React `content`. The
-marker container is pointer-inert; opt an interactive child in with its own
-`pointer-events` style. Geometry stays viewer-owned and is not a host API.
-
 Served and built documents keep the `mokly-instance` and `mokly-slot` comment
 markers of every region the core composed. The frame probe resolves instance
 regions in the live page from them.
+
+## Element references
+
+An `ElementRef` names one element in a saved view. It carries the same scope
+fields as `InstanceRef`. These fields identify the entry, flow step when
+present, viewport, and colour scheme. The `documentKey` comes from the
+catalogue index. The `element` is the number in the map for that key. See the
+[element reference contract](../../../../docs/protocol/mokly-element-references.md#element-reference).
+
+The viewer accepts the reference only on a mounted Current frame with the same
+scope and document key. When there is no match, a marker reports `unavailable`.
+A highlight or scroll rejects with `missing-instance`.
+
+To follow a reference across builds, align the old and new element maps in
+your host. Pass a new reference with the later build's document key and
+element number. See
+[Following a reference](../../../../docs/protocol/mokly-element-references.md#following-a-reference).
+
+## Markers
+
+A marker takes a unique `id`, React `content`, and either an `instance` or an
+`element` reference. The viewer positions the marker container over the union
+of the target's visible boxes. It owns that geometry. The container has
+`pointer-events: none`. Give an interactive child its own `pointer-events`
+style.
+
+`onMarkerChange` reports a state for each marker. For an element marker, the
+states are as follows.
+
+- `visible` when at least one box of the element stays visible after clipping.
+- `hidden` when the element matches and no box stays visible.
+- `unavailable` when the viewer cannot match the reference, use the map, pass
+  the runtime check, or measure the element.
+
+See the [marker contract](../../../../docs/protocol/mokly-viewer-markers.md)
+and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll).
 
 ## Live controls
 

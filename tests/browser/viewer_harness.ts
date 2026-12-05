@@ -6,10 +6,11 @@ import type {
   FrameEvent,
   MoklyViewerHandle,
   MoklyViewerProps,
-  ViewerMarker,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
+
+import type { MarkerTarget } from "../../packages/viewer/src/shell/frame_marker_elements.js";
 
 export interface ViewerHost {
   ref: { current: MoklyViewerHandle };
@@ -17,7 +18,7 @@ export interface ViewerHost {
   details: Record<string, EntryDetailV4>;
   events: { name: string; value: unknown }[];
   render(): void;
-  setMarkers(markers: readonly Omit<ViewerMarker, "content">[]): void;
+  setMarkers(markers: readonly MarkerTarget[]): void;
   setSelection(value: ViewerSelection): void;
   setTheme(theme: ViewerTheme): void;
 }

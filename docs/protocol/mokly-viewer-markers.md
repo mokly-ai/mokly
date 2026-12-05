@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. Element markers do not exist yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds them.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
 
 ## Purpose And Boundary
 

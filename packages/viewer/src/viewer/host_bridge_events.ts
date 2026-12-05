@@ -7,23 +7,29 @@ import type { Box, FrameEvent } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import type { MoklyViewerProps, PickEnd } from "../host/types.js";
+import { frameElementRef } from "../shell/frame_element_targets.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
   frameHasInstance,
   frameInstanceRef,
   validFrameUsage,
 } from "../shell/frame_instances.js";
-import type { ShellFrameSession } from "../shell/frame_registry.js";
+import type {
+  ShellFrameRegistry,
+  ShellFrameSession,
+} from "../shell/frame_registry.js";
 
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
+import type { Picking } from "./picking.js";
 
 interface HostBridgeEventInput {
   callbacks: MutableRefObject<MoklyViewerProps>;
   clearInspection(reason?: PickEnd): void;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
-  picking: { readonly active: boolean };
+  picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  registry: ShellFrameRegistry | undefined;
   report(error: unknown, code: "frame"): Error;
   selectedEntryPath: string | null;
 }
@@ -36,6 +42,7 @@ export function useHostBridgeEvents({
   inspection,
   picking,
   pickSessions,
+  registry,
   report,
   selectedEntryPath,
 }: HostBridgeEventInput) {
@@ -45,6 +52,7 @@ export function useHostBridgeEvents({
       key: string | null,
       boxes: readonly Box[],
       type: "click" | "hover",
+      number?: number,
     ) => {
       if (key !== null && !frameHasInstance(session, key)) {
         clearInspection({ reason: "error" });
@@ -59,6 +67,11 @@ export function useHostBridgeEvents({
       }
       const detail = {
         instance: instance ?? null,
+        element: frameElementRef(
+          session,
+          registry?.elements.getState(session),
+          number,
+        ),
         boxes,
         frame: {
           entryPath: selectedEntryPath ?? session.identity.entryPath,
@@ -67,18 +80,30 @@ export function useHostBridgeEvents({
             : { stepIndex: session.identity.stepIndex }),
         },
       };
-      if (type === "hover") callbacks.current.onInstanceHover?.(detail);
-      else if (instance) {
-        callbacks.current.onInstanceClick?.(detail);
-        if (picking.active && pickSessions.current?.has(session))
-          clearInspection({ reason: "selected", instance });
+      if (type === "hover") {
+        callbacks.current.onInstanceHover?.(detail);
+        return;
       }
+      const owned = pickSessions.current;
+      const target = picking.target;
+      if (instance) callbacks.current.onInstanceClick?.(detail);
+      if (
+        !picking.active ||
+        owned !== pickSessions.current ||
+        !owned?.has(session)
+      )
+        return;
+      if (target === "element" && detail.element)
+        clearInspection({ reason: "selected", element: detail.element });
+      if (target === "instance" && instance)
+        clearInspection({ reason: "selected", instance });
     },
     [
       callbacks,
       clearInspection,
       picking,
       pickSessions,
+      registry,
       report,
       selectedEntryPath,
     ],
@@ -103,7 +128,13 @@ export function useHostBridgeEvents({
       }
       if (!current || !visible || !validFrameUsage(session)) return;
       if (event.type === "hover" || event.type === "click")
-        receiveInstance(session, event.key, event.boxes, event.type);
+        receiveInstance(
+          session,
+          event.key,
+          event.boxes,
+          event.type,
+          event.element,
+        );
     },
     [
       clearInspection,

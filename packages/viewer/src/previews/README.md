@@ -12,7 +12,8 @@ comparison generation that the catalogue's `comparisonUrl` names: the removed
 entry's detail, `entries/{path}.json`, for a screen, and
 `previewMetadataPath(path)` for a page or document. The screen uses the
 route's held detail after the shell accepts its fence. It never fetches that
-detail again. Pages and documents use `readSnapshot` to fetch their metadata.
+detail again. Pages and documents use `readCatalogueResponse` to fetch their
+metadata.
 `fetchJson` checks the response.
 Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.
@@ -39,7 +40,9 @@ renew.
 
 A loader takes one immutable generation URL and a purpose. The purpose sets
 the read kind and the unavailable message.
-`readSnapshot` checks that the request uses HTTP(S) on the configured
+`readCatalogueResponse` of
+[`../catalogue/catalogue_response.ts`](../catalogue/catalogue_response.ts)
+checks that the request uses HTTP(S) on the configured
 catalogue origin and has no userinfo. It then uses the current host
 transport or the shell's Fetch function. A loader caches each accepted
 presentation by pane address and shares in-flight reads by source address.
@@ -68,7 +71,7 @@ cargo xtask check --suite viewer
 - [`content.ts`](./content.ts) holds `screenContent` and `pageContent`, which
   derive the historical document addresses inside the accepted generation.
 - [`presentation.ts`](./presentation.ts) holds
-  `readSnapshot` and `createSnapshotPresentationLoader`. The shared loader
+  `createSnapshotPresentationLoader`. The shared loader
   fetches and prepares documents for previews and comparison panes.
   Removed previews read the generation's
   `before` side. Live comparisons read both snapshot sides. Pinned

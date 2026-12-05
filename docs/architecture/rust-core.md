@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. The shell reads no element maps yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the reads.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the
@@ -208,9 +208,11 @@ per entry, and element maps for screen and component views. Serve adds the
 live descriptor and the update event stream. The shell renders itself from the
 index and the route's details. A current component variant also reads its
 parent's detail. The shell fetches those details on navigation and reloads
-only the frames whose document key changed. It reads an element map only on
-the first element interaction of a frame. No process renders shell HTML, so a
-catalogue that needs no JavaScript starts no sidecar. The
+only the frames whose document key changed. It reads the element map of a
+frame at the moments of the
+[map rules](../protocol/mokly-viewer-element-selection.md#maps). No process
+renders shell HTML, so a catalogue that needs no JavaScript starts no
+sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 

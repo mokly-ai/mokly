@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the element features of a host, and [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the highlight rule of the Browse tab.
+Status: The element pick draws no hover outline yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) draws it, and [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the highlight rule of the Browse tab.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
@@ -58,10 +58,14 @@ the same target share one activation. A call with the other target cancels the
 pending or active pick, as `cancelPick` does, before it starts. A frame without
 element details offers no element to pick.
 
-While the pick is active, the viewer also runs the runtime check of each frame
-again under the [map rules](./mokly-viewer-element-selection.md#maps). A
-failed runtime check, the first or a later one, ends an active element pick
-once with `reason: "evidence"`.
+Before the pick starts, the viewer runs the runtime check of a frame again
+when a `geometry` event of that frame came after its last check. A frame whose
+check then fails is a frame without element details, which offers no element
+to pick. While the pick is active, the viewer also runs the runtime check of
+each frame again under the
+[map rules](./mokly-viewer-element-selection.md#maps). A failed runtime check,
+the first or a later one, ends an active element pick once with
+`reason: "evidence"`.
 
 Decision by Cal on 2026-12-04: during a pick, the viewer checks each frame
 again after each `geometry` event, and a failed check ends the pick with
@@ -72,6 +76,17 @@ default action and sends no event; a pick that lets a click with no element
 run its default action, so that a link leaves the page; a flag in the version
 6 click event; and element numbers that the frame binds at the first check, or
 that the published page carries.
+
+Decision by Cal on 2026-12-05: the viewer checks a frame again when it shows
+in Inspect again, and before an element pick starts, only after a `geometry`
+event of that frame since its last check, because the viewer then checks only
+a page that changed since that check, with the `geometry` events that it
+already gets in every tab. These options were rejected: a check at each switch
+to Inspect and at each pick start, which sends a request also for a page that
+did not change; no check until the next `geometry` event in Inspect or during
+a pick, which lets an element click select nothing until the page changes
+again; and a check after each `geometry` event in every tab, which sends a
+request after each scroll, also where no element feature is used.
 
 ## Markers, Highlights, And Scroll
 

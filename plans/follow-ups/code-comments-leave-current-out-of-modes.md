@@ -16,7 +16,7 @@
   - The type `CompareMode` of `@mokly/ui` includes `"current"`. Its comment says: "A comparison presentation: Current, or one of the four compare modes." (`compare-modes.tsx:14`).
   - The prop `comparing` of the Props container in `@mokly/viewer` says: "A compare mode shows. Showing one, or leaving it, starts the edits again from the saved props" (`component_controls.tsx:72-75`). It means a mode other than Current.
   - `inspectionAvailability` of `@mokly/viewer` says: "A shown compare mode gives no reason: Changes shows it, and Inspect, whose Highlight components would say the reason, is hidden while it does." (`workspace_inspection_runtime.ts:57-61`). It means a mode other than Current too.
-  - The code writes the condition by hand in several places, such as `packages/viewer/src/shell/workspace.tsx:116`, `packages/viewer/src/shell/comparison_canvas.tsx:135`, `packages/viewer/src/shell/use_comparison.ts:156`, and `packages/viewer/src/viewer/host_bridge_lifecycle.ts:125`.
+  - The code writes the condition by hand in several places, such as `packages/viewer/src/shell/workspace.tsx:116`, `packages/viewer/src/shell/comparison_canvas.tsx:135`, `packages/viewer/src/shell/use_comparison.ts:156`, and `packages/viewer/src/viewer/host_bridge_lifecycle.ts:129`.
 - **Problem:** Three comments use "compare mode" for the modes other than Current, where the Changes contract and the type `CompareMode` count Current as a compare mode.
 - **Impact if no action:** A reader of the code can take Current for a state that is not a compare mode. A change that follows the comment of `comparing` can, for example, restart the edits when the reader selects Current.
 - **Root question:** How does the code name the condition in which a comparison shows?

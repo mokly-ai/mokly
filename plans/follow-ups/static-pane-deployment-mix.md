@@ -64,7 +64,7 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:14-19`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:12-17`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
     under `docs/protocol/mokly-viewer.md:70-74`.
   - After the viewer accepts a document, the pane frame loads the document's
@@ -90,7 +90,7 @@
     [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:17`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
     change. So the race needs a host that replaces files in place, such as a
     generic static server.
   - Commit `f93afceaa` (PR #224, 2026-10-29) added the deployment file, the
@@ -118,7 +118,7 @@
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
         only catalogue v9 and answers HTTP 426 to other versions, under
-        `docs/protocol/mokly-format-versions.md:91-96`, so its gate changes
+        `docs/protocol/mokly-format-versions.md:89-94`, so its gate changes
         too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
@@ -218,7 +218,7 @@
     request file, `packages/viewer/src/shell/comparison_request.ts`, whose
     Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
     reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell
+    rule of `docs/protocol/mokly-shell-fences.md:50-55`: the standalone shell
     sends `same-origin` credentials, and an embedded viewer sends none. That
     item corrects the READMEs that misstate the rule. Neither item waits for
     the other.

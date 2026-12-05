@@ -14,6 +14,7 @@ import {
   captureFrame,
   currentFrameCapture,
   frameEntryKeys,
+  frameIsShown,
   frameTargetKeys,
   matchFrameInstances,
   validFrameUsage,
@@ -70,13 +71,7 @@ export class ShellInspectionController {
   }
 
   visibleSessions(): readonly ShellFrameSession[] {
-    return this.registry
-      .values()
-      .filter(
-        (session) =>
-          session.element.isConnected &&
-          session.element.getClientRects().length > 0,
-      );
+    return this.registry.values().filter(frameIsShown);
   }
 
   claim(kind: ShellInspectionKind): ShellInspectionClaim {
@@ -182,18 +177,24 @@ export class ShellInspectionController {
   ): Promise<void> {
     const target = matchFrameInstances(scope, [instance])[0]!;
     const capture = captureFrame(target.session);
+    await this.registry.elements.inspect(target.session, "instance", () =>
+      this.runCurrent(async (current) => {
+        const mounted = await target.session.ready;
+        if (!current() || !currentFrameCapture(this.registry, capture))
+          throw new FrameError("disposed");
+        await mounted.scrollTo(target.key);
+      }),
+    );
+  }
+
+  /** Fence work to the current inspection operation without claiming it. */
+  runCurrent<T>(action: (current: () => boolean) => Promise<T>): Promise<T> {
     const operation = this.operation;
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
     );
-    await work.run(async () => {
-      const mounted = await target.session.ready;
-      work.check();
-      if (!currentFrameCapture(this.registry, capture))
-        throw new FrameError("disposed");
-      await mounted.scrollTo(target.key);
-    });
+    return work.run(() => action(work.current));
   }
 
   startPick(scope: readonly ShellFrameSession[]): Promise<void> {
@@ -203,6 +204,8 @@ export class ShellInspectionController {
     const captures = scope.map(captureFrame);
     const claim = this.claim("pick");
     const activation = this.run(claim, async (current) => {
+      const stopping = this.registry.elements.waitForPickStop();
+      if (stopping) await stopping;
       const ready = await Promise.all(
         captures.map(({ session }) => session.ready),
       );

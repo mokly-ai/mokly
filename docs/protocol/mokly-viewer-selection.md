@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Shell State
 
-Status: The right panel has no Browse tab and no split of Inspect yet, and a highlight limits hover and click in every tab. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the tab rules of a page load and of a navigation, and the highlight rule of the Browse tab. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the split of Inspect between the Layers tree and the details. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: The right panel has no Browse tab and no split of Inspect yet, and an instance highlight limits hover and click in every tab. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the tab rules of a page load and of a navigation, and the highlight rule of the Browse tab. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the split of Inspect between the Layers tree and the details. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -108,16 +108,19 @@ multi-frame highlighting, marker positioning and boundary refreshes belong to
 the [marker contract](./mokly-viewer-markers.md).
 
 Hover names the instance that a click at the same point would report. In
-every tab, a frame with an active pick reports only the pickable keys, for
-hover and for click. In Inspect and Changes, a frame with a highlight reports
-only the highlighted keys. In the Browse tab, every highlight only draws its
-masks and its labels. It leaves the frames in mode `off` of the
-[frame adapter](./mokly-frame-adapter.md#public-interface), so the page's
-links follow, and hover and click report any instance. A frame without a
-highlight or a pick reports any instance. When reportable instances nest under
-the pointer, the innermost one wins, for hover and for click. Decision: hover
-reports only the highlighted or pickable keys, like click, not every instance
-under the pointer, because hover then matches click in every frame mode.
+every tab, a frame with an active instance pick reports only the pickable
+keys, for hover and for click. In Inspect and Changes, a frame with an
+instance highlight reports only the highlighted keys. In the Browse tab, every
+highlight only draws its masks and its labels. It leaves the frames in mode
+`off` of the [frame adapter](./mokly-frame-adapter.md#public-interface), so
+the page's links follow, and hover and click report any instance. A frame
+without an instance highlight or an instance pick reports any instance, also
+while an
+[element highlight or an element pick](./mokly-viewer-element-host-features.md)
+is active. When reportable instances nest under the pointer, the innermost one
+wins, for hover and for click. Decision: hover reports only the highlighted or
+pickable keys, like click, not every instance under the pointer, because hover
+then matches click in every frame mode.
 
 Decision by Cal on 2026-12-03: in the Browse tab, every highlight only draws,
 as an element highlight does, because the Browse tab then keeps the page's

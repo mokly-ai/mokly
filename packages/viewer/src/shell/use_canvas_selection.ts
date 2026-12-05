@@ -111,9 +111,36 @@ export function useCanvasSelection({
     () => frameSessions(registry?.values() ?? [], plans),
     [plans, registry, revision],
   );
+  const elementFrame =
+    state.selected?.kind === "element" ? state.selected.frame : undefined;
+  const elementSession =
+    elementFrame === undefined ? undefined : sessions.get(elementFrame);
+  const subscribeElements = useCallback(
+    (listener: () => void) =>
+      registry && elementSession
+        ? registry.elements.subscribe(listener)
+        : () => {},
+    [elementSession, registry],
+  );
+  const elementSnapshot = useCallback(
+    () => elementSession && registry?.elements.getState(elementSession),
+    [elementSession, registry],
+  );
+  const elementState = useSyncExternalStore(
+    subscribeElements,
+    elementSnapshot,
+    () => undefined,
+  );
   const frames = useMemo(
-    () => canvasFrameStates(plans, sessions),
-    [plans, sessions],
+    () =>
+      canvasFrameStates(
+        plans,
+        sessions,
+        elementFrame === undefined
+          ? undefined
+          : { frame: elementFrame, state: elementState },
+      ),
+    [plans, sessions, elementFrame, elementState],
   );
   // A route's instance can wait for a frame that is ready already.
   const signature = frameStatesSignature(frames);

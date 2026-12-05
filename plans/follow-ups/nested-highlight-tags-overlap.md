@@ -7,8 +7,8 @@
   of its second review, which a design call of 2026-12-03 answered with
   option A until the user chooses.
 - **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:77`
-  and `packages/viewer/src/viewer/inspection_layer.tsx:236` give the shipped
-  label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
+  and `packages/viewer/src/viewer/inspection_label_position.ts:21` give the
+  shipped label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
   gives the viewer's name tag and size tag.
   `examples/basic/specs/design/components/parts/label_places.ts:129-161`
   gives `placeLabels` in the mockups. Lines 7-24 give the label's offset,
@@ -72,7 +72,7 @@
     A label is 19px high, with 13px of text and 3px of padding above and
     below. The shipped code clamps each label with `Math.max(0, …)`.
     `workspace_inspection_labels.tsx:77` clamps it to the window's top.
-    `inspection_layer.tsx:236` clamps it to the label layer's top.
+    `inspection_label_position.ts:21` clamps it to the label layer's top.
     Near that edge, a label stands less than 22px above its box. The label
     covers its box when the box's top is less than 19px below the edge.
     The top bar covers that edge in the standalone shell and embedded layout.
@@ -292,8 +292,8 @@
     and 19 build the rule.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
-    `workspace_inspection_labels.tsx:77` and `inspection_layer.tsx:236` for
-    option C here. That item asked whether the rewrite keeps the clamp that
+    `workspace_inspection_labels.tsx:77` and `inspection_label_position.ts:21`
+    for option C here. That item asked whether the rewrite keeps the clamp that
     holds a label at the top edge of its label layer. Cal chose option B
     there on 2026-12-04, so the rewrite drops the clamp, and a label whose
     place lies beyond that edge leaves the view with its box.

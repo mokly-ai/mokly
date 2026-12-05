@@ -38,12 +38,14 @@
 - **Wider fix:** A.
 - **Previous examples:** None found.
 - **Related:**
-  - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
+  - [The item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md):
     the same path space. Cal chose option E there, with the path of its
     option A, on 2026-12-04, so a preview's map lives at
     `/mokly-viewer/components/renders/{render-id}/elements.json`, outside
-    the `static/` prefix of the bundle's files. A route alias of A here would
-    sit in the same space. The alias and the map path must not meet.
+    the `static/` prefix of the bundle's files. Milestone 7 of
+    `plans/element-inspection.md` built E, so Serve answers that path, and
+    it deleted that item. A route alias of A here would sit in the same
+    space. The alias and the map path must not meet.
 - **Recommendation:** A, after a reproduction. A preview then loads what the
   saved variant loads.
 - **Action:** ask the user after a reproduction, because the cause and its age

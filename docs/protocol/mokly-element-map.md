@@ -1,7 +1,5 @@
 # Element Map
 
-Status: The viewer reads no maps yet: no map of a saved view, no map of a control preview, and no map for a host that listens to hover or click. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds these reads.
-
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The
 [frame elements contract](./mokly-frame-elements.md) gives the frame side, the

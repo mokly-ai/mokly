@@ -11,17 +11,32 @@ import type {
 } from "./frame_registry.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
+/** Whether the shell draws this frame in its current canvas. */
+export function frameIsShown(session: ShellFrameSession): boolean {
+  return (
+    session.element.isConnected && session.element.getClientRects().length > 0
+  );
+}
+
 /** Whether one session's complete identity matches a public instance reference. */
 export function matchesFrameInstance(
   session: ShellFrameSession,
   instance: InstanceRef,
 ): boolean {
+  return matchesFrameScope(session, instance);
+}
+
+/** Match the effective entry, step, viewport and colour scheme of a frame. */
+export function matchesFrameScope(
+  session: ShellFrameSession,
+  reference: Omit<InstanceRef, "key">,
+): boolean {
   const identity = session.identity;
   return (
-    identity.entryPath === instance.screenPath &&
-    identity.stepIndex === instance.stepIndex &&
-    identity.viewport === instance.viewport &&
-    identity.colorScheme === instance.colorScheme
+    identity.entryPath === reference.screenPath &&
+    identity.stepIndex === reference.stepIndex &&
+    identity.viewport === reference.viewport &&
+    identity.colorScheme === reference.colorScheme
   );
 }
 

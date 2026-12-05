@@ -3,15 +3,15 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:89-97`, `packages/frame/src/probe/runtime.ts:80-88` (the `try` and `catch` of the tick), `packages/frame/src/probe/runtime_hit.ts:36-46` (the box-limit hover)
+- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:114-122`, `packages/frame/src/probe/runtime.ts:80-88` (the `try` and `catch` of the tick), `packages/frame/src/probe/runtime_hit.ts:36-46` (the box-limit hover)
 - **Reason:** C changes the wire rule that a hover over a failed measurement reports the error, and A and B change host behaviour that no requirement covers.
 
 - **Terms:**
-  - **Host:** the page that embeds the Mokly viewer and passes `onInstanceHover` and `onError` (`packages/viewer/src/host/types.ts:96` and `:101`).
+  - **Host:** the page that embeds the Mokly viewer and passes `onInstanceHover` and `onError` (`packages/viewer/src/host/types.ts:108` and `:113`).
   - **Probe tick:** the animation-frame callback in `runtime.ts` that sends at most one hover and one `geometry` event per frame.
   - **Owned error:** a frame error of a session that an active pick owns (`ownedPick`) or whose highlight layer owns it (`ownedPresentation`, from `geometry.owns` in `packages/viewer/src/viewer/inspection_geometry_ownership.ts:19`).
 - **Background:**
-  - The viewer forwards frame hover events to `onInstanceHover` (`host_bridge_events.ts:70`). It drops a frame `error` event that is not owned (`host_bridge_events.ts:93-94`).
+  - The viewer forwards frame hover events to `onInstanceHover` (`host_bridge_events.ts:84`). It drops a frame `error` event that is not owned (`host_bridge_events.ts:118-119`).
   - A measurement fails with `limit` when one range has more than 64 boxes or one list has more than 8,192 boxes (`packages/frame/src/probe/box_budget.ts:1-11`, called at `packages/frame/src/probe/inspection.ts:41` and `:47-48`). An instance hit also fails with `limit` when the instance under the pointer has more than 64 boxes in all its ranges (`inspection.ts:107`).
   - The wire reuse rule, at `docs/protocol/mokly-frame-probe-wire.md:120-123`, says: "pointer exit reports `key: null, boxes: []`. Re-measure after geometry events. `hover` and `click` use the result of the last measurement, its boxes or its error, until the next geometry event, `list`, or `highlight`."
   - During an element pick, an instance box limit gives a hover with `key: null`, empty boxes, and the element under the pointer when the hover reports one (`packages/frame/src/probe/runtime_hit.ts:36-46`). The [element pick rules](../../docs/protocol/mokly-frame-elements.md#element-pick) define this exception.
@@ -36,7 +36,7 @@
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its fixes also add probe bytes under the same budget rule. Its option A alone costs about 55 bytes.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): its option A also adds probe bytes under the same budget rule. The change that lands second measures the probe again.
-  - [private-frames-break-after-cookie-expiry.md](./private-frames-break-after-cookie-expiry.md): the same code. Its **Left out** says that the `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `host_bridge_events.ts:93-97`. Option B here would make that fact false.
+  - [private-frames-break-after-cookie-expiry.md](./private-frames-break-after-cookie-expiry.md): the same code. Its **Left out** says that the `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `host_bridge_events.ts:118-122`. Option B here would make that fact false.
   - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md), [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md), [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md), [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md), and [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): the same probe budget. Each one changes the frame's clip or cover rules and adds probe bytes under the same budget rule. The change that lands second measures the probe again.
   - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): the same code. Its option B rewrites `box_budget.ts:1-11` and the calls at `inspection.ts:41` and `:47-48`, which **Background** here cites. When that option lands, update the citations here.
   - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same code. Its option B lets a click measure only while the subscription holds `click`, so such a click sends no measurement `error` from `runtime.ts:154-157`.

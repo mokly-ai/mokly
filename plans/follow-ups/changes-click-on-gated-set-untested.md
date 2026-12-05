@@ -9,7 +9,7 @@
     `selecting` getter, the set gate and the shown tab.
   - `packages/viewer/src/shell/workspace_picks.ts:27-39` and `:64-77`:
     `useWorkspacePicks` takes `selecting` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:171`, the frame click,
+  - `packages/viewer/src/shell/use_canvas_selection.ts:198`, the frame click,
     and `:195-205`, the Escape clear.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
     gate, `comparisonOffered`.
