@@ -1,10 +1,10 @@
 # A page change outside Inspect gets no check
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from the branch `calummoore/element-inspection-docs-m27-66bx`, pull request #709: an open question of the docs implementor of Milestone 27 of `plans/element-inspection.md`, which states Cal's answers of 2026-12-04 in the protocol pages.
 - **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section "Maps": the read moments at lines 170-177, and the check again at lines 179-185. `docs/protocol/mokly-viewer-element-host-features.md:58-59` (a frame without element details offers no element to pick) and lines 61-64 (the check again during a pick). `docs/protocol/mokly-viewer-layers.md:55-60` (the start of the loading line) and its section "Frames Without Element Details". `docs/protocol/mokly-frame-elements.md:57-60` (each later element request compares the page with the last passed check). The frame rules of the `geometry` event: `docs/protocol/mokly-frame-probe-wire.md:74`, `:80`, and lines 85-86; `docs/protocol/mokly-frame-adapter.md:119` and lines 147-148; `docs/protocol/mokly-frame-inspect-state.md:51`. The code: `packages/frame/src/probe/runtime.ts:41-43` (`emit`), lines 90-93 (the `geometry` event), lines 135-139 (`changed`), lines 219-238 (the listeners, `mutated`, and the observers), and lines 286-290 (`__pickElements`); `packages/frame/src/probe/elements.ts:60-71` (`verify` and `checked`); `packages/frame/tests/probe_element_pick.test.ts:214-219`; `packages/frame/src/probe/values.ts:20-26` (`DEFAULT_EVENTS`); `packages/frame/src/adapters/frame_usage.ts:52-59` (`frameEvents`); `packages/viewer/src/shell/frame_mount_hook.ts:160` and line 177 (the listener of each mount); `packages/viewer/src/shell/frame_registry.tsx:91-96` (the viewer's handler of `geometry`).
-- **Reason:** The work waits for Cal, because no answer says when the viewer checks a page that changed while no check was due.
+- **Reason:** Cal chose A on 2026-12-05. Milestone 7 of `plans/element-inspection.md` builds it, with the checks of items 130 and 140, before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Implementation.
 - **Category:** Docs or spec.
@@ -50,4 +50,4 @@
   - [control-preview-map-has-no-address.md](./control-preview-map-has-no-address.md): the same section "Maps". Cal chose E there on 2026-12-04, so a check that this item adds compares a preview's page with the map at its path. Neither answer depends on the other.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the wider fix. Its option E makes the check after a page change needless.
 - **Recommendation:** A. It checks only a page that changed since its last check, with `geometry` events that the viewer already gets in every tab, while B sends a request for each shown frame at each switch to Inspect, also over unchanged pages.
-- **Action:** ask the user, because A changes a requirement in force that no answer covers: the section "Maps" states the check moments of Cal's answers of 2026-12-04, after each `geometry` event while the frame shows in Inspect and during a pick, and his rejection of a silent click says what to avoid, not when to check, while A, B, and D close the gap at different request costs.
+- **Action:** fix now, apply A, because Cal chose A on 2026-12-05. Milestone 7 of `plans/element-inspection.md` holds the work.
