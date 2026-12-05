@@ -1575,6 +1575,49 @@ still opened a socket that closed at once with 4409.
 Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
 workspace.
 
+My calls of 2026-12-05, made while branch
+`calummoore/mokly-connect-201-d-connect-routes-o7bs` gave the connect routes
+the reasons of decision 201 D:
+
+- One function, `reason_status` in `crates/mkc-api/src/response.rs`, gives
+  the HTTP status of each reason. Reason: the derive of the pinned
+  `rpc-error` takes no status, and a status in that library needs a release
+  of another repository.
+- The four sign-in credential reasons moved unchanged into a delegated
+  `SignInError` catalogue. Reason: `error.rs` had 298 lines, and the Rust
+  file cap of 300 lines has no override.
+- The dispatcher answers the exchange before any session, Origin or CSRF
+  step. Reason: the route then keeps the body limit, the JSON type check,
+  the peer IP of the trusted proxies and `Cache-Control: no-store` of the
+  router.
+- One function, `connect::link::open`, answers the link upgrade for the
+  router and for the listener tests. Reason: no test maps `UpgradeError`
+  itself, so no test can pass with an answer that production does not give.
+- A `HEAD` upgrade fails the first check of the upgrade table with 400
+  `validation-failed`. Reason: that check already refuses a request that is
+  not a WebSocket upgrade, so the table gains no row.
+- An upgrade holds a shutdown-wait token from its start, and a stopping
+  replica still admits it. Reason: decision 203 is open, so the branch adds
+  no refusal. The wait can still miss an upgrade whose handler starts after
+  the wait ends: `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`.
+- The exchange reads its clock after the lock of the code row, on each
+  transaction attempt, and the peer window keeps its own clock read. Reason:
+  no lock wait keeps an expired code valid, and the window counts each
+  attempt when it arrives.
+- The `Debug` output of `LinkGrant` shows no field. Reason: the reply type
+  needs `Debug`, and the grant holds a bearer token.
+- `failure()` writes the status that it answers into the log record of
+  `rpc-error`. Reason: the library writes the status of the code before the
+  reason's own status is set. The upstream fix is
+  `plans/follow-ups/error-log-status-differs-from-answer.md`.
+- The status line of the connected machines page links Milestones 9 to 12
+  of the agents panel plan by their GitHub address. Reason: that plan is on
+  another branch.
+
+Evidence of the branch: `.context/mokly-connect/201-d/` and
+`.context/reviews/calummoore/mokly-connect-201-d-connect-routes-o7bs/` in
+its workspace.
+
 ## Milestone 9: Replicas and Kubernetes
 
 Depends on: 8
