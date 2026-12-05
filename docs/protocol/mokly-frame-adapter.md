@@ -100,32 +100,8 @@ declare function postMessageAdapter(options: {
 Current frames derive routes from `url` under `/static/mokly-generated/`; no prefix or route override exists.
 
 Mount validation follows the [artifact path contract](./mokly-artifact-paths.md#frames-and-reverse-mapping).
-A mount has no time limit while the frame's document loads. Until it settles,
-each load gives it 5,000 ms to accept a document or get a reply, or it rejects
-with `timeout`. A request without a reply in 5,000 ms rejects with `timeout`
-and disposes the mount, so every later request rejects with `disposed`.
-A mount rejects with `version` when its document's frame probe speaks an
-earlier wire version that the adapter recognises but does not run, so no mount
-of it can succeed.
-Decision: Serve renders pages on demand, so no fixed load limit fits.
 Caller-approved query parameters are retained; no selectors or comparison paths
-are accepted. Mount navigates with iframe history replacement semantics; the
-React shell retains its initial portable `src` after an adapter takes ownership.
-A ready same-origin document may be reused only after mount-scoped authentication
-accepts it. A superseded same-origin load may arrive during that handoff; it
-cannot fail or be adopted by the current mount, which remains pending for the
-exact assigned resource. A load, view/scheme swap or disposal invalidates the
-old session and its pending work; responses from it never update a new mount.
-The React shell supplies `onEvent` before calling `mount`. A conforming adapter
-records that receiver before it starts replacing an already-visible document.
-Passing the same callback to `MountedFrame.subscribe` adopts this mount-time
-subscription rather than installing a duplicate; the returned cleanup restores
-ordinary subscription semantics. This closes the interval between React session
-ownership and mount readiness without treating a loading frame as unenhanced.
-Callers that omit `onEvent` retain the explicit post-mount `subscribe` interface.
-An optional mount signal cancels both pending initialization and an active
-session. Built-in adapters remove cancellation listeners on disposal. Viewer
-cleanup also fences late custom-adapter results and disposes them immediately.
+are accepted.
 An inspection request applies only to the frames that it names. A sibling
 frame's missing evidence cannot fail a scoped request, and the viewer does not
 await pending unrelated mounts. The viewer clears an unrelated mounted frame
@@ -178,6 +154,16 @@ target, not the point at the frame's top-left corner. A right-button
 idempotent cleanup. Disposal removes listeners, observers and scheduled work,
 rejects pending operations, and is idempotent. Host-side errors use the codes
 above; diagnostics are not extracted from consumer text.
+
+## Mount Lifecycle
+
+After a mount settles, a later load of its frame ends the mount unless the
+mount accepts the new document. The mount then sends no event, and each later
+request rejects with `disposed`. The
+[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines the time
+limits of a mount, how a new session replaces an old one, which later loads
+each built-in adapter accepts, and when a host and the React shell mount the
+frame again.
 
 ## Usage
 
@@ -234,6 +220,7 @@ defines its state channel and links the contracts of its mount and its wire.
 ## Related Docs
 
 - [Frame package](./mokly-frame-package.md)
+- [Frame mount lifecycle](./mokly-frame-mount-lifecycle.md)
 - [Frame usage](./mokly-frame-usage.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Frame box model](./mokly-frame-box-model.md)

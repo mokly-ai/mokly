@@ -6,8 +6,8 @@ and which probe rules a page of an earlier release keeps.
 
 ## Session Version
 
-After each load, the adapter sends `hello` for versions 6, 5, 4, and 3 in
-that order, followed by the version 3 `dispose`. All use the same nonce. A
+After the first load of a mount, the adapter sends `hello` for versions 6, 5,
+4, and 3 in that order, followed by the version 3 `dispose`. All use the same nonce. A
 probe ignores messages of another version. Only a `ready` with the mount's
 nonce, from the exact frame and origin, counts.
 

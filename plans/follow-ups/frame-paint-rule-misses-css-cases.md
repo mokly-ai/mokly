@@ -12,7 +12,7 @@
   - **Hit filter:** the walk over the browser's hit stack in the cover check (`geometry.ts:81-87`). It skips each hit that `hiddenByStyle` hides.
   - **Skipped content:** content that the browser lays out but does not paint, such as the body of a closed `details`, of a `hidden="until-found"` element, or of an element with `content-visibility: hidden`. `checkVisibility()` reports it.
 - **Background:**
-  - The adapter contract says that boxes come "after internal scrolling, clipping ancestors and occlusion", and that "hidden/null ranges have empty arrays" (`docs/protocol/mokly-frame-adapter.md:142-145`). So a node that the browser does not paint gets no boxes, and a cover that it does not paint hides nothing.
+  - The adapter contract says that boxes come "after internal scrolling, clipping ancestors and occlusion", and that "hidden/null ranges have empty arrays" (`docs/protocol/mokly-frame-adapter.md:118-121`). So a node that the browser does not paint gets no boxes, and a cover that it does not paint hides nothing.
   - The paint rule runs in three places of `nodeClipper` (`clipping.ts:140-209`). Each place walks up from the node and stops at the first element that `invisible` matches:
     - `clip` (`clipping.ts:201-207`) gives an empty clip to a measured node that the rule hides. The cover check uses the same `clip` for each cover (`geometry.ts:104`).
     - `ancestorClip` (`clipping.ts:185-188`) gives the empty clip to each node below a hidden ancestor.
