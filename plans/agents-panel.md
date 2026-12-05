@@ -1924,6 +1924,35 @@ My calls of 2026-12-05, from the drawings of a refused login:
 - On a phone the line wraps where it must, and the sheet keeps its compact
   height, because the line stops no message.
 
+**Calls from the login panes (Milestone 7)**
+
+My calls of 2026-12-05, from the work on the panes in `packages/app`:
+
+- The panes use the parts of the other settings panes: the app's own
+  components and settings parts over `@firna/ui`, as `packages/app/README.md`
+  says. Reason: `@mokly/ui` holds only the parts of the Browse shell, the app
+  imports none of them, and the drawings draw the panes with the settings
+  parts. The words "from `@mokly/ui` parts" came from the first plan of
+  2026-11-26.
+- Remove asks its question in a modal over the row, as every other Remove of
+  the settings dialog does, with Remove and Cancel. Reason: a removed login
+  ends each running turn on it (decision 401 D), a consequence that the
+  reader must agree to, and a write sent from a closed menu has no control
+  beside which its failure can stand. Left out: Conductive's Remove with no
+  question, because Mokly's settings ask before each removal.
+- A deployment without the key that seals logins answers each read with
+  `operation-unavailable`. The panes then say that logins open soon, where
+  the logins would be, with no Try again, as Billing says "Billing opens
+  soon.". Reason: nothing failed and nothing was refused, so a retry cannot
+  help.
+- Milestone 40 draws these writes before the panes build them, because no
+  drawing shows them and every other settings modal draws its write in
+  progress and its refusal.
+- Every Replace, the one in the row menu included, opens the Connect modal on
+  the kind of the stored login, as the Replace of a refused row does. Reason:
+  each Replace stores a new login under a new ID, the same write as a new
+  connect.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2128,10 +2157,14 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30, 38, 39
+Depends on: 1, 6, 23, 30, 38, 39, 40, 41
 
 - [ ] Add the personal login pane and the workspace login pane in
-      `packages/app`, from `@mokly/ui` parts, with the Claude row only.
+      `packages/app`, from the parts of the other settings panes, as the
+      calls from the login panes say, with the Claude row only.
+- [ ] Build the writes that Milestone 40 draws: the Connect write, the
+      Remove question and its write, and the panes of a deployment without
+      the login key.
 - [ ] Show a refused login in the Claude row of both panes: the badge
       "Stopped working" and Replace, which opens the Connect modal, as the
       drawings of Milestone 38 show (decision 403 C).
@@ -2302,6 +2335,13 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
+- [ ] Settle as design calls, and state in `agent-usage.md` and
+      `viewer-chrome-agent.md`, what the pages leave open about the lines
+      and notices over the composer: that only the starter reads the credit
+      line, whether the credit line stays under a finished turn, where the
+      limit refusal stands, and whether the line of a skipped login stands
+      over a draft tab's composer. Found by the docs of Milestone 39 on
+      2026-12-05.
 - [ ] Propose, as one decision, how the app opens the Agent tab's phone sheet
       at its expanded height where a notice stands under the log, as
       `viewer-chrome-agent.md` requires: `@mokly/viewer` keeps the sheet's
@@ -2759,16 +2799,46 @@ The protocol pages hold the words of the panel and the panes, as
 `agent-usage.md` holds the credit lines. The drawings of Milestone 38 add
 words that no page states yet.
 
-- [ ] State in `settings-dialog.md`, "Agents Panes", that a refused row says
+- [x] State in `settings-dialog.md`, "Agents Panes", that a refused row says
       "Stopped working" with Replace, and that Replace opens the Connect
       modal on the kind of the stored login.
-- [ ] State in `agent-logins.md`, "Login Order", and in
+- [x] State in `agent-logins.md`, "Login Order", and in
       `viewer-chrome-agent.md`, "The Agent Tab", the line of a turn that
       skipped a refused login: its words, its place over the composer and
       the credit line, Replace on the line of the starter's own login only,
       who reads it, when it shows, and that the phone sheet keeps its
       compact height, as for the credit line, as the calls from the mockups
       of Milestone 38 say.
+
+The report of the docs implementor is in `.context/agents-panel/m39/`.
+
+## Milestone 40: Mockups of the login writes
+
+Tags: mockup
+
+Depends on: 1, 38
+
+Milestone 7 found that no drawing shows the writes of the Agents panes, while
+every other settings modal draws its write in progress and its refusal. The
+calls from the login panes in the design say what to draw.
+
+- [ ] Draw the Connect modal's write: Connect busy while it runs, and a
+      refused connect with the registered write-failure fragment.
+- [ ] Draw Remove: the question in a modal over the row, in both panes, and
+      its write in progress.
+- [ ] Draw the Agents panes of a deployment without the login key.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
+      changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      drawings show.
+
+## Milestone 41: Docs of the login writes
+
+Depends on: 40
+
+- [ ] State in `settings-dialog.md`, "Agents Panes", the words of the
+      drawings of Milestone 40: the Connect write, the Remove question and
+      its write, and the panes of a deployment without the login key.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
