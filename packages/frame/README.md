@@ -255,12 +255,12 @@ of spelling them in source.
 - [`src/adapters/frame_mount.ts`](./src/adapters/frame_mount.ts) — `ownFrame`,
   which keeps one owner for each frame across adapter kinds, and
   `cancelFrameMount`. `watchSameOriginRemount` installs a session's load watch
-  only when a built-in mount owns the frame at registration. It calls the
-  viewer when no built-in mount owns the frame and its readable document
-  matches the assigned resource. It reads through `localFrameAccess` and
-  compares the URL with `sameFrameResource`. Custom mounts get no watch.
-  Inaccessible documents trigger no callback. The session's abort signal
-  removes the listener.
+  only when a built-in mount owns the frame at registration. It reports the
+  first later load that ends that built-in mount, then reports a later load
+  whose readable document matches the assigned resource. It reads through
+  `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
+  mounts get no watch. Inaccessible documents trigger no return callback. The
+  effect's abort signal removes the listener after recovery.
 - [`src/adapters/frame_session.ts`](./src/adapters/frame_session.ts) — the
   frame session registry, which shares private shell metadata with the
   same-origin adapter outside the public adapter contract

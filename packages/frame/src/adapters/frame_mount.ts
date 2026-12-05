@@ -14,12 +14,19 @@ export function watchSameOriginRemount(
   frame: HTMLIFrameElement,
   url: URL,
   signal: AbortSignal,
+  end: () => void,
   remount: () => void,
 ): void {
   if (!mounts.has(frame)) return;
+  let ended = false;
   frame.addEventListener(
     "load",
     () => {
+      if (mounts.has(frame)) return;
+      if (!ended) {
+        ended = true;
+        end();
+      }
       if (needsSameOriginRemount(frame, url)) remount();
     },
     { signal },

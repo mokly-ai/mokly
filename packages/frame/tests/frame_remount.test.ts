@@ -17,19 +17,42 @@ test("remount recovery requires an unowned readable document of the assigned res
   show("https://app.test/static/screen?revision=2#returned");
   const release = ownFrame(frame, () => undefined);
   let remounts = 0;
-  watchSameOriginRemount(frame, url, controller.signal, () => remounts++);
+  let ends = 0;
+  watchSameOriginRemount(
+    frame,
+    url,
+    controller.signal,
+    () => ends++,
+    () => remounts++,
+  );
   const load = () => frame.dispatchEvent(new Event("load"));
   load();
-  assert.equal(remounts, 0, "owned resource");
+  assert.deepEqual(
+    { ends, remounts },
+    { ends: 0, remounts: 0 },
+    "owned resource",
+  );
   release();
-  load();
-  assert.equal(remounts, 1, "unowned resource");
   show("https://app.test/static/other.html?revision=2");
   load();
-  assert.equal(remounts, 1, "native destination");
+  assert.deepEqual(
+    { ends, remounts },
+    { ends: 1, remounts: 0 },
+    "unowned resource",
+  );
+  load();
+  assert.deepEqual(
+    { ends, remounts },
+    { ends: 1, remounts: 0 },
+    "native destination",
+  );
   show(undefined);
   load();
-  assert.equal(remounts, 1, "inaccessible document");
+  assert.deepEqual(
+    { ends, remounts },
+    { ends: 1, remounts: 0 },
+    "inaccessible document",
+  );
   Object.defineProperty(frame, "contentDocument", {
     get() {
       throw new DOMException("Cross-origin document", "SecurityError");
@@ -37,7 +60,14 @@ test("remount recovery requires an unowned readable document of the assigned res
     configurable: true,
   });
   load();
-  assert.equal(remounts, 1, "document read failed");
+  assert.deepEqual(
+    { ends, remounts },
+    { ends: 1, remounts: 0 },
+    "document read failed",
+  );
+  show("https://app.test/static/screen?revision=2#returned");
+  load();
+  assert.deepEqual({ ends, remounts }, { ends: 1, remounts: 1 }, "return");
   controller.abort();
 });
 
@@ -48,7 +78,13 @@ test("a custom mount without a built-in owner gets no recovery watch", () => {
   }) as HTMLIFrameElement;
   const controller = new AbortController();
   let remounts = 0;
-  watchSameOriginRemount(frame, url, controller.signal, () => remounts++);
+  watchSameOriginRemount(
+    frame,
+    url,
+    controller.signal,
+    () => {},
+    () => remounts++,
+  );
   frame.dispatchEvent(new Event("load"));
   assert.equal(remounts, 0);
   controller.abort();
