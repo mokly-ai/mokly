@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 use diesel::{Connection, PgConnection};
+use mkc_test_support::server_start::pass_server_start_allowance;
 
 use mkc_api::contract;
 
@@ -28,18 +29,15 @@ fn running_api_reads_the_published_contract_fixture() {
     }
     let script =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/cloud/smoke_viewer_reads.py");
-    let output = Command::new("python3")
+    let mut command = Command::new("python3");
+    command
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/capture.py"))
         .arg(script)
         .arg(env!("CARGO_BIN_EXE_mkc-api"))
-        .env("MKC_TEST_DATABASE_URL", database)
+        .env("MKC_TEST_DATABASE_URL", database);
+    let output = pass_server_start_allowance(&mut command)
         .output()
         .expect("start viewer smoke");
-    let report = format!(
-        "{}{}",
-        python::validate_output(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let report = python::validate_output(&output);
     println!("{report}");
-    assert!(output.status.success(), "{report}");
 }

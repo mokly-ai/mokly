@@ -58,6 +58,6 @@
   - A fixture daemon that starts faster, such as a compiled helper. It narrows the race but keeps it.
   - Change nothing. The gate stays flaky.
 - **Wider fix:** A, for this file. The signal lives in `buildkit_fixture`, which six starter tests of the file use. For other files, the `deterministic-tests` reference of the `testing` skill already holds the rule.
-- **Previous examples:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: API starts in the `cloud-rust` suite that miss a fixed wait under parallel load. Its option A waits until the API process exits or a much longer bound passes.
+- **Previous examples:** API starts in the `cloud-rust` suite exceeded their 15-second wait under parallel load. The tests now wait up to 60 seconds and end the wait early if the API process exits. [API smoke start wait record](https://github.com/mokly-ai/mokly/blob/db185bc341744f56131a120904aaf064ff59484f/plans/follow-ups/preview-plan-smoke-start-wait-too-short.md)
 - **Recommendation:** A. It removes the race with an explicit readiness signal in test code only, while B changes the starter that four CI workflows run.
 - **Action:** ask the user, because no option is clearly best until a repeat under load reproduces the failure and confirms its source.
