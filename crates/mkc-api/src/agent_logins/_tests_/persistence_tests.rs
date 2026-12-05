@@ -131,6 +131,32 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
         json!({"apiKey":new_key})
     );
 
+    let second_key = "second-replacement-secret";
+    let second_body = json!({"kind":"api-key","apiKey":second_key});
+    assert_eq!(
+        fixture
+            .response(put(Reader::Owner, &target, &second_body), 200)
+            .await,
+        api_key
+    );
+    let (id, key_id, sealed) = stored(&fixture, owner);
+    assert_ne!(id, replaced.0);
+    assert_eq!(
+        agent_logins::table
+            .find(replaced.0)
+            .select(agent_logins::id)
+            .first::<Uuid>(&mut fixture.connection())
+            .optional()
+            .unwrap(),
+        None
+    );
+    let data = associated_data(id, owner, agent, AgentLoginKind::ApiKey);
+    let opened = keys.open(&key_id, data.as_bytes(), &sealed).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(opened.expose()).unwrap(),
+        json!({"apiKey":second_key})
+    );
+
     for _ in 0..2 {
         fixture.response(remove(Reader::Owner, &target), 204).await;
     }
@@ -146,6 +172,7 @@ async fn personal_login_crud_returns_only_metadata_and_seals_for_the_saved_row()
     let reconnected = stored(&fixture, owner).0;
     assert_ne!(reconnected, first.0);
     assert_ne!(reconnected, replaced.0);
+    assert_ne!(reconnected, id);
 }
 
 #[tokio::test]

@@ -101,8 +101,8 @@ verifier. The entrypoint exports it as `MKC_PREVIEW_SIGN_IN_VERIFIER` when
 it starts with `$scrypt$`. The chart sets
 `MKC_PREVIEW_SIGN_IN_EMAIL=preview@mokly.ai` and `MKC_PREVIEW_SIGN_IN_PLAN=team`.
 The chart applies `preview.signInRolloutMarker` to the API pod template so the
-Helm upgrade replaces the pod when the verifier changes. The default `none`
-omits the annotation.
+Helm upgrade replaces the pod when data in Secret `preview-sign-in` changes.
+The default `none` omits the annotation.
 Stable renders include none of these settings. The plan is fixed by namespace
 mode, not a configurable chart value. It makes new workspaces created by
 the configured account start on Team. Projects default to private and private

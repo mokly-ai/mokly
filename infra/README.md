@@ -232,7 +232,7 @@ platform values before planning main-preview; the installer inventories and
 authorizes every cluster-scoped chart object before its idempotent upgrades.
 `preview-deploy.sh` creates and validates generated Secrets and reconciles
 DNS and IAM. It stages the API encryption key and syncs the preview verifier
-before Helm. It passes the verifier's rollout marker to the chart. Helm
+before Helm. It passes the namespace Secret's rollout marker to the chart. Helm
 replaces the API pod when the marker changes. The deploy waits for TLS and
 runs smoke checks. `preview-destroy.sh` deletes the namespace before external
 state. `preview-link.py` reads exact-address links from API logs.

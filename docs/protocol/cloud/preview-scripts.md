@@ -97,9 +97,9 @@ assertions fail instead of copying secrets or silently choosing another origin.
    Copy the verifier privately into the same Secret, or warn and
    delete that copy when the verifier is missing or malformed, as
    [Preview sign-in](./preview-sign-in.md#deploy) defines. Keep the existing
-   value and marker when the store read fails for another reason.
+   verifier when the store read fails for another reason.
 6. Install or upgrade release `mokly-cloud` in `mkc-preview-pr-N` from the
-   chart's PR overlay and rendered values. Pass the verifier's nonsecret
+   chart's PR overlay and rendered values. Pass the Secret's nonsecret
    rollout marker to Helm for the API pod template. A new marker replaces the
    API pod as part of the upgrade. Wait at most 15 minutes for Helm.
 7. Wait at most 900s for `Certificate/catalogue-tls` Ready; never disable TLS

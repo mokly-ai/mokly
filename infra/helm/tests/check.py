@@ -81,7 +81,7 @@ def check(update=False):
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
             if environment != "preview-pr":
-                check_stable_secret_keys(documents, environment, options, run)
+                check_stable_secret_keys(environment, options, run)
             for workload in ("api", "app", "catalogue"):
                 spec = chart_support.resource(documents, "Deployment", workload)["spec"]
                 min_ready = spec.get("minReadySeconds", 0)

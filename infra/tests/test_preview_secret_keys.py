@@ -11,7 +11,51 @@ import unittest
 from preview_lifecycle_support import LifecycleDouble, ROOT, VERIFIER
 
 
+ROLLOUT_ANNOTATION = "mokly.ai/preview-sign-in-rollout-marker"
+
+
 class PreviewSecretKeysTests(unittest.TestCase):
+    def test_redeploy_that_only_adds_key_changes_rollout_marker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            double = LifecycleDouble(temporary)
+            double.prime("namespace", "pvc", "postgres-secret", "signing-secret", "release", "preview-secret")
+            path = double.state / "preview-secret"
+            before = json.loads(path.read_text())
+            before["data"]["preview-sign-in"] = base64.b64encode(VERIFIER).decode("ascii")
+            old_marker = "a" * 64
+            before["metadata"]["annotations"] = {ROLLOUT_ANNOTATION: old_marker}
+            path.write_text(json.dumps(before))
+
+            result = double.run("preview-deploy.sh")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            after = json.loads(path.read_text())
+            self.assertEqual(set(after["data"]), {"preview-sign-in", "secret-keys"})
+            self.assertEqual(double.stored_verifier(), VERIFIER)
+            marker = after["metadata"]["annotations"][ROLLOUT_ANNOTATION]
+            self.assertRegex(marker, r"^[a-f0-9]{64}$")
+            self.assertNotEqual(marker, old_marker)
+            self.assertEqual(double.helm_rollout_markers(), [marker])
+            calls = double.calls()
+            self.assertEqual(calls.count("replace -f "), 1)
+            self.assertLess(calls.index("replace -f "), calls.index("helm upgrade --install"))
+
+    def test_redeploy_keeps_rollout_marker_when_key_only_secret_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            double = LifecycleDouble(temporary)
+            first = double.run("preview-deploy.sh", VERIFIER_STORE_RESULT="no-versions")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            path = double.state / "preview-secret"
+            before = path.read_bytes()
+            secret = json.loads(before)
+            self.assertEqual(set(secret["data"]), {"secret-keys"})
+            marker = secret["metadata"]["annotations"][ROLLOUT_ANNOTATION]
+
+            result = double.run("preview-deploy.sh", VERIFIER_STORE_RESULT="no-versions")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(double.helm_rollout_markers(), [marker, marker])
+            self.assertNotIn("replace -f ", double.calls())
+
     def test_redeploy_adds_key_without_verifier_and_keeps_it_after_verifier_copy(self):
         with tempfile.TemporaryDirectory() as temporary:
             double = LifecycleDouble(temporary)

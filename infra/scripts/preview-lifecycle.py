@@ -107,8 +107,7 @@ def valid_preview_verifier(value):
 
 def ensure_preview_secret_keys(secret):
     data = secret.setdefault("data", {})
-    created = "secret-keys" not in data
-    if created:
+    if "secret-keys" not in data:
         value = f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}"
         data["secret-keys"] = base64.b64encode(value.encode("ascii")).decode("ascii")
 
@@ -117,7 +116,7 @@ def ensure_preview_secret_keys(secret):
     if match is not None:
         padded = (match[1] + "=").encode("ascii")
         if base64.urlsafe_b64encode(base64.urlsafe_b64decode(padded)) == padded:
-            return created
+            return
     raise ValueError(f"Secret/{PREVIEW_SECRET} has invalid secret-keys")
 
 
@@ -131,7 +130,8 @@ def prepare_preview_secret(store_result, verifier_path, manifest_path):
     }
     if secret.get("kind") != "Secret" or secret["metadata"].get("name") != PREVIEW_SECRET:
         raise ValueError(f"expected Secret/{PREVIEW_SECRET}")
-    added_keys = ensure_preview_secret_keys(secret)
+    previous_data = secret.get("data", {}).copy()
+    ensure_preview_secret_keys(secret)
     annotations = secret["metadata"].setdefault("annotations", {})
     data = secret["data"]
     stored = data.get(PREVIEW_SECRET)
@@ -148,8 +148,8 @@ def prepare_preview_secret(store_result, verifier_path, manifest_path):
             del data[PREVIEW_SECRET]
         else:
             data[PREVIEW_SECRET] = desired
+    if data != previous_data:
         annotations[PREVIEW_ROLLOUT_MARKER] = secrets.token_hex(32)
-    if added_keys or stored != desired:
         write_private(Path(manifest_path), json.dumps(secret))
 
     marker = annotations.get(PREVIEW_ROLLOUT_MARKER, "")
