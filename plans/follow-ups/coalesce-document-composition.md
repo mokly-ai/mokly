@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-10-29, from PR #225 and its completed plan, two follow-ups of its acceptance decision. The records were consolidated on 2026-11-01.
-- **Location:** `crates/mokly-graph/src/session_lookup.rs:27`, `crates/mokly-render/src/stylesheet_cache.rs:81` (`CachedStylesheets::lookup`) and `:190` (`StylesheetBundler::bundle`), `crates/mokly-render/src/stylesheet_commit.rs:44` (`CachedStylesheets::deliver`), and `crates/mokly-render/src/postcss_read_inventory.rs:19`.
+- **Location:** `crates/mokly-graph/src/session_lookup.rs:32`, `crates/mokly-render/src/stylesheet_cache.rs:81` (`CachedStylesheets::lookup`) and `:190` (`StylesheetBundler::bundle`), `crates/mokly-render/src/stylesheet_commit.rs:44` (`CachedStylesheets::deliver`), and `crates/mokly-render/src/postcss_read_inventory.rs:19`.
 - **Reason:** On 2026-10-28 the coordinating agent deferred both cache changes outside the pass scheduler of PR #225. One later branch owns their shared fix.
 
 - **Source:** Review.
@@ -25,7 +25,7 @@
   - Those repeated operations cost about 0.2 s per example pass in total.
   - PR #227 later changed document-key construction. PR #228 bundled stylesheet roots in parallel during graph preparation. Both merged on 2026-10-28.
   - PR #242 shared module evidence across bundles on 2026-10-29. No later repeat count was recorded for either cache.
-  - Graph preparation already bundles every stylesheet root into the render cache, at `crates/mokly-graph/src/graph.rs:129-203`.
+  - Graph preparation already bundles every stylesheet root into the render cache, at `crates/mokly-graph/src/graph.rs:130-204`.
   - After a render cache miss, the pass reads the kept stylesheet text of the generation, at `crates/mokly-graph/src/evaluation.rs:33`. It bundles a root again only when that text has no entry for the root and both caches miss, through the bundler call at line 36.
   - Stylesheet `deliver`, `CachedStylesheets::deliver` at `stylesheet_commit.rs:44`, replays a record's read evidence into each attempt. Sharing a bundle must preserve that replay.
 - **Problem:** Concurrent misses can compose one document key or bundle one stylesheet root more than once.
@@ -44,6 +44,7 @@
   - [stylesheet-rebuild-cache-insert-untested.md](./stylesheet-rebuild-cache-insert-untested.md): the same miss path, a stylesheet rebuild after the render cache misses in `Session::resource`. That item tests the render cache insert after the rebuild, which options C and D here keep. Neither item waits for the other.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md): the same code. Its options C, D, and E serve `CachedStylesheets::bundle` from a hand-off of the class-map pass, and options C and D here let concurrent misses of one root share the work of that call. A change of `bundle` for either item must keep the rule of the other. Neither item waits for the other.
   - [closure-root-compiles-twice-in-batch.md](./closure-root-compiles-twice-in-batch.md): the same code. On a miss, `StylesheetBundler::bundle` first takes the kept closure compilation of that item, at `crates/mokly-render/src/stylesheet_cache.rs:196`, and options C and D here coalesce the misses of the same call. A change of `bundle` for either item must keep the rule of the other. Neither item waits for the other.
+  - [serve-head-reads-base-renders.md](./serve-head-reads-base-renders.md): the same lookup, at `crates/mokly-graph/src/session_lookup.rs:32`. A share of renders in flight by document key must keep the rule of the side that reads, so that a head read never waits for a base render.
 - **Recommendation:** C. It removes both repeated-work paths through one owner while preserving output and evidence. The current measurement establishes its before value.
 - **Action:** fix after merge, apply C, because PR #225 deferred the cache work outside its pass scheduler. Start with current repeat counts, then apply the shared fix in this one branch.
 

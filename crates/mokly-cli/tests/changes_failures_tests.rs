@@ -159,8 +159,13 @@ fn deleting_a_current_referenced_resource_is_build_invalid() {
     git(root.path(), &["init", "--initial-branch=fixture-base"]);
     commit(root.path());
     fs::remove_file(root.path().join("image.svg")).unwrap();
+    let stdout = format!(
+        "{RENDERING}Rendering catalogue (<duration>)\nComparing with fixture-base…\n\
+         Comparing with fixture-base · reading base catalogue\n\
+         Comparing with fixture-base · rendering base catalogue\n"
+    );
     assert!(
-        failure(root.path(), "fixture-base", "build-invalid", RENDERING).contains("missing target")
+        failure(root.path(), "fixture-base", "build-invalid", &stdout).contains("missing target")
     );
 }
 

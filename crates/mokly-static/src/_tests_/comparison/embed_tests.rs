@@ -5,12 +5,12 @@ use std::sync::Arc;
 
 use mokly_model::review_affected::ReviewSide;
 
-use crate::comparison_facts::DocumentFacts;
-use crate::comparison_files::{generated_snapshot_path, write_before};
+use crate::comparison_files::generated_snapshot_path;
+use crate::comparison_pass_files::BeforeFiles;
 use crate::stage_support::{Writes, active, writer, writer_with_spill_limit};
 use crate::stage_writer::StageWriter;
 
-use super::marker_support::{classified, generation_with_public_files};
+use super::marker_support::{classified, generation_with_public_files, rendered_artifact};
 use super::marker_tests::assert_marker_and_retention;
 use super::support::comparison;
 
@@ -158,9 +158,9 @@ fn public_wrappers_keep_only_active_html_embed_sources() {
 
 #[test]
 fn restores_late_embed_targets_and_removes_the_scratch_directory() {
-    let (mut stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
-    assert_marker_and_retention(&mut stage, &writes);
-    assert_spill(&writes.lock().unwrap(), 1);
+    let (stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
+    assert_marker_and_retention(stage, &writes);
+    assert_spill(&writes.lock().unwrap(), 10);
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn unresolved_local_addresses_keep_all_buffered_and_spilled_documents() {
         let writes = writes.lock().unwrap();
         let case = file.map_or("generated base", |(name, _)| name);
         assert_eq!(before_documents(&writes, &root), expected, "{case}");
-        assert_spill(&writes, 1);
+        assert_spill(&writes, expected.len() - 2);
     }
 }
 
@@ -243,34 +243,29 @@ fn write_fixture(
         ("topic", None, "<p>Topic</p>"),
         ("unread", None, "<p>Unread</p>"),
     ];
-    // Mark three pages as framed so the writer inspects them and holds their bytes.
-    let mut framed = vec!["spare", "topic/child", "topic"];
     if let Some((path, html)) = base {
         views.push((path, None, html));
-        framed.push(path);
     }
-    let before = generation_with_public_files(
-        &views,
-        ReviewSide::Before,
-        Some(b"p {}"),
-        Default::default(),
-        public_files,
-    );
-    let after =
-        generation_with_public_files(&views, ReviewSide::After, None, Default::default(), &[]);
+    let before =
+        generation_with_public_files(&views, ReviewSide::Before, Some(b"p {}"), public_files);
+    let after = generation_with_public_files(&views, ReviewSide::After, None, &[]);
     let mut comparison = comparison(Arc::new(before), Arc::new(after));
-    comparison.entries = classified(&views, &views, &framed, &[]);
-    let mut pending = stage.comparison().unwrap();
-    write_before(
-        comparison.before.as_ref(),
-        comparison.after.as_ref(),
-        &DocumentFacts::new(&comparison),
-        &mut Default::default(),
-        &Default::default(),
-        &mut pending,
-    )
-    .unwrap();
-    pending.finish().unwrap()
+    comparison.entries = classified(&views, &views, &[]);
+    let mut before = BeforeFiles::new(stage, comparison.before.clone()).unwrap();
+    for (path, _, html) in views {
+        before
+            .write(
+                &format!("{path}/index.html"),
+                &rendered_artifact(html),
+                true,
+            )
+            .unwrap();
+    }
+    before
+        .close(&comparison, &mut Default::default(), &Default::default())
+        .unwrap()
+        .finish()
+        .unwrap()
 }
 
 fn before_documents<'a>(writes: &'a Writes, root: &str) -> Vec<(&'a str, &'a [u8])> {

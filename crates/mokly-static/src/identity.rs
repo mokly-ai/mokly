@@ -40,13 +40,7 @@ pub(crate) fn finalize(
         writer.write(&viewer(&format!("entries/{path}.json")), &bytes)?;
     }
     let index_digest = digest(&json(index));
-    index.deployment_id = digest_paths(
-        writer
-            .entries()
-            .iter()
-            .map(|entry| (entry.path.as_str(), entry.sha256.as_str()))
-            .chain([(INDEX, index_digest.as_str())]),
-    );
+    index.deployment_id = writer.deployment_id(&index_digest);
     writer.write(INDEX, &json(index))
 }
 

@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, Weak};
 
 use crate::cache::Artifact;
+use crate::cache_handle::{RenderOrigin, RenderRead};
 use crate::error::{InternalError, Result};
 
 enum State {
@@ -18,6 +19,7 @@ enum State {
 struct Rendered {
     cached: Weak<Artifact>,
     shared: Option<Arc<Artifact>>,
+    origin: RenderOrigin,
 }
 
 pub(crate) struct Flight {
@@ -81,7 +83,7 @@ impl Flights {
         }
     }
 
-    pub(crate) fn read(&self, route: &str) -> Option<Result<Arc<Artifact>>> {
+    pub(crate) fn read(&self, route: &str) -> Option<Result<RenderRead>> {
         let flight = self.entries.get(route)?;
         let mut state = flight
             .state
@@ -106,7 +108,13 @@ impl Flights {
                         return None;
                     };
                     return match result {
-                        Ok(value) => value.shared.or_else(|| value.cached.upgrade()).map(Ok),
+                        Ok(value) => {
+                            let artifact = value.shared.or_else(|| value.cached.upgrade())?;
+                            Some(Ok(RenderRead {
+                                artifact,
+                                origin: value.origin,
+                            }))
+                        }
                         Err(error) => Some(Err(error)),
                     };
                 }
@@ -125,12 +133,13 @@ impl Flight {
         }
     }
 
-    pub(crate) fn complete(&self, result: Result<Arc<Artifact>>) {
+    pub(crate) fn complete(&self, result: Result<RenderRead>) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let reader = matches!(*state, State::Running { reader: true });
-        let result = result.map(|artifact| Rendered {
-            cached: Arc::downgrade(&artifact),
-            shared: reader.then_some(artifact),
+        let result = result.map(|read| Rendered {
+            cached: Arc::downgrade(&read.artifact),
+            shared: reader.then_some(read.artifact),
+            origin: read.origin,
         });
         *state = State::Ready(result);
         self.changed.notify_all();

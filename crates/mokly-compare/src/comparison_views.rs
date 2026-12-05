@@ -121,7 +121,10 @@ pub(crate) fn collect(
     memo: &dyn ResourceMemo,
     plans: [&PlanIndex<'_>; 2],
     mut reuse: Option<&mut Collection>,
-    policy: UncapturedPreparation,
+    (policy, sink): (
+        UncapturedPreparation,
+        Option<&dyn crate::comparison_pipeline::view_sink::ViewSink>,
+    ),
 ) -> Result<Vec<PairViews>> {
     let [before, after] = generations;
     let pairs = &pairing.entries;
@@ -143,10 +146,18 @@ pub(crate) fn collect(
             transparent.each_ref().map(|policy| policy.cache_identity()),
         ));
     }
-    let reads = (policy == UncapturedPreparation::Workers)
+    let view_pass_window = if policy == UncapturedPreparation::Workers && sink.is_some() {
+        before
+            .view_pass_session()
+            .and_then(|session| session.view_pass_window())
+    } else {
+        None
+    };
+    let reads = (policy == UncapturedPreparation::Workers && view_pass_window.is_none())
         .then(|| SideReadLimit::new(before.capture_parallelism()));
     let preparation: &dyn ViewPreparation = &Preparation {
         reads: reads.as_ref(),
+        view_pass: view_pass_window.is_some(),
         probes: probes.as_ref(),
         recording: recording.as_deref(),
         before: before.as_ref(),
@@ -188,12 +199,14 @@ pub(crate) fn collect(
         preparation,
         before.as_ref(),
         after.as_ref(),
-        before.comparison_parallelism().max(1).saturating_mul(2),
+        view_pass_window
+            .unwrap_or_else(|| before.comparison_parallelism().max(1).saturating_mul(2)),
         probes.as_deref(),
         policy,
     );
     let (outcome, admitted_views) = {
         let mut stream = ViewStream {
+            sink,
             reuse,
             routes: Box::new(routes),
             slots: &slots,

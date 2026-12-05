@@ -142,7 +142,7 @@ fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsag
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     assembler
-        .assemble(request(&config(), graph), stage)
+        .assemble(request(&config(), graph), stage, None)
         .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();

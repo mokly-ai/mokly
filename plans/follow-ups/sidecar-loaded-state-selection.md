@@ -57,7 +57,7 @@
     process before its warm-up ends still loads the runtime packages and
     evaluates the generation from a cold start.
   - Serve keeps a base capture of at most 256 MiB, at
-    `crates/mokly-compare/src/capture_weight.rs:12`. A view outside it renders
+    `crates/mokly-compare/src/capture_weight.rs:9`. A view outside it renders
     again through the kept base and needs a base process. After the return
     pass, that render can replace a head process that the next edit needs.
   - The options check of 2026-11-18 named this wider policy as the wider fix
@@ -93,6 +93,15 @@
     eviction rather than the immediate restore. D combines B and C after
     measurements establish the replacement policy. C and D can extend the B
     rank to the state that a root switch destroys.
+  - Since 2026-12-04, the view pass of a `build` or `publish` with Changes
+    also moves processes between the roots through `acquire`. With one
+    sidecar, the process changes root each time the one read passes to the
+    other side. With more, when one side has no reads left to start, the
+    other side gets one more read for each whole 220 reads that it still has
+    to start, and those reads can replace idle processes of the first root,
+    under
+    `docs/protocol/mokly-sidecar-root-scheduling.md#view-pass-reads`. So C and
+    D also choose which process the view pass replaces.
 - **Problem:** Under option B, the pool weighs the generation state that a
   call uses, but only among the idle processes of its root. It still chooses
   the process that changes root by queue order and the warm head process
@@ -149,7 +158,8 @@
     options changes the Generation Affinity rule, so that requested documents
     wait for the process that holds the new generation. Design the two
     together.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same kind of cause in the build's head capture, at the same `capture_weight.rs` file. A disk store for views outside the capture could serve both captures.
+  - [head-only-builds-view-pass.md](./head-only-builds-view-pass.md): the same file. Its work changes `crates/mokly-compare/src/capture_weight.rs`, which this item cites for Serve's base capture bound. Serve keeps that capture. Neither item waits for the other.
+  - [capture-summary-charge-skips-block-rounding.md](./capture-summary-charge-skips-block-rounding.md): the same file. Its option B can add an import to `capture_weight.rs`, which moves the line that this item cites. Update that line in the same change.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.
