@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the review of pull request #706, branch `calummoore/desktop-smoke-keeps-failure-evidence-jskd`, finding 1.
 - **Location:** `observeFrames` in `packages/desktop/src/_tests_/frame-record.ts:99-188`, the init script that writes the frame record. The catch of the viewer in `packages/viewer/src/shell/frame_mount_hook.ts:209-216`, which keeps only the frame state of a mount rejection. The two other paths to `error`: the error event at `frame_mount_hook.ts:152-159`, and the failed usage update at `packages/viewer/src/shell/frame_session_usage.ts:88-96`. For option D: `ShellFrameStatus` at `frame_session_usage.ts:17-18`, the frame state attribute at `packages/viewer/src/shell/canvas_live_frame.tsx:129`, `canvas_reading.tsx:70`, and `canvas_use_case_frame.tsx:101`, the frame failure rule at `docs/protocol/mokly-viewer.md:104-111`, and the custom adapter rejection cases at `tests/browser/frame_hook_lifecycle.spec.ts:78-129`.
-- **Reason:** The recommended option changes the viewer, outside the test-only scope that Cal chose on 2026-12-04 for the evidence of the desktop smoke flake.
+- **Reason:** On 2026-12-05 Cal chose to keep this item for after the merge of the element inspection plan. The recommended option changes the viewer, outside the test-only scope that Cal chose on 2026-12-04 for the evidence of the desktop smoke flake.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -60,4 +60,4 @@
   - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`: the same gap. The viewer reports no frame failure to its host. D here puts the code on the frame element, not in an event, so the frame-failure event that its **Left out** names stays out.
   - `plans/follow-ups/desktop-ci-failure-evidence-not-uploaded.md`: the same evidence. A failed CI run keeps only the printed lines of each frame record, and C here writes its lines into the same record. Neither item waits for the other.
 - **Recommendation:** D, because every path to `error` gets its code with no hook into the bundle. If Cal keeps the test-only scope of his answer of 2026-12-04 for the flake, C.
-- **Action:** ask the user, because D changes the viewer outside the test-only scope that Cal chose on 2026-12-04, and C couples the test to the bundler.
+- **Action:** ask the user when a branch takes this item after the merge, because D changes the viewer outside the test-only scope that Cal chose on 2026-12-04, and C couples the test to the bundler. Cal chose on 2026-12-05 to handle it after the merge.
