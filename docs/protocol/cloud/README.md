@@ -176,7 +176,8 @@ Change a doc only when a requirement or a decision changes.
   screen and the browser page that issues a desktop grant.
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
-  [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane.
+  [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane;
+  [Agents panes](./settings-dialog-agents.md) owns the two panes of agent logins.
 - [Settings mockups](./settings-mockups.md) — pane paths, states and modal/layer drawings.
 - [Viewer](./viewer.md) — the viewer as the application, the private artifact
   limit and catalogue isolation; [Viewer host](./viewer-host.md) owns the

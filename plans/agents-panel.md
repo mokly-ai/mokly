@@ -1977,6 +1977,9 @@ My calls of 2026-12-05, from the drawings of Milestone 40:
 - Remove's label is plain Remove, as GitHub's Remove is, and no drawing shows
   a refused Remove, as none shows a refused GitHub Remove. The write-failure
   rules of the settings dialog apply to it.
+- While Connect's write runs, neither Escape nor a press outside closes the
+  modal, as every settings modal with a write keeps its write. Found by the
+  docs of Milestone 41.
 
 **Replaced design calls**
 
@@ -2864,9 +2867,13 @@ The report of the drawings, the check logs and the screenshots are in
 
 Depends on: 40
 
-- [ ] State in `settings-dialog.md`, "Agents Panes", the words of the
+- [x] State in `settings-dialog.md`, "Agents Panes", the words of the
       drawings of Milestone 40: the Connect write, the Remove question and
-      its write, and the panes of a deployment without the login key.
+      its write, and the panes of a deployment without the login key. The
+      section moved to its own page, `settings-dialog-agents.md`, because the
+      new words passed the 250-line cap of `settings-dialog.md`.
+
+The report of the docs implementor is in `.context/agents-panel/m41/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

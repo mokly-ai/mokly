@@ -8,7 +8,7 @@ a refused login, and the order in which a turn picks one.
 [Agent sessions](./agent-sessions.md) owns the sessions and their turns,
 [Model gateway](./model-gateway.md) the gateway that adds a login to each model
 request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
-[Settings dialog](./settings-dialog.md#agents-panes) the two Agents panes.
+[Agents settings panes](./settings-dialog-agents.md) the two Agents panes.
 
 ## Kinds Of Login
 
@@ -116,7 +116,7 @@ cache headers and error envelopes. `{agent}` is `claude`.
   deletes the login with its mark.
 - A report about a login that was replaced or removed marks nothing.
 - The Agents panes show each refused login, as
-  [Settings dialog](./settings-dialog.md#agents-panes) says.
+  [Agents settings panes](./settings-dialog-agents.md#refused-logins) says.
 
 ## Login Order
 
