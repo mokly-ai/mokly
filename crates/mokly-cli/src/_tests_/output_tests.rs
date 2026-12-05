@@ -2,17 +2,27 @@
 
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::output::{Mode, Style, bounded, select};
+use crate::output::{Mode, Reporter, Style, bounded, select};
 use crate::redaction::Redactor;
 
 #[test]
 fn reporter_selection_follows_the_protocol_precedence() {
-    assert_eq!(select(true, Some("rich"), None, true), Mode::Plain);
-    assert_eq!(select(false, Some("plain"), None, true), Mode::Plain);
-    assert_eq!(select(false, Some("rich"), Some("1"), false), Mode::Rich);
-    assert_eq!(select(false, None, Some("1"), true), Mode::Plain);
-    assert_eq!(select(false, Some("unknown"), Some(""), true), Mode::Rich);
-    assert_eq!(select(false, None, None, false), Mode::Plain);
+    let plain = Reporter::Text(Mode::Plain);
+    let rich = Reporter::Text(Mode::Rich);
+    assert_eq!(select(true, Some("rich"), None, true, false), plain);
+    assert_eq!(select(false, Some("plain"), None, true, false), plain);
+    assert_eq!(select(false, Some("rich"), Some("1"), false, false), rich);
+    assert_eq!(select(false, None, Some("1"), true, false), plain);
+    assert_eq!(select(false, Some("unknown"), Some(""), true, false), rich);
+    assert_eq!(select(false, None, None, false, false), plain);
+    assert_eq!(select(true, Some("json"), None, true, true), plain);
+    assert_eq!(
+        select(false, Some("json"), Some("1"), false, true),
+        Reporter::Json
+    );
+    assert_eq!(select(false, Some("json"), Some("1"), true, false), plain);
+    assert_eq!(select(false, Some("json"), None, true, false), rich);
+    assert_eq!(Reporter::Json.text_mode(), Mode::Plain);
 }
 
 #[test]

@@ -1,0 +1,34 @@
+# The link accepts host origins that Serve refuses
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, found while it built `--host-origin`.
+- **Location:** `crates/mokly-link/src/wire/exchange/answer.rs:185-195` (`valid_origin`) and `:144-145` (its use, which gives `AnswerError::HostOrigin`). `crates/mokly-server/src/host_origin.rs:27-54` (`HostOrigin::from_str`). `crates/mokly-cli/src/connect/serve/launch.rs:107` (the serve arguments) and `crates/mokly-cli/src/connect/serve/supervisor.rs:52-87` (the restart loop). `packages/frame/src/probe/values.ts:123-124` (`hostOrigin` of the frame probe). `docs/protocol/mokly-connect-link.md` (the `hostOrigin` field of the exchange answer) and `docs/protocol/mokly-serve-host.md`, section "The Option".
+- **Reason:** The fix changes the exchange answer check of `mokly-link`, which the branch that found it did not change, and every option adds a refusal or a failure where `connect` now retries.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Exchange answer:** the 200 answer of the host to `mokly connect`, whose `hostOrigin` field names the origin that the local serve must admit.
+  - **Host origin:** the value of `mokly serve --host-origin {origin}`, which `mokly connect` sets from `hostOrigin`.
+- **Background:**
+  - `valid_origin` accepts a `hostOrigin` of the form `{scheme}://{authority}` whose authority does not end with `:` and holds no `/`, `\`, `?`, `#`, or `@`, with no whitespace or control character, when the URL has a host. A value that fails gives `AnswerError::HostOrigin`, which `connect` reports as `connect-refused` with "The host answered the exchange with an invalid link." (`crates/mokly-cli/src/connect/exchange.rs:53-57`).
+  - Serve accepts the same values, except a `file:` origin, which the serve host page excludes, as the frame probe wire protocol excludes it.
+  - `mokly connect` starts serve with `--host-origin {hostOrigin}` (`launch.rs:107`). When serve exits, `connect` starts it again after a delay from 1 to 30 seconds (`crates/mokly-cli/src/connect/backoff.rs:9-10`).
+  - `connect` runs the CLI of the checkout when its `serve --help` lists `--host-origin` (`crates/mokly-cli/src/connect/serve/select.rs:78-81`), so that CLI can be another release with another rule.
+  - The frame probe has a third check, `hostOrigin` in `packages/frame/src/probe/values.ts:123-124`, which also accepts `file://host`, although its comment says that the form excludes `file://`.
+- **Problem:** An exchange answer with `"hostOrigin": "file://host"` passes the link check. Serve then refuses the value with `cli-invalid` at each start.
+- **Impact if no action:** Serve never starts, and `connect` starts it again every 30 seconds until it ends. The host sees `starting` and `stopped` status lines in turn, and the terminal of the machine shows the `[mokly/cli-invalid]` line of serve at each start. The cloud host sends its app origin (`crates/mkc-api/src/connect/exchange.rs:76`), so no current host meets it.
+- **Root question:** How does a machine end up with a `hostOrigin` that its serve admits, or a clear refusal?
+- **Options:**
+  - **A.** Refuse an exchange answer whose `hostOrigin` is a `file:` origin, with the refusal of an invalid answer, and say so on the link page. `connect` then ends with `connect-refused`. A later rule change in Serve can open the gap again. Effort: Small.
+  - **B.** Keep the answer check, and make `connect` end with an error before it starts serve when the parser of its own Serve refuses the value. A checkout CLI of another release can still refuse it. Effort: Small.
+  - **C.** Move one host origin rule into `mokly-model`, the only Mokly crate that both `mokly-link` and `mokly-server` use, and check the answer and the option with it. `mokly-model` has `url` but not `http`, so the shared type holds the checked text, and `mokly-server` builds its header values from it. A checkout CLI of another release can still differ. Effort: Medium.
+- **Left out:** Changing nothing and documenting the loop, because the host still gets no screens and no cause.
+- **Wider fix:** C. One rule for both checks keeps the link and the bundled serve equal. The frame probe check of `values.ts` could follow the same rule in a separate branch.
+- **Previous examples:** `plans/follow-ups/storybook-url-schema-host-rule.md`: two checks of one value that accept different sets.
+- **Related:**
+  - `plans/follow-ups/serve-host-origin-names-one-origin.md`: a stricter Serve rule there widens the gap here. Decide both together. C here can carry the rule that the user chooses there.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: its option B makes Serve refuse an `http:` host origin off a loopback host and every `ws:` or `wss:` host origin, which widens the gap here. Decide both together.
+  - `plans/follow-ups/serve-json-report-line-limit.md`: a weak link. The same file, `crates/mokly-cli/src/connect/serve/launch.rs`, and the same kind of gap: `connect` can run a serve of another release, and a mismatch then leaves the host with only `starting` or `stopped` status lines.
+- **Recommendation:** C. The link and the bundled serve then share one rule, and the answer fails at the exchange with `connect-refused`.
+- **Action:** ask the user, because each option adds a refusal or a failure where `connect` now retries, and the always-on rules leave each new refusal to the user.

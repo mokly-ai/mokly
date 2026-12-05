@@ -36,6 +36,8 @@ pub(in crate::connect) struct Supervisor<'a> {
     pub(in crate::connect) pause: &'a dyn Pause,
     pub(in crate::connect) bundled: &'a SelectedCli,
     pub(in crate::connect) checkout: &'a Checkout,
+    /// The browser origin that the host supplied with the exchange.
+    pub(in crate::connect) host_origin: &'a str,
     pub(in crate::connect) publish: &'a (dyn Fn(ServeState) + Send + Sync),
     pub(in crate::connect) address: &'a ServeAddress,
     pub(in crate::connect) reporter: &'a Arc<Reporter>,
@@ -90,9 +92,12 @@ impl Supervisor<'_> {
         cli: &SelectedCli,
         stop: &CancellationToken,
     ) -> Result<Option<Duration>, LaunchError> {
-        let mut process = self
-            .launcher
-            .start(cli, &self.checkout.config, self.reporter.clone())?;
+        let mut process = self.launcher.start(
+            cli,
+            &self.checkout.config,
+            self.host_origin,
+            self.reporter.clone(),
+        )?;
         self.reporter.lines().serve(cli.source, &cli.version);
         let mut ready = None;
         loop {

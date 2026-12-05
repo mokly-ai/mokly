@@ -28,7 +28,6 @@ use {
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
     mokly_cli::connect::serve::launch::SystemLauncher,
-    mokly_cli::connect::serve::report::PlainReport,
     mokly_cli::connect::serve::select::{SelectedCli, SystemProbe},
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
@@ -125,7 +124,6 @@ pub(super) fn run(
         origin: &LoopbackOrigin,
         launcher: &SystemLauncher {
             groups: groups.clone(),
-            report: Arc::new(PlainReport),
         },
         probe: &SystemProbe { groups },
         runner: &ComposedRunner,

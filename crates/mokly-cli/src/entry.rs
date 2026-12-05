@@ -19,6 +19,7 @@ use mokly_cli::version::VERSION;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
+use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
 use crate::{entry_connect, entry_publish, entry_serve};
 
@@ -37,15 +38,18 @@ pub(super) fn main() -> ExitCode {
         Redactor::collect(&arguments, token.as_ref().map(Secret::expose))
             .with_secret(connect_code.as_ref().map(Secret::expose)),
     );
+    let parsed = parse(&arguments);
+    let reporter = select(
+        arguments
+            .iter()
+            .any(|argument| argument == "--debug-timings"),
+        env::var("MOKLY_OUTPUT").ok().as_deref(),
+        env::var("CI").ok().as_deref(),
+        io::stdout().is_terminal(),
+        matches!(&parsed, Ok(cli) if matches!(cli.command, None | Some(Verb::Serve(_)))),
+    );
     let style = Style {
-        mode: select(
-            arguments
-                .iter()
-                .any(|argument| argument == "--debug-timings"),
-            env::var("MOKLY_OUTPUT").ok().as_deref(),
-            env::var("CI").ok().as_deref(),
-            io::stdout().is_terminal(),
-        ),
+        mode: reporter.text_mode(),
         color: env::var_os("NO_COLOR").is_none()
             && (env::var_os("FORCE_COLOR").is_some()
                 || (io::stderr().is_terminal()
@@ -64,7 +68,7 @@ pub(super) fn main() -> ExitCode {
         columns: crate::test_faults::columns(style.columns),
         ..style
     };
-    let mut cli = match parse(&arguments) {
+    let mut cli = match parsed {
         Ok(cli) => cli,
         Err(ParseError::Help(help)) => {
             terminal.stdout(&help);
@@ -109,7 +113,9 @@ pub(super) fn main() -> ExitCode {
         Some(Verb::Serve(command)) => (&command.common, &command.options),
         _ => (&cli.common, &cli.serve),
     };
-    entry_serve::run(common, options, &style, redactor, terminal)
+    let reporter = Arc::new(ServeTerminal::new(terminal, reporter));
+    let status = entry_serve::run(common, options, &style, redactor, reporter.clone());
+    reporter.finish(status)
 }
 
 #[cfg(unix)]

@@ -8,7 +8,7 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04. Decisions 204, 205, 206 and 209 were
 settled on 2026-12-05 as design calls under agents-panel decision 181 C.
-Decisions 203 and 208 are open.
+Decisions 203, 208, 210 and 211 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -726,6 +726,53 @@ stays 14. The item as it was asked follows.
 - **Action:** ask the user, because the options trade money against link
   capacity and the risk of a stopped pod, and no option is clearly best.
 
+### 210. A host origin can match none or many (open)
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Implementation, item 340 of Milestone 14.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-server/src/host_origin.rs:27-54`, "The Option"
+  of `docs/protocol/mokly-serve-host.md`, and the follow-up item
+  `plans/follow-ups/serve-host-origin-names-one-origin.md`, which holds the
+  full item.
+- **Problem:** Serve accepts `--host-origin` values such as `https://*`,
+  upper-case or default-port forms, and Unicode hosts. A browser never sends
+  some of them, so they never match. A `*` host makes `frame-ancestors` a
+  wildcard. No current host passes such a value.
+- **Root question:** How does serve make sure that `--host-origin` names
+  exactly one browser origin, in the CORS header and in `frame-ancestors`?
+- **Options:** A, refuse a `*` host. B, refuse a value that is not its own
+  serialized origin, and a `*` host. C, B and refuse a host that is not a
+  valid CSP host, after a browser check. D, use the serialized form and
+  refuse only a `*` host. Each is Small.
+- **Wider fix:** C.
+- **Recommendation:** B. Each accepted value then names one origin.
+- **Action:** ask the user, because every option adds a refusal, which
+  decision 181 C of the agents-panel plan leaves to Cal.
+
+### 211. The serve JSON report has no stated line limit (open)
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Review, item 346 of Milestone 14.
+- **Category:** Docs or spec.
+- **Location:** `crates/mokly-cli/src/connect/serve/report.rs:7-8`, "JSON
+  Reporter" of `docs/protocol/mokly-serve-host.md`, and the follow-up item
+  `plans/follow-ups/serve-json-report-line-limit.md`, which holds the full
+  item.
+- **Problem:** `connect` drops every report line over 1,024 bytes. No page
+  states the limit, and the contract lets a later serve add fields.
+- **Root question:** How can serve add startup information while every
+  reader still finds its address?
+- **Options:** A, state the 1,024-byte limit. B, keep `listening` and
+  `ready` fixed and put new data in new lines. C, remove the bound. D, A and
+  a warning when `connect` drops a line or gets `ready` without a usable
+  address. E, parse the known fields as the line arrives (Large).
+- **Wider fix:** B.
+- **Recommendation:** D. Writers see the limit, and `connect` names the
+  cause of a start that never gets ready.
+- **Action:** ask the user, because each option is a new rule for hosts,
+  which decision 181 C of the agents-panel plan leaves to Cal.
+
 ## Design
 
 ### Design calls of the brainstorm, 2026-12-02
@@ -1178,9 +1225,9 @@ Milestone 14.
 - [x] Find the checkout's CLI, fall back to the own binary, and supervise
       serve. Needed by agents-panel Milestone 12.
       Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
-- [ ] Pass `--host-origin` and the JSON reporter to serve, after Milestone
+- [x] Pass `--host-origin` and the JSON reporter to serve, after Milestone
       14 has given serve the flag. Unblocked by decision 200 F.
-      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
 - [x] Exchange the code, take the code and the endpoint from the
       environment too, hold the link, and reconnect with a delay from 1
       second up to 30 seconds, or the `Retry-After` of a refusal. Needed by
@@ -1766,18 +1813,24 @@ them up.
 Depends on: 2. Decision 200 F moved local mode Milestone 4 here. Each TODO
 follows that milestone as written in `plans/desktop-local-mode.md`.
 
-- [ ] Add `--host-origin` and the JSON reporter mode to the grammar in
+- [x] Add `--host-origin` and the JSON reporter mode to the grammar in
       `crates/mokly-cli/src/parsing.rs`, with the help snapshot.
-- [ ] Add the CORS on every response, the `frame-ancestors` and the render
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Add the CORS on every response, the `frame-ancestors` and the render
       authorization of the host origin in `crates/mokly-server`, next to
       `security.rs`.
-- [ ] Inject the frame probe into served documents when a host origin is set.
-- [ ] Write the JSON report lines for the listening, ready, failed and stopped
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Inject the frame probe into served documents when a host origin is set.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Write the JSON report lines for the listening, ready, failed and stopped
       states.
-- [ ] Add HTTP tests under `crates/mokly-server/tests/http` for each admitted
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Add HTTP tests under `crates/mokly-server/tests/http` for each admitted
       and each refused origin.
-- [ ] Update `crates/mokly-cli/README.md`, `docs/guides/cli/serve.md`, and
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Update `crates/mokly-cli/README.md`, `docs/guides/cli/serve.md`, and
       the status line of `docs/protocol/mokly-serve-host.md`.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
 
 My calls of 2026-12-04, made when `docs/protocol/mokly-serve-host.md` stated
 the contract: documents carry `frame-ancestors 'self' {origin}`, so that
@@ -1787,3 +1840,52 @@ decision 200 rejected option C for removing Serve's render check. This
 milestone names the option that selects the JSON reporter and the fields of
 its lines, and it updates `docs/protocol/mokly-terminal-help.md` with the
 new help text.
+
+My calls of 2026-12-05, made when the milestone was built:
+
+- `MOKLY_OUTPUT=json` selects the JSON reporter for Serve only, as the fourth
+  [output mode rule](../docs/protocol/mokly-terminal-output.md#output-mode),
+  because it follows the existing selection model.
+  Not chosen: a `--json` Serve flag, because `--debug-timings` always selects
+  plain mode, so the flag needs a new precedence rule or a refusal of the
+  pair. Not chosen: a `--reporter` option, because plain and rich have no
+  option. So the first TODO adds only `--host-origin` to the grammar.
+- In the [JSON reporter](../docs/protocol/mokly-serve-host.md#json-reporter),
+  stdout carries only the four JSON lines, and stderr carries the plain
+  output. `failed` carries no code or message, because the plain errors on
+  stderr already give them, and each failure path formats its own
+  diagnostics. Hosts ignore unknown states and fields, so that later versions
+  can add them.
+- A `cli-invalid` failure writes no JSON line, also when it comes from an
+  environment value that Mokly checks after parsing, such as `MOKLY_SIDECARS`.
+  Reason: Serve refuses its options before it starts, so no Serve state
+  exists, and every `cli-invalid` exit then looks the same to a host. Not
+  chosen: a `failed` line for the checks after parsing only, because a host
+  could not tell which `cli-invalid` exit writes one.
+- Render-route preview documents get the frame probe too, because a host that
+  edits props mounts the preview frame through the cross-origin adapter, which
+  waits for the probe. Serve's own shell keeps its preview frames
+  script-disabled, so the script stays inert there.
+- Serve sends no `Access-Control-Allow-Credentials`, because Serve uses no
+  cookie or HTTP authentication, a desktop host reads Serve without
+  credentials, and a session host in front of Serve answers credentialed CORS
+  itself. The preflight answer has no `Access-Control-Max-Age`.
+- Serve reuses `inject` of `mokly-static` through a new dependency of
+  `mokly-server` on `mokly-static`, so a reserved attribute fails a served
+  document as it fails the static build. Not chosen: a move of the injection
+  into `mokly-html`, because it moves the code and the tests of two more
+  crates.
+- The validity of `--host-origin` is the syntax rule of
+  [the option](../docs/protocol/mokly-serve-host.md#the-option). That rule
+  accepts every `hostOrigin` that the link accepts, except a `file:` origin. A
+  stricter rule waits for the user, because it adds a refusal: item 340, in
+  [`serve-host-origin-names-one-origin.md`](./follow-ups/serve-host-origin-names-one-origin.md).
+  It would refuse a `*` in the host, which CSP reads as a wildcard, and the
+  forms that a browser never sends, such as upper case and default ports.
+- `connect` reports serve as ready after the `ready` line of serve, with the
+  address of its `listening` line. `PlainReport` goes, because every CLI that
+  `connect` runs has `--host-origin`.
+
+Evidence of 2026-12-05: `.context/mokly-connect/m14/` holds the failure of each
+new test before its code, the 10-run counts, the gate logs, and the browser
+smoke test of a host page on another origin.

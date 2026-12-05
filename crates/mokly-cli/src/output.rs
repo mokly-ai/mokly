@@ -6,7 +6,7 @@ use crate::codes::Code;
 use crate::errors::Failure;
 use crate::redaction::Redactor;
 
-/// Selected terminal reporter.
+/// Text presentation used by a terminal reporter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {
     /// Stable automation output.
@@ -15,24 +15,48 @@ pub enum Mode {
     Rich,
 }
 
+/// Reporter selected for one invocation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Reporter {
+    /// Write text in the selected style.
+    Text(Mode),
+    /// Write Serve states as JSON lines and plain text to stderr.
+    Json,
+}
+
+impl Reporter {
+    /// Text formatting remains plain for the Serve JSON reporter.
+    pub fn text_mode(self) -> Mode {
+        match self {
+            Self::Text(mode) => mode,
+            Self::Json => Mode::Plain,
+        }
+    }
+}
+
 /// Select one reporter before command work starts.
-pub fn select(debug_timings: bool, output: Option<&str>, ci: Option<&str>, tty: bool) -> Mode {
-    if debug_timings || output == Some("plain") {
-        return Mode::Plain;
-    }
-    if output == Some("rich") {
-        return Mode::Rich;
-    }
-    if ci.is_some_and(|ci| !ci.is_empty()) {
-        return Mode::Plain;
-    }
-    if tty { Mode::Rich } else { Mode::Plain }
+pub fn select(
+    debug_timings: bool,
+    output: Option<&str>,
+    ci: Option<&str>,
+    tty: bool,
+    serve: bool,
+) -> Reporter {
+    let mode = match (debug_timings, output) {
+        (true, _) | (_, Some("plain")) => Mode::Plain,
+        (_, Some("rich")) => Mode::Rich,
+        (_, Some("json")) if serve => return Reporter::Json,
+        _ if ci.is_some_and(|ci| !ci.is_empty()) => Mode::Plain,
+        _ if tty => Mode::Rich,
+        _ => Mode::Plain,
+    };
+    Reporter::Text(mode)
 }
 
 /// Presentation settings read by the binary, independently of mode selection.
 #[derive(Clone)]
 pub struct Style {
-    /// Selected reporter.
+    /// Text presentation mode.
     pub mode: Mode,
     /// Whether the error stream supports colour.
     pub color: bool,
