@@ -52,25 +52,61 @@ fn normalizes_product_inputs() {
 
 #[test]
 fn validates_git_branch_names() {
-    for value in ["main", "feature/cloud-builds", "build's-branch"] {
-        assert!(branch(value), "{value:?}");
-    }
-    for value in [
-        "-option",
-        "",
-        "HEAD..main",
-        "a@{b",
-        "a b",
-        "a\nb",
-        "a//b",
-        "a.lock",
-        ".main",
-        "a.",
-        "@",
-        "a\\b",
+    // Each expected value comes from Git 2.43.0's `git check-ref-format --branch`,
+    // run outside a repository.
+    for (value, expected) in [
+        ("main", true),
+        ("feature/cloud-builds", true),
+        ("build's-branch", true),
+        ("HEAD", false),
+        ("@", true),
+        ("a./b", true),
+        ("a.", false),
+        ("a/b.", false),
+        ("-option", false),
+        ("", false),
+        ("HEAD..main", false),
+        ("a@{b", false),
+        ("@{-1}", false),
+        ("a b", false),
+        ("a\nb", false),
+        ("a\tb", false),
+        ("a\u{1f}b", false),
+        ("a\u{7f}b", false),
+        ("a//b", false),
+        ("/a", false),
+        ("a/", false),
+        ("a.lock", false),
+        ("a.lock/b", false),
+        ("a.LOCK/b", true),
+        ("a.locked", true),
+        (".main", false),
+        ("a/.b", false),
+        ("a\\b", false),
+        ("a*b", false),
+        ("a~b", false),
+        ("a^b", false),
+        ("a:b", false),
+        ("a?b", false),
+        ("a[b", false),
+        ("a]b", true),
+        ("head", true),
+        ("HEAD/x", true),
+        ("x/HEAD", true),
+        ("FETCH_HEAD", true),
+        ("a/-b", true),
+        ("@/a", true),
+        ("a@b", true),
+        ("a{b", true),
+        ("é", true),
+        ("a\u{85}b", true),
+        (".", false),
+        ("..", false),
+        ("a..", false),
     ] {
-        assert!(!branch(value), "{value:?}");
+        assert_eq!(branch(value), expected, "{value:?}");
     }
+    assert!(!branch("a\0b"), "Git arguments cannot contain NUL");
 }
 
 #[test]
