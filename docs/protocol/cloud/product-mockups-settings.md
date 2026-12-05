@@ -115,12 +115,15 @@ five drawings:
 | `product/settings/billing/overage/limit`             | `product/settings/billing/overage`          | Variant  | The same workspace with its overage at the owner's limit, which the limit field raises            |
 | `product/settings/billing/limit-saving`              | `product/settings/billing`                  | Screen   | Save limit busy with Saving…, with the typed limit kept in its disabled field                     |
 | `product/settings/billing/limit-refused`             | `product/settings/billing`                  | Screen   | Save limit refused while Mokly was busy: the write failure, with Try again                        |
+| `product/settings/agents/refused`                    | `product/settings/agents`                   | Variant  | The member's refused login: Stopped working beside Claude, Replace and the row menu               |
 | `product/settings/agents/connect`                    | `product/settings/agents`                   | Screen   | The Connect modal for Claude over the member's pane, on a Claude subscription token               |
 | `product/settings/agents/connect/api-key`            | `product/settings/agents/connect`           | Variant  | The same modal on an API key of the member's Anthropic account                                    |
 | `product/settings/agents/connect/endpoint`           | `product/settings/agents/connect`           | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/workspace-agents/refused`          | `product/settings/workspace-agents`         | Variant  | The workspace's refused login, read by an owner: Stopped working, Replace and the row menu        |
 | `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Claude over the workspace's pane, on an API key                             |
 | `product/settings/workspace-agents/connect/endpoint` | `product/settings/workspace-agents/connect` | Variant  | The same modal on an own endpoint                                                                 |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
+| `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu       |
 | `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,

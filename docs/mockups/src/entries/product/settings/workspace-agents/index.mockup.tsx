@@ -4,6 +4,7 @@ import {
   SettingsWorkspaceAgentsEmptyScreen,
   SettingsWorkspaceAgentsErrorScreen,
   SettingsWorkspaceAgentsLoadingScreen,
+  SettingsWorkspaceAgentsRefusedScreen,
   SettingsWorkspaceAgentsScreen,
 } from "../../../../screens/product/settings/agents-screens";
 
@@ -13,6 +14,7 @@ const screens = {
   empty: SettingsWorkspaceAgentsEmptyScreen,
   loading: SettingsWorkspaceAgentsLoadingScreen,
   error: SettingsWorkspaceAgentsErrorScreen,
+  refused: SettingsWorkspaceAgentsRefusedScreen,
 };
 
 export default defineScreen({
@@ -28,7 +30,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "refused"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -59,6 +63,19 @@ export default defineScreen({
         "Agents — the workspace's logins couldn’t load, with the reference and Try again.",
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "refused",
+      title: "Workspace agents · Refused",
+      description:
+        "Agents — Mokly Team's API key stopped working, so turns skip it, read by Cal, an owner: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone.",
+      relatedDocs: [
+        "docs/protocol/cloud/product-mockups.md",
+        "docs/protocol/cloud/settings-dialog.md",
+        "docs/protocol/cloud/agent-logins.md",
+      ],
+      tags: ["product", "folio", "settings", "refused"],
+      props: { state: "refused" },
     },
   ],
 });

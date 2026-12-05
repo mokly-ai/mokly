@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { ErrorDetails } from "../../../components/error-details";
 import { ContentList } from "../../../entries/design/content-list.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import type { LoginScope } from "../../../fixtures/agent-logins";
 import { runningBranches } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 import { AgentGlyph } from "../agent-icons";
+import { Icon } from "../icons";
 import { Action } from "../page-parts";
 
 /**
@@ -30,6 +32,43 @@ export function CreditNotice({ line }: { line: CreditLine }) {
       <AgentGlyph name="credits" size={14} />
       <span>{creditCopy[line]}</span>
     </p>
+  );
+}
+
+/** The drawing of the starter's refused login in his pane, which Replace opens. */
+const refusedPane = "product/settings/agents/refused";
+
+/**
+ * One quiet line over the composer, and over the credit line where the turn
+ * ran on Mokly credits, after a turn that skipped a refused login: the
+ * starter's own, or the workspace's. It names that login, with the warning
+ * ink on its glyph, as a low pool's credit line does. Replace ends the line
+ * of the starter's own login, which the starter can always replace. The
+ * workspace's line has none: owners and admins replace that login in the
+ * workspace's Agents pane, which shows the mark.
+ */
+export function SkippedLoginNotice({ login }: { login: LoginScope }) {
+  const copy = agentCopy.skipped;
+  const replace = login === "personal";
+  return (
+    <div
+      className="fo-agent-skipped"
+      data-tone="warning"
+      data-action={replace ? "replace" : undefined}
+      role="status"
+    >
+      <Icon name="problem" size={14} />
+      <span>{copy.login[login]}</span>
+      {replace && (
+        <Action
+          instance="agent-replace-login"
+          label={copy.action}
+          to={refusedPane}
+          tone="quiet"
+          size="sm"
+        />
+      )}
+    </div>
   );
 }
 

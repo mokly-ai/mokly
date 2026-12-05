@@ -1,3 +1,5 @@
+import { loginCopy } from "./agent-logins";
+import type { LoginScope } from "./agent-logins";
 import { agentName } from "./agent-session";
 import { billing } from "./product-states";
 
@@ -80,6 +82,18 @@ export const agentCopy = {
     title: "Connect " + agentName + " to send a message",
     detail: "Your trial credit is used.",
     action: "Connect " + agentName,
+  },
+  /**
+   * The line over the composer when the turn skipped a refused login: the
+   * starter's own, or the workspace's. Replace ends the line of the
+   * starter's own login only.
+   */
+  skipped: {
+    login: {
+      personal: "Your " + agentName + " login stopped working",
+      workspace: "This workspace’s " + agentName + " login stopped working",
+    } satisfies Record<LoginScope, string>,
+    action: loginCopy.replace,
   },
   /** A member whose GitHub token Mokly cannot use for a turn. */
   github: {

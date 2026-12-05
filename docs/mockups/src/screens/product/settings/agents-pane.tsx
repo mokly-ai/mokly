@@ -2,12 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
-import {
-  connectedLogins,
-  kindLabels,
-  loginCopy,
-} from "../../../fixtures/agent-logins";
+import { connectedLogins, loginCopy } from "../../../fixtures/agent-logins";
 import type {
   LoginAgent,
   LoginKind,
@@ -16,8 +11,9 @@ import type {
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
-import { ControlPlaceholder, TextBar } from "../placeholders";
 
+import { LoginRow, WaitingRow } from "./agents-rows";
+import type { LoginReader } from "./agents-rows";
 import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
@@ -25,13 +21,11 @@ import { SettingsSurface } from "./surface";
  * The Agents panes: a member's own login for Claude in the You section, and
  * the workspace's login in the Workspace section, which members without a
  * login of their own use. Both list Claude, the one agent of v1 sessions,
- * with the kind of its login and its menu, or Connect. Members and
- * reviewers read the workspace's login with neither, because credential
- * actions are an owner's or an admin's.
+ * with the kind of its login and its menu, or Connect. The row of a refused
+ * login says that it stopped working, with Replace. Members and reviewers
+ * read the workspace's login with no control, because credential actions
+ * are an owner's or an admin's. `agents-rows.tsx` draws the rows.
  */
-
-/** Who reads the pane: owners and admins act on its logins; others read them. */
-export type LoginReader = "administrator" | "member";
 
 /** The agents that a login connects, in the order the panes list them. */
 const agents: readonly LoginAgent[] = ["Claude"];
@@ -51,83 +45,6 @@ export const agentPanes = {
   { id: string; connect: Record<LoginAgent, string> }
 >;
 
-/** The width of Connect at a section row's size, in px. */
-const connectWidth = 84;
-
-/**
- * One agent's login: the agent over the kind of its login, with the menu
- * that replaces or removes it, or over Not connected, with Connect. A member
- * reads the same row with no control.
- */
-function LoginRow({
-  agent,
-  kind,
-  scope,
-  reader,
-}: {
-  agent: LoginAgent;
-  kind?: LoginKind;
-  scope: LoginScope;
-  reader: LoginReader;
-}) {
-  const instance = scope + "-login-" + agent.toLowerCase();
-  return (
-    <div className="fo-note">
-      <div className="fo-note-actions">
-        <div className="fo-note-facts">
-          <div className="fo-note-head">
-            <span className="fo-note-title">{agent}</span>
-          </div>
-          <span className="fo-note-detail">
-            {kind ? kindLabels[kind] : loginCopy.notConnected}
-          </span>
-        </div>
-        {reader === "member" ? undefined : kind ? (
-          <ResponsiveMenu
-            moklyInstance={instance}
-            accessibilityLabel={"Actions for " + agent}
-            title={agent}
-            entries={[
-              { id: "replace", label: loginCopy.replace },
-              { id: "remove", label: loginCopy.remove, danger: true },
-            ]}
-            open={false}
-            hostedSheet
-          />
-        ) : (
-          <Action
-            instance={instance + "-connect"}
-            label={loginCopy.connect}
-            whole={loginCopy.title(agent)}
-            size="sm"
-            to={agentPanes[scope].connect[agent]}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
- * One agent's row while the logins are read: the agent is known, so it
- * stays text, and the kind of its login and its control wait.
- */
-function WaitingRow({ agent }: { agent: LoginAgent }) {
-  return (
-    <div className="fo-note">
-      <div className="fo-note-actions">
-        <div className="fo-note-facts fo-wait-lines">
-          <div className="fo-note-head">
-            <span className="fo-note-title">{agent}</span>
-          </div>
-          <TextBar className="fo-note-detail" width="8em" />
-        </div>
-        <ControlPlaceholder size="sm" width={connectWidth} />
-      </div>
-    </div>
-  );
-}
-
 /** The pane's layout: the agents' logins under their section. */
 function Logins({
   scope,
@@ -145,7 +62,10 @@ function Logins({
   );
 }
 
-/** An Agents pane in one of its four states, with the modal it opened. */
+/**
+ * An Agents pane in one of its four states, with the modal it opened, or
+ * with its login refused.
+ */
 export function AgentsPane({
   scope,
   state,
@@ -153,6 +73,7 @@ export function AgentsPane({
   screen,
   modal,
   reader = "administrator",
+  refused = false,
 }: {
   scope: LoginScope;
   state: ScreenState;
@@ -161,6 +82,8 @@ export function AgentsPane({
   modal?: ReactNode;
   /** Who reads the logins: only the workspace's have a member reader. */
   reader?: LoginReader;
+  /** Whether Mokly marked the pane's connected login as refused. */
+  refused?: boolean;
 }) {
   const pane = agentPanes[scope].id;
   const logins = state === "empty" ? {} : connectedLogins[scope];
@@ -207,6 +130,9 @@ export function AgentsPane({
                 agent={agent}
                 scope={scope}
                 reader={reader}
+                refused={refused}
+                viewport={viewport}
+                connect={agentPanes[scope].connect[agent]}
                 {...(kind === undefined ? {} : { kind })}
               />
             );

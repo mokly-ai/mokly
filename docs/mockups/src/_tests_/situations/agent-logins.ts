@@ -2,13 +2,30 @@ import type { ProductSituation } from "../product-situation";
 
 /**
  * The model logins of the settings dialog and the agent pool in Billing: a
- * Connect modal for Claude over each Agents pane, with the kinds of login
- * that the pane offers as its variants, the workspace's logins read by a
- * member, the Billing pane of a Team workspace on overage and at its limit,
- * and Save limit's write. Every other Billing drawing draws the pool under
- * its plan.
+ * refused login in each Agents pane, a Connect modal for Claude over each
+ * pane, with the kinds of login that the pane offers as its variants, the
+ * workspace's logins read by a member, also refused, the Billing pane of a
+ * Team workspace on overage and at its limit, and Save limit's write. Every
+ * other Billing drawing draws the pool under its plan.
  */
 export const agentLoginSituations = [
+  // A login that the provider refused, which turns skip: the one more
+  // drawing that each pane's three states leave room for, so it is the
+  // pane's fourth variant.
+  {
+    path: "product/settings/agents/refused",
+    family: "settings",
+    screen: "agents",
+    name: "refused",
+    states: ["default"],
+  },
+  {
+    path: "product/settings/workspace-agents/refused",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "refused",
+    states: ["default"],
+  },
   {
     path: "product/settings/agents/connect",
     family: "settings",
@@ -53,13 +70,22 @@ export const agentLoginSituations = [
     overlay: true,
   },
   // The workspace's logins read by a member or a reviewer, with no
-  // credential action: a screen beside the pane, as GitHub's member drawing.
+  // credential action: a screen beside the pane, as GitHub's member drawing,
+  // with the workspace's refused login as its variant.
   {
     path: "product/settings/workspace-agents/member",
     family: "settings",
     screen: "workspace-agents",
     name: "member",
     sibling: true,
+    states: ["default"],
+  },
+  {
+    path: "product/settings/workspace-agents/member/refused",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "refused",
+    parent: "product/settings/workspace-agents/member",
     states: ["default"],
   },
   // Team past its Mokly credits for the month, which no state of the
