@@ -10,7 +10,11 @@ import {
 import type { RefObject } from "react";
 
 import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
-import { FrameError, cancelFrameMount } from "@mokly/frame/internal";
+import {
+  FrameError,
+  cancelFrameMount,
+  watchSameOriginRemount,
+} from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
@@ -189,6 +193,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           return;
         }
         session.mounted = mounted;
+        watchSameOriginRemount(element, url, controller.signal, replace);
         // The frame became active, or stopped being active, while it mounted.
         if (canvasInput && latestScroll.current !== mountedScroll)
           void mounted.canvasScroll?.(latestScroll.current).catch(() => {});

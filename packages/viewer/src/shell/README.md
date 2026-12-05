@@ -746,9 +746,17 @@ Frame sessions carry their source choices and stage refs, so
 geometry never reads package selectors. Each shell root
 owns one `frame_registry.tsx` instance, so frame
 path-keyed identity, readiness, validated usage revisions and disposal cannot cross an
-independent embedded viewer. `frame_mount_hook.ts` mounts each frame, and
-mounts it again when the reader presses Try again after a failed load, and
-`frame_session_usage.ts` adopts changed usage. A mount reports ready in the same
+independent embedded viewer. `frame_mount_hook.ts` mounts each frame and mounts
+it again when the reader presses Try again after a failed load. After a mount
+resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
+The helper listens for frame loads only when a built-in mount owns the frame
+at registration. The session's abort signal removes the listener. A custom
+adapter gets no recovery watch. The watch starts a fresh mount when no built-in
+mount owns the frame and its same-origin document matches the assignment again,
+such as after Back. Another resource stays visible without
+a status change. An adopted reload needs no fresh mount, and an inaccessible
+cross-origin document starts none. `frame_session_usage.ts` adopts changed
+usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner.
