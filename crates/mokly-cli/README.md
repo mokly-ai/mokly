@@ -414,7 +414,12 @@ command yet. A `tracing` layer writes each warning and error of the runner
 crates and the Mokly crates as a redacted warning line. Before any thread
 starts, the command removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from its
 own environment, because the runner copies that environment into each agent
-process.
+process. In the same step, it keeps only the absolute entries of `PATH` and
+`LD_LIBRARY_PATH`, in their order, and removes a variable that has no entry
+left. An unset variable stays unset, and the command prints no warning. Every
+child process inherits the result: serve, the CLI probes, Git, the agent
+processes, and the runner helpers. So no child finds a program or a library in
+the work tree through a relative or empty entry.
 
 ## Quick Start
 
@@ -736,8 +741,16 @@ changed.
   [`src/entry.rs`](./src/entry.rs) runs a runner helper through `runner_cli`
   when `Helper::parse` matches the arguments, before any other parsing. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
-  connect values, and its `take_connect_endpoint` removes `MOKLY_CONNECT_CODE`
-  and `MOKLY_ENDPOINT` from the process environment before any thread starts.
+  connect values. Its `prepare_connect_environment` runs before any thread
+  starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
+  environment, keeps only the absolute entries of `PATH` and
+  `LD_LIBRARY_PATH`, and returns the endpoint.
+  [`src/connect/environment.rs`](./src/connect/environment.rs) defines
+  `SEARCH_PATHS`, the table of the two variables and of the extra separator of
+  each, which `prepare_connect_environment` reads: `LD_LIBRARY_PATH` also splits
+  at `;`, as the glibc loader does, and `PATH` splits at `:` only, as `execvp`
+  does. Its `absolute_entries(value, additional_separator)` keeps the absolute
+  entries in their order and joins them with `:`.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that

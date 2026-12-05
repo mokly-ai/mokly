@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 
-import { nativeTarget } from "./targets.mjs";
+import { nativeTarget, THIRD_PARTY_NOTICES } from "./targets.mjs";
 
 const METADATA = ["package.json", "LICENSE", "README.md"];
 const POSTCSS_PRELOAD = "dist/sidecar/postcss-preload.cjs";
 export function validateNativeReport(report, name) {
-  const { executable } = nativeTarget(name);
-  const required = [...METADATA, `bin/${executable}`].sort();
+  const { executable, hasThirdPartyNotices } = nativeTarget(name);
+  const required = [...METADATA, `bin/${executable}`];
+  if (hasThirdPartyNotices) required.push(THIRD_PARTY_NOTICES);
   assert.deepEqual(
     report.files.map(({ path }) => path).sort(),
-    required,
-    `${name} must contain exactly its binary and package metadata`,
+    required.sort(),
+    `${name} must contain exactly ${required.join(", ")}`,
   );
   assert.ok(
     report.files.every(({ size }) => Number.isSafeInteger(size) && size > 0),

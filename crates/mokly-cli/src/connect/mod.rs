@@ -2,6 +2,7 @@
 
 pub mod backoff;
 pub mod checkout;
+pub mod environment;
 pub mod exchange;
 pub mod lifecycle;
 pub mod lines;

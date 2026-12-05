@@ -169,6 +169,8 @@
     the order `/var/tmp` then `/tmp`, which A here changes.
   - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: A
     here refuses with the hint that that item rewrites.
+  - `plans/follow-ups/connect-children-inherit-search-variables.md`: a weak link, only if its option G reuses the list of
+    allowed variables of a base install.
 - **Recommendation:** B, for every manager. It covers every command without a
   refusal, keeps the base install exact, and ends the leftover directories
   in every setup.

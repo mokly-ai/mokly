@@ -135,9 +135,9 @@ meets these requirements:
 1. The report names `@mokly/native-{target}` and version `0.0.0`. Its
    `sourceCommit` is the reviewed commit, and its `binaryVersion` is the CLI
    version of that commit. Its inventory holds only `LICENSE`, `README.md`,
-   `package.json`, and the target binary. The SHA-1 and SHA-512 of the archive
-   match `shasum` and `integrity`. The maintainer reads
-   `tls-dependencies.txt`.
+   `package.json`, the target binary, and for a Linux or macOS target
+   `THIRD-PARTY-NOTICES`. The SHA-1 and SHA-512 of the archive match `shasum`
+   and `integrity`. The maintainer reads `tls-dependencies.txt`.
 2. An approved maintainer account with 2FA publishes the reviewed archive with
    the `bootstrap` dist-tag and public access:
 

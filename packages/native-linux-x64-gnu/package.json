@@ -10,7 +10,8 @@
     "x64"
   ],
   "files": [
-    "bin/mokly"
+    "bin/mokly",
+    "THIRD-PARTY-NOTICES"
   ],
   "publishConfig": {
     "access": "public",

@@ -61,5 +61,6 @@
   - `plans/follow-ups/screen-page-memory-bound.md`: the same cause. Option B here doubles the title that one screen page can carry, which that item bounds.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: that task publishes a newer conductive commit, which this ceiling can stop.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: options that conflict, because option B here grows the two stored-index reads by more than the about 140 MiB that the API memory leaves for the agents panel under option E there.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

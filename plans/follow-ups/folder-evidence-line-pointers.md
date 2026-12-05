@@ -15,7 +15,10 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 6 more stale pointers in 4 items.
+  records listed 6 more stale pointers in 4 items. Widened on 2026-12-05 by
+  the branch `calummoore/mokly-connect-181-c-settlements-pqsm`, whose checks
+  found 11 more stale pointers into `crates/mokly-cli/src/entry.rs` in 4
+  items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -33,8 +36,12 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`, and
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`,
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
+  `plans/follow-ups/default-sidecar-count.md:9`, lines 25, 151, and 181,
+  `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:54`, and
+  `plans/follow-ups/rich-width-source-stream.md:9` and line 26.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -202,13 +209,29 @@
       `fn capture_reporting` at lines 161 to 175.
     - `package-report-parent-watchdog.md:6` cited
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
-      function now starts at line 61, and the item points there.
+      function now starts at line 62, and the item points there.
   - On 2026-12-03, the branch
     `calummoore/conductive-core-frees-memory-without-ibql` moved the lines of
     `crates/mokly-platform/src/unix.rs` and re-anchored three recorded
     pointers into that file. `macos-stop-mid-walk-orphans.md:14` and line 77
     now cite line 73 to line 77 for the subreaper call.
     `large-benchmark-sampling-cleanup.md:36` now cites line 70 for `setsid`.
+  - On 2026-12-05, the checks of the branch
+    `calummoore/mokly-connect-181-c-settlements-pqsm` found 11 more stale
+    pointers into `crates/mokly-cli/src/entry.rs`, in 4 items. They already
+    pointed at other text at `46e5e47e0`, before that branch, and its edits
+    of `entry.rs` moved the code further. The true lines are those of the
+    branch head:
+    - `default-sidecar-count.md` lines 9, 25, 151, and 181,
+      `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
+      `follow-up-text-errors-2026-12-03.md` line 54 cite line 77 for
+      `Environment.cores`, which `std::thread::available_parallelism()`
+      sets. Line 77 held a closing brace. The field is set at line 96. The
+      pointers at lines 38 and 47 of `sidecar-limit-named-core-count.md`
+      give `entry.rs:77` without the path.
+    - `rich-width-source-stream.md` lines 9 and 26 cite line 43 to line 46
+      for the width from `terminal_size()`. Line 43 read the `CI` variable.
+      The width code is at line 57 to line 60.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -225,14 +248,16 @@
   other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
   `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
   repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
-  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items.
+  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
+  widening of 2026-12-05 adds 11 pointers in 4 items, so 61 pointers in 21
+  items stay wrong.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 17 items get true source pointers again
+- **Root question:** How do these 21 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 50 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 61 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -273,7 +298,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 61 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the
