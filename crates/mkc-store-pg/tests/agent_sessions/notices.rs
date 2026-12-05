@@ -17,7 +17,7 @@ use mkc_live_pg::relay::PostgresRelay;
 use mkc_store_interface::agent_sessions::{
     AgentBranch, SessionActor, SessionEventKind, SessionStart,
 };
-use mkc_store_interface::error::Result as StoreResult;
+use mkc_store_interface::error::Error;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Callback, Decision, Queries, Transaction};
@@ -151,7 +151,7 @@ async fn collect_notices(
     mut inbound: broadcast::Receiver<InboundEvent>,
     project: ProjectId,
     fence: Uuid,
-) -> std::result::Result<Vec<Notice>, String> {
+) -> Result<Vec<Notice>, String> {
     let mut notices = Vec::new();
     loop {
         match inbound.recv().await {
@@ -179,7 +179,7 @@ struct RollbackSession {
 }
 
 impl Transaction for RollbackSession {
-    fn run(&mut self, queries: &mut dyn Queries) -> StoreResult<Decision> {
+    fn run(&mut self, queries: &mut dyn Queries) -> Result<Decision, Error> {
         queries.insert_agent_session(&self.session)?;
         queries.append_agent_session_event(self.session.id, time(3), &self.event)?;
         Ok(Decision::Rollback)
