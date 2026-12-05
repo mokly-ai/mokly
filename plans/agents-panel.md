@@ -2044,7 +2044,7 @@ Depends on: 2
 Claude only in v1 (decision 180). Decision 15 D keeps Claude subscription
 tokens, API keys and own endpoints in the cloud gateway.
 
-- [ ] Store personal and workspace Claude logins encrypted, with their REST
+- [x] Store personal and workspace Claude logins encrypted, with their REST
       routes.
   - [x] API keys and own endpoints, personal and workspace, sealed with the
         keys of `MKC_SECRET_KEYS`, with their routes and the `agentLogins`
@@ -2059,14 +2059,21 @@ tokens, API keys and own endpoints in the cloud gateway.
   - [x] The production key, as decision 402 chooses, off until Cal adds the
         secret values.
         Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
-  - [ ] The rule of decision 403 for a login that stops working.
-- [ ] Define how a member's Claude subscription comes into Mokly:
+  - [x] The rule of decision 403 for a login that stops working: the mark,
+        the skip in the login order, and the `state` of a read. Milestone 8
+        wires the gateway's report to the mark.
+        Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+- [x] Define how a member's Claude subscription comes into Mokly:
       `runner-sidecar` needs a refresh token, and a `claude setup-token`
       token has none. An edit of a login, such as a rename, never writes back
       tokens that it read earlier, as the store guarantees of the
-      agent-runner page `docs/sidecar-stores.md` require.
+      agent-runner page `docs/sidecar-stores.md` require. Decision 400 A:
+      a pasted `claude setup-token` token, which the gateway carries as a
+      fixed token. Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
 - [x] Add the login order of decision 14.
       Branch: `calummoore/agents-panel-m6-agent-logins-muqf`.
+- [ ] Pin the `Firna-AI/agent-runner` commit that adds the fixed-token login
+      kind and the refusal report, and link its docs from `model-gateway.md`.
 
 ## Milestone 7: Login panes
 
