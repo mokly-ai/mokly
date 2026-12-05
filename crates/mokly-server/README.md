@@ -159,7 +159,8 @@ collection, and recovery of selected screen and component comparisons with
 both sides' original documents and resources. Integration tests use a real
 HTML graph and loopback sockets. They cover route bytes, headers, fences,
 public-file replacement, encoded attacks, previews, and event-stream shutdown.
-[Host access tests](./tests/http/host_access_tests.rs) and
+[Host access tests](./tests/http/host_access_tests.rs),
+[host render tests](./tests/http/host_render_tests.rs), and
 [host document tests](./tests/http/host_documents_tests.rs) serve with a host
 origin and cover its headers, preflight, render calls, framing policy, and
 frame probe.
