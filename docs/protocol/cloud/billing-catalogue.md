@@ -230,7 +230,10 @@ priced per US cent, and one Stripe meter that the sync owns.
 - Sync and startup look up the overage price separately from the seat prices.
   The overage price follows the same rules with no seat-kind metadata and with
   `recurring[meter]` also immutable. Startup checks the referenced active meter
-  against the table. A failed check stops overage at the Team pool.
+  against the table.
+- Team can use paid overage during a Stripe billing period when the subscription
+  has a confirmed item on the verified price and meter. The Team pool covers
+  use during a trial. Paid overage starts after the trial ends.
 - Checkout and seat reconciliation can proceed if overage verification fails.
   New Checkout reservations and live subscriptions missing the metered item use
   the verified overage price without a quantity when it is available.

@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::billing::billing_subscriptions;
-use mkc_store_interface::billing_subscription::BillingSubscription;
+use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
@@ -15,6 +15,8 @@ pub(crate) struct Row {
     organization_id: Uuid,
     provider_subscription_id: String,
     overage_item_id: Option<String>,
+    overage_item_price_id: Option<String>,
+    overage_item_meter_id: Option<String>,
     status: String,
     current_period_start: Option<DateTime<Utc>>,
     current_period_end: Option<DateTime<Utc>>,
@@ -32,7 +34,11 @@ impl Row {
         Ok(BillingSubscription {
             organization_id: self.organization_id.into(),
             provider_subscription_id: self.provider_subscription_id,
-            overage_item_id: self.overage_item_id,
+            overage_item: self.overage_item_id.map(|id| BillingOverageItem {
+                id,
+                price_id: self.overage_item_price_id,
+                meter_id: self.overage_item_meter_id,
+            }),
             status: self
                 .status
                 .parse()
@@ -50,10 +56,13 @@ impl Row {
     }
 
     pub(crate) fn record(value: &BillingSubscription) -> Self {
+        let overage = value.overage_item.as_ref();
         Self {
             organization_id: value.organization_id.0,
             provider_subscription_id: value.provider_subscription_id.clone(),
-            overage_item_id: value.overage_item_id.clone(),
+            overage_item_id: overage.map(|item| item.id.clone()),
+            overage_item_price_id: overage.and_then(|item| item.price_id.clone()),
+            overage_item_meter_id: overage.and_then(|item| item.meter_id.clone()),
             status: value.status.as_str().to_owned(),
             current_period_start: value.current_period_start,
             current_period_end: value.current_period_end,

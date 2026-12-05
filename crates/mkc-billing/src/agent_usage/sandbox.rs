@@ -24,7 +24,8 @@ impl DatabaseEntitlements {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<AgentCharge> {
-        let mut snapshot = PoolSnapshot::read(queries, organization, start, self.overage_verified)?;
+        let overage = self.overage.as_ref();
+        let mut snapshot = PoolSnapshot::for_update(queries, organization, start, overage)?;
         let saved = queries
             .sandbox_charge_slices(organization, interval_id)
             .context("read a recorded sandbox interval")?;
@@ -33,8 +34,7 @@ impl DatabaseEntitlements {
             for (_, split) in saved {
                 accumulate(&mut total, split);
             }
-            let pool =
-                PoolSnapshot::read(queries, organization, last_at, self.overage_verified)?.view();
+            let pool = PoolSnapshot::for_update(queries, organization, last_at, overage)?.view();
             return Ok(AgentCharge { split: total, pool });
         }
         if end <= start {
@@ -76,7 +76,7 @@ impl DatabaseEntitlements {
                 });
             }
             at = slice_end;
-            snapshot = PoolSnapshot::read(queries, organization, at, self.overage_verified)?;
+            snapshot = PoolSnapshot::for_update(queries, organization, at, overage)?;
         }
     }
 }

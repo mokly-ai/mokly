@@ -76,11 +76,13 @@ Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26,
 decisions 2, 5, 9 and 10 on 2026-12-02, and decisions 7 again, 11, 12, 13,
 14 and 16 on 2026-12-02 in a later round, and decisions 20, 21 and 22 on
 2026-12-02 after the usage sink merged. He answered decisions 30 to 100
-on 2026-12-03, and decisions 150 to 180 and 190 on 2026-12-04.
+on 2026-12-03, and decisions 150 to 180, 190, 400 to 403, 500 and 501 on
+2026-12-04.
 The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
-Decisions 400 to 403 of Milestone 6 wait for Cal's answer.
+Decision 502 is my design call of 2026-12-05 under decision 181 C, which Cal
+can reverse.
 
 ### 1. How the agent runs in every place: G
 
@@ -1254,7 +1256,19 @@ corrected options A to C. Its report is in
 - **Action:** ask the user, because it adds behaviour at a boundary that no
   requirement covers.
 
-### 500. The refusal when Free minutes are spent: open
+### 500. The refusal when Free minutes are spent: E
+
+Decided 2026-12-04, Cal: **E**. While a workspace gets no new sandbox time,
+the start of an agent branch, the start of a session and a message get the
+new reason `agent-minutes-spent`, `failed-precondition` 400. Its data is
+`{plan, resetsAt, minutes}`, with the plan of decision 501 E. The project
+read gives a reader who can start the same fact while the pool is spent, or
+null, from a pool read that neither locks nor writes. So each starter sees
+the notice before a send, and the refusal stays the guard. Not chosen:
+**A**, the refusal only. **B**, `plan-required` with a new feature. **C**, a
+429 with `Retry-After`. **D**, no refusal, with the pool state on the branch
+read. **F**, a project read of every pool fact. **G**, one code for every
+pool refusal. The record as asked follows.
 
 Asked 2026-12-04 by Milestone 19, after the options check of that day. The
 options check added options E, F and G and changed the recommendation from
@@ -1307,7 +1321,19 @@ A to E. Its report is in `.context/agents-panel/m19/reports/`.
 - **Action:** ask the user, because it adds a new refusal and a new reason
   code.
 
-### 501. Team sandbox minutes with no overage room: open
+### 501. Team sandbox minutes with no overage room: E
+
+Decided 2026-12-04, Cal: **E**. A Team workspace whose session minutes are
+spent and that has no overage room gets no new sandbox time until its
+billing period renews or the room comes back. This holds at a spent limit,
+at the default limit of
+zero, and when the overage price failed its startup check. Each running
+sandbox of the workspace pauses. Team gets its own spent notice, with the
+day on which the period renews and **Open billing** for owners. The minutes
+refusal of decision 500 comes before the no-login refusal, and its data
+carries the plan. Not chosen: **A**, change nothing. **B**, stop new turns
+only, with the refusal of decision 500. **C**, a fixed allowance that Mokly
+absorbs. **D**, two caps. The record as asked follows.
 
 Asked 2026-12-04 by Milestone 19. The options check added options D and E
 and changed the recommendation from B to E.
@@ -1352,6 +1378,33 @@ and changed the recommendation from B to E.
   owner controls.
 - **Action:** ask the user, because it adds behaviour and a refusal at a
   boundary that no requirement covers.
+
+### 502. The recovery of a stopped overage report: F, a design call
+
+Decided 2026-12-05 as a design call under decision 181 C; Cal can reverse
+it. Cal has not answered this item. The call: **F**. The report worker retries a timeout, a 5xx reply or a rate
+limit, with a backoff of at most about 30 minutes, until 24 hours after the
+first attempt whose outcome is unknown. Each attempt sends its own request
+key, and the report's ID stays the meter identifier, so Stripe counts the
+event once. A definite refusal stops a report at once, with a failure of its
+own. The database-only command `mkc-api requeue-overage-reports` makes each
+safe stopped report due again: a report with no attempt of unknown outcome,
+or one whose deadline is still open, within Stripe's 35-day limit. A log
+alert fires on each stop, and `docs/ops/check-recovery.md` gives the steps.
+Reason: it bills each cent that Stripe never got, after an outage or a fix,
+and it never sends again a cent that Stripe may hold.
+
+Not chosen: **A**, change nothing. **B**, a status command that lists the
+stopped reports. **C**, B and a resend while Stripe's identifier window is
+open. **D**, an alert on each stop and a runbook query. **E**, D and retries
+across the window, with a request key for each attempt. **G**, a resend under
+a new report ID after a check with the Stripe CLI. **H**, period totals with
+the meter formula `last`.
+
+Asked 2026-12-04 by Milestone 19. The options check of that day added
+options D to H and changed the recommendation from B to F. Review 554 E of
+2026-12-05 adds one more stop: a report that misses its invoice ends as a
+typed failure.
 
 ### 200. Showing the sandbox serve in the app: F
 
@@ -1505,7 +1558,9 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   minutes with neither, it pauses. The next message resumes it. Opening the
   branch does not resume it. My call of 2026-12-04, which keeps the earlier
   10 minutes: a resume only on a message keeps a reader who only looks from
-  pausing another member's sandbox.
+  pausing another member's sandbox. Changed on 2026-12-04 by decision 501 E:
+  each running sandbox of a workspace also pauses when the workspace's
+  sandbox time ends, and a message then resumes nothing.
 - While the sandbox is paused, the stage shows the newest publication of the
   agent branch, or of its start branch when the agent branch has none, and the
   pill says Paused. My call of 2026-12-04. Reason: a paused sandbox serves no
@@ -1657,7 +1712,10 @@ My calls of 2026-12-02, from the brainstorm of that day:
   the period. A trialing workspace gets the Team pool. My call of
   2026-12-03, which replaces the calendar month for Team: a Team workspace
   gets the pool of each period that it paid for, as Amp's paid tiers do,
-  and decision 45 A then needs no split month.
+  and decision 45 A then needs no split month. Replaced on 2026-12-05 by my
+  call 505 F below: a Team pool follows the Editor count, so it can also
+  shrink within the period. Narrowed the same day by my call 550 D below: a
+  trialing workspace gets no paid overage.
 - The overage limit of a Team workspace starts at zero until an owner sets
   it. Reason: no workspace pays overage that nobody chose.
 - The trial credit of decision 13 belongs to the user, not to a workspace.
@@ -1684,15 +1742,91 @@ My calls of 2026-12-04, from Milestone 19:
   no special case (decision 45 A).
 - A Team pool takes the larger of its stored amount and the Editor count at
   each charge or read. A seat added and removed between two of those leaves
-  no trace. Reason: the seat worker has no hook for the pool.
+  no trace. Reason: the seat worker has no hook for the pool. Replaced on
+  2026-12-05 by my call 505 F below: the pool takes the Editor count at each
+  charge or read, and it keeps no stored largest amount.
 - A Team workspace without a current Stripe period, such as the preview
   Team workspace, uses the calendar month and gets no overage.
 - An overage report that Stripe has not taken within its 24-hour identifier
   window, or whose time is past Stripe's 35-day limit, ends as failed with
   an error log, and its cents are not billed. Reason: a resend after the
-  window could bill them twice.
+  window could bill them twice. Changed on 2026-12-05 by decision 502 F: the
+  24 hours count from the first attempt whose outcome is unknown, and an
+  operator command sends again each stopped report that cannot bill twice.
 - The site states four pool facts and no overage minute price, because no
   site page shows that price.
+
+My calls of 2026-12-05, from the Milestone 19 review, under decision 181 C.
+Cal can reverse each one.
+
+- Overage needs a confirmed metered item: the workspace's live subscription
+  holds an item on the verified overage price and its meter, which Mokly read
+  back from Stripe. Without it, the workspace has no overage room and stops
+  at its pool, as for a failed price check (decision 41 A). The charge, the
+  availability checks and the pool read share this one rule. Reason: Stripe
+  bills overage only through that item, so a cent counted without it is never
+  billed (review 504 B).
+- A Team trial gets no paid overage, and it keeps the Team pool. Reason:
+  Stripe does not bill usage during a trial, so Mokly would absorb each cent
+  (review 550 D). This narrows my call of 2026-12-02 "A trialing workspace
+  gets the Team pool", and it replaces nothing of Cal's.
+- A Team pool follows the Editor count at each read or charge, and it no
+  longer keeps its largest size within the period. A removed Editor lowers
+  the pool, also below the use of the period, and a charge keeps the split
+  that it stored. Reason: no stored growth can then miss a seat change, and a
+  brief seat adds its share only while it exists (review 505 F). This
+  reverses my call of 2026-12-02 that the pool does not shrink within the
+  period, and my call of 2026-12-04 that it keeps the larger of its stored
+  amount and the Editor count.
+- When an owner deletes a Team workspace, new overage stops, the due reports
+  get one more send, and the cancel asks Stripe for a final invoice now, with
+  no proration. That invoice bills the overage that Stripe holds, and Mokly
+  absorbs the overage that is still unsent. Reason: the immediate cancel
+  otherwise drops the period's overage, and the owner still leaves at once
+  (review 551 F). Its option D, a cancel at the period end, stays for Cal,
+  because D reverses the immediate cancel.
+- An overage report that the worker cannot send before the invoice of its
+  period closes ends as a typed `missed-invoice` failure with an error log,
+  and Mokly absorbs its cents. A configured finalization grace, one hour by
+  default, sets that close. A report that a temporary failure stopped can be
+  sent again safely with an operator command, as decision 502 F says.
+  Reason: Stripe accepts a late event but leaves it off both invoices, so the
+  report would look sent (review 554 E).
+- A live subscription whose metered item is on another meter or price moves
+  to the verified overage price at once, in Stripe's flexible billing mode,
+  which Checkout now sets. A subscription in the classic mode keeps no
+  overage room and moves at its renewal. Until Mokly reads the moved item
+  back, the first call keeps the workspace at its pool. Reason: Stripe sends
+  each event to the current meter only, so an item on an old meter bills no
+  overage (review 553 E).
+
+My calls of 2026-12-05, from the docs of decisions 500 and 501:
+
+- The Team spent notice says "Sessions resume on {date}", with the day on
+  which the billing period renews, and "This workspace used its {minutes}
+  session minutes.", with no month. An owner gets **Open billing**, and
+  everyone else reads "Ask an owner to raise the overage limit.". Reason: it
+  follows the Free notice, its headline already names the renewal day, and a
+  Team line never names a calendar month (item 142 A).
+- A reader who can start sees the spent notice before a send in the Agent
+  tab, in a draft tab of the tab row's +, and in the New branch dialog.
+  Milestone 38 draws where it stands in each. Reason: the spent fact of
+  decision 500 E serves each place where a message would start sandbox time.
+- The spent notice comes before the no-login notice of Agent logins. Reason:
+  decision 501 E puts the minutes refusal first, and a login brings back no
+  sandbox time.
+- A turn that Mokly stops because the workspace's sandbox time ended ends
+  with "This turn stopped when the session minutes ran out.", and a turn
+  that Mokly stops because its Mokly credits are spent ends with "This turn
+  stopped when the Mokly credits ran out.", in place of "You stopped this
+  turn.". Reason: each stop by Mokly says why, as the 2-hour stop of
+  decision 42 B does. A design call of 2026-12-05 under decision 181 C.
+- The member sentence of the Team spent notice stays "Ask an owner to raise
+  the overage limit." also in the rare cases where a higher limit brings
+  back nothing: a trial, a missing metered item, or a failed price check.
+  Reason: the headline already gives the right date, and Billing names the
+  cause to owners (`plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`).
+  A design call of 2026-12-05 under decision 181 C.
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
@@ -1702,7 +1836,10 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   is left this period. Low credits and overage take the warning ink, and on
   Free the line names the member's own trial credit. A notice takes the
   composer's place when no login can run the next turn, or when a Free
-  workspace's minutes are spent.
+  workspace's minutes are spent. Changed on 2026-12-04 by decisions 500 E
+  and 501 E: a Team workspace that gets no new sandbox time gets a notice of
+  its own, the spent notice comes before the no-login notice, and a reader
+  who can start sees it before a send.
 - Billing shows the pool under the plan in every Billing drawing: the
   session minutes, the Mokly credits and the overage of the period, the reset
   day, and the owner's overage limit field. An admin reads the limit as a
@@ -2214,8 +2351,8 @@ Depends on: 3, 4, 6
 
 ## Milestone 9: Session sandbox
 
-Depends on: 2, 3, 30, the merge of `mokly-connect`, and the npm release that
-contains `mokly connect`
+Depends on: 2, 3, 19, 30, the merge of `mokly-connect`, and the npm release
+that contains `mokly connect`
 
 One sandbox for each agent branch (decision 180).
 
@@ -2235,10 +2372,15 @@ One sandbox for each agent branch (decision 180).
       `agent-sandbox-limit`, `failed-precondition` 400, whose data rows are
       the branch summaries that the caller can read (decision 150 D). Add the
       code to the reason catalogue and `agent-sessions.md` in the same change.
+- [ ] Check the pool on each start and resume of a sandbox, before the limit
+      of two (decisions 500 E and 501 E).
+- [ ] Pause each running branch sandbox of a workspace when its sandbox time
+      is no longer available (decision 501 E).
 - [ ] Free the place of a lost sandbox at once, and start a new sandbox from
       the branch as pushed on the next message, with the log line of
       decision 151 A.
-- [ ] Record the running time of each sandbox for the pools.
+- [ ] Record the running time of each sandbox for the pools, with
+      `charge_sandbox_time(start, end)` for each interval.
 - [ ] Add the reconciler that destroys each sandbox that no agent branch
       holds.
 
@@ -2267,6 +2409,10 @@ Depends on: 8, 10, 19, 32
       `commitAuthor` from the turn starter (Milestone 32).
 - [ ] Pick the login of each turn by decision 14, and stop a turn when the
       pool and its overage limit are spent.
+- [ ] Stop a running turn when its workspace's sandbox time ends
+      (decision 501 E), and end it in the log with "This turn stopped when
+      the session minutes ran out.". End a turn stopped at spent Mokly
+      credits with "This turn stopped when the Mokly credits ran out.".
 - [ ] Store the runner's file reports, so that the panel shows the changed
       files, their diffs and the branch's commit count.
 - [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B).
@@ -2274,6 +2420,8 @@ Depends on: 8, 10, 19, 32
       decision, then add it to the code, the reason catalogue and
       `agent-sessions.md` in one change (a finding of the Milestone 4
       review, 2026-12-03).
+- [ ] Return `agent-minutes-spent` before the no-login refusal, so that a
+      spent pool refuses first (decision 501 E).
 - [ ] Propose, as a decision, what a member sees and which login serves
       while the member's subscription is at its usage limit (a finding of
       the options check of decision 403, 2026-12-04).
@@ -2302,7 +2450,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -2320,6 +2468,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36
 - [ ] Show the sign-in notice to a member whose token Mokly cannot use, as
       the calls from the docs of Milestone 30 say.
 - [ ] Add the credit notices.
+- [ ] Show the Free and the Team spent notices from the spent fact of the
+      project read and from the `agent-minutes-spent` refusal, in the Agent
+      tab, a draft tab and the New branch dialog, as Milestone 38 draws them
+      (decisions 500 E and 501 E).
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
@@ -2394,10 +2546,31 @@ Depends on: 2, 4, decision 17 for the amounts
       in `docs/mockups/src/fixtures/agent-usage.ts` and the expected copy in
       `docs/mockups/src/_tests_/design-site-pricing-copy.ts`. Change them
       again only if Milestone 17's check needs it. Branch: `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
-- [ ] Propose the reason code of a start or a turn that a spent Free pool
+- [x] Propose the reason code of a start or a turn that a spent Free pool
       refuses as one decision, then add it to the code, the reason catalogue
       and `agent-usage.md` in one change (a finding of the Milestone 4
-      review, 2026-12-03). Decisions 500 and 501 wait for Cal.
+      review, 2026-12-03). Cal chose 500 E and 501 E on 2026-12-04. This
+      milestone builds the parts below, and Milestones 9, 11, 13 and 38
+      build the rest. Branch:
+      `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
+  - [x] The reason `agent-minutes-spent`, `failed-precondition` 400, with the
+        data `{plan, resetsAt, minutes}`, from the agent branch start, the
+        session start and the send route. It comes after the permission and
+        `plan-required` checks and before every later refusal. Its row goes
+        into the reason catalogue of `rest-api.md` in the same change.
+  - [x] The Team stop: `sandbox_time_available` is false on Team when the
+        session minutes are spent and no overage room is left, at a spent
+        limit, at the default limit of zero, or with a failed overage price.
+  - [x] The spent fact of the project read for a reader who can start: the
+        plan, the reset time and the minutes, or null, from a pool read that
+        neither locks nor writes.
+  - [x] The refusal, the Team stop, the spent fact and the Team notice in
+        `agent-usage.md`, and the refusal and its order in
+        `agent-sessions.md`.
+- [ ] Build my design calls of 2026-12-05 from the Milestone 19 review, as
+      the design's "Usage" block gives them: 504 B, 550 D, 505 F, 551 F,
+      553 E and 554 E, with decision 502 F. Change the billing pages that
+      own each rule in the same change.
 
 ## Milestone 20: Usage screens
 
@@ -2755,6 +2928,32 @@ Depends on: none
       255-byte limit, and test `bad branch`, `..`, `feature//one` and `-x`.
       State the rule in `agent-sessions.md`, and delete
       `plans/follow-ups/agent-start-branch-name-rule.md`.
+
+## Milestone 38: Mockups of spent session minutes
+
+Tags: mockup
+
+Depends on: none
+
+Decisions 500 E and 501 E give Team a spent notice of its own, and let each
+reader who can start see a spent notice before a send. No drawing shows
+either yet. `agent-usage.md` ("Where Readers See It") gives the copy.
+
+- [ ] Draw the Team spent notice in the Agent tab for an owner, with
+      **Open billing**, and for a member who is not an owner, with "Ask an
+      owner to raise the overage limit.". The notice names the day on which
+      the billing period renews, and the pill says Paused, as the Free
+      drawings `credits/spent` and `credits/spent/reader` show.
+- [ ] Draw the New branch dialog, and the draft tab of the tab row's +, on a
+      spent pool.
+- [ ] Draw the log notes of a turn that Mokly stopped when the session
+      minutes ran out, and when the Mokly credits ran out, beside the
+      `stopped/time-limit` drawing.
+- [ ] List the new drawings in `product-mockups-viewer-agent.md`.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

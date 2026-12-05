@@ -4,7 +4,9 @@ ALTER TABLE organizations
 
 ALTER TABLE billing_subscriptions
     ADD COLUMN current_period_start timestamptz,
-    ADD COLUMN overage_item_id text;
+    ADD COLUMN overage_item_id text,
+    ADD COLUMN overage_item_price_id text,
+    ADD COLUMN overage_item_meter_id text;
 
 ALTER TABLE billing_checkout_sessions ADD COLUMN overage_price_id text;
 

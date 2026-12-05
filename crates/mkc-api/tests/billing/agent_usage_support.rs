@@ -5,6 +5,8 @@ use std::sync::Arc;
 use chrono::{DateTime, TimeZone, Utc};
 use diesel::prelude::*;
 use mkc_billing::agent_usage::{ModelAgent, ModelUsage, TokenUsage};
+use mkc_billing::entitlements::DatabaseEntitlements;
+use mkc_billing::overage_price::VerifiedOveragePrice;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_db::schema::agent_overage::agent_overage_reports;
 use mkc_db::schema::agent_usage::agent_usage_entries;
@@ -12,7 +14,7 @@ use mkc_domain::ids::{MemberId, OrganizationId, UserId};
 use mkc_domain::slug::WorkspaceSlug;
 use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::billing_state::SubscriptionStatus;
-use mkc_store_interface::billing_subscription::BillingSubscription;
+use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
 use mkc_store_interface::member::Member;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::store::{Callback, Queries, Store};
@@ -21,6 +23,8 @@ use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use uuid::Uuid;
+
+use super::stripe_double::{OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE};
 
 pub(super) struct Ledger {
     pub(super) store: Arc<dyn Store>,
@@ -118,7 +122,11 @@ impl Ledger {
                     organization_id: workspace,
                     provider_subscription_id: format!("sub_{workspace}"),
                     status: SubscriptionStatus::Active,
-                    overage_item_id: None,
+                    overage_item: Some(BillingOverageItem {
+                        id: OVERAGE_ITEM.into(),
+                        price_id: Some(OVERAGE_PRICE.into()),
+                        meter_id: Some(OVERAGE_METER.into()),
+                    }),
                     current_period_start: Some(start),
                     current_period_end: Some(end),
                     trial_end: None,
@@ -167,6 +175,13 @@ impl Ledger {
 
 pub(super) fn time(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, day, 0, 0, 0).unwrap()
+}
+
+pub(super) fn verified_policy() -> DatabaseEntitlements {
+    DatabaseEntitlements::new(Some(VerifiedOveragePrice {
+        price_id: OVERAGE_PRICE.into(),
+        meter_id: OVERAGE_METER.into(),
+    }))
 }
 
 pub(super) fn model(searches: u64) -> ModelUsage {

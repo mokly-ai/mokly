@@ -16,14 +16,14 @@ pub struct BillingSubscription {
     /// Stable Stripe subscription identifier.
     pub provider_subscription_id: String,
     /// Metered subscription item most recently observed for this binding.
-    pub overage_item_id: Option<String>,
+    pub overage_item: Option<BillingOverageItem>,
     /// Latest typed provider status.
     pub status: SubscriptionStatus,
     /// Period start shared by the subscription's items.
     pub current_period_start: Option<DateTime<Utc>>,
     /// Period end shared by the subscription's items.
     pub current_period_end: Option<DateTime<Utc>>,
-    /// Trial end when the subscription is trialing.
+    /// Most recently observed trial end, when Stripe supplies one.
     pub trial_end: Option<DateTime<Utc>>,
     /// Whether Stripe will cancel at the current period end.
     pub cancel_at_period_end: bool,
@@ -37,6 +37,17 @@ pub struct BillingSubscription {
     pub seats_checked_at: Option<DateTime<Utc>>,
     /// Monotonic record version.
     pub version: i64,
+}
+
+/// Provider identities observed on the metered line of one subscription.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BillingOverageItem {
+    /// Stable Stripe subscription-item identifier.
+    pub id: String,
+    /// Observed price ID. Older records may only have the item ID.
+    pub price_id: Option<String>,
+    /// Meter ID confirmed on the item's recurring metered price.
+    pub meter_id: Option<String>,
 }
 
 /// One provider item for an organization's derived seat kind.
@@ -79,12 +90,13 @@ pub trait BillingSubscriptions {
     ) -> Result<()>;
     /// Save the subscription and confirm the end of any matching Stripe pool.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
-    /// Record the metered item on the still-matching live subscription.
+    /// Record the metered identity on the same live subscription revision.
     fn record_billing_overage_item(
         &mut self,
         organization: OrganizationId,
         provider_subscription_id: &str,
-        item_id: &str,
+        version: i64,
+        item: &BillingOverageItem,
     ) -> Result<()>;
     /// Delete an organization's subscription and its items.
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()>;

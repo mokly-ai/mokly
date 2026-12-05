@@ -1,12 +1,12 @@
 //! Backfill period dates and the metered item after licensed seat reconciliation.
 
 use chrono::{DateTime, Utc};
-use mkc_billing_interface::objects::{Subscription, SubscriptionItem, SubscriptionStatus};
-use mkc_store_interface::billing_subscription::BillingSubscription;
+use mkc_billing_interface::objects::{Subscription, SubscriptionStatus};
+use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
 use mkc_store_interface::store::Callback;
 
 use crate::error::{ErrorResultExt, Result};
-use crate::overage_price::{VerifiedOveragePrice, is_metered_item};
+use crate::overage_price::{VerifiedOveragePrice, is_metered_item, metered_item_identity};
 use crate::subscription_period::SubscriptionPeriod;
 
 use super::worker::DatabaseSeatReconciler;
@@ -21,7 +21,10 @@ impl DatabaseSeatReconciler {
     pub(super) fn reconcile_provider_details(&self, stored: &BillingSubscription) -> Result<()> {
         let needs_period = stored.current_period_start.is_none();
         let overage = self.overage.as_ref().filter(|_| {
-            stored.overage_item_id.is_none()
+            stored
+                .overage_item
+                .as_ref()
+                .is_none_or(|item| item.price_id.is_none() || item.meter_id.is_none())
                 && !(stored.cancel_at_period_end
                     && stored
                         .current_period_end
@@ -30,17 +33,9 @@ impl DatabaseSeatReconciler {
         if !needs_period && overage.is_none() {
             return Ok(());
         }
-        let subscription = &stored.provider_subscription_id;
-        let current = match self.provider.retrieve_subscription(subscription) {
-            Ok(value) => value,
-            Err(error) => {
-                tracing::warn!(organization_id = %stored.organization_id, error = %error, "failed to read subscription details");
-                return Ok(());
-            }
-        };
-        if current.id != *subscription || !is_live(current.status) {
+        let Some(current) = self.read_live_subscription(stored) else {
             return Ok(());
-        }
+        };
         if needs_period && let Some((start, end)) = period_dates(&current) {
             self.backfill_period(stored, start, end)?;
         }
@@ -48,6 +43,18 @@ impl DatabaseSeatReconciler {
             self.reconcile_overage_item(stored, &current, price)?;
         }
         Ok(())
+    }
+
+    fn read_live_subscription(&self, stored: &BillingSubscription) -> Option<Subscription> {
+        let subscription = &stored.provider_subscription_id;
+        match self.provider.retrieve_subscription(subscription) {
+            Ok(current) if current.id == *subscription && is_live(current.status) => Some(current),
+            Ok(_) => None,
+            Err(error) => {
+                tracing::warn!(organization_id = %stored.organization_id, error = %error, "failed to read subscription details");
+                None
+            }
+        }
     }
 
     fn backfill_period(
@@ -91,18 +98,26 @@ impl DatabaseSeatReconciler {
             .iter()
             .find(|item| item.price.id == price.price_id || is_metered_item(item))
         {
-            item.id.clone()
+            metered_item_identity(item)
         } else if current.items.has_more == Some(false) {
             match self.add_overage_item(stored, price) {
-                Some(item) => item.id,
+                Some(item) => item,
                 None => return Ok(()),
             }
         } else {
             return Ok(());
         };
+        if item.id.is_empty() || item.price_id.is_none() || item.meter_id.is_none() {
+            return Ok(());
+        }
         self.store
             .transaction(&mut Callback(&mut |queries| {
-                queries.record_billing_overage_item(stored.organization_id, &current.id, &item)
+                queries.record_billing_overage_item(
+                    stored.organization_id,
+                    &current.id,
+                    stored.version,
+                    &item,
+                )
             }))
             .context("record agent overage subscription item")
     }
@@ -111,23 +126,30 @@ impl DatabaseSeatReconciler {
         &self,
         stored: &BillingSubscription,
         price: &VerifiedOveragePrice,
-    ) -> Option<SubscriptionItem> {
+    ) -> Option<BillingOverageItem> {
         let subscription = &stored.provider_subscription_id;
         let key = format!("agent-overage-item:{subscription}:{}", price.price_id);
-        match self
-            .provider
-            .create_metered_subscription_item(subscription, &price.price_id, &key)
-        {
-            Ok(item) if item.price.id == price.price_id && !item.id.is_empty() => Some(item),
+        let id = match self.provider.create_metered_subscription_item(
+            subscription,
+            &price.price_id,
+            &key,
+        ) {
+            Ok(item) if item.price.id == price.price_id && !item.id.is_empty() => item.id,
             Ok(_) => {
                 tracing::warn!(organization_id = %stored.organization_id, "Stripe returned an unexpected agent overage item");
-                None
+                return None;
             }
             Err(error) => {
                 tracing::warn!(organization_id = %stored.organization_id, error = %error, "failed to add subscription agent overage item");
-                None
+                return None;
             }
-        }
+        };
+        self.read_live_subscription(stored)?
+            .items
+            .data
+            .iter()
+            .find(|item| item.id == id && item.price.id == price.price_id)
+            .map(metered_item_identity)
     }
 }
 

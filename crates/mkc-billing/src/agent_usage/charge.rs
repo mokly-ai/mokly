@@ -68,11 +68,11 @@ impl DatabaseEntitlements {
     }
 
     fn charge(&self, queries: &mut dyn Queries, entry: AgentUsageEntry<'_>) -> Result<AgentCharge> {
-        let snapshot = PoolSnapshot::read(
+        let snapshot = PoolSnapshot::for_update(
             queries,
             entry.organization,
             entry.occurred_at,
-            self.overage_verified,
+            self.overage.as_ref(),
         )?;
         record_charge(queries, entry, snapshot)
     }

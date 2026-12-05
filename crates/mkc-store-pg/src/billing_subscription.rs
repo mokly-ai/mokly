@@ -7,7 +7,7 @@ use mkc_db::schema::billing::{billing_subscription_items, billing_subscriptions}
 use mkc_domain::ids::OrganizationId;
 use mkc_store_interface::agent_usage::AgentUsageQueries;
 use mkc_store_interface::billing_subscription::{
-    BillingSubscription, BillingSubscriptionItem, BillingSubscriptions,
+    BillingOverageItem, BillingSubscription, BillingSubscriptionItem, BillingSubscriptions,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -107,7 +107,8 @@ impl BillingSubscriptions for PgQueries<'_> {
         &mut self,
         organization: OrganizationId,
         provider_subscription_id: &str,
-        item_id: &str,
+        version: i64,
+        item: &BillingOverageItem,
     ) -> Result<()> {
         diesel::update(
             billing_subscriptions::table
@@ -115,10 +116,20 @@ impl BillingSubscriptions for PgQueries<'_> {
                 .filter(
                     billing_subscriptions::provider_subscription_id.eq(provider_subscription_id),
                 )
-                .filter(billing_subscriptions::overage_item_id.is_null())
+                .filter(billing_subscriptions::version.eq(version))
+                .filter(
+                    billing_subscriptions::overage_item_id
+                        .is_null()
+                        .or(billing_subscriptions::overage_item_price_id.is_null())
+                        .or(billing_subscriptions::overage_item_meter_id.is_null()),
+                )
                 .filter(billing_subscriptions::status.eq_any(["trialing", "active", "past_due"])),
         )
-        .set(billing_subscriptions::overage_item_id.eq(Some(item_id)))
+        .set((
+            billing_subscriptions::overage_item_id.eq(&item.id),
+            billing_subscriptions::overage_item_price_id.eq(item.price_id.as_deref()),
+            billing_subscriptions::overage_item_meter_id.eq(item.meter_id.as_deref()),
+        ))
         .execute(self.connection)
         .context("record subscription overage item")?;
         Ok(())

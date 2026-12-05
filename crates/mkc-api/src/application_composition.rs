@@ -117,7 +117,7 @@ impl ConfiguredApplicationFactory {
             store: store.clone(),
             runtime: runtime.clone(),
             mailer,
-            entitlements: billing.entitlements,
+            entitlements: billing.entitlements.clone(),
             billing: billing.lifecycle,
             preview_workspace: settings.preview_sign_in.as_ref().map(|config| {
                 PreviewWorkspacePlan {
@@ -146,6 +146,7 @@ impl ConfiguredApplicationFactory {
                 agent_sessions: Arc::new(AgentSessionsService {
                     store: store.clone(),
                     runtime: runtime.clone(),
+                    entitlements: billing.entitlements,
                 }),
                 auth: auth.clone(),
                 platform,

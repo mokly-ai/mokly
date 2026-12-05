@@ -5,6 +5,8 @@ DROP TABLE agent_usage_entries;
 
 ALTER TABLE billing_checkout_sessions DROP COLUMN overage_price_id;
 ALTER TABLE billing_subscriptions
+    DROP COLUMN overage_item_meter_id,
+    DROP COLUMN overage_item_price_id,
     DROP COLUMN overage_item_id,
     DROP COLUMN current_period_start;
 ALTER TABLE organizations DROP COLUMN agent_overage_limit_usd;

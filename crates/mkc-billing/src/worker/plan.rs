@@ -8,9 +8,11 @@ use mkc_billing_interface::objects::{
 use mkc_domain::billing::{CATALOGUE, PRICE_SEAT_KIND_METADATA};
 use mkc_domain::values::{Plan, SeatKind};
 use mkc_store_interface::billing_state::SubscriptionStatus;
-use mkc_store_interface::billing_subscription::{BillingSubscription, BillingSubscriptionItem};
+use mkc_store_interface::billing_subscription::{
+    BillingOverageItem, BillingSubscription, BillingSubscriptionItem,
+};
 
-use crate::overage_price::is_metered_item;
+use crate::overage_price::{is_metered_item, metered_item_identity};
 use crate::prices::VerifiedPriceIds;
 use crate::subscription_period::SubscriptionPeriod;
 
@@ -26,7 +28,7 @@ pub(super) struct NormalizedItem {
 pub(super) struct NormalizedSubscription {
     pub(super) provider_subscription_id: String,
     pub(super) status: SubscriptionStatus,
-    pub(super) overage_item_id: Option<String>,
+    pub(super) overage_item: Option<BillingOverageItem>,
     current_period_start: Option<DateTime<Utc>>,
     pub(super) current_period_end: Option<DateTime<Utc>>,
     pub(super) trial_end: Option<DateTime<Utc>>,
@@ -55,11 +57,11 @@ pub(super) fn normalize(
 ) -> Result<NormalizedSubscription, AttemptError> {
     let status = status(subscription.status)?;
     let mut items = Vec::new();
-    let mut overage_item_id = None;
+    let mut overage_item = None;
     let mut period = SubscriptionPeriod::default();
     for item in &subscription.items.data {
         if is_metered_item(item) {
-            overage_item_id.get_or_insert_with(|| item.id.clone());
+            overage_item.get_or_insert_with(|| metered_item_identity(item));
             continue;
         }
         let seat_kind =
@@ -92,7 +94,7 @@ pub(super) fn normalize(
     Ok(NormalizedSubscription {
         provider_subscription_id: subscription.id.clone(),
         status,
-        overage_item_id,
+        overage_item,
         current_period_start: period.start,
         current_period_end: period.end,
         trial_end,

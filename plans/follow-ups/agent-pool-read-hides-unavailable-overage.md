@@ -12,6 +12,7 @@
 - **Background:**
   - `GET /v1/workspaces/{workspaceId}/billing` returns the current `agentPool` to owners and admins. `PUT /v1/workspaces/{workspaceId}/billing/agent-overage-limit` saves an owner's limit and returns the same `AgentPool`.
   - The Billing pane draws the pool as "Agents", with the rows Session minutes, Mokly credits, Overage and Resets. Then it draws the "Overage limit" field with Save limit for an owner, or the limit as a fact for an admin. `billing.md` ("Copy") gives this copy, and it has no copy for a limit that does not apply.
+  - On Team, the spent notice of the agents panel tells a member who is not an owner "Ask an owner to raise the overage limit.". In a trial, without a confirmed metered item, or after a failed price check, a higher limit brings back nothing, so only a named cause in Billing tells the owner why.
   - The app's pane does not draw the pool yet. Milestone 20, "Usage screens", of `plans/agents-panel.md` adds it, and `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds that work.
   - `PoolSnapshot::read` sets `accepts_overage` from the startup overage check, and from the `PeriodSource` that `Period::resolve` returns, at `period.rs:13-25`. The sources `Stripe` and `SavedStripe` give overage room. The sources `Calendar` and `MissingStart` give none.
   - So today a Team period has no overage room in two cases. The overage price failed its startup check, or the period source is `Calendar` or `MissingStart`. The preview Team workspace, which has no subscription, is an example of the second case.

@@ -6,13 +6,13 @@ use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::agent_usage::AgentChargeSplit;
 use uuid::Uuid;
 
-use super::agent_usage_support::{Ledger, time};
+use super::agent_usage_support::{Ledger, model, time, verified_policy};
 
 #[test]
-fn team_inclusion_grows_with_editors_and_restarts_with_the_next_period() {
+fn team_inclusion_follows_current_editors_and_ignores_a_brief_seat() {
     let Some(db) = Ledger::open() else { return };
     let policy = DatabaseEntitlements::default();
-    let (team, _) = db.workspace(Plan::Team);
+    let (team, payer) = db.workspace(Plan::Team);
     let pool = || db.transaction(|queries| policy.agent_pool(queries, team, time(2)).unwrap());
     assert_eq!(
         (pool().minutes_included, pool().credits_included_cents),
@@ -27,8 +27,28 @@ fn team_inclusion_grows_with_editors_and_restarts_with_the_next_period() {
         (grown.minutes_included, grown.credits_included_cents),
         (2_400, Some(1_600))
     );
+    let charge_id = Uuid::now_v7();
+    let charge = || {
+        db.transaction(|queries| {
+            policy
+                .charge_model_usage(queries, charge_id, team, payer, &model(900), time(2))
+                .unwrap()
+        })
+    };
+    let original = charge();
+    assert_eq!(original.split.pool_nanocents, 900_000_000_000);
     db.transaction(|queries| queries.delete_member(editor_seat).unwrap());
-    assert_eq!(pool(), grown);
+    let reduced = pool();
+    assert_eq!(
+        (reduced.minutes_included, reduced.credits_included_cents),
+        (1_200, Some(800))
+    );
+    assert_eq!(reduced.credits_left_cents, Some(0));
+    assert_eq!(reduced.credits_used_cents, Some(900));
+    assert_eq!(charge().split, original.split);
+    let brief = db.member(team, db.user(), Role::Member);
+    db.transaction(|queries| queries.delete_member(brief).unwrap());
+    assert_eq!(pool(), reduced);
     let next = db.transaction(|queries| policy.agent_pool(queries, team, grown.resets_at).unwrap());
     assert_eq!(
         (next.minutes_included, next.credits_included_cents),
@@ -100,7 +120,7 @@ fn free_minutes_count_each_second_and_the_calendar_month_resets_them() {
 #[test]
 fn downgrade_counts_team_minutes_in_the_free_calendar_month() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (team, _) = db.workspace(Plan::Team);
     db.subscription(team, time(1), time(15), true);
     db.limit(team, 3);

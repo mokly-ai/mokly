@@ -46,6 +46,7 @@ pub(super) struct Doc;
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_MINUTES_SPENT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
@@ -73,6 +74,7 @@ fn create_branch() {}
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_MINUTES_SPENT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
@@ -210,6 +212,7 @@ fn events() {}
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_MINUTES_SPENT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,

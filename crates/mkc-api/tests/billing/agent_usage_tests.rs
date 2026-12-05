@@ -8,12 +8,12 @@ use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::agent_usage::AgentChargeSplit;
 use uuid::Uuid;
 
-use super::agent_usage_support::{Ledger, model, time};
+use super::agent_usage_support::{Ledger, model, time, verified_policy};
 
 #[test]
 fn team_charges_credits_then_overage_then_absorbs_the_rest() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (team, payer) = db.workspace(Plan::Team);
     db.subscription(team, time(5), time(29), false);
     db.limit(team, 1);
@@ -119,7 +119,11 @@ fn team_charges_credits_then_overage_then_absorbs_the_rest() {
 fn zero_limit_and_unverified_price_leave_only_the_team_pool() {
     let Some(db) = Ledger::open() else { return };
     for (overage_verified, limit_usd) in [(true, 0), (false, 10)] {
-        let policy = DatabaseEntitlements::new(overage_verified);
+        let policy = if overage_verified {
+            verified_policy()
+        } else {
+            DatabaseEntitlements::default()
+        };
         let (team, payer) = db.workspace(Plan::Team);
         db.subscription(team, time(2), time(29), false);
         if limit_usd > 0 {
@@ -196,7 +200,7 @@ fn the_same_trial_credit_pays_across_two_free_workspaces() {
 #[test]
 fn reports_whole_cents_once_and_drops_the_remainder_at_renewal() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (team, _) = db.workspace(Plan::Team);
     db.subscription(team, time(2), time(15), false);
     db.limit(team, 1);

@@ -148,6 +148,10 @@ A turn is one message of a session's starter and Claude's work on it.
   turn stopped at the 2-hour limit.", and the composer is ready again.
   Decision: a 2-hour cap, rather than no cap, because a stuck turn keeps its
   sandbox running and spends the pool.
+- A turn that Mokly stops when the workspace's sandbox time ends ends with
+  "This turn stopped when the session minutes ran out.", and one that Mokly
+  stops at spent Mokly credits with "This turn stopped when the Mokly
+  credits ran out.".
 
 ## Open Pull Request
 
@@ -192,11 +196,11 @@ route answers `not-found`.
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
 - Both starts check, in this order: a signed-in reader, CSRF, the body,
-  member access, the role, the Free rule, and the reader's GitHub account. A
-  start needs an effective project role of `admin` or `member`, so a reviewer
-  gets `permission-denied`. A private project on Free gets `plan-required`,
-  as builds do. A reader with no connected GitHub account gets
-  `permission-denied`.
+  member access, the role, the Free rule, the reader's GitHub account, and
+  the pool. A start needs an effective project role of `admin` or `member`,
+  so a reviewer gets `permission-denied`. A private project on Free gets
+  `plan-required`, as builds do. A reader with no connected GitHub account
+  gets `permission-denied`.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
@@ -222,6 +226,14 @@ route answers `not-found`.
   `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
   need the signed-in starter and CSRF. Another reader gets
   `permission-denied`.
+- While the workspace gets no new sandbox time, a start and a message get
+  `agent-minutes-spent`, `failed-precondition` 400, as
+  [The minutes refusal](./agent-usage.md#the-minutes-refusal) says. The
+  refusal comes after the permission check and, on a start, the
+  `plan-required` check, and before
+  every later refusal, such as the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) and the
+  refusal of a message that no login can run. A stop never gets it.
 - The text of every message, the first message of a start included, must not
   be blank. Text that is empty or only white space gets `validation-failed`.
   The 16 KiB body limit of REST transport is the only size rule.

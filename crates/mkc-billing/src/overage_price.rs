@@ -1,9 +1,12 @@
 //! Startup verification and subscription recognition of metered agent overage.
 
+use chrono::{DateTime, Utc};
 use mkc_billing_interface::meter::{Meter, MeterStatus, SUM};
 use mkc_billing_interface::objects::{Price, SubscriptionItem};
 use mkc_billing_interface::provider::BillingProvider;
 use mkc_domain::billing::{CATALOGUE, PRICE_SEAT_KIND_METADATA};
+use mkc_store_interface::billing_state::SubscriptionStatus;
+use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
 
 use crate::prices::{VerifiedPrices, provider_tax_behavior, verified_product};
 
@@ -14,6 +17,19 @@ pub struct VerifiedOveragePrice {
     pub price_id: String,
     /// Provider meter ID verified on the recurring price.
     pub meter_id: String,
+}
+
+impl VerifiedOveragePrice {
+    pub(crate) fn can_bill(&self, subscription: &BillingSubscription, at: DateTime<Utc>) -> bool {
+        subscription.status.is_live()
+            && subscription.status != SubscriptionStatus::Trialing
+            && subscription.trial_end.is_none_or(|end| at >= end)
+            && subscription.overage_item.as_ref().is_some_and(|item| {
+                !item.id.is_empty()
+                    && item.price_id.as_deref() == Some(self.price_id.as_str())
+                    && item.meter_id.as_deref() == Some(self.meter_id.as_str())
+            })
+    }
 }
 
 /// Resolve agent overage separately from the licensed prices.
@@ -142,4 +158,20 @@ pub(crate) fn is_metered_item(item: &SubscriptionItem) -> bool {
         || item.price.recurring.as_ref().is_some_and(|terms| {
             terms.usage_type == CATALOGUE.overage.usage_type && terms.meter.is_some()
         })
+}
+
+pub(crate) fn metered_item_identity(item: &SubscriptionItem) -> BillingOverageItem {
+    let meter_id = item
+        .price
+        .recurring
+        .as_ref()
+        .filter(|terms| terms.usage_type == CATALOGUE.overage.usage_type)
+        .and_then(|terms| terms.meter.as_ref())
+        .filter(|id| !id.is_empty())
+        .cloned();
+    BillingOverageItem {
+        id: item.id.clone(),
+        price_id: (!item.price.id.is_empty()).then(|| item.price.id.clone()),
+        meter_id,
+    }
 }

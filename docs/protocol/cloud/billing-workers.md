@@ -102,19 +102,24 @@ the end of an existing Stripe pool when the period start matches. The pool
 keeps its reported cents when the end changes.
 
 While the overage price is verified, the pass also checks each examined live
-subscription that has no metered item on record. It reads the subscription
-from Stripe and records a metered item that is already there. Otherwise it adds
-the [overage](./billing-catalogue.md#agent-overage) item with the verified
-price and no quantity, with the key
-`agent-overage-item:{subscription}:{price}`. A failed read or write waits for
-a later pass. Seat commands never change or remove the metered item.
+subscription that has no metered item or lacks its price or meter identity.
+It reads the subscription from Stripe and records the item's price and meter.
+If the item is absent, the pass adds the
+[overage](./billing-catalogue.md#agent-overage) item with the verified price
+and no quantity, with the key
+`agent-overage-item:{subscription}:{price}`. After creation, the pass reads
+the subscription again to confirm that it holds the item. A failed read or
+write waits for a later pass. Seat commands never change or remove the
+metered item.
 
 ## Overage Reports
 
 The API records the whole cents of a Team workspace's overage as reports, as
-[Agent Overage](./billing-catalogue.md#agent-overage) defines. A report worker
-runs only while the overage price and its meter are verified. It sends each due
-report to the meter as one meter event for the workspace's Stripe customer. At
+[Agent Overage](./billing-catalogue.md#agent-overage) defines. Only a paid
+Stripe period with a confirmed metered item on the verified price and meter
+can incur an overage report. A report worker runs only while the overage price
+and its meter are verified. It sends each due report to the meter as one meter
+event for the workspace's Stripe customer. At
 most one worker sends a report at a time, and a worker that lost its claim
 cannot overwrite its successor's outcome.
 
@@ -137,7 +142,8 @@ unverified price stays unverified until restart.
 Reconciliation first sets the metered item apart: an item whose price holds
 the overage lookup key or is a metered price with a meter, so an earlier
 overage price is still recognized. The metered item is not a seat and has no
-quantity. Every other item maps to a seat kind in this order: the embedded
+quantity. Reconciliation records its price and meter for the overage check.
+Every other item maps to a seat kind in this order: the embedded
 price's recognized `lookup_key`, equality with a verified price identity, the
 embedded price's `metadata[mokly_seat_kind]` naming a catalogue seat kind, then
 the seat kind already stored for that provider item ID. No match is malformed.

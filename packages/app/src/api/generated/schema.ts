@@ -1338,6 +1338,21 @@ export interface components {
         };
         /** @enum {string} */
         AgentLoginKind: "subscription" | "api-key" | "endpoint";
+        /** @description The session allowance of a workspace that cannot start more sandbox time. */
+        AgentMinutesSpent: {
+            /** @description Plan whose session minutes are spent. */
+            plan: components["schemas"]["Plan"];
+            /**
+             * Format: date-time
+             * @description Time when the allowance resets.
+             */
+            resetsAt: string;
+            /**
+             * Format: int64
+             * @description Included session minutes in the spent allowance.
+             */
+            minutes: number;
+        };
         /** @description Included agent use and overage of the current pool period. */
         AgentPool: {
             plan: components["schemas"]["Plan"];
@@ -1779,6 +1794,18 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
+                reason: "agent-minutes-spent";
+                message: string;
+                /** @description Incoming x-request-id text, otherwise a generated UUID. */
+                request_id: string;
+                data: components["schemas"]["AgentMinutesSpent"];
+            } | {
+                /** @enum {string} */
+                code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
+                /**
+                 * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
+                 * @enum {string}
+                 */
                 reason: "slug-taken" | "slug-reserved";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
@@ -2083,6 +2110,7 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;
         };
@@ -2137,6 +2165,7 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;
             canonicalSlug: components["schemas"]["ProjectSlug"];

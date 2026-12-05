@@ -2,15 +2,16 @@
 
 use std::borrow::Cow;
 
+use chrono::DateTime;
 use mkc_domain::values::{self, Plan};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::build_error::BuildError;
-use crate::error::ApiError;
+use crate::error::{AgentSessionError, ApiError};
 use crate::error_data::{
-    ActiveBuild, BuildIneligible, DuplicateProject, IneligibleCause, PlanRequired, PublishedBuild,
-    SlugConflict, SlugField, VersionConflict,
+    ActiveBuild, AgentMinutesSpent, BuildIneligible, DuplicateProject, IneligibleCause,
+    PlanRequired, PublishedBuild, SlugConflict, SlugField, VersionConflict,
 };
 use crate::upload_error::UploadError;
 
@@ -94,6 +95,14 @@ pub(crate) fn samples() -> Vec<Sample> {
             },
         ),
         plain(ApiError::SubscriptionActive),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::MinutesSpent(data)),
+            AgentMinutesSpent {
+                plan: Plan::Free,
+                resets_at: DateTime::UNIX_EPOCH,
+                minutes: 300,
+            },
+        ),
         plain(ApiError::CsrfRejected),
         plain(ApiError::DesktopGrantInvalid),
         plain(ApiError::MagicLinkInvalid),

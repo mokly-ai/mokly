@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use chrono::{DateTime, Duration, Utc};
 use diesel::prelude::*;
 use mkc_auth::runtime::Runtime;
-use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_billing::overage_worker::DatabaseOverageWorker;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_billing_interface::error::{Error, ProviderDetail};
@@ -19,7 +18,7 @@ use mkc_store_interface::billing_customer::BillingCustomer;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use super::agent_usage_support::{Ledger, model, time};
+use super::agent_usage_support::{Ledger, model, time, verified_policy};
 use super::test_runtime::TestRuntime;
 
 #[test]
@@ -208,7 +207,7 @@ fn queue_report(db: &Ledger, at: DateTime<Utc>) -> Uuid {
                 version: 1,
             })
             .unwrap();
-        DatabaseEntitlements::new(true)
+        verified_policy()
             .charge_model_usage(queries, id, workspace, owner, &model(807), at)
             .unwrap();
     });

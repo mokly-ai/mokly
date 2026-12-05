@@ -1,5 +1,7 @@
 //! Explicit translations from transport-independent errors.
 
+use std::result;
+
 use mkc_auth::error;
 use mkc_domain::values;
 use mkc_store_interface::error::Error;
@@ -9,6 +11,9 @@ use crate::platform;
 use crate::build_error::BuildError;
 use crate::error::ApiError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, SlugField, VersionConflict};
+
+/// Result at the HTTP dispatch boundary.
+pub type Result<T> = result::Result<T, ApiError>;
 
 impl From<values::Error> for ApiError {
     fn from(value: values::Error) -> Self {

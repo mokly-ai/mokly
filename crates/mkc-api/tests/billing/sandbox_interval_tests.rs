@@ -7,7 +7,7 @@ use mkc_db::schema::agent_usage::agent_usage_entries;
 use mkc_domain::values::Plan;
 use uuid::Uuid;
 
-use super::agent_usage_support::{Ledger, time};
+use super::agent_usage_support::{Ledger, time, verified_policy};
 
 #[test]
 fn one_free_interval_spans_the_midnight_reset() {
@@ -43,7 +43,7 @@ fn one_free_interval_spans_the_midnight_reset() {
 #[test]
 fn one_team_interval_spans_renewal_and_replays_after_confirmation() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (workspace, _) = db.workspace(Plan::Team);
     let reset = time(15);
     db.subscription(workspace, time(2), reset, false);

@@ -82,6 +82,15 @@ const parsers: {
     isOneOf(plans, requiredPlan) && isText(feature)
       ? { requiredPlan, feature }
       : undefined,
+  "agent-minutes-spent": ({ plan, resetsAt, minutes }) =>
+    isOneOf(plans, plan) &&
+    isText(resetsAt) &&
+    Number.isFinite(Date.parse(resetsAt)) &&
+    typeof minutes === "number" &&
+    Number.isSafeInteger(minutes) &&
+    minutes >= 0
+      ? { plan, resetsAt, minutes }
+      : undefined,
   "slug-taken": slugConflict,
   "slug-reserved": slugConflict,
   "build-ineligible": ({ cause }) =>

@@ -11,6 +11,11 @@ const carried: ApiErrorData = {
   "version-conflict": { currentVersion: 2 },
   "duplicate-project": { existingProjectId: uuid },
   "plan-required": { requiredPlan: "team", feature: "private-projects" },
+  "agent-minutes-spent": {
+    plan: "free",
+    resetsAt: "2027-01-01T00:00:00Z",
+    minutes: 300,
+  },
   "slug-taken": { field: "slug", suggestedSlug: "mokly-team-2" },
   "slug-reserved": { field: "slug", suggestedSlug: "mokly-team-2" },
   "build-ineligible": { cause: "fork-pull-request" },
@@ -32,6 +37,15 @@ test("data whose values have another type is dropped, not assumed", () => {
     ["duplicate-project", { existingProjectId: "" }],
     ["plan-required", { requiredPlan: "enterprise", feature: "sso" }],
     ["plan-required", { requiredPlan: "team" }],
+    [
+      "agent-minutes-spent",
+      { ...carried["agent-minutes-spent"], plan: "unknown" },
+    ],
+    [
+      "agent-minutes-spent",
+      { ...carried["agent-minutes-spent"], resetsAt: "tomorrow" },
+    ],
+    ["agent-minutes-spent", { ...carried["agent-minutes-spent"], minutes: -1 }],
     ["slug-taken", { field: "name", suggestedSlug: "mokly-team-2" }],
     ["slug-reserved", { field: "slug", suggestedSlug: "" }],
     ["build-ineligible", { cause: "draft-pull-request" }],

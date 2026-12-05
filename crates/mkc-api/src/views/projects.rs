@@ -6,6 +6,8 @@ use mkc_domain::values::Visibility;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::error_data::AgentMinutesSpent;
+
 #[derive(Clone, Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = Project)]
@@ -32,6 +34,10 @@ pub(crate) struct ProjectView {
     pub(crate) builds_available: bool,
     /// Builds are available, publishing is allowed, and the caller is an effective project admin or member.
     pub(crate) can_request_builds: bool,
+    /// Spent session minutes on a project detail read for a reader who can start sessions.
+    /// Null when sandbox time is available or the read does not disclose the pool.
+    #[schema(required)]
+    pub(crate) agent_minutes_spent: Option<AgentMinutesSpent>,
     #[schema(minimum = 1)]
     pub(crate) version: i64,
 }

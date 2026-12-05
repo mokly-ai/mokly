@@ -165,7 +165,7 @@ fn subscription(
         organization_id,
         provider_subscription_id: "sub_seats".into(),
         status: SubscriptionStatus::Active,
-        overage_item_id: None,
+        overage_item: None,
         current_period_start: Some(now),
         current_period_end: Some(now + Duration::days(30)),
         trial_end: None,

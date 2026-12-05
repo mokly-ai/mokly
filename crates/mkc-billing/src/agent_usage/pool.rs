@@ -8,6 +8,7 @@ use mkc_store_interface::agent_usage::{AgentPoolPeriod, AgentUsageTotals};
 use mkc_store_interface::store::Queries;
 
 use crate::error::{Error, ErrorResultExt, Result};
+use crate::overage_price::VerifiedOveragePrice;
 
 use super::period::{Period, PeriodSource};
 use super::pricing::NANOCENTS_PER_CENT;
@@ -39,7 +40,7 @@ pub struct AgentPool {
     pub overage_spent_cents: Option<i64>,
     /// Owner's billable overage limit on Team in cents.
     pub overage_limit_cents: Option<i64>,
-    /// Whether the Free pool is out of sandbox time.
+    /// Whether the workspace has neither included sandbox time nor billable overage room.
     pub minutes_spent: bool,
     /// Whether at most a tenth of the Team credits remain.
     pub credits_low: bool,
@@ -60,12 +61,34 @@ impl PoolSnapshot {
         queries: &mut dyn Queries,
         organization: OrganizationId,
         at: DateTime<Utc>,
-        overage_verified: bool,
+        overage: Option<&VerifiedOveragePrice>,
     ) -> Result<Self> {
-        let settings = queries
-            .lock_agent_billing(organization)
-            .context("lock workspace for agent billing")?
-            .ok_or(Error::NotFound)?;
+        Self::load(queries, organization, at, overage, false)
+    }
+
+    pub(crate) fn for_update(
+        queries: &mut dyn Queries,
+        organization: OrganizationId,
+        at: DateTime<Utc>,
+        overage: Option<&VerifiedOveragePrice>,
+    ) -> Result<Self> {
+        Self::load(queries, organization, at, overage, true)
+    }
+
+    fn load(
+        queries: &mut dyn Queries,
+        organization: OrganizationId,
+        at: DateTime<Utc>,
+        overage: Option<&VerifiedOveragePrice>,
+        persist: bool,
+    ) -> Result<Self> {
+        let settings = if persist {
+            queries.lock_agent_billing(organization)
+        } else {
+            queries.agent_billing_settings(organization)
+        }
+        .context("read workspace agent billing settings")?
+        .ok_or(Error::NotFound)?;
         let subscription = if settings.plan == Plan::Team {
             queries
                 .billing_subscription(organization)
@@ -73,8 +96,14 @@ impl PoolSnapshot {
         } else {
             None
         };
-        let window = Period::resolve(queries, organization, settings.plan, subscription, at)?;
-        let period = pool_period(queries, organization, &window)?;
+        let window = Period::resolve(
+            queries,
+            organization,
+            settings.plan,
+            subscription.as_ref(),
+            at,
+        )?;
+        let period = pool_period(queries, organization, &window, persist)?;
         let totals = queries
             .agent_usage_totals(organization, window.start, window.end)
             .context("read agent usage totals")?;
@@ -83,7 +112,10 @@ impl PoolSnapshot {
             totals,
             plan: window.plan,
             limit_cents: i64::from(settings.overage_limit_usd) * 100,
-            accepts_overage: overage_verified && window.source.is_stripe(),
+            accepts_overage: window.source.is_stripe()
+                && overage
+                    .zip(subscription.as_ref())
+                    .is_some_and(|(price, binding)| price.can_bill(binding, at)),
         })
     }
 
@@ -117,7 +149,7 @@ impl PoolSnapshot {
     }
 
     pub(crate) fn sandbox_available(&self) -> bool {
-        self.plan == Plan::Team || self.seconds_left() > 0
+        self.seconds_left() > 0 || self.overage_room() > 0
     }
 
     pub(crate) fn view(&self) -> AgentPool {
@@ -159,21 +191,16 @@ fn pool_period(
     queries: &mut dyn Queries,
     organization: OrganizationId,
     window: &Period,
+    persist: bool,
 ) -> Result<AgentPoolPeriod> {
-    if let PeriodSource::SavedStripe(saved) = window.source {
-        return Ok(AgentPoolPeriod {
-            end: window.end,
-            ..saved
-        });
-    }
     let stripe_period = window.source.is_stripe();
-    let missing_start = matches!(window.source, PeriodSource::MissingStart);
-    let existing = if missing_start {
-        None
-    } else {
-        queries
+    let existing = match window.source {
+        PeriodSource::SavedStripe(saved) => Some(saved),
+        PeriodSource::MissingStart => None,
+        _ if !persist => None,
+        _ => queries
             .agent_pool_period(organization, window.start)
-            .context("read stored agent pool period")?
+            .context("read stored agent pool period")?,
     };
     let matching = existing.filter(|stored| stored.stripe_period == stripe_period);
     let (included_seconds, included_nanocents, reported_cents) = match window.plan {
@@ -188,13 +215,11 @@ fn pool_period(
             let credits = counts.editors.saturating_mul(
                 i64::from(CATALOGUE.agent_pools.team_credits_per_editor_cents) * NANOCENTS_PER_CENT,
             );
-            matching.map_or((seconds, credits, 0), |stored| {
-                (
-                    stored.included_seconds.max(seconds),
-                    stored.included_nanocents.max(credits),
-                    stored.reported_cents,
-                )
-            })
+            (
+                seconds,
+                credits,
+                matching.map_or(0, |stored| stored.reported_cents),
+            )
         }
     };
     let period = AgentPoolPeriod {
@@ -205,8 +230,9 @@ fn pool_period(
         included_nanocents,
         reported_cents,
     };
-    let can_save =
-        !missing_start && (stripe_period || existing.is_none_or(|stored| !stored.stripe_period));
+    let can_save = persist
+        && matches!(window.source, PeriodSource::Calendar | PeriodSource::Stripe)
+        && (stripe_period || existing.is_none_or(|stored| !stored.stripe_period));
     if can_save
         && matching.is_none_or(|stored| {
             window.plan == Plan::Team

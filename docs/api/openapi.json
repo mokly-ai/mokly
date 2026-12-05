@@ -4069,6 +4069,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -4156,6 +4157,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -4505,6 +4507,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -6580,6 +6583,33 @@
           "endpoint"
         ]
       },
+      "AgentMinutesSpent": {
+        "type": "object",
+        "description": "The session allowance of a workspace that cannot start more sandbox time.",
+        "required": [
+          "plan",
+          "resetsAt",
+          "minutes"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "Plan whose session minutes are spent."
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time when the allowance resets."
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Included session minutes in the spent allowance.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentPool": {
         "type": "object",
         "description": "Included agent use and overage of the current pool period.",
@@ -8077,6 +8107,57 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-minutes-spent"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentMinutesSpent"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
                       "slug-taken",
                       "slug-reserved"
                     ],
@@ -8343,6 +8424,7 @@
         },
         "additionalProperties": false,
         "x-reasons": [
+          "agent-minutes-spent",
           "already-member",
           "build-already-active",
           "build-already-published",
@@ -9150,6 +9232,7 @@
           "automaticBuilds",
           "buildsAvailable",
           "canRequestBuilds",
+          "agentMinutesSpent",
           "version"
         ],
         "properties": {
@@ -9206,6 +9289,17 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9317,6 +9411,7 @@
           "automaticBuilds",
           "buildsAvailable",
           "canRequestBuilds",
+          "agentMinutesSpent",
           "version",
           "canonicalSlug",
           "canonicalWorkspaceSlug"
@@ -9375,6 +9470,17 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",

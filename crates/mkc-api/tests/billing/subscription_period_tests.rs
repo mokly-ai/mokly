@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use chrono::Months;
-use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
+use mkc_billing::entitlements::Entitlements;
 use mkc_billing::prices::VerifiedPriceIds;
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
 use mkc_billing_interface::provider::BillingProviderMock;
@@ -14,7 +14,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use super::agent_usage_support::{Ledger, model, time};
+use super::agent_usage_support::{Ledger, model, time, verified_policy};
 use super::stripe_double::{COLLABORATOR_PRICE, EDITOR_PRICE};
 use super::stripe_fixtures;
 use super::test_runtime::TestRuntime;
@@ -22,7 +22,7 @@ use super::test_runtime::TestRuntime;
 #[test]
 fn a_charge_after_renewal_uses_the_new_pool_and_keeps_its_report_on_confirmation() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (workspace, payer) = db.workspace(Plan::Team);
     let reset = time(15);
     db.subscription(workspace, time(2), reset, false);
@@ -79,7 +79,7 @@ fn a_charge_after_renewal_uses_the_new_pool_and_keeps_its_report_on_confirmation
 #[test]
 fn a_late_charge_uses_the_saved_stripe_period_before_the_current_start() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (workspace, payer) = db.workspace(Plan::Team);
     db.subscription(workspace, time(2), time(15), false);
     db.limit(workspace, 1);
@@ -105,21 +105,21 @@ fn a_late_charge_uses_the_saved_stripe_period_before_the_current_start() {
     });
     assert_eq!(late.pool.period_start, time(2));
     assert_eq!(late.pool.resets_at, time(15));
+    assert_eq!(late.pool.minutes_included, 2_400);
     assert_eq!(
         late.split,
         AgentChargeSplit {
-            pool_nanocents: 1_000_000_000,
-            overage_nanocents: 1_000_000_000,
+            pool_nanocents: 2_000_000_000,
             ..AgentChargeSplit::default()
         }
     );
-    assert_eq!(db.reports(), vec![(id, 1, time(2), time(10))]);
+    assert_eq!(db.reports(), vec![]);
 }
 
 #[test]
 fn seat_reconciliation_backfills_the_missing_start_of_a_live_subscription() {
     let Some(db) = Ledger::open() else { return };
-    let policy = DatabaseEntitlements::new(true);
+    let policy = verified_policy();
     let (workspace, _) = db.workspace(Plan::Team);
     let end = time(29);
     let at = time(4);

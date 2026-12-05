@@ -36,14 +36,14 @@ impl Period {
         queries: &mut dyn Queries,
         organization: OrganizationId,
         plan: Plan,
-        subscription: Option<BillingSubscription>,
+        subscription: Option<&BillingSubscription>,
         at: DateTime<Utc>,
     ) -> Result<Self> {
         if plan == Plan::Team
             && let Some(subscription) = subscription.filter(|value| value.status.is_live())
             && let Some(end) = subscription.current_period_end
         {
-            return Self::live(queries, organization, &subscription, end, at);
+            return Self::live(queries, organization, subscription, end, at);
         }
         Self::calendar_month(plan, at)
     }

@@ -67,7 +67,7 @@ fn compose(
     }.verify();
     let identities = prices.identities();
     let overage = verify_overage(verification.as_ref(), &prices);
-    let entitlements = DatabaseEntitlements::new(overage.is_some());
+    let entitlements = DatabaseEntitlements::new(overage.clone());
     let reports = overage.as_ref().map(|_| {
         Arc::new(DatabaseOverageWorker {
             store: store.clone(),

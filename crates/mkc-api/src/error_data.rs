@@ -1,5 +1,7 @@
 //! Public context carried by conflict and precondition responses.
 
+use chrono::{DateTime, Utc};
+use mkc_billing::agent_usage::AgentPool;
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
 use mkc_domain::values::Plan;
 use serde::{Deserialize, Serialize};
@@ -31,6 +33,29 @@ pub struct PlanRequired {
     pub required_plan: Plan,
     /// Stable kebab-case name of the gated feature, for example "private-projects".
     pub feature: String,
+}
+
+/// The session allowance of a workspace that cannot start more sandbox time.
+#[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AgentMinutesSpent {
+    /// Plan whose session minutes are spent.
+    pub plan: Plan,
+    /// Time when the allowance resets.
+    pub resets_at: DateTime<Utc>,
+    /// Included session minutes in the spent allowance.
+    #[schema(minimum = 0)]
+    pub minutes: i64,
+}
+
+impl AgentMinutesSpent {
+    pub(crate) fn from_pool(pool: AgentPool) -> Option<Self> {
+        pool.minutes_spent.then_some(Self {
+            plan: pool.plan,
+            resets_at: pool.resets_at,
+            minutes: pool.minutes_included,
+        })
+    }
 }
 
 /// Recovery context for a current, historical or reserved slug conflict.

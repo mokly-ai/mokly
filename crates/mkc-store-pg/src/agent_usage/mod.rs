@@ -21,24 +21,31 @@ use crate::queries::PgQueries;
 use self::row::{EntryRow, PeriodRow, SplitRow};
 
 impl AgentUsageQueries for PgQueries<'_> {
+    fn agent_billing_settings(
+        &mut self,
+        organization: OrganizationId,
+    ) -> Result<Option<AgentBillingSettings>> {
+        let row = organizations::table
+            .find(organization.0)
+            .select((organizations::plan, organizations::agent_overage_limit_usd))
+            .first::<(String, i32)>(self.connection)
+            .optional()
+            .context("read organization agent billing")?;
+        billing_settings(row)
+    }
+
     fn lock_agent_billing(
         &mut self,
         organization: OrganizationId,
     ) -> Result<Option<AgentBillingSettings>> {
-        organizations::table
+        let row = organizations::table
             .find(organization.0)
             .select((organizations::plan, organizations::agent_overage_limit_usd))
             .for_update()
             .first::<(String, i32)>(self.connection)
             .optional()
-            .context("lock organization agent billing")?
-            .map(|(plan, overage_limit_usd)| {
-                Ok(AgentBillingSettings {
-                    plan: plan.parse().context("decode plan")?,
-                    overage_limit_usd,
-                })
-            })
-            .transpose()
+            .context("lock organization agent billing")?;
+        billing_settings(row)
     }
 
     fn set_agent_overage_limit(
@@ -200,4 +207,14 @@ impl AgentUsageQueries for PgQueries<'_> {
             .context("queue agent overage report")?;
         Ok(())
     }
+}
+
+fn billing_settings(row: Option<(String, i32)>) -> Result<Option<AgentBillingSettings>> {
+    row.map(|(plan, overage_limit_usd)| {
+        Ok(AgentBillingSettings {
+            plan: plan.parse().context("decode plan")?,
+            overage_limit_usd,
+        })
+    })
+    .transpose()
 }

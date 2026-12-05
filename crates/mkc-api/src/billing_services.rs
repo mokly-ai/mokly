@@ -54,7 +54,7 @@ impl BillingServices {
             .verify(),
         );
         let overage = verify_overage(providers.price_provider.as_ref(), &prices);
-        let entitlements = Arc::new(DatabaseEntitlements::new(overage.is_some()));
+        let entitlements = Arc::new(DatabaseEntitlements::new(overage.clone()));
         let service = Arc::new(DatabaseBillingService::new(
             store.clone(),
             runtime.clone(),

@@ -1,6 +1,7 @@
 //! Billing integration composition and lifecycle scenarios.
 
 mod agent_limit_tests;
+mod agent_overage_eligibility_tests;
 mod agent_pool_period_tests;
 mod agent_usage_support;
 mod agent_usage_tests;

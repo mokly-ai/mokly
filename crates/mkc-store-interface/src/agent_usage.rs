@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::error::Result;
 
-/// Workspace facts required under the agent billing write lock.
+/// Workspace facts used to read or charge an agent pool.
 #[derive(Clone, Copy, Debug)]
 pub struct AgentBillingSettings {
     /// The plan stored on the workspace.
@@ -25,9 +25,9 @@ pub struct AgentPoolPeriod {
     pub end: DateTime<Utc>,
     /// Whether the window comes from a Stripe subscription.
     pub stripe_period: bool,
-    /// Highest included sandbox seconds observed during the period.
+    /// Included sandbox seconds when the period row was last saved.
     pub included_seconds: i64,
-    /// Highest included model credits observed during the period, in nanocents.
+    /// Included model credits in nanocents when the period row was last saved.
     pub included_nanocents: i64,
     /// Whole cents already placed in the overage outbox.
     pub reported_cents: i64,
@@ -137,6 +137,11 @@ pub struct AgentOverageReport {
 /// Query operations for serialized agent usage accounting.
 #[unimock::unimock(api = AgentUsageQueriesMock)]
 pub trait AgentUsageQueries {
+    /// Read the workspace plan and limit without taking a row lock.
+    fn agent_billing_settings(
+        &mut self,
+        organization: OrganizationId,
+    ) -> Result<Option<AgentBillingSettings>>;
     /// Lock the organization before any agent usage, limit or pool write.
     fn lock_agent_billing(
         &mut self,
