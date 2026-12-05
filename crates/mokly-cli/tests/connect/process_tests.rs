@@ -1,5 +1,8 @@
 //! Run the real binary and its bundled serve in one temporary checkout.
 
+use std::env;
+#[cfg(target_os = "linux")]
+use std::ffi::OsStr;
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
@@ -20,8 +23,8 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use super::claude::{self, ClaudeMode};
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
-use super::process_fixture::{checkout_with_viewer, start};
-use super::process_path::Tool;
+use super::process_fixture::{checkout_with_viewer, start_with_search_paths};
+use super::process_path::{Tool, child_path_entries};
 use super::process_runner::exercise_helpers;
 use super::run_tests::next_serve;
 
@@ -34,13 +37,19 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         claude::install(&stub_bin, ClaudeMode::Helpers);
         checkout_with_viewer(checkout.path());
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
-        let (child, stdout, stderr) = start(
+        let mut path_entries =
+            child_path_entries(state.path(), Some(&stub_bin), &[Tool::Git, Tool::Python]);
+        let expected_path = env::join_paths(&path_entries).unwrap();
+        path_entries.insert(1, "relative".into());
+        path_entries.insert(2, "".into());
+        let mixed_path = env::join_paths(&path_entries).unwrap();
+        let (child, stdout, stderr) = start_with_search_paths(
             checkout.path(),
             state.path(),
             &host.endpoint,
             "rich",
-            Some(&stub_bin),
-            &[Tool::Git, Tool::Python],
+            &mixed_path,
+            Some("relative::other:"),
         );
         let mut stdout = BufReader::new(stdout).lines();
         let errors = tokio::spawn(async move {
@@ -95,6 +104,17 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
                 .collect();
             assert_eq!(pids.len(), 1, "{pids:?}");
             let environment = fs::read(pids[0].join("environ")).unwrap();
+            let value = |key: &[u8]| {
+                environment
+                    .split(|byte| *byte == 0)
+                    .find_map(|entry| entry.strip_prefix(key))
+                    .map(OsStr::from_bytes)
+            };
+            assert_eq!(
+                (value(b"PATH="), value(b"LD_LIBRARY_PATH=")),
+                (Some(expected_path.as_os_str()), None),
+                "serve must inherit the filtered search paths"
+            );
             for key in [
                 b"MOKLY_CONNECT_CODE=".as_slice(),
                 b"MOKLY_ENDPOINT=".as_slice(),
@@ -107,7 +127,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             }
         }
 
-        exercise_helpers(link.link.as_ref(), checkout.path()).await;
+        exercise_helpers(link.link.as_ref(), checkout.path(), &expected_path).await;
 
         child.terminate();
         while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}

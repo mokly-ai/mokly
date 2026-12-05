@@ -6,7 +6,10 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 #[cfg(unix)]
-use mokly_cli::connect::runner::helpers::Helper;
+use mokly_cli::connect::{
+    environment::{SEARCH_PATHS, absolute_entries},
+    runner::helpers::Helper,
+};
 use mokly_cli::grammar::Verb;
 use mokly_cli::options::{Environment, validate};
 use mokly_cli::output::{Style, select};
@@ -139,15 +142,23 @@ fn run_helper(helper: Helper<'_>, terminal: &dyn Terminal) -> ExitCode {
     }
 }
 
-/// Read the endpoint and keep Connect's private inputs out of child environments.
+/// Read the endpoint and prepare the environment that Connect's children inherit.
 #[cfg(unix)]
-pub(super) fn take_connect_endpoint() -> Option<String> {
+pub(super) fn prepare_connect_environment() -> Option<String> {
     let endpoint = env::var("MOKLY_ENDPOINT").ok();
     // SAFETY: Only the binary's main thread is running here. Connect starts
-    // the Git processes and builds the Tokio runtime after this call.
+    // all child processes and builds the Tokio runtime after this call.
     unsafe {
         env::remove_var("MOKLY_CONNECT_CODE");
         env::remove_var("MOKLY_ENDPOINT");
+        for (name, additional_separator) in SEARCH_PATHS {
+            if let Some(value) = env::var_os(name) {
+                match absolute_entries(&value, additional_separator) {
+                    Some(entries) => env::set_var(name, entries),
+                    None => env::remove_var(name),
+                }
+            }
+        }
     }
     endpoint
 }

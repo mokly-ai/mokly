@@ -1307,15 +1307,27 @@ Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
       there. Then move the pin of the four runner crates in `Cargo.toml` and
       `Cargo.lock` to the merged commit, and run the connect tests.
 
-- [ ] Decision 206 E: at start, before any thread starts, `connect` keeps only
+- [x] Decision 206 E: at start, before any thread starts, `connect` keeps only
       the absolute entries of `PATH` and `LD_LIBRARY_PATH`, and removes a
       variable that is left empty. State the rule for every child on
       `docs/protocol/mokly-connect.md`, with tests.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 - [ ] Decision 204 D: add a committed `THIRD-PARTY-NOTICES` file to the four
       Unix native packages, with the notices of agent-runner, libgit2 with
       its linking exception, its bundled PCRE code and the xdiff LGPL code.
       Let the package check accept it for those targets, with a pack test.
       `LICENSE` stays MIT.
+
+My calls of 2026-12-05 in the workspace of the 181 C settlements, for the
+TODOs above:
+
+- 206 E: an entry of `LD_LIBRARY_PATH` also ends at `;`, as for the glibc
+  loader, and an entry of `PATH` ends at `:` only, as for `execvp`. Reason:
+  `/opt/lib;lib` would otherwise keep the relative entry `lib`. The filter
+  prints no warning, because the decision rejected a refusal and the filter
+  cannot fail.
+
+Evidence of the branch: `.context/mokly-connect/181c/` in its workspace.
 
 ## Milestone 7: Codes and links in Postgres
 

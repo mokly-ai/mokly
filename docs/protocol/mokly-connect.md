@@ -51,12 +51,16 @@ command removes control characters and cuts the label to 100 UTF-8 bytes.
 
 The command redacts the code and the link token in every terminal line, by
 the [token exposure rule](./mokly-upload.md#token-exposure) of publish. It
-keeps the link token in memory only. It never writes the token to disk and
-never prints it. Decision: memory only, because the agent runs as the same
-user and can read every file of that user. Set the code in
-`MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a command
-line. Serve and the agent processes do not get `MOKLY_CONNECT_CODE` or
-`MOKLY_ENDPOINT`.
+keeps the link token in memory only and never prints it. Decision: memory
+only, because the agent runs as the same user and can read every file of that
+user. Set the code in `MOKLY_CONNECT_CODE`, not with `--code`, because every
+user can read a command line. Serve and the agent processes do not get
+`MOKLY_CONNECT_CODE` or `MOKLY_ENDPOINT`. Each child process gets only the
+absolute entries of `PATH` and `LD_LIBRARY_PATH`, in their order. A variable
+with no absolute entry is not set. Decision: absolute entries only, because
+relative and empty entries resolve in the work tree, whose files come from the
+branch and from agents, and code from there can read the credentials of a turn.
+A refusal to start was rejected, because it adds a failure.
 
 ## Checkout
 
@@ -119,12 +123,9 @@ in a `serve` [status line](./mokly-connect-link.md#status-channel).
 
 ## Agents
 
-The command runs the
-[agent runner](https://github.com/Firna-AI/agent-runner) inside the `mokly`
-binary, so that the host can run agent sessions in the checkout.
 [Mokly Connect Agents](./mokly-connect-agents.md) gives the requirements of
-the runner, its agent programs, the Mokly MCP server, the loopback origin of
-that server, and the runner helpers.
+the agent runner, its agent programs, the Mokly MCP server, the loopback origin
+of that server, and the runner helpers.
 
 ## Output
 
@@ -189,8 +190,7 @@ prints its cause, because the host sees only a `stopped` line.
 The command writes each stderr line of serve to its own stderr, redacted as
 [Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
 `too long` warning. The command also writes each warning of the agent runner
-and of Mokly's own libraries as a warning line, redacted the same way. Errors
-keep the form of the [terminal error contract](./mokly-terminal-errors.md).
+and of Mokly's own libraries as a warning line, redacted the same way.
 
 ## Ends
 
