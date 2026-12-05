@@ -1,10 +1,10 @@
 # Defining module paths break the index
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of `plans/element-inspection.md`: a gap that the Rust work of the milestone found in the discovery check of the answer to item 114.
 - **Location:** `crates/mokly-catalogue/src/prepare_definitions.rs:48-74` (the check of the modules that the sidecar describes) and lines 75-92 (the check of the source of each definition), `crates/mokly-render/src/definitions.rs:39-45` (the modules that the sidecar describes), `crates/mokly-render/src/definition_input.rs:19-30` (`location`, the source of each JavaScript definition), `crates/mokly-sidecar/src/definitions.rs:111` (`Definition::source_path`, the module that created the definition), `crates/mokly-model/src/projection_records.rs:36` (the entry `sourcePath`), `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`), `crates/mokly-catalogue/src/discovery.rs:205-211` (the discovery check), `crates/mokly-catalogue/src/discovery_non_native.rs:122-150` (`validate_paths`, the check of each path and its text), `docs/protocol/mokly-paths.md` (section "Diagnostics"), `docs/protocol/mokly-entry-modules.md` (section "Export Collection").
-- **Reason:** The recommended option adds a build error that Cal's answers of 2026-12-04 do not cover, so the work waits for his answer.
+- **Reason:** Cal chose A on 2026-12-05, and so approved the new build error. Milestone 31 of `plans/element-inspection.md` builds it before that plan's branch merges into `main`, and deletes this item.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -56,4 +56,4 @@
   - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: the same cause. The Background here says that the Windows base extraction skips a name with a backslash or a colon. That item records the same skip for the files of a Storybook folder. Its option D loads each base file that the extraction does not hold through the Rust core, so a defining module with a colon inside a part of its name then loads on Windows too, and A here then checks it. No option of either item depends on the other.
   - `plans/follow-ups/serve-hides-base-diagnostics.md`: work that interacts. A here says that Serve prints a base `invalid-source-path` failure as a `review-invalid` error block. That block drops each issue today, and option C of that item makes Serve print each issue, so that sentence of A then changes. No option of either item depends on the other.
 - **Recommendation:** A, because it applies Cal's rule and text of 2026-12-04 to the one published path that discovery cannot see. E best protects the codebase.
-- **Action:** ask the user, because A adds a new build error, and Cal's answers of 2026-12-04 approved that error only for matched files.
+- **Action:** fix now, apply A, because Cal chose A on 2026-12-05. Milestone 31 of `plans/element-inspection.md` holds the work.

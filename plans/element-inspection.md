@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. Eleven items stay open and wait for Cal: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/design-catalogue-rule-checks.md`, `plans/follow-ups/page-change-outside-inspect-skips-check.md`, `plans/follow-ups/selection-taller-than-sheet-strip.md`, `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, `plans/follow-ups/defining-module-paths-break-the-index.md`, `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`. The fourth is item 146, and its option C waits for the redraw of Milestone 30 under item 144. The fifth and the sixth ask about cases that the answers to items 130, 140, and 144 leave open, and Milestone 30 draws the case of the sixth under its answer. Under option A of the seventh, the checksum of Milestone 25 changes a second time. The eighth is item 135, which holds one step of Milestone 28. The ninth is item 136, and its recommended option changes the viewer, outside the test-only scope of Cal's answer to item 115. Milestone 29 recorded the last two outside its scope. The tenth recommends a stricter check of Storybook folder names. Each option of the eleventh changes or confirms a rule of the root discovery page.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/design-catalogue-rule-checks.md` (item 146), `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -939,6 +939,22 @@ docs say "the Browse tab", so that they do not mean the whole shell.
 - **Related:** Decision 13 places the label.
 - **Recommendation:** A. It is Cal's first word, and the collision is only in the docs, not beside the other tabs. E removes the collision for about a day of docs work.
 - **Action:** ask the user, because each option is a correct name that needs new copy, and no copy rule chooses between them.
+
+## Process from 2026-12-05
+
+Cal chose option C of item 143 on 2026-12-05, for the rest of this plan:
+
+- The W-440 orchestrator settles each edge case inside a recorded decision or
+  answer as a design call, records it in the plan with its date and reason,
+  and names it in one line to Cal, who can reverse it. Cal answers only these
+  questions: a new gate, rejection, or stricter validation; a change of a
+  stored format or a frame message; a reversal of one of his decisions; and a
+  new rule for hosts.
+- A review finding that is not a defect of the milestone's own changes goes
+  into a follow-up item for after the merge, and the item does not ask Cal
+  before a branch takes it.
+- A docs or mockup milestone runs one review round. A code milestone keeps
+  two.
 
 ## Design
 
@@ -5555,10 +5571,11 @@ branch, so their fix lands here.
         `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
         changes. No published path then breaks the path rule: not in the
         index, the element maps, or the usage records. This step and its
-        parent wait for Cal's answer to item 135,
+        parent wait for Milestone 31, which builds Cal's answer A of
+        2026-12-05 to item 135,
         `plans/follow-ups/defining-module-paths-break-the-index.md`. A
         defining module that no root matches can still give an entry
-        `sourcePath` that breaks the rule.
+        `sourcePath` that breaks the rule until then.
   - [x] Add a build test with a file whose path holds a colon, where the
         platform allows such a name.
         Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
@@ -5717,6 +5734,44 @@ its lists are in `xtask/src/check/native_scope/neutral.rs` and
       after the merge.
       `plans/follow-ups/windows-base-names-bypass-the-walk.md` records B.
       Branch: `calummoore/element-inspection-windows-base-names-kku0`.
+
+## Milestone 31: Answers of 2026-12-05
+
+Depends on: 20, 28
+
+Apply Cal's answers of 2026-12-05 to items 135 and 149.
+
+- [ ] Apply option A of item 135,
+      `plans/follow-ups/defining-module-paths-break-the-index.md`. At
+      catalogue preparation, check the source path of each definition with
+      `is_repository_path`, where the build already checks the sources that
+      the sidecar describes, in `crates/mokly-catalogue/src/prepare_definitions.rs`.
+      Fail the build with `invalid-source-path` and the text of the discovery
+      check, with one issue for each such defining module, built by the one
+      builder of that issue. Cal approved this new build error.
+  - [ ] Extend the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
+        Then tick the open step of Milestone 28 that waits for this answer.
+  - [ ] Add a build test in which an entry module re-exports a definition of
+        a module whose path holds a colon, where the platform allows such a
+        name. The build fails with one issue that names the defining module.
+  - [ ] Delete the item, and fix the links to it.
+- [ ] Apply option C of item 149,
+      `plans/follow-ups/same-origin-inspect-on-retired-document.md`. The
+      same-origin mount ends when a completed load leaves its assigned
+      resource, as `postMessageAdapter` already does. A host then needs a
+      fresh mount after the reader goes back. Cal chose this over the tested
+      later-load step on `main`.
+  - [ ] Change `packages/frame/src/adapters/same_origin_mount.ts` and its
+        adapter. Change the later-load case of
+        `tests/same_origin_mount_timer.test.ts` to the new rule, and add a
+        test in which `inspect(true)` on a retired document rejects with
+        `disposed`.
+  - [ ] State the rule in `docs/protocol/mokly-frame-adapter.md` and
+        `docs/protocol/mokly-frame-adapter-same-origin.md`, and state the
+        recovery for a host. Check that the viewer starts a fresh mount when
+        a frame's mount ends this way, and change the viewer only where it
+        does not.
+  - [ ] Delete the item, and fix the links to it.
 
 ## Milestone 12: Verification, commit, review, and pull request
 
