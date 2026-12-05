@@ -114,7 +114,7 @@ export function KindForm({
           <Field
             label="Subscription token"
             name="agent-login-token"
-            type="password"
+            type="secret"
             value={pasted.subscription.token}
             onChange={(token) =>
               onPaste({ ...pasted, subscription: { token } })
@@ -140,7 +140,7 @@ export function KindForm({
           <Field
             label="Anthropic API key"
             name="agent-login-key"
-            type="password"
+            type="secret"
             value={pasted["api-key"].apiKey}
             onChange={(apiKey) => onPaste({ ...pasted, "api-key": { apiKey } })}
             placeholder="Paste the key"
@@ -159,7 +159,7 @@ export function KindForm({
           <Field
             label="Address"
             name="agent-login-address"
-            type="text"
+            type="identifier"
             value={pasted.endpoint.url}
             onChange={(url) =>
               onPaste({ ...pasted, endpoint: { ...pasted.endpoint, url } })
@@ -171,7 +171,7 @@ export function KindForm({
           <Field
             label="Key"
             name="agent-login-endpoint-key"
-            type="password"
+            type="secret"
             value={pasted.endpoint.apiKey}
             onChange={(apiKey) =>
               onPaste({ ...pasted, endpoint: { ...pasted.endpoint, apiKey } })

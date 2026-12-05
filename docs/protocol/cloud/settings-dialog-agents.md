@@ -1,7 +1,5 @@
 # Agents Settings Panes
 
-Status: The Agents panes do not exist yet. The [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds them.
-
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
 member's own, and `workspace-agents` the workspace's. They are panes of the
 [settings dialog](./settings-dialog.md), which gives their sections and their

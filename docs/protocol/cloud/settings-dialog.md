@@ -1,7 +1,5 @@
 # Settings Dialog
 
-Status: The `agents` and `workspace-agents` panes and the rail's groups named by section do not exist yet. The [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds them.
-
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never

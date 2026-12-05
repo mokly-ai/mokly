@@ -2211,7 +2211,7 @@ Depends on: 1, 6, 23, 30, 38, 39, 40, 41, 42
 - [x] Give the Agents drawings in
       `docs/mockups/src/_tests_/owners/agent-logins.ts` the app's files in
       place of their pending owners.
-- [ ] Give the app's field the `secret` type of Milestone 42, and use it
+- [x] Give the app's field the `secret` type of Milestone 42, and use it
       and the `identifier` type in the Connect forms, as the drawings of
       Milestone 42 do.
 
