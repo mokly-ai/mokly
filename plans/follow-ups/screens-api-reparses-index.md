@@ -28,15 +28,15 @@
   - `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70` creates the table, and `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` renames its `screen_id` column to `screen_path`. The table has no title column, so the list cannot come from it today.
   - The trigger in `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20` refuses screen views for a publication without a comparison.
   - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:202-207` says that the projection reads the stored catalogue index. Lines 228-229 and 240-241 say that only `listScreens` reads it, and lines 241-244 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
-  - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads. It is not a bound: some accepted index shapes and screen replies pass it.
+  - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.9 GiB under the 2,048 MiB API limit, from measured workloads: about 1.4 GiB for uploads and index reads, and about 502 MiB for 14 busy connect links, the default link cap of each API process. Decision 209 E of 2026-12-05 set the API memory request and limit to that 2,048 MiB. The estimate is not a bound: some accepted index shapes and screen replies pass it.
 - **Problem:**
   - On 2026-11-28 a release API stored a copy of the 46.5 MiB index of `Firna-AI/conductive`, marked as a comparison. One reader listed its 957 screens in 10 pages of 100 in 3.8 s. The Share panel asks for 20 pages of 50, about twice that work.
   - With the two read slots, 8 parallel readers of 10 pages took 15.3 s, and the API peaked at 220 MiB. The slots bound that memory, but each reader waits for them.
 - **Impact if no action:** The Share panel of a large catalogue opens slowly. Parallel readers wait for each other and delay the last upload request and check rendering, which use the same two read slots.
 - **Root question:** How does the screens API answer each page without parsing the whole stored index again?
 - **Options:**
-  - **A.** Keep it. Effort: Small.
-  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the headroom under the 1.5 GiB limit, which the sizing estimate puts at about 100 MiB and no bound guarantees. Effort: Medium.
+  - **A.** Keep it. Each page still parses the whole stored index, so the Share panel of a large catalogue stays slow, and parallel readers keep waiting for the two read slots. Effort: Small.
+  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the headroom under the 2,048 MiB limit, which the sizing estimate puts at about 140 MiB and no bound guarantees. Effort: Medium.
   - **C.** Store the title of each current screen in the ready transaction, and serve the screens API from the database. Effort: Medium.
     - A migration adds the title to the stored screens. A publication that became ready before the migration has no stored titles, so the list keeps the index read for it.
     - The list keeps every field, its order, its bounds and its availability. The protocol lines above name the stored index only as the source, so they change without a new requirement.
@@ -56,5 +56,8 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B makes the contract keep each view pair once, so `screens::current` and the stored screen views here no longer remove repeats themselves.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Option C here removes the screens API as a caller of the stored-index `load` that that item changes.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
+  - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. Option B here must fit its cache in the headroom of about 140 MiB that that task measures under real traffic.
+  - `plans/follow-ups/screens-read-fails-on-old-index.md`: the same code, the Screens arm at `crates/mkc-api/src/viewer/service.rs:92-99` and `crates/mkc-publications/src/stored_index.rs`. Option C here keeps the stored-index read for each publication that became ready before its migration, so it does not remove the failing read of an old publication there.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: the same sizing, because option B here puts a cache in the headroom of about 140 MiB that the links of that item also need.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.

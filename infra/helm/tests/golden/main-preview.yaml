@@ -323,10 +323,10 @@ spec:
             periodSeconds: 20
           resources:
             limits:
-              memory: 1536Mi
+              memory: 2048Mi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 308m
+              memory: 2048Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }

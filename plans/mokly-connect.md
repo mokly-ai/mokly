@@ -1633,10 +1633,20 @@ My calls of 2026-12-04, made while Milestone 9 built the routing and the cap:
 Evidence of the branch: `.context/mokly-connect/m9/` in its workspace, with
 the measurement in `.context/mokly-connect/m9/link-memory/report.md`.
 
-- [ ] Decision 209 E: set the API memory request and limit to 2,048 MiB in
+- [x] Decision 209 E: set the API memory request and limit to 2,048 MiB in
       the chart, keep the cap of 14, and update the memory table of
       `docs/ops/environment.md` and the "Limits" section of
       `docs/protocol/cloud/connected-machines.md`.
+      Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
+
+My call of 2026-12-05 in the workspace of the 181 C settlements, for the TODO
+above: the CPU request of the API container becomes 308m. Reason: GKE
+Autopilot allows at most 6.5 GiB of memory for each vCPU and raises the
+smaller resource of a pod outside that ratio. The PR preview API pod has no
+Cloud SQL proxy sidecar, so 2,048 MiB needs at least 0.3077 vCPU, and 308m is
+the smallest whole value. The branch deleted the follow-up item of decision
+209, updated the items that quoted the old memory, and recorded the wider fix
+G of the decision as its own follow-up item.
 
 ## Milestone 10: Link notices
 

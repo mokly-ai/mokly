@@ -353,8 +353,8 @@ release has one reviewable source for each number.
 
 These API limits are enforced:
 
-- The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
-  preview-seed job included, keep a 1 GiB limit.
+- The API container has a 2 GiB (`2048Mi`) memory limit and the same memory
+  request. API jobs, the preview-seed job included, keep a 1 GiB limit.
 - The
   [upload quotas](../protocol/cloud/publication-upload-validation.md#plan-archive-and-limits)
   cap each plan request at 100 MiB compressed and 512 MiB decompressed, and
@@ -371,10 +371,13 @@ These API limits are enforced:
   parsed index.
 
 The memory of each parse is not enforced. The table is a sizing estimate of
-about 1.4 GiB from the workloads measured on 2026-11-28: the real index and
-marker of `Firna-AI/conductive`, an index of 381,290 small screens with
-disabled Changes at the node quota, which took about 81 MiB of parsing, and a
-marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
+about 1.9 GiB in two parts. The upload and index-read rows, about 1.4 GiB, come
+from the workloads measured on 2026-11-28: the real index and marker of
+`Firna-AI/conductive`, an index of 381,290 small screens with disabled Changes
+at the node quota, which took about 81 MiB of parsing, and a marker of 59,999
+entries with 900-byte paths, which took about 70 MiB. The link row, about
+502 MiB, holds 14 busy connect links, the default of
+`MKC_CONNECT_LINKS_PER_PROCESS`.
 
 | Memory use                                                                    | Size          |
 | ----------------------------------------------------------------------------- | ------------- |
@@ -383,10 +386,21 @@ marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
 | Two stored-index reads, each with 64 MiB of bytes and about 81 MiB of parsing | About 290 MiB |
 | Two compressed plan bodies, each capped at 100 MiB                            | Up to 200 MiB |
 | Runtime and process baseline                                                  | About 100 MiB |
+| Fourteen busy connect links, at about 36 MiB each                             | About 502 MiB |
 
 The runtime row includes the bounded channels and gzip buffers, up to sixteen
 concurrent 64 KiB GCS response bodies at the default eight workers per
 admitted upload, database clients and the async runtime.
+
+One busy link took 35.85 MiB in a measurement on 2026-12-04. Two release
+processes ran on loopback with `MALLOC_ARENA_MAX=2`, one in the real host role
+of `mokly-link`, with 8 links and then with 32. A busy link held an 8 MiB
+runner message in each direction and a full 16 MiB receive window. The
+measurement used a synthetic runner and fixed screen answers. It left out
+runner decoding, the session host and the rest of the API process.
+
+The memory request equals the limit, because GKE Autopilot reserves and bills
+only the request. The 2 GiB then hold both parts, with about 140 MiB to spare.
 
 Accepted index shapes can pass the parse estimate, as the
 [index parse item](../../plans/follow-ups/index-parse-copies-titles.md)

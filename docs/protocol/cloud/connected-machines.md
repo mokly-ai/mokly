@@ -230,10 +230,13 @@ its claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
 check, before the 101, not when the socket opens, so that two upgrades for the
 last slot cannot both get the 101.
 
-The default of the cap comes from a measurement of the memory of one busy
-link against the memory limit of the API container. One busy link costs the
-API process about 36 MiB, with one runner message of the largest size in each
-direction, a full 16 MiB connection window and its 1 MiB stream windows.
+The default of the cap comes from a measurement of one busy link, which costs
+the API process about 36 MiB, with one runner message of the largest size in
+each direction, a full 16 MiB connection window and its 1 MiB stream windows.
+The memory request of the API container covers the busy links at the default
+cap and the peaks of uploads and index reads. Decision: the request equals the
+limit, because the cluster reserves only the request. A lower cap and a memory
+refusal were rejected, because they hold fewer sandboxes or add a failure.
 
 Decision: a cap for each process and the exchange rate window. No cap for
 each user account applies to branch sandboxes, because a workspace has at
