@@ -359,7 +359,11 @@ code still keeps its row.
   process exits? The options check of 2026-12-04 rewrote this question.
 - **Options:**
   - **A.** Accept the upgrade, and close the socket with 1001 inside the same
-    10-second wait. The contract does not change. Effort: Small.
+    10-second wait. The contract does not change. Effort: Medium. The 201 D
+    branch found on 2026-12-05 that A also needs a second link wait after
+    the HTTP drain, because an accepted upgrade can start after the first
+    wait ends (follow-up item `connect-upgrade-after-shutdown-wait.md`,
+    finding 361). The effort was Small.
   - **B.** Refuse each upgrade with 503 `unavailable` once shutdown starts,
     checked in one admission step under the registry lock. Add a row to the
     upgrade table, and widen the meaning of `unavailable` in `rest-api.md`.
