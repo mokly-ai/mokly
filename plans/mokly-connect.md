@@ -1329,7 +1329,7 @@ Depends on: 2
 - [x] Add a store function that creates the code of a sandbox start, and a
       read of a sandbox's link state. Needed by agents-panel Milestone 9.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-- [ ] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
+- [x] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
       check, the project and branch check, the close of an earlier link of
       the sandbox, and the rate window of decision 19 E through
       `crates/mkc-store-pg/src/rate_limit.rs`.
@@ -1351,7 +1351,7 @@ Depends on: 2
         exchange read its clock after its lock waits, as review finding 235
         of the branch says, so that no wait keeps an expired code valid.
         Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
-- [ ] Test the route and each refusal against Postgres.
+- [x] Test the route and each refusal against Postgres.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
   - [x] Test each check of the exchange handler against Postgres, a code
         used by two exchanges at the same time, and the replacement of an
@@ -1389,7 +1389,7 @@ workspace.
 
 Depends on: 4, 7
 
-- [ ] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
+- [x] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
       start the host role of `mokly-link`.
       Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
   - [x] Build the upgrade handler with the checks of the connected

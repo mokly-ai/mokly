@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The connect link is not built yet. [Milestone 7](../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes and the exchange, and [Milestone 8](../../plans/mokly-connect.md#milestone-8-link-listener) builds the link listener.
+Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them with a connect code, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) carries their agent sessions on the link, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that sends their screen requests.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud

@@ -3,7 +3,7 @@
 use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use rpc_error::{ErrorCode, RpcError};
+use rpc_error::{ErrorCode, RpcError, RpcErrorLog};
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
@@ -38,6 +38,9 @@ pub(crate) fn failure(error: ApiError) -> Response {
     let status = reason_status(rpc.reason(), rpc.code());
     let mut response = rpc.into_response();
     *response.status_mut() = status;
+    if let Some(record) = response.extensions_mut().get_mut::<RpcErrorLog>() {
+        record.status = status.as_u16();
+    }
     if let Some(retry) = retry {
         response.headers_mut().insert(header::RETRY_AFTER, retry);
     }

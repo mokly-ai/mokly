@@ -30,5 +30,6 @@
   - `plans/follow-ups/build-worker-shares-api-process.md`: a separate worker deployment would have its own grace period and the same exit problem.
   - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md) and [flaky-mkc-api-build-request-refusals.md](./flaky-mkc-api-build-request-refusals.md): their claim changes share the claim task that option D tracks.
   - [build-warning-lost-when-attempt-task-stops.md](./build-warning-lost-when-attempt-task-stops.md): the same hand-off deadline can drop an attempt before it logs its final warning.
+  - `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`: the same code. Its option D runs a second wait of the link listener just after `serve_with_handoff` returns. Option D here makes `serve_with_handoff` wait for its stop-work tracker. Both waits end before `cli.rs` shuts the runtime down. The two fixes do not conflict.
 - **Recommendation:** D. One tracker fixes both findings with the existing 30-second grace period and keeps the 15-second hand-off.
 - **Action:** fix after merge, apply D, because Cal asked that the findings of this review become follow-up items. If the timeouts leave a claim that commits in the last instant before exit, ask the user before the lifecycle page says that such a claim counts like a crash.
