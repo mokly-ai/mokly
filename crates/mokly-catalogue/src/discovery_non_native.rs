@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 
 use globset::Glob;
 use mokly_model::canonical::compare_utf16;
-use mokly_model::catalogue::SourceLocation;
 use mokly_model::paths::is_repository_path;
 use mokly_source_interface::tree::is_native_name;
 use regex_automata::meta::Regex;
@@ -12,7 +11,7 @@ use regex_automata::util::syntax;
 
 use crate::config::relative;
 use crate::config_validation::invalid;
-use crate::diagnostic::{Code, Issue};
+use crate::diagnostic::invalid_source_path;
 use crate::discovery_walk::Walk;
 use crate::error::{CatalogueError, Result};
 use crate::globs::denied_directory;
@@ -126,23 +125,7 @@ pub(crate) fn validate_paths<'a>(paths: impl Iterator<Item = &'a str>) -> Result
         return Ok(());
     }
     invalid.sort_by(|a, b| compare_utf16(a, b));
-    let issues = invalid
-        .into_iter()
-        .map(|path| Issue {
-            code: Code::InvalidSourcePath,
-            message: format!(
-                "{path}: the path has a backslash or a colon; rename the file or its directory"
-            ),
-            location: Some(SourceLocation {
-                path: path.into(),
-                line: 0,
-                column: 0,
-                export: None,
-            }),
-            entry_path: None,
-            message_has_location: true,
-        })
-        .collect();
+    let issues = invalid.into_iter().map(invalid_source_path).collect();
     Err(CatalogueError::Invalid {
         issues,
         warnings: Vec::new(),
