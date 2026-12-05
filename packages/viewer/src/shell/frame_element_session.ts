@@ -84,7 +84,7 @@ export class FrameElementSession {
   constructor(
     readonly session: ShellFrameSession,
     private readonly changed: () => void,
-    private readonly failed: (session: ShellFrameSession) => void,
+    private readonly captureFailedCheck: () => (() => void) | undefined,
   ) {
     this.usageRevision = session.usageRevision;
     this.errored = session.status === "error";
@@ -185,26 +185,24 @@ export class FrameElementSession {
     }
   }
 
-  async recheckIfChanged(notifyPick: boolean): Promise<FrameElementState> {
+  async recheckIfChanged(): Promise<FrameElementState> {
     if (this.checking) await this.checking;
     if (this.checking) return this.checking;
     return this.geometryChanged && this.evidence && this.work.current()
-      ? this.check(this.evidence, notifyPick)
+      ? this.check(this.evidence)
       : this.state;
   }
 
-  private check(
-    evidence: ElementEvidence,
-    notifyPick = true,
-  ): Promise<FrameElementState> {
+  private check(evidence: ElementEvidence): Promise<FrameElementState> {
     this.geometryChanged = false;
-    this.checking = this.runCheck(evidence, notifyPick);
+    const failed = this.captureFailedCheck();
+    this.checking = this.runCheck(evidence, failed);
     return this.checking;
   }
 
   private async runCheck(
     evidence: ElementEvidence,
-    notifyPick: boolean,
+    failed: (() => void) | undefined,
   ): Promise<FrameElementState> {
     const { count, tagChecksum } = evidence.map;
     let request: Promise<void>;
@@ -222,7 +220,7 @@ export class FrameElementSession {
     try {
       if (!this.work.current()) return FRAME_USAGE_UNAVAILABLE;
       this.publish(state);
-      if (notifyPick && state === CHECK_FAILED) this.failed(this.session);
+      if (state === CHECK_FAILED) failed?.();
       return state;
     } finally {
       this.checking = undefined;

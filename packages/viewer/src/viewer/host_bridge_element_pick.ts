@@ -48,16 +48,7 @@ export class ViewerElementPick {
     const enabled = new Map<ShellFrameSession, ElementMountedFrame>();
     const claim = inspection.claim("pick");
     const valid = () => current() && inspection.current(claim);
-    const watch = registry.elements.watchPick(
-      scope,
-      () => {
-        if (valid())
-          end({ reason: "evidence" }, new FrameError("invalid-boundary"));
-      },
-      (error) => {
-        if (valid()) end({ reason: "error" }, error);
-      },
-    );
+    let unwatch: (() => void) | undefined;
     const unsubscribe = inspection.subscribe(() => {
       if (current() && !inspection.current(claim)) end({ reason: "cancelled" });
     });
@@ -69,7 +60,7 @@ export class ViewerElementPick {
       });
     });
     this.release = () => {
-      watch();
+      unwatch?.();
       unsubscribe();
       unsubscribeRegistry();
       registry.elements.stopPickFrames(enabled.values());
@@ -116,6 +107,18 @@ export class ViewerElementPick {
       );
       if (valid()) focus();
     });
+
+    return () => {
+      unwatch = registry.elements.watchPick(
+        enabled.keys(),
+        () => {
+          if (valid()) end({ reason: "evidence" });
+        },
+        (error) => {
+          if (valid()) end({ reason: "error" }, error);
+        },
+      );
+    };
   }
 }
 

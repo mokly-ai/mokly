@@ -86,9 +86,10 @@ export function canvasFrameStates(
           generation: session?.generation,
           shown: plan.hidden !== true,
           usage: readyKeys(session),
-          ...(elements?.kind === "ready"
-            ? { elementCount: elements.map.count }
-            : {}),
+          elements:
+            elements?.kind === "ready"
+              ? { kind: "ready", count: elements.map.count }
+              : elements,
         },
       ];
     }),
@@ -104,7 +105,11 @@ export function frameStatesSignature(
       ([key, state]) =>
         `${key}:${state.generation ?? "-"}:${state.shown}:${
           state.usage ? [...state.usage].join(",") : "-"
-        }:${state.elementCount ?? "-"}`,
+        }:${
+          state.elements?.kind === "ready"
+            ? `ready:${state.elements.count}`
+            : (state.elements?.kind ?? "-")
+        }`,
     )
     .join("|");
 }

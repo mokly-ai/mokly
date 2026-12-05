@@ -93,7 +93,7 @@ export class ShellFrameElementController {
       const hasMapSource = Boolean(this.cache && session.elementMapIdentity);
       frame.syncIdle(hasMapSource);
       if (newlyShown && hasMapSource) void frame.prepare(this.cache);
-      if (enteringInspect) void frame.recheckIfChanged(true);
+      if (enteringInspect) void frame.recheckIfChanged();
     }
   }
 
@@ -128,7 +128,7 @@ export class ShellFrameElementController {
     const frame = this.frames.get(session);
     if (!frame) return FRAME_USAGE_UNAVAILABLE;
     await frame.prepare(this.cache);
-    return frame.recheckIfChanged(false);
+    return frame.recheckIfChanged();
   }
 
   /** Check these frames on geometry events and report their failed checks. */
@@ -208,7 +208,9 @@ export class ShellFrameElementController {
   }
 
   private frame(session: ShellFrameSession): FrameElementSession {
-    return new FrameElementSession(session, this.publish, this.failed);
+    return new FrameElementSession(session, this.publish, () =>
+      this.captureFailedCheck(session),
+    );
   }
 
   private hasPreview(renderId: string): boolean {
@@ -226,11 +228,15 @@ export class ShellFrameElementController {
     for (const listener of this.listeners) listener();
   };
 
-  private failed = (session: ShellFrameSession): void => {
+  private captureFailedCheck(
+    session: ShellFrameSession,
+  ): (() => void) | undefined {
     const pick = this.pick;
     if (!pick?.sessions.has(session)) return;
-    queueMicrotask(() => {
-      if (this.pick === pick) pick.onFailedCheck(session);
-    });
-  };
+    return () => {
+      queueMicrotask(() => {
+        if (this.pick === pick) pick.onFailedCheck(session);
+      });
+    };
+  }
 }

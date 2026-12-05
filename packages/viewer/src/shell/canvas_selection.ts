@@ -7,8 +7,9 @@
  * revision replaces it, never asks again. A route's instance waits for its
  * frame's ready usage and applies once. A frame's replacement, and an
  * instance that leaves its frame's ready usage, clear an instance. An element
- * also needs the frame's ready usage and checked map. On a variant set the
- * frame stays selected, so its Props keep their variant. A
+ * also needs ready usage. It stays while element details are checked again
+ * on the same document. On a variant set the frame stays selected, so its
+ * Props keep their variant. A
  * frame that follows the selection's scheme moves only from the frame that
  * it followed, so a route's own choice in the same render wins.
  */
@@ -27,8 +28,11 @@ export interface CanvasFrameState {
   shown: boolean;
   /** The keys of the frame's ready usage, or none while it is not ready. */
   usage: ReadonlySet<string> | undefined;
-  /** The element count of a checked map, while it is available. */
-  elementCount?: number | undefined;
+  /** The check state of the selected element's frame. */
+  elements?:
+    | { kind: "idle" | "pending" | "unavailable" | "unsupported" }
+    | { kind: "ready"; count: number }
+    | undefined;
 }
 
 export interface CanvasSelectionState {
@@ -114,10 +118,13 @@ function reconciled(
   if (state.generation !== undefined && frame.generation !== state.generation)
     return clearFrameContent(state, selected.frame, set);
   if (selected.kind === "element") {
+    const elements = frame.elements;
     if (
       !frame.usage ||
-      frame.elementCount === undefined ||
-      selected.element >= frame.elementCount
+      !elements ||
+      elements.kind === "unavailable" ||
+      elements.kind === "unsupported" ||
+      (elements.kind === "ready" && selected.element >= elements.count)
     )
       return clearFrameContent(state, selected.frame, set);
   } else if (frame.usage && !frame.usage.has(selected.key))

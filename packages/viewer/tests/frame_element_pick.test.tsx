@@ -118,6 +118,38 @@ test("a first failed runtime check rejects activation before sending pickElement
   );
 });
 
+test("an element pick starts on the frame that passes when another frame fails its first check", async (t) => {
+  let desktopChecks = 0;
+  const desktop = elementMount(async () => {
+    desktopChecks++;
+    throw new FrameError("invalid-boundary");
+  });
+  const mobile = elementMount();
+  const pickDesktop = t.mock.fn(async (_active: boolean) => {});
+  const pickMobile = t.mock.fn(async (_active: boolean) => {});
+  desktop.pickElements = pickDesktop;
+  mobile.pickElements = pickMobile;
+  const host = await elementHost(t, {
+    mounted: desktop,
+    mobileMounted: mobile,
+    viewport: "both",
+  });
+
+  assert.equal(desktopChecks, 0);
+  await act(async () => {
+    await assert.doesNotReject(host.handle().startPick("element"));
+  });
+  host.emit({ type: "geometry" }, "desktop");
+  assert.equal(desktopChecks, 1);
+  assert.equal(pickDesktop.mock.callCount(), 0);
+  assert.deepEqual(
+    pickMobile.mock.calls.map(({ arguments: args }) => args),
+    [[true]],
+  );
+  assert.deepEqual(host.picks, ["start"]);
+  assert.deepEqual(host.errors, []);
+});
+
 test("a page change during an element pick ends it once with evidence", async (t) => {
   const checks: number[] = [];
   const mounted = elementMount(async ({ count }) => {

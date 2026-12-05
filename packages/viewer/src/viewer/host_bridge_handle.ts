@@ -120,7 +120,7 @@ export function useViewerHostHandle({
           if (!registry) throw new FrameError("unavailable");
           const scope = visibleCurrentSessions();
           pickSessions.current = new Set(scope);
-          await elementPick.activate({
+          return elementPick.activate({
             current,
             end: (reason, error) => {
               const wasActive = picking.active;

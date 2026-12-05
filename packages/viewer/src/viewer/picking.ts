@@ -21,7 +21,7 @@ export class Picking {
     return this.requested;
   }
   start(
-    activate: (valid: () => boolean) => Promise<void>,
+    activate: (valid: () => boolean) => Promise<void | (() => void)>,
     target: PickTarget = "instance",
   ): Promise<void> {
     if (this.requested && this.requested !== target)
@@ -41,8 +41,9 @@ export class Picking {
       ),
     );
     const pending = Promise.race([activate(valid), cancelled])
-      .then(() => {
+      .then((onActivated) => {
         if (!valid()) throw new ObsoleteInspection();
+        return onActivated;
       })
       .catch((error) => {
         if (error instanceof ObsoleteInspection) throw error;
@@ -57,9 +58,10 @@ export class Picking {
           target,
         );
       })
-      .then(() => {
+      .then((onActivated) => {
         if (!valid()) throw new ObsoleteInspection();
         this.active = true;
+        onActivated?.();
         this.events().onPickStart?.();
       });
     this.pending = pending;

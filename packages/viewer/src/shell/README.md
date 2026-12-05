@@ -729,8 +729,10 @@ Escape that a canvas frame's document forwards arrives as the
 `mokly-shell-key` event of `canvas_input.ts` on the same target, and it clears
 the selection under the same rule. A
 frame's session tells the selection when its document is replaced or the
-instance leaves its ready usage. An element selection also clears when usage
-stops being ready or the frame loses its checked map. A variant set keeps the
+instance leaves its ready usage. An element selection stays while the viewer
+checks the same document again with ready usage. It clears if the frame settles
+without element details or the checked map lacks the selected number. Loss of
+ready usage also clears it. A variant set keeps the
 frame selected when its instance or element selection clears. The pure rule
 in `canvas_click_selection.ts` uses the map's owner region and the usage
 range parents to decide whether a click would select a component or an
@@ -766,9 +768,9 @@ shares reads at the catalogue origin by document key or control render id.
 `frame_element_session.ts`
 checks the map against the frame's ready usage and calls the adapter's runtime
 check. It publishes a snapshot for each session. Element interactions await
-`prepare`. An element pick registers its sessions and failure callbacks with
-`watchPick`. Geometry events run the check again in Inspect and for those pick
-sessions. When a geometry event arrives outside those times, the session
+`prepare`. When an element pick starts, it registers the frames that passed
+their checks with `watchPick`. Geometry events run the check again in Inspect
+and for those pick sessions. When a geometry event arrives outside those times, the session
 records that the page changed. The next return to Inspect or element pick
 runs the check for that change. See the
 [map read rules](../../../../docs/protocol/mokly-element-map.md#reads)

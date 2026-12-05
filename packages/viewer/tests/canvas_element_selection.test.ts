@@ -4,12 +4,22 @@ import { test } from "node:test";
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
 import { canvasClickSelection } from "../src/shell/canvas_click_selection.js";
+import { EVERY_FRAME, workspaceFrames } from "../src/shell/canvas_frames.js";
 import {
   canvasSelectionReducer,
   NO_SELECTION,
   type CanvasFrameState,
   type CanvasSelected,
+  type CanvasSelectionState,
 } from "../src/shell/canvas_selection.js";
+import {
+  canvasFrameStates,
+  frameStatesSignature,
+} from "../src/shell/canvas_selection_frames.js";
+import type { FrameElementState } from "../src/shell/frame_element_session.js";
+
+import { workspace } from "./canvas_workspace_fixture.js";
+import { addFrame, elementRegistry } from "./frame_elements_fixture.js";
 
 const frame = "desktop-light";
 const ranges: readonly ComponentRangeRecord[] = [
@@ -131,7 +141,7 @@ test("an element selection clears on replacement, lost usage, a missing map, or 
     generation: 1,
     shown: true,
     usage: new Set(["toolbar"]),
-    elementCount: 4,
+    elements: { kind: "ready", count: 4 },
   };
   const select = (selected: CanvasSelected) =>
     canvasSelectionReducer(NO_SELECTION, {
@@ -151,11 +161,14 @@ test("an element selection clears on replacement, lost usage, a missing map, or 
       set,
     });
   assert.deepEqual(reconcile(ready, toolbarElement), select(toolbarElement));
-  for (const state of [
+  const invalid: CanvasFrameState[] = [
     { ...ready, generation: 2 },
     { ...ready, usage: undefined },
-    { ...ready, elementCount: undefined },
-  ]) {
+    { ...ready, elements: { kind: "unavailable" } },
+    { ...ready, elements: { kind: "unsupported" } },
+    { ...ready, elements: { kind: "ready", count: 1 } },
+  ];
+  for (const state of invalid) {
     const cleared = reconcile(state, toolbarElement);
     assert.equal(cleared.selected, undefined);
     assert.equal(cleared.reveal, 1);
@@ -165,7 +178,47 @@ test("an element selection clears on replacement, lost usage, a missing map, or 
     });
   }
   assert.deepEqual(
-    reconcile({ ...ready, elementCount: undefined }, toolbar).selected,
+    reconcile({ ...ready, elements: { kind: "unavailable" } }, toolbar)
+      .selected,
     toolbar,
+  );
+});
+
+test("a usage update keeps the element while its check waits and clears it only if the check fails", async () => {
+  const data = workspace("product/browse/home", false);
+  const plans = workspaceFrames(data, EVERY_FRAME);
+  const { registry } = elementRegistry();
+  const { session } = addFrame(registry);
+  const sessions = new Map([[frame, session]]);
+  const ready = await registry.elements.prepare(session);
+  assert.equal(ready.kind, "ready");
+  const states = (state: FrameElementState) =>
+    canvasFrameStates(plans, sessions, { frame, state });
+  const reconcile = (
+    selection: CanvasSelectionState,
+    state: FrameElementState,
+  ) =>
+    canvasSelectionReducer(selection, {
+      type: "reconcile",
+      frames: states(state),
+      set: false,
+    });
+  const selected = canvasSelectionReducer(NO_SELECTION, {
+    type: "select",
+    generation: session.generation,
+    selected: { kind: "element", frame, element: 0 },
+    reveal: true,
+  });
+  const idle = reconcile(selected, { kind: "idle" });
+  const waiting = reconcile(idle, { kind: "pending" });
+  const failed = { kind: "unavailable", reason: "check" } as const;
+
+  assert.deepEqual(idle, selected);
+  assert.deepEqual(waiting, selected);
+  assert.deepEqual(reconcile(waiting, ready), selected);
+  assert.equal(reconcile(waiting, failed).selected, undefined);
+  assert.notEqual(
+    frameStatesSignature(states({ kind: "pending" })),
+    frameStatesSignature(states(failed)),
   );
 });
