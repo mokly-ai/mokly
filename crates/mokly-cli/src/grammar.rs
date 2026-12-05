@@ -2,6 +2,7 @@
 
 use clap::{ArgAction, Args, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
+use mokly_server::host_origin::HostOrigin;
 
 use crate::version::VERSION;
 
@@ -77,6 +78,9 @@ pub struct Serve {
     /// Starting port, 0 through 65535 (default 4173).
     #[arg(long)]
     pub port: Option<u16>,
+    /// Let one host page origin read and frame the catalogue.
+    #[arg(long, value_name = "ORIGIN", value_parser = host_origin)]
+    pub host_origin: Option<HostOrigin>,
     /// Watch source files (the default).
     #[arg(long, conflicts_with = "no_watch")]
     pub watch: bool,
@@ -240,6 +244,16 @@ fn positive(value: &str) -> std::result::Result<usize, String> {
     match value.parse::<usize>() {
         Ok(value) if value > 0 => Ok(value),
         _ => Err("sidecar count must be a positive integer".into()),
+    }
+}
+
+fn host_origin(value: &str) -> std::result::Result<HostOrigin, String> {
+    match value.parse::<HostOrigin>() {
+        Ok(origin) => Ok(origin),
+        Err(_) => Err(
+            "host origin must have the form scheme://host[:port] and must not be a file: origin"
+                .into(),
+        ),
     }
 }
 

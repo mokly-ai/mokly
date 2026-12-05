@@ -1,0 +1,33 @@
+# A host origin can match none or many
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, item 340.
+- **Location:** `crates/mokly-server/src/host_origin.rs:27-54` (`HostOrigin::from_str`) and `:63-74` (`HostOrigin::apply`). `crates/mokly-server/src/_tests_/host_origin_tests.rs:7-13`, the test `host_origin_requires_one_serialized_url_origin`, whose list of accepted values holds `HTTPS://HOST.EXAMPLE:443`, `custom://éxample`, and `http://[::1]:43127`. `crates/mokly-cli/src/grammar.rs:250-258`, the `cli-invalid` message of an invalid value, and `crates/mokly-cli/src/_tests_/argument_tests.rs:84-90`, the test of that text. `docs/protocol/mokly-serve-host.md`, sections "The Option", "Cross-Origin Access" (the sentence "Serve never sends a wildcard and never names another origin"), "Frame Ancestors" (the sentence "no other origin can frame them"), and the decision of "Other Origins".
+- **Reason:** Every option that answers the root question refuses more `--host-origin` values at start, and the always-on rules leave each new refusal to the user.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Host origin:** the value of `mokly serve --host-origin {origin}`, the one page origin that may read, frame, and call the render route of Serve.
+  - **Serialized origin:** the exact text that a browser sends in the `Origin` request header, such as `https://app.example`, with a lower-case scheme and host and no default port.
+  - **CSP host source:** an entry of a `Content-Security-Policy` directive, such as `https://app.example`, where a `*` in the host is a wildcard.
+- **Background:**
+  - Serve accepts a host origin when it has the form `{scheme}://{host}[:{port}]`, has no path, query, fragment, userinfo, whitespace, or control character, does not end with `:`, has a non-empty host for the WHATWG URL parser, and is not a `file:` origin.
+  - Serve compares the request `Origin` with the host origin byte for byte and sends it in `Access-Control-Allow-Origin`. Every HTML response carries `Content-Security-Policy: frame-ancestors 'self' {origin}`.
+  - `mokly connect` is the only caller today. It passes the `hostOrigin` of the exchange (`crates/mokly-cli/src/connect/serve/launch.rs:107`), which the cloud sets to its app origin (`crates/mkc-api/src/connect/exchange.rs:76`). A desktop shell is planned to pass `mokly-app://desktop`. It registers `mokly-app` as a standard scheme (`packages/desktop/src/export-handler.ts:35-39`), so Chromium sends that origin in lower case.
+  - The frame probe wire page already says that a host origin "is a serialized origin of any scheme with an authority" (`docs/protocol/mokly-frame-probe-wire.md`, section "Cross-Origin Mount And Handshake").
+  - The `url` crate gives an opaque origin, serialized as `null`, for a custom scheme such as `mokly-app`, and it keeps the letter case of a custom-scheme host.
+- **Problem:** A run of the built CLI on 2026-12-05 accepted each of these values and went on to the configuration step: `https://*`, `https://*.example.com`, `HTTPS://App.Example`, `https://app.example:443`, `https://héllo.example`, `http://[::1]:5173`, and `https://a_b.example`. A browser never sends the upper-case, default-port, or Unicode forms: it sends `https://xn--hllo-bpa.example` for the Unicode host. So such a host origin never matches. A `*` in the host makes `frame-ancestors` a wildcard source, so pages of many origins can frame Serve's pages. The CSP grammar has no IPv6 literal and no `_` in a host, so a browser may ignore such a source.
+- **Impact if no action:** A host with such a value gets no access and no error, or Serve lets every site of that scheme frame the Browse shell and the documents. No current host passes such a value.
+- **Root question:** How does Serve make sure that `--host-origin` names exactly one browser origin, both in `Access-Control-Allow-Origin` and in `frame-ancestors`?
+- **Options:**
+  - **A.** Refuse a host that contains `*`, with `cli-invalid`. Values that never match stay accepted. Effort: Small.
+  - **B.** Refuse a value that differs from its serialized origin, and refuse a `*` in the host. For a special scheme, compare the value with the serialized origin of the URL parser. For a custom scheme, rebuild `{scheme}://{host}[:{port}]` from the parsed URL and also refuse upper-case letters in the host, because the parser keeps their case and Chromium lowers them for a standard scheme. The accepted-values test and the message change. A host on a custom scheme that keeps upper case is refused. Effort: Small.
+  - **C.** B, and also refuse a host that is not a CSP host source of letters, digits, hyphens, and dots. This refuses an IPv6 loopback host such as `http://[::1]:5173`. Check how the browsers read such a source before C refuses it. Effort: Small.
+  - **D.** Use the serialized origin of the value in place of the value, so `HTTPS://App.Example` becomes `https://app.example`, and refuse only a `*` in the host. The serve host page must then say that Serve normalizes the option once. That is close to the rule that bans case folding and default-port removal, which is about the request `Origin`. Effort: Small.
+- **Left out:** Keeping the rule and only documenting it, because a `*` host still names many origins, so it fails the goal. A startup warning in place of a refusal, for the same reason. Normalizing the request `Origin`, because the serve host page requires a byte-for-byte comparison of the request.
+- **Wider fix:** C. A host origin type that holds only a serialized origin that is also an exact CSP host source removes every case of this item.
+- **Previous examples:** `valid_origin` in `crates/mokly-link/src/wire/exchange/answer.rs:185-195` has the same gap and accepts every listed value. `hostOrigin` in `packages/frame/src/probe/values.ts:123-124` accepts `https://*`. `origin` in `packages/frame/src/probe/values.ts:110-116` already checks an HTTP(S) frame origin the way B does, with `new URL(value).origin === value`.
+- **Related:** `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`: the same value crosses the link check and this check. A stricter rule here widens the gap there, so decide both together. One shared rule can serve both.
+- **Recommendation:** B. Each accepted value then names one origin in both headers, and a wrong value fails at start with `cli-invalid`. C best protects the codebase, but it needs a browser check first.
+- **Action:** ask the user, because each option refuses more `--host-origin` values, and the always-on rules leave each new refusal to the user.

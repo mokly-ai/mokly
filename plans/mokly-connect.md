@@ -1194,9 +1194,9 @@ Milestone 14.
 - [x] Find the checkout's CLI, fall back to the own binary, and supervise
       serve. Needed by agents-panel Milestone 12.
       Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
-- [ ] Pass `--host-origin` and the JSON reporter to serve, after Milestone
+- [x] Pass `--host-origin` and the JSON reporter to serve, after Milestone
       14 has given serve the flag. Unblocked by decision 200 F.
-      Branch: `calummoore/mokly-connect-m5-connect-command-qn3g`.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
 - [x] Exchange the code, take the code and the endpoint from the
       environment too, hold the link, and reconnect with a delay from 1
       second up to 30 seconds, or the `Retry-After` of a refusal. Needed by
@@ -1721,18 +1721,24 @@ them up.
 Depends on: 2. Decision 200 F moved local mode Milestone 4 here. Each TODO
 follows that milestone as written in `plans/desktop-local-mode.md`.
 
-- [ ] Add `--host-origin` and the JSON reporter mode to the grammar in
+- [x] Add `--host-origin` and the JSON reporter mode to the grammar in
       `crates/mokly-cli/src/parsing.rs`, with the help snapshot.
-- [ ] Add the CORS on every response, the `frame-ancestors` and the render
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Add the CORS on every response, the `frame-ancestors` and the render
       authorization of the host origin in `crates/mokly-server`, next to
       `security.rs`.
-- [ ] Inject the frame probe into served documents when a host origin is set.
-- [ ] Write the JSON report lines for the listening, ready, failed and stopped
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Inject the frame probe into served documents when a host origin is set.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Write the JSON report lines for the listening, ready, failed and stopped
       states.
-- [ ] Add HTTP tests under `crates/mokly-server/tests/http` for each admitted
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Add HTTP tests under `crates/mokly-server/tests/http` for each admitted
       and each refused origin.
-- [ ] Update `crates/mokly-cli/README.md`, `docs/guides/cli/serve.md`, and
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
+- [x] Update `crates/mokly-cli/README.md`, `docs/guides/cli/serve.md`, and
       the status line of `docs/protocol/mokly-serve-host.md`.
+      Branch: `calummoore/mokly-connect-m14-serve-host-origin-5ban`.
 
 My calls of 2026-12-04, made when `docs/protocol/mokly-serve-host.md` stated
 the contract: documents carry `frame-ancestors 'self' {origin}`, so that
@@ -1742,3 +1748,52 @@ decision 200 rejected option C for removing Serve's render check. This
 milestone names the option that selects the JSON reporter and the fields of
 its lines, and it updates `docs/protocol/mokly-terminal-help.md` with the
 new help text.
+
+My calls of 2026-12-05, made when the milestone was built:
+
+- `MOKLY_OUTPUT=json` selects the JSON reporter for Serve only, as the fourth
+  [output mode rule](../docs/protocol/mokly-terminal-output.md#output-mode),
+  because it follows the existing selection model.
+  Not chosen: a `--json` Serve flag, because `--debug-timings` always selects
+  plain mode, so the flag needs a new precedence rule or a refusal of the
+  pair. Not chosen: a `--reporter` option, because plain and rich have no
+  option. So the first TODO adds only `--host-origin` to the grammar.
+- In the [JSON reporter](../docs/protocol/mokly-serve-host.md#json-reporter),
+  stdout carries only the four JSON lines, and stderr carries the plain
+  output. `failed` carries no code or message, because the plain errors on
+  stderr already give them, and each failure path formats its own
+  diagnostics. Hosts ignore unknown states and fields, so that later versions
+  can add them.
+- A `cli-invalid` failure writes no JSON line, also when it comes from an
+  environment value that Mokly checks after parsing, such as `MOKLY_SIDECARS`.
+  Reason: Serve refuses its options before it starts, so no Serve state
+  exists, and every `cli-invalid` exit then looks the same to a host. Not
+  chosen: a `failed` line for the checks after parsing only, because a host
+  could not tell which `cli-invalid` exit writes one.
+- Render-route preview documents get the frame probe too, because a host that
+  edits props mounts the preview frame through the cross-origin adapter, which
+  waits for the probe. Serve's own shell keeps its preview frames
+  script-disabled, so the script stays inert there.
+- Serve sends no `Access-Control-Allow-Credentials`, because Serve uses no
+  cookie or HTTP authentication, a desktop host reads Serve without
+  credentials, and a session host in front of Serve answers credentialed CORS
+  itself. The preflight answer has no `Access-Control-Max-Age`.
+- Serve reuses `inject` of `mokly-static` through a new dependency of
+  `mokly-server` on `mokly-static`, so a reserved attribute fails a served
+  document as it fails the static build. Not chosen: a move of the injection
+  into `mokly-html`, because it moves the code and the tests of two more
+  crates.
+- The validity of `--host-origin` is the syntax rule of
+  [the option](../docs/protocol/mokly-serve-host.md#the-option). That rule
+  accepts every `hostOrigin` that the link accepts, except a `file:` origin. A
+  stricter rule waits for the user, because it adds a refusal: item 340, in
+  [`serve-host-origin-names-one-origin.md`](./follow-ups/serve-host-origin-names-one-origin.md).
+  It would refuse a `*` in the host, which CSP reads as a wildcard, and the
+  forms that a browser never sends, such as upper case and default ports.
+- `connect` reports serve as ready after the `ready` line of serve, with the
+  address of its `listening` line. `PlainReport` goes, because every CLI that
+  `connect` runs has `--host-origin`.
+
+Evidence of 2026-12-05: `.context/mokly-connect/m14/` holds the failure of each
+new test before its code, the 10-run counts, the gate logs, and the browser
+smoke test of a host page on another origin.

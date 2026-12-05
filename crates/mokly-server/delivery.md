@@ -16,6 +16,15 @@ shell declares the Browse brand SVG at `/mokly-viewer/client/brand.svg`, and
 the asset loader serves the matching packaged icon for both Serve and static
 output.
 
+Without a host origin, Serve delivers document and preview HTML without frame
+probe injection. With a host origin, `GraphDocuments` gives each current
+document and each preview document to `frame_probe::inject` of `mokly-static`,
+as the static build does. Consumer markup with a reserved probe attribute then
+fails the document with `ServerError::FrameProbe`, and the request answers as
+a failed render. The
+[frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe) of the
+serve host contract say which responses get the probe.
+
 ## Generated assets
 
 Generated opaque assets follow the
@@ -55,8 +64,7 @@ a new SHA-256 tag. Serve hashes during the capture when it already knows
 the version changed. Otherwise it hashes the private copy after the digest
 shows a change. A 200 streams the request's copy, with no new read of the
 source and no file-size limit. A 304 discards staging before it replies.
-HEAD sends no bytes. The last owner of a response copy closes it. Serve
-delivers document and preview HTML without frame probe injection.
+HEAD sends no bytes. The last owner of a response copy closes it.
 
 ## Cache headers
 
@@ -139,4 +147,6 @@ admission take the current snapshot after the body arrives, so a stalled body
 cannot retain a replaced snapshot or its comparison capture. The CLI supplies
 the shared JavaScript runtime, so React entries use the same pool, cache,
 renderer, PostCSS, and fragment keys as their saved views. `MemoryPreviews`
-holds the preview bundles.
+holds the preview bundles. With a host origin, the render route also accepts
+render calls from that origin and answers its preflight, under the
+[serve host contract](../../docs/protocol/mokly-serve-host.md).

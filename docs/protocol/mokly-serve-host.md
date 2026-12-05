@@ -1,7 +1,5 @@
 # Serve Host Origin
 
-Status: The host origin of Serve and the JSON reporter mode are not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds them. That milestone also names the option that selects the JSON reporter and the fields of its lines.
-
 `mokly serve --host-origin {origin}` lets one host page on another origin use
 the serve. The host page reads the catalogue, follows live updates, frames
 the documents, inspects them through the
@@ -37,10 +35,19 @@ Two hosts use the option:
 
 ## The Option
 
-`--host-origin` is an option of `serve`. It takes one value: a serialized
-origin of the form `{scheme}://{host}[:{port}]`. The value has no path, no
-query, no fragment, and no userinfo. It is not `"null"`. The scheme can be any
-scheme, but a `file:` origin is not a host origin, as the
+`--host-origin {origin}` is a Serve option. The `serve` command and the
+command-less form take it. `{origin}` is a valid host origin when each of
+these rules holds:
+
+- It has the form `{scheme}://{host}[:{port}]`, and it does not end with `:`.
+  It has no path, no query, no fragment, and no userinfo.
+- It has no whitespace and no control character.
+- The [URL parser](https://url.spec.whatwg.org/#concept-url-parser) of the
+  WHATWG URL Standard accepts it, and its host is not empty.
+- Its scheme is not `file`, in any letter case.
+
+The scheme can be any other scheme. The opaque origin `null` and a `file:`
+origin are not host origins, as the
 [host origin rule of the frame probe wire](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake)
 says.
 
@@ -56,15 +63,25 @@ substitution applies.
 ## Cross-Origin Access
 
 With a host origin, every Serve response carries
-`Access-Control-Allow-Origin` with exactly the host origin. This includes the
-catalogue index, the entry details, the live descriptor, the event stream,
-the comparison routes, the documents and their resources, and the render
-route, error answers included. Serve never sends a wildcard and never names
-another origin.
+`Access-Control-Allow-Origin` with exactly the host origin. Serve sends it
+also when the request has no `Origin` header. This includes the catalogue
+index, the entry details, the live descriptor, the event stream, the
+comparison routes, the documents and their resources, and the render route.
+Error answers and the refusals of the loopback `Host` check carry it too.
+Serve never sends a wildcard and never names another origin.
 
-Serve answers a CORS preflight from the host origin for the render route. The
-answer allows `POST` and the `Content-Type` and `X-Mokly-Render-Token`
-request headers.
+Serve sends no `Access-Control-Allow-Credentials`. Decision: no credential
+grant, because Serve uses no cookie or HTTP authentication, and a desktop host
+reads Serve without credentials. A session host in front of Serve answers
+credentialed CORS itself.
+
+Serve answers a CORS preflight for the render route. An `OPTIONS` request to
+the render route whose `Origin` is the host origin gets status 204 with
+`Access-Control-Allow-Methods: POST` and
+`Access-Control-Allow-Headers: Content-Type, X-Mokly-Render-Token`. Only that
+request gets this answer. Every other `OPTIONS` request gets the answer that
+it gets without a host origin, plus `Access-Control-Allow-Origin`. So another
+origin gets no grant.
 
 The host page then reads the live descriptor and the event stream across
 origins. These routes stay outside the
@@ -72,20 +89,38 @@ origins. These routes stay outside the
 
 ## Frame Ancestors
 
-With a host origin, every HTML document response carries the
-`Content-Security-Policy` directive `frame-ancestors 'self' {origin}`, with
-the host origin as `{origin}`. Serve's own Browse shell keeps framing its
-documents, and no other origin can frame them.
+With a host origin, every response with the media type `text/html` carries
+the `Content-Security-Policy` directive `frame-ancestors 'self' {origin}`, with
+the host origin as `{origin}`. The Browse shell pages carry it too. Serve's
+own Browse shell keeps framing its documents, and no other origin can frame
+them.
 
 ## Frame Probe
 
 With a host origin, Serve injects the frame probe and its map into each
-current document that it serves. The probe, the map, and their limits follow
-the [publication boundary](./mokly-frame-probe.md#publication-boundary) of the
-static build. Comparison snapshots stay byte-unmodified. The host mounts each
-document with the cross-origin adapter of the
-[frame probe wire protocol](./mokly-frame-probe-wire.md), with the host origin
-as its app origin.
+current document that it serves. It also injects them into the HTML document
+of each preview of the
+[render route](./mokly-component-controls.md#rendering-boundary). The probe,
+the map, and their limits follow the
+[publication boundary](./mokly-frame-probe.md#publication-boundary) of the
+static build. The host mounts each document with the cross-origin adapter of
+the [frame probe wire protocol](./mokly-frame-probe-wire.md), with the host
+origin as its app origin.
+
+Decision: previews get the probe, because a host that edits props mounts the
+preview frame through the cross-origin adapter, which waits for the probe.
+Serve's own shell keeps its preview frames script-disabled, so the script
+stays inert there.
+
+Comparison snapshots, [removed previews](./mokly-removed-previews.md),
+authored files, and resources stay byte-unmodified.
+
+Serve rejects consumer markup that holds a reserved frame probe attribute, as
+the static build does under the publication boundary. A current document with
+such markup answers as a
+[failed render](./mokly-on-demand.md#foreground-documents). A preview with
+such markup answers as a failed render of the
+[render route](./mokly-component-controls.md#request-and-lifecycle-rules).
 
 Without a host origin, served documents stay byte-unmodified, as the
 [delivery constraints](./mokly-frame-probe.md#delivery-constraints) say.
@@ -117,23 +152,46 @@ Serve names the one page that it trusts.
 ## JSON Reporter
 
 Serve has a JSON reporter mode for a host program that supervises Serve. It
-is a third reporter mode beside plain and rich, under the
-[output mode rules](./mokly-terminal-output.md#output-mode). Decision: a
-reporter mode, not a writer beside the selected reporter, because one reporter
-owns both terminal streams.
+is a third reporter mode beside plain and rich. Decision: a reporter mode, not
+a writer beside the selected reporter, because one reporter owns both
+terminal streams.
 
-In the JSON reporter mode, Serve writes one JSON line for each of these
-states:
+`MOKLY_OUTPUT=json` selects the JSON reporter when the command is Serve, under
+the [output mode rules](./mokly-terminal-output.md#output-mode). Decision: an
+environment value, not a Serve flag, because it follows the existing
+selection model and keeps the rule that `--debug-timings` always selects plain
+mode.
 
-- **listening**: Serve listens. The line gives the loopback URL that Serve
-  answers on, so that a host that passed port 0 learns the port.
-- **ready**: Serve is ready, as
-  [startup and completeness](./mokly-on-demand.md#startup-and-completeness)
-  defines.
-- **failed**: Serve fails.
-- **stopped**: Serve stops.
+In the JSON reporter mode, stdout carries only the JSON lines. Stderr carries
+what plain mode writes to stderr. It also carries each line that plain mode
+writes to stdout, in its plain form.
 
-Each line is one complete JSON object followed by LF.
+Serve writes these lines, with exactly these fields:
+
+| Line                                                   | Meaning                   |
+| ------------------------------------------------------ | ------------------------- |
+| `{"state":"listening","url":"http://127.0.0.1:43127"}` | Serve listens at `url`    |
+| `{"state":"ready"}`                                    | Browse is available       |
+| `{"state":"failed"}`                                   | Serve exits with status 1 |
+| `{"state":"stopped"}`                                  | Serve exits with status 0 |
+
+`url` is the loopback URL of the plain listening line, with the real port. So
+a host that passed port 0 learns the port. `ready` means that Browse is
+available, as
+[startup and completeness](./mokly-on-demand.md#startup-and-completeness)
+defines. A failure writes its diagnostics to stderr in the
+[plain error form](./mokly-terminal-errors.md#plain-compatibility), not in the
+`failed` line.
+
+`listening` and `ready` come at most once each, in that order. The last line
+is `failed` or `stopped`, unless the process crashes or a signal kills it. A
+[`cli-invalid`](./mokly-terminal-errors.md) failure writes no JSON line,
+because Serve refuses its options and environment values before it starts. A
+host ignores a line with an unknown `state`, and it ignores an unknown field,
+so that a later version can add both.
+
+Each line is one complete JSON object followed by LF. Serve flushes stdout
+after each line.
 
 Serve keeps its `SIGINT`, `SIGTERM`, and `SIGHUP` handling in every reporter
 mode, so a host program stops Serve cleanly with a signal.

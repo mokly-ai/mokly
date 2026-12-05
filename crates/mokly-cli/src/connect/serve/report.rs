@@ -1,29 +1,37 @@
-//! Recognize the current serve startup report.
+//! Read the listening address and ready state from Serve's JSON report.
 
 use std::net::SocketAddr;
-use std::process::Command;
 
-/// Select and read a serve readiness report without changing the supervisor.
-pub trait ServeReport: Send + Sync {
-    /// Add the arguments and environment settings for this report.
-    fn configure(&self, command: &mut Command);
-    /// Read a loopback address from one successful readiness line.
-    fn ready(&self, line: &str) -> Option<SocketAddr>;
+use serde_json::Value;
+
+/// Maximum Serve report line length in bytes, including the line ending.
+pub(super) const REPORT_BYTES: usize = 1024;
+
+/// A fresh report for one Serve process.
+#[derive(Default)]
+pub(super) struct JsonReport {
+    address: Option<SocketAddr>,
 }
 
-/// Read the first listening line of plain serve output.
-pub struct PlainReport;
-
-impl ServeReport for PlainReport {
-    fn configure(&self, command: &mut Command) {
-        command.env("MOKLY_OUTPUT", "plain");
-    }
-
-    fn ready(&self, line: &str) -> Option<SocketAddr> {
-        let address = line.strip_prefix("Mokly listening at http://")?;
-        let address = address.strip_suffix(" (watching)").unwrap_or(address);
-        let address: SocketAddr = address.parse().ok()?;
-        address.ip().is_loopback().then_some(address)
+impl JsonReport {
+    /// Return the loopback address once the catalogue is ready at that address.
+    pub(super) fn ready(&mut self, line: &[u8]) -> Option<SocketAddr> {
+        if line.len() > REPORT_BYTES {
+            return None;
+        }
+        let report: Value = serde_json::from_slice(line).ok()?;
+        match report.get("state")?.as_str()? {
+            "listening" => {
+                let url = report.get("url")?.as_str()?;
+                let address: SocketAddr = url.strip_prefix("http://")?.parse().ok()?;
+                if address.ip().is_loopback() {
+                    self.address = Some(address);
+                }
+                None
+            }
+            "ready" => self.address.take(),
+            _ => None,
+        }
     }
 }
 

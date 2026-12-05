@@ -227,6 +227,7 @@ impl Services<'_> {
             bundled: &prepared.bundled,
             pause: self.serve_pause,
             checkout,
+            host_origin: &answer.host_origin,
             publish: &|state| board.set_serve(state),
             address: &forwarding.upstream,
             reporter,

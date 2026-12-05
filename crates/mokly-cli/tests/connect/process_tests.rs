@@ -50,19 +50,18 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             text
         });
         let linked = "Mokly connect linked: https://viewer.example/[redacted]/[redacted]";
+        let bundled = format!("Mokly connect serve: bundled {VERSION}");
         let mut lines = Vec::new();
-        loop {
+        while !lines.iter().any(|line| line == linked) || !lines.contains(&bundled) {
             let line = stdout
                 .next_line()
                 .await
                 .unwrap()
                 .expect("Connect stdout closed before link");
-            let is_linked = line == linked;
             lines.push(line);
-            if is_linked {
-                break;
-            }
         }
+        #[cfg(target_os = "linux")]
+        check_serve_child(checkout.path(), child.id());
         let link = host.opened.recv().await.unwrap();
         let mut status = link.link.open_status().await.unwrap();
         loop {
@@ -78,6 +77,13 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get("access-control-allow-origin")
+                .and_then(|value| value.to_str().ok()),
+            Some("https://host.example")
+        );
         assert!(
             !response
                 .into_body()
@@ -87,26 +93,6 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
                 .to_bytes()
                 .is_empty()
         );
-        #[cfg(target_os = "linux")]
-        {
-            let pids: Vec<_> = matching_processes(checkout.path())
-                .into_iter()
-                .filter(|directory| is_child_of(directory, child.id()))
-                .collect();
-            assert_eq!(pids.len(), 1, "{pids:?}");
-            let environment = fs::read(pids[0].join("environ")).unwrap();
-            for key in [
-                b"MOKLY_CONNECT_CODE=".as_slice(),
-                b"MOKLY_ENDPOINT=".as_slice(),
-            ] {
-                assert!(
-                    !environment
-                        .split(|byte| *byte == 0)
-                        .any(|value| value.starts_with(key))
-                );
-            }
-        }
-
         exercise_helpers(link.link.as_ref(), checkout.path()).await;
 
         child.terminate();
@@ -125,15 +111,45 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         while let Some(line) = stdout.next_line().await.unwrap() {
             lines.push(line);
         }
-        assert!(
-            lines.contains(&format!("Mokly connect serve: bundled {VERSION}")),
-            "{lines:?}"
-        );
+        assert!(lines.contains(&bundled), "{lines:?}");
         assert!(!stderr.contains(CODE), "{stderr}");
         #[cfg(target_os = "linux")]
         assert!(matching_processes(checkout.path()).is_empty());
     })
     .await;
+}
+
+#[cfg(target_os = "linux")]
+fn check_serve_child(root: &Path, parent: u32) {
+    let pids: Vec<_> = matching_processes(root)
+        .into_iter()
+        .filter(|directory| is_child_of(directory, parent))
+        .collect();
+    assert_eq!(pids.len(), 1, "{pids:?}");
+    let command = fs::read(pids[0].join("cmdline")).unwrap();
+    let args: Vec<_> = command.split(|byte| *byte == 0).collect();
+    assert!(
+        args.windows(2)
+            .any(|pair| pair == [b"--host-origin".as_slice(), b"https://host.example"]),
+        "expected --host-origin https://host.example in the Serve child"
+    );
+    let environment = fs::read(pids[0].join("environ")).unwrap();
+    assert!(
+        environment
+            .split(|byte| *byte == 0)
+            .any(|value| value == b"MOKLY_OUTPUT=json"),
+        "expected MOKLY_OUTPUT=json in the Serve child"
+    );
+    for key in [
+        b"MOKLY_CONNECT_CODE=".as_slice(),
+        b"MOKLY_ENDPOINT=".as_slice(),
+    ] {
+        assert!(
+            !environment
+                .split(|byte| *byte == 0)
+                .any(|value| value.starts_with(key))
+        );
+    }
 }
 
 #[cfg(target_os = "linux")]

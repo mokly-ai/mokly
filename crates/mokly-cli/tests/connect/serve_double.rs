@@ -17,6 +17,7 @@ impl ServeLauncher for Launch {
         &self,
         _: &SelectedCli,
         _: &Path,
+        _: &str,
         _: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (events, receiver) = mpsc::unbounded_channel();

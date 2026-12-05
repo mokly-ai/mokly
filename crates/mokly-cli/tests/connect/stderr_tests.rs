@@ -126,7 +126,7 @@ esac
 if [ -f .started ]; then
     exec 3>&2 2>/dev/null
     trap 'printf "%s" "last during stop {encoded_token} {CODE}" >&3; exit 0' TERM
-    printf '%s\n' 'Mokly listening at http://127.0.0.1:43210 (watching)'
+    printf '%s\n' '{{"state":"listening","url":"http://127.0.0.1:43210"}}' '{{"state":"ready"}}'
     cat hold-serve >/dev/null 2>&1 &
     wait "$!"
 else
