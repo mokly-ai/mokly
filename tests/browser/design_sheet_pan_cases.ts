@@ -35,6 +35,9 @@ const ROUNDING = 0.05;
  */
 const REST_TOP = 132;
 
+/** The bottom of the 52px entry bar, at the top of the work area. */
+const BAR_BOTTOM = 100;
+
 /** The top and the bottom edge of a part of the page, in page pixels. */
 interface Extent {
   top: number;
@@ -89,6 +92,13 @@ async function marks(page: Page, state: SheetState) {
   for (const [part, locator] of parts)
     extents.push([part, await extent(`${state.path} ${part}`, locator)]);
   return extents;
+}
+
+/** One mark of a state's selection, by its part's name. */
+function mark(drawn: readonly [string, Extent][], name: string): Extent {
+  const found = drawn.find(([part]) => part === name);
+  if (found === undefined) throw new Error(`no ${name}`);
+  return found[1];
 }
 
 /** The top of a state's selected frame, which the pan moves. */
@@ -160,7 +170,8 @@ function edges(drawn: readonly [string, Extent][] | undefined) {
  * distance that puts the lowest mark 8px above the sheet at its first
  * height, at every phone height, and otherwise it stays at rest. Marks that
  * fill the strip between the entry bar and that place exactly take the
- * pan, and marks that do not fit keep the canvas at rest. Only
+ * pan. Marks that do not fit move until the top of the selection's name
+ * tag, or of a selected frame's label, meets the entry bar's bottom. Only
  * `layers/default/highlight-nested-closed` keeps the pan with the sheet
  * closed. A closed state that stands for a tap on the canvas, such as
  * `inspect/selection/secondary`, which Close panel of `layers/sheet` opens,
@@ -174,13 +185,24 @@ export function registerSheetPanCases(
     page,
   }) => {
     await page.setViewportSize({ width: PHONE.width, height: PHONE.height });
-    // Marks that do not fit above the sheet keep the canvas at rest.
+    // Marks that do not fit above the sheet: the frame's label meets the
+    // entry bar's bottom, and the lower part of the marks stays under the
+    // sheet.
     for (const state of STORIES) {
       await page.goto(design(state.path, "mobile"));
-      expect(await frameTop(page, state), `${state.path} frame`).toBeCloseTo(
-        REST_TOP,
-        1,
+      const drawn = await marks(page, state);
+      const sheet = await extent(
+        `${state.path} sheet`,
+        page.getByRole("region", { name: "Panel", exact: true }),
       );
+      expect(
+        mark(drawn, "frame label").top,
+        `${state.path} frame label top`,
+      ).toBeCloseTo(BAR_BOTTOM, 1);
+      expect(
+        mark(drawn, "size tag").bottom,
+        `${state.path} size tag bottom`,
+      ).toBeGreaterThan(sheet.top);
     }
     // A taller phone fits the same marks, so the canvas pans them.
     for (const state of STORIES) {

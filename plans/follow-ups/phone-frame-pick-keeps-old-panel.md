@@ -7,7 +7,11 @@
   finding 5 of its first review, with a problem outside the scope that the
   check of that finding found. Its second review replaced the option with the
   wider fix of finding 17.
-- **Location:** `examples/basic/specs/design/canvas/props/parts/inspect.tsx:46`
+- **Location:** the phone pan, which places the one drawn selection of each
+  stage and so must place the selection of each picked frame under option A:
+  `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`
+  (`useSheetPan`) and `examples/basic/design-canvas-pan.css:31-100`;
+  `examples/basic/specs/design/canvas/props/parts/inspect.tsx:46`
   (`ChosenVariantInspect`),
   `examples/basic/specs/design/canvas/parts/set_inspect.tsx:29`
   (`ActionInspect`),
@@ -266,16 +270,18 @@
     `design/canvas/browse/variant` and `design/canvas/stories/failed` among
     the artboards with a frame selected under the open sheet. Since
     Milestone 30 of `plans/element-inspection.md`, the canvas pans the frame
-    of `browse/variant` above the sheet, and `stories/failed` waits for
-    Cal's answer to `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+    of `browse/variant` above the sheet. Under Cal's answer A of 2026-12-05
+    to `plans/follow-ups/selection-taller-than-sheet-strip.md`, it pans the
+    frame of `stories/failed` until the frame's label meets the bottom of
+    the entry bar.
     Under A here, the selected frame follows the frame picker, so the pan
     must place the selection of each picked frame.
   - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-    the same artboard. That item asks which part of a selection taller than
+    the same artboard. That item sets which part of a selection taller than
     the strip above the compact sheet the pan shows, such as the selected
-    frame of `design/canvas/stories/failed`. Under A here, the pan places
-    each picked frame, so a tall picked frame takes the rule of that item.
-    It waits for Cal.
+    frame of `design/canvas/stories/failed`: Cal chose A there on
+    2026-12-05. Under A here, the pan places each picked frame, so a tall
+    picked frame takes the rule of that item.
 - **Recommendation:** A. It is the only approach that keeps the in-place
   picker, the open sheet, and a panel and a pill that name the shown frame.
 - **Action:** fix after merge, apply A, because it reaches about 59 phone

@@ -310,7 +310,8 @@
     opened the expanded `inspect/sections`, and its fix redrew that state with
     its phone details at Usage. Those details now reach Usage only through
     `scroll-initial-target`, which Safari and Firefox ignore, and that item
-    asks Cal about it. Neither answer depends on the other.
+    fixes it after the merge with its option B. Neither answer depends on
+    the other.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.

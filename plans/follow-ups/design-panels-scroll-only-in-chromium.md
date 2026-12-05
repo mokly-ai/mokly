@@ -1,7 +1,7 @@
 # Design panels scroll to sections only in Chromium
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the review of pull request #727, branch
   `calummoore/element-inspection-phone-sheet-mockups-ui49`: finding 4 of its
   second round, with the documents outside the scope that the check of that
@@ -23,9 +23,15 @@
   - `docs/protocol/mokly-design-links.md:55-56`, "Design documents carry no
     consumer scripts", and `tests/helpers/design_rules.ts:133`,
     `scriptViolations`, which checks every served view for a script.
-- **Reason:** The work waits for Cal, because the recommended fix adds a
-  requirement that no protocol page states, the browsers that design
-  documents support, and the complete fix redraws 29 documents.
+  - `examples/basic/design-library/README.md:56-61`, which records the limit
+    since 2026-12-05.
+- **Reason:** The work waits until after the merge, because the limit comes
+  from rules that predate Milestone 30 of `plans/element-inspection.md`, and
+  under that plan's process of 2026-12-05 a review finding that is not a
+  defect of the milestone's own changes goes to an item for after the merge.
+  Milestone 30 added one state to the class through the same rule: on a
+  phone, `design/canvas/inspect/sections` opens its details at Usage
+  (`examples/basic/specs/design/canvas/inspect/sections.tsx:37`).
 
 - **Source:** Review.
 - **Category:** Mockup.
@@ -119,7 +125,11 @@
     support. Effort: Small.
   - **B.** A shared end position for a panel that opens at its last section,
     where that section fits its region, such as a reversed column in the
-    scroll region, which opens at its end in every browser. It shows Usage of
+    scroll region, which opens at its end in every browser. The regions are
+    the panel's body (`examples/basic/design-library/panels/floating-panel.css:43`)
+    and Inspect's details (`examples/basic/design-canvas-sections.css:60`).
+    The branch that applies B first measures which of the 29 documents open
+    at a last section that fits its region. It shows Usage of
     `inspect/sections` but no selected Layers row, and it fails where the last
     section is taller than its region, as in `components/usage`. Effort:
     Medium.
@@ -178,9 +188,10 @@
 - **Related:**
   - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
     same kind of fix. D here is a check over every design document, which
-    fits the whole-catalogue checks that that item asks about. Both wait for
-    Cal, and a check of this visibility rule there depends on the answer
-    here.
+    fits the whole-catalogue checks that that item asks about. That item
+    waits for Cal. A check there of this visibility rule with the property
+    off would still fail on the selected Layers rows, which keep the limit
+    under B here.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     the same state. The redraw under Cal's answer C of 2026-12-04 there made
     the phone `design/canvas/inspect/sections` compact, with its details open
@@ -193,13 +204,13 @@
   - [unmarked-lists-lose-list-role.md](unmarked-lists-lose-list-role.md): the
     same kind of gap. It is another Safari difference that the Chromium-only
     tests cannot show. Neither answer depends on the other.
-- **Recommendation:** A. It keeps the design documents static and
-  script-free. Its cost is that Safari, Firefox, and every iPhone reader see
-  such a panel at its top and scroll once to the drawn section or row. B is
-  the cheap partial step, and E is the complete fix. The review and its check
-  proposed B as `fix now`. The working agent asked the user instead, because
-  B leaves the selected Layers row of the same artboard out of view, and the
-  class covers 29 documents.
-- **Action:** ask the user, because A records a limit that no protocol page
-  states, the browsers that design documents support, so A adds a
-  requirement.
+- **Recommendation:** B. `examples/basic/design-library/README.md:56-61`
+  already records the limit as a fact of the mockups. No protocol page states
+  the browsers that design documents support, and this item adds no such
+  requirement. B shows a last section that fits its region in every browser.
+  The selected Layers rows keep the limit, because no layout without a script
+  opens a short region at a row in its middle. E shows every drawn section
+  without a scroll, but no row either.
+- **Action:** fix after merge, apply B, because the README records the
+  limit since 2026-12-05, and B removes the limit for each last section that fits its
+  region.

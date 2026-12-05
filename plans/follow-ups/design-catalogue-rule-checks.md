@@ -21,8 +21,8 @@
   `sheet` and `expanded` props of `CanvasShell`; and
   `parts/navigation_states.ts:50-51`, the `close` field of a state's links.
   The sheets: `examples/basic/design-canvas-compact.css:12-20` and `:39-41`.
-  The open-sheet tests of the pan: `examples/basic/design-canvas-pan.css:20`
-  and `:28`. The scroll rules of the visibility rule below:
+  The open-sheet tests of the pan: `examples/basic/design-canvas-pan.css:24`
+  and `:32`. The scroll rules of the visibility rule below:
   `examples/basic/design-canvas-sections.css:16-18` and
   `examples/basic/design-library/inspector/layers-tree.css:144`.
   The pages that option C asks more than:
@@ -122,17 +122,20 @@
     In a build after that fix round, at 390 × 844, only two phone artboards
     still break a phone sheet rule, and C must exempt or redraw them:
     - The third rule fails on `design/canvas/stories/failed` and
-      `design/canvas/stories/failed/inspect`. They still draw the compact
-      sheet over 17.4px of the selected frame's size tag, with Close panel as
-      a picture. Their marks do not fit above the sheet there, so the fit
-      test of the shared pan leaves them at rest. From a phone of about
-      390 × 879, their marks fit, and the canvas pans them above the sheet.
-      Their redraw waits for Cal's answer to
-      `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+      `design/canvas/stories/failed/inspect`. They draw the compact sheet
+      over 4.4px of the selected frame's size tag, with Close panel as a
+      picture. Their marks do not fit above the sheet there. Under Cal's
+      answer A of 2026-12-05 to
+      `plans/follow-ups/selection-taller-than-sheet-strip.md`, the canvas
+      pans them until the frame's label meets the bottom of the entry bar,
+      and the lower part of the marks stays under the sheet. From a phone of
+      about 390 × 879, their marks fit, and the canvas pans them above the
+      sheet.
   - These counts hold at 390 × 844. At 390 × 664,
     `design/canvas/browse/variant` also breaks the third rule. Its marks do
-    not fit there, so it stays at rest, with 66.6px of its marks under the
-    compact sheet. Its Close panel is a picture, because
+    not fit there, so under answer A the canvas pans them 13.0px, until the
+    frame's label meets the bottom of the entry bar, and 53.6px of its marks
+    stay under the compact sheet. Its Close panel is a picture, because
     `examples/basic/specs/design/canvas/browse/parts/navigation.ts:36` gives
     its state no `close`.
   - To repeat these counts, run `npm run build`, then the strict build
@@ -140,12 +143,13 @@
     Then open the mobile documents of the states at 390 × 844, and compare
     the marks of each selection with the top of the open sheet.
   - The browser case `tests/browser/design_sheet_pan_cases.ts`, with its
-    table `tests/browser/design_sheet_pan_states.ts:74-165`, checks the
+    table `tests/browser/design_sheet_pan_states.ts:74-168`, checks the
     marks against the open panel sheet for each phone state that Milestone
     30 of `plans/element-inspection.md` changed. It also checks the rest
     place of `loading-selected`, `components/usage`, `layers/element/hover`,
-    and `inspect/sections`, a shorter phone, and the two story states: at
-    rest at 390 × 844 and panned at 390 × 884. It checks the pan of
+    and `inspect/sections`, a shorter phone, and the two story states: their
+    frame's label at the bottom of the entry bar at 390 × 844, and their
+    least pan at 390 × 884. It checks the pan of
     `components/usage` at forced work areas of 612.5px and 612.484375px, the
     kept pan of `layers/default/highlight-nested-closed`, and one closed
     state at its rest place, `inspect/selection/secondary`. It is a direct
@@ -162,16 +166,18 @@
     check over every artboard could hold:
     - The pan rule. On a phone, a selection whose marks fit between the
       bottom of the entry bar and 8px above the compact sheet stands 8px or
-      more above that sheet. A closed state with no kept pan keeps its frame
-      at the rest place. A check of commit `fd7af21a5` removed the condition
-      on the open sheet from both selectors of the pan's stylesheet, at
-      `examples/basic/design-canvas-pan.css:20` and `:28`. Nine closed
+      more above that sheet. A selection whose marks do not fit has the top
+      of its name tag, or of its frame's label, at the bottom of the entry
+      bar. A closed state with no kept pan keeps its frame at the rest
+      place. A check of commit `fd7af21a5` removed the condition on the open
+      sheet from both selectors of the pan's stylesheet, today at
+      `examples/basic/design-canvas-pan.css:24` and `:32`. Nine closed
       states then moved at 390 × 844, and no assertion failed. One of them
       is `design/canvas/inspect/selection/secondary`, whose frame moved from
       y 132 to y 71.85.
     - Since then, the browser case checks that state at its rest place
       (`tests/browser/design_sheet_pan_states.ts:146-149`, asserted at
-      `tests/browser/design_sheet_pan_cases.ts:235-241`). With the same
+      `tests/browser/design_sheet_pan_cases.ts:257-263`). With the same
       condition removed, that row now fails. The other eight closed states
       stay unchecked: `elements/outside/invoice`, `elements/selected`,
       `inspect/selection/primary`, `inspect/selection/toolbar`,
@@ -183,8 +189,9 @@
       in view also without the CSS property `scroll-initial-target`, which
       Safari and Firefox ignore. The rule covers desktop documents too, and
       29 light documents break it today, 16 phone and 13 desktop documents.
-      So a check of it would need the answer to that item, or an exemption
-      list.
+      That item is a fix after the merge, with option B, under which the
+      selected Layers rows keep the limit. So a check of it needs an
+      exemption list.
   - `tests/design_catalogue.test.ts` has 296 lines, and the gate caps a
     changed TypeScript file at 300 lines, so a new check goes into a helper
     under `tests/helpers/` or into a new file.
@@ -212,9 +219,10 @@
     no sheet, and an open sheet over selection marks needs a Close panel
     destination. It needs an exemption list for the older artboards. Its
     rules follow Cal's answer C of 2026-12-04 to
-    `plans/follow-ups/phone-selection-under-open-sheet.md`, and the drawing of
-    the two failed story states waits for
-    `plans/follow-ups/selection-taller-than-sheet-strip.md`. It also asks
+    `plans/follow-ups/phone-selection-under-open-sheet.md`, and his answer A
+    of 2026-12-05 to `plans/follow-ups/selection-taller-than-sheet-strip.md`,
+    under which the two failed story states keep part of their marks under
+    the sheet. It also asks
     more than the design pages, which then change too. Effort: Medium.
   - **D.** B and C. Effort: Large.
 - **Left out:** A selection state in the shared row comparison of the Layers
@@ -222,9 +230,10 @@
   line 142, because it still needs a row list for each state, and it grows
   `tests/design_catalogue.test.ts` past its 300-line cap.
 - **Wider fix:** D, because it checks both kinds of rules over every
-  artboard. B can land first. C waits for the redraw of the two failed story
-  states in Milestone 30 of `plans/element-inspection.md`, which waits for
-  Cal's answer to `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+  artboard. B can land first. Milestone 30 of `plans/element-inspection.md`
+  drew the two failed story states under Cal's answer A to
+  `plans/follow-ups/selection-taller-than-sheet-strip.md`, so C waits for no
+  redraw, but it must exempt them from the third rule.
 - **Previous examples:** The first review round of the same pull request
   weighed two tests for the class too: a served-catalogue check of the label
   rules on every frame that draws labels, and one rule check for every
@@ -237,16 +246,18 @@
   - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
     the same kind of fix. Its option D is a check over every design document
     with `scroll-initial-target` turned off. A check of that visibility rule
-    here depends on the answer there, because 29 documents break the rule
-    today. Both wait for Cal.
+    here needs an exemption list, because 29 documents break the rule today,
+    and the selected Layers rows keep the limit under option B there, which
+    is a fix after the merge.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     work that waits for that item. C here checks the phone sheet rules, and
     those rules depend on the answer there. Cal chose option C there on
     2026-12-04: on a phone, a selection in an expanded sheet lowers the sheet
     to its compact height, and the canvas pans the selection above the
     sheet. Milestone 30 of `plans/element-inspection.md` redrew the phone
-    artboards under that answer on 2026-12-04, apart from the two failed
-    story states, so C here waits for their redraw.
+    artboards under that answer on 2026-12-04, and the two failed story
+    states under Cal's answer A of 2026-12-05 to
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`.
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same states and checks. It covers the two loading states that the
     `LOADING_COPIES` table checks, and it cites the same row of
@@ -292,16 +303,15 @@
     `tests/design_catalogue.test.ts`, which has 296 lines of its 300-line
     cap, so a new check of either item goes into a helper or a new file.
   - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-    the same artboards. That item asks which part of a selection taller than
-    the strip above the compact sheet the pan shows. Milestone 30 of
-    `plans/element-inspection.md` draws `design/canvas/stories/failed`
-    under its answer, and C here checks every phone artboard, the redrawn
-    ones among them. Both items wait for Cal.
+    the same artboards. That item sets which part of a selection taller than
+    the strip above the compact sheet the pan shows: Cal chose A there on
+    2026-12-05. Milestone 30 of `plans/element-inspection.md` drew
+    `design/canvas/stories/failed` under it, and C here checks every phone
+    artboard, the redrawn ones among them.
 - **Recommendation:** B, because it is cheap, it needs no exemption, since a
   selected frame already marks no row under the rule, and it catches a
-  regression that no other output shows. C waits for the redraw of the two
-  failed story states, which Milestone 30 of `plans/element-inspection.md`
-  draws under the answer to
-  `plans/follow-ups/selection-taller-than-sheet-strip.md`.
+  regression that no other output shows. C needs an exemption for the two
+  failed story states, which keep part of their marks under the sheet under
+  Cal's answer A to `plans/follow-ups/selection-taller-than-sheet-strip.md`.
 - **Action:** ask the user, because B, C, and D each add a test for a whole
   class of defect, and the user approves each such test.

@@ -40,7 +40,10 @@ const SIZE_TAG_BELOW = 28;
  * The extent of a drawn selection's marks from its frame's top. The box and
  * the highlight labels count in the frame's own pixels and scale with it.
  * The tags above and below the box count in pixels that keep their size at
- * every zoom.
+ * every zoom. The box's top and the tag above it give the top of the
+ * selection's own tag, its name tag or a selected frame's label. All the
+ * marks count for the fit, and that tag's top alone places marks that do
+ * not fit.
  */
 interface PanArea {
   boxTop: number;
@@ -144,10 +147,11 @@ function panArea(
  * attributes of the stage's view, with the extent of the drawn selection's
  * marks, on the Browse tab and on Inspect, or none. By default the
  * stylesheet pans the selection while the panel sheet is open, at either
- * height, where the marks fit above the sheet. One rule moves every kind of
- * selection, an instance, an element, or a whole frame, so no artboard
- * places its own. The Changes tab and a stage without a drawn selection
- * take no pan.
+ * height: marks that fit above the sheet by the least distance, and marks
+ * that do not fit until the top of the selection's own tag meets the bottom
+ * of the entry bar. One rule moves every kind of selection, an instance, an
+ * element, or a whole frame, so no artboard places its own. The Changes tab
+ * and a stage without a drawn selection take no pan.
  */
 export function useSheetPan(
   selection: DrawnSelection | undefined,

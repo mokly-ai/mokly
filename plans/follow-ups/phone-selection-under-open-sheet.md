@@ -8,6 +8,9 @@
   finding found.
 - **Location:** `docs/protocol/mokly-shell-device-chrome.md`, the section
   "Compact Layout", which states option C;
+  `packages/ui/src/canvas-frame/canvas-frame.css:40-49`, the shipped frame
+  label, whose top anchors a selected frame that does not fit, under Cal's
+  answer A of 2026-12-05 to `plans/follow-ups/selection-taller-than-sheet-strip.md`;
   `docs/protocol/mokly-viewer-selection-presentation.md:145-156`, its section
   "Compact Layout", which says that the one frame draws the selection as the
   wide layout does; and `docs/protocol/mokly-viewer-layers.md`, section
@@ -15,10 +18,12 @@
   `examples/basic/design-canvas-compact.css:12-20`, the sheet, `:39-41`, the
   expanded sheet, `:68-81`, the entry bar, and `:91-109`, the compact stage,
   which gives `data-cv-pan` no effect; `examples/basic/design-canvas-pan.css`,
-  which draws the pan of option C with its fit test; and, under
-  `examples/basic/specs/design/canvas`, `parts/sheet_pan.ts:152-173`
+  which draws the pan of option C with its fit test, and Cal's answer A to
+  `plans/follow-ups/selection-taller-than-sheet-strip.md` for marks that do
+  not fit; and, under
+  `examples/basic/specs/design/canvas`, `parts/sheet_pan.ts:156-177`
   (`useSheetPan`), which takes the extent of the drawn selection's marks,
-  `parts/stage.tsx:251`, where the stage gives that extent to its view, and the
+  `parts/stage.tsx:253`, where the stage gives that extent to its view, and the
   artboards that drew a selection under the open sheet:
   `layers/parts/highlight.tsx:142-172` (`NestedHighlight`), with its closed
   state at `layers/default.tsx:105-113`, its kept pan at
@@ -169,15 +174,19 @@
     tab or Inspect is open, at every phone height. `highlight-nested-closed`
     keeps the pan with the sheet closed. Since fix round 1 of the review of
     pull request #727, on 2026-12-04, the pan has a fit test: it moves the
-    frame only while the marks fit between the bottom of the entry bar and
-    8px above the compact sheet. Marks that do not fit keep the canvas at
-    rest.
-  - At 390 × 844, ten states under `design/canvas` pan:
+    frame the least distance while the marks fit between the bottom of the
+    entry bar and 8px above the compact sheet. Until 2026-12-05, marks that
+    did not fit kept the canvas at rest. Since Cal's answer A of that day to
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`, they move until
+    the top of the selection's own name tag, or of a selected frame's label,
+    meets the bottom of the entry bar.
+  - At 390 × 844, twelve states under `design/canvas` pan:
     `layers/default/highlight-nested` and `highlight-nested-closed` by
     48.0px, `layers/sheet` by 60.1px, `browse/variant` by 9.8px,
     `layers/components` and `elements/hover` by 37.1px, `elements/path`,
-    `elements/unavailable`, and `elements/hover/nested` by 69.0px, and
-    `elements/path/actions` by 60.1px.
+    `elements/unavailable`, and `elements/hover/nested` by 69.0px,
+    `elements/path/actions` by 60.1px, and, since 2026-12-05,
+    `stories/failed` and `stories/failed/inspect` by 13.0px.
   - Nine states that drew the expanded sheet now draw the compact sheet:
     `layers/components`, `elements/path`, `elements/path/actions`,
     `elements/unavailable`, `components/usage`, `elements/hover`,
@@ -185,15 +194,18 @@
     On a phone, `inspect/sections` opens its details at the Usage section.
     Of them, `components/usage`, `layers/element/hover`, and
     `inspect/sections` need no pan at 390 × 844.
-  - The fit test leaves `design/canvas/stories/failed` and
-    `design/canvas/stories/failed/inspect` at rest at 390 × 844. In a build
-    of commit `f44456779` at 390 × 844, their selected frame needs 239.0px
-    with its label and its size tag, and the strip between the entry bar and
-    the compact sheet holds 234.6px, as
-    `plans/follow-ups/selection-taller-than-sheet-strip.md` says. Their marks
-    fit from a phone of about 390 × 879, where the canvas pans them. At
-    390 × 884 it pans them 11.0px. The estimate of about 246px in option B
-    below came from a computation, not from a build.
+  - In a build of commit `f44456779` at 390 × 844, the selected frame of
+    `design/canvas/stories/failed` and `design/canvas/stories/failed/inspect`
+    needs 239.0px with its label and its size tag, and the strip between the
+    entry bar and the compact sheet holds 234.6px, as
+    `plans/follow-ups/selection-taller-than-sheet-strip.md` says. Under Cal's
+    answer A of 2026-12-05 to that item, the canvas of both states pans
+    13.0px at 390 × 844, until the frame's label meets the bottom of the
+    entry bar. Their marks then span y 100.0 to 339.0, and the compact sheet
+    covers 4.4px of the size tag. Their marks fit from a phone of about
+    390 × 879, and at 390 × 884 the least pan moves them 11.0px. The estimate
+    of about 246px in option B below came from a computation, not from a
+    build.
   - The pan is the stage's default, so it also pans on a shorter phone. At
     390 × 664, the compact sheet starts at y 269.8, and the strip holds
     169.8px. The states under `design/canvas` then fall into these cases:
@@ -208,17 +220,19 @@
       `props/read-only/disabled-browse`, whose marks end at y 246.0.
     - `layers/default/highlight-nested-closed` has no sheet, and it keeps
       the pan of `highlight-nested`.
-    - In `browse/variant`, the marks take 223.4px, so they do not fit, and
-      the canvas stays at rest. The marks span y 113.0 to 336.4, and the
-      compact sheet covers 66.6px of them.
+    - In `browse/variant`, the marks take 223.4px, so they do not fit. Under
+      answer A, the canvas pans them 13.0px, until the frame's label meets
+      the bottom of the entry bar. The marks span y 100.0 to 323.4, and the
+      compact sheet covers 53.6px of them.
     - In `stories/failed` and `stories/failed/inspect`, the marks do not
-      fit, the canvas stays at rest, and the compact sheet covers 82.2px of
-      the marks.
+      fit, the canvas pans them 13.0px in the same way, and the compact
+      sheet covers 69.2px of the marks.
   - The browser case `tests/browser/design_sheet_pan_cases.ts`, with its
     table of states in `tests/browser/design_sheet_pan_states.ts`, checks
     the least pan, the rest place, the closed state, a shorter phone, and the
-    two story states: at rest at 390 × 844, where their marks do not fit, and
-    panned at 390 × 884, where they fit. It replaced the phone case of
+    two story states: their frame's label at the bottom of the entry bar at
+    390 × 844, where their marks do not fit, and the least pan at 390 × 884,
+    where they fit. It replaced the phone case of
     `loading-selected` that stood in `tests/browser/design_canvas_cases.ts`,
     and `loading-selected` is a row of its table.
   - The orchestrator of Milestone 30 made design calls on 2026-12-04, which
@@ -227,9 +241,12 @@
     and 8px above the top of the panel sheet at its compact height. For a
     selection that fits, the pan moves the canvas the least distance that
     puts the marks there. When the entry bar covers any of them, the canvas
-    moves down until their top meets the bar's bottom. A selection whose
-    marks take more room waits for
-    `plans/follow-ups/selection-taller-than-sheet-strip.md`. The canvas keeps
+    moves down until their top meets the bar's bottom. For a selection whose
+    marks take more room, Cal chose option A of
+    `plans/follow-ups/selection-taller-than-sheet-strip.md` on 2026-12-05.
+    A design call of the orchestrator of Milestone 30 of that day sets its
+    anchor: the top of the selection's own name tag, or of a selected
+    frame's label, meets the bottom of the entry bar. The canvas keeps
     its pan when the sheet expands or closes. A tap on the canvas above the
     open panel sheet does not pan. A closed state that also stands for a tap
     on the canvas, such as `design/canvas/inspect/selection`, keeps the
@@ -248,11 +265,12 @@
   selects from the Layers tree in the open sheet could see nothing of the
   selection on the canvas. The section "Compact Layout" of
   `docs/protocol/mokly-shell-device-chrome.md` now states option C. Since
-  Milestone 30, the mockups draw it for each selection whose marks fit. A
-  selection that does not fit stays at rest until Cal answers
-  `plans/follow-ups/selection-taller-than-sheet-strip.md`: the two failed
-  story states at 390 × 844, and `design/canvas/browse/variant` at
-  390 × 664. The shell does not build it yet.
+  Milestone 30, the mockups draw it for each selection whose marks fit.
+  Since 2026-12-05 they draw Cal's answer A to
+  `plans/follow-ups/selection-taller-than-sheet-strip.md` for a selection
+  that does not fit: the two failed story states at 390 × 844, and
+  `design/canvas/browse/variant` at 390 × 664. The shell does not build it
+  yet.
 - **Screenshot:** The marked picture of the phone's
   `design/canvas/layers/default/highlight-nested` showed a box around the
   area below the second Action, which the open sheet covered before
@@ -343,9 +361,9 @@
     same rules. Its option C checks the phone sheet rules of the mockups
     over every artboard, and those rules follow C here, which Cal chose on
     2026-12-04. Milestone 30 of `plans/element-inspection.md` redrew the
-    artboards under C here, so C there now waits only for the answer to
-    `selection-taller-than-sheet-strip.md`, which redraws the two failed
-    story states. That item stays open.
+    artboards under C here, and on 2026-12-05 it drew the two failed story
+    states under Cal's answer A to `selection-taller-than-sheet-strip.md`.
+    That item stays open.
   - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
     the same links. The saved state
     `design/canvas/layers/default/highlight-nested-closed` of this item
@@ -375,9 +393,9 @@
     checks changed. Their Phone sheet changed only from "Inspect, expanded"
     to "Inspect". Under `examples/basic/specs/design/canvas`, the panned
     artboard of `browse/variant.tsx:33` sets its `sheet`. The failed story
-    states set theirs at `stories/parts/artboard.tsx:51`, and they wait for
-    `selection-taller-than-sheet-strip.md`. Neither answer depends on the
-    other.
+    states set theirs at `stories/parts/artboard.tsx:51`, and they pan under
+    Cal's answer A to `selection-taller-than-sheet-strip.md`. Neither answer
+    depends on the other.
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same test. Its Background cites the browser case of
     `design/canvas/layers/default/loading-selected`, a row of the sheet pan
@@ -386,17 +404,19 @@
     requires for each selection on a phone. Neither answer depends on the
     other.
   - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-    a gap of C here, which waits for Cal. C asks for every mark of the
-    selection above the sheet, and no rule says which part of a selection
-    taller than the strip above the compact sheet stays in view, such as the
-    selected frame of `design/canvas/stories/failed`. Milestone 30 of
-    `plans/element-inspection.md` draws that artboard under its answer.
+    a gap of C here. C asks for every mark of the selection above the sheet,
+    and a selection taller than the strip above the compact sheet, such as
+    the selected frame of `design/canvas/stories/failed`, cannot show them
+    all. Cal chose A there on 2026-12-05: the pan puts the name tag, or a
+    selected frame's label, at the top of the strip. Milestone 30 of
+    `plans/element-inspection.md` draws it, and Milestones 18 and 19 build
+    it with C here.
   - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
     the same state. The redraw under C here made the phone
     `design/canvas/inspect/sections` compact, with its details open at
     Usage through `scroll-initial-target`, which only Chromium supports.
-    That item asks Cal how such a panel opens in Safari and Firefox.
-    Neither answer depends on the other.
+    That item fixes after the merge how such a panel opens in Safari and
+    Firefox. Neither answer depends on the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, because only C
   answers a row press in an expanded sheet, where 44px of canvas cannot hold
   the 75px of an Action's marks. The first recommendation was B, before C
@@ -406,8 +426,8 @@
   `plans/element-inspection.md` stated it in the section "Compact Layout" of
   `docs/protocol/mokly-shell-device-chrome.md`, with a status line that
   links the milestones that build it. Milestone 30 redrew the phone
-  artboards that drew a selection under an open sheet, apart from the two
-  failed story states, which wait for
+  artboards that drew a selection under an open sheet, the two failed story
+  states under Cal's answer A of 2026-12-05 to
   `plans/follow-ups/selection-taller-than-sheet-strip.md`. Milestone 18
   builds the pan and the lowered sheet, and Milestone 19 adds the rows of the
   Layers tree and deletes this item.

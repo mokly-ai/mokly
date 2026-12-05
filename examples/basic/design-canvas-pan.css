@@ -8,11 +8,15 @@
    selection, which the compact form shows alone, moves up the least
    distance that puts the marks 8px above the top of the sheet at its first
    height, where the marks fit between the entry bar and that place. Marks
-   that already stand 8px or more above that top, and marks that do not fit,
-   keep the frame at rest. At rest no mark stands under the entry bar, so the
-   rule moves no frame down. A stage that keeps its pan with the sheet closed
-   carries `kept`. A desktop render below the breakpoint opens no sheet, so
-   it keeps its rest position. */
+   that already stand 8px or more above that top keep the frame at rest. For
+   marks that do not fit, the frame moves until the top of the selection's
+   own name tag, or of a selected frame's label, meets the bottom of the
+   entry bar: the lower part of the marks stays under the sheet, and a
+   highlight label that stands higher than that tag can pass under the entry
+   bar. At rest no mark stands under the entry bar, so the rule moves no
+   frame down. A stage that keeps its pan with the sheet closed carries
+   `kept`. A desktop render below the breakpoint opens no sheet, so it keeps
+   its rest position. */
 @container cv (width < 56.25rem) {
   /* The canvas of a stage that pans fills the work area, so it measures the
      work area's height for the frame. */
@@ -31,11 +35,16 @@
   .cv-root[data-cv-layout="compact"]
     .cv-view[data-cv-sheet-pan="kept"]
     .cv-frame[data-cv-selected] {
-    /* The marks' top, from the frame's top: the tag above the box, which
-       keeps its size, or the highest label, which scales with the frame. */
-    --cv-pan-top: min(
+    /* The top of the selection's own tag, from the frame's top: its name
+       tag, or a selected frame's label, which keeps its size above the box. */
+    --cv-pan-tag-top: calc(
       var(--cv-pan-box-top) * var(--cv-frame-scale) * 1px -
-        var(--cv-pan-tag-above) * 1px,
+        var(--cv-pan-tag-above) * 1px
+    );
+    /* The marks' top, from the frame's top: that tag, or the highest label,
+       which scales with the frame. */
+    --cv-pan-top: min(
+      var(--cv-pan-tag-top),
       var(--cv-pan-labels-top) * var(--cv-frame-scale) * 1px
     );
     /* The marks' bottom, from the frame's top: the size tag below the box,
@@ -49,22 +58,44 @@
        at its first height, which stands at 36cqh, because that sheet takes
        the lower 64% of the work area at every phone height. */
     --cv-pan-limit: calc(36cqh - 8px);
-    /* The least pan: the frame stands 84px below the work area's top at
-       rest, the compact stage's top padding, and moves up until the marks'
-       bottom reaches the limit. */
-    --cv-pan-least: min(0px, var(--cv-pan-limit) - 84px - var(--cv-pan-bottom));
     /* The free room: the strip from the bottom of the 52px entry bar to the
-       limit, less the height of the marks. */
+       limit, less the height of the marks, plus 0.02px, so that marks that
+       fill the strip exactly fit: Chromium lays out in 1/64px units and
+       Firefox in 1/60px units, so the drawn strip can be up to one unit
+       taller than the computed one. */
     --cv-pan-slack: calc(
-      var(--cv-pan-limit) - 52px - (var(--cv-pan-bottom) - var(--cv-pan-top))
+      var(--cv-pan-limit) - 52px - (var(--cv-pan-bottom) - var(--cv-pan-top)) +
+        0.02px
     );
-    /* The step at the edge of the fit: far beyond any pan while the marks
-       fit, and 0 once they do not. It adds 0.02px to the free room, so marks
-       that fill the strip exactly take the full pan: Chromium lays out in
-       1/64px units and Firefox in 1/60px units, so the drawn strip can be up
-       to one unit taller than the computed one. */
-    --cv-pan-step: calc(100000 * clamp(0px, var(--cv-pan-slack) + 0.02px, 1px));
+    /* The pan of marks that fit, the least: the frame stands 84px below the
+       work area's top at rest, the compact stage's top padding, and moves up
+       until the marks' bottom reaches the limit. */
+    --cv-pan-least: min(0px, var(--cv-pan-limit) - 84px - var(--cv-pan-bottom));
+    /* The pan of marks that do not fit: from the rest place, the frame moves
+       until the top of the selection's own tag meets the bottom of the entry
+       bar. */
+    --cv-pan-anchored: calc(52px - 84px - var(--cv-pan-tag-top));
+    /* The step of marks that fit: far beyond any pan while the free room is
+       above 0, and 0 otherwise. */
+    --cv-pan-fits: calc(100000 * clamp(0px, var(--cv-pan-slack), 1px));
+    /* The complementary step of marks that do not fit: far beyond any pan
+       while the free room is below 0, and 0 otherwise. */
+    --cv-pan-overflows: calc(
+      100000 * clamp(0px, -1 * var(--cv-pan-slack), 1px)
+    );
+    /* Each branch's pan passes through its own step, so one term is 0. */
     translate: 0
-      clamp(-1 * var(--cv-pan-step), var(--cv-pan-least), var(--cv-pan-step));
+      calc(
+        clamp(
+            -1 * var(--cv-pan-fits),
+            var(--cv-pan-least),
+            var(--cv-pan-fits)
+          ) +
+          clamp(
+            -1 * var(--cv-pan-overflows),
+            var(--cv-pan-anchored),
+            var(--cv-pan-overflows)
+          )
+      );
   }
 }

@@ -18,7 +18,7 @@
   gives `HighlightLayer`, which skips the selected instance's label at
   line 64. `examples/basic/specs/design/parts/depicted_view.tsx:83-119`
   gives `selected`, `FrameLabelsScope`, and `useFrameLabels`.
-  `examples/basic/specs/design/canvas/parts/stage.tsx:131-140` gives the
+  `examples/basic/specs/design/canvas/parts/stage.tsx:133-142` gives the
   `selection` prop of `CanvasStage`.
   `examples/basic/specs/design/canvas/parts/stage_frame.tsx:31-100`
   gives `StageFrame`.
@@ -327,10 +327,11 @@
     here reads that chosen copy. Milestone 21 builds D before Milestone 19
     builds C.
   - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
-    the same marks. That item asks which part of a selection taller than
-    the strip above a phone's compact sheet the pan shows. C here sets where
-    the name tag and the labels stand, so it sets the top of the marks that
-    its option A keeps in view. It waits for Cal.
+    the same marks. That item sets which part of a selection taller than
+    the strip above a phone's compact sheet the pan shows: Cal chose its
+    option A on 2026-12-05, which puts the name tag at the top of the strip.
+    C here sets where the name tag and the labels stand, so it sets the
+    anchor of that pan and the labels that can leave the strip.
   - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md):
     the same copy. Under Cal's answer B of 2026-12-04 there and a call of
     the orchestrator of Milestone 27 of the same day, a route selects the

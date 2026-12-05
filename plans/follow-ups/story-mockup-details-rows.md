@@ -118,13 +118,13 @@ Desktop · Dark`.
   - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md):
     the same class in the cloud mockups.
   - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
-    the same artboards. That item asks what the pan shows when a selection
-    is taller than the strip above the phone's compact sheet, and its answer
-    redraws `design/canvas/stories/failed` and
-    `design/canvas/stories/failed/inspect` in the same `FailedStory`. Until
-    then, the fit test of the shared pan leaves their canvas at rest at
-    390 × 844, where their marks do not fit. Neither answer depends on the
-    other.
+    the same artboards. That item sets what the pan shows when a selection
+    is taller than the strip above the phone's compact sheet, as in
+    `design/canvas/stories/failed` and `design/canvas/stories/failed/inspect`.
+    Cal chose A there on 2026-12-05. The shared pan of Milestone 30 of
+    `plans/element-inspection.md` draws it with no change to `FailedStory`:
+    at 390 × 844 their canvas pans until the frame's label meets the bottom
+    of the entry bar. Neither answer depends on the other.
   - [canvas-mockup-texts-misdescribe-panels.md](./canvas-mockup-texts-misdescribe-panels.md):
     the same `StoryHead` rows. That item rewords two comments that say
     which rows the head of each story state holds, at

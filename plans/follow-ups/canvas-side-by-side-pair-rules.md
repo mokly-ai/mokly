@@ -7,8 +7,8 @@
   finding 1. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:211`, where
-    `CanvasStage` sets `data-cv-chosen`, and `:215-225`, the `StageFrame`
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:213`, where
+    `CanvasStage` sets `data-cv-chosen`, and `:217-227`, the `StageFrame`
     slot of each frame.
   - `examples/basic/design-canvas-components.css:93-100` and
     `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,

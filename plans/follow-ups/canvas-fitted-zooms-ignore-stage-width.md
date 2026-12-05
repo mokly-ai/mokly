@@ -16,7 +16,7 @@
     `MENU_FITS`, and
     `examples/basic/specs/design/canvas/outcomes/parts/invoice.tsx:24`,
     `INVOICE_FIT`.
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:250` and
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:252` and
     `examples/basic/specs/design/canvas/parts/stage_frame.tsx:76`, where
     `CanvasStage` sets the tags rule and each frame takes its scale from the
     stage's `zoom`.

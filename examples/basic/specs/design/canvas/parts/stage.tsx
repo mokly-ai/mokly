@@ -115,10 +115,12 @@ interface CanvasStageProps {
    * sheet is open, the selection's frame moves up the least distance that
    * puts the selection's box, its tags, and the highlight labels at its
    * depth 8px above the top of the sheet at its first height, also while
-   * the sheet is expanded. It moves only while those marks fit between the
-   * entry bar and that place, and otherwise stays at rest. `kept` keeps
-   * that pan with the sheet closed. A desktop render, the Changes tab, and
-   * a stage without a drawn selection keep the rest position.
+   * the sheet is expanded. Where those marks do not fit between the entry
+   * bar and that place, it moves until the top of the selection's name tag,
+   * or of a selected frame's label, meets the bottom of the entry bar, and
+   * the lower part of the marks stays under the sheet. `kept` keeps that pan
+   * with the sheet closed. A desktop render, the Changes tab, and a stage
+   * without a drawn selection keep the rest position.
    */
   sheetPan?: SheetPan | undefined;
   /**

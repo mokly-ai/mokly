@@ -34,10 +34,10 @@
     the sheet form of a floating panel.
   - `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`, the
     Phone sheet column and its family rule.
-  - The pan of G: `examples/basic/design-canvas-pan.css:20` and `:28`, the
+  - The pan of G: `examples/basic/design-canvas-pan.css:24` and `:32`, the
     `:has()` tests of the open sheet; `useSheetPan` at
-    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:152-173`, which
-    reads the tab with `useDepictedTab()` at line 158; `DepictedTabScope` at
+    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, which
+    reads the tab with `useDepictedTab()` at line 162; `DepictedTabScope` at
     `examples/basic/specs/design/canvas/parts/shell.tsx:175`; and the kept pan
     at `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:167`.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
@@ -113,9 +113,9 @@
     desktop document opens a desktop document.
   - The review of pull request #727 on 2026-12-04 split off a wider fix, G
     below. The pan of a phone's canvas above the panel sheet reads the open
-    sheet in its stylesheet: `examples/basic/design-canvas-pan.css:20` and
-    `:28` test it with `:has()`. Meanwhile `useSheetPan`, at
-    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:152-173`, gives
+    sheet in its stylesheet: `examples/basic/design-canvas-pan.css:24` and
+    `:32` test it with `:has()`. Meanwhile `useSheetPan`, at
+    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, gives
     pan values to every stage that draws a selection, also with the sheet
     closed. `CanvasShell` knows the open sheet from its `sheet` prop, at
     `examples/basic/specs/design/canvas/parts/shell.tsx:58`.
@@ -133,7 +133,8 @@
     2026-11-25.
   - The pan of a phone's canvas can disagree with the drawn sheet. A check
     of the review of pull request #727 removed the open-sheet condition from
-    both selectors at `examples/basic/design-canvas-pan.css:20` and `:28`.
+    both selectors, today at `examples/basic/design-canvas-pan.css:24` and
+    `:32`.
     Nine closed states then moved at 390 × 844, and no assertion failed.
     Since then, a browser case checks one of them,
     `design/canvas/inspect/selection/secondary`, at its rest place, so with
@@ -207,10 +208,10 @@
   - **G.** The shell passes the open panel sheet into the canvas, as it
     already passes the tab through `DepictedTabScope` at
     `examples/basic/specs/design/canvas/parts/shell.tsx:175`, which
-    `useDepictedTab()` reads at `parts/sheet_pan.ts:158`. `useSheetPan` then
+    `useDepictedTab()` reads at `parts/sheet_pan.ts:162`. `useSheetPan` then
     gives pan values only for an open panel sheet or the kept pan of
     `layers/parts/highlight.tsx:167`, and the stylesheet drops its `:has()`
-    test at `examples/basic/design-canvas-pan.css:20` and `:28`. It needs
+    test at `examples/basic/design-canvas-pan.css:24` and `:32`. It needs
     the required `sheet` prop of E. Effort: Medium.
 - **Left out:**
   - Moving the Details rows onto the canvas: the compact layout gives the
@@ -256,18 +257,17 @@
   "Inspect": eight rows in `docs/protocol/mokly-shell-canvas-inventory.md`
   and one in `docs/protocol/mokly-component-design-inventory.md`. The last
   of them, `design/canvas/inspect/sections`, changed in fix round 1 of the
-  review of pull request #727 on 2026-12-04. The
-  panned artboard of `browse/variant.tsx:33` sets its `sheet`. The failed
-  story states set theirs at `stories/parts/artboard.tsx:51`, and they
-  wait for `selection-taller-than-sheet-strip.md`. The wider fix in the
-  Background, which passes the open panel sheet into the canvas, changes
-  how the mockups draw the pan of C there. Neither answer depends on the
-  other.
+  review of pull request #727 on 2026-12-04. The panned artboard of
+  `browse/variant.tsx:33` sets its `sheet`. The failed story states set
+  theirs at `stories/parts/artboard.tsx:51`, and they pan under Cal's
+  answer A to `selection-taller-than-sheet-strip.md`. The wider fix in the
+  Background, which passes the open panel sheet into the canvas, changes how
+  the mockups draw the pan of C there. Neither answer depends on the other.
   [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-  the same artboard. That item asks which part of a selection taller than
-  the strip above the compact sheet the pan shows, and Milestone 30 of
-  `plans/element-inspection.md` redraws `design/canvas/stories/failed`
-  under its answer. That artboard sets `sheet` at
+  the same artboard. That item sets which part of a selection taller than
+  the strip above the compact sheet the pan shows: Cal chose A there on
+  2026-12-05, and Milestone 30 of `plans/element-inspection.md` drew
+  `design/canvas/stories/failed` under it. That artboard sets `sheet` at
   `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
   [sketch-links-mode-by-hand.md](sketch-links-mode-by-hand.md): the same
   scope. Its option A gives the canvas scope one more value beside the tab,

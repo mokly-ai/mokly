@@ -152,8 +152,11 @@ export const CLOSED_AT_REST: SheetState = {
  * The failed story's states. Their marks need 239px: the selected frame's
  * label 19px above the frame, the frame's 192px, and the size tag 28px below
  * it. On the catalogue's phone the strip from the entry bar's bottom at
- * y 100 to 8px above the sheet holds 226.56px, so the canvas stays at rest.
- * On the taller phone it holds 240.96px, so the canvas pans them.
+ * y 100 to 8px above the sheet holds 226.56px, so the marks do not fit. The
+ * frame then moves up 13px, from its rest place, where the label's top is
+ * at y 113, until the label's top meets the entry bar's bottom. The size
+ * tag then ends at y 339, under the sheet's top at y 334.56. On the taller
+ * phone the strip holds 240.96px, so the marks fit and take the least pan.
  */
 export const STORIES: readonly SheetState[] = [
   "design/canvas/stories/failed",
