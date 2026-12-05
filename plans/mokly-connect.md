@@ -8,7 +8,7 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04. Decisions 204, 205, 206 and 209 were
 settled on 2026-12-05 as design calls under agents-panel decision 181 C.
-Decisions 203, 208, 210 and 211 are open.
+Decisions 203, 208 and 210 to 213 are open.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -773,6 +773,61 @@ stays 14. The item as it was asked follows.
   cause of a start that never gets ready.
 - **Action:** ask the user, because each option is a new rule for hosts,
   which decision 181 C of the agents-panel plan leaves to Cal.
+
+### 212. Runner skips the final kill after a host reap (open)
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Review, item 381 of the 207 A branch in agent-runner (PR #24,
+  merged at `00656b386fe71562c60dc9aee13cc322e328f4f8`).
+- **Category:** Product bug.
+- **Location:** agent-runner `crates/runner-agents/src/process_platform.rs:66`
+  and `crates/runner-agents/src/process_lifecycle.rs:105`. The full item is
+  agent-runner `plans/follow-ups/host-reap-skips-final-group-signal.md`.
+- **Problem:** After a foreign reap of an agent's group leader, such as a host
+  wait for any child or a host that ignores `SIGCHLD`, the runner sends no
+  final `SIGKILL`, because the group number may belong to a new group. A live
+  descendant of the agent can then outlive a stop or a force stop. Mokly
+  waits only by PID, so `connect` does not meet it today.
+- **Root question:** How does each stop send its final `SIGKILL` to every
+  remaining member of the agent's group, and to no other process, when
+  something outside the runner reaps the leader first?
+- **Options:** A, a host rule for agent children. B, a runner-owned parent
+  process (Large). C, an operating-system scope such as a cgroup (Large). D,
+  a host rule for every child of the runner, plus a warning on a foreign
+  reap. E, keep signalling while a live member remains, which brings back the
+  check that decision 207 left out. F, a pidfd group signal on Linux 6.9 or
+  later, with D or E on macOS (Medium). G, a holder process in each group,
+  option D of decision 207.
+- **Wider fix:** C, by this plan's count; the agent-runner item names D.
+- **Recommendation:** D. Mokly already keeps the rule, so it costs a stated
+  rule and a warning.
+- **Action:** ask the user, because D is a new rule for hosts and E reverses
+  part of decision 207, which decision 181 C of the agents-panel plan leaves
+  to Cal.
+
+### 213. Force stop allows later agent starts (open)
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Implementation, item 387 of the 207 A branch in agent-runner.
+- **Category:** Product bug.
+- **Location:** agent-runner `crates/runner-agents/src/agent_processes.rs:29`
+  and `crates/runner-agents/src/driver.rs:81`. The full item is agent-runner
+  `plans/follow-ups/force-stop-allows-later-agent-starts.md`.
+- **Problem:** An agent start that comes after `AgentProcesses::force_stop`
+  starts a new process that the force stop neither kills nor waits for. The
+  host can then delete its run folder under it. `connect` ends its turns
+  first, so this needs a start that races with that shutdown.
+- **Root question:** How does a host know that no agent process of its
+  runner runs after its force stop returns?
+- **Options:** A, the handle refuses each start after a force stop, and the
+  turn fails with `agent_failed`. B, keep later starts and tell hosts to end
+  the shutdown future first, which is a host rule with a race. C, the force
+  stop also ends the runner (Medium). D, change nothing.
+- **Wider fix:** None.
+- **Recommendation:** A. It keeps the promise of the force stop with no host
+  rule.
+- **Action:** ask the user, because A adds a new rejection, which decision
+  181 C of the agents-panel plan leaves to Cal.
 
 ## Design
 
