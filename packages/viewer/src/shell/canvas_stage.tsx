@@ -121,7 +121,7 @@ function useGeometryRefresh(
     if (typeof requestAnimationFrame !== "function") return;
     pending.current = requestAnimationFrame(() => {
       pending.current = undefined;
-      void registry.geometry.refresh().catch(() => undefined);
+      registry.refreshGeometry();
     });
   }, [registry]);
 }

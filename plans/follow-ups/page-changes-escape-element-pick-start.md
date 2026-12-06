@@ -1,0 +1,52 @@
+# Page changes escape an element pick's start
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 42 of review round 1, with option D of its check and the two problems of the same cause that the check found.
+- **Location:** `packages/viewer/src/viewer/host_bridge_element_pick.ts:37-122` (`ViewerElementPick.activate`: the checks at lines 73-75, the start requests at lines 102-107, and the watch that starts after the activation at lines 111-121). `packages/viewer/src/shell/frame_element_controller.ts:100-106` (`geometry`), lines 126-132 (`preparePick`), lines 134-149 (`watchPick`), and lines 231-241 (`captureFailedCheck`). `packages/viewer/src/shell/frame_element_session.ts:141-148` (`geometry`) and lines 188-201 (`recheckIfChanged` and `check`). `packages/viewer/src/viewer/picking.ts:43-66` (`Picking.start`). `packages/frame/src/probe/runtime.ts:286-289` (`__pickElements`). `packages/viewer/src/shell/README.md`, the paragraph on `watchPick`. `docs/protocol/mokly-viewer-element-host-features.md`, section "Element Pick".
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, and the fix changes the activation of every element pick.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Element pick:** a pick of one element that a host starts with `startPick("element")`. It ends at the first accepted click on an element.
+  - **Runtime check:** the frame's comparison of the element map's count and tag checksum with its own page. A frame names an element only while its page matches its last passed check.
+  - **`geometry` event:** the frame's event after its page changed, such as after a scroll, a resize, or a change of its elements.
+  - **Activation:** the work between the call of `startPick("element")` and the event `onPickStart`. It reads the maps, checks the frames, clears the instance mode, and sends one `pickElements(true)` request to each frame that offers elements.
+- **Background:**
+  - The section "Element Pick" of `docs/protocol/mokly-viewer-element-host-features.md` gives the rules. Before the pick starts, the viewer checks a frame again when a `geometry` event of that frame came after its last check. A frame whose check fails offers no element. While the pick is active, the viewer checks each frame again after each `geometry` event, and a failed check ends the pick once with `reason: "evidence"`. Cal chose these rules on 2026-12-04 and 2026-12-05.
+  - A design call of 2026-12-05 in `plans/element-inspection.md`, section "Design calls of Milestone 7", says that `startPick("element")` starts the pick on each Current frame with element details. A frame without them offers no element. The call rejects only when no frame offers one.
+  - `activate` checks each frame of the scope through `preparePick` (lines 73-75). It then clears the instance mode of every frame (line 99), and it sends `pickElements(true)` to each frame that offers elements, all at once (lines 102-107).
+  - The watch that checks the frames of the pick after each `geometry` event starts only after the activation. `activate` returns a function that calls `watchPick` (lines 111-121), and `Picking.start` calls that function just before `onPickStart` (`picking.ts:61-66`). Until then, `geometry` in the controller sees no pick.
+  - Outside Inspect, such as in Changes, a `geometry` event of a frame with no pick only sets a flag on the frame (`frame_element_session.ts:141-148`). Only a return to Inspect and the start of a later pick read the flag, through `recheckIfChanged`. The active pick does not read it.
+  - In Inspect, a `geometry` event runs a check at once. The check takes the pick of the moment when it starts (`captureFailedCheck`). A check that starts during the activation takes no pick.
+  - The frame has its own start check: `pickElements(true)` rejects with `invalid-boundary` when the page no longer matches the last passed check (`runtime.ts:286-289`).
+- **Problem:**
+  - A page change between a frame's last check and the start of the watch gets no check that the pick obeys. With the frame's start reply held, the review reproduced an active pick on a frame whose page had changed.
+  - One frame whose `pickElements(true)` rejects, such as with `invalid-boundary` after such a change, rejects the whole call with one `frame` error, because the start requests share one `Promise.all`. The other frames could serve the pick.
+  - In Inspect, a check that a `geometry` event starts during the activation takes no pick, so its failure after `onPickStart` does not end the pick.
+- **Screenshot:** None was saved. A picture would show Changes with the Current mode, and a frame link that stays on its page when the reader clicks it after a page change during the activation.
+- **Impact if no action:** A host's element pick can stop the link clicks of a changed frame and name no element there, until a later `geometry` event, Escape, or `cancelPick` ends it. One changed frame can also stop a pick that other frames could serve.
+- **Root question:** How does every page change between a frame's last check and the start of its pick get a check whose result the pick obeys, frame by frame?
+- **Shared assumptions:**
+  - The check moments stay tied to `geometry` events. Source: Cal's answers of 2026-12-04 and 2026-12-05 in the section "Element Pick". It stays.
+  - Before `onPickStart`, a failed check leaves out its frame. After it, a failed check ends the pick with `evidence`. Source: the section "Element Pick" and the design call of 2026-12-05. It stays.
+  - The change reaches the viewer before the changed frame's own start reply. This needs two or more cross-origin frames, or a custom adapter that holds a start reply, as the review's test did. A test of the rule that leaves out one frame needs two frames.
+- **Options:**
+  - **A.** Install the watch before a last check of each flagged frame, just before `onPickStart`, and leave out each frame that fails. It misses a change during the start requests. Effort: Small.
+  - **B.** One check owner for each frame, from the first check of the activation until the pick ends. It tracks changes during the activation, leaves out a failed frame before the start, and ends an active pick at a failure. Effort: Medium.
+  - **C.** Put the check values in the frame's start request, and track `geometry` events through its reply. It changes the frame adapter and the version 6 wire, so it needs Cal. Effort: Large.
+  - **D.** Register the scope with `watchPick` when the activation begins, before `preparePick`. Until `onPickStart`, a failed check leaves out only its frame and stops the pick in that frame. After `onPickStart`, a failed check ends the pick with `evidence`. Settle each start request on its own: a start that rejects with `invalid-boundary` leaves out its frame, and the call rejects with `invalid-boundary` only when no frame is left. No frame message and no adapter change. The paragraph on `watchPick` in `packages/viewer/src/shell/README.md` changes. Add viewer tests with two frames to `packages/viewer/tests/frame_element_pick.test.tsx`. Effort: Medium.
+- **Left out:**
+  - Wait for the next `geometry` event, because a page can stay as it is after the event that broke its check, and it reverses Cal's answer of 2026-12-05.
+  - A check of the flagged frames only after `onPickStart`, because a frame can reject its start first.
+  - Start the activation again after a change, or start one frame at a time, because each adds delay and D gives the same result.
+- **Wider fix:** D. It covers the whole activation with the existing watch, and also a start that the frame rejects.
+- **Previous examples:** Commit `af08ceec8` moved the watch after the activation, so that a failed first check during the activation leaves out only its frame. That fix opened this gap. The item of Cal's answer C of 2026-12-04 recorded the same loss of link clicks after a page change during an active pick: [the item `element-pick-swallows-clicks-after-page-change.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/element-pick-swallows-clicks-after-page-change.md).
+- **Related:**
+  - [frame-mode-clears-lack-one-owner.md](./frame-mode-clears-lack-one-owner.md): the same code. Its fix moves the clear of the instance mode at line 99 into one owner. Keep the check owner of D across each clear that the activation still waits for. Do D first, or both in one change.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code. D adds and moves calls of `end` inside the viewer's work, and that item delivers `onPickEnd` after the viewer's work, so its fix covers these calls too.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same stop rule. While an element pick is active, a frame stops each click on a numbered element, also when the click names no element. Neither answer depends on the other.
+  - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause in Inspect, after a check passed. Milestone 21 of `plans/element-inspection.md` builds its Layers part. Neither answer depends on the other.
+- **Recommendation:** D. It covers each change from the first check of the activation to the end of the pick with the existing watch, and it keeps the other frames when one frame rejects its start.
+- **Action:** fix after merge, apply D, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

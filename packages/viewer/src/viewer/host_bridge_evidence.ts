@@ -6,6 +6,7 @@ import type { MutableRefObject } from "react";
 import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef, PickEnd } from "../host/types.js";
+import { measureElementHighlight } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import { matchesFrameInstance } from "../shell/frame_instances.js";
 import type {
@@ -20,6 +21,7 @@ import type { Picking } from "./picking.js";
 
 interface EvidenceRestorationHookInput {
   active: MutableRefObject<boolean>;
+  cancellation: MutableRefObject<AbortController | undefined>;
   clearInspection(reason?: PickEnd): void;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
@@ -29,6 +31,7 @@ interface EvidenceRestorationHookInput {
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
+  publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
 }
 
@@ -36,13 +39,14 @@ interface EvidenceRestorationInput {
   current(): boolean;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController;
-  presentation: ViewerInspectionPresentation;
+  presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
   registry: ShellFrameRegistry;
 }
 
 /** Coordinate successive evidence revisions with public operation ownership. */
 export function useViewerEvidenceRestoration({
   active,
+  cancellation,
   clearInspection,
   geometry,
   inspection,
@@ -52,13 +56,28 @@ export function useViewerEvidenceRestoration({
   picking,
   pickSessions,
   presentation,
+  publish,
   registry,
 }: EvidenceRestorationHookInput): (
   sessions: readonly ShellFrameSession[],
 ) => void {
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
-      if (picking.activating || pendingOperation.current !== 0) {
+      if (
+        picking.target === "element" &&
+        changedSessions.some((session) => pickSessions.current?.has(session))
+      ) {
+        clearInspection({ reason: "evidence" });
+        return;
+      }
+      if (cancellation.current && pendingOperation.current !== 0) {
+        if (
+          changedSessions.some((session) =>
+            pendingSessions.current?.has(session),
+          )
+        )
+          cancellation.current.abort();
+      } else if (picking.activating || pendingOperation.current !== 0) {
         if (
           changedSessions.some((session) =>
             pendingSessions.current?.has(session),
@@ -75,6 +94,26 @@ export function useViewerEvidenceRestoration({
         active.current &&
         operation.current === request &&
         presentation.current === currentPresentation;
+      if (currentPresentation.kind === "elements") {
+        void measureElementHighlight(
+          registry,
+          inspection.visibleSessions(),
+          currentPresentation.elements,
+          current,
+        ).then(
+          (frames) => {
+            if (!current()) return;
+            const sessions = frames.map(({ session }) => session);
+            registry.elementGeometry.supersede(sessions);
+            geometry.begin(sessions);
+            publish({ ...currentPresentation, frames });
+          },
+          () => {
+            if (current()) clearInspection();
+          },
+        );
+        return;
+      }
       void restoreViewerEvidence({
         current,
         geometry,
@@ -97,6 +136,7 @@ export function useViewerEvidenceRestoration({
     },
     [
       active,
+      cancellation,
       clearInspection,
       geometry,
       inspection,
@@ -106,6 +146,7 @@ export function useViewerEvidenceRestoration({
       picking,
       pickSessions,
       presentation,
+      publish,
       registry,
     ],
   );

@@ -1,7 +1,5 @@
 # Element map reader cases
 
-Status: No viewer test reads this corpus yet. [Milestone 7 of the element inspection plan](../../../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the viewer's map reader and its tests.
-
 This corpus supplies the same element maps to the Rust reader and the
 viewer's reader tests. It covers the rules in
 [Valid Maps](../../../../../docs/protocol/mokly-element-map-validity.md#rules).

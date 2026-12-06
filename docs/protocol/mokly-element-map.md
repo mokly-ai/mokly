@@ -1,7 +1,5 @@
 # Element Map
 
-Status: The viewer reads no maps yet: no map of a saved view, no map of a control preview, and no map for a host that listens to hover or click. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds these reads.
-
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The
 [frame elements contract](./mokly-frame-elements.md) gives the frame side, the
@@ -208,12 +206,16 @@ A failed read, an answer that fails these checks, and an
 element details unavailable for the frames of that map. They are not a version
 failure of the catalogue, and component inspection goes on. Such a read emits
 no `onError`, because the Selection section already names the state. A host
-call that needs the map rejects under its own rules. The viewer keeps a 404
-answer, the 410 answer of an expired preview, and an invalid map, because none
-of them changes for one document key or one render. After any other failure,
-it reads the map again at the next of these moments: when a frame next shows
-in Inspect or while a host listens, or in another tab on its next element
-interaction.
+call that needs the map rejects under its own rules. The viewer keeps a 404 or
+a 410 answer at the map's URL, for a saved view and for a control preview, and
+an invalid map, because none of them changes for one document key or one
+render. After any other failure, it reads the map again at the next of these
+moments: when a frame next shows in Inspect or while a host listens, or in
+another tab on its next element interaction.
+
+Decision: the viewer keeps a 410 as it keeps a 404, because a 410 is at least
+as final as a 404, so one kept rule fits HTTP. A read again after a saved
+map's 410 was rejected.
 
 Decision: a preview's map has a fixed path under its render id, because a
 preview has no document key, and the saved view's map keeps old classes after a

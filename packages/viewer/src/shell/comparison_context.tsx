@@ -3,11 +3,9 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
+import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
 import type { DeploymentCheck } from "../catalogue/sources.js";
-import type {
-  SnapshotPresentationEnvironment,
-  SnapshotReadEnvironment,
-} from "../previews/presentation.js";
+import type { SnapshotPresentationEnvironment } from "../previews/presentation.js";
 
 import type { ScrollTogetherPreference } from "./comparison_scroll_preference.js";
 
@@ -16,7 +14,7 @@ export type ComparisonDelivery =
   { kind: "live" } | { kind: "pinned"; comparisonUrl: string | null };
 
 /** Browser behavior needed by comparison requests, supplied by the host. */
-export interface ComparisonEnvironment extends SnapshotReadEnvironment {
+export interface ComparisonEnvironment extends CatalogueReadEnvironment {
   delivery(): ComparisonDelivery;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;

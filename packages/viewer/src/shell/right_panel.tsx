@@ -9,7 +9,7 @@
  * folded sections and fields keep their state.
  */
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
@@ -19,6 +19,7 @@ import {
   type PanelTabItem,
 } from "@mokly/ui/panel-tabs";
 
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
@@ -50,6 +51,12 @@ export function EntryRightPanel({
   const hasChanges = changes !== undefined;
   const stored = store.state.panelTab;
   const tab = shownPanelTab(stored, hasChanges);
+  const elements = useOptionalShellFrameRegistry()?.elements;
+  useLayoutEffect(() => {
+    if (!elements) return;
+    elements.setDemand({ inspect: tab === "inspect" });
+    return () => elements.setDemand({ inspect: false });
+  }, [elements, tab]);
   useEffect(() => {
     if (settled && stored !== tab) store.setPanelTab(tab);
   }, [settled, stored, tab]);

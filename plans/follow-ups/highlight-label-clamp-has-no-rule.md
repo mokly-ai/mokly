@@ -9,8 +9,10 @@
   items found.
 - **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:77`,
   the clamp of the shell's label overlay;
-  `packages/viewer/src/viewer/inspection_layer.tsx:236`, the clamp of the
-  viewer's inspection layer; and
+  `packages/viewer/src/viewer/inspection_label_position.ts:21`, the clamp of
+  the viewer's inspection layer, in `inspectionLabelPosition`, which places
+  its instance labels and the element labels of `highlightElements` in
+  `packages/viewer/src/viewer/inspection_element_highlight.tsx:105-107`; and
   `docs/protocol/mokly-component-workspace-design.md`, the label rule of the
   section "Frames Filter And Highlighting", which states option B.
 - **Reason:** The work waits for Milestone 19 of `plans/element-inspection.md`,
@@ -42,9 +44,23 @@
     outside the frame's visible part, at lines 60-66.
   - The viewer's inspection layer takes the same top from the layer's own
     top-left corner, and clamps it:
-    `top: Math.max(0, top - origin.top - 22)` (`inspection_layer.tsx:236`
-    under `packages/viewer/src/viewer`). It has no left clamp and no
-    visibility test.
+    `top: Math.max(0, top - origin.top - 22)`
+    (`inspection_label_position.ts:21` under `packages/viewer/src/viewer`).
+    It has no left clamp and no visibility test. The function
+    `inspectionLabelPosition` holds the clamp. The layer places its instance
+    labels and the element labels of `highlightElements` with that function,
+    at `inspection_layer.tsx:242` and `inspection_element_highlight.tsx:107`
+    under the same directory.
+  - The labels of `highlightElements` use the same placement function as
+    the instance labels, `inspectionLabelPosition` in
+    `packages/viewer/src/viewer/inspection_label_position.ts`. A design call
+    of 2026-12-05 of the orchestrator of Milestone 7 of
+    `plans/element-inspection.md` therefore makes the rule of this item
+    cover element labels too. So under B, which Cal chose, the element
+    labels lose the clamp with the instance labels. Reason: element labels
+    look like instance labels and share one function, so one rule keeps
+    them the same. Element labels outside the scope of this item were
+    rejected.
   - `origin/main` ships both clamp lines.
   - A clamped label stands at y 0 to 19 of its layer. It covers the top of
     its own box when the box's top edge lies less than 19px below the
@@ -129,13 +145,14 @@
 - **Related:**
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same lines. Milestone 19 rewrites `workspace_inspection_labels.tsx:77`
-    and `inspection_layer.tsx:236` for that item's option C, and under B
+    and `inspection_label_position.ts:21` for that item's option C, and under B
     here, which Cal chose on 2026-12-04, the rewrite drops the clamp.
   - [viewer-label-click-shares-boxes.md](viewer-label-click-shares-boxes.md):
-    the same function, `inspectionLabels` in
+    the same code, `inspectionLabels` in
     `packages/viewer/src/viewer/inspection_layer.tsx`. That item copies the
-    boxes that a label click passes, at line 216, and this item sets the
-    clamp at line 236. The two changes touch other lines.
+    boxes that a label click passes, at line 236. This item sets the clamp in
+    `inspectionLabelPosition`, which `inspectionLabels` calls at line 242.
+    The two changes touch other lines.
   - [highlight-label-drops-off-stage-copy.md](highlight-label-drops-off-stage-copy.md):
     the same lines. Both items cite `workspace_inspection_labels.tsx:60-66`,
     where the shell's overlay draws no label when the first box of a key

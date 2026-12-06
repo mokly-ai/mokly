@@ -9,7 +9,7 @@
   (section "Selected Instance") and
   `docs/protocol/mokly-viewer-element-selection.md:141-146` (section
   "Selected Element"), the rules that clear a selection; and the product in
-  `packages/viewer/src/shell/canvas_selection.ts:107-108` and
+  `packages/viewer/src/shell/canvas_selection.ts:111-112` and
   `packages/viewer/src/shell/canvas_compact.ts:101-109`.
 - **Reason:** The gap is older than the branch that found it, and stating the
   rule adds a requirement that the user reviews.
@@ -35,14 +35,15 @@
     is not available, and when a runtime check of its frame fails
     (`docs/protocol/mokly-viewer-element-selection.md:141-146`). Under Cal's
     answer E of 2026-12-04 to
-    `plans/follow-ups/control-preview-map-has-no-address.md`, the frame's map
+    [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md),
+    which Milestone 7 of `plans/element-inspection.md` built, the frame's map
     is the map of a saved view's document key, or the map at a control
     preview's path under its render id. Milestone 25 of
     `plans/element-inspection.md` adds that definition to the section "Reads"
     of `docs/protocol/mokly-element-map.md`.
   - In the product, the reducer of the canvas selection clears a selection
     whose frame no longer shows
-    (`packages/viewer/src/shell/canvas_selection.ts:107-108`). A frame stops
+    (`packages/viewer/src/shell/canvas_selection.ts:111-112`). A frame stops
     showing when the Frames filter hides it, or when a phone pick shows
     another frame alone (`pickedAlone`,
     `packages/viewer/src/shell/canvas_compact.ts:101-109`).
@@ -86,11 +87,12 @@
     leaves the ready usage clears the instance and keeps its frame selected
     (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`). A here
     adds its rule to the same paragraphs, beside that rule.
-  - [control-preview-map-has-no-address.md](control-preview-map-has-no-address.md):
+  - [The item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md):
     the same rule text. Cal chose option E there, with the path of its
     option A, on 2026-12-04, so the paragraph that clears an element
-    selection names the frame's map. This item adds a rule to that
-    paragraph. Neither answer depends on the other.
+    selection names the frame's map. Milestone 7 of
+    `plans/element-inspection.md` built E and deleted that item. This item
+    adds a rule to that paragraph. Neither answer depends on the other.
   - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
     the same reducer. Under Cal's answer D of 2026-12-04 to that item, the
     selection of `packages/viewer/src/shell/canvas_selection.ts` keeps a

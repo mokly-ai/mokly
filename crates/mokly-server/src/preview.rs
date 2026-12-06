@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
 use hmac::{Hmac, KeyInit, Mac};
+use mokly_content_types::delivered_content_type;
 use mokly_model::canonical;
 use mokly_model::data::Props;
 use mokly_model::namespace::VIEWER_DIRECTORY;
@@ -20,7 +21,9 @@ use crate::clock::Clock;
 use crate::error::{InternalError, Result, ServerError};
 use crate::render_request::Rejection;
 
-/// Fields of a successful render alongside the pre-encoded map.
+const ELEMENT_MAP_PATH: &str = "elements.json";
+
+/// Canonical metadata of a successful render.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct RenderMetadata<'a> {
@@ -148,7 +151,7 @@ impl MemoryPreviews {
 impl PreviewStore for MemoryPreviews {
     fn prepare(
         &self,
-        preview: PreviewDocument,
+        mut preview: PreviewDocument,
         props: &Props,
         revision: u64,
     ) -> Result<PreparedPreview> {
@@ -163,8 +166,8 @@ impl PreviewStore for MemoryPreviews {
             props: wire_props::encode(props),
             usage: preview.usage,
         };
-        let metadata = match canonical::to_string(&metadata) {
-            Ok(metadata) => metadata,
+        let response = match canonical::to_string(&metadata) {
+            Ok(metadata) => Bytes::from(metadata),
             Err(source) => {
                 return Err(InternalError::Provider {
                     source: Box::new(source),
@@ -172,17 +175,30 @@ impl PreviewStore for MemoryPreviews {
                 .into());
             }
         };
-        let file_bytes = preview.files.iter().fold(0usize, |sum, (path, file)| {
-            sum.saturating_add(path.len())
-                .saturating_add(file.bytes.len())
-                .saturating_add(file.content_type.len())
-        });
-        let mut response = encode_response(&metadata, preview.elements.as_deref());
-        if preview.elements.is_some() && file_bytes.saturating_add(response.len()) > self.max_bytes
-        {
-            response = encode_response(&metadata, None);
+        let mut bytes = preview
+            .files
+            .iter()
+            .fold(response.len(), |sum, (path, file)| {
+                sum.saturating_add(file_byte_cost(path, file.bytes.len(), &file.content_type))
+            });
+        if let Some(elements) = preview.elements {
+            let content_type = delivered_content_type(ELEMENT_MAP_PATH);
+            let with_map = bytes.saturating_add(file_byte_cost(
+                ELEMENT_MAP_PATH,
+                elements.len(),
+                &content_type,
+            ));
+            if with_map <= self.max_bytes {
+                preview.files.insert(
+                    ELEMENT_MAP_PATH.into(),
+                    File {
+                        bytes: Bytes::from_owner(elements),
+                        content_type,
+                    },
+                );
+                bytes = with_map;
+            }
         }
-        let bytes = file_bytes.saturating_add(response.len());
         Ok(PreparedPreview {
             id,
             files: preview.files,
@@ -255,17 +271,10 @@ impl PreviewStore for MemoryPreviews {
     }
 }
 
-/// Insert the canonical map as the first field of the canonical metadata object.
-fn encode_response(metadata: &str, map: Option<&[u8]>) -> Bytes {
-    let map = map.map_or(b"null".as_slice(), |json| {
-        json.strip_suffix(b"\n").unwrap_or(json)
-    });
-    let mut response = Vec::with_capacity(metadata.len() + map.len() + b"{\"elements\":".len());
-    response.extend_from_slice(b"{\"elements\":");
-    response.extend_from_slice(map);
-    response.push(b',');
-    response.extend_from_slice(&metadata.as_bytes()[1..]);
-    response.into()
+fn file_byte_cost(path: &str, body_len: usize, content_type: &str) -> usize {
+    body_len
+        .saturating_add(path.len())
+        .saturating_add(content_type.len())
 }
 
 #[cfg(test)]

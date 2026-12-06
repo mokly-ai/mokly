@@ -105,10 +105,12 @@ Every route that sends a file, generated or authored, gives it the type of the
 [content type rule](../../docs/protocol/mokly-content-types.md),
 through `delivered_content_type` in `mokly-content-types`.
 
-An [element map](../../docs/protocol/mokly-element-map-routes.md) request uses
-the current view's document key. The document and map share foreground render
-admission and usage completion. A successful control render carries the map
-of its temporary document with the usage.
+A saved view's [element map](../../docs/protocol/mokly-element-map-routes.md)
+request uses the view's document key. The document and map share foreground
+render admission and usage completion. A control render returns its render id
+and usage. Serve delivers its map from the preview bundle at
+`/mokly-viewer/components/renders/{render-id}/elements.json`. The route returns
+404 when the bundle has no map file and 410 when the bundle expires.
 
 Each `GraphDocuments` captures a `dyn RenderWarnings` hook from its owning
 Serve attempt. Saved and temporary renders deliver private composition

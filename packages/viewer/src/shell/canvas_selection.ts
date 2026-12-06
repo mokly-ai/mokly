@@ -1,13 +1,15 @@
 /**
- * The canvas selection of one workspace: at most one instance on a frame, or
- * one frame of a variant set. A request to show the selection in Inspect is
+ * The canvas selection of one workspace holds a frame, an instance, or an
+ * element. A request to show the selection in Inspect is
  * an event that each selection action makes, not a state that a render
  * derives: the panel scrolls to Selection once for each request, so a
  * render in which a frame's usage lacks the instance, such as while a usage
  * revision replaces it, never asks again. A route's instance waits for its
  * frame's ready usage and applies once. A frame's replacement, and an
- * instance that leaves its frame's ready usage, clear an instance; on a
- * variant set the frame stays selected, so its Props keep their variant. A
+ * instance that leaves its frame's ready usage, clear an instance. An element
+ * also needs ready usage. It stays while element details are checked again
+ * on the same document. On a variant set the frame stays selected, so its
+ * Props keep their variant. A
  * frame that follows the selection's scheme moves only from the frame that
  * it followed, so a route's own choice in the same render wins.
  */
@@ -15,7 +17,8 @@
 /** What the canvas holds selected. */
 export type CanvasSelected =
   | { kind: "frame"; frame: string }
-  | { kind: "instance"; frame: string; key: string };
+  | { kind: "instance"; frame: string; key: string }
+  | { kind: "element"; frame: string; element: number };
 
 /** The state of each frame that the selection follows. */
 export interface CanvasFrameState {
@@ -25,10 +28,15 @@ export interface CanvasFrameState {
   shown: boolean;
   /** The keys of the frame's ready usage, or none while it is not ready. */
   usage: ReadonlySet<string> | undefined;
+  /** The check state of the selected element's frame. */
+  elements?:
+    | { kind: "idle" | "pending" | "unavailable" | "unsupported" }
+    | { kind: "ready"; count: number }
+    | undefined;
 }
 
 export interface CanvasSelectionState {
-  /** The generation of the document that holds the selected instance. */
+  /** The generation of the document that holds the selected instance or element. */
   generation: number | undefined;
   /** A route's instance that waits for its frame's ready usage. */
   pending: { frame: string; key: string } | undefined;
@@ -65,7 +73,7 @@ export type CanvasSelectionAction =
   | {
       type: "reconcile";
       frames: ReadonlyMap<string, CanvasFrameState>;
-      /** Whether a cleared instance leaves its frame selected. */
+      /** Whether a cleared instance or element leaves its frame selected. */
       set: boolean;
     };
 
@@ -76,8 +84,8 @@ function selectedNow(
   return { ...state, generation: undefined, pending: undefined, selected };
 }
 
-/** The selection after an instance leaves its frame. */
-function withoutInstance(
+/** The selection after an instance or element leaves its frame. */
+function clearFrameContent(
   state: CanvasSelectionState,
   frame: string,
   set: boolean,
@@ -108,9 +116,19 @@ function reconciled(
   if (!frame?.shown) return selectedNow(state, undefined);
   if (selected.kind === "frame") return state;
   if (state.generation !== undefined && frame.generation !== state.generation)
-    return withoutInstance(state, selected.frame, set);
-  if (frame.usage && !frame.usage.has(selected.key))
-    return withoutInstance(state, selected.frame, set);
+    return clearFrameContent(state, selected.frame, set);
+  if (selected.kind === "element") {
+    const elements = frame.elements;
+    if (
+      !frame.usage ||
+      !elements ||
+      elements.kind === "unavailable" ||
+      elements.kind === "unsupported" ||
+      (elements.kind === "ready" && selected.element >= elements.count)
+    )
+      return clearFrameContent(state, selected.frame, set);
+  } else if (frame.usage && !frame.usage.has(selected.key))
+    return clearFrameContent(state, selected.frame, set);
   if (state.generation === undefined && frame.generation !== undefined)
     return { ...state, generation: frame.generation };
   return state;

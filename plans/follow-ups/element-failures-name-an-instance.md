@@ -1,0 +1,34 @@
+# Element failures report an instance message
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a new problem inside the scope that the check of finding 46 of review round 1 found.
+- **Location:** `packages/viewer/src/host/failures.ts:18-52` (`viewerFailures`, with the fallback message of the code `frame` at line 40). `packages/viewer/src/viewer/host_bridge.tsx:102-108` (`reportElement`), lines 116-129 (the report of a failed pick), and lines 164-170 (`reportFrameError`). `packages/viewer/src/viewer/host_bridge_handle.ts:93-104` (`scrollToElement`) and lines 125-129 (the `end` of an element pick). `packages/viewer/src/viewer/host_bridge_element_highlight.ts:87-88` (the report of a failed `highlightElements`). `tests/browser/viewer_async.spec.ts:280-285`.
+- **Reason:** Option A changes `packages/viewer/src/host/failures.ts`, which the branch that found the problem does not change, and copy is not one of Cal's questions under the process of 2026-12-05 of `plans/element-inspection.md`.
+
+- **Source:** Review.
+- **Category:** UX wording.
+- **Terms:**
+  - **Element operation:** a host call that works on referenced elements: `highlightElements`, `scrollToElement`, or `startPick("element")`.
+  - **`onError`:** the host callback that receives one product-safe message for a failure of the viewer, with a code such as `frame`.
+- **Background:**
+  - The selection contract says that an async failure rejects the handle promise and emits one product-safe `onError` without private paths (`docs/protocol/mokly-viewer-selection.md:159-161`). No protocol page states the words of the message.
+  - `viewerFailures` picks the message from the code and the error. For the code `frame`, without another known case, the message is "This instance is unavailable in the current view." (`failures.ts:40`).
+  - The element operations report their failures through `reportElement`, which calls the same report with the code `frame` (`host_bridge.tsx:102-108`). So the failures of `highlightElements`, `scrollToElement`, and an element pick get the instance message. A failed element pick that was already active reports through `reportElement` too (`host_bridge_handle.ts:125-129`). A shown element highlight reports its measurement error through `reportFrameError`, which calls the report with the code `frame` directly (`host_bridge.tsx:164-170`).
+  - The browser test "frame failures end picking once and reject one handle with one safe error" checks the instance message for an instance pick (`tests/browser/viewer_async.spec.ts:280-285`).
+- **Problem:** A failed element operation reports a message that names an instance, although the host asked for an element.
+- **Impact if no action:** A host that shows the message tells its reader that an instance is unavailable after an element request failed.
+- **Root question:** Which message does `onError` give for a failed element operation?
+- **Options:**
+  - **A.** Give the failures of element operations their own message: "This element is unavailable in the current view." Keep the instance message for the instance operations. The report gets the kind of the target from `reportElement`, and from `reportFrameError` when the shown presentation is an element highlight. Add a viewer test for each element operation. Effort: Small.
+  - **B.** One message for both kinds: "This part of the page is unavailable in the current view." It changes the shipped instance message and the browser test above. Effort: Small.
+  - **C.** A message that names no target: "This is unavailable in the current view." It changes the shipped instance message and tells the reader less. Effort: Small.
+- **Left out:** A new error code for element failures, because the codes are a public type of the viewer API, and the message alone is wrong.
+- **Wider fix:** None. The message is one string for each kind of target.
+- **Previous examples:** None found.
+- **Related:**
+  - [element-highlight-clears-at-measurement-error.md](./element-highlight-clears-at-measurement-error.md): the same report. The error of an element highlight's measurement goes through the same `frame` message.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code. Both items change `reportElement` and the catch of `highlightElements`. Do the two in one change, or in order.
+  - [viewer-pick-rejection-unasserted.md](./viewer-pick-rejection-unasserted.md): the same failure path. That item asks a browser test to check the rejection of a failed pick. A test of A can share its setup.
+- **Recommendation:** A. It names the target that the host asked for, and it keeps the shipped instance message.
+- **Action:** fix after merge, apply A, because the defect is wording only, and copy is not one of Cal's questions under the process of 2026-12-05.

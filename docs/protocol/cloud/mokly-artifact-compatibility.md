@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The app's viewer reads no element maps until [Milestone 7 of the element inspection plan](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, and of the workspace

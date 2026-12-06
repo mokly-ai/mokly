@@ -215,12 +215,21 @@ export class InstanceBoxModelReader {
     this.inFlight = true;
     try {
       if (!frameHasInstance(session, key)) return;
-      const model = mounted.boxModel ? await mounted.boxModel(key) : null;
+      const model = await this.registry.elements.inspect(
+        session,
+        "instance",
+        () => mounted.boxModel?.(key) ?? Promise.resolve(null),
+      );
       if (model) {
         apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
         return;
       }
-      const box = boundaryBox(await mounted.listInstanceBoundaries(), key);
+      const boundaries = await this.registry.elements.inspect(
+        session,
+        "instance",
+        () => mounted.listInstanceBoundaries(),
+      );
+      const box = boundaryBox(boundaries, key);
       apply(box ? { box } : undefined);
     } catch {
       apply(undefined);

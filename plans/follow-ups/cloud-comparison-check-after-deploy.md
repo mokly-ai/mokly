@@ -62,7 +62,7 @@
     `docs/ops/environment.md:13-15` and `:49-53`.
   - The catalogue server serves each publication at
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:19`. The app has another
+    `docs/protocol/cloud/catalogue-hosting.md:17`. The app has another
     origin, so each pane fetch needs a CORS answer. The CORS layer wraps each
     catalogue route, at `crates/mkc-catalogue-server/src/router.rs:50-51`.
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with

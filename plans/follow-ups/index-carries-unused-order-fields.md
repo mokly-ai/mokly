@@ -25,5 +25,7 @@
 - **Left out:** Keeping the fields without a recorded reason, because D is better on every point. Sorting each section again from these fields, because every row now has one kind in both sections, so that sort repeats the projection's.
 - **Wider fix:** None. The `plans` skill rule for a replaced way, which deletes the old way, already applies.
 - **Previous examples:** The same change removed `hidden` and `order` from the entry node, and deleted `packages/viewer/src/registry/nav_paths.ts`, when their reasons went.
+- **Related:**
+  - [index-and-detail-readers-keep-unknown-fields.md](./index-and-detail-readers-keep-unknown-fields.md): the same cost. The viewer keeps the whole parsed index in memory, these fields and any unknown field included.
 - **Recommendation:** C. It removes the unused fields while the format can still change without a new version, and it adds no stricter validation. If the fields stay, D rather than A.
 - **Action:** ask the user, because C removes fields that `docs/protocol/mokly-catalogue-tree.md` requires in the public index, and no recorded decision covers that change.

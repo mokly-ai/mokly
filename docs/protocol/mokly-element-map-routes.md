@@ -1,7 +1,5 @@
 # Element Map Routes
 
-Status: The viewer derives no map address yet, and a control render keeps no map file at its path in its preview bundle yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map paths and that file.
-
 This page gives the path of each [element map](./mokly-element-map.md) and the
 routes that deliver the map.
 

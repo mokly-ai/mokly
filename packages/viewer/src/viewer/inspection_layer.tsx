@@ -12,7 +12,8 @@ import type { Box } from "@mokly/frame";
 import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
 import { HighlightMask } from "@mokly/ui/highlight-mask";
 
-import type { InstanceRef } from "../host/types.js";
+import type { ElementRef, InstanceRef } from "../host/types.js";
+import type { FrameElementHighlight } from "../shell/frame_element_inspection.js";
 import { SupersededFrameGeometry } from "../shell/frame_geometry.js";
 import { frameInspectionMask } from "../shell/frame_inspection_mask.js";
 import {
@@ -26,10 +27,18 @@ import type {
 } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
 
+import { ViewerElementHighlight } from "./inspection_element_highlight.js";
+import { inspectionLabelPosition } from "./inspection_label_position.js";
+
 export type ViewerInspectionPresentation =
   | {
       instances: readonly InstanceRef[];
       kind: "instances";
+    }
+  | {
+      kind: "elements";
+      elements: readonly ElementRef[];
+      frames: readonly FrameElementHighlight[];
     }
   | { kind: "pick" };
 
@@ -48,16 +57,10 @@ interface InspectionLabel {
   top: number;
 }
 
-/** Share the registry geometry scheduler with markers and workspace inspection. */
-export function ViewerInspectionLayer({
-  model,
-  onError,
-  onSelect,
-  presentation,
-  registry,
-}: {
+interface InspectionLayerProps {
   model: InspectionTitles;
   onError(error: unknown): void;
+  onUnavailable(): void;
   onSelect(
     session: ShellFrameSession,
     key: string,
@@ -65,6 +68,33 @@ export function ViewerInspectionLayer({
   ): void;
   presentation?: ViewerInspectionPresentation;
   registry: ShellFrameRegistry;
+}
+
+/** Share the registry geometry schedulers with markers and workspace inspection. */
+export function ViewerInspectionLayer(props: InspectionLayerProps) {
+  if (props.presentation?.kind === "elements")
+    return (
+      <ViewerElementHighlight
+        frames={props.presentation.frames}
+        onError={props.onError}
+        onUnavailable={props.onUnavailable}
+        registry={props.registry}
+      />
+    );
+  return (
+    <InstanceInspectionLayer {...props} presentation={props.presentation} />
+  );
+}
+
+function InstanceInspectionLayer({
+  model,
+  onError,
+  onSelect,
+  presentation,
+  registry,
+}: Omit<InspectionLayerProps, "presentation"> & {
+  presentation:
+    Exclude<ViewerInspectionPresentation, { kind: "elements" }> | undefined;
 }) {
   const elements = useShellRoot()?.elements;
   const layer = useRef<HTMLDivElement>(null);
@@ -175,7 +205,7 @@ export function ViewerInspectionLayer({
 
 function sessionKeys(
   session: ShellFrameSession,
-  presentation: ViewerInspectionPresentation,
+  presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>,
 ): readonly string[] {
   if (session.usage.status !== "ready") return [];
   if (presentation.kind === "pick") return frameEntryKeys(session);
@@ -200,17 +230,7 @@ function inspectionLabels(
   return measured.flatMap(({ keys, session }) => {
     const result = registry.geometry.snapshot(session).result;
     const frame = session.element;
-    if (
-      result?.kind !== "ready" ||
-      !frame.getClientRects().length ||
-      !frame.offsetWidth ||
-      !frame.offsetHeight ||
-      session.usage.status !== "ready"
-    )
-      return [];
-    const rectangle = frame.getBoundingClientRect();
-    const scaleX = rectangle.width / frame.offsetWidth;
-    const scaleY = rectangle.height / frame.offsetHeight;
+    if (result?.kind !== "ready" || session.usage.status !== "ready") return [];
     return keys.flatMap((key) => {
       const boundary = result.boundaries.find((item) => item.key === key);
       const boxes = boundary?.ranges.flatMap(({ boxes }) => boxes) ?? [];
@@ -219,9 +239,8 @@ function inspectionLabels(
         session.usage.status === "ready"
           ? session.usage.instances.find((item) => item.key === key)
           : undefined;
-      if (!box || !instance) return [];
-      const left = rectangle.left + (box.x + frame.clientLeft) * scaleX;
-      const top = rectangle.top + (box.y + frame.clientTop) * scaleY;
+      const position = box && inspectionLabelPosition(frame, box, origin);
+      if (!position || !instance) return [];
       const component = model.components.find(
         (item) => item.path === instance.componentId,
       );
@@ -230,10 +249,9 @@ function inspectionLabels(
           boxes,
           id: JSON.stringify([session.generation, key]),
           key,
-          left: left - origin.left,
+          ...position,
           session,
           text: `${component?.title ?? "Component"} · ${instance.id}`,
-          top: Math.max(0, top - origin.top - 22),
         },
       ];
     });

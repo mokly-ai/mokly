@@ -1,7 +1,5 @@
 # Element Map Validity
 
-Status: The viewer checks no maps yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the viewer's map reader.
-
 This page gives the rules of a valid [element map](./mokly-element-map.md).
 The viewer checks each map that it [reads](./mokly-element-map.md#reads). A
 host checks each map that it aligns under the

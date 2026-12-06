@@ -1,6 +1,6 @@
 # Element References
 
-Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it. No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server.
+Status: No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that

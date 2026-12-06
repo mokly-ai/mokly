@@ -59,7 +59,7 @@ export function ShellFrameMarkerLayer({
     const geometry = registry.geometry;
     const owner = new ShellFrameMarkers(
       root,
-      geometry,
+      registry,
       () => registry.inspection.visibleSessions(),
       store,
       () => callbacks.current,
@@ -70,16 +70,33 @@ export function ShellFrameMarkerLayer({
       },
     );
     const sync = () => {
+      registry.refreshGeometry();
       owner.changed();
-      void geometry.refresh().catch(() => undefined);
     };
-    const releaseGeometry = geometry.acquire(owner, root, owner.demand);
+    const releaseGeometry = geometry.acquire(
+      owner,
+      root,
+      owner.demandInstances,
+    );
     const unsubscribeGeometry = geometry.subscribe(() => owner.changed());
+    let releaseElements: (() => void) | undefined;
     const unsubscribeRegistry = registry.subscribe(sync);
     let disposed = false;
     const current: MarkerRuntime = {
       sync,
-      update: (next) => owner.update(next),
+      update(next) {
+        if (next.some((marker) => "element" in marker)) {
+          releaseElements ??= acquireMarkerElementGeometry(
+            registry,
+            owner,
+            root,
+          );
+        } else {
+          releaseElements?.();
+          releaseElements = undefined;
+        }
+        owner.update(next);
+      },
       dispose() {
         if (disposed) return;
         disposed = true;
@@ -88,6 +105,7 @@ export function ShellFrameMarkerLayer({
           unsubscribeRegistry,
           unsubscribeGeometry,
           releaseGeometry,
+          () => releaseElements?.(),
           () => owner.dispose(),
           () => store.set([]),
         ]);
@@ -110,6 +128,21 @@ export function ShellFrameMarkerLayer({
   useEffect(() => runtime.current?.update(markers), [markers]);
 
   return <MarkerLayer layerRef={layer} markers={markers} store={store} />;
+}
+
+function acquireMarkerElementGeometry(
+  registry: NonNullable<ReturnType<typeof useOptionalShellFrameRegistry>>,
+  owner: ShellFrameMarkers,
+  root: HTMLElement,
+): () => void {
+  const { elementGeometry } = registry;
+  const release = elementGeometry.acquireElements(
+    owner,
+    root,
+    owner.demandElements,
+  );
+  const unsubscribe = elementGeometry.subscribe(() => owner.changed());
+  return () => runCleanup([unsubscribe, release]);
 }
 
 /** Start marker callbacks only after every cleanup owner is registered. */

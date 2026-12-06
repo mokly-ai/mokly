@@ -98,7 +98,7 @@
     - Store each snapshot resource once by its content address. This
       changes the snapshot layout and the generation name.
   - A fix that changes the layout of a generation meets the layout rule of
-    `docs/protocol/mokly-format-versions.md:98-120`. The layout has no
+    `docs/protocol/mokly-format-versions.md:96-118`. The layout has no
     number of its own. A viewer that does not know a layout shows the
     comparison failure when it requests a pane document that the layout
     omits. The rule says nothing about a layout that omits a resource.

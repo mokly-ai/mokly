@@ -10,7 +10,7 @@
 - **Location:** `packages/viewer/src/shell/comparison_intent.ts:37-55`, the
   effect that selects Changes once the eligibility is known, and lines 16-26
   of that file, which wait for the route's details.
-  `packages/viewer/src/shell/right_panel.tsx:62` and
+  `packages/viewer/src/shell/right_panel.tsx:69` and
   `packages/viewer/src/shell/store_actions.ts:170-174`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:33-34`, which adds the
@@ -53,7 +53,7 @@
   - The effect then settles the intent. For an eligible view, it opens Side by
     side and calls `setPanelTab("changes")`.
   - A reader picks a tab through the same `store.setPanelTab`, at
-    `right_panel.tsx:62`. The store keeps one tab, so the last call wins. The
+    `right_panel.tsx:69`. The store keeps one tab, so the last call wins. The
     effect does not check whether the reader picked a tab since the
     navigation.
   - The tab strip shows while the details load, and the stage shows
@@ -129,7 +129,7 @@
     `docs/protocol/mokly-component-inspector-design.md:54-56`. Every option
     keeps it.
   - The reader can pick a tab while the details load. Source: the code at
-    `right_panel.tsx:62`, and the tab rule. Every option keeps it.
+    `right_panel.tsx:69`, and the tab rule. Every option keeps it.
 - **Left out:**
   - Change nothing. The precedence then stays unstated, so it fails the goal.
     A states the same behaviour with one sentence.
