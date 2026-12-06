@@ -1473,13 +1473,12 @@ export interface components {
         /** @description An entry path with portable segments. Server checks also exclude Windows device names and a first segment of mokly-generated. */
         EntryPath: string;
         /**
-         * @description The rpc-error envelope. `code` is one of rpc-error's fixed standard codes;
-         *     upload refusals use HTTP 426 for unsupported versions, 408 for request
-         *     deadlines and 410 for expired or closed attempts; `reason`
-         *     is this API's stable kebab-case identifier for the condition, catalogued in
-         *     docs/protocol/cloud/rest-api.md; `message` is client-safe; `request_id` correlates
-         *     server diagnostics. `error` is one closed variant per `data` type, keyed by
-         *     `reason`, and one variant without `data` for every other reason.
+         * @description The rpc-error envelope. `code` is one of rpc-error's fixed standard codes.
+         *     Some reasons carry their own HTTP status in place of the status of their code.
+         *     See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.
+         *     `reason` is the API's stable kebab-case identifier for the condition. `message` is client-safe.
+         *     `request_id` correlates server diagnostics. `error` has one closed variant per
+         *     `data` type, keyed by `reason`, and one variant without `data` for every other reason.
          */
         Error: {
             error: {
@@ -1573,7 +1572,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "already-member" | "builds-unavailable" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "rate-limited" | "review-closed" | "session-expired" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "rate-limited" | "review-closed" | "session-expired" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -2347,7 +2346,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description rpc-error envelope; the standard code fixes the status, except for the upload statuses that the Error schema names, and the reason names the condition. See the API conventions and rest-api.md. */
+        /** @description The rpc-error envelope. Some reasons carry their own HTTP status in place of the status of their code. See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md. */
         ErrorResponse: {
             headers: {
                 [name: string]: unknown;

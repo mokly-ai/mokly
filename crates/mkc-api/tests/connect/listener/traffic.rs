@@ -21,8 +21,9 @@ use tokio_util::io::StreamReader;
 use uuid::Uuid;
 
 use crate::fixture::{Harness, PROJECT, SANDBOX, time};
+use crate::machine_fixture::{board, guarded, wait_link};
 
-use super::fixture::{OTHER_REPLICA, REPLICA, Server, board, guarded, wait_link};
+use super::fixture::{OTHER_REPLICA, REPLICA, Server};
 
 const LINK: Uuid = Uuid::from_u128(20);
 const RUNNER_LINK: Uuid = Uuid::from_u128(21);

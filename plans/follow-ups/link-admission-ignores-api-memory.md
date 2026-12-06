@@ -63,6 +63,7 @@
   - `plans/follow-ups/index-room-under-file-ceiling.md`: options that conflict. Its option B doubles the 64 MiB file ceiling, so the two stored-index reads of the estimate grow by at least 128 MiB of bytes plus their parse, more than the about 140 MiB that E leaves.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: a weak link. A new buffered decode can use up the memory that G reads.
   - `plans/follow-ups/capacity-reading-sampling-cost.md`: a weak link, only if G reuses the memory reader of `mokly-sidecar`.
+  - `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`: the same code. Its option C refuses an upgrade on a stopping replica in `Registry::admit` and adds a row to the upgrade table. When both items choose a refusal, one admission step under the registry lock holds both conditions.
   - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: a weak link, the same file `crates/mkc-api/src/connect/link/registry.rs`. G changes `admit`, and option B of that item stores the claim with each registered socket.
 - **Recommendation:** G. It stops new links when memory that no count knows already holds the room, which neither E nor F does. E reserves the memory of the estimate until then, but the estimate is not a bound, so E alone can still pass the limit. F is right if you prefer to wait for the real cost of the agents panel and add no refusal.
 - **Action:** ask the user, because G adds a refusal condition to a link upgrade, which is a new rejection.

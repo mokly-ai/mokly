@@ -63,6 +63,7 @@ impl ApiApplication {
             dispatcher: self.dispatcher.clone(),
             upload: self.upload.clone(),
             live,
+            link: self.link_listener.clone(),
             origins: self.origins.clone(),
             billing_configured: self.settings.billing.is_some(),
         };

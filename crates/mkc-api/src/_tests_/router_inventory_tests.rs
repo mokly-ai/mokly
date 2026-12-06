@@ -13,6 +13,7 @@ use axum::response::Response;
 use serde_json::Value;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::connect::link::{LinkListenerMock, UpgradeError};
 use crate::contract::response_capture::checked;
 use crate::contract::route_fixture::routes;
 use crate::dispatch::DispatchMock;
@@ -37,6 +38,13 @@ async fn every_documented_method_and_path_dispatches_its_operation() {
                         assert_eq!(params["projectId"], "00000000-0000-7000-8000-000000000001");
                         Box::pin(async { response::failure(ApiError::ValidationFailed) })
                     }),
+            ));
+            (400, "validation-failed")
+        } else if operation.connect_link() {
+            factory.link = Arc::new(Unimock::new(
+                LinkListenerMock::upgrade
+                    .some_call(matching!(_))
+                    .answers(&|_, _| Box::pin(async { Err(UpgradeError::InvalidRequest) })),
             ));
             (400, "validation-failed")
         } else if operation.upload() {

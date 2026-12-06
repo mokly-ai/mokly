@@ -1,7 +1,5 @@
 # Mokly Connect Link
 
-Status: No host speaks this protocol yet. In Mokly Cloud, [Milestone 7](../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the exchange, and [Milestone 8](../../plans/mokly-connect.md#milestone-8-link-listener) builds the socket and its channels.
-
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
 that issues connect codes and shows the screens and the agent sessions of the

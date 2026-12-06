@@ -3,16 +3,12 @@
 use std::future::pending;
 use std::io::ErrorKind;
 use std::net::SocketAddr;
-use std::path::Path;
 
 use axum::http::StatusCode;
 use diesel::prelude::*;
 use mkc_api::application::{ApplicationFactory, SystemApplicationFactory};
 use mkc_api::connect::link::InternalScreenBindError;
 use mkc_api::error::ApiError;
-use mkc_config::connect::ConnectSettings;
-use mkc_config::publications::{FileStorage, PublicationSettings};
-use mkc_config::settings::{Mail, Settings};
 use mkc_db::schema::connect::connect_replicas;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use tokio::net::TcpListener;
@@ -22,7 +18,8 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
 use uuid::Uuid;
 
-use super::fixture::{GUARD, guarded};
+use crate::application_fixture::settings;
+use crate::machine_fixture::{GUARD, guarded};
 
 #[tokio::test]
 async fn api_serves_the_internal_route_at_its_heartbeat_address() {
@@ -114,33 +111,4 @@ fn replica_address(database: &mut PgConnection) -> Option<SocketAddr> {
         .unwrap()
         .flatten()
         .map(|address| address.parse().unwrap())
-}
-
-fn settings(schema: &ScratchSchema, bind: SocketAddr, files: &Path) -> Settings {
-    Settings {
-        trusted_proxies: Default::default(),
-        database_url: schema.scoped_url().to_owned(),
-        bind,
-        connect: ConnectSettings::default(),
-        app_origin: "http://localhost:8081".into(),
-        desktop_client: false,
-        api_origin: format!("http://{bind}"),
-        mail: Mail::Log,
-        github: None,
-        builds: None,
-        billing: None,
-        preview_sign_in: None,
-        publications: PublicationSettings {
-            upload_memory_bytes: 536_870_912,
-            upload_blob_gzip: false,
-            ingest_workers: 8,
-            domain: "catalogues.example.net".into(),
-            scheme: "https".into(),
-            port: None,
-            bind,
-            signing_key: "a".repeat(64),
-            storage: FileStorage::Local(files.to_owned()),
-            hot_cache_bytes: 0,
-        },
-    }
 }
