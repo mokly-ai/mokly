@@ -402,15 +402,17 @@ view after the edit and counts real process starts and hello calls.
   reference to its latest render input keys. A base runtime never gets
   either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
   mapping for a runtime without a `BaseSide`. Serve calls it for its working
-  side. `Runtime::for_base` builds the runtime of one base preparation, which
-  shares the services and the style memo of the head runtime. It starts its
-  own stores and keeps watch mapping off. Its `from_serve_head` field records
+  side. `Runtime::with_document_store` gives Serve its render store.
+- [`src/runtime_base.rs`](./src/runtime_base.rs) defines `Runtime::for_base`,
+  which builds the runtime of one base preparation. It shares the services
+  and the style memo of the head runtime. It starts its own stores and keeps
+  watch mapping off. Its `from_serve_head` field records
   whether a Serve head made it. The `head_styles` field marks the
   origin. It is `None` in an original head. In a base, it holds a weak
   read-only reference to the stylesheet store of the original head, also
   when that reference is empty or expired.
-  `Runtime::with_document_store` gives the Serve runtime its render store, and
-  `Runtime::for_base` copies it, so the head and base graphs share one store.
+  It shares the render store in Serve. In a build with Changes, it gives
+  the base its own handle on the render cache, with head reuse under equal keys.
 - [`src/context_retention.rs`](./src/context_retention.rs) keeps the weak
   registry of Serve head PostCSS contexts in `Runtime`. `Runtime::serve_head`
   identifies a Serve head runtime, at startup and after edits.
@@ -468,6 +470,7 @@ view after the edit and counts real process starts and hello calls.
   source of each subsystem failure.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
   same composition path and initializes their `DeliveryInputs` metadata.
+  It gives the graph and fragment provider the cache handle of their side.
   It gives `Fragments` the source root of its side. A base graph therefore
   records nothing as head, even when the generation ids are equal.
   `JavaScriptGraph::graph` builds each graph on the `StylesheetAttempt` of

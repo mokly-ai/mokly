@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 6.
 - **Location:**
-  - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:71`, `:121`, and `:166`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:31`.
+  - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:71`, `:121`, and `:166`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:33`.
   - The help: the `--sidecars` help at `crates/mokly-cli/src/grammar.rs:50`, its snapshot at `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__grammar_tests__clap_grammar_is_consistent_and_help_is_plain.snap:32`, and its copies at `docs/protocol/mokly-terminal-help.md:35`, `:59`, `:81`, and `:108`.
   - The code: the doc comment of `SidecarSource::Default` at `crates/mokly-cli/src/grammar.rs:70`, and the field `Environment.cores` at `crates/mokly-cli/src/options.rs:22` and line 23.
   - The READMEs: `crates/mokly-cli/README.md:65` and `crates/mokly-sidecar/README.md:32`.
@@ -27,7 +27,7 @@
   - `crates/mokly-cli/src/serve_lifecycle.rs:25` takes that worker count from `available_parallelism()`. `crates/mokly-server/src/work.rs:28` keeps it from 1 to 8. The same count sets the worker permits of `Workers`, which bound the blocking Serve jobs.
   - #199 added the words, the field, and the `available_parallelism()` call in one commit, `d935e6a66`, on 2026-10-25. So the words have named this value since then.
   - `docs/protocol/mokly-terminal-help.md:11` says that `--help` prints "the following exact blocks". So its four copies change together with the help text.
-  - `docs/protocol/mokly-sidecar.md` has 245 of its 250 allowed lines.
+  - `docs/protocol/mokly-sidecar.md` has 250 of its 250 allowed lines since #664 on 2026-12-03. So a fix must not make that page longer.
   - [default-sidecar-count.md](./default-sidecar-count.md) records runs of 2026-11-30 on the E2B template `mokly-build-v9`. It records that the 8 vCPU of that template are 8 logical CPUs on 4 cores. It records that a default pool started 5 sidecars there under memory admission.
 - **Problem:** The docs call the default sidecar limit "the core count". The code sets it to the logical CPUs that the process can use. That count can be twice the core count, or below it under an affinity mask or a CPU quota.
 - **Impact if no action:** A reader who plans a benchmark or a host by physical cores can expect more or fewer sidecars than the default can start. A reader of the protocol can also take the code for a defect.

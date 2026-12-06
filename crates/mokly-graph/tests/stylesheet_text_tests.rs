@@ -13,6 +13,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::{Bundle, IdentityProcessor, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::closure::GeneratedResources;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
@@ -88,7 +89,7 @@ fn serves_kept_stylesheet_after_render_cache_misses_without_rebundling() {
             fragments: Arc::new(DeferredFragments),
         }),
         stylesheets: stylesheets.clone(),
-        cache: Arc::new(MemoryCache::new(0, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(0, 0))),
         workers: Arc::new(ThreadWorkers::new(2).unwrap()),
         version: "fixture".into(),
     };

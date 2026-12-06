@@ -96,15 +96,15 @@ registers definitions or starts a render.
 `bundle` compiles an unevaluated in-memory generation with esbuild or the [Vite adapter](./mokly-vite-adapter.md) and returns its id. A
 change to any input that can change the compiled code or its evaluation gives
 a new id. Equal head and base sources have separate generations, class maps, and
-bindings. Render input keys never contain a generation id. Render cache keys use
-the [render input keys](./mokly-watch.md#invalidation-through-the-render-graph),
-so equal head and base inputs share cache entries under the
-[runtime contract](./mokly-runtime.md#render-graph-and-cache), and a cache miss
-renders with its own side's generation. The whole-bundle key of the watch
-contract contains the generation id, so it never matches across sides. A selected dependency installation is
-part of the key, so a base with its own installation shares no JavaScript render.
-Decision: equal inputs share entries across sides. A side marker in every key
-was rejected, because the base would render every unchanged view again.
+bindings. The [render input keys](./mokly-watch.md#invalidation-through-the-render-graph)
+exclude the generation id. The whole-bundle key includes it and differs on each side.
+The selected dependency installation is part of the render input key, so a
+base with its own installation shares no JavaScript render. Under the
+[runtime contract](./mokly-runtime.md#render-graph-and-cache), the base in a build with Changes may
+reuse a head render under an equal key. The head reads only head renders.
+If the base renders first, the head renders when it needs that key.
+Serve shares equal keys in both directions. On a cache miss, each side
+renders with its own generation.
 [Compiled recipes](./mokly-sidecar-recipes.md) define replay and release.
 
 The module graph reports the digest of each module's consumed bytes, sources,

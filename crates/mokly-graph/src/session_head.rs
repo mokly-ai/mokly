@@ -12,7 +12,6 @@ use crate::head_validation::{
 use crate::references;
 use crate::session::Session;
 use crate::types::{RenderGeneration, RenderSummary};
-use crate::validation_summary::Summary;
 use crate::workers::{DocumentWorker, ValidatedView};
 
 struct Worker<'a> {
@@ -72,11 +71,9 @@ impl DocumentWorker for Worker<'_> {
 
 impl Session {
     pub(crate) fn checked_head_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        let artifact = self.raw(route)?;
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(artifact)
+        let read = self.raw(route)?;
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(read.artifact)
     }
 
     /// Read a proven document's residency like the checked read's lookup, without an insert.
@@ -90,25 +87,20 @@ impl Session {
 
     pub(crate) fn complete_head(&self, validation: &dyn HeadValidation) -> Result<RenderSummary> {
         let routes: Vec<_> = self.state.plans.keys().cloned().collect();
-        let mut summary = Summary::new(self);
-        for result in self.state.workers.run(
+        let mut summary = self.validation_summary();
+        let results = self.state.workers.run(
             &routes,
             &Worker {
                 session: self,
                 validation,
             },
-        ) {
-            summary.record(result);
+        );
+        for (route, result) in routes.iter().zip(results) {
+            summary.record_view(route, result);
         }
-        let (summary, views) = summary.finish(self)?;
-        for (route, view) in views {
-            for path in view.closure {
-                self.state
-                    .inputs
-                    .closures
-                    .record(&self.state.plans[&route].key.0, &path);
-            }
-            self.offer_document(&route);
+        let (summary, views) = summary.finish()?;
+        for view in views.into_values() {
+            self.retain_validated_view(view);
         }
         Ok(summary)
     }

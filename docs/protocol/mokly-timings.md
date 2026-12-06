@@ -58,7 +58,7 @@ its files are installed. Its Serve duration includes queue time.
 | `watch.action`                                   | one watch action from debounce end to publication; carries `action`                                                                  |
 | `changes.classify`                               | one Changes classification, in Serve and in `build`                                                                                  |
 | `review.base-commit`                             | merge-base resolution and commit validation; a pinned commit reuses the result without another Git span                              |
-| `review.base-tree`                               | bounded base reads, extraction, dependencies, and rendering, or a reuse of the kept base; carries `action`, `prepare` or `reuse`     |
+| `review.base-tree`                               | bounded base reads, extraction, dependencies, Serve's rendering, or a reuse of the kept base; carries `action`, `prepare` or `reuse` |
 | `review.base-extraction`                         | the base source key, the cache lookup, and the extraction when no complete entry exists; carries `action`, `reuse` or `extract`      |
 | `review.base-dependencies`                       | the dependency tier decision and, in the second tier, the bounded install; the end carries `tier`                                    |
 | `review.compare-views`                           | the comparison loop; its `counts` record carries `views`, `admittedViews`, `unchanged`, `changed`, and `ignoredOnly`                 |

@@ -62,12 +62,12 @@ Decision: keep evicted documents compact. Rejected: a larger bound that still th
 that reduces room for fitting catalogues, a scan-resistant order that still misses when the head exceeds
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
-Both sides share equal keys with no side warning. Serve reads the head from the cache. A missing head
-document comes from the [render store](./mokly-render-store.md) or renders again on the head root. Each
-[capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound. The base extraction,
-dependency install, and bundle caches and the render store live in the operating system's cache
-directory, under a key derived from the repository path. Each has its own byte bound, and the terminal
-names that directory.
+In a build with Changes, the base checks first for a head render under an equal document or fragment key.
+The base keeps separate entries. The head reads only head renders. Stylesheets share by output identity.
+Serve shares equal keys in both directions. On a head cache miss, Serve reads the [render store](./mokly-render-store.md) or renders on the head root.
+Cache reuse adds no side warning. Each [capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound.
+The base extraction, dependency install, bundle caches, and render store each have a byte bound in the
+operating system's cache directory, under a key derived from the repository path. The terminal names the directory.
 
 ## Serve
 
@@ -93,17 +93,17 @@ Git only through the bounded comparison work of the
 ## Build
 
 `mokly build` runs discovery and validation, renders every view of every
-entry, captures the head during the build check for Changes and output, reports
-warnings, and writes the static site into the directory `--out` names,
-`mokly-static/` at the repository root by default, which Git must ignore. It
-writes the shell stub per route, the index, one detail per entry, every
-document, the comparison generation, the viewer bundle, styles, and fonts
-under the [static build contract](./mokly-export.md) and the
-[static delivery contract](./mokly-export-delivery.md). An error fails the
-command before any file is written. With `--strict`, a warning fails it too.
-The output transaction stages the whole site, replaces the output directory
-in one step, and rolls back on failure, so the last successful output stays
-in place. A validation-only run is a build to a temporary directory.
+entry, reports warnings, and writes the static site into the directory `--out`
+names, `mokly-static/` at the repository root by default, which Git must
+ignore. It writes the shell stub per route, the index, one detail per entry,
+every document, the comparison generation, the viewer bundle, styles, and
+fonts under the [static build contract](./mokly-export.md) and the
+[static delivery contract](./mokly-export-delivery.md). An error, or a warning
+with `--strict`, fails a build without Changes before any file is written. It
+fails a build with Changes before installation. A build with Changes renders,
+compares, and writes each view in the [view pass](./mokly-build-pass.md). The
+output transaction stages the whole site, replaces the output directory in one
+step, and rolls back on failure, so the last successful output stays in place.
 
 `mokly publish` builds into its own directory outside the repository and uploads
 the result through the [upload exchange](./mokly-upload-exchange.md). There is

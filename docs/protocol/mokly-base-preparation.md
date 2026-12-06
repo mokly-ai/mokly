@@ -70,8 +70,9 @@ that Serve keeps follows the [kept base cancellation rule](#cancellation)
 instead. A base that needs no extraction under the [source rules](#sources)
 follows the [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 
-Static commands verify their source evidence before early renders start.
-As soon as the fresh base preparation of a classification knows its document keys, it lists each
+`build` and `publish` start no early renders, under the [view pass order](./mokly-build-pass.md#order).
+They verify their source evidence before their first base render.
+As soon as the fresh base preparation of a Serve classification knows its document keys, it lists each
 view whose key is absent from the [render cache](./mokly-runtime.md#render-graph-and-cache)
 and the prepared [render store](./mokly-render-store.md). The listing restores no view. Early renders of the listed views then
 start immediately. The limit of early renders that run at the same time is at
@@ -215,13 +216,10 @@ The [kept base release rules](./mokly-kept-base-release.md) give the events
 that release the kept base, and the one new preparation after a failure of the
 kept base.
 
-## Cache Location And Ownership
+## Cache And Dependency Identity
 
 The [cache contract](./mokly-base-cache.md) defines the location, bounds,
 ownership, completion, reuse, and cleanup of source and dependency entries.
-
-## Dependency Identity
-
 The [dependency contract](./mokly-base-dependencies.md#dependency-identity)
 defines clean identities, supported managers, and installation cache keys.
 

@@ -32,7 +32,7 @@
     - `crates/mokly-render/src/runtime_factories.rs:31-35`, in the describe
       step.
     - `crates/mokly-render/src/graph.rs:70-74`, in the graph step. Lines
-      150-152 call `local_input_digest`, and lines 227-239 call
+      150-152 call `local_input_digest`, and lines 228-240 call
       `prepare_roots`.
     - `crates/mokly-render/src/postcss.rs:87-91`, in the PostCSS step.
   - `crates/mokly-catalogue/src/error.rs:38` and `:46`, the wrapper texts, and
@@ -94,7 +94,7 @@
     except under folder graphs. A folder graph is the Vite module graph of
     one Storybook folder, when the roots name several Storybook folders under
     the Vite adapter. Under folder graphs, the graph step bundles the renderer
-    roots at `crates/mokly-render/src/graph.rs:227-239`.
+    roots at `crates/mokly-render/src/graph.rs:228-240`.
   - `RenderError::diagnostic` turns an expected failure into a runtime
     diagnostic. The callers report an error with a diagnostic as
     `CatalogueError::Runtime`, `GraphError::Runtime`, or `CssError::Runtime`,

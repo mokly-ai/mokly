@@ -8,6 +8,9 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Commit-ordered branch catalogue](./commit-ordered-catalogue.md) — make the
+  catalogue that a branch or a pull request opens follow commit order, not
+  upload order. Every design decision of the plan waits for the user.
 - [Configuration parts](./config-parts.md) — let one configuration hold
   several parts, each with its own base folder, renderer, PostCSS module,
   stylesheet rules, and Storybook folder.

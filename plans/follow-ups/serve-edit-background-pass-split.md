@@ -1,4 +1,4 @@
-# Shorten the work after each warm Serve edit
+# CPU-bound background pass slows each warm Serve edit
 
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
@@ -43,9 +43,16 @@
     `crates/mokly-server/src/evidence.rs:42` (`complete`), and the Changes
     publication through `crates/mokly-server/src/changes.rs:158` (`project`)
     and `crates/mokly-server/src/changes_detail.rs:29` (`apply`).
-  - `crates/mokly-compare/src/base_classification.rs:40-45` and
-    `crates/mokly-compare/src/base_freshness.rs:137`: the base pin, the
-    kept-base check, and the comparisons.
+  - `crates/mokly-compare/src/base_for_build.rs:117-136` (`select_base`): the
+    base pin.
+  - `crates/mokly-compare/src/base_classification.rs:36-92`
+    (`classify_base`): the lookup of the kept base at line 60, and the
+    comparisons through `compare_attempt` at lines 194-250.
+  - `crates/mokly-compare/src/base_freshness.rs:137`
+    (`FreshnessChecks::current`): the kept-base check, which
+    `crates/mokly-cli/src/serve_base.rs:128` calls. At lines 157-173 it reads
+    the working manifests, lockfiles, and install records again. B3 would skip
+    that read.
   - `docs/protocol/mokly-on-demand.md:76`: the rule that no base capture or
     comparison starts before the pass of its state ends.
 - **Reason:** On 2026-11-22 the performance orchestrator chose to wait with
@@ -65,8 +72,23 @@
   - **Preparation:** `restoreGeneration`, `cssModules`, `describe`, and
     `bindings` for a new generation on one cold sidecar.
   - **mokly-cloud:** the measurement catalogue of the performance
-    orchestrator: 167 entries, 1,508 views, 4 vCPU, and 4 sidecars.
+    orchestrator: 167 authored entries, 381 expanded records, 1,508 views, 4
+    vCPU, and 4 sidecars.
 - **Background:**
+  - The performance orchestrator is the agent session that coordinated the
+    Serve speed work and ran its official measurements. It holds the design
+    decisions that the user gave it.
+  - mokly-cloud is the separate repository `mokly-ai/mokly-cloud`, measured at
+    commit `194fdb78`. Its 167 authored entries expand to 381 records: 283
+    screens, 94 components, and 4 use cases. Serve publishes one entry detail
+    for each record. So a count of entry details, such as the 366
+    `detail.build` spans of a first edit below, can pass 167.
+  - The seed path is `Pool::seed_bundle` at
+    `crates/mokly-sidecar/src/pool_bundle_cache.rs:88`. Before a `bundle`
+    request, it can install a released recipe, the compiled recipe of a
+    released generation, in the sidecar with a `restoreGeneration` request.
+    The released-recipe release is `record_release` at
+    `crates/mokly-sidecar/src/pool_releases.rs:70`, which keeps that recipe.
   - The request of 2026-11-22: make a warm one-line edit on mokly-cloud reach
     published Changes at least 100 ms sooner, with the same published bytes,
     warnings, and diagnostics, and a whole-tree memory peak within 2% of
@@ -84,6 +106,8 @@
     `0910565bf` (the C1 index under a weak key), and reverted in `11f8e4ac4`.
     It never opened a pull request. Its code stays at
     https://github.com/mokly-ai/mokly/tree/0910565bf3a7abac064b2bc7b04845e913ee1260.
+  - The second speed change, H, W1, and C1, was measured on 2026-11-22 and
+    reverted, because its pooled untimed check missed its bar.
   - Each warm edit re-renders 44 views: 11 view paths in light and dark at
     two viewports. Each view makes one sidecar render.
   - The pass is CPU-bound. The core and the sidecars together use a median of
@@ -98,6 +122,8 @@
     did not get shorter in the timed gate of `a9a09edf2` against `main`
     `a2ae56360` (+8 ms) or in the timed split of `0910565bf` against `main`
     `c699b35d3` (+4 ms). That figure is wall time, not a measured CPU saving.
+  - No measurement shows how much of the C2 and C3 work the pass would gain,
+    because C1 did not confirm the 0.27 ms fit on warm edits.
   - On 2026-11-23, two checks measured C1 at the cold start of Serve, a start
     with a fresh cache. On mokly-cloud, the first Changes of a cold session
     came 756 ms and 1,078 ms sooner on the paired means. The head pass and the
@@ -106,6 +132,9 @@
     the performance orchestrator chose to bring C1 back for the cold start.
     The section "C1 at the cold start, measured on 2026-11-23" gives the
     numbers.
+  - On 2026-11-23 the performance orchestrator chose to bring back C1, the
+    third safe cut, for its gain at the cold start. C1 gives no measured gain
+    on warm edits.
   - All four sidecars render in each pass. The holder starts its first render
     at a median of 17 ms. Each of the three cold sidecars first spends a
     median of 200 ms on its preparation, so it starts its first render at a
@@ -144,26 +173,22 @@
     `serve.background` 437 to 413 ms. The whole-tree memory peak of cold
     10-edit sessions stayed equal, 3,110 to 3,109 MiB. A confirm check of the
     final code on 4 rounds measured `changes.classify` 190 to 152 ms.
+  - Until 2026-11-22 the problem was: each warm edit spends about 400 ms in
+    the CPU-bound background pass and about 160 ms in serial work after its
+    last view; no single cut saves 60 ms, and the cuts without a protocol
+    change reach about 75 ms only together.
+  - Until 2026-11-22 the impact was: a background pass of about 320 to 540 ms,
+    median 400 ms, and about 150 to 180 ms of serial work after the last view,
+    in the local runs of that date.
 - **Problem:** After B1, B2, and B4, each warm mokly-cloud edit still spends
   about 410 ms in the CPU-bound background pass. C2 and C3, two of the three
   safe CPU cuts of the pass, are not built. The goal of 100 ms is not reached:
-  the gate measured -87 ms. The second speed change, H, W1, and C1, was
-  measured on 2026-11-22 and reverted, because its pooled untimed check missed
-  its bar. On 2026-11-23 the performance orchestrator chose to bring back C1,
-  the third safe cut, for its gain at the cold start. C1 gives no measured
-  gain on warm edits. Until 2026-11-22 the problem was: each warm
-  edit spends about 400 ms in the CPU-bound background pass and about 160 ms
-  in serial work after its last view; no single cut saves 60 ms, and the cuts
-  without a protocol change reach about 75 ms only together.
+  the gate measured -87 ms.
 - **Impact if no action:** Each warm edit on mokly-cloud keeps the work that
   C2 and C3 would remove: two of the three encodes of the 5.9 MB restore
   request, 13 to 17 ms each, and the byte loop of the frame decode, about
-  7 ms for each 10.3 MB frame. No measurement shows how much of it the pass
-  would gain, because C1 did not confirm the 0.27 ms fit on warm edits. The
-  first edit after a warm start keeps the watch candidate that W2 and W4
-  would shorten, up to about 33 ms. Until 2026-11-22 the impact was: a
-  background pass of about 320 to 540 ms, median 400 ms, and about 150 to
-  180 ms of serial work after the last view, in the local runs of that date.
+  7 ms for each 10.3 MB frame. The first edit after a warm start keeps the
+  watch candidate that W2 and W4 would shorten, up to about 33 ms.
 - **Root question:** How can a warm edit publish Changes at least 100 ms
   sooner, by removing CPU work and serial waits from the background pass and
   the work after it, with the same output and a whole-tree peak within 2% of
@@ -205,7 +230,9 @@
       decision. Risk: medium to high. The item
       [kept-base-freshness-edit-cost.md](./kept-base-freshness-edit-cost.md)
       already records the cost of this check as work outside an earlier
-      scope.
+      scope. Effort: Medium. It changes the check at
+      `crates/mokly-compare/src/base_freshness.rs:157-173`, the evidence that a
+      preparation keeps, the tests of both, and one protocol section.
     - **B4.** One Git read of the references for both the reference
       resolution and the base pin. About 3 ms. Risk: low. Applied on
       2026-11-22.
@@ -235,7 +262,11 @@
     - A V8 code cache would live in the memory of the core. The holder makes it
       after its visible `describe`, and each restore request carries it, about
       1.6 MB more. So its net gain is about 3 to 8 ms. A file would need a new
-      kind of cache entry, because the sidecar writes no files today.
+      kind of cache entry, because the sidecar writes no files today. Effort:
+      Large. It adds the cache to the `describe` reply and to the restore
+      request, in Rust and in TypeScript. It changes the evaluation of the
+      bundle at `packages/mokly/src/sidecar/evaluate.ts:59`. It also needs a
+      byte proof and a measurement.
   - **D.** Start the comparisons against the kept base during the pass. This
     changes the rule at `docs/protocol/mokly-on-demand.md:76` for
     comparisons only. The kept-base check stays after the last render,
@@ -257,9 +288,12 @@
       restores wait. Effort: Medium.
     - C3, the native frame scan, from option C. Effort: Small.
     - W2 of the watch block below. It needs a new equality test over an edit
-      sequence, `crates/mokly-watch/src/plan.rs` must be split first because
-      it has 299 lines, and the cause of the one extra resolver probe is
-      unknown. Effort: Medium.
+      sequence, and the cause of the one extra resolver probe is unknown.
+      Until 2026-12-03 it also needed a split of
+      `crates/mokly-watch/src/plan.rs`, which had 299 lines. On that date
+      commit `e7631becf` (#664) moved the setup code of that file to
+      `crates/mokly-watch/src/plan/setup.rs`, so `plan.rs` has 212 lines.
+      Effort: Medium.
     - W4 of the watch block below, with W2. It is a form of option C of
       [serve-watch-candidate-plan-cost.md](./serve-watch-candidate-plan-cost.md),
       which grades that work Large. Effort: Large.
@@ -346,6 +380,60 @@
     class maps, a `describe`, and its bindings again. This item measured the
     processes that did not bundle. Neither item waits for the other.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the decision of 2026-11-22 here brings H back only after an allocator change removes the retained RSS that that item measures.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    work that it holds. It holds the cost of the 366 entry details of the
+    first edit after a warm start, and H with its option I. The decision of
+    2026-11-22 here brings H back only through that option.
+  - [kept-base-freshness-edit-cost.md](./kept-base-freshness-edit-cost.md):
+    the same code, the kept-base check at
+    `crates/mokly-compare/src/base_freshness.rs:137`. That item records the
+    cost of the check on each warm edit, and B3 here would skip part of its
+    reads. Neither item waits for the other.
+  - [background-walk-records-from-kept-facts.md](./background-walk-records-from-kept-facts.md):
+    the same code. It holds the rule of B2 that decides which background
+    reads keep a walk record, for pages and Markdown documents.
+  - [release-recipe-encode-under-pool-lock.md](./release-recipe-encode-under-pool-lock.md):
+    the same code and the same fix. `record_release` encodes a whole released
+    recipe under the pool lock. Its option B is the release without the
+    lock-held encode, one of the two parts of option C here in the seed path
+    and the released-recipe release.
+  - [dispose-older-head-generations.md](./dispose-older-head-generations.md):
+    the same code. At the start of each pass, `clean_idle` disposes the old
+    head generation on one process at a time. That task changes when a
+    process disposes an older generation. The release part of option C here
+    removes the one-at-a-time disposes.
+  - [serve-pass-requested-views-first.md](./serve-pass-requested-views-first.md):
+    the same cause. A head process without the new generation spends 130 to
+    230 ms on its first render after a rebuild, the preparation on a cold
+    sidecar here. So a requested-first order needs a warm process. Neither
+    item waits for the other.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
+    the same code, the start and the lookup of each view of the background
+    pass at `crates/mokly-server/src/background.rs:91` and
+    `crates/mokly-server/src/work_background.rs:93`. That item measures native
+    HTML views, and this item measures the sidecar views of mokly-cloud.
+    Neither item waits for the other.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same cause as the CPU cost of D. Base work that runs beside the
+    background pass competes with it for CPU. Its calm rounds measure the
+    eager base work of large catalogues. Neither item waits for the other.
+  - [registry-index-failed-analysis.md](./registry-index-failed-analysis.md):
+    the same code, the C1 index in
+    `packages/mokly/src/sidecar/registry-index.ts`. Its fix changes the
+    repeat that the section "C1 at the cold start, measured on 2026-11-23"
+    describes under "What came back".
+  - [registry-text-failure-fails-renders.md](./registry-text-failure-fails-renders.md):
+    the same code. Its options change both registry filters, and each change
+    keeps the C1 index byte-equal to `registryStyles`. Neither item waits for
+    the other.
+  - [sidecar-render-later-gains.md](./sidecar-render-later-gains.md): the
+    same code as C3, `frames` at `packages/mokly/src/sidecar/transport.ts:8`.
+    On 2026-12-02 a faster request decoder in that function saved about 30 ms
+    on the 16 MB frame that starts each sidecar. It saved nothing measurable
+    on a render request, so the user left it out on that date.
+  - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): the same
+    goal. That record splits the edit bundle of each warm mokly-cloud edit,
+    which comes before the background pass. Neither item waits for the other.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,
@@ -448,7 +536,9 @@
       `node_modules/.mokly-roots/1/@firna/ui/dist/node/theme.d.ts`. A restore
       of the source returns to 5,019 files and 251 folders. Each state watches
       the probes that its own bundle read. Open question: why the bundle of
-      the edited state reads this probe and the startup bundle does not.
+      the edited state reads this probe and the startup bundle does not. The
+      edited file and these probe paths are paths of the mokly-cloud checkout,
+      not of this repository.
   - Open options, not chosen on 2026-11-22:
     - **W2.** When a candidate differs from the record only by resources and
       resolution entries, build its plan from the record plan and the deltas,
@@ -473,11 +563,12 @@
       resolver probe.
     - W3, equal resolver probes in both bundles, stays out, because it changes
       the resolution records of the bundler.
-- **Recommendation:** G. Its parts are the cuts that stay open: C2, C3, W2,
-  and W4. B1, B2, and B4 of option F merged in #472. C1 and W1 were measured
-  and reverted on 2026-11-22. On 2026-11-23 the performance orchestrator chose
-  to bring C1 back for the cold start of Serve. Until 2026-11-22 the
-  recommendation was F without B3.
+- **Recommendation:** G. Unlike A, G keeps the cuts of the work that the split
+  measured, and it adds each cut only after a measurement shows a gain. Its
+  parts are the cuts that stay open: C2, C3, W2, and W4. B1, B2, and B4 of
+  option F merged in #472. C1 and W1 were measured and reverted on 2026-11-22.
+  On 2026-11-23 the performance orchestrator chose to bring C1 back for the
+  cold start of Serve. Until 2026-11-22 the recommendation was F without B3.
 - **Action:** ask the user, because the performance orchestrator chose on
   2026-11-22 to wait with C2, C3, W2, and W4 until it chooses them. H comes
   back only through option I of
@@ -506,6 +597,8 @@ in a bullet that names another commit, pull request, or cut.
   `docs/mockups/src/screens/product/settings/slug-editor.tsx` to a new value
   of the same length. After the last edit, the session restored the source
   exactly. A session waited for 4 s without timing records before each edit.
+- That file is the one in mokly-cloud at `194fdb78`. This repository also has
+  a file at that path, and its line 35 holds other text.
 - A warm edit is an edit after the first edit of a session. Each arm had its
   own cache directory.
 - A temporary probe, never committed, timed each view of the pass with one
