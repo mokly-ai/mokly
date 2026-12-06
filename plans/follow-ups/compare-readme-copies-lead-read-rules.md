@@ -40,7 +40,6 @@
 - **Related:**
   - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: the same class in follow-up items. Cal's answer there covers items, not READMEs, but it points the same way as D here. Neither item waits for the other.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same class, a copied rule that drops a condition. Its **Previous examples** record the earlier copies of the lead buffer bound. Neither item waits for the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: the same page. Its option A rewrites parts of `docs/protocol/mokly-build-pass.md` and can move the cite of the Lead Reads section here. The change that lands second updates the cite.
   - `plans/follow-ups/large-react-head-validation-timing.md` and `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: D here corrects their README cites. Neither item waits for this one.
   - `plans/follow-ups/default-sidecar-count.md` and `plans/follow-ups/early-base-capture-evicted-results.md`: a weak link, the same class. Each copies rules of the Lead Reads section. Neither item waits for this one.
 - **Recommendation:** D. For the same Small effort, it removes the copy that went stale and leaves one home for each rule. The review recommended A, and the finding check changed the recommendation to D on 2026-12-06.

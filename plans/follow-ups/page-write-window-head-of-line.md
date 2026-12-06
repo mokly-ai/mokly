@@ -164,7 +164,6 @@
     2026-12-04, with the time that the window stayed full on the new
     `output.views` span. That time shows the loss of the view pass that the
     Impact here says nobody measured. Neither item waits for the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build

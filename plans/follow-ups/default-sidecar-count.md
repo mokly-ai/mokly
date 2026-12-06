@@ -264,7 +264,6 @@
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture. Cal chose that work on 2026-12-05. Until it lands, the two items share a cost, the second renders of the JavaScript views that neither the head capture nor the render cache holds. Since #639, the sidecar capacity limits how many of them render at once. The default limit bounds that capacity. Memory admission can hold it below that limit.
   - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. This item and that README copy rules of the Lead Reads section of `docs/protocol/mokly-build-pass.md`. Neither item waits for the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size
