@@ -33,5 +33,6 @@
 - **Related:**
   - `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md`, same code in `publication_smoke_cli.py`. The Mokly 0.18.0 upgrade applied the refusal-capture change and left the refusal output choice open in that item. Use the fixed CLI or the test isolation in the current smoke unit tests for a capture test.
   - `plans/follow-ups/publication-smoke-timeout-loses-output.md`, same code. Its options A and D add step names and limits to `cli_smoke` and `smoke_publications.smoke`, which option E here also changes.
+  - `plans/follow-ups/smoke-server-start-timeout-leaks-process.md`, same code in `scripts/cloud/publication_smoke_support.py`. Its option B adds a start owner for each server of a smoke script, which is close to the cleanup context manager of option E here.
 - **Recommendation:** E. It moves the cleanup that failed in `6235e16e` out of the smoke bodies that E names, and it still lands the capture test. The first pass recommended B, which renames a parameter that never collided.
 - **Action:** ask the user, because condition 6 holds: findings about missing tests wait for the user.
