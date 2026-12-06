@@ -59,6 +59,8 @@ export function createInitialShellState(
     navigationWidth: initial?.navigationWidth,
     navScroll: 0,
     panelTab: "inspect",
+    panelShown: undefined,
+    panelTabs: undefined,
     query: "",
     revealedFolder: undefined,
     route,

@@ -1,8 +1,9 @@
 /**
  * The canvas selection of a screen's or a component's workspace. In
- * Inspect, a click on a frame selects the innermost instance under the
- * pointer, unless the click follows a link, and a host pick takes the click
- * in either tab. The empty canvas and Escape clear the selection. A route's
+ * Inspect and in the host's tab, a click on a frame selects the innermost
+ * instance under the pointer, unless the click follows a link, and a host
+ * pick takes the click in every tab. The empty canvas and Escape clear the
+ * selection. A route's
  * instance and a variant set's routed saved variant select on arrival. Each
  * frame's session tells the selection when the frame's document is replaced
  * or the instance leaves its ready usage. The workspace holds the state, so

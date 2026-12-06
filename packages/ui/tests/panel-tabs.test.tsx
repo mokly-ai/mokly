@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState } from "react";
 
 import {
+  PanelHostTabBody,
   PanelTabBody,
   PanelTabs,
-  type PanelTab,
+  type PanelStripTab,
 } from "../src/panel-tabs/panel-tabs.js";
 
 import { assertSameElement } from "./dom-assertions.js";
@@ -20,8 +21,8 @@ const TABS = [
 ] as const;
 
 /** A host that holds the selected tab and records each choice. */
-function Host({ chosen }: { chosen: PanelTab[] }) {
-  const [selected, setSelected] = useState<PanelTab>("inspect");
+function Host({ chosen }: { chosen: PanelStripTab[] }) {
+  const [selected, setSelected] = useState<PanelStripTab>("inspect");
   return (
     <>
       <PanelTabs
@@ -79,7 +80,7 @@ test("the strip is a tab list named Panel whose selected tab names its panel", (
 });
 
 test("the arrow keys select the next tab and wrap, and Home and End the ends", () => {
-  const chosen: PanelTab[] = [];
+  const chosen: PanelStripTab[] = [];
   render(<Host chosen={chosen} />);
   const tab = (name: string) => screen.getByRole("tab", { name });
   tab("Inspect").focus();
@@ -96,4 +97,97 @@ test("the arrow keys select the next tab and wrap, and Home and End the ends", (
   fireEvent.click(tab("Changes"));
   assert.equal(tab("Changes").getAttribute("aria-selected"), "true");
   assert.deepEqual(chosen.at(-1), "changes");
+});
+
+test("the strip lists a host's tab after Inspect and Changes, and the keys and a press reach it", () => {
+  const chosen: PanelStripTab[] = [];
+  const tabs = [...TABS, { id: "host", label: "Agent" }] as const;
+  const { rerender } = render(
+    <PanelTabs
+      onSelect={(tab) => chosen.push(tab)}
+      panelId={(tab) => `body-${tab}`}
+      selected="inspect"
+      tabId={(tab) => `tab-${tab}`}
+      tabs={tabs}
+    />,
+  );
+  const list = screen.getByRole("tablist", { name: "Panel" });
+  assert.deepEqual(
+    within(list)
+      .getAllByRole("tab")
+      .map((tab) => [
+        tab.textContent,
+        tab.id,
+        tab.getAttribute("aria-controls"),
+      ]),
+    [
+      ["Inspect", "tab-inspect", "body-inspect"],
+      ["Changes", "tab-changes", "body-changes"],
+      ["Agent", "tab-host", "body-host"],
+    ],
+  );
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Inspect" }), {
+    key: "End",
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  rerender(
+    <PanelTabs
+      onSelect={(tab) => chosen.push(tab)}
+      panelId={(tab) => `body-${tab}`}
+      selected="host"
+      tabId={(tab) => `tab-${tab}`}
+      tabs={tabs}
+    />,
+  );
+  assert.equal(
+    screen.getByRole("tab", { name: "Agent" }).getAttribute("aria-selected"),
+    "true",
+  );
+  // From the host's tab, the next tab wraps to Inspect.
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Agent" }), {
+    key: "ArrowRight",
+  });
+  assert.deepEqual(chosen, ["host", "host", "inspect"]);
+});
+
+test("the host's tab body holds the host's content in the hostTab slot, which the host receives", () => {
+  const slot = createRef<HTMLDivElement>();
+  const { rerender } = render(
+    <>
+      <span id="tab-host">Agent</span>
+      <PanelHostTabBody id="body-host" labelledBy="tab-host" slotRef={slot}>
+        <button type="button">Send</button>
+      </PanelHostTabBody>
+    </>,
+  );
+  const body = screen.getByRole("tabpanel", { name: "Agent" });
+  assert.equal(body.id, "body-host");
+  assertSameElement(slot.current?.parentElement, body);
+  assert.equal(slot.current?.getAttribute("data-mokly-slot"), "hostTab");
+  // The slot's container carries no reset class, because the content stays
+  // the host's.
+  assert.equal(slot.current?.className, "");
+  assertSameElement(
+    screen.getByRole("button", { name: "Send" }).parentElement,
+    slot.current,
+  );
+  rerender(
+    <>
+      <span id="tab-host">Agent</span>
+      <PanelHostTabBody
+        hidden
+        id="body-host"
+        labelledBy="tab-host"
+        slotRef={slot}
+      >
+        <button type="button">Send</button>
+      </PanelHostTabBody>
+    </>,
+  );
+  // A hidden body stays mounted with the host's content.
+  assert.equal(
+    document.getElementById("body-host")?.hasAttribute("hidden"),
+    true,
+  );
+  assert.equal(slot.current?.textContent, "Send");
 });

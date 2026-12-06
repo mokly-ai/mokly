@@ -7,16 +7,26 @@
  * follows. The host holds the selected tab and receives each choice. In a
  * static depiction that runs no script, the strip is a group named `Panel`
  * whose tabs are pictures of themselves, and the selected one is current.
+ * Besides Inspect and Changes, the strip can list a host's own tab, whose
+ * body holds the host's content in a host slot.
  */
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
-/** A tab of the right panel. */
+import { HostSlot } from "../embedded-layout/host-slot.js";
+
+/** A tab of the right panel that the shell fills: Inspect or Changes. */
 export type PanelTab = "changes" | "inspect";
+
+/**
+ * A tab that the strip can list: Inspect, Changes, or `host`, the one tab
+ * that a host adds, whose body holds the host's content.
+ */
+export type PanelStripTab = PanelTab | "host";
 
 /** One tab of the strip: its name and its label. */
 export interface PanelTabItem {
-  id: PanelTab;
+  id: PanelStripTab;
   label: string;
 }
 
@@ -51,8 +61,8 @@ function StaticTabs({
   tabs,
 }: {
   label: string;
-  selected: PanelTab;
-  tabId(tab: PanelTab): string;
+  selected: PanelStripTab;
+  tabId(tab: PanelStripTab): string;
   tabs: readonly PanelTabItem[];
 }) {
   return (
@@ -93,15 +103,16 @@ export function PanelTabs({
   /** The tab list's accessible name. */
   label?: string;
   /** Receives each tab that the reader chooses. */
-  onSelect(tab: PanelTab): void;
+  onSelect(tab: PanelStripTab): void;
   /** The id of the panel that each tab controls. */
-  panelId(tab: PanelTab): string;
-  selected: PanelTab;
+  panelId(tab: PanelStripTab): string;
+  selected: PanelStripTab;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
-  tabId(tab: PanelTab): string;
+  tabId(tab: PanelStripTab): string;
+  /** The tabs in the strip's order, such as Inspect, Changes and the host's. */
   tabs: readonly PanelTabItem[];
 }) {
-  const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
+  const buttons = useRef(new Map<PanelStripTab, HTMLButtonElement>());
   if (!interactive)
     return (
       <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
@@ -176,6 +187,47 @@ export function PanelTabBody({
       role="tabpanel"
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * The body of the host's tab: the tab panel that the `host` tab names, and
+ * in it the `hostTab` container of `HostSlot`, which holds the host's
+ * content. The container carries no reset class, because the content stays
+ * the host's. The body and the container fill the panel's body, so the
+ * host's content can fill the panel and scroll its own parts, and content
+ * taller than the panel scrolls the container. A host keeps the body
+ * mounted and hidden while another tab is selected, as for every tab.
+ */
+export function PanelHostTabBody({
+  children,
+  hidden = false,
+  id,
+  labelledBy,
+  slotRef,
+}: {
+  /** The host's content. */
+  children?: ReactNode;
+  /** Whether the tab is not selected, which hides its body. */
+  hidden?: boolean | undefined;
+  id: string;
+  /** The id of the body's tab. */
+  labelledBy: string;
+  /** Receives the slot's container, so the host can tell its content apart. */
+  slotRef?: Ref<HTMLDivElement> | undefined;
+}) {
+  return (
+    <div
+      aria-labelledby={labelledBy}
+      className="mbk-panel-tab-body mbk-panel-host-body mbk-reset"
+      hidden={hidden}
+      id={id}
+      role="tabpanel"
+    >
+      <HostSlot name="hostTab" ref={slotRef}>
+        {children}
+      </HostSlot>
     </div>
   );
 }

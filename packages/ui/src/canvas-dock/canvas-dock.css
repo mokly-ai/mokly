@@ -61,6 +61,19 @@
   color: var(--cv-text-secondary);
 }
 
+/* A host names its own tab, so its label can be long: the host's tab alone
+   shrinks, and its label ends in an ellipsis, so Fit stays in the dock. */
+.mbk-dock-control[data-dock-control="host"] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.mbk-dock-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .mbk-dock-fit {
   justify-content: center;
   width: 44px;

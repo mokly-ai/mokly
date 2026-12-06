@@ -1,7 +1,7 @@
 /** Value state owned by one mounted shell. */
 
 import type { ChangesStatus } from "@mokly/model";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
 import type { ViewerSelection } from "../host/types.js";
 
@@ -42,10 +42,22 @@ export interface ShellState {
    */
   navigationWidth: number | undefined;
   /**
-   * The right panel's selected tab, which survives in-shell navigation to an
-   * entry that has it.
+   * The right panel's selected tab: Inspect, Changes, or the host's tab. It
+   * survives in-shell navigation to an entry that has it.
    */
-  panelTab: PanelTab;
+  panelTab: PanelStripTab;
+  /**
+   * The tab that the mounted right panel shows, or nothing while no panel is
+   * mounted. It differs from `panelTab` while a host names a tab that the
+   * routed entry does not have, such as Changes on an entry without Changes.
+   */
+  panelShown: PanelStripTab | undefined;
+  /**
+   * The tabs of the mounted right panel, once the shell knows whether the
+   * routed entry has Changes; nothing while it does not know yet or while
+   * no panel is mounted. A choice of a tab outside them does nothing.
+   */
+  panelTabs: readonly PanelStripTab[] | undefined;
   query: string;
   /**
    * The folder disclosure a breadcrumb last revealed, with the selection when

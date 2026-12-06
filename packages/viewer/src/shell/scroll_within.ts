@@ -22,7 +22,7 @@ function scrollerOf(element: Element): Element | undefined {
  * its nearest scroller, as far as that scroller can move. No other scroller
  * and no page scroll moves.
  */
-export function scrollToStartWithin(element: Element): void {
+function scrollToStartWithin(element: Element): void {
   const scroller = scrollerOf(element);
   const view = element.ownerDocument.defaultView;
   if (!scroller || !view) return;
@@ -34,4 +34,25 @@ export function scrollToStartWithin(element: Element): void {
     scroller.clientTop -
     margin;
   scroller.scrollTop += top;
+}
+
+/**
+ * Scroll the element to the start of its scroller once it has a box: at
+ * once while it shows, or when a hidden tab or a closed sheet that holds it
+ * shows again. The returned function drops a request that still waits.
+ */
+export function scrollToStartWhenShown(element: Element): () => void {
+  if (element.getClientRects().length > 0) {
+    scrollToStartWithin(element);
+    return () => undefined;
+  }
+  const Observer = element.ownerDocument.defaultView?.ResizeObserver;
+  if (!Observer) return () => undefined;
+  const observer = new Observer(() => {
+    if (element.getClientRects().length === 0) return;
+    observer.disconnect();
+    scrollToStartWithin(element);
+  });
+  observer.observe(element);
+  return () => observer.disconnect();
 }

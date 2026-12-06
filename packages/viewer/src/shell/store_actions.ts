@@ -12,7 +12,7 @@ import {
   encodeDisclosureMap,
 } from "./disclosure_storage.js";
 import { toggledFilter } from "./frames_filter.js";
-import { NARROW_SHELL } from "./layout_breakpoint.js";
+import { compactShell } from "./layout_breakpoint.js";
 import { navigationFiltering } from "./nav_model.js";
 import {
   folderRevealPath,
@@ -24,6 +24,7 @@ import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
+import { panelTabActions, type PanelTabControl } from "./store_panel_tab.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
 
 const widthStorageKey = "mokly:navigation-width:v1";
@@ -34,6 +35,8 @@ interface StoreActionsInput {
   embedded: boolean;
   interactive: boolean;
   navigation: ShellBrowserActions;
+  /** A host's part in the right panel's tab, if it takes one. */
+  panelTab?: PanelTabControl | undefined;
   propose(selection: Partial<ViewerSelection>, rawQuery?: string): void;
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
@@ -66,6 +69,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     sections: input.sections,
     state: input.state,
     ...input.navigation,
+    ...panelTabActions(input.setState, input.panelTab, input.stateRef),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(
@@ -112,7 +116,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         );
         if (proposal) input.propose(proposal.selection, proposal.rawQuery);
       }
-      const sheet = catalogueSheetShown();
+      const sheet = compactShell();
       input.setState((current) => {
         const selection = input.embedded
           ? current.selection
@@ -166,11 +170,6 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         next.schemes.light !== frames.light
       )
         input.setState((current) => ({ ...current, frames: next.schemes }));
-    },
-    setPanelTab(panelTab) {
-      input.setState((current) =>
-        current.panelTab === panelTab ? current : { ...current, panelTab },
-      );
     },
     setNavigationMaximum(value) {
       input.setState((current) => ({
@@ -253,13 +252,6 @@ export function persistDisclosures(
       return;
     }
   }
-}
-
-/** Whether the catalogue is a sheet of the compact layout at the current width. */
-function catalogueSheetShown(): boolean {
-  return (
-    typeof window !== "undefined" && window.matchMedia(NARROW_SHELL).matches
-  );
 }
 
 function copyText(text: string): void {

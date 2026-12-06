@@ -71,6 +71,28 @@ span.mbk-panel-tab {
   user-select: none;
 }
 
+/* A host names its own tab, so its label can be long: the host's tab alone
+   shrinks, and its label ends in an ellipsis, so the strip stays in the
+   panel's head and Inspect and Changes keep their labels. */
+.mbk-panel-tab[data-panel-tab="host"] {
+  min-width: 0;
+}
+
+.mbk-panel-tab[data-panel-tab="host"] .mbk-panel-tab-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mbk-panel-tab[data-panel-tab="host"] .mbk-panel-tab-label::after {
+  display: block;
+}
+
+.mbk-panel-tab:not([data-panel-tab="host"]) {
+  flex: none;
+}
+
 .mbk-panel-tab-body {
   display: flex;
   flex-direction: column;
@@ -79,6 +101,24 @@ span.mbk-panel-tab {
 
 .mbk-panel-tab-body[hidden] {
   display: none;
+}
+
+/* The host's tab fills the panel's body, and its slot fills the tab, so a
+   host's content can fill the panel and scroll its own parts. Content
+   taller than the panel scrolls the slot. The rules lay out the slot's
+   container and never reach into the host's content. */
+.mbk-panel-host-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.mbk-panel-host-body > [data-mokly-slot="hostTab"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* A narrowed panel takes narrower tabs, and a sheet larger ones. */
