@@ -13,7 +13,7 @@ import {
 } from "@mokly/mokly";
 import type { MockLinkProps } from "@mokly/mokly";
 
-import { encodeProps } from "../packages/mokly/src/authoring/data.js";
+import { copyData, encodeProps } from "../packages/mokly/src/authoring/data.js";
 import { reviewMaterialKey as viewerMaterialKey } from "../packages/viewer/dist/data/material_key.js";
 
 test("MockLink keeps fragments separate from paths and rendered props", () => {
@@ -74,6 +74,79 @@ test("authoring helpers reject untyped values before coercion or rendering", () 
     () => ReviewIgnoreScope({ enabled: "no" as unknown as boolean }),
     /boolean/,
   );
+});
+
+test("copyData reports exact paths for invalid plain data", () => {
+  assert.throws(
+    () =>
+      copyData({
+        "a/b": { "c~d": [1, () => 0] },
+      }),
+    { message: "/a~1b/c~0d/1: value is not plain data" },
+  );
+
+  const getter = {};
+  Object.defineProperty(getter, "k/~", {
+    enumerable: true,
+    get: () => "value",
+  });
+  assert.throws(() => copyData({ x: [{}, getter] }), {
+    message: "/x/1/k~1~0: invalid data property",
+  });
+  assert.throws(() => copyData({ a: { constructor: 1 } }), {
+    message: "/a/constructor: invalid data property",
+  });
+  const sparse: unknown[] = [];
+  sparse[0] = 1;
+  sparse[2] = 3;
+  assert.throws(() => copyData({ a: sparse }), {
+    message: "/a: array must be dense and have no extra properties",
+  });
+
+  const symbolExtra = [1];
+  Object.defineProperty(symbolExtra, "x", {
+    enumerable: true,
+    value: Symbol("extra"),
+  });
+  assert.throws(() => copyData({ a: symbolExtra }), {
+    message: "/a/x: value is not plain data",
+  });
+  const validExtra = [1];
+  Object.defineProperty(validExtra, "x", { enumerable: true, value: 2 });
+  assert.throws(() => copyData({ a: validExtra }), {
+    message: "/a: array must be dense and have no extra properties",
+  });
+
+  assert.throws(() => copyData({ a: Array(9999).fill(null) }), {
+    message: "/a/9998: data exceeds its bounds",
+  });
+  assert.doesNotThrow(() => copyData({ a: Array(9998).fill(null) }));
+
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  assert.throws(() => copyData(cycle), {
+    message: "/self: value is not plain data",
+  });
+  assert.throws(() => copyData(new Date()), {
+    message: "/: value is not plain data",
+  });
+  assert.throws(() => copyData({ a: { [Symbol("s")]: 1, b: 2 } }), {
+    message: "/a: value is not plain data",
+  });
+  assert.throws(() => copyData({ a: [0, Infinity] }), {
+    message: "/a/1: value is not plain data",
+  });
+
+  let nested: unknown = null;
+  for (let index = 0; index < 65; index++) nested = [nested];
+  assert.throws(() => copyData(nested), {
+    message: `${"/0".repeat(65)}: data exceeds its bounds`,
+  });
+
+  const reserved = copyData(JSON.parse('{"__proto__":{"a":1}}'), true);
+  assert.ok(reserved && typeof reserved === "object");
+  assert.ok(Object.hasOwn(reserved, "__proto__"));
+  assert.equal(Object.getPrototypeOf(reserved), Object.prototype);
 });
 
 test("material keys match the viewer and retain negative zero and UTF-16 ordering", () => {

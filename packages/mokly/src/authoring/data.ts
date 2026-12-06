@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 
 import type { ComponentWireValue } from "../generated/sidecar/ComponentWireValue.js";
 
@@ -22,9 +22,18 @@ export class DataError extends Error {
 export function copyData(value: unknown, allowReservedKeys = false): unknown {
   let nodes = 0;
   const seen = new Set<object>();
-  function visit(input: unknown, depth: number, at: string): unknown {
+  const path: string[] = [];
+  function error(reason: string): never {
+    throw new DataError(
+      path
+        .map((key) => `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`)
+        .join(""),
+      reason,
+    );
+  }
+  function visit(input: unknown, depth: number): unknown {
     if (++nodes > maxDataNodes || depth > maxDataDepth)
-      throw new DataError(at, "data exceeds its bounds");
+      error("data exceeds its bounds");
     if (
       input === null ||
       typeof input === "string" ||
@@ -32,56 +41,70 @@ export function copyData(value: unknown, allowReservedKeys = false): unknown {
     )
       return input;
     if (typeof input === "number" && Number.isFinite(input)) return input;
-    if (typeof input !== "object" || input === null || seen.has(input))
-      throw new DataError(at, "value is not plain data");
+    if (typeof input !== "object" || seen.has(input))
+      error("value is not plain data");
     const array = Array.isArray(input);
     const proto = Object.getPrototypeOf(input);
     if (
       (!array && proto !== Object.prototype && proto !== null) ||
       Object.getOwnPropertySymbols(input).length
     )
-      throw new DataError(at, "value is not plain data");
+      error("value is not plain data");
     seen.add(input);
-    const descriptors = Object.getOwnPropertyDescriptors(input);
-    const output: Record<string, unknown> = {};
+    const output: object = array ? new Array(input.length) : {};
+    let arrayIndices = 0;
+    let arrayHasExtra = false;
     for (const key of Object.getOwnPropertyNames(input)) {
       if (array && key === "length") continue;
-      const descriptor = descriptors[key]!;
+      path.push(key);
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
       if (
+        !descriptor ||
         !descriptor.enumerable ||
         !("value" in descriptor) ||
         (!allowReservedKeys && reservedDataKey(key))
       )
-        throw new DataError(
-          `${at}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`,
-          "invalid data property",
-        );
+        error("invalid data property");
       Object.defineProperty(output, key, {
-        value: visit(
-          descriptor.value,
-          depth + 1,
-          `${at}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`,
-        ),
+        value: visit(descriptor.value, depth + 1),
         enumerable: true,
         configurable: true,
         writable: true,
       });
+      path.pop();
+      if (array) {
+        const index = Number(key);
+        if (
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < input.length &&
+          String(index) === key
+        )
+          arrayIndices++;
+        else arrayHasExtra = true;
+      }
     }
     seen.delete(input);
     if (!array) return output;
-    if (
-      Object.keys(output).length !== input.length ||
-      Array.from({ length: input.length }, (_, i) => String(i)).some(
-        (key) => !Object.hasOwn(output, key),
-      )
-    )
-      throw new DataError(
-        at,
-        "array must be dense and have no extra properties",
-      );
-    return Array.from({ length: input.length }, (_, i) => output[String(i)]);
+    if (arrayHasExtra || arrayIndices !== input.length)
+      error("array must be dense and have no extra properties");
+    return output;
   }
-  return visit(value, 0, "");
+  return visit(value, 0);
+}
+
+/** Clone only values returned by {@link copyData}, without validating them. */
+export function clonePlainData(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  const output: object = Array.isArray(value) ? new Array(value.length) : {};
+  for (const key of Object.keys(value))
+    Object.defineProperty(output, key, {
+      value: clonePlainData((value as Record<string, unknown>)[key]),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+  return output;
 }
 
 /** Canonical tagged values preserve negative zero and UTF-16 key ordering. */
@@ -120,7 +143,7 @@ export function encodeProps(props: Record<string, unknown>): {
 }
 
 export function digest(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return hash("sha256", JSON.stringify(value), "hex");
 }
 
 /** Hash structured data with the canonical props value encoding. */
