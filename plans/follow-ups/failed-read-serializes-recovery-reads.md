@@ -1,0 +1,60 @@
+# A failed read serializes the remaining reads
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, review finding 16 of round 3, with option D of its finding check. The check of review finding 11 of round 2 of the same branch found the problem first.
+- **Location:**
+  - `crates/mokly-graph/src/view_validation.rs:269-279`, `ViewValidation::checked`, which sets the stop flag of both sides on a failed read, and `:79-83`, `ViewValidation::read`, which ignores that flag.
+  - `crates/mokly-compare/src/comparison_pipeline.rs:153-156`, where `consume` ends the stream.
+  - `crates/mokly-compare/src/build_comparison.rs:164-178`, the head recovery loop on the calling thread, `:185`, the call of the base loop, and `:248-258`, `finish_head_pages`.
+  - `crates/mokly-compare/src/pass_slot_reads.rs:23-31`, `Side::validate_remaining`, the base loop.
+  - `9feb888ea:crates/mokly-graph/src/session_collection.rs:58-92`, the parallel capture window that validated each side before the view pass.
+  - `crates/mokly-graph/src/capture_window.rs:48-106`, `capture_window::parallel`, the bounded capture window that `Session::schedule_capture_window` at `crates/mokly-graph/src/session.rs:195` calls, which options A and B can reuse.
+  - `docs/protocol/mokly-build-pass.md#failures` and `docs/protocol/mokly-base-preparation.md:106-107`.
+- **Reason:** The current recovery gives the required output and diagnostics, the change needs its own worker-order tests, and the branch that found it deferred every runtime fix of its third review round.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **View pass:** the flow of a `mokly build` or `mokly publish` with Changes since 2026-12-03, under `docs/protocol/mokly-build-pass.md`. Each view goes through its head read, its base read, its comparison, and its writes in one slot of a sliding window, on several threads at once.
+  - **Recovery reads:** the reads that the view pass makes after its stream stops: the remaining head views after any early stop, and the remaining base views when the head passes and no stage write failed.
+  - **Read capacity:** how many reads of the view pass can run at once: the smaller of the core count and the sidecar capacity, under `docs/protocol/mokly-build-pass.md#slot-read-limits`.
+  - **Packed head:** a head view that a lead read validated and packed before its slot started. The recovery restores it with no second render.
+- **Background:**
+  - After the first head failure, `docs/protocol/mokly-build-pass.md#failures` requires every other head view to render and validate, so that the closing head validation reports every head failure. After a base failure, it requires every other base read, so that the base failure policy sees the full set of base failures. A fatal base failure takes precedence over recoverable validation, under `docs/protocol/mokly-base-preparation.md:106-107`. When Changes becomes unavailable, the output still holds every head page.
+  - A failed view read calls `ViewValidation::checked`, which sets the stop flag that both sides share, at `crates/mokly-graph/src/view_validation.rs:269-279`. Later slot reads then return nothing, the consumer gets an error, and `consume` ends the stream, at `crates/mokly-compare/src/comparison_pipeline.rs:153-156`. A failed stage write and an internal comparison error also end the stream early.
+  - The head recovery loop at `crates/mokly-compare/src/build_comparison.rs:164-178` runs on the calling thread. It reads each head view that has no record. During recovery, it also reads and writes each head page that the pass did not write, and it restores a packed head when one exists. `ViewValidation::read` ignores the stop flag.
+  - When the head passes, `Side::validate_remaining` at `crates/mokly-compare/src/pass_slot_reads.rs:24-30` reads each base view that has no record, one at a time. Each read renders the view and walks its closure before the next read starts.
+  - A third serial loop, `finish_head_pages` at `build_comparison.rs:248-258`, writes the unwritten head pages when a base failure appears after the stream. After an early internal comparison error, that is most pages.
+  - `build` and `publish` neither read nor write the render store, under `docs/protocol/mokly-render-store.md:15-17`. So a late equal-key base read renders again when its head composition has left the render cache. In the pass, that read renders nothing.
+  - The recovery reads take no side permit. `docs/protocol/mokly-build-pass.md#slot-read-limits` gives permits only to the reads of a slot and to lead reads.
+  - Before the view pass, at `9feb888ea`, the head capture and the base capture validated each side in the parallel capture window, and they continued after a failed view, at `9feb888ea:crates/mokly-graph/src/session_collection.rs:58-92`.
+  - On Conductive #709, the pass makes 9,596 renders at every read capacity. In the timed builds of 2026-12-04, with the runtime of `376abfc4a`, it took 231.4 s at four sidecars, 330.6 s at two, and 521.5 s at one. If a base view fails early, the serial loops make almost all of those renders one at a time. Conductive #709 is pull request #709 of `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time.
+  - The CLI tests at `crates/mokly-cli/tests/changes_pass_tests.rs:125-151` and `:153-191` cover the complete head output and the precedence of a fatal failure. They use two views and `--sidecars 1`, so serial reads pass them. The engine tests `a_failed_base_view_discards_before_writes_and_completes_the_head` at `crates/mokly-compare/tests/build_pass_tests.rs:65` and `a_base_fragment_failure_at_close_discards_before_writes` at `crates/mokly-compare/tests/build_pass_tests/closing_validation.rs:12` must keep passing. A new event-order test can reuse their fixtures.
+  - Cal, the maintainer of Mokly, chose on 2026-12-04 that each side of a build with Changes has its own handle on the one render cache. Commit `4c2638698` of the same branch built it. A head read, the recovery head reads included, takes only head renders, and a base render stays under a base marker, at `crates/mokly-graph/src/cache_handle.rs:58-91`. A base read takes the head render of an equal key first. A, B, and D read the base after the head, and C keeps the order of each view, so under each option an equal-key base view can still reuse its head render.
+- **Problem:** A failed view read stops the parallel stream of the view pass. The calling thread then reads every remaining head view in its own loop. When the head passes, it reads every remaining base view in a second loop, one view at a time.
+- **Impact if no action:** One invalid historical view can leave the workers and the sidecars idle for most of a build. An invalid head view can also delay the diagnostics of every later view.
+- **Root question:** How can a build finish its required diagnostics and recovery output with bounded parallel reads?
+- **Options:**
+  - **A.** Validate the rest of the base on the existing bounded capture workers, through `capture_window::parallel` at `crates/mokly-graph/src/capture_window.rs:48-106`, and keep the head recovery loop. Cost: only the base diagnostics get parallel reads back. Effort: Small.
+  - **B.** Reuse one bounded read window of one side, such as `capture_window::parallel`, for both recovery paths. Restore the packed heads when they exist, and consume the required head writes in route order. Run the base work after the head validation passes. Test overlapping reads with their event order, then check the diagnostics and the output in route order. Cost: a late equal-key base view renders again when its head composition has left the render cache, which the pass never does. Effort: Medium.
+  - **C.** Keep a validation-only mode inside the scheduler of the view pass. It turns the comparisons off, and it lets head recovery and the eligible base validation run under the existing failure precedence. Cost: it also needs a safe way to keep and hand off the views that already finished, and it changes the stop and admission code that every Changes build uses. Effort: Large.
+  - **D.** Do B, but write each recovered head page when its read ends, not in route order. The capture window calls its completion callback on the calling thread, so the sink does not change, and a finished page never waits behind a slow earlier view. Cost: a stage write error can name a different file from run to run. D also conflicts with the index order of `plans/follow-ups/ordered-results-helper.md`, and it decides this question before the open user decision of `plans/follow-ups/page-write-window-head-of-line.md`. Effort: Medium.
+- **Left out:**
+  - Return after the first base error: it hides later fatal failures, which must fail the build.
+  - Collect all decoded recovery views before the writes: it loses the memory bound.
+  - Return after the first head failure: it drops the later head diagnostics that `docs/protocol/mokly-build-pass.md#failures` requires.
+  - The head-only capture flow as the recovery: the capture renders the packed heads again, against the rule of `docs/protocol/mokly-build-pass.md#failures` that the head page of such a view comes from its packed read with no second render. It also adds a user of the head capture that `plans/follow-ups/head-only-builds-view-pass.md` would delete.
+  - Early renders that feed the serial loop: the closure walks stay serial on the calling thread, and a render that gets ahead of the render cache bound renders again, because an early-render result keeps only a weak reference. B is better on both points.
+  - Both sides at once, without pairs: an equal-key base read can then fill the shared render cache before its head read.
+  - Paired head and base reads in one recovery window: at a read capacity of one, the process changes its root for each view. The side permits that prevent this make it C.
+- **Wider fix:** C. With C, a failure changes what the stream does, not which code reads the views. So every early end keeps the window, the side permits, the lead buffer, and the order of each view.
+- **Previous examples:** Commit `9c56286d1` (#225), which moved the background pass of Serve to bounded parallel batches.
+- **Related:**
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same cause and a shared wider fix. The recovery reads also take no side permit. Its option B gives every build read one admission path. When both land together, B or D here sends its recovery reads through that path.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: work that waits. It plans a head-only pass that keeps reading after a head failure. On today's code, that path reaches the serial head loop. Fix this item before that work, or with it.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same reads. Its option D ends the idle sidecars after the last read. After a failed read, the recovery reads of this item are the last reads, so that release must stay after them under every option here.
+  - `plans/follow-ups/ordered-results-helper.md` and `plans/follow-ups/page-write-window-head-of-line.md`: the write order of option D. D conflicts with the index order of the first and decides the open question of the second.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same stop. Its option C lets the ordered stream skip admitted jobs once `consume` returns `false`, which a failed read causes. Option C here keeps the stream reading in a validation-only mode after a failed read, so a branch that does one must keep the rule of the other.
+- **Recommendation:** B, the same as the review. It removes the serial reads at Medium effort and does not change the stop rules that every Changes build uses. C best protects the codebase.
+- **Action:** fix after merge, apply B, because the current recovery gives the required output and diagnostics, and the change needs its own worker-order tests.

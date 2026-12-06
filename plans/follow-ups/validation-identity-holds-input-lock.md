@@ -18,7 +18,7 @@
   `crates/mokly-compare/src/reuse_budget.rs:41-77` and `:119-129`,
   `crates/mokly-server/src/comparison_head.rs:26-33`,
   `crates/mokly-server/src/comparison_graph.rs:162`,
-  `crates/mokly-graph/src/session_head.rs:94` and `:130-133`,
+  `crates/mokly-graph/src/session_head.rs:92` and `:128-131`,
   `crates/mokly-graph/src/evaluation.rs:36`, and
   `crates/mokly-graph/src/workers.rs:265-273`.
 - **Reason:** The lock code is the same on `origin/main`, and the branch that
@@ -42,7 +42,7 @@
 - **Background:**
   - Serve validates the head views of an attempt in parallel.
     `Session::complete_head` passes every route to `RenderWorkers::run`, at
-    `crates/mokly-graph/src/session_head.rs:94`. `ThreadWorkers::run` makes
+    `crates/mokly-graph/src/session_head.rs:92`. `ThreadWorkers::run` makes
     each route one Rayon job of the render pool, at
     `crates/mokly-graph/src/workers.rs:265-273`.
   - Each worker reads the identities of the inputs of its view through the
@@ -76,7 +76,7 @@
     miss compiled the stylesheet again.
   - An identity read of an authored static file hashes the file through
     `SourceTree::digest`, from `Session::head_identity` at
-    `crates/mokly-graph/src/session_head.rs:130-133`. A public target calls
+    `crates/mokly-graph/src/session_head.rs:128-131`. A public target calls
     `FilePolicy::check`, at `crates/mokly-graph/src/policy.rs:237-246`. Its
     first call for each path runs `decide`, which reads the source tree.
     Link targets, the policy, the document, and generated membership read

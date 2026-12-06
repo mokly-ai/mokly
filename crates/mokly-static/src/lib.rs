@@ -5,6 +5,7 @@ pub mod error;
 pub mod file_read;
 pub mod filesystem;
 pub mod location;
+mod stage_files;
 pub mod stage_writer;
 pub mod transaction;
 
@@ -12,6 +13,7 @@ mod ownership;
 mod reservation;
 
 pub mod assembly;
+pub mod assembly_pass;
 mod assembly_views;
 pub mod changes;
 mod comparison_deferred;
@@ -20,6 +22,9 @@ mod comparison_embeds;
 mod comparison_facts;
 mod comparison_files;
 mod comparison_output;
+mod comparison_pass_files;
+mod comparison_scratch;
+mod comparison_usage;
 pub mod frame_probe;
 mod identity;
 
@@ -104,6 +109,10 @@ mod stage_support;
 #[cfg(test)]
 #[path = "_tests_/stage_writer_tests.rs"]
 mod stage_writer_tests;
+
+#[cfg(test)]
+#[path = "_tests_/stage_interleaving_tests.rs"]
+mod stage_interleaving_tests;
 
 #[cfg(test)]
 #[path = "_tests_/assembly_views_tests.rs"]

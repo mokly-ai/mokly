@@ -30,9 +30,9 @@ use crate::render_runtime::{self, CommandProfile, Services};
 use super::ProbeDiagnostics;
 
 #[test]
-fn one_shot_early_renders_use_separate_threads() {
+fn serve_early_renders_stay_on_the_command_capture_pool() {
     let root = TempDir::new().unwrap();
-    let workers = one_shot(root.path()).runtime.workers.clone();
+    let workers = serve(root.path()).runtime.workers.clone();
     let ids = Arc::new(Mutex::new(Vec::new()));
     let recorded = ids.clone();
     let early = Unimock::new(ComparisonTaskMock::run.some_call(matching!(0)).answers_arc(
@@ -59,10 +59,7 @@ fn one_shot_early_renders_use_separate_threads() {
     ));
     workers.capture_window(1, &capture, &mut consumer);
     let ids = ids.lock().unwrap();
-    assert_ne!(
-        ids[0], ids[1],
-        "one-shot early renders must leave the capture pool"
-    );
+    assert_eq!(ids[0], ids[1], "Serve early renders share the capture pool");
 }
 
 #[test]

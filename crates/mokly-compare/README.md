@@ -197,10 +197,11 @@ head's used dependency directories and their repository ancestors. The
 paths.
 
 `Engine` implements `dyn Comparison` over two `dyn RenderGeneration` handles.
-`Comparison::capture_base` validates and captures the base through one ordered
-collector. `Comparison::capture_head` uses the same collector for the build
-head. Each view supplies its validated document and closure without a second
-render. `Comparison::compare_prepared` classifies the prepared base and head.
+`Comparison::capture_base` validates and captures the Serve base through one
+ordered collector. `Comparison::capture_head` uses the same collector for
+head-only builds. Each view supplies its validated document and closure
+without a second render. `Comparison::compare_pass` classifies the prepared
+graphs in a build with Changes and sends each view to the static writer.
 An uncaptured fallback uses the source generation, so a summary that exceeds
 the capture bound does not start another pass. The capture keeps exact document
 bytes, trusted tree annotations, document facts, closures, and generated CSS in
@@ -235,9 +236,8 @@ read decodes only the closure buffer. A failed usage, closure, or document
 decode falls back to the side's source. Serve head reads use the bounded render
 cache and render again on the head root only when neither cache tier holds the
 document.
-Build head reads use the head capture. Each result holds at most one base
-capture, and a build result also holds one head capture. A result that reuses
-a kept base reads that capture and adds no second base capture. The
+Head-only builds read the head capture. A Serve result that reuses a kept
+base reads that capture. The
 [base and head capture contract](../../docs/protocol/mokly-comparison-capture.md)
 owns the capture budget and its overlap with the render cache. Capture checks
 cancellation before each view and each encoding. Its timing spans contain no
@@ -278,31 +278,46 @@ conservative input signals. Both sides' closures, every resource comparison,
 the recorded proof reads, and the memo calls stay as in a full comparison.
 Without equal evidence, the task restores the retained base input.
 
-Build and publish use worker preparation for an uncaptured view, whose base
-input no capture kept. Its task reads the base document, head document, base
-closure, and head closure, in that order. Each side permits at most half of
-`before.capture_parallelism()` such reads at once, with a minimum of one. Each
-sidecar serves one source root: the base checkout or the working tree. A full
-pool can restart an idle sidecar of the other root when no sidecar of the
-requested root is idle. The side bound leaves capacity for both roots and
-prevents repeated switches. A read releases its permit on success, error, or
-panic. A thread with a read permit never waits for another, because a blocking
-wait can run another comparison task on that thread. Build and publish have no
-foreground requests.
+Build and publish use worker preparation for both uncaptured generations.
+The view pass runs its slots on twice the normal worker count and holds up
+to four slots per pass thread.
+Every slot gets its head input before it reads the base. Each side computes
+its own closure. For an equal-key view, the base read uses the shared render
+cache or the head composition that the slot holds. The head reads only head
+renders under the [build render rules](../../docs/protocol/mokly-build-pass.md#renders).
+
+Each view read takes a permit for its side. With two or more permits, the
+base takes half of `before.capture_parallelism()`, rounded down, and the head
+takes the rest. When one side starts its last read, the other side gets one
+extra permit for each 220 reads it still has to start, up to the total
+capacity. With one permit, the head owns it first. The owner hands it over
+when its active read ends, it has no read to start, and the other side has a
+waiting read. Each side grants its smallest waiting stream index first.
+
+A waiting base thread can use a free head permit to read beyond the slots
+that already started when no head read is waiting. It does so only when the
+read capacity is one or below `comparison_parallelism()`, the core count of a
+build. It packs the checked head input for that slot to use later. While it
+runs that lead read, its base read stays queued but does not hold back the
+next waiting base read. New lead reads stop when the packed charge
+reaches 256 MiB. A lead read that already runs still adds its packed input. At
+a read capacity of three or more, more than one lead read can run at once, so
+more than one can complete above the bound. A read
+releases its permit on success, error, or panic. A nested read uses its
+thread's permit. Build and publish have no foreground requests.
 
 Serve uses the ordered pass for uncaptured views, with no side bound. Its
 render workers also serve foreground requests, and its base calls wait at an
 admission gate. It reads each uncaptured view after every earlier view.
 
 An ordered failure stops new views, and the comparison waits for the views
-that already started. The comparison returns the first view error in entry
-and view order. Under worker preparation, a later view in the window can read
-its base before an earlier view fails. A later fatal base read can then reach
-the source failure channel. Classification can report that failure in place
-of the comparison error. The comparison checks both generations for
-cancellation before each task and each ordered view. Results, warning order,
-`resource_work`, admitted view counts, and parsed CSS cache counts do not
-depend on the worker count or preparation policy.
+that already started. The comparison checks both generations for cancellation
+before each task and each ordered view. The admitted view count is independent
+of the worker count and the preparation policy. A static pass closes the validation
+of each side after the stream. It reports all head view failures in route
+order and checks the historical source failure channel before it settles a
+base failure. The [view pass protocol](../../docs/protocol/mokly-build-pass.md#failures)
+defines the recovery order and the diagnostics.
 
 Until affected-consumer collection, each view side keeps only its ready usage
 instance links, in usage order. Each link holds the instance key, component
@@ -343,10 +358,9 @@ consumers affected. Own CSS states and dependency reasons use kept own-page
 source proof. Actual-instance implementation reasons preserve own view states.
 Removed previews read the same pinned base generation, through the reader when
 the result reuses a kept base. Serve retains the original cached head
-generation and one bounded base capture, its own or a kept one. Build retains
-the captured head and the bounded base capture. Both
-results keep view states, reasons, ownership records, and immutable historical
-metadata.
+generation and one bounded base capture, its own or a kept one. A build with
+Changes retains two prepared graphs. Both results keep view states, reasons,
+ownership records, and immutable historical metadata.
 
 `Lookup` borrows one comparison's catalogues and indexes kind-aware,
 case-folded identities once per projection batch
@@ -387,9 +401,8 @@ provider. A reused base that fails this way gets one fresh preparation in the
 same classification. A reused base with a recorded source failure is
 released, and the classification fails with `Error::Base`. A head
 failure or a cancelled reader keeps the base. `review.base-tree` records
-`action`, `reuse` or `prepare`. The default methods keep nothing, so `build`,
-`publish`, and a provider without retention prepare and capture the base in
-each classification. The
+`action`, `reuse` or `prepare`. `ChangesService::prepare_build` prepares an
+uncaptured base for `build` and `publish`. The
 [Serve base lifetime rule](../../docs/protocol/mokly-base-preparation.md#serve-base-lifetime)
 owns what a provider may keep, the freshness checks, and the release events.
 
@@ -446,10 +459,10 @@ commit. `projection_detail::apply_evidence` supplies included entry reasons,
 each view's state, ignore ids, and resource evidence, and a current screen's or
 component's base side, for current and removed details. These records carry
 every public fact of the review result, which no file holds.
-`projection_workspace::apply`
-joins ready usage with indexed affected links and caller-owned input changes.
-It reads base usage through `RenderGeneration::comparison_usage`, so a kept
-base view needs no document restore. The reader of a kept base checks its own
+`projection_workspace::apply` joins ready usage with indexed affected links
+and caller-owned input changes. Static output supplies the base usage from
+the pass. Serve reads base usage through `RenderGeneration::comparison_usage`.
+The reader of a kept base checks its own
 cancellation, then forwards this read to the kept capture. When the forwarded
 read fails or returns no usage, the reader falls back to its own checked
 `comparison_document`, with its failure checks and its release of an owned
@@ -523,14 +536,21 @@ dependencies, and no test uses the internet.
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
   boundary and its retained output. Each `DocumentComparison` records whether
-  both sides hold its route with equal bytes and whether its before document
-  holds an element that loads another document or a `base` element.
+  both sides hold its route with equal bytes.
   [`mokly-static`](../mokly-static/README.md#what-this-crate-does) says how
   the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
+  `Engine::plan_comparison` prepares the resource memo, plan indexes, move
+  pairing, and path map before the view stream.
   [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit
   uncaptured preparation policy that build, publish, and Serve select.
+- [`src/comparison_pipeline.rs`](./src/comparison_pipeline.rs) calls a
+  supplied `ViewSink` with each compared view's routes and artifacts in stream
+  order.
+- [`src/comparison_closing.rs`](./src/comparison_closing.rs) defines
+  `Engine::finish_comparison`, which reduces the collected view facts into
+  the review, snapshot, and counts.
 - The private [`src/comparison_capture.rs`](./src/comparison_capture.rs)
   captures one side, base or head, within the bound of that side. The
   `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
@@ -606,11 +626,21 @@ dependencies, and no test uses the internet.
 - [`src/base_classification.rs`](./src/base_classification.rs) holds the
   classification path of `Changes`: one kept base or one fresh capture, the
   `review.base-tree` action, and the single fresh preparation after a failed
-  reuse. Each fresh preparation takes the provider's historical sources when
-  it has them. It holds the `PrefetchGuard` of a fresh base until the capture
-  of that base returns, so each exit stops its early renders and waits for them.
+  reuse. `Changes::prepare_base` resolves the historical sources and prepares
+  the generation. `Changes::capture_and_keep` holds the `PrefetchGuard` until
+  capture returns, then offers the completed capture to the provider.
   After the pin, it adds the `ignored-module` warnings of the head to the
   warning list of the caller.
+- [`src/base_for_build.rs`](./src/base_for_build.rs) prepares the pinned base
+  for a static view pass and maps historical failures to the build's base policy.
+- [`src/build_comparison.rs`](./src/build_comparison.rs) streams uncaptured
+  views to a `PassSink`, closes validation, and reduces the comparison.
+  Each side's generation supplies the render cache handle for its document
+  reads, including move pairing and generated documents read as resources.
+- [`src/pass_slot_reads.rs`](./src/pass_slot_reads.rs) reads both sides of a
+  slot and hands off packed head inputs. [`src/pass_read_limit.rs`](./src/pass_read_limit.rs)
+  runs the side scheduler with rules from [`src/pass_read_state.rs`](./src/pass_read_state.rs)
+  and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs).
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
   `ignored-module` warnings from exact path statuses in `mokly-git`. It uses
   the workspace layout rule in `mokly-css` to check source recovery and
@@ -719,7 +749,8 @@ dependencies, and no test uses the internet.
   [`src/projection_detail.rs`](./src/projection_detail.rs),
   [`src/projection_workspace.rs`](./src/projection_workspace.rs), and
   [`src/projection_removed.rs`](./src/projection_removed.rs) hold the shared
-  projections that Serve and static output call.
+  projections that Serve and static output call. Static projection reads
+  retained base usage through `BeforeUsage`.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure of base
   preparation and its IO boundaries, and `Error::Base` records whether a
   tier-two install with lifecycle scripts off came before the failure.

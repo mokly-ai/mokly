@@ -8,7 +8,9 @@ that work until the classification adopts it. The
 dependencies, and the kept base. The
 [on-demand contract](./mokly-on-demand.md#background-work-and-replacement)
 owns the order of the background pass and the base renders. `build` and
-`publish` prepare no base early.
+`publish` prepare no base early. They prepare it after the head preparation and
+before the [view pass](./mokly-build-pass.md#order). They start no early
+renders.
 
 ## Start
 
