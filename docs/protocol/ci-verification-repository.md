@@ -180,8 +180,8 @@ Cloud Rust sets `CI=1` for both and rejects their reported skips.
 
 The repository, native, and Testbox jobs, and the Workspace checks
 partitions that run cloud Rust or the toolchain pins, install the
-pinned nextest version as a prebuilt binary with `taiki-e/install-action`,
-right after the Rust build cache restore.
+pinned nextest version as a prebuilt binary with `taiki-e/install-action`
+before their Rust suites run.
 `.config/nextest.toml` requires at least that version. The Repository, Native,
 and cloud Rust suites run `xtask/scripts/require-nextest.mjs` before their Rust
 builds. When
