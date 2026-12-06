@@ -29,6 +29,7 @@
   - `plans/follow-ups/access-drawing-shows-grantee-addresses.md`, same class. The parity suite does not compare the detail line of a row either, so it did not report the drawn addresses on the Access pane.
   - Row links, the same class. Until 2026-11-27 the Access drawing's grant row linked to the Members pane, but the app's row was plain, and the parity suite did not report it. B can also compare the row links of each drawing with the app's rows.
   - `plans/follow-ups/agent-pool-drawn-before-the-app.md`, same class. The suite compares only the controls and the operation of the agent pool in the Billing drawings, so it skips the pool's rows and the limit as a fact until B widens the comparison.
+  - `plans/follow-ups/token-create-drawing-misses-write-states.md`, a shared fix. Its option D widens the same suite to the disabled state and the reference of each drawn write, so a choice of D there settles the scope of the check for both items.
 - **Recommendation:** B. Fact rows are part of what a pane says.
 - **Action:** ask the user, because condition 3 holds: B adds stricter validation.
 

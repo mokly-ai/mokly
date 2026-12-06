@@ -2985,6 +2985,8 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `agent-reader-line-sheet-height.md`, from the review of Milestone 38, and
   `static-build-fails-after-an-imported-stylesheet-edit.md`, which the
   mockup work of Milestones 30 and 38 met.
+- `token-create-drawing-misses-write-states.md`, which the mockup work of
+  Milestone 40 found.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 
