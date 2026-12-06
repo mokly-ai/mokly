@@ -1,17 +1,21 @@
 //! Entry details encode on the generation's workers and write in path order.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, ThreadId};
 
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::RenderGenerationMock;
-use mokly_graph::workers::ComparisonTask;
+use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
 use mokly_model::canonical;
 use mokly_model::output::validation::INDEX;
 use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::readers;
+use tracing::span::{Attributes, Id, Record};
+use tracing::subscriber::Interest;
+use tracing::{Dispatch, Event, Metadata, Subscriber};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::detail_files::file_path;
@@ -59,8 +63,56 @@ fn reversed(admitted: Arc<AtomicUsize>) -> Schedule {
     })
 }
 
+/// Record the thread on which each span starts, for every thread that carries
+/// this dispatcher, as the render workers do.
+#[derive(Clone, Default)]
+struct SpanThreads {
+    spans: Arc<Mutex<Vec<(&'static str, ThreadId)>>>,
+    next: Arc<AtomicU64>,
+}
+
+impl SpanThreads {
+    fn threads(&self, name: &str) -> Vec<ThreadId> {
+        let spans = self.spans.lock().unwrap();
+        spans
+            .iter()
+            .filter(|(span, _)| *span == name)
+            .map(|(_, thread)| *thread)
+            .collect()
+    }
+}
+
+impl Subscriber for SpanThreads {
+    fn register_callsite(&self, _: &'static Metadata<'static>) -> Interest {
+        Interest::sometimes()
+    }
+
+    fn enabled(&self, _: &Metadata<'_>) -> bool {
+        true
+    }
+
+    fn new_span(&self, span: &Attributes<'_>) -> Id {
+        let name = span.metadata().name();
+        self.spans
+            .lock()
+            .unwrap()
+            .push((name, thread::current().id()));
+        Id::from_u64(self.next.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+
+    fn record(&self, _: &Id, _: &Record<'_>) {}
+
+    fn record_follows_from(&self, _: &Id, _: &Id) {}
+
+    fn event(&self, _: &Event<'_>) {}
+
+    fn enter(&self, _: &Id) {}
+
+    fn exit(&self, _: &Id) {}
+}
+
 #[test]
-fn encodes_every_detail_on_the_workers_and_writes_the_files_in_path_order() {
+fn writes_every_detail_in_path_order_with_its_own_id_when_the_workers_finish_out_of_order() {
     let (mut index, mut details) = catalogue();
     let admitted = Arc::new(AtomicUsize::new(0));
     let generation = generation(reversed(admitted.clone()));
@@ -82,6 +134,30 @@ fn encodes_every_detail_on_the_workers_and_writes_the_files_in_path_order() {
         let record = index.pages.iter().find(|page| page.entry.path == path);
         assert_eq!(record.unwrap().entry.detail_id, detail.detail_id, "{path}");
     }
+}
+
+#[test]
+fn encodes_each_detail_on_a_render_worker_and_not_on_the_writing_thread() {
+    let (mut index, mut details) = catalogue();
+    let workers = Arc::new(ThreadWorkers::new(2).unwrap());
+    let generation = generation(Arc::new(move |task, consumer| {
+        workers.comparison_stream(task, consumer);
+    }));
+    let (mut stage, _writes) = writer(active());
+    let spans = SpanThreads::default();
+    let writing_thread = thread::current().id();
+
+    tracing::dispatcher::with_default(&Dispatch::new(spans.clone()), || {
+        finalize(&mut index, &mut details, &mut stage, &generation).unwrap();
+    });
+
+    let encodings = spans.threads("detail.build");
+    assert_eq!(encodings.len(), PATHS.len(), "{encodings:?}");
+    let on_writer = encodings
+        .iter()
+        .filter(|thread| **thread == writing_thread)
+        .count();
+    assert_eq!(on_writer, 0, "{encodings:?}");
 }
 
 #[test]
