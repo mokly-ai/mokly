@@ -34,5 +34,6 @@
   - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, shared fix: its frames meet the same cookie expiry, and its renewal before expiry is this item's option D.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same code: its fix updates the two items above and gives them a link to this item.
   - `plans/follow-ups/transport-test-per-read-kind.md`, same test: its option B turns the cases of `viewer-transport.test.ts` into a table over the read kinds, so the order of the two changes matters.
+  - [direct-fetch-readers-leave-bodies-open.md](./direct-fetch-readers-leave-bodies-open.md): the same code. `viewerTransport` drops the body of a 401 without a cancel before it repeats the read. Do the two in one change, or in order.
 - **Recommendation:** C. The late read repeats at once with the renewed cookie, which removes both the second exchange and the wait at Small effort, and it keeps the rule that a read repeats once.
 - **Action:** fix after merge, apply C, because the problem is a Low, Rare product bug, which the fix rule of the `decisions-and-findings` skill defers (`references/outcomes.md`, section "Fix now or after merge").

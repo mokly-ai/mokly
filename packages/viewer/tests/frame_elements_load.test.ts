@@ -102,6 +102,7 @@ test("two shown mounts share a saved map and check their own documents", async (
 test("404 and an invalid map stay unavailable across saved-view mounts", async () => {
   for (const [body, status] of [
     [{}, 404],
+    [{}, 410],
     [{ schemaVersion: 100 }, 200],
   ] as const) {
     const { registry, reads } = elementRegistry((url) =>

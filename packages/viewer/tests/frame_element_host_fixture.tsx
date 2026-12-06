@@ -85,6 +85,9 @@ export async function elementHost(
   home.views = home.views.map((view) => ({ ...view, usage }));
   const screens = index.screens.find(({ path }) => path === screenPath)!;
   const view = screens.views.find(({ viewport }) => viewport === "desktop")!;
+  const mobileView = screens.views.find(
+    ({ viewport }) => viewport === "mobile",
+  )!;
   const instance: InstanceRef = {
     screenPath,
     viewport: "desktop",
@@ -97,6 +100,11 @@ export async function elementHost(
     colorScheme: "light",
     documentKey: view.documentKey,
     element: 0,
+  };
+  const mobileElement: ElementRef = {
+    ...element,
+    viewport: "mobile",
+    documentKey: mobileView.documentKey,
   };
   const mounts = new Map<string, (event: FrameEvent) => void>();
   const adapter: FrameAdapter = {
@@ -155,6 +163,7 @@ export async function elementHost(
   return {
     clicked,
     element,
+    mobileElement,
     errors,
     hovered,
     instance,

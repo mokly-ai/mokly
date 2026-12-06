@@ -13,8 +13,9 @@ entry's detail, `entries/{path}.json`, for a screen, and
 `previewMetadataPath(path)` for a page or document. The screen uses the
 route's held detail after the shell accepts its fence. It never fetches that
 detail again. Pages and documents use `readCatalogueResponse` to fetch their
-metadata.
-`fetchJson` checks the response.
+metadata. The response consumer runs the checks and reads the body. The
+helper cancels an unread body after the consumer returns or throws.
+`fetchJson` checks the response inside the metadata consumer.
 Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.
 Selection loads only the requested document scheme. A screen uses only the
@@ -44,7 +45,8 @@ the read kind and the unavailable message.
 [`../catalogue/catalogue_response.ts`](../catalogue/catalogue_response.ts)
 checks that the request uses HTTP(S) on the configured
 catalogue origin and has no userinfo. It then uses the current host
-transport or the shell's Fetch function. A loader caches each accepted
+transport or the shell's Fetch function, gives the response to a consumer,
+and cancels an unread body when that consumer finishes. A loader caches each accepted
 presentation by pane address and shares in-flight reads by source address.
 It removes failures for Retry. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a

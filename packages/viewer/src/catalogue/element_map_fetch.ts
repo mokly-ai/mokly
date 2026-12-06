@@ -27,7 +27,7 @@ export async function fetchElementMap(
   if (url.href.includes("#")) return { kind: "retry" };
   const requested = new URL(url);
   try {
-    const response = await readCatalogueResponse(
+    return await readCatalogueResponse(
       environment,
       "element-map",
       url,
@@ -35,21 +35,29 @@ export async function fetchElementMap(
         credentials,
         signal,
       },
-    );
-    signal.throwIfAborted();
-    if (!sameResponseUrl(response.url, requested)) return { kind: "retry" };
-    const { status } = response;
-    if (status === 404 || status === 410) return { kind: "missing", status };
-    if (
-      !response.ok ||
-      mimeEssence(response.headers.get("content-type")) !== "application/json"
-    )
-      return { kind: "retry" };
+      async (response) => {
+        signal.throwIfAborted();
+        if (!sameResponseUrl(response.url, requested)) return { kind: "retry" };
+        const { status } = response;
+        if (status === 404 || status === 410)
+          return { kind: "missing", status };
+        if (
+          !response.ok ||
+          mimeEssence(response.headers.get("content-type")) !==
+            "application/json"
+        )
+          return { kind: "retry" };
 
-    const body = await readBoundedBody(response, signal, MAX_ELEMENT_MAP_BYTES);
-    signal.throwIfAborted();
-    if (!body) return { kind: "invalid", rule: "size" };
-    return readElementMap(body);
+        const body = await readBoundedBody(
+          response,
+          signal,
+          MAX_ELEMENT_MAP_BYTES,
+        );
+        signal.throwIfAborted();
+        if (!body) return { kind: "invalid", rule: "size" };
+        return readElementMap(body);
+      },
+    );
   } catch {
     signal.throwIfAborted();
     return { kind: "retry" };

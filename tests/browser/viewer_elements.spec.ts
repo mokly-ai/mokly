@@ -1,6 +1,10 @@
 import { expect } from "@playwright/test";
 
-import type { CatalogueReadModel, InstanceEvent } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  ElementRef,
+  InstanceEvent,
+} from "@mokly/viewer";
 
 import { elementMapPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
@@ -24,7 +28,7 @@ test("Changes reports checked element references and an element pick keeps a fra
     )!;
     const mapUrl = new URL(elementMapPath(view.documentKey), fixture.frames.url)
       .href;
-    const reference = {
+    const reference: ElementRef = {
       screenPath: "home",
       viewport: "desktop",
       colorScheme: "light",
@@ -40,8 +44,12 @@ test("Changes reports checked element references and an element pick keeps a fra
       catalogue.baseCommit = "b".repeat(40);
       catalogue.comparisonUrl = `mokly-viewer/diffs/generations/${"a".repeat(64)}/`;
       for (const entry of catalogue.screens)
-        entry.changes = { status: "ready", kind: "unchanged", included: true };
-      host.props = { ...host.props, index: catalogue };
+        entry.changes = {
+          status: "ready",
+          kind: "unmodified",
+          included: true,
+        };
+      host.props.index = catalogue;
       host.render();
     });
     const changes = page.getByRole("tab", { name: "Changes" });

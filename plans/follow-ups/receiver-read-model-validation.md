@@ -390,3 +390,4 @@
     rejects such an index. After this task, Mokly Cloud refuses such an
     upload, so that item needs its answer before this task ships.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages. This task adds no version gate to that list. The content check answers HTTP 400 for an index with `schemaVersion` written as `10.0`, and only the gates of the list answer HTTP 426. So neither item changes the list for the other.
+  - [index-and-detail-readers-keep-unknown-fields.md](./index-and-detail-readers-keep-unknown-fields.md): the same input. The embedded viewer keeps every unknown field of an index or a detail that the lenient readers accept. Neither item waits for the other.

@@ -88,6 +88,41 @@ test("other status, final URL, and content type failures allow a later read", as
   }
 });
 
+test("rejected map responses cancel their unread bodies", async () => {
+  for (const answer of [
+    { name: "wrong content type", status: 200, type: "text/html" },
+    { name: "kept 404", status: 404, type: "text/html" },
+  ]) {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1]));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const result = await fetchElementMap(
+      requested,
+      new AbortController().signal,
+      "omit",
+      {
+        baseUrl,
+        fetch: async () =>
+          response({ body, status: answer.status, type: answer.type }),
+      },
+    );
+    assert.deepEqual(
+      result,
+      answer.status === 404
+        ? { kind: "missing", status: 404 }
+        : { kind: "retry" },
+      answer.name,
+    );
+    assert.equal(cancelled, true, answer.name);
+  }
+});
+
 test("an invalid map reports its failed rule", async () => {
   const signal = new AbortController().signal;
   const result = await fetchElementMap(requested, signal, "omit", {

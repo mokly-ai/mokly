@@ -2759,10 +2759,11 @@ the implementors are in `.context/element-inspection/m20/`.
 
 The orchestrator of the Milestone 7 workspace made these calls on the date
 that each call gives. A call that came from a session of the milestone names
-that session. The last call is the docs implementor's own call, which the
-orchestrator can reverse. Each other call settles an edge case inside a
-recorded decision or answer, as the section "Process from 2026-12-05" says. The briefs and the reports of
-the implementors are in `.context/element-inspection/m7/`.
+that session. The call from the docs implementor is that session's own
+call, which the orchestrator can reverse. Each other call settles an edge
+case inside a recorded decision or answer, as the section "Process from
+2026-12-05" says. The briefs and the reports of the implementors are in
+`.context/element-inspection/m7/`.
 
 - On 2026-12-04: the hover outline of a host's element pick, which the
   section "Element Pick" of
@@ -2862,6 +2863,35 @@ the implementors are in `.context/element-inspection/m7/`.
   compacting text to stay under a limit. Rejected: a split of the element
   selection page, which moves content of the section "Maps" that many pages,
   items, and TODOs name; and a reviewed cap above 250 lines.
+- On 2026-12-05, from finding 1 of review round 1 of pull request #732: the
+  viewer keeps a 404 or a 410 answer at the map's URL, for a saved view and
+  for a control preview, and an invalid map. The section "Reads" of
+  `docs/protocol/mokly-element-map.md` states it with a decision line, and the
+  code already keeps every 410 at the map's URL. Reason: a 410 is at least as
+  final as a 404, which the viewer already keeps, so one kept rule fits HTTP.
+  Rejected: a read again after a saved map's 410, which the page stated
+  before and the options of the finding built; and a Serve 404 at the map's
+  path of an expired preview, with only a 404 and an invalid map kept.
+- On 2026-12-05, from finding 43 of review round 1 of pull request #732: a
+  split. The direct fix comes now: an element marker is `unavailable` while
+  its frame runs the map read or the first runtime check, as the section
+  "Markers, Highlights, And Scroll" of
+  `docs/protocol/mokly-viewer-element-host-features.md` says. A retargeted
+  marker then keeps its old position for one boundary read at most, as an
+  instance marker does, and an unchanged marker no longer stays at its old
+  position while another marker waits for its map read and first check. The
+  wider fix comes after the merge,
+  in `plans/follow-ups/pending-marker-keeps-old-target-placement.md`: a
+  pending marker keeps its earlier placement only when that placement was
+  measured for its current target, and the layer checks the target at
+  render. Reason: the wider fix changes
+  `packages/viewer/src/shell/marker_store.ts` and
+  `packages/viewer/src/shell/marker_layer.tsx`, outside the diff of this
+  milestone, and it changes the one-boundary-read hold that instance markers
+  have on the base. Rejected: the whole wider fix now, for that reason; and
+  the review's option B alone, a target stored with each placement, which
+  leaves an unchanged marker at its old position while another marker
+  waits.
 
 ### Size and cost
 

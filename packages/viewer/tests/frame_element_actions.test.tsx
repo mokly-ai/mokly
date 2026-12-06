@@ -10,6 +10,7 @@ import type { ViewerMarker } from "../src/host/types.js";
 import { flush } from "./data_fakes.js";
 import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 
 test("element markers measure the visible union and report hidden or unavailable targets", async (t) => {
   const mounted = elementMount();
@@ -70,6 +71,99 @@ test("element markers measure the visible union and report hidden or unavailable
   ]);
   assert.equal(host.rendered.queryByText("Comment"), null);
   assert.deepEqual(host.errors, []);
+});
+
+test("a retargeted element marker is unavailable while its new check is held", async (t) => {
+  const entered = deferred<void>();
+  const release = deferred<void>();
+  let desktopChecks = 0;
+  const desktop = elementMount(async () => {
+    if (++desktopChecks > 0) {
+      entered.resolve();
+      await release.promise;
+    }
+  });
+  const mobile = elementMount();
+  mobile.listElementBoundaries = async () => [
+    { element: 0, boxes: [visibleBox] },
+  ];
+  const host = await elementHost(t, {
+    mounted: desktop,
+    mobileMounted: mobile,
+    viewport: "both",
+  });
+  host.update([
+    {
+      id: "comment",
+      element: host.mobileElement,
+      content: <span>comment</span>,
+    },
+  ]);
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "comment", status: "visible" },
+  ]);
+
+  host.update([
+    { id: "comment", element: host.element, content: <span>comment</span> },
+  ]);
+  await entered.promise;
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "comment", status: "unavailable" },
+  ]);
+  assert.equal(host.rendered.queryByText("comment"), null);
+  release.resolve();
+  await settleGeometry();
+});
+
+test("an unchanged element marker keeps updating while another check is held", async (t) => {
+  const entered = deferred<void>();
+  const release = deferred<void>();
+  let desktopChecks = 0;
+  const desktop = elementMount(async () => {
+    if (++desktopChecks > 0) {
+      entered.resolve();
+      await release.promise;
+    }
+  });
+  let mobileX = visibleBox.x;
+  const mobile = elementMount();
+  mobile.listElementBoundaries = async () => [
+    { element: 0, boxes: [{ ...visibleBox, x: mobileX }] },
+  ];
+  const host = await elementHost(t, {
+    mounted: desktop,
+    mobileMounted: mobile,
+    viewport: "both",
+  });
+  host.update([
+    { id: "second", element: host.mobileElement, content: <span>second</span> },
+  ]);
+  await settleGeometry();
+  assert.equal(
+    host.rendered.getByText("second").parentElement?.style.left,
+    "20px",
+  );
+
+  host.update([
+    { id: "first", element: host.element, content: <span>first</span> },
+    { id: "second", element: host.mobileElement, content: <span>second</span> },
+  ]);
+  await entered.promise;
+  mobileX = 60;
+  host.emit({ type: "geometry" }, "mobile");
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "first", status: "unavailable" },
+    { id: "second", status: "visible" },
+  ]);
+  assert.equal(
+    host.rendered.getByText("second").parentElement?.style.left,
+    "60px",
+  );
+  release.resolve();
+  await settleGeometry();
 });
 
 for (const kind of ["map", "check"] as const) {

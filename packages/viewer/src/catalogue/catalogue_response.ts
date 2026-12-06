@@ -9,13 +9,14 @@ export interface CatalogueReadEnvironment {
   getTransport?(): ViewerTransport | undefined;
 }
 
-/** Dispatch a catalogue-origin read and give the transport a URL copy. */
-export function readCatalogueResponse(
+/** Dispatch a catalogue-origin read, then release any unread response body. */
+export async function readCatalogueResponse<T>(
   environment: CatalogueReadEnvironment,
   kind: ViewerRead["kind"],
   url: URL,
   init: RequestInit & { signal: AbortSignal },
-): Promise<Response> {
+  consume: (response: Response) => Promise<T> | T,
+): Promise<T> {
   if (
     !["http:", "https:"].includes(url.protocol) ||
     url.origin !== new URL(environment.baseUrl).origin ||
@@ -24,10 +25,24 @@ export function readCatalogueResponse(
   )
     throw new DeliveryFetchError();
   const transport = environment.getTransport?.();
-  if (!transport) return environment.fetch(url, init);
   const { signal } = init;
   signal.throwIfAborted();
-  return transport({ url: new URL(url), kind, signal });
+  const response = transport
+    ? await transport({ url: new URL(url), kind, signal })
+    : await environment.fetch(url, init);
+  try {
+    return await consume(response);
+  } finally {
+    await cancelResponseBody(response);
+  }
+}
+
+async function cancelResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Preserve the consumer's result or error when the body is already locked.
+  }
 }
 
 /** Check the final URL, with path alternatives only for snapshot HTML. */

@@ -1,6 +1,6 @@
 import type { ElementMapV1 } from "@mokly/model";
 
-const mapFields = {
+export const mapFields = {
   schemaVersion: true,
   count: true,
   tagChecksum: true,

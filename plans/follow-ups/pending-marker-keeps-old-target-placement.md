@@ -1,0 +1,42 @@
+# A pending marker keeps its old target's place
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the wider fix, option E of the check, of finding 43 of review round 1. The direct fix, option D, comes in the same pull request.
+- **Location:** `packages/viewer/src/shell/frame_markers.ts:141` (the early return of a pending marker in the marker evaluation). `packages/viewer/src/shell/marker_store.ts:10-52` (`MarkerPlacement` and `MarkerStore`). `packages/viewer/src/shell/marker_layer.tsx:20-43` (`MarkerLayer`, which joins the content and the placement by id at lines 26-39). `packages/viewer/src/shell/frame_marker_elements.ts:75-97` (`elementMarkerMeasurement`). `docs/protocol/mokly-viewer-markers.md`, sections "Matching And States" and "Refresh And Scheduling".
+- **Reason:** The fix changes `marker_store.ts` and `marker_layer.tsx`, outside the diff of the branch that found it, and it changes the hold of one boundary read that instance markers had before that branch.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Marker:** host content that the viewer places over a referenced component instance or element. A host gives each marker an id, and it can change the target of a marker while it keeps the id.
+  - **Placement:** the state and the rectangle that the viewer computes for one marker id and keeps in `MarkerStore`.
+  - **Boundary read:** one measurement of the boxes of the targets of a frame.
+- **Background:**
+  - The marker evaluation computes a placement for each marker. When any marker is pending, it returns before it publishes (`frame_markers.ts:141`). The store then keeps the whole earlier publication: every marker keeps its earlier placement until no marker is pending.
+  - `MarkerLayer` draws the current content of each marker at the placement of the same id (`marker_layer.tsx:26-39`). A placement carries no target.
+  - Before the branch that found this problem, an instance marker was pending only during a boundary read. So a retargeted instance marker kept its old position for one boundary read.
+  - That branch first kept an element marker pending also during the map read and the first runtime check of its frame. Its direct fix of 2026-12-05 makes such a marker `unavailable` instead, as the section "Markers, Highlights, And Scroll" of `docs/protocol/mokly-viewer-element-host-features.md` says. So the hold now covers one boundary read for both kinds of marker.
+- **Problem:** While one marker waits for a boundary read, the viewer keeps every earlier placement. A marker whose host changed its target shows its new content at the place of its old target. A marker whose target did not change stays at its old position after a scroll, a resize, or a `geometry` event. Before the direct fix, the review reproduced a marker that stayed at 20px until its new target at 110px finished its check.
+- **Screenshot:** None was saved. A picture would show the embedded viewer with a retargeted comment marker drawn over its former component while the new target is measured.
+- **Impact if no action:** For one boundary read after each change, a reader can see a comment over the wrong component, or a marker that does not follow its element.
+- **Root question:** Which earlier result can the viewer keep for a marker while the measurement of its current target is pending?
+- **Shared assumptions:**
+  - A host can keep a marker id when it changes the target. Source: the public marker type of `docs/protocol/mokly-viewer-markers.md`, section "Public Contract". It stays.
+  - The layer draws only the current content of each marker. Source: the same page. It stays.
+- **Options:**
+  - **A.** Remove the placement of each marker whose target changed as soon as the new markers arrive, and keep the placements of unchanged targets. The hold of the other markers stays. Effort: Small.
+  - **B.** Store the whole target with each placement, and draw a placement only when its target equals the marker's current reference. The hold of unchanged markers stays. Effort: Medium.
+  - **C.** One state record for each marker, with its target, its pending state, and its placement, and refreshes of each marker on its own. It changes how the results reach the layer. Effort: Large.
+  - **E.** Replace the early return at `frame_markers.ts:141` with a hold for each marker: a pending marker keeps its earlier placement only when the viewer measured that placement for its current target. Store the target with each placement, and check it at render. It changes `marker_store.ts` and `marker_layer.tsx`. Effort: Medium.
+- **Left out:**
+  - Clear every marker while one is pending, because it hides markers whose targets and positions are still valid.
+  - A host rule that a changed target needs a new id, because the public contract lets a host keep the id.
+  - Old content at the old position, because the layer draws current content only.
+  - The direct fix, option D, which makes an element marker `unavailable` during the map read and the first runtime check of its frame, because the branch that found this problem applies it, and it leaves the hold of one boundary read.
+- **Wider fix:** E. Each placement then proves at render which target it belongs to, and no pending marker holds the others.
+- **Previous examples:** Before the branch that found this problem, a retargeted instance marker kept its old position for one boundary read, through the same early return at `frame_markers.ts:141`.
+- **Related:**
+  - [element-limit-failure-spreads-to-shared-reads.md](./element-limit-failure-spreads-to-shared-reads.md): the same code (`frame_marker_elements.ts` and `frame_markers.ts`). Its fix must not keep a frame's element read pending through a whole split while the hold of the early return stands. E here removes that hold.
+- **Recommendation:** E. A placement then shows only for the target that the viewer measured, and a pending marker no longer holds the others.
+- **Action:** fix after merge, apply E, because the fix changes the marker store and the marker layer outside the branch that found it, and the hold of one boundary read that instance markers had before it.

@@ -29,11 +29,8 @@ export interface SnapshotPresentation {
   srcdoc: string;
 }
 
-/** Fetch and transport boundaries for viewer-owned snapshot reads. */
-export type SnapshotReadEnvironment = CatalogueReadEnvironment;
-
 /** Browser boundaries injected into the presentation pipeline. */
-export interface SnapshotPresentationEnvironment extends SnapshotReadEnvironment {
+export interface SnapshotPresentationEnvironment extends CatalogueReadEnvironment {
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -180,29 +177,36 @@ async function fetchDocument(
   failureCopy: string,
 ): Promise<string> {
   signal.throwIfAborted();
-  const response = await readCatalogueResponse(environment, kind, source, {
-    credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
-    headers: { accept: "text/html" },
-    signal,
-  });
-  if (
-    !response.ok ||
-    !sameResponseUrl(
-      response.url,
-      source,
-      snapshotResponsePaths(source.pathname),
-    ) ||
-    mimeEssence(response.headers.get("content-type")) !== "text/html"
-  )
-    return unavailable(failureCopy);
-  const bytes = await readBoundedBody(
-    response,
-    signal,
-    MAX_SNAPSHOT_DOCUMENT_BYTES,
+  return readCatalogueResponse(
+    environment,
+    kind,
+    source,
+    {
+      credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
+      headers: { accept: "text/html" },
+      signal,
+    },
+    async (response) => {
+      if (
+        !response.ok ||
+        !sameResponseUrl(
+          response.url,
+          source,
+          snapshotResponsePaths(source.pathname),
+        ) ||
+        mimeEssence(response.headers.get("content-type")) !== "text/html"
+      )
+        return unavailable(failureCopy);
+      const bytes = await readBoundedBody(
+        response,
+        signal,
+        MAX_SNAPSHOT_DOCUMENT_BYTES,
+      );
+      if (!bytes)
+        throw new RangeError("The snapshot document exceeds the body limit.");
+      return new TextDecoder().decode(bytes);
+    },
   );
-  if (!bytes)
-    throw new RangeError("The snapshot document exceeds the body limit.");
-  return new TextDecoder().decode(bytes);
 }
 
 function snapshotResponsePaths(path: string): string[] {

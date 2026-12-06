@@ -4,6 +4,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef } from "../host/types.js";
 
+import { runInspection } from "./frame_inspection_run.js";
 import type {
   ShellHighlightActivation,
   ShellInspectionClaim,
@@ -96,7 +97,7 @@ export class ShellInspectionController {
     const operation = this.operation;
     const current = () => operation === this.operation && this.current(claim);
     const work = new InspectionWork(operation.cancellation.signal, current);
-    return work.run(() => action(work.current));
+    return runInspection(work, action);
   }
 
   release(claim: ShellInspectionClaim): void {
@@ -194,7 +195,7 @@ export class ShellInspectionController {
       operation.cancellation.signal,
       () => operation === this.operation,
     );
-    return work.run(() => action(work.current));
+    return runInspection(work, action);
   }
 
   startPick(scope: readonly ShellFrameSession[]): Promise<void> {

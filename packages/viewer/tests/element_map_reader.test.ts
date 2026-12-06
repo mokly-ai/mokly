@@ -6,6 +6,7 @@ import {
   elementMapPath,
   renderElementMapPath,
 } from "../src/catalogue/delivery_paths.js";
+import { mapFields } from "../src/catalogue/element_map_json.js";
 import { readElementMap } from "../src/catalogue/element_map_reader.js";
 
 import corpus from "./fixtures/element-maps/cases.json" with { type: "json" };
@@ -91,6 +92,20 @@ test("the version and row count take precedence at the same stages as the Rust r
   assert.deepEqual(
     results,
     invalidCases.map(([, rule]) => ({ kind: "invalid", rule })),
+  );
+});
+
+test("the noncanonical map keeps only fields from the element-map format", () => {
+  const input = cases.find(
+    ({ name }) => name === "noncanonical-with-unknown-field",
+  );
+  assert.ok(input);
+  const result = readElementMap(caseBytes(input));
+  if (result.kind !== "map")
+    assert.fail(`expected valid map, got ${result.rule}`);
+  assert.deepEqual(
+    Object.keys(result.map).sort(),
+    Object.keys(mapFields).sort(),
   );
 });
 

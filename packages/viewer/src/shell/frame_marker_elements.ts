@@ -79,8 +79,8 @@ export function elementMarkerMeasurement(
 ): MarkerMeasurement {
   const state = registry.elements.getState(session);
   const snapshot = registry.elementGeometry.snapshot(session);
-  const pending = snapshot.pending || state.kind === "pending";
-  if (state.kind !== "ready") return { present: pending, pending };
+  if (state.kind !== "ready") return { present: false, pending: false };
+  const pending = snapshot.pending;
   const present = Boolean(state.map.rows[reference.element]);
   const result = snapshot.result;
   const boundary =
