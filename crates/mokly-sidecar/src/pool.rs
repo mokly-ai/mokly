@@ -31,9 +31,6 @@ pub trait ReturnWake: Send + Sync {
 /// Pool boundary consumed by catalogue and rendering services.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = PoolMock))]
 pub trait SidecarPool: Send + Sync {
-    /// Bound concurrent exchanges per source root until the guard ends.
-    /// Active guards use their smallest bound, with a minimum of one.
-    fn bound_calls_per_root(&self, limit: usize) -> Box<dyn RootCallBound>;
     /// Enqueue one request and return its complete result, or fail closed.
     fn request(&self, call: Call) -> Result<MethodResult>;
     /// Execute a call with the temporary capacity held by its admission owner.
@@ -63,11 +60,6 @@ pub trait SidecarPool: Send + Sync {
     /// Kill every owned process without waiting for the graceful shutdown deadline.
     fn abort(&self) -> Result<()>;
 }
-
-/// Dropping a bound wakes calls to apply the remaining root bounds.
-pub trait RootCallBound: Send + Sync {}
-
-impl RootCallBound for () {}
 
 /// Process pool composed from explicit process and clock boundaries.
 pub struct Pool {

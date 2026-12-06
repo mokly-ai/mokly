@@ -103,6 +103,7 @@ mod comparison_error;
 mod comparison_pipeline;
 mod comparison_policy;
 mod comparison_preparation;
+mod comparison_read_limit;
 mod comparison_routes;
 mod comparison_slots;
 

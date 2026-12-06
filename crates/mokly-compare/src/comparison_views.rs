@@ -16,6 +16,7 @@ use crate::comparison_error::CompareResult;
 use crate::comparison_pipeline::ViewStream;
 use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_preparation::{Preparation, ViewPreparation};
+use crate::comparison_read_limit::SideReadLimit;
 use crate::comparison_routes;
 use crate::comparison_slots::Slots;
 use crate::comparison_types::{DocumentComparison, ViewKey};
@@ -142,7 +143,10 @@ pub(crate) fn collect(
             transparent.each_ref().map(|policy| policy.cache_identity()),
         ));
     }
+    let reads = (policy == UncapturedPreparation::Workers)
+        .then(|| SideReadLimit::new(before.capture_parallelism()));
     let preparation: &dyn ViewPreparation = &Preparation {
+        reads: reads.as_ref(),
         probes: probes.as_ref(),
         recording: recording.as_deref(),
         before: before.as_ref(),

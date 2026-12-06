@@ -11,7 +11,7 @@ use mokly_server::changes_signal::ChangeSignal;
 use mokly_server::foreground::{Foreground, ForegroundLease};
 use mokly_sidecar::error::Result;
 use mokly_sidecar::methods::Call;
-use mokly_sidecar::pool::{ReturnWake, RootCallBound, SidecarPool};
+use mokly_sidecar::pool::{ReturnWake, SidecarPool};
 use mokly_sidecar::pool_admission::PoolCapacity;
 use mokly_sidecar::wire::MethodResult;
 use mokly_sidecar::workers::Diagnostics;
@@ -148,9 +148,6 @@ struct ScheduledPool {
 }
 
 impl SidecarPool for ScheduledPool {
-    fn bound_calls_per_root(&self, limit: usize) -> Box<dyn RootCallBound> {
-        self.inner.bound_calls_per_root(limit)
-    }
     fn record_served_render(&self, source_root: &Path, call: Call) {
         self.inner.record_served_render(source_root, call);
     }

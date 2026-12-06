@@ -5,16 +5,13 @@ use std::sync::Weak;
 
 use crate::error::{Error, FailureKind, Result};
 use crate::methods::Call;
-use crate::pool::{Pool, ReturnWake, RootCallBound, SidecarPool};
+use crate::pool::{Pool, ReturnWake, SidecarPool};
 use crate::pool_bundle_cache::BundleAttempt;
 use crate::pool_claim::CallClaim;
 use crate::pool_releases::Release;
 use crate::wire::MethodResult;
 
 impl SidecarPool for Pool {
-    fn bound_calls_per_root(&self, limit: usize) -> Box<dyn RootCallBound> {
-        self.install_root_bound(limit)
-    }
     fn record_served_render(&self, source_root: &Path, call: Call) {
         self.record_stored_render(source_root, call);
     }
@@ -66,8 +63,6 @@ impl Pool {
             return Ok(MethodResult::Empty);
         }
         let source_root = self.source_root(&call);
-        let _admission =
-            self.admit_root_call(source_root.as_deref().unwrap_or(&self.launch.repository))?;
         let claim = claim.and_then(|claim| claim.id(&self.state));
         let (index, mut slot, mut start) = self.acquire(&call, source_root.as_deref(), claim)?;
         if let Err(error) = self.isolate(index, &mut slot, source_root.as_deref()) {

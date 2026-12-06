@@ -10,7 +10,6 @@ use crate::memory_schedule::MemorySchedule;
 use crate::methods::{Bundle, CssModules};
 use crate::pool_head::Head;
 use crate::pool_recipes::Recipes;
-use crate::pool_root_bound::RootCalls;
 use crate::pool_timing::Reason;
 use crate::results::Module;
 use crate::workers::{Worker, WorkerControl};
@@ -53,7 +52,6 @@ pub(super) struct EagerSlot {
 
 #[derive(Default)]
 pub(super) struct State {
-    pub(super) root_calls: RootCalls,
     pub(super) head: Head,
     pub(super) source_roots: BTreeMap<usize, PathBuf>,
     pub(super) replacement_reasons: BTreeMap<usize, Reason>,

@@ -48,7 +48,6 @@ mod pool_render_equality;
 mod pool_requests;
 mod pool_return;
 mod pool_return_spawn;
-mod pool_root_bound;
 mod pool_shutdown;
 mod pool_sources;
 mod pool_start;
