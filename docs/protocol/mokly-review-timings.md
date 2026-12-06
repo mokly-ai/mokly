@@ -67,18 +67,17 @@ Each root total is a named numeric total, as in every counts record. The
 [`render.cache` rule](./mokly-timings.md#core-spans).
 
 Decision by Cal on 2026-12-04: one pass span, `output.views`, holds the view
-pass of every build, with the totals and the root totals above. One span name
-then holds the pass of every build, its sums split the pass into head reads,
-base reads, comparisons, and writes, and its root totals show whether the slot
-read limits leave the sidecars of one root idle. Rejected: the pass span
-without the root totals, because it keeps no record of idle sidecars.
-Rejected: `changes.classify` as the parent of all work of a build with
-Changes, with `review.base-tree`, a pass span `review.view-pass`, and
-`review.compare-views` under it, and `output.views` for the pass of a build
-without Changes, because one pass then has two names. Rejected: a span for
-each kind of work of each view in the pass, because their start and end
-records add about 55,000 records on a large catalogue. Rejected: no pass span,
-because the records then do not show the largest part of a build.
+pass of every build, with the totals and the root totals above, so one name
+covers every pass, its sums split the pass into head reads, base reads,
+comparisons, and writes, and its root totals show whether the slot read limits
+leave the sidecars of one root idle. Rejected: the pass span without the root
+totals, which keeps no record of idle sidecars; `changes.classify` as the
+parent of `review.base-tree`, a pass span `review.view-pass`, and
+`review.compare-views` in a build with Changes, with `output.views` for the
+pass of a build without Changes, which gives one pass two names; a span for
+each kind of work of each view, whose start and end records add about 55,000
+records on a large catalogue; and no pass span, which leaves the largest part
+of a build without a record.
 
 `review.base-tree` carries `action`: `prepare` for a new
 base, and `reuse` when Serve reuses the kept base of the

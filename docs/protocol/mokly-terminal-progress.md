@@ -51,23 +51,18 @@ failure in the base preparation, `Preparing catalogues` has no end line.
 After a failure in the view pass or in its closing validation,
 `Rendering catalogue` has no end line.
 
-Decision by Cal on 2026-12-04: a build with Changes reports these four phases.
-Each end line then measures the work that it names, and builds with Changes
-keep the `Rendering catalogue` line of builds without Changes. Rejected:
+Decision by Cal on 2026-12-04: a build with Changes reports these four phases,
+so each end line measures the work that it names, and builds with Changes keep
+the `Rendering catalogue` line of builds without Changes. Rejected:
 `Rendering catalogue` for the head preparation, the base preparation, and the
-view pass, with only `finding changes` under `Comparing with <base>`, because
-the base steps then show under `Rendering catalogue`. Rejected: one
-`Comparing with <base>` phase for all work after the configuration, with a
-step for each part, because it times the whole view pass under that phase,
-shows head preparation failures under it, and needs a second phase,
-`Rendering catalogue`, when the base preparation makes Changes unavailable.
-Rejected: a count for each side on two lines at once, because the progress
-shows one phase line at a time. Rejected: one line with a count for each side,
-because the window keeps both sides within a few views of each other, so a
-second count adds length and no information. Rejected: `Rendering catalogue`
+view pass, which shows the base steps under that label; one
+`Comparing with <base>` phase for all work after the configuration, with a step
+for each part, which times the whole view pass and the head preparation
+failures under that phase, and needs a second phase, `Rendering catalogue`,
+when the base preparation makes Changes unavailable; and `Rendering catalogue`
 for the head preparation alone, with the base preparation and the view pass
-under `Comparing with <base>` and its step `rendering base catalogue`, because
-the words then name the wrong work.
+under `Comparing with <base>` and its step `rendering base catalogue`, whose
+words name the wrong work.
 
 ## Counts
 
@@ -77,6 +72,11 @@ and the base documents of the view pass. A build without Changes counts its
 head documents, and so does a build whose base preparation makes Changes
 unavailable. When the base failure policy makes Changes unavailable after a
 failure in the view pass or in its closing validation, no second count shows.
+
+Decision: one render count totals both sides of the view pass. Rejected: a
+count for each side, on two lines at once, because the progress shows one phase
+line at a time, or on one line, because the window keeps both sides within a
+few views of each other, so a second count adds length and no information.
 
 A render count counts each rendered document once, out of the total documents
 of its pass. A document that takes the render of the other side counts when

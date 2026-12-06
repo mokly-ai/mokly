@@ -70,7 +70,7 @@
     the private stage.
   - Since #639 merged on 2026-12-01, that assembly reads its views through a
     window of twice the worker count, under
-    `docs/protocol/mokly-comparison-capture.md:72-80`. That
+    the section "Window" of `docs/protocol/mokly-build-pass.md`. That
     worker count is the number of logical CPUs that the process can use, at
     `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
     lower default limit does not change it.

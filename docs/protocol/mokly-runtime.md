@@ -70,14 +70,13 @@ Stylesheets share entries by output identity. On a head cache miss, Serve reads 
 [store identity rules](./mokly-render-store.md#identity) keep the same direction: a head read never takes a
 document that the base stored, and a base read of an equal key takes the stored head document first.
 Decision by Cal on 2026-12-05: Serve shares renders one way, from the head to the base, as a build with Changes
-does, in the render cache and in the render store. So no command shows a base render as a page of the working
-tree, and one rule holds for every command. Rejected: two-way sharing in Serve, because a page of the working tree
-can then show base output. Rejected: one entry for each key with a tag of the side that made it, because the
-render cache then needs a new replace operation, each stored document needs a side tag, and builds would keep a
-second mechanism for one rule. Rejected: a side marker in every key, because the base would then render every
-unchanged view again. Rejected: one working folder for the sidecars of both sides, because each process keeps the
-folder of its [source root](./mokly-sidecar-modules.md#source-root-workers) for its whole life, so the base could
-not resolve its own modules.
+does, in the render cache and in the render store, so no command shows a base render as a page of the working
+tree, and one rule holds for every command. Rejected: two-way sharing in Serve, which can show base output in a
+page of the working tree; one entry for each key with a tag of the side that made it, which needs a new replace
+operation in the render cache, a side tag in each stored document, and a second mechanism for builds; a side
+marker in every key, which renders every unchanged view again on the base; and one working folder for the
+sidecars of both sides, which stops the base from resolving its own modules, because each process keeps the
+folder of its [source root](./mokly-sidecar-modules.md#source-root-workers) for its whole life.
 Cache reuse adds no side warning. Each [capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound.
 The base extraction, dependency install, bundle caches, and render store each have a byte bound in the
 operating system's cache directory, under a key derived from the repository path. The terminal names the directory.

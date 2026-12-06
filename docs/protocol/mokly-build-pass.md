@@ -18,23 +18,20 @@ view goes through its head read, its base read, its comparison, and its
 writes. A build without Changes runs the view pass with no base side, and so
 does a build whose base preparation makes Changes unavailable. Such a pass
 reads, validates, and writes each view at its turn. It keeps the facts that
-the closing work needs, and it keeps no head capture.
+the closing work needs, and it keeps no head capture. Its memory does not grow
+with the bytes of the output, as the
+[output transaction](./mokly-export.md#output-transaction) says.
 
 Decision by Cal on 2026-12-05: a build without Changes runs the view pass with
-no base side and keeps no head capture. So each view renders and writes once,
-and all builds follow one flow. Memory does not grow with the bytes of the
-output, as the [output transaction](./mokly-export.md#output-transaction) says.
-Rejected: a parallel second render of each view that a head capture drops,
-because the head capture and a second flow stay. Rejected: a private disk
-store for each view that does not fit a head capture, because disk use grows
-with the catalogue, and the head capture and a second flow stay. Rejected: the
-[render store](./mokly-render-store.md) for each view that a head capture
-drops, because each read back costs a disk read and a decode, a view that the
-store does not hold still renders again, and the head capture and a second
-flow stay. Rejected: a larger head capture bound, because memory then grows
-with the catalogue, and no fixed bound fits every catalogue. Rejected: a disk
-tier for the render cache, because the render cache serves Serve too, and its
-eviction order does not follow the order of the output writes.
+no base side and keeps no head capture, so each view renders and writes once,
+and all builds follow one flow. Rejected: a parallel second render of each view
+that a head capture drops, a private disk store for those views, whose disk use
+grows with the catalogue, and the [render store](./mokly-render-store.md) for
+them, which still renders each view that it does not hold, because all three
+keep the head capture and a second flow; a larger head capture bound, because
+no fixed bound fits every catalogue; and a disk tier for the render cache,
+because Serve shares that cache, and its eviction order does not follow the
+order of the output writes.
 
 Serve does not run the view pass. It follows the
 [capture contract](./mokly-comparison-capture.md).
