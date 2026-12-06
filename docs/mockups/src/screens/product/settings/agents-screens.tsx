@@ -5,7 +5,9 @@ import { AgentsPane } from "./agents-pane";
 /**
  * The four states of each Agents pane, one named component each: Cal's own
  * logins in the You section, and Mokly Team's in the Workspace section. Each
- * pane's fourth variant draws its login after the provider refused it.
+ * pane's fourth variant draws its login after the provider refused it, and
+ * a screen beside each pane draws it on a deployment without the key that
+ * seals logins.
  */
 
 // status: "ahead" (agent sessions, Claude)
@@ -53,6 +55,27 @@ export function SettingsAgentsRefusedScreen({
       viewport={viewport}
       refused
       screen="product/settings/agents/refused"
+    />
+  );
+}
+
+/**
+ * Cal's pane on a deployment without the key that seals logins, which
+ * answers every read of a login with operation-unavailable: the pane says
+ * that logins open soon, where they would be, with no Try again.
+ */
+export function SettingsAgentsUnavailableScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentsPane
+      scope="personal"
+      state="default"
+      viewport={viewport}
+      unavailable
+      screen="product/settings/agents/unavailable"
     />
   );
 }
@@ -105,6 +128,27 @@ export function SettingsWorkspaceAgentsRefusedScreen({
       viewport={viewport}
       refused
       screen="product/settings/workspace-agents/refused"
+    />
+  );
+}
+
+/**
+ * Mokly Team's pane on a deployment without the key that seals logins. Every
+ * reader reads the same notice, because the deployment holds no login that
+ * anyone can act on.
+ */
+export function SettingsWorkspaceAgentsUnavailableScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentsPane
+      scope="workspace"
+      state="default"
+      viewport={viewport}
+      unavailable
+      screen="product/settings/workspace-agents/unavailable"
     />
   );
 }

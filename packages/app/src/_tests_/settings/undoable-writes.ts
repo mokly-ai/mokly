@@ -131,6 +131,23 @@ export const writes: readonly UndoableWrite[] = [
     undo: fill("Token name", ""),
   },
   {
+    // Connect's own modal over the reader's own Agents pane. Its input is the
+    // pasted token, so emptying the token is what there is to undo.
+    where: "agents/connect-agent-login",
+    control: "connect-agent-login",
+    visit: async (page, subject) => {
+      await pane("agents")(page, subject);
+      await page.getByTestId("agent-login-connect").click();
+    },
+    owns: sharedFieldCopy,
+    resting: "Connect",
+    url: "**/v1/account/agent-logins/claude",
+    method: "PUT",
+    settles: "resting",
+    give: fill("Subscription token", "undone-subscription-token"),
+    undo: fill("Subscription token", ""),
+  },
+  {
     where: "danger/delete-project",
     control: "delete-project",
     visit: pane("danger"),

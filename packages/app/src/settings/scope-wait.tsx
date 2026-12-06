@@ -6,6 +6,7 @@ import { availablePanes } from "./panes";
 import type { PaneDefinition, SurfaceId } from "./panes";
 import { AccessWait } from "./panes/access-pane";
 import { AccountWait } from "./panes/account-pane";
+import { AgentsWait } from "./panes/agents-pane";
 import { TeamPlanWaiting } from "./panes/billing-plans";
 import { DangerWait } from "./panes/danger-pane";
 import { GitHubWait } from "./panes/github-pane";
@@ -13,6 +14,7 @@ import { MembersWait } from "./panes/members-pane";
 import { ProjectWait } from "./panes/project-pane";
 import { SectionsWait } from "./panes/sections-pane";
 import { TokensWait } from "./panes/tokens-pane";
+import { WorkspaceAgentsWait } from "./panes/workspace-agents-pane";
 import { WorkspaceWait } from "./panes/workspace-pane";
 
 /**
@@ -46,12 +48,16 @@ function PaneWait({
       return <SectionsWait panes={panes} />;
     case "account":
       return <AccountWait session={session} />;
+    case "agents":
+      return <AgentsWait />;
     case "workspace":
       return <WorkspaceWait />;
     case "github":
       return <GitHubWait />;
     case "members":
       return <MembersWait />;
+    case "workspace-agents":
+      return <WorkspaceAgentsWait />;
     case "billing":
       return <TeamPlanWaiting plan={<TextBar width="4em" />} />;
     case "project":

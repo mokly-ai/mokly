@@ -5,6 +5,7 @@
  * leaves.
  */
 
+import { pastedToken } from "../fixtures/agent-logins";
 import { usage } from "../fixtures/agent-usage";
 import { sample, token } from "../fixtures/product";
 import { membership, profile, slugEdits } from "../fixtures/product-states";
@@ -166,5 +167,29 @@ export const writes = [
     working: "Saving…",
     heard: "Saving the overage limit…",
     fields: [["overage-limit", usage.team.limitField]],
+  },
+  {
+    resting: "agents/connect",
+    running: "agents/connect/loading",
+    control: "Connect",
+    working: "Connecting…",
+    heard: "Connecting Claude…",
+    fields: [["login-token", pastedToken]],
+  },
+  {
+    resting: "agents/remove",
+    running: "agents/remove/loading",
+    control: "Remove",
+    working: "Removing…",
+    heard: "Removing Claude login…",
+    fields: [],
+  },
+  {
+    resting: "workspace-agents/remove",
+    running: "workspace-agents/remove/loading",
+    control: "Remove",
+    working: "Removing…",
+    heard: "Removing Claude login…",
+    fields: [],
   },
 ] as const;

@@ -6,9 +6,11 @@ import { createProject } from "../project-setup";
 
 const panes = [
   ["account", "Account"],
+  ["agents", "Agents"],
   ["workspace", "Workspace"],
   ["github", "GitHub accounts"],
   ["members", "Members"],
+  ["workspace-agents", "Agents"],
   ["billing", "Billing"],
   ["project", "Project"],
   ["tokens", "Publishing tokens"],

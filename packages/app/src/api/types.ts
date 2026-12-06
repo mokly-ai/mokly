@@ -98,6 +98,16 @@ export type DesktopGrantCallback = Schemas["DesktopGrantCallback"];
 export type PreviewSignIn = Schemas["PreviewSignIn"];
 /** Which optional configuration the API has, such as the shared account. */
 export type Configuration = Schemas["Configuration"];
+/** One stored agent login: its agent, its kind and its state, never its secret. */
+export type AgentLogin = Schemas["AgentLogin"];
+/** A subscription token, an API key or an own endpoint. */
+export type AgentLoginKind = Schemas["AgentLoginKind"];
+/** `ready`, or `refused` once Mokly marked the login until its owner acts. */
+export type AgentLoginState = Schemas["AgentLoginState"];
+/** What connects or replaces a member's own login, a subscription included. */
+export type SetAgentLogin = Schemas["SetAgentLogin"];
+/** What connects or replaces a workspace's login, which is never a subscription. */
+export type SetWorkspaceAgentLogin = Schemas["SetWorkspaceAgentLogin"];
 
 /** Workspace roles, strongest first. */
 export type Role = Workspace["role"];
@@ -105,3 +115,7 @@ export type Role = Workspace["role"];
 export type GrantRole = ProjectGrant["role"];
 /** Whether publications are readable by anyone with a link. */
 export type Visibility = Project["visibility"];
+/** The agent a login connects, as the login routes name it. */
+export type LoginAgent = AgentLogin["agent"];
+/** The kinds of login a workspace holds. */
+export type WorkspaceLoginKind = SetWorkspaceAgentLogin["kind"];

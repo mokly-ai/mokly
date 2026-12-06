@@ -41,6 +41,12 @@ export const connectedLogins: Readonly<
   workspace: { Claude: "api-key" },
 };
 
+/**
+ * What the reader pasted into the Connect modal before pressing Connect, which
+ * the drawings of its write keep in the field: visibly not a credential.
+ */
+export const pastedToken = "mockup-token-not-a-credential";
+
 /** The provider of each agent, whose account an API key belongs to. */
 const providers = {
   Claude: {
@@ -50,7 +56,12 @@ const providers = {
   },
 } as const satisfies Record<LoginAgent, unknown>;
 
-/** The words of the Agents panes and of their Connect modals. */
+/** Whose logins a pane holds, as its words name the owner. */
+function whose(scope: LoginScope): string {
+  return scope === "personal" ? "your" : sample.workspace + "’s";
+}
+
+/** The words of the Agents panes, of their Connect modals and of Remove. */
 export const loginCopy = {
   section: "Logins",
   intro: {
@@ -62,13 +73,32 @@ export const loginCopy = {
   /** The badge of a login that the provider refused, which turns skip. */
   refused: "Stopped working",
   connect: "Connect",
+  /** Connect's working word, and what screen readers hear while it runs. */
+  connecting: "Connecting…",
+  connectingHeard: (agent: LoginAgent) => "Connecting " + agent,
   connectWith: "Connect with",
   replace: "Replace",
   /** Replace's name on a refused login's row, which names the agent. */
   replaceName: (agent: LoginAgent) => "Replace " + agent,
   remove: "Remove",
+  /**
+   * Remove's question, over the row of the login that it removes, and the
+   * one consequence that the reader agrees to. The line names no login that
+   * serves next, because the copy contract narrates no fallback.
+   */
+  removeTitle: (agent: LoginAgent, scope: LoginScope) =>
+    "Remove " + whose(scope) + " " + agent + " login?",
+  removeLine: "Turns that run on it stop.",
+  /** Remove's working word, and what screen readers hear while it runs. */
+  removing: "Removing…",
+  removingHeard: (agent: LoginAgent) => "Removing " + agent + " login",
   loading: "Loading logins",
   readFailed: "Logins couldn’t load",
+  /**
+   * What a pane says where its logins would be, on a deployment without the
+   * key that seals logins: nothing failed, so it offers no Try again.
+   */
+  opensSoon: "Logins open soon.",
   title: (agent: LoginAgent) => "Connect " + agent,
   subscription: {
     before: "Run",
@@ -80,7 +110,7 @@ export const loginCopy = {
   apiKey: {
     text: (agent: LoginAgent, scope: LoginScope) =>
       "Paste an API key of " +
-      (scope === "personal" ? "your" : sample.workspace + "’s") +
+      whose(scope) +
       " " +
       providers[agent].account +
       " account.",

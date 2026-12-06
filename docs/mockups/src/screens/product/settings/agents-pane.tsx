@@ -24,7 +24,9 @@ import { SettingsSurface } from "./surface";
  * with the kind of its login and its menu, or Connect. The row of a refused
  * login says that it stopped working, with Replace. Members and reviewers
  * read the workspace's login with no control, because credential actions
- * are an owner's or an admin's. `agents-rows.tsx` draws the rows.
+ * are an owner's or an admin's. A deployment without the key that seals
+ * logins says that they open soon, where they would be. `agents-rows.tsx`
+ * draws the rows.
  */
 
 /** The agents that a login connects, in the order the panes list them. */
@@ -63,8 +65,8 @@ function Logins({
 }
 
 /**
- * An Agents pane in one of its four states, with the modal it opened, or
- * with its login refused.
+ * An Agents pane in one of its four states, with the modal it opened, with
+ * its login refused, or on a deployment that cannot hold logins.
  */
 export function AgentsPane({
   scope,
@@ -74,6 +76,7 @@ export function AgentsPane({
   modal,
   reader = "administrator",
   refused = false,
+  unavailable = false,
 }: {
   scope: LoginScope;
   state: ScreenState;
@@ -84,6 +87,8 @@ export function AgentsPane({
   reader?: LoginReader;
   /** Whether Mokly marked the pane's connected login as refused. */
   refused?: boolean;
+  /** Whether the deployment lacks the key that seals logins. */
+  unavailable?: boolean;
 }) {
   const pane = agentPanes[scope].id;
   const logins = state === "empty" ? {} : connectedLogins[scope];
@@ -97,7 +102,15 @@ export function AgentsPane({
       modal={modal}
       hidden={reader === "member" ? memberHiddenPanes : []}
     >
-      {state === "error" ? (
+      {unavailable ? (
+        // Nothing failed and nothing was refused: the deployment cannot seal
+        // a login, and every read says so. The pane says the one thing it
+        // knows, flush, where its logins would be, with no Try again, as
+        // Billing says that it opens soon.
+        <section className="fo-notice" role="status">
+          {loginCopy.opensSoon}
+        </section>
+      ) : state === "error" ? (
         <StateMessage
           title={loginCopy.readFailed}
           error

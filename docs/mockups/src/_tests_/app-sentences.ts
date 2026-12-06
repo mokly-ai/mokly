@@ -22,7 +22,11 @@ export type SentenceDeclaration =
  * no control at all, and the GitHub installation landings say their outcome in
  * a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
- * compared by the heading its accounts sit under.
+ * compared by the heading its accounts sit under. A deployment without the key
+ * that seals logins says that logins open soon in each Agents pane, with no
+ * control, and a member reads the workspace's Agents pane with no control, so
+ * those drawings are compared by the pane's own line and the badge of a
+ * refused login.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -41,6 +45,12 @@ export const sentences: Partial<
     },
   ],
   "product/settings/billing/unavailable": ["Billing opens soon."],
+  "product/settings/agents/unavailable": ["Logins open soon."],
+  "product/settings/workspace-agents/unavailable": ["Logins open soon."],
+  "product/settings/workspace-agents/member": [
+    "Members without a login of their own use these, then Mokly credits.",
+  ],
+  "product/settings/workspace-agents/member/refused": ["Stopped working"],
   "product/settings/sections/mac-app": [
     "Your name, email and GitHub connection",
   ],

@@ -1924,6 +1924,73 @@ My calls of 2026-12-05, from the drawings of a refused login:
 - On a phone the line wraps where it must, and the sheet keeps its compact
   height, because the line stops no message.
 
+**Calls from the login panes (Milestone 7)**
+
+My calls of 2026-12-05, from the work on the panes in `packages/app`:
+
+- The panes use the parts of the other settings panes: the app's own
+  components and settings parts over `@firna/ui`, as `packages/app/README.md`
+  says. Reason: `@mokly/ui` holds only the parts of the Browse shell, the app
+  imports none of them, and the drawings draw the panes with the settings
+  parts. The words "from `@mokly/ui` parts" came from the first plan of
+  2026-11-26.
+- Remove asks its question in a modal over the row, as every other Remove of
+  the settings dialog does, with Remove and Cancel. Reason: a removed login
+  ends each running turn on it (decision 401 D), a consequence that the
+  reader must agree to, and a write sent from a closed menu has no control
+  beside which its failure can stand. Left out: Conductive's Remove with no
+  question, because Mokly's settings ask before each removal.
+- A deployment without the key that seals logins answers each read with
+  `operation-unavailable`. The panes then say that logins open soon, where
+  the logins would be, with no Try again, as Billing says "Billing opens
+  soon.". Reason: nothing failed and nothing was refused, so a retry cannot
+  help.
+- Milestone 40 draws these writes before the panes build them, because no
+  drawing shows them and every other settings modal draws its write in
+  progress and its refusal.
+- Every Replace, the one in the row menu included, opens the Connect modal on
+  the kind of the stored login, as the Replace of a refused row does. Reason:
+  each Replace stores a new login under a new ID, the same write as a new
+  connect.
+
+My calls of 2026-12-05, from the drawings of Milestone 40:
+
+- Connect's write is drawn once, over the member's pane. Reason: both panes
+  open the same modal and send it with the same Connect.
+- While Connect's write runs, the pasted value, the kinds of login and Cancel
+  wait disabled, as the app's token create holds its modal.
+- The drawn refusal of Connect is a refusal while Mokly is busy, with Try
+  again, as the other settings refusals are drawn. A refused pasted value,
+  `validation-failed`, shows its cause on the one field of the subscription
+  and API key forms, as the token create does, and above Connect on the
+  endpoint form, as Create project does. Reason: the API does not say which
+  value of an endpoint it refused.
+- After a refusal, the pasted value stays in its field, unmarked, as the
+  password section of sign-in keeps the password.
+- The words: "Remove your Claude login?" and "Remove {workspace}’s Claude
+  login?", "Turns that run on it stop.", **Remove** and **Cancel**,
+  **Connecting…** and **Removing…**, heard as "Connecting Claude" and
+  "Removing Claude login", and "Logins open soon.".
+- "Logins open soon." takes the place of the whole Logins section, its
+  heading and its line included, as Billing's notice takes the place of its
+  whole body.
+- Remove's label is plain Remove, as GitHub's Remove is, and no drawing shows
+  a refused Remove, as none shows a refused GitHub Remove. The write-failure
+  rules of the settings dialog apply to it.
+- While Connect's write runs, neither Escape nor a press outside closes the
+  modal, as every settings modal with a write keeps its write. Found by the
+  docs of Milestone 41.
+- The subscription token, the API key and the endpoint's key use a new
+  `secret` field type, masked, with no saved password offered and no
+  keyboard rewrite. Reason: the `password` type tells the browser that the
+  field holds the reader's Mokly password, so a password manager can fill it
+  into a key field or save a pasted key as that password. Left out: the
+  value in plain text, because a pasted secret stays masked. Found by
+  Milestone 7.
+- The endpoint's address uses the `identifier` type, as the slug fields do,
+  so that a phone keyboard never capitalizes or corrects it. Found by
+  Milestone 7.
+
 **Session live notices (Milestone 5)**
 
 My calls of 2026-12-05. The protocol pages name the three kinds but not
@@ -2167,18 +2234,28 @@ tokens, API keys and own endpoints in the cloud gateway.
 
 Tags: ui
 
-Depends on: 1, 6, 23, 30, 38, 39
+Depends on: 1, 6, 23, 30, 38, 39, 40, 41, 42
 
-- [ ] Add the personal login pane and the workspace login pane in
-      `packages/app`, from `@mokly/ui` parts, with the Claude row only.
-- [ ] Show a refused login in the Claude row of both panes: the badge
+- [x] Add the personal login pane and the workspace login pane in
+      `packages/app`, from the parts of the other settings panes, as the
+      calls from the login panes say, with the Claude row only.
+- [x] Build the writes that Milestone 40 draws: the Connect write, the
+      Remove question and its write, and the panes of a deployment without
+      the login key.
+- [x] Show a refused login in the Claude row of both panes: the badge
       "Stopped working" and Replace, which opens the Connect modal, as the
       drawings of Milestone 38 show (decision 403 C).
-- [ ] Name each group of the settings rail by its section, as the drawings
+- [x] Name each group of the settings rail by its section, as the drawings
       do, so that assistive technology tells the two Agents panes apart.
-- [ ] Give the Agents drawings in
+- [x] Give the Agents drawings in
       `docs/mockups/src/_tests_/owners/agent-logins.ts` the app's files in
       place of their pending owners.
+- [x] Give the app's field the `secret` type of Milestone 42, and use it
+      and the `identifier` type in the Connect forms, as the drawings of
+      Milestone 42 do.
+
+The reports, the check logs and the screenshots of the panes are in
+`.context/agents-panel/m7/` and `.context/agents-panel/m7-check/`.
 
 ## Milestone 8: Model gateway
 
@@ -2344,6 +2421,13 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
+- [ ] Settle as design calls, and state in `agent-usage.md` and
+      `viewer-chrome-agent.md`, what the pages leave open about the lines
+      and notices over the composer: that only the starter reads the credit
+      line, whether the credit line stays under a finished turn, where the
+      limit refusal stands, and whether the line of a skipped login stands
+      over a draft tab's composer. Found by the docs of Milestone 39 on
+      2026-12-05.
 - [ ] Propose, as one decision, how the app opens the Agent tab's phone sheet
       at its expanded height where a notice stands under the log, as
       `viewer-chrome-agent.md` requires: `@mokly/viewer` keeps the sheet's
@@ -2801,16 +2885,74 @@ The protocol pages hold the words of the panel and the panes, as
 `agent-usage.md` holds the credit lines. The drawings of Milestone 38 add
 words that no page states yet.
 
-- [ ] State in `settings-dialog.md`, "Agents Panes", that a refused row says
+- [x] State in `settings-dialog.md`, "Agents Panes", that a refused row says
       "Stopped working" with Replace, and that Replace opens the Connect
       modal on the kind of the stored login.
-- [ ] State in `agent-logins.md`, "Login Order", and in
+- [x] State in `agent-logins.md`, "Login Order", and in
       `viewer-chrome-agent.md`, "The Agent Tab", the line of a turn that
       skipped a refused login: its words, its place over the composer and
       the credit line, Replace on the line of the starter's own login only,
       who reads it, when it shows, and that the phone sheet keeps its
       compact height, as for the credit line, as the calls from the mockups
       of Milestone 38 say.
+
+The report of the docs implementor is in `.context/agents-panel/m39/`.
+
+## Milestone 40: Mockups of the login writes
+
+Tags: mockup
+
+Depends on: 1, 38
+
+Milestone 7 found that no drawing shows the writes of the Agents panes, while
+every other settings modal draws its write in progress and its refusal. The
+calls from the login panes in the design say what to draw.
+
+- [x] Draw the Connect modal's write: Connect busy while it runs, and a
+      refused connect with the registered write-failure fragment.
+- [x] Draw Remove: the question in a modal over the row, in both panes, and
+      its write in progress.
+- [x] Draw the Agents panes of a deployment without the login key.
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test the
+      changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      drawings show.
+
+The report of the drawings, the check logs and the screenshots are in
+`.context/agents-panel/m40/`.
+
+## Milestone 41: Docs of the login writes
+
+Depends on: 40
+
+- [x] State in `settings-dialog.md`, "Agents Panes", the words of the
+      drawings of Milestone 40: the Connect write, the Remove question and
+      its write, and the panes of a deployment without the login key. The
+      section moved to its own page, `settings-dialog-agents.md`, because the
+      new words passed the 250-line cap of `settings-dialog.md`.
+
+The report of the docs implementor is in `.context/agents-panel/m41/`.
+
+## Milestone 42: Mockups of the login fields
+
+Tags: mockup
+
+Depends on: 40
+
+The Connect forms of Milestone 7 found two field types in the drawings that
+misbehave in a browser. The calls from the login panes in the design say
+what to draw.
+
+- [x] Give the registered input a `secret` type, which masks its value,
+      asks for no saved password and is never rewritten by the keyboard, and
+      draw the subscription token, the API key and the endpoint's key with
+      it.
+- [x] Draw the endpoint's address with the `identifier` type, as the slug
+      fields are drawn.
+- [x] Run the mockup checks named in `docs/mockups/README.md`.
+
+The report and the screenshots are in `.context/agents-panel/m7/`, with the
+names `m42-*`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
@@ -2885,6 +3027,8 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `agent-reader-line-sheet-height.md`, from the review of Milestone 38, and
   `static-build-fails-after-an-imported-stylesheet-edit.md`, which the
   mockup work of Milestones 30 and 38 met.
+- `token-create-drawing-misses-write-states.md`, which the mockup work of
+  Milestone 40 found.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 
