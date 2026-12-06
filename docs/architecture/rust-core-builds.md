@@ -1,5 +1,7 @@
 # Rust Core Builds And Changes
 
+Status: A build without Changes, and a build whose base preparation makes Changes unavailable, do not run the view pass yet. They still capture the head, and the static output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
+
 This page continues the [Rust core architecture](./rust-core.md). It describes
 how the components of the Rust core work together when `build` and `publish`
 write a catalogue, and when Serve and the builds compare two commits. The
@@ -72,23 +74,47 @@ closing work: validation, catalogue-wide comparison, strict check,
 The [memory section](#memory) says what the view pass holds. A failed build
 removes the private stage, so the output directory stays unchanged.
 
+## Build Without Changes
+
+A build without Changes runs the same view pass with no base side, under the
+[scope of the view pass contract](../protocol/mokly-build-pass.md#scope). A
+build whose base preparation makes Changes unavailable continues in the same
+way after that preparation.
+
+```text
+head preparation
+        |
+        v
+view pass, a sliding window of head views:
+  head read and validation -> writes to the private stage
+        |
+        v
+closing work: head validation, strict check, remaining writes,
+              input check, installation
+```
+
+1. The CLI prepares the head, as in a build with Changes.
+2. In the view pass, the head graph reads and validates each view at its
+   turn, and the static output writes its current document to the private
+   stage. The view then leaves the window, and only the facts that the
+   closing work needs stay in memory.
+3. The closing work runs the closing validation of the head across views,
+   the strict check, the remaining writes, the input check, and
+   installation. It runs no catalogue-wide comparison.
+
 ## Captures
 
 A capture holds the rendered views of one side beside the render cache, under
 the [capture contract](../protocol/mokly-comparison-capture.md). A later read
-of a kept view restores it without a render.
+of a kept view restores it without a render. Only Serve keeps a capture, and
+only of its base.
 
-- A build without Changes captures the head during the build check. The
-  static output reads that capture. An uncaptured head document uses the head
-  source, which renders it again only after the document leaves the render
-  cache.
 - Serve classifies Changes in background work. It captures each base that it
   prepares. It keeps one captured base, with its graph, sources, and leases,
   between classifications while the merge base and the base inputs stay the
   same.
-- A build with Changes captures no side. When the base preparation makes
-  Changes unavailable, the build captures the head and follows the head-only
-  flow.
+- `build` and `publish` capture no side, with or without Changes. They read
+  each view in the view pass.
 
 ## Comparison Model
 
@@ -111,16 +137,15 @@ Comparison works on trees, never on text offsets. The
 ## Memory
 
 - The [window of the view pass](../protocol/mokly-build-pass.md#window) bounds
-  the views in flight by a view count, not by bytes. The
-  [lead buffer](../protocol/mokly-build-pass.md#lead-reads) keeps packed head
-  views until their slots start, and a byte bound stops new lead reads.
+  the views in flight by a view count, not by bytes. In a build with Changes,
+  the [lead buffer](../protocol/mokly-build-pass.md#lead-reads) keeps packed
+  head views until their slots start, and a byte bound stops new lead reads.
 - The facts that the closing work needs stay in memory, at most until
-  installation: the validation records of both sides, the comparison facts of
+  installation: the validation records of each side, the comparison facts of
   each view, the usage of each head view, and the record of each written file.
   So the memory of a build grows with the number of views and output files,
   not with the bytes of their documents, as the
   [output transaction](../protocol/mokly-export.md#output-transaction) says.
-- Each capture has its own byte bound, separate from the render cache. Serve
-  keeps at most one base capture between classifications. Inputs above the
-  bound of a side read the sources of that side: the pinned base sources for
-  the base, and the head sources for the head.
+- Serve's base capture has its own byte bound, separate from the render cache.
+  Serve keeps at most one base capture between classifications. Base views
+  above that bound read the pinned base sources.

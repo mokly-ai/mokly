@@ -1,5 +1,7 @@
 # Comparison Generation And Serving
 
+Status: A build without Changes, and a build whose base preparation makes Changes unavailable, still capture the head before they write, and the output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
+
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
@@ -146,9 +148,10 @@ Command shutdown cancels both current and base work, the kept base included.
 ## Base And Head Capture
 
 The [base and head capture contract](./mokly-comparison-capture.md) defines the
-bound, the kept views, the render window, and the later reads of each side's
-capture. The [build view pass](./mokly-build-pass.md) defines how a build with
-Changes renders, compares, and writes each view.
+bound, the kept views, the render window, and the later reads of the base
+capture of Serve. The [build view pass](./mokly-build-pass.md) defines how
+`build` and `publish` render and write each view, and how a build with Changes
+compares each view.
 
 ## View Comparison Reuse
 

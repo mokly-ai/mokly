@@ -1,17 +1,41 @@
 # Build View Pass
 
-This page defines the view pass of a build with Changes. A build with Changes
+Status: A build without Changes does not run the view pass yet. It still renders every head view into a head capture before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves both into the view pass with no base side.
+
+This page defines the view pass of `mokly build` and `mokly publish`. Several
+views are in the view pass at once, each at its own step. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the
-[publication option](./mokly-publication.md#publication-option). In the view
-pass, each view goes through its head read, its base read, its comparison,
-and its writes. Several views are in the view pass at once, each at its own
-step. An equal-key view is a view whose
-[document key](./mokly-shell-delivery.md#catalogue-index) is the same on both
-sides. This page expands the
+[publication option](./mokly-publication.md#publication-option). An equal-key
+view is a view whose [document key](./mokly-shell-delivery.md#catalogue-index)
+is the same on both sides. This page expands the
 [comparison serving contract](./mokly-comparison-serving.md#build-and-publish)
 and the [output transaction](./mokly-export.md#output-transaction).
 
-Serve and a build without Changes do not run the view pass. They follow the
+## Scope
+
+Every `build` and `publish` runs the view pass. In a build with Changes, each
+view goes through its head read, its base read, its comparison, and its
+writes. A build without Changes runs the view pass with no base side, and so
+does a build whose base preparation makes Changes unavailable. Such a pass
+reads, validates, and writes each view at its turn. It keeps the facts that
+the closing validation needs, and it keeps no head capture.
+
+Decision by Cal on 2026-12-05: a build without Changes runs the view pass with
+no base side and keeps no head capture. So each view renders and writes once,
+memory does not grow with the catalogue, and all builds follow one flow.
+Rejected: a parallel second render of each view that a head capture drops,
+because the head capture and a second flow stay. Rejected: a private disk
+store for each view that does not fit a head capture, because disk use grows
+with the catalogue, and the head capture and a second flow stay. Rejected: the
+[render store](./mokly-render-store.md) for each view that a head capture
+drops, because each read back costs a disk read and a decode, a view that the
+store does not hold still renders again, and the head capture and a second
+flow stay. Rejected: a larger head capture bound, because memory then grows
+with the catalogue, and no fixed bound fits every catalogue. Rejected: a disk
+tier for the render cache, because the render cache serves Serve too, and its
+eviction order does not follow the order of the output writes.
+
+Serve does not run the view pass. It follows the
 [capture contract](./mokly-comparison-capture.md).
 Decision: Serve keeps its own flow. Rejected: the view pass in Serve, because
 Serve keeps a prepared base across edits, and the view pass keeps no base.
@@ -29,11 +53,18 @@ A build with Changes runs in this order:
 5. The view pass over every view.
 6. The base views that no view comparison reads, such as the views of a base
    entry whose path a current entry of another kind takes.
-7. The [closing work](#closing-work) and installation.
+7. The [closing work](./mokly-build-pass-closing.md#closing-work) and
+   installation.
 
-No head view renders before the base preparation ends. When the base
-preparation makes Changes unavailable, the build captures the head and follows
-the head-only assembly flow.
+No head view renders before the base preparation ends.
+
+A build without Changes runs the configuration, the output reservation, and
+the capture of the [input fingerprint](./mokly-export-fingerprint.md). Then it
+runs the head preparation, the view pass over every view with no base side,
+the [closing work](./mokly-build-pass-closing.md#closing-work), and
+installation. When the base preparation of a build with Changes makes Changes
+unavailable, the build pairs no moves. It continues with the view pass and the
+closing work of a build without Changes.
 
 Decision: a build with Changes runs the view pass. Rejected: the stage order,
 which renders each whole side into a capture before the next stage starts,
@@ -60,7 +91,7 @@ Each side of a build with Changes has a handle on the same
 and fragment keys, the base can reuse a head render. The head reads only head
 renders. If move pairing or an earlier comparison renders an item on the base
 first, the head renders the item when it needs it. Stylesheets share entries
-by output identity. Serve shares equal keys in both directions.
+by output identity.
 
 Decision: in a build with Changes, render sharing goes one way, from the head
 to the base. Rejected: two-way sharing in builds, because a base render could
@@ -83,24 +114,33 @@ Serve shares, and the held documents push other documents out.
 
 The window of the view pass holds a view from the moment the view enters it
 until the end of the writes of the view. Each view in the window has a slot.
-Views enter the window in stream order, which follows the entry pairs of move
-pairing. The worker count of a build is the core count, with no upper limit.
-The view pass runs its slots on twice that worker count of threads, the pass
-threads. The window holds at most four views per pass thread, so 32 views on
-four cores. Only the view count bounds the window. The size of each output
-file follows the [assembly rule](./mokly-export.md#assembly-and-installation).
+The worker count of a build is the core count, with no upper limit. Only the
+view count bounds the window. The size of each output file follows the
+[assembly rule](./mokly-export.md#assembly-and-installation). In a build with
+Changes, views enter the window in stream order, which follows the entry pairs
+of move pairing. The view pass runs its slots on twice the worker count of
+threads, the pass threads. The window holds at most four views per pass
+thread, so 32 views on four cores.
+
+In a view pass with no base side, views enter the window in
+[route order](./mokly-comparison-capture.md), and the window holds at most
+twice the worker count of views. The sidecar capacity limits how many of them
+render at once. Decision: such a pass keeps its views in a window. Rejected:
+one view at a time, because most views of a large catalogue then render on one
+sidecar.
 
 ## Slot Read Limits
 
-Each read of a slot holds a permit of its side while it runs, also the head
-read of a view that has no base side. Each [lead read](#lead-reads) holds a
-head permit, because a lead read counts as a head read. A read inside another
-read uses the permit of the outer read. The read capacity is the smaller of
-the core count and the [sidecar capacity](./mokly-sidecar-memory.md#capacity).
-The build reads it when the view pass starts. At any time, the reads that hold
-a permit never pass the read capacity. Of the waiting reads of one side, the
-read of the earliest view in stream order starts first. A waiting base read
-whose thread runs a [lead read](#lead-reads) holds back no other base read. The
+The slot read limits are rules of a build with Changes. Each read of a slot
+holds a permit of its side while it runs, also the head read of a view that
+has no base side. Each [lead read](#lead-reads) holds a head permit, because a
+lead read counts as a head read. A read inside another read uses the permit of
+the outer read. The read capacity is the smaller of the core count and the
+[sidecar capacity](./mokly-sidecar-memory.md#capacity). The build reads it
+when the view pass starts. At any time, the reads that hold a permit never
+pass the read capacity. Of the waiting reads of one side, the read of the
+earliest view in stream order starts first. A waiting base read whose thread
+runs a [lead read](#lead-reads) holds back no other base read. The
 [root scheduling rules](./mokly-sidecar-root-scheduling.md#view-pass-reads)
 give how a read finds a process.
 
@@ -142,11 +182,12 @@ capacity of one, because it keeps a second flow for builds with Changes.
 
 ## Lead Reads
 
-A lead read reads the head of a view before the slot of the view starts. A
-slot starts when a pass thread takes it, so a slot can wait in the window
-before it starts. Lead reads run at a read capacity of one, and below the core
-count. A thread whose base read waits for its permit makes a lead
-read when a head read could start and no head read waits. It reads the
+A lead read reads the head of a view before the slot of the view starts. Lead
+reads are rules of a build with Changes too, because only a base read that
+waits starts one. A slot starts when a pass thread takes it, so a slot can
+wait in the window before it starts. Lead reads run at a read capacity of one,
+and below the core count. A thread whose base read waits for its permit makes
+a lead read when a head read could start and no head read waits. It reads the
 earliest view in stream order that has a head side, has no lead read yet, and
 comes after each view whose slot has started. That view can be beyond the
 window, or in the window while its slot waits for a pass thread. The lead read
@@ -202,47 +243,7 @@ only the facts that the closing work needs. Rejected: a base capture that the
 view pass fills, because it holds a whole side. Rejected: base reads through
 the render cache after the view pass, because they render views again.
 
-## Closing Work
+## Closing Work And Failures
 
-After the view pass, the build runs its closing work in this order:
-
-1. The closing validation of both sides. It reports view failures in
-   [route order](./mokly-comparison-capture.md) and runs the checks that need
-   every view, such as the [link validation](./mokly-link-validation.md)
-   across views. Head failures take precedence over base failures.
-2. The catalogue-wide comparison. It computes CSS attribution, the affected
-   consumers, the entry classification, and the Changes result from every view
-   comparison.
-3. The strict check. With `--strict`, a counted
-   [build warning](./mokly-build-warnings.md#strict-mode) fails the build.
-4. The release of idle sidecars. The build ends each idle sidecar. A later
-   request that uses one of those slots starts a new process. Serve keeps its
-   sidecars.
-5. The remaining writes: the files that need every view, such as the public
-   files, the entry details, the index, and the ownership marker.
-6. The input check and installation.
-
-A failed strict check removes the private stage, so the output directory and
-the published catalogue stay unchanged.
-
-## Failures
-
-A head failure fails the build. A failed [lead read](#lead-reads) is a head
-failure too. After the first head failure, the view pass starts no more base
-reads and writes no more files. It still renders and validates every other
-head view, so that the closing head validation reports every head failure.
-
-A base failure stops the comparisons and the comparison writes. The view pass
-still reads every other base view. From the full set of base failures, the
-[base failure policy](./mokly-base-preparation.md#shared-render-runtime)
-chooses between Changes unavailable and a failed build. When Changes is
-unavailable, the output still holds every head page. The head page of a view
-whose lead read no slot took comes from that packed read, with no second
-render. The output has no comparison generation and no removed entry. A
-comparison failure for another reason fails the build. When both sides fail,
-the build reports the head failures.
-
-A failed build removes its private stage, so the output directory and the
-published catalogue stay unchanged. Cancellation, the input check, and a
-cleanup failure follow the
-[static build contract](./mokly-export.md#assembly-and-installation).
+The [closing work and failures page](./mokly-build-pass-closing.md) defines
+the work after the view pass and the outcomes of head and base failures.
