@@ -66,7 +66,12 @@ impl Replica {
                 replica.origin = Some(format!("http://{address}"));
             }
             if replica.origin.is_some()
-                && replica.request(Method::GET, "/v1/session").send().is_ok()
+                && replica
+                    .request(Method::GET, "/v1/session")
+                    .timeout(deadline.saturating_duration_since(Instant::now()))
+                    .send()
+                    .is_ok()
+                && Instant::now() < deadline
             {
                 break;
             }
