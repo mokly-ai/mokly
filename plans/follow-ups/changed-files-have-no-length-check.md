@@ -29,6 +29,7 @@
   - The three open items under Previous examples are current cases of the class.
   - `plans/follow-ups/operator-docs-pass-300-lines.md` asks whether to split four long runbooks. Option B here would turn that choice into a gate rule.
   - [`plans/follow-ups/viewer-stage-mockup-passes-300-lines.md`](https://github.com/mokly-ai/mokly-cloud/blob/164d73db2601d451392a3bfb13b0f918345807b6/plans/follow-ups/viewer-stage-mockup-passes-300-lines.md), a long source file of the old cloud repository. The changed-file length audit now covers that class.
+  - `plans/follow-ups/ratchet-test-passes-the-file-cap.md`: the same code. Its option C makes the Repository suite run this audit on every scoped file, not only on changed files. If option B here and option C there both apply, the gate checks the Markdown files of option B on each run. So the cap table of option B must hold each file past its limit, as it already says. Both options change the same texts: the rule at `AGENTS.md:151-155`, the summary and the scope paragraph at `xtask/README.md:18-20` and `:185-192`, and the Length Audits section of `docs/protocol/ci-verification-repository.md`. That page has 250 lines, its limit. Neither item waits for the other.
 - **Recommendation:** B. It reports a long doc in the change that grows it, as the audit already does for code and protocol docs.
 - **Action:** ask the user, because condition 3 holds: B adds a new gate rule.
 
