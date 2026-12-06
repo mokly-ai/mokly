@@ -39,6 +39,8 @@ notice in its write transaction. Postgres delivers the notice after commit.
 Build triggers call it on build and log chunk inserts. A build update calls
 it when a field of the build view or the stored log completion flag changes.
 See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
+Agent branch, session and event triggers call it for the writes listed in
+[Agent session notices](../../docs/protocol/cloud/agent-sessions.md#notices).
 
 The agent branch table holds each project's unique branch names, start
 branches and creators. Session rows reference their project and agent branch,
@@ -129,6 +131,7 @@ the existing rows are preserved.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
 - Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
+- Adds the agent branch, session and event notice triggers and their rollback. [Agent live notices migration](./migrations/202612051130_agent_live_notices/)
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
