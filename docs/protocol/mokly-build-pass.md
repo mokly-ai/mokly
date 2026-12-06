@@ -18,11 +18,12 @@ view goes through its head read, its base read, its comparison, and its
 writes. A build without Changes runs the view pass with no base side, and so
 does a build whose base preparation makes Changes unavailable. Such a pass
 reads, validates, and writes each view at its turn. It keeps the facts that
-the closing validation needs, and it keeps no head capture.
+the closing work needs, and it keeps no head capture.
 
 Decision by Cal on 2026-12-05: a build without Changes runs the view pass with
 no base side and keeps no head capture. So each view renders and writes once,
-memory does not grow with the catalogue, and all builds follow one flow.
+and all builds follow one flow. Memory does not grow with the bytes of the
+output, as the [output transaction](./mokly-export.md#output-transaction) says.
 Rejected: a parallel second render of each view that a head capture drops,
 because the head capture and a second flow stay. Rejected: a private disk
 store for each view that does not fit a head capture, because disk use grows
@@ -116,11 +117,11 @@ The window of the view pass holds a view from the moment the view enters it
 until the end of the writes of the view. Each view in the window has a slot.
 The worker count of a build is the core count, with no upper limit. Only the
 view count bounds the window. The size of each output file follows the
-[assembly rule](./mokly-export.md#assembly-and-installation). In a build with
-Changes, views enter the window in stream order, which follows the entry pairs
-of move pairing. The view pass runs its slots on twice the worker count of
-threads, the pass threads. The window holds at most four views per pass
-thread, so 32 views on four cores.
+[assembly rule](./mokly-export.md#assembly-and-installation). In a view pass
+with a base side, views enter the window in stream order, which follows the
+entry pairs of move pairing. The view pass runs its slots on twice the worker
+count of threads, the pass threads. The window holds at most four views per
+pass thread, so 32 views on four cores.
 
 In a view pass with no base side, views enter the window in
 [route order](./mokly-comparison-capture.md), and the window holds at most
@@ -131,13 +132,13 @@ sidecar.
 
 ## Slot Read Limits
 
-The slot read limits are rules of a build with Changes. Each read of a slot
-holds a permit of its side while it runs, also the head read of a view that
-has no base side. Each [lead read](#lead-reads) holds a head permit, because a
-lead read counts as a head read. A read inside another read uses the permit of
-the outer read. The read capacity is the smaller of the core count and the
-[sidecar capacity](./mokly-sidecar-memory.md#capacity). The build reads it
-when the view pass starts. At any time, the reads that hold a permit never
+The slot read limits are rules of a view pass with a base side. Each read of a
+slot holds a permit of its side while it runs, also the head read of a view
+that has no base side. Each [lead read](#lead-reads) holds a head permit,
+because a lead read counts as a head read. A read inside another read uses the
+permit of the outer read. The read capacity is the smaller of the core count
+and the [sidecar capacity](./mokly-sidecar-memory.md#capacity). The build reads
+it when the view pass starts. At any time, the reads that hold a permit never
 pass the read capacity. Of the waiting reads of one side, the read of the
 earliest view in stream order starts first. A waiting base read whose thread
 runs a [lead read](#lead-reads) holds back no other base read. The
@@ -183,8 +184,8 @@ capacity of one, because it keeps a second flow for builds with Changes.
 ## Lead Reads
 
 A lead read reads the head of a view before the slot of the view starts. Lead
-reads are rules of a build with Changes too, because only a base read that
-waits starts one. A slot starts when a pass thread takes it, so a slot can
+reads are rules of a view pass with a base side too, because only a base read
+that waits starts one. A slot starts when a pass thread takes it, so a slot can
 wait in the window before it starts. Lead reads run at a read capacity of one,
 and below the core count. A thread whose base read waits for its permit makes
 a lead read when a head read could start and no head read waits. It reads the

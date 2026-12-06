@@ -137,9 +137,10 @@ Comparison works on trees, never on text offsets. The
 ## Memory
 
 - The [window of the view pass](../protocol/mokly-build-pass.md#window) bounds
-  the views in flight by a view count, not by bytes. In a build with Changes,
-  the [lead buffer](../protocol/mokly-build-pass.md#lead-reads) keeps packed
-  head views until their slots start, and a byte bound stops new lead reads.
+  the views in flight by a view count, not by bytes. In a view pass with a
+  base side, the [lead buffer](../protocol/mokly-build-pass.md#lead-reads)
+  keeps packed head views until their slots start, and a byte bound stops new
+  lead reads.
 - The facts that the closing work needs stay in memory, at most until
   installation: the validation records of each side, the comparison facts of
   each view, the usage of each head view, and the record of each written file.

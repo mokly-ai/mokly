@@ -14,14 +14,16 @@ After the view pass, the build runs its closing work in this order:
    checks that need every view, such as the
    [link validation](./mokly-link-validation.md) across views. Head failures
    take precedence over base failures.
-2. In a build with Changes, the catalogue-wide comparison. It computes CSS
-   attribution, the affected consumers, the entry classification, and the
-   Changes result from every view comparison.
+2. After a view pass with a base side, the catalogue-wide comparison. It
+   computes CSS attribution, the affected consumers, the entry classification,
+   and the Changes result from every view comparison.
 3. The strict check. With `--strict`, a counted
    [build warning](./mokly-build-warnings.md#strict-mode) fails the build.
-4. In a build with Changes, the release of idle sidecars. The build ends each
-   idle sidecar. A later request that uses one of those slots starts a new
-   process. Serve and a build without Changes keep their sidecars.
+4. After a view pass with a base side, the release of idle sidecars. The build
+   ends each idle sidecar. A later request that uses one of those slots starts
+   a new process. Serve keeps its sidecars. So does a build whose view pass has
+   no base side: a build without Changes, and a build whose base preparation
+   makes Changes unavailable.
 5. The remaining writes: the files that need every view, such as the public
    files, the entry details with the usage of each view, the index, and the
    ownership marker.

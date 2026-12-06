@@ -29,12 +29,13 @@ generation. Only Serve emits it, for the base capture under
 In every `build` and `publish`, the pass span `output.views` runs directly
 under `output.write`. It covers the [view pass](./mokly-build-pass.md) and the
 closing validation of each side. A build without Changes, and a build whose
-base preparation makes Changes unavailable, run that pass with no base side.
-In a build with Changes, `review.base-tree` covers the base preparation and
-runs directly under `output.write`, before `output.views`. `changes.classify`
-then covers the catalogue-wide comparison and the work after it, and
-`review.compare-views` runs under it with its `counts` record. `output.stage`
-starts after `changes.classify` ends and covers the closing writes.
+base preparation makes Changes unavailable, run that pass with no base side. In
+a build with Changes, `review.base-tree` covers the base preparation and runs
+directly under `output.write`, before `output.views`. After a view pass with a
+base side, `changes.classify` covers the catalogue-wide comparison and the work
+after it, and `review.compare-views` runs under it with its `counts` record.
+`output.stage` starts after `changes.classify` ends and covers the closing
+writes.
 
 The `counts` and `end` records of `output.views` carry these totals:
 
@@ -49,8 +50,8 @@ The `counts` and `end` records of `output.views` carry these totals:
 - `leadPeakBytes`, the highest charge of the lead buffer. This charge is an
   estimate, not measured RSS.
 
-The `start` record gives 0 for `leadViews` and `leadPeakBytes`. In a build
-with Changes, the `counts` and `end` records also carry these root totals:
+The `start` record gives 0 for `leadViews` and `leadPeakBytes`. In a view pass
+with a base side, the `counts` and `end` records also carry these root totals:
 
 - the [slot read limit](./mokly-build-pass.md#slot-read-limits) of each side
   at the start of the pass, and after its last growth;
