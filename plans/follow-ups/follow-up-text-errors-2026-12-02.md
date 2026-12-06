@@ -101,10 +101,6 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same cause. Its options change the item check, which missed the gaps
     of this item in the pull request above.
-  - [postcss-request-order-varies.md](./postcss-request-order-varies.md):
-    the fixed part. This item recorded that it did not link back to
-    `basic-stylesheet-chain.md`, and the serial-work branch added that back
-    link on 2026-12-03.
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here adds a report to it. Neither item

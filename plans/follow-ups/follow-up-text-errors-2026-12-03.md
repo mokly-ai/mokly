@@ -1,4 +1,4 @@
-# Sixteen follow-up items hold stale facts
+# Fifteen follow-up items hold stale facts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -12,10 +12,9 @@
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
   - `sidecar-bundle-row-fields.md:48`.
   - `follow-up-list-approval-state.md:31`.
-  - `follow-up-list-hides-item-choices.md:6` and `:42`.
+  - `follow-up-list-hides-item-choices.md:6` and `:43`.
   - `doc-splits-have-no-removal-audit.md:29`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
-  - `installed-module-watch-paths.md:163-169`.
   - `storybook-preset-outside-roots.md:111` and `:113`.
   - `encoded-marker-tokens.md:6`, `:21`, `:29`, and `:30`.
   - `prepare-only-describe.md:10`.
@@ -41,7 +40,9 @@
     through the project's own Vite setup.
 - **Background:**
   - Each entry names an item, the text that is wrong, and the fact that holds.
-    The line numbers hold on 2026-12-03, at the head of the branch above.
+    The line numbers hold on 2026-12-03, at the head of the branch above,
+    except `follow-up-list-hides-item-choices.md:43`. The serial-work branch
+    moved that line from 42 later, as the last entry says.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
@@ -90,7 +91,7 @@
       `futex-ai/skills`, at lines 6, 15, 21, and 25. Two more items name it:
       `follow-up-list-hides-item-choices.md:6` and
       `doc-splits-have-no-removal-audit.md:29`.
-    - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
+    - `follow-up-list-hides-item-choices.md:43` gives the reason "condition 6
       holds". The `decisions-and-findings` skill forbids a citation of a
       condition by its number.
     - The condition that holds, in words: D changes the shared `plans` skill
@@ -98,19 +99,6 @@
       that change.
   - Line pointers into code that the branch above did not change. Each arrow
     leads from the pointer, as the item writes it, to the target that holds:
-    - `installed-module-watch-paths.md:165`:
-      `crates/mokly-render/src/graph.rs:184` → `prepare_roots` at
-      `crates/mokly-render/src/graph.rs:228-240`, whose result the graph takes
-      as `stylesheet_roots` at line 248.
-    - `installed-module-watch-paths.md:167-169`:
-      `crates/mokly-render/src/bundle.rs:257`, line 272, and line 262 → the
-      class-map pass, `bundle_styles::prepare` at
-      `crates/mokly-render/src/bundle_styles.rs:131-197`.
-    - That pass compiles through `prepare_roots` at line 145, and at line 171,
-      line 178, and line 225. `fill_uncovered`, at lines 199 to 232, compiles
-      the CSS Modules that no root covers.
-    - The pass keeps only class maps, named exports, and input digests, so it
-      still drops the watch result of its compiles.
     - `storybook-preset-outside-roots.md:111`: `stylesheet_compiler.rs:165`,
       which that item places in `crates/mokly-render/src` → the uses of
       `resolution_files` at
@@ -206,7 +194,19 @@
       `crates/mokly-compare/src/validation_pass.rs:21`, at lines 169 to 170.
     - `crates/mokly-compare/src/reuse_optional.rs`, at line 171. Its rule for
       borrowed arenas is the doc comment at line 1.
-- **Problem:** Sixteen items hold facts that the code, a merge, or another
+  - Fixed on 2026-12-03: this item also recorded two stale pointers of
+    `installed-module-watch-paths.md` into the class-map pass. Its line 165
+    cited `crates/mokly-render/src/graph.rs:184`, and its lines 167 to 169
+    cited `crates/mokly-render/src/bundle.rs:257`, line 272, and line 262.
+    The serial-work branch
+    `calummoore/conductive-serial-work-in-base-prepare-m8mn` rewrote those
+    lines. They now cite `crates/mokly-render/src/graph.rs:228` for
+    `prepare_roots` and `crates/mokly-render/src/bundle_styles.rs:222` for
+    the bundle call of `fill_uncovered`, so the **Location** no longer lists
+    that item. The same branch added a **Related** entry above the
+    **Action** line of `follow-up-list-hides-item-choices.md`, which moved
+    that line from 42 to 43.
+- **Problem:** Fifteen items hold facts that the code, a merge, or another
   item contradicts, and line pointers that miss their targets. Some facts can
   mislead a fix. Two items count free lines on a sidecar page that has none,
   three items describe a stylesheet key that #664 changed, and one item counts
@@ -237,8 +237,10 @@
     apart from the link check, and a new gate needs the user.
 - **Wider fix:** None in this item. The open class fix is option C of
   `follow-up-checks-miss-claim-conditions.md`, in the shared skills. For line
-  pointers into code, no open item proposes a rule. The `documentation` skill
-  asks only for a search of `plans/` when a change removes or renames a name.
+  pointers into code, option C of `follow-up-pointers-anchor-on-symbols.md`
+  proposes symbol anchors in the shared `plans` skill, and it waits for the
+  user. The `documentation` skill asks only for a search of `plans/` when a
+  change removes or renames a name.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md),
     [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),
@@ -265,6 +267,16 @@
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
     item. Neither item waits for the other.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class. Its option C anchors code places on symbols, so that new
+    items stop adding hand-written lines that go stale like those here.
+    Neither item waits for the other.
+  - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the same
+    class and fix, for the line pointers whose targets the serial-work change
+    moves. One branch can fix both, and neither item waits for the other.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same class and fix, for line pointers that earlier changes moved. One
+    branch can fix both, and neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

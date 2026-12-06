@@ -143,8 +143,9 @@
     - `sidecar-loaded-state-selection.md:10` and line 41 cited line 171 for
       the slot that goes back to the idle queue when its request ends. That
       push was then in `Pool::release`, at line 215. Since #662 on
-      2026-12-02, both lines cite `pool.rs:173`. At `7701d9834` the push
-      `state.available.push_back(index)` is at line 228 of `Pool::release`.
+      2026-12-02, both lines cite `pool.rs:173`. On `main` at `ddb4bd310` and
+      on the serial-work branch, the push `state.available.push_back(index)`
+      is at line 220 of `Pool::release`.
   - On 2026-12-01, the perf follow-up refresh on branch
     `calummoore/perf-follow-ups-uoil` re-anchored 11 recorded pointers, with
     a symbol beside each. They were the 7 pointers of
@@ -279,10 +280,9 @@
     the same class. It proposes symbol anchors in the shared `plans` skill,
     so that new items stop adding hand-written lines.
   - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the
-    same class and the same fix. It records the pointers that the
-    serial-work change of 2026-12-03 moved. That record started in this item
-    and moved out, because this item would have passed 300 lines. One branch
-    can fix both items.
+    same class and the same fix. It records the pointers whose targets the
+    serial-work change, as narrowed on 2026-12-06, moves. Its first record
+    started in this item. One branch can fix both items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class and the same fix, an item that cites lines that a later
     change moved. Its option B replaces line ranges with section links.
@@ -312,6 +312,10 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md)
+    and [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same class and the same fix, for the stale facts and line pointers of
+    other items. One branch can fix all three items.
 - **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

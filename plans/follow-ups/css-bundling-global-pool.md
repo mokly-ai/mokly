@@ -154,9 +154,9 @@
     Under the Vite adapter, it first bundles each local root through
     `bundle_styles.rs:123` from `graph.rs:153`. These calls also bypass
     `RenderWorkers::stylesheets`.
-  - The class-map batch checks empty shared and local stores, distinct root
-    keys, and no live head store at `stylesheet_class_maps.rs:34-41`. Other
-    attempts call `bundle` for each root in order at line 50.
+  - The class-map batch checks empty shared and local stores and distinct
+    root keys at `stylesheet_class_maps.rs:34-36`, with no head-store check.
+    Other attempts call `bundle` for each root in order at line 50.
   - The class-map pass runs in each side preparation of a JavaScript catalogue,
     in Serve, `mokly build`, and `mokly publish`. The direct calls in the
     latter two commands can also use the global Rayon pool.
@@ -292,7 +292,7 @@
     `Session::resource`. Neither item waits for the other.
   - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
     call, the compile of `Session::resource` at
-    `crates/mokly-graph/src/evaluation.rs:35`. That item tests the render
+    `crates/mokly-graph/src/evaluation.rs:36`. That item tests the render
     cache insert after it. Neither item waits for the other.
   - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
     compilations. Step 5 here finds which threads run the bundles in
@@ -319,3 +319,7 @@
     Its options C and D make concurrent misses of one root wait for one
     compile, so fewer `lightningcss` runs repeat. Neither item waits for the
     other.
+  - `plans/follow-ups/closure-read-items-stale-facts.md`: it records facts of
+    this item. It asks to name the `lightningcss` bundler of the Vite path,
+    `delivery::bundle` at `crates/mokly-css/src/compiler.rs:111`, in the Vite
+    bullet of **Background**. Neither item waits for the other.

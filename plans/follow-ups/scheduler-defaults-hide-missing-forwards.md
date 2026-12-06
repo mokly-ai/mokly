@@ -246,11 +246,6 @@
     `CaptureWorkers`, whose early renders in Serve reach the capture pool
     through the `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
     `prefetch_tasks` body.
-  - `plans/follow-ups/one-shot-root-bound-depends-on-wiring.md`: the same
-    class and the same traits. Its option D adds a required root-bound method
-    with no default body to `RenderGeneration` and `RenderWorkers`, the same
-    kind of fix as B here. Both change every implementation of the two
-    traits.
   - `plans/follow-ups/serve-preparation-compresses-stylesheets.md`: its
     option E keeps the serial `stylesheets` default that B here removes, and
     its option F adds a new `RenderWorkers` call, the case that this item
@@ -268,10 +263,6 @@
     Its option C changes the type of `KeptStylesheet::encoded`, which the
     `kept_stylesheet` forward of `FrozenResources` passes. Neither item waits
     for the other.
-  - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same
-    class. Its option C adds a retained closure read with a default body.
-    `RecordingGeneration` must forward that read to keep the fast path and
-    record the closure read.
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same class. Its
     option C adds a usage read to `RenderGeneration` with a default that
     reads `render`, and `BaseReader` must forward it. Neither item waits for

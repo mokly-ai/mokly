@@ -19,8 +19,12 @@
     returns `CssError::RootRoute`. `portable` and `portable_segment` in
     `crates/mokly-css/src/paths.rs` hold the segment check.
   - The places that wrap the error in `RenderError::Css`:
-    - `crates/mokly-render/src/bundle_styles.rs:131-197`, `prepare`, in the
-      describe step.
+    - `crates/mokly-render/src/bundle_styles.rs:131-194`, `prepare`, in the
+      describe step, for the Vite bundles at line 174 and, through
+      `fill_uncovered`, the uncovered CSS Module files at line 224.
+    - `crates/mokly-render/src/bundle_class_maps.rs:25-56`, `roots`, in the
+      describe step, for the class-map roots outside Vite: line 36 for a head
+      attempt and line 44 for a base attempt.
     - `crates/mokly-render/src/bundle_style_roots.rs:79-87`,
       `stylesheet_closure`, which the describe step and the graph step call.
     - `crates/mokly-render/src/bundle_styles.rs:116-129`,

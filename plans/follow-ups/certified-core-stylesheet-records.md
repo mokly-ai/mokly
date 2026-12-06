@@ -112,10 +112,6 @@
     source of the stylesheet bytes and digest for Serve, build, and comparison
     reads, and it can reach `crates/mokly-render/src/stylesheet_store.rs`,
     which this item also changes. Design the two changes together.
-  - [stylesheet-cache-thrash.md](./stylesheet-cache-thrash.md): the same
-    files. Its options change the record charge and the eviction in
-    `crates/mokly-render/src/stylesheet_store.rs`, and a certificate here
-    adds to the charge of each core-only record.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
     the same record files. Its option F makes each record smaller, and the
     certificate here adds proofs to each core-only record, so both change

@@ -73,8 +73,8 @@
     the same class and the same fix, for line pointers into source files
     that later changes moved.
   - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the
-    same class and the same fix, for the line pointers into source files
-    that the serial-work change of 2026-12-03 moved.
+    same class and the same fix, for the line pointers whose targets the
+    serial-work change, as narrowed on 2026-12-06, moves.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

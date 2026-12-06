@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, finding 2 of review round 1.
 - **Location:** `crates/mokly-compare/src/comparison_preparation.rs:127-142`, where a paired view reads `retained_document_evidence` at line 131 and, when the identities differ, `retained_comparison_input` at line 141. `crates/mokly-compare/src/capture_generation.rs:80-89` and `:144-158`, the two reads of a view that Serve's base capture keeps, which each decode its packed closure at `:87` and `:146`. `crates/mokly-graph/src/view_validation.rs:216-233`, the two reads of a view pass session, which each clone the slot's closure at `:223` and `:231`. `crates/mokly-graph/src/session.rs:138-145` forwards both reads to it. `crates/mokly-graph/src/comparison_input.rs:65-70`, `RetainedDocumentEvidence`. `crates/mokly-graph/src/types.rs:145-150`, the doc comment and the default of `RenderGeneration::retained_document_evidence`, and the section "Captures and retained inputs" of `crates/mokly-graph/cache.md`, which describe this read. The forwarding readers `crates/mokly-compare/src/base_reader.rs:128-135` and `crates/mokly-compare/src/reuse_generation.rs:54-61`.
-- **Reason:** The fix changes `comparison_preparation.rs`, which the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` owned on 2026-12-03 and still edits, so the work waits until that branch merges.
+- **Reason:** The fix adds a read to `RenderGeneration` and changes each of its implementors, which goes beyond the diff of the branch that found it.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -41,4 +41,4 @@
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same class, a trait default that hides a missing forward in `RecordingGeneration`. C gives its new read no default body, so it adds no such default.
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same class. A capture read decodes data that its caller drops, and its option C adds a `RenderGeneration` read that `BaseReader` must forward.
 - **Recommendation:** C. It removes the second decode with one pure read and keeps the reads and checks of the changed branch.
-- **Action:** fix after merge, apply C, because the fix changes `comparison_preparation.rs`, which another open branch still edits.
+- **Action:** fix after merge, apply C, because C adds a read to `RenderGeneration` and changes each of its implementors, beyond the diff of the branch that found it.

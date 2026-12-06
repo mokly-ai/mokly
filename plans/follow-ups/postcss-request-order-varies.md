@@ -7,14 +7,14 @@
 - **Location:** `crates/mokly-graph/src/workers.rs:239`
   (`ThreadWorkers::stylesheets`), where the render workers bundle the
   stylesheet roots of one preparation in parallel, and
-  `crates/mokly-graph/src/graph.rs:198` (`plugin_inputs.extend` in
+  `crates/mokly-graph/src/graph.rs:199` (`plugin_inputs.extend` in
   `Graph::prepare_generation`), where the merge in root order chooses the
   stylesheet that the protected-file diagnostic names. Option A edits three
   contract pages: `docs/protocol/mokly-sidecar-postcss.md:25` (section
-  "Contexts"), `docs/protocol/mokly-imported-styles-postcss.md:22` to line
-  24 (section "PostCSS Module"), and
-  `docs/protocol/mokly-imported-styles-errors.md:71` (the row of the
-  protected-file diagnostic).
+  "Contexts"), `docs/protocol/mokly-imported-styles-postcss.md:24` to line
+  26 (section "PostCSS Module"), and
+  `docs/protocol/mokly-imported-styles-errors.md:116` (the row of the
+  protected-file diagnostic, in section "Build (`build-invalid`)").
 - **Reason:** Each choice changes the PostCSS contract or gives back part of
   the parallel gain of PR #228, so the user decides.
 
@@ -45,7 +45,7 @@
     `ClassMapPath::BaseSerial` in
     `crates/mokly-render/src/bundle_class_maps.rs`.
   - `Graph::prepare_generation` merges the plugin inputs of the roots in
-    root order at `crates/mokly-graph/src/graph.rs:198`, so the last root
+    root order at `crates/mokly-graph/src/graph.rs:199`, so the last root
     that lists a file is the stylesheet that the protected-file diagnostic
     names.
 - **Problem:** A plugin that keeps state across the stylesheets of one
@@ -66,14 +66,14 @@
     - `docs/protocol/mokly-sidecar-postcss.md:25`, in "Contexts", says that
       the core sends one request of a context at a time. Add that the order
       of these requests is not fixed.
-    - `docs/protocol/mokly-imported-styles-postcss.md:22` to line 24, in
+    - `docs/protocol/mokly-imported-styles-postcss.md:24` to line 26, in
       "PostCSS Module", says that the plugins of a context serve every
       stylesheet of that context. Add that a plugin must not keep state
       across these stylesheets.
-    - `docs/protocol/mokly-imported-styles-errors.md:71` is the row of the
+    - `docs/protocol/mokly-imported-styles-errors.md:116` is the row of the
       protected-file diagnostic. State that it names the last stylesheet in
       root order that lists the file. The code keeps this rule: the merge at
-      `crates/mokly-graph/src/graph.rs:198` already runs in root order. A
+      `crates/mokly-graph/src/graph.rs:199` already runs in root order. A
       stateful plugin can still change which roots list the file, so the
       diagnostic can still name another stylesheet between runs.
   - **B.** Fix the request order of each context: each root waits for its
@@ -133,10 +133,6 @@
     the shared context entry, and C here gives each result of a context the
     evidence of the whole context. Both change how context evidence attaches
     to records.
-  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: it recorded that
-    this item did not link back to `basic-stylesheet-chain.md`. The
-    serial-work branch added that back link on 2026-12-03, and that item
-    states the fix.
   - `plans/follow-ups/graph-preparation-compiles-roots-twice.md`: the same
     request order. Its option B changes the order in which graph preparation
     asks for roots, and its options C, D, and E hand graph preparation bundles

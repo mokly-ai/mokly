@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a new problem that the check of finding 3 of review round 1 found outside the diff.
 - **Location:** `crates/mokly-graph/src/document_codec.rs:82-91`, `EncodedView::comparison_identity`. It calls `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31-58` and `write_payload` at `document_codec.rs:114-129`, which flattens the tree with `document_nodes::flatten` at line 119. Its two product callers are `crates/mokly-compare/src/comparison_preparation.rs:272`, in `head_identity`, the head side of each proof in Serve, and `crates/mokly-graph/src/view_validation.rs:40-44`, `SlotInput::identity`, both sides of each proof in the view pass. The proof is at `comparison_preparation.rs:127-142`. Serve's base capture keeps each view's identity in `CapturedView.identity`, `crates/mokly-compare/src/comparison_capture.rs:55`, and its encoding copies the same metadata at `document_codec.rs:58`.
-- **Reason:** Nobody measured the gain, and options D and E edit `comparison_preparation.rs`, which the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` also edits.
+- **Reason:** Nobody measured the gain.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -46,4 +46,4 @@
   - `plans/follow-ups/compact-tier-packed-facts.md`: its option B changes the encoder that also copies the metadata at `document_codec.rs:58`. Do that item first, or keep this change to `comparison_identity`.
   - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same shared composition. After a compact restore, the base read of an equal-key view gets a second copy with a different pointer, so D here cannot skip its hashes. Option A there gives the base the pointer of the head in that case too.
 - **Recommendation:** E. It removes both hashes of each shared pair, up to 4,140 of 6,868 pairs on #709, and the copies of every other proof. On 2026-12-03 the recommendation changed from A to B, because A had no held identity to read. It changed to E later that day, because the view pass hashes both sides of each pair since commit `b37b5e2b0`.
-- **Action:** fix after merge, apply E, because nobody measured the gain, and D edits `comparison_preparation.rs`, which another open branch also edits.
+- **Action:** fix after merge, apply E, because nobody measured the gain.
