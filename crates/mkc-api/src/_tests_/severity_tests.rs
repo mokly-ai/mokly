@@ -8,22 +8,18 @@ use rpc_error::{RpcError, Severity};
 
 use crate::error::ApiError;
 use crate::error_samples::samples;
+use crate::response::reason_status;
 
 #[test]
 fn every_error_has_the_status_appropriate_logging_severity() {
     let mut tested = BTreeSet::new();
     for sample in samples() {
         let rpc = RpcError::from(sample.error);
-        let served = match rpc.reason() {
-            "upload-unsupported-version" => 426,
-            "upload-timeout" => 408,
-            "upload-expired" => 410,
-            _ => rpc.status_code_u16(),
-        };
-        let expected = if served < 500 {
-            Severity::Warn
-        } else {
+        let status = reason_status(rpc.reason(), rpc.code());
+        let expected = if status.is_server_error() {
             Severity::Error
+        } else {
+            Severity::Warn
         };
         assert_eq!(rpc.severity(), expected, "{}", rpc.reason());
         assert_eq!(rpc.log_record().severity, expected);

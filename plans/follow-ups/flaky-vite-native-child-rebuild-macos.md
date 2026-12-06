@@ -1,6 +1,6 @@
 # Stabilize the Vite native child rebuild test
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** High, because four
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High, because six
   recorded failures show the problem. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the CI of pull request #605, a plan-only change
@@ -10,7 +10,7 @@
   and its wait `Serve::ready` at
   `crates/mokly-cli/tests/serve_js/support.rs:184-230`.
 - **Reason:** Each recorded failure came on a branch that does not change this
-  test, and each passed on a rerun, so the fix needs its own branch.
+  test, so the fix needs its own branch.
 
 - **Source:** Implementation.
 - **Category:** Test.
@@ -60,6 +60,16 @@
     earlier failures at `7e220ad49`, `33cd4cec3` and `1a86f5182` do not
     contain `d06eb3fd3`, so the flake happened before that change too. The
     test then passed 10 of 10 runs alone.
+  - On 2026-12-06 the test failed twice in the macOS native job of pull
+    request #742, branch `calummoore/mokly-connect-201-d-connect-routes-o7bs`
+    at `d2d2b1423`, in
+    [CI run 47624431637](https://github.com/mokly-ai/mokly/actions/runs/47624431637),
+    with the same panic at `watch_tests.rs:106:5` and `>Before</h1>` in the
+    document. The second failure was the one rerun of the failed job, so
+    this time the rerun did not pass. That branch changes no file under
+    `crates/mokly-cli` or `crates/mokly-watch`, and no Cargo file. The
+    same test passed in the macOS native job of pull requests #733, #736
+    and #739 into the same base branch.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.

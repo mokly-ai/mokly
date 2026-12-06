@@ -26,6 +26,7 @@ use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
 use crate::builds::service::{BuildsApi, BuildsService};
 use crate::connect::link::{ConnectLinkListener, HyperReplicaScreenClient, LinkListenerOptions};
+use crate::connect::service::ConnectService;
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_composition::{GitHubComposer, GitHubComposition};
@@ -187,6 +188,12 @@ impl ConfiguredApplicationFactory {
             &publishing,
             runtime.clone(),
         );
+        let connect = Arc::new(ConnectService {
+            store: store.clone(),
+            runtime: runtime.clone(),
+            app_origin: settings.app_origin.clone(),
+            api_origin: settings.api_origin.clone(),
+        });
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -201,6 +208,7 @@ impl ConfiguredApplicationFactory {
                 access: publishing.access,
                 viewer: publishing.viewer,
                 preview_hash_slots: Default::default(),
+                connect,
             }),
             github_worker: integration.worker,
             check_worker: integration.checks,

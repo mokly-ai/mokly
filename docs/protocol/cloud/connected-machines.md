@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: Not built yet. [Milestone 7](../../../plans/mokly-connect.md#milestone-7-codes-and-links-in-postgres) builds the codes, the link records and the exchange, and [Milestone 8](../../../plans/mokly-connect.md#milestone-8-link-listener) builds the link upgrade, the online state and the link's own check.
+Status: The sandbox record and the start of `mokly connect` with a code in `MOKLY_CONNECT_CODE` are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) builds them. Until then, no sandbox start creates a code, and the API reads the end of a sandbox from the end of its current link. So the code of a sandbox that ends before its first exchange works until it expires. [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) of that plan carries the runner protocol of the agent sessions on the link, and it sends the runner commands of other replicas through a Postgres notice. [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours. [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host, which sends the screen requests.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -34,19 +34,17 @@ program and the code is the credential. The API checks an exchange in the
 order below. The first check that fails answers with the `rpc-error`
 envelope of [REST transport](./rest-transport.md), and no link opens.
 
-| Check                                                                      | Refusal                    |
-| -------------------------------------------------------------------------- | -------------------------- |
-| The body is a JSON object with the fields and grammar of the link exchange | 400 `validation-failed`    |
-| The rate window of the peer IP has room                                    | 429 `rate-limited`         |
-| `linkVersion` is 1                                                         | 426, reason not chosen yet |
-| The code is known, unused and unexpired, and its sandbox record runs       | Reason not chosen yet      |
-| `repository` and `configPath` resolve to the project of the code           | 403 `permission-denied`    |
-| `branch` equals the branch of the sandbox record                           | 403 `permission-denied`    |
+| Check                                                                      | Refusal                           |
+| -------------------------------------------------------------------------- | --------------------------------- |
+| The body is a JSON object with the fields and grammar of the link exchange | 400 `validation-failed`           |
+| The rate window of the peer IP has room                                    | 429 `rate-limited`                |
+| `linkVersion` is 1                                                         | 426 `connect-unsupported-version` |
+| The code is known, unused and unexpired, and its sandbox record runs       | 400 `connect-code-invalid`        |
+| `repository` and `configPath` resolve to the project of the code           | 403 `permission-denied`           |
+| `branch` equals the branch of the sandbox record                           | 403 `permission-denied`           |
 
 The version check comes before the code check, so that an earlier CLI
-learns that it must update, also when its code is bad. Two refusals have no reason in the
-[REST catalogue](./rest-api.md#reason-catalogue) yet. A decision chooses
-them before the route is built.
+learns that it must update, also when its code is bad.
 
 The rate window admits at most 20 attempts for each selected peer IP in 60
 seconds, in a persistent fixed window, as for
@@ -87,11 +85,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                                    | Refusal                    |
-| ------------------------------------------------------------------------ | -------------------------- |
-| The request asks for a WebSocket upgrade with a bearer token             | 400 `validation-failed`    |
-| The token names a current link, not replaced, whose sandbox record runs  | 401, reason not chosen yet |
-| The replica has a free slot of its cap, as [Limits](#limits) counts them | 503 `unavailable`          |
+| Check                                                                        | Refusal                     |
+| ---------------------------------------------------------------------------- | --------------------------- |
+| The request is a `GET` that asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`     |
+| The token names a current link, not replaced, whose sandbox record runs      | 401 `connect-token-invalid` |
+| The replica has a free slot of its cap, as [Limits](#limits) counts them     | 503 `unavailable`           |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link.

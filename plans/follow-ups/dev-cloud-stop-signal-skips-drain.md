@@ -18,6 +18,6 @@
 - **Left out:** A longer grace period. The first signal stays the same.
 - **Wider fix:** C. The default stop of any supervisor then reaches the drain.
 - **Previous examples:** Both cloud images set `STOPSIGNAL SIGINT` for these binaries.
-- **Related:** None.
+- **Related:** `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`: the same API stop path. That item changes what the API does after its stop signal, and this item chooses the signal that the local stack sends. The two fixes do not conflict.
 - **Recommendation:** A. It matches the manual terminal steps for all three services in a one-line change.
 - **Action:** fix after merge, apply A, because the fix rule defers a Low Rare product bug.

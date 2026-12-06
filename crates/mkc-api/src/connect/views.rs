@@ -1,5 +1,7 @@
 //! Successful exchange response shared with the API contract.
 
+use std::fmt;
+
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -17,4 +19,10 @@ pub struct LinkGrant {
     pub host_origin: String,
     /// Absolute app URL for the sandbox's branch.
     pub viewer_url: String,
+}
+
+impl fmt::Debug for LinkGrant {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("LinkGrant").finish_non_exhaustive()
+    }
 }

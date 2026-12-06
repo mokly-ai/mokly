@@ -13,6 +13,7 @@ use crate::action::Action;
 use crate::billing::service::BillingService;
 use crate::builds::service::BuildsApi;
 use crate::configuration::DispatchTarget;
+use crate::connect::service::ConnectApi;
 use crate::endpoints::{self, Endpoint};
 use crate::error::{ApiError, Result};
 use crate::github::service::GitHubIntegration;
@@ -88,12 +89,18 @@ pub(crate) struct ApiDispatcher {
     pub(crate) billing: Option<Arc<dyn BillingService>>,
     pub(crate) access: Arc<dyn CatalogueAccess>,
     pub(crate) preview_hash_slots: PreviewHashSlots,
+    /// Exchanges a sandbox's code for a link without session authentication.
+    pub(crate) connect: Arc<dyn ConnectApi>,
 }
 
 impl Dispatcher for ApiDispatcher {
     fn dispatch(&self, request: Request) -> Result<DispatchOutcome> {
         if !request.operation.implemented() {
             return Err(ApiError::OperationUnavailable);
+        }
+        if request.operation == Operation::ExchangeConnectCode {
+            let reply = self.exchange_connect_code(&request)?;
+            return Ok(DispatchOutcome::Reply(reply));
         }
         if request.operation.desktop_grant() {
             return self

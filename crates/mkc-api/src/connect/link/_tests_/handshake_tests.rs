@@ -4,10 +4,11 @@
 
 use std::io;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Body;
 use axum::http::header::{self, HeaderValue};
-use axum::http::{Request, Version};
+use axum::http::{Method, Request, Version};
 use mkc_store_interface::connect_socket::TokenLink;
 use mkc_store_interface::error::Error;
 use unimock::{MockFn, Unimock, matching};
@@ -54,6 +55,34 @@ fn row(ended: bool) -> TokenLink {
         replaced: false,
         ended,
     }
+}
+
+#[tokio::test]
+async fn head_upgrade_is_refused_without_a_token_lookup() {
+    let lookups = Arc::new(AtomicUsize::new(0));
+    let count = lookups.clone();
+    let records = Unimock::new(
+        LinkRecordsMock::find_token
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                count.fetch_add(1, Ordering::SeqCst);
+                Ok(None)
+            })),
+    )
+    .no_verify_in_drop();
+    let listener = listener(records);
+    let mut request = request("Bearer foo");
+    *request.method_mut() = Method::HEAD;
+
+    let result = listener.upgrade(request).await;
+    assert_eq!(
+        (
+            matches!(result, Err(UpgradeError::InvalidRequest)),
+            lookups.load(Ordering::SeqCst),
+        ),
+        (true, 0),
+        "HEAD must fail validation before token lookup: {result:?}"
+    );
 }
 
 #[tokio::test(start_paused = true)]

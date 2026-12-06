@@ -2,7 +2,7 @@
 
 #![expect(
     dead_code,
-    reason = "The contract stubs register the deferred connect routes."
+    reason = "The connect handlers serve the documented operations."
 )]
 
 use utoipa::OpenApi;
@@ -12,6 +12,7 @@ use crate::connect::views::LinkGrant;
 
 use super::error::Error;
 use super::parameter_schemas::PositiveInteger;
+use super::reasons;
 use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
@@ -34,6 +35,15 @@ pub(super) struct Doc;
         (status = "5XX", response = ErrorResponse),
     ),
     security(),
+    extensions(("x-reasons" = json!([
+        reasons::CONNECT_CODE_INVALID,
+        reasons::CONNECT_UNSUPPORTED_VERSION,
+        reasons::INTERNAL_ERROR,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
+        reasons::RATE_LIMITED,
+        reasons::VALIDATION_FAILED,
+    ])))
 )]
 fn exchange() {}
 
@@ -60,5 +70,11 @@ fn exchange() {}
         (status = "5XX", response = ErrorResponse),
     ),
     security(("connectLinkToken" = [])),
+    extensions(("x-reasons" = json!([
+        reasons::CONNECT_TOKEN_INVALID,
+        reasons::INTERNAL_ERROR,
+        reasons::UNAVAILABLE,
+        reasons::VALIDATION_FAILED,
+    ])))
 )]
 fn open_link() {}

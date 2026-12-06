@@ -1491,7 +1491,7 @@ Depends on: 2
 - [x] Add a store function that creates the code of a sandbox start, and a
       read of a sandbox's link state. Needed by agents-panel Milestone 9.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-- [ ] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
+- [x] Add `POST /v1/connect/exchange` with the OpenAPI document: the code
       check, the project and branch check, the close of an earlier link of
       the sandbox, and the rate window of decision 19 E through
       `crates/mkc-store-pg/src/rate_limit.rs`.
@@ -1502,25 +1502,26 @@ Depends on: 2
         deferred, so that the router answers it with 503
         `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-  - [ ] Add the three reasons of decision 201 D to the reason catalogue,
+  - [x] Add the three reasons of decision 201 D to the reason catalogue,
         `docs/protocol/cloud/rest-api.md` and the OpenAPI document, and
         replace the three lists of status overrides with one function that
         gives the HTTP status of each reason. Behaviour does not change.
-  - [ ] Give the unaccepted link version and the refused code the reasons
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
+  - [x] Give the unaccepted link version and the refused code the reasons
         of decision 201 D, connect the handler to the router, and mark the
         operation implemented. First make the
         exchange read its clock after its lock waits, as review finding 235
         of the branch says, so that no wait keeps an expired code valid.
-        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-- [ ] Test the route and each refusal against Postgres.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
+- [x] Test the route and each refusal against Postgres.
       Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
   - [x] Test each check of the exchange handler against Postgres, a code
         used by two exchanges at the same time, and the replacement of an
         earlier link.
         Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
-  - [ ] Test the answers of the route over HTTP, the two refusals of
+  - [x] Test the answers of the route over HTTP, the two refusals of
         decision 201 D included.
-        Branch: `calummoore/mokly-connect-m7-codes-and-links-otl8`.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
 - [x] Add the connect step of `mkc-api prune` of decision 202 D: delete
       codes at their expiry, links at their replacement or their sandbox's
       end, each plus `MKC_AUTH_LINK_RETENTION_SECONDS`, and replica rows
@@ -1550,7 +1551,7 @@ workspace.
 
 Depends on: 4, 7
 
-- [ ] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
+- [x] Accept `GET /v1/connect/link` in `mkc-api` with the link token, and
       start the host role of `mokly-link`.
       Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
   - [x] Build the upgrade handler with the checks of the connected
@@ -1558,14 +1559,14 @@ Depends on: 4, 7
         `openConnectLink` to the OpenAPI document as deferred, so that the
         router answers it with 503 `operation-unavailable`.
         Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
-  - [ ] Give the refused link token the reason of decision 201 D, connect the
+  - [x] Give the refused link token the reason of decision 201 D, connect the
         handler to the router, mark the operation implemented, and test the
         answers of the route over HTTP. In the same change, refuse a method
         other than `GET` before the token lookup, and make the shutdown wait
         cover the upgrades that are still in progress, because both become
         reachable when the router calls the handler (review findings 266 and
         263 of the branch).
-        Branch: `calummoore/mokly-connect-m8-link-listener-16lo`.
+        Branch: `calummoore/mokly-connect-201-d-connect-routes-o7bs`.
 - [x] Write the online state and the goodbye to the link row, write the
       heartbeat of each replica, and add the sweeper of the links of stale
       replicas. The sweeper also ends each link whose sandbox record ended,
@@ -1633,6 +1634,49 @@ still opened a socket that closed at once with 4409.
 
 Evidence of the branch: `.context/mokly-connect/m8/checks.md` in its
 workspace.
+
+My calls of 2026-12-05, made while branch
+`calummoore/mokly-connect-201-d-connect-routes-o7bs` gave the connect routes
+the reasons of decision 201 D:
+
+- One function, `reason_status` in `crates/mkc-api/src/response.rs`, gives
+  the HTTP status of each reason. Reason: the derive of the pinned
+  `rpc-error` takes no status, and a status in that library needs a release
+  of another repository.
+- The four sign-in credential reasons moved unchanged into a delegated
+  `SignInError` catalogue. Reason: `error.rs` had 298 lines, and the Rust
+  file cap of 300 lines has no override.
+- The dispatcher answers the exchange before any session, Origin or CSRF
+  step. Reason: the route then keeps the body limit, the JSON type check,
+  the peer IP of the trusted proxies and `Cache-Control: no-store` of the
+  router.
+- One function, `connect::link::open`, answers the link upgrade for the
+  router and for the listener tests. Reason: no test maps `UpgradeError`
+  itself, so no test can pass with an answer that production does not give.
+- A `HEAD` upgrade fails the first check of the upgrade table with 400
+  `validation-failed`. Reason: that check already refuses a request that is
+  not a WebSocket upgrade, so the table gains no row.
+- An upgrade holds a shutdown-wait token from its start, and a stopping
+  replica still admits it. Reason: decision 203 is open, so the branch adds
+  no refusal. The wait can still miss an upgrade whose handler starts after
+  the wait ends: `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`.
+- The exchange reads its clock after the lock of the code row, on each
+  transaction attempt, and the peer window keeps its own clock read. Reason:
+  no lock wait keeps an expired code valid, and the window counts each
+  attempt when it arrives.
+- The `Debug` output of `LinkGrant` shows no field. Reason: the reply type
+  needs `Debug`, and the grant holds a bearer token.
+- `failure()` writes the status that it answers into the log record of
+  `rpc-error`. Reason: the library writes the status of the code before the
+  reason's own status is set. The upstream fix is
+  `plans/follow-ups/error-log-status-differs-from-answer.md`.
+- The status line of the connected machines page links Milestones 9 to 12
+  of the agents panel plan by their GitHub address. Reason: that plan is on
+  another branch.
+
+Evidence of the branch: `.context/mokly-connect/201-d/` and
+`.context/reviews/calummoore/mokly-connect-201-d-connect-routes-o7bs/` in
+its workspace.
 
 ## Milestone 9: Replicas and Kubernetes
 

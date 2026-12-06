@@ -1,6 +1,5 @@
 //! Lock and consume the code in the same transaction that replaces the link.
 
-use chrono::{DateTime, Utc};
 use mkc_domain::repository::RepositoryIdentity;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::store::Queries;
@@ -23,7 +22,6 @@ pub(super) struct Exchange {
     pub(super) token_hash: String,
     pub(super) link_token: String,
     pub(super) link_id: Uuid,
-    pub(super) now: DateTime<Utc>,
 }
 
 impl Exchange {
@@ -36,7 +34,8 @@ impl Exchange {
             .connect_code(&self.code_hash)
             .context("read locked connect code")?
             .ok_or(Error::CodeRefused)?;
-        if code.used_at.is_some() || self.now >= code.expires_at {
+        let now = service.runtime.now();
+        if code.used_at.is_some() || now >= code.expires_at {
             return Err(Error::CodeRefused);
         }
         if queries
@@ -83,7 +82,7 @@ impl Exchange {
         };
 
         queries
-            .replace_connect_link(code.sandbox_id, self.now)
+            .replace_connect_link(code.sandbox_id, now)
             .context("replace earlier sandbox link")?;
         queries
             .insert_connect_link(&ConnectLink {
@@ -102,11 +101,11 @@ impl Exchange {
                 checkout_id: self.request.checkout_id.clone(),
                 head_sha: self.request.head_sha.clone(),
                 checkout_branch: self.request.branch.clone(),
-                created_at: self.now,
+                created_at: now,
             })
             .context("store new sandbox link")?;
         if !queries
-            .consume_connect_code(&self.code_hash, self.now)
+            .consume_connect_code(&self.code_hash, now)
             .context("consume connect code")?
         {
             return Err(Error::CodeRefused);
