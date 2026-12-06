@@ -21,6 +21,12 @@ host, must not read the agent output of an earlier run. State in the
 [state folder](./mokly-connect.md#checkout) under `checkoutId` was rejected
 for that reason.
 
+When the command [ends](./mokly-connect.md#ends), it deletes the private folder
+only after each agent process of the run has exited. This includes an agent
+process of an earlier start of the runner. Decision: the command waits for
+these exits with no time limit. A time limit was rejected, because the command
+could then delete the folder while an agent process still runs and uses it.
+
 Self-update, ports, skills and the context folder stay off. Decision: these
 features stay off, because the command already knows the port of serve, and a
 source edit needs none of the rest. The host decides on secret runs and
