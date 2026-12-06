@@ -202,6 +202,8 @@ The integration tests need Postgres 16 and `psql`, read
 `MKC_TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost/mkc_test`) and run each test in its
 own `mkc-test-pg` scratch schema, so a test never reads another test's rows.
+The agent session notice test also starts an `mkc-live-pg` relay and reads the
+live notices that its committed writes send.
 An unreachable database fails when `MKC_TEST_DATABASE_URL` or `CI` is set;
 only an unconfigured developer machine skips, with a printed reason.
 Developers with Docker can start the root Compose file. Add a query to the

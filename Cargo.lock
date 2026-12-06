@@ -3193,6 +3193,8 @@ dependencies = [
  "internal-error",
  "mkc-db",
  "mkc-domain",
+ "mkc-live-interface",
+ "mkc-live-pg",
  "mkc-store-interface",
  "mkc-test-pg",
  "mokly-test-support",
