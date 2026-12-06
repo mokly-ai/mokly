@@ -31,18 +31,18 @@
     `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:135`).
     `ThreadWorkers` runs the indexes on the worker pool.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
-    Changes. Each slot of its ordered stream reads the base and the head of
-    one view, and the calling thread compares and writes that view.
+    Changes. Each slot of its ordered stream reads the head and then the base
+    of one view, and the calling thread compares and writes that view.
 - **Background:**
   - A build reaches the worker pool through a chain of forwarders, for the
     ordered stream and for the indexed tasks:
     - `CapturedGeneration` (`crates/mokly-compare/src/capture_generation.rs:134`
       for the stream, `:141` for the tasks) forwards to its source. Only a
       build without Changes reads through it, as its head capture.
-    - `Session` (`session.rs:203` and `:214`) calls its workers. Its stream
+    - `Session` (`session.rs:204` and `:215`) calls its workers. Its stream
       has two paths. A session of the view pass forwards through
       `ViewPass::schedule`, at `crates/mokly-graph/src/view_pass.rs:52-67`,
-      and another session forwards at `session.rs:211`.
+      and another session forwards at `session.rs:212`.
     - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:174-179`),
       `CountedWorkers` (`capture_workers.rs:127-132`), and the capture workers
       wrapper `CaptureWorkers` (`capture_workers.rs:68-73`) forward to their
@@ -53,7 +53,7 @@
     writes read their views through the stream. Since 2026-12-03, a build
     with Changes captures no side. Its view pass reads both sides through the
     stream of the base `Session`, at
-    `crates/mokly-compare/src/comparison_views.rs:212`. The page writes of a
+    `crates/mokly-compare/src/comparison_views.rs:221`. The page writes of a
     build without Changes read through the stream of the head capture.
   - Since 2026-12-02, the static workspace projection runs one task for each
     entry detail through the indexed tasks. It is `comparison_details::project`
@@ -62,6 +62,18 @@
   - Since 2026-12-03, that projection runs on the head `Session`, at
     `comparison_details.rs:38-40`. So no build reaches the task forward of
     `CapturedGeneration`.
+  - Since 2026-12-06, the last output step of every build streams the entry
+    detail files, one JSON file for each catalogue entry, through the head
+    generation (`crates/mokly-static/src/detail_files.rs:48`). In a build
+    with Changes that generation is the head `Session` without a view pass,
+    which forwards at `session.rs:212`. In a build without Changes, with
+    `--no-changes` or with Changes unavailable before the view pass, it is
+    the head capture, which forwards at `capture_generation.rs:139`
+    (`crates/mokly-cli/src/build_changes.rs:79-80`). So a dropped stream
+    forward of either one, or of `CancellableWorkers`, `CountedWorkers`, or
+    `CaptureWorkers` (`capture_workers.rs:71-73`, on the build chain at
+    `crates/mokly-cli/src/render_runtime.rs:139-143`), also makes that
+    encoding serial.
   - Tests already cover some links:
     `crates/mokly-cli/src/_tests_/comparison_trace_tests.rs` covers
     `CancellableWorkers`, `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs`
@@ -84,7 +96,9 @@
   to 110 s in assembly with parallel view reads and 185 to 193 s with serial
   reads, in two alternating runs (`d2155653a`). On `mokly-build-v11`, the parallel
   workspace projection made the Conductive pull request #709 build 218 s
-  shorter on the mean of three pairs.
+  shorter on the mean of three pairs. On a 4 vCPU machine on 2026-12-06, the
+  entry detail work of a #709 build took 2.53 s through the stream and
+  5.64 s serially.
 - **Root question:** How do we make sure that every scheduler call of a build
   reaches the worker pool?
 - **Options:**
@@ -155,6 +169,10 @@
     covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
     that override is lost, because the trait default runs both indexes on the
     calling thread.
+  - `plans/follow-ups/ordered-results-helper.md`: a weak link. Its option B
+    adds a layer on `schedule_comparison_stream`, whose forwards A here tests.
+  - `plans/follow-ups/sidecar-heap-growth-startup-untested.md`: the same
+    class, wiring that a change can remove while every test still passes.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose `CapturedGeneration` stream forward this item names.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
