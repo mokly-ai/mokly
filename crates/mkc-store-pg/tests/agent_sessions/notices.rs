@@ -4,29 +4,24 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_query;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
-use mkc_domain::ids::{OrganizationId, ProjectId};
-use mkc_domain::values::{Plan, SessionAgent, Visibility};
-use mkc_live_interface::messages::Notice;
-use mkc_live_interface::relay::{InboundEvent, LiveRelay};
+use mkc_domain::ids::ProjectId;
+use mkc_live_interface::relay::LiveRelay;
 use mkc_live_pg::relay::PostgresRelay;
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, SessionActor, SessionEventKind, SessionStart,
-};
-use mkc_store_interface::error::Error;
-use mkc_store_interface::organization::Organization;
-use mkc_store_interface::project::Project;
-use mkc_store_interface::store::{Callback, Decision, Queries, Transaction};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionEventKind, SessionStart};
+use mkc_store_interface::store::Callback;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use tokio::runtime::Builder;
-use tokio::sync::broadcast;
 use uuid::Uuid;
+
+use super::notice_cases::{
+    Case, RollbackSession, agent_branch_notice, agent_event_notice, agent_session_notice,
+    assert_cases, collect_notices, record_case, records, send_fence, time,
+};
 
 #[test]
 fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
@@ -52,6 +47,8 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
         .connect(schema.scoped_url())
         .unwrap();
         let (organization, project_row, branch, session, actor) = records(project);
+        let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
+        let mut cases = Vec::<Case>::new();
         let message = SessionEventKind::Message {
             actor: actor.clone(),
             message_id: Uuid::now_v7(),
@@ -67,6 +64,17 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
                 Ok(())
             }))
             .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "initial start and last_sequence exclusion",
+            vec![
+                agent_branch_notice(branch.id),
+                agent_session_notice(session.id, 0),
+                agent_event_notice(session.id, 1),
+            ],
+            &mut cases,
+        );
 
         let stop = SessionEventKind::Stop {
             actor: actor.clone(),
@@ -77,6 +85,13 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
                 Ok(())
             }))
             .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "stop event",
+            vec![agent_event_notice(session.id, 2)],
+            &mut cases,
+        );
 
         let rolled_back_session = SessionStart {
             id: Uuid::now_v7(),
@@ -92,167 +107,164 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             event: rolled_back_message,
         };
         store.transaction(&mut rollback).unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "rolled-back session",
+            vec![],
+            &mut cases,
+        );
 
-        let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
         diesel::update(agent_sessions::table.find(session.id))
             .set(agent_sessions::runner_id.eq(Some(vec![1_u8, 2, 3])))
             .execute(&mut connection)
             .unwrap();
+        record_case(&mut connection, project, "runner_id", vec![], &mut cases);
+
         diesel::update(agent_sessions::table.find(session.id))
             .set(agent_sessions::title.eq(Some("Named session".to_owned())))
             .execute(&mut connection)
             .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "title",
+            vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
         diesel::update(agent_branches::table.find(branch.id))
             .set(agent_branches::start_branch.eq("release"))
             .execute(&mut connection)
             .unwrap();
-        send_fence(&mut connection, project, fence);
-
-        let actual = collector.await.unwrap().unwrap();
-        assert_eq!(
-            actual,
-            vec![
-                Notice {
-                    kind: "agent-branch".into(),
-                    id: branch.id,
-                    sequence: 0,
-                },
-                Notice {
-                    kind: "agent-session".into(),
-                    id: session.id,
-                    sequence: 0,
-                },
-                Notice {
-                    kind: "agent-event".into(),
-                    id: session.id,
-                    sequence: 1,
-                },
-                Notice {
-                    kind: "agent-event".into(),
-                    id: session.id,
-                    sequence: 2,
-                },
-                Notice {
-                    kind: "agent-session".into(),
-                    id: session.id,
-                    sequence: 2,
-                },
-                Notice {
-                    kind: "agent-branch".into(),
-                    id: branch.id,
-                    sequence: 0,
-                },
-            ]
+        record_case(
+            &mut connection,
+            project,
+            "start_branch",
+            vec![agent_branch_notice(branch.id)],
+            &mut cases,
         );
+
+        diesel::update(agent_branches::table.find(branch.id))
+            .set(agent_branches::name.eq("starter/rome-5m3n"))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "name",
+            vec![agent_branch_notice(branch.id)],
+            &mut cases,
+        );
+
+        diesel::update(agent_branches::table.find(branch.id))
+            .set(agent_branches::creator_id.eq(Uuid::now_v7()))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "creator_id",
+            vec![agent_branch_notice(branch.id)],
+            &mut cases,
+        );
+
+        diesel::update(agent_branches::table.find(branch.id))
+            .set(agent_branches::creator_name.eq("Branch Creator"))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "creator_name",
+            vec![agent_branch_notice(branch.id)],
+            &mut cases,
+        );
+
+        diesel::update(agent_branches::table.find(branch.id))
+            .set(agent_branches::created_at.eq(time(4)))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "branch created_at",
+            vec![agent_branch_notice(branch.id)],
+            &mut cases,
+        );
+
+        let second_branch = AgentBranch {
+            id: Uuid::now_v7(),
+            project_id: project,
+            name: "starter/porto-9x8z".into(),
+            start_branch: "release".into(),
+            creator: actor.clone(),
+            created_at: time(5),
+        };
+        store
+            .transaction(&mut Callback(&mut |queries| {
+                queries.insert_agent_branch(&second_branch)?;
+                Ok(())
+            }))
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "second branch setup",
+            vec![agent_branch_notice(second_branch.id)],
+            &mut cases,
+        );
+
+        diesel::update(agent_sessions::table.find(session.id))
+            .set(agent_sessions::starter_id.eq(Uuid::now_v7()))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "starter_id",
+            vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
+        diesel::update(agent_sessions::table.find(session.id))
+            .set(agent_sessions::starter_name.eq("New Starter"))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "starter_name",
+            vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
+        diesel::update(agent_sessions::table.find(session.id))
+            .set(agent_sessions::created_at.eq(time(6)))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "session created_at",
+            vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
+        diesel::update(agent_sessions::table.find(session.id))
+            .set(agent_sessions::agent_branch_id.eq(second_branch.id))
+            .execute(&mut connection)
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "agent_branch_id",
+            vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
+        send_fence(&mut connection, project, fence);
+        let actual = collector.await.unwrap().unwrap();
+        assert_cases(&actual, &cases);
     });
-}
-
-async fn collect_notices(
-    mut inbound: broadcast::Receiver<InboundEvent>,
-    project: ProjectId,
-    fence: Uuid,
-) -> Result<Vec<Notice>, String> {
-    let mut notices = Vec::new();
-    loop {
-        match inbound.recv().await {
-            Ok(InboundEvent::Notice(event)) if event.project == project => {
-                if event.notice.id == fence {
-                    return Ok(notices);
-                }
-                notices.push(event.notice);
-            }
-            Ok(InboundEvent::Gap) => return Err("notice collector received a relay gap".into()),
-            Ok(_) => {}
-            Err(broadcast::error::RecvError::Lagged(count)) => {
-                return Err(format!("notice collector lagged by {count} events"));
-            }
-            Err(broadcast::error::RecvError::Closed) => {
-                return Err("notice collector receiver closed".into());
-            }
-        }
-    }
-}
-
-struct RollbackSession {
-    session: SessionStart,
-    event: SessionEventKind,
-}
-
-impl Transaction for RollbackSession {
-    fn run(&mut self, queries: &mut dyn Queries) -> Result<Decision, Error> {
-        queries.insert_agent_session(&self.session)?;
-        queries.append_agent_session_event(self.session.id, time(3), &self.event)?;
-        Ok(Decision::Rollback)
-    }
-}
-
-fn records(
-    project: ProjectId,
-) -> (
-    Organization,
-    Project,
-    AgentBranch,
-    SessionStart,
-    SessionActor,
-) {
-    let workspace: OrganizationId = Uuid::now_v7().into();
-    let actor = SessionActor {
-        id: Uuid::now_v7().into(),
-        name: "Starter".into(),
-    };
-    let organization = Organization {
-        id: workspace,
-        name: "Agent notices".into(),
-        slug: "agent-notices".parse().unwrap(),
-        version: 1,
-        created_at: time(0),
-        plan: Plan::Free,
-    };
-    let project_row = Project {
-        id: project,
-        organization_id: workspace,
-        name: "Notices".into(),
-        slug: "notices".parse().unwrap(),
-        repository: "mokly-ai/mokly".into(),
-        config_path: "mokly.config.json".into(),
-        visibility: Visibility::Public,
-        require_approval: false,
-        automatic_builds: false,
-        version: 1,
-    };
-    let branch = AgentBranch {
-        id: Uuid::now_v7(),
-        project_id: project,
-        name: "starter/lisbon-7k2q".into(),
-        start_branch: "main".into(),
-        creator: actor.clone(),
-        created_at: time(0),
-    };
-    let session = SessionStart {
-        id: Uuid::now_v7(),
-        project_id: project,
-        agent_branch_id: branch.id,
-        agent: SessionAgent::Claude,
-        starter: actor.clone(),
-        created_at: time(0),
-    };
-    (organization, project_row, branch, session, actor)
-}
-
-fn send_fence(connection: &mut PgConnection, project: ProjectId, fence: Uuid) {
-    connection
-        .transaction::<_, diesel::result::Error, _>(|connection| {
-            sql_query("SELECT mkc_live_notice($1, $2, $3, $4)")
-                .bind::<diesel::sql_types::Uuid, _>(project.0)
-                .bind::<diesel::sql_types::Text, _>("test-fence")
-                .bind::<diesel::sql_types::Uuid, _>(fence)
-                .bind::<diesel::sql_types::BigInt, _>(0_i64)
-                .execute(connection)?;
-            Ok(())
-        })
-        .unwrap();
-}
-
-fn time(seconds: i64) -> DateTime<Utc> {
-    DateTime::from_timestamp(1_700_000_000 + seconds, 0).unwrap()
 }
