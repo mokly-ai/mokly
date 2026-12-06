@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-06, from pull request #738, implementation review round 1, finding 1, which its finding check removed as outside the scope.
 - **Location:** `scripts/cloud/smoke_support.py:34-88` and `:177-194`, `scripts/cloud/publication_smoke_support.py:19-45`, and `infra/scripts/smoke-images.py:150-227`.
-- **Reason:** `origin/main` has the same leak, and pull request #738 changes only the length of the start wait and the text of each timeout message.
+- **Reason:** `origin/main` has the same leak. Pull request #738 does not change what a failed start creates or removes. Its new check of `MKC_TEST_START_ALLOWANCE_SECONDS` runs before `Api.__init__` creates anything.
 
 - **Terms:**
   - **`Api`:** the Python class in `scripts/cloud/smoke_support.py` that starts one cloud server process for a smoke script and owns its temporary resources.
