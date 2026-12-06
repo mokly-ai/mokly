@@ -76,8 +76,19 @@ Depends on: 3
 
 Evidence goes under `.context/serve-one-way-render-sharing/evidence/`.
 
-- [ ] Byte-identical output and terminal text of a Conductive pull request #709 build and of an `examples/basic` build with Changes, against `main`.
-- [ ] The Serve measurement, on the bars of the performance orchestrator.
+On 2026-12-06 the performance orchestrator, for Cal, approved this plan and fixed the bars before any data. The Serve runs use Conductive pull request #709, head `fa86dd8b1`, base `9d94cdcc`, with an empty `renders` kind before each cold run. The scenarios are S1, a cold start, S2, an edit of a leaf screen and of a shared component on the same process, S3, a warm restart, and S4, a start on the edited tree followed by its restore. Each difference is the branch minus `main`, paired in the alternating order of the runs:
+
+1. Time to the first Changes, in S1 and in S3: the mean of the paired differences is at most +3%.
+2. Time from an edit to Changes, for each edit: the mean of the paired differences is at most +5% or +150 ms, whichever is larger.
+3. Store: S3 hits are not lower by more than 1%, S1 writes are not higher by more than 1%, and no fault occurs.
+4. Head renders: in S1 and S2, `documents − cacheHits` and `fragments` equal those of `main`. In S4, extra head renders occur only for the views whose key returned to a key that only the base rendered.
+5. S4, from the restore to Changes: reported only.
+6. Memory: the peak of the summed RSS and the `memory.peak` of the unit are each at most 2% higher on the mean, and the swap peak is at most 100 MiB higher on the mean.
+
+Every run must also pass two checks: the folder probe shows the checkout folder on the branch, and each build of the proof is byte-identical to `main`, the terminal text without durations included.
+
+- [ ] Byte-identical output and terminal text of two Conductive pull request #709 builds per arm and of an `examples/basic` build with Changes, against `main`.
+- [ ] The Serve measurement, on the bars above: five pairs of S1 to S3 and three pairs of S4.
 - [ ] Smoke test: the reproduction of 2026-12-05, a page that prints its working folder, shows the checkout folder after a revert.
 
 ## Milestone 6: Verification, commit, review, and pull request
