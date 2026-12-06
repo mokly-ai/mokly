@@ -411,6 +411,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The Windows system disk is a network disk. Junctions keep the cache
+      # paths and keys the same when the files move to the local disk.
+      - name: Move Windows work to the local disk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verification/windows-local-disk.ps1
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
