@@ -11,6 +11,7 @@ import {
   summary,
 } from "./viewer/build-fixtures";
 import { publication } from "./viewer/fixtures";
+import { row } from "./viewer/switcher-active-row";
 
 /**
  * The rows of the shared build state table for builds in the viewer's lists:
@@ -134,17 +135,18 @@ export const switcher: BuildStateRow = {
       }),
     ];
     const panel = page.getByTestId("viewer-panel-switcher");
-    const row = (name: string) =>
-      panel.getByRole("listitem").filter({ hasText: name });
+    const main = row(panel, /^main(?:\s|$)/);
+    const topic = row(panel, /^topic(?:\s|$)/);
+    const pull = row(panel, /^#14(?:\s|$)/);
 
     await open(page, scenario.pullAt(buildPullRequest.number));
     await page.getByTestId("viewer-publication").click();
-    await expect(row("main")).toContainText("Publishing now");
-    await expect(row("main")).toContainText("5d2e9a1");
-    await expect(row("topic")).toContainText("Unable to publish");
-    await expect(row("topic")).toContainText("8b3f0c2");
-    await expect(row("#14")).toContainText("octocat · Unable to publish");
-    await row("topic").getByRole("link").click();
+    await expect(main).toContainText("Publishing now");
+    await expect(main).toContainText("5d2e9a1");
+    await expect(topic).toContainText("Unable to publish");
+    await expect(topic).toContainText("8b3f0c2");
+    await expect(pull).toContainText("octocat · Unable to publish");
+    await topic.click();
     await page.waitForURL((url) => url.pathname === scenario.buildAt(failed));
     await expect(page.locator(".fo-build-line")).toHaveText(
       "Mokly couldn’t accept this catalogue.",
@@ -153,7 +155,8 @@ export const switcher: BuildStateRow = {
     // The closed pull request's own address shows its closed card, so its
     // row opens the failed build itself.
     await page.getByTestId("viewer-publication").click();
-    await row("#14").getByRole("link").click();
+    await expect(pull).toBeVisible();
+    await pull.click();
     await page.waitForURL((url) => url.pathname === scenario.buildAt(closed));
     await expect(
       cardTitle(page, "Unable to publish this pull request"),
