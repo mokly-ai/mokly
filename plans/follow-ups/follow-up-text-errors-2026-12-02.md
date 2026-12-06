@@ -1,4 +1,4 @@
-# Eight end fields and two back links are missing
+# Eight end fields and one back link are missing
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -29,13 +29,10 @@
       `docs/protocol/mokly-component-props.md:3`.
     - `plans/follow-ups/viewer-clock-lint.md`:
       `docs/protocol/ci-test-timing.md:3`.
-  - One-way **Related** links:
+  - One-way **Related** link:
     `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` links
     `plans/follow-ups/test-helper-unused-exports.md`, whose **Related** line
     at lines 43 to 46 does not link back.
-    `plans/follow-ups/basic-stylesheet-chain.md` links
-    `plans/follow-ups/postcss-request-order-varies.md`, which does not link
-    back.
 - **Reason:** The texts predate the pull request that found them, and its
   review keeps such problems for a separate branch.
 
@@ -60,8 +57,14 @@
   - The fresh item checks of the pull request above missed the same two
     kinds of gap in items that they checked, so a check by hand does not
     stop this class.
+  - Fixed on 2026-12-03: this item also recorded that
+    `plans/follow-ups/basic-stylesheet-chain.md` links
+    `plans/follow-ups/postcss-request-order-varies.md`, which did not link
+    back. The serial-work branch
+    `calummoore/conductive-serial-work-in-base-prepare-m8mn` added that back
+    link, so the **Location** no longer lists it.
 - **Problem:** Eight items that status lines link have no end condition, and
-  two **Related** links have no back link.
+  one **Related** link has no back link.
 - **Impact if no action:** A branch that ends one of the eight items has to
   find its status lines without help. A reader of one side of a one-way link
   does not learn about the other item.
@@ -69,7 +72,7 @@
   links that the follow-up rules require?
 - **Options:**
   - **A.** Add a **Done when** slot to each of the eight items, with the
-    status lines that **Location** names, and add the two back links.
+    status lines that **Location** names, and add the back link.
     Effort: Small.
   - **B.** A, plus a report of `skills/plans/scripts/follow-ups.sh` in the
     shared skills repository `Firna-AI/skills`, with its test

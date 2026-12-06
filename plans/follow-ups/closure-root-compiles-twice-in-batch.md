@@ -6,9 +6,9 @@
   `calummoore/conductive-recover-the-storybook-merge-s-7o3q`: option E of
   finding 1, which was its wider fix.
 - **Location:** `ClassMapCompiler::class_maps` at
-  `crates/mokly-render/src/stylesheet_class_maps.rs:27-54`,
-  `ClassMapCompiler::closure_bundle` at `:59-77`, and `parallel_maps` at
-  `:81-128`. The `closure_compilations` field of `CachedStylesheets` at
+  `crates/mokly-render/src/stylesheet_class_maps.rs:27-53`,
+  `ClassMapCompiler::closure_bundle` at `:58-76`, and `parallel_maps` at
+  `:80-127`. The `closure_compilations` field of `CachedStylesheets` at
   `crates/mokly-render/src/stylesheet_cache.rs:36`, and its
   `StylesheetBundler::bundle` at `:190-208`. The type of that field,
   `ClosureCompilations` at `crates/mokly-render/src/stylesheet_closures.rs:9-61`,
@@ -19,8 +19,8 @@
   `crates/mokly-render/src/_tests_/class_maps/renderer_tests.rs:83`, and the
   test `serial_class_maps_recompile_closures_that_exceed_the_byte_limit` at
   `crates/mokly-render/src/_tests_/class_maps/closure_limit_tests.rs:12`. The
-  class-map paragraph, which starts "Class-map preparation compiles cold
-  plain-CSS roots", at `crates/mokly-render/README.md:171-185`.
+  class-map paragraph, which starts "Head class-map preparation compiles cold
+  plain-CSS roots", at `crates/mokly-render/README.md:172-197`.
 - **Reason:** Option A changes the batch path that the official E2B check of
   that branch measured, and on 2026-12-03 the performance orchestrator, for
   Cal, kept that path for the branch.
@@ -34,8 +34,7 @@
     `@import`.
   - **Stylesheet attempt:** a `CachedStylesheets`, the stylesheet bundler of
     one side's preparation. It has an attempt-local store in front of the
-    shared store of its runtime. A cold attempt has two empty stores and no
-    live head store.
+    shared store of its runtime. A cold attempt has two empty stores.
   - **Class-map batch:** `parallel_maps`, which compiles cold plain-CSS roots
     in chunks on up to four scoped threads and commits the results in root
     order.
@@ -59,12 +58,12 @@
     workers. The worker count is the smallest of the available parallelism,
     four, and the root count. Other cases use serial preparation, which calls
     `CachedStylesheets::bundle` for each root.
-  - While the attempt is cold and its compiler gives a plain-CSS fork,
-    `closure_bundle` compiles a closure root on that fork, inside the
-    `css.bundle` span. It applies the fork's dependency usage at once. It
-    keeps the compilation by root key, outside the stores, so the batch still
-    finds empty stores. Other attempts, a cold PostCSS or Vite attempt
-    included, bundle the closure root through the stores.
+  - While the attempt is cold, no head store is alive, and its compiler gives
+    a plain-CSS fork, `closure_bundle` compiles a closure root on that fork,
+    inside the `css.bundle` span. It applies the fork's dependency usage at
+    once. It keeps the compilation by root key, outside the stores, so the
+    batch still finds empty stores. Other attempts, a cold PostCSS or Vite
+    attempt included, bundle the closure root through the stores.
   - On 2026-12-03 the performance orchestrator, for Cal, chose a fix of the
     serial paths for the branch above, and commit `e6a4e3b5c` applied it.
     Serial preparation commits the kept compilation instead of compiling the
@@ -86,9 +85,9 @@
     shorter, and the output was equal. On that branch, the head validation of
     the Conductive pull request #709 catalogue compiles its 632 roots in the
     class-map batch, four at a time.
-  - The branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`, not
-    on `main` on 2026-12-03, keeps `parallel_maps` for the head. It removes
-    the head-store check from `class_maps`.
+  - The branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` keeps
+    `parallel_maps` for the head, and it removes the head-store check from
+    `class_maps`.
   - The kept compilation serves only the class-map pass. Graph preparation
     reads each closure root again on the same attempt: through
     `prepare_roots`, which the `graph` method in

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from the wider fix, option B, of finding 3 of round 1 of the review of branch `calummoore/mokly-source-package-override-jkum`.
-- **Location:** `attempt` at `crates/mokly-render/src/stylesheets.rs:43`, which builds the key at line 50, `CachedStylesheets::lookup` at `crates/mokly-render/src/stylesheet_cache.rs:81`, `ContextLease` at `crates/mokly-render/src/leases.rs:73`, `source_package_maps` at `crates/mokly-render/src/side.rs:61`, and the stylesheet record key paragraph, which starts "A stylesheet record key holds the stylesheet root", at `crates/mokly-render/README.md:258`.
+- **Location:** `attempt` at `crates/mokly-render/src/stylesheets.rs:43`, which builds the key at line 50, `CachedStylesheets::lookup` at `crates/mokly-render/src/stylesheet_cache.rs:81`, `ContextLease` at `crates/mokly-render/src/leases.rs:73`, `source_package_maps` at `crates/mokly-render/src/side.rs:61`, and the stylesheet record key paragraph, which starts "A stylesheet record key holds the stylesheet root", at `crates/mokly-render/README.md:271`.
 - **Reason:** A typed key needs a review of each stylesheet and PostCSS setting that the compiler reads, beyond the layout fix that the branch needed.
 
 - **Source:** Review.
@@ -48,6 +48,7 @@
   - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md): the same cause at five other key sites, which hash the written form of each configuration field. Its option D builds one configuration identity for them. Give the two changes one design. On 2026-11-28 this key still holds `storybook.url`, so a `url` edit moves it.
   - [vite-stylesheet-keys-copy-lookups.md](./vite-stylesheet-keys-copy-lookups.md): the same class. Its stylesheet records hold the lookups of other requests, so reuse misses, as the unread settings here make it miss. Both items change what `CachedStylesheets::lookup` compares.
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): the same settings key. A stored stylesheet record would also miss when an unread field changes.
+  - [class-map-path-chosen-by-caller.md](./class-map-path-chosen-by-caller.md): the same code. Its option C changes `attempt` and the head store of `CachedStylesheets` that `CachedStylesheets::lookup` reads. B here rebuilds the key in `attempt`, and C here changes how a base root reuses a head record, so the two fixes edit the same functions.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md): the same record key. Its options A and F let the base reuse head records only while the base and head keys are equal, and an unread setting that a pull request changes breaks that. Neither item waits for the other.
 - **Recommendation:** B. It keeps unread settings out of the key, so a configuration change that the compiler ignores keeps head reuse.
 - **Action:** fix after merge, apply B, because the typed key needs a review of every setting that the compiler reads, beyond this branch.

@@ -1,7 +1,6 @@
 //! Prepare CSS Modules before evaluation and retain Vite's stylesheet render inputs.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::thread;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
@@ -12,6 +11,7 @@ use mokly_model::material::digest;
 use mokly_sidecar::methods::Bundle;
 use mokly_sidecar::vite_css::ViteCssModuleMaps;
 
+use crate::bundle_class_maps::{self, ClassMapPath};
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
 use crate::render_environment::ClassMaps;
@@ -134,6 +134,7 @@ pub(crate) fn prepare(
     graphs: &[JavaScriptFolderGraph],
     params: &Bundle,
     previews: &BTreeMap<String, String>,
+    path: ClassMapPath<'_>,
 ) -> Result<BundleStyles> {
     let entries: Vec<_> = params
         .entry_files
@@ -174,11 +175,7 @@ pub(crate) fn prepare(
             }
         }
     } else {
-        let parallelism = thread::available_parallelism().map_or(1, usize::from);
-        styles.maps = match compiler.class_maps(&roots, parallelism) {
-            Ok(maps) => maps,
-            Err(source) => return Err(RenderError::Css { source }),
-        };
+        styles.maps = bundle_class_maps::roots(compiler, &roots, path)?;
     }
     if graphs.is_empty() {
         fill_uncovered(compiler, &mut styles, modules, params, None)?;

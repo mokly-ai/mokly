@@ -1,0 +1,40 @@
+# PostCSS turn comment promises ticket order
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the finding check of finding 5 of round 2 of the review of the branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`, which put it outside the scope of that review.
+- **Location:** `crates/mokly-render/src/postcss_turns.rs` (`Turns::take` and `Turns`), and the only caller of `Turns::take`, `crates/mokly-render/src/postcss.rs` (`PostCss::request`).
+- **Reason:** The comment came with #228 on 2026-10-28, and the serial-work change does not touch `postcss_turns.rs`.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **PostCSS context:** one consumer PostCSS child process with its plugin instances. It serves every stylesheet of one preparation attempt.
+  - **Turn:** the right of one request to reach the sidecar for its context. `Turns::take` gives it, and the next request starts when the `Turn` drops.
+  - **Ticket:** the number that a request takes from the counter `Turns::tickets` when it calls `Turns::take`, before it waits for the lock.
+  - **Lost child:** a PostCSS child process that timed out, or that exited on both attempts of a request.
+- **Background:**
+  - `PostCss::request` in `crates/mokly-render/src/postcss.rs` is the only caller of `Turns::take`. It takes a turn, reuses a cached result or a recorded failure, and otherwise sends `processCss` to the sidecar.
+  - `Turns::take` first takes a ticket with `fetch_add`. Then it locks `Turns::queue`, a plain `std::sync::Mutex`, and keeps the guard in the `Turn` that it returns.
+  - `std::sync::Mutex` promises no order among the threads that wait for it. When the lock comes free, a request with a later ticket can take it first.
+  - The ticket decides only which waiting requests a lost child fails. `Turn::fail` records the ticket count at the loss, and `Turn::failure` fails each request whose ticket is lower than that count.
+  - The doc comment of `Turns::take` says: "Take a ticket, then wait until the earlier requests of the context finish." The doc comment of `Turns` calls it "The request queue of one PostCSS context".
+  - The section "Contexts" of `docs/protocol/mokly-sidecar-postcss.md` requires one request of a context at a time, and it says which requests a lost child fails. It sets no order among the requests of a context. The PostCSS paragraph of `crates/mokly-render/README.md` says only "one at a time".
+  - `Turn::fail` keeps only the latest loss. A request that arrives after a loss can take the lock before the requests that waited for that loss. When its own child is lost too, those waiting requests receive the diagnostic of the second loss. The contract does not say which diagnostic applies when two losses happen while a request waits.
+- **Problem:** The comment says that a request runs only after the requests with earlier tickets finish. The code runs one request of a context at a time, in the order in which the requests take the lock, which can differ from ticket order.
+- **Impact if no action:** A reader can take the turns for an ordered queue. A change that relies on that order, such as a fix of the PostCSS request order, then starts from a false premise.
+- **Root question:** How do the turn code of a PostCSS context and its comments agree on the order in which its requests run?
+- **Options:**
+  - **A.** Correct the comments of `Turns` and `Turns::take`. A request takes a ticket and then waits for the lock, so one request of a context runs at a time, in lock order. The ticket only decides which waiting requests a lost child fails. Effort: Small.
+  - **B.** Make `Turns::take` wait for its ticket, with a `Condvar` and the number of the ticket that runs now. The requests of a context then run in ticket order, as the comment says, and a request that waited for a loss always receives the diagnostic of that loss. Cost: more code and a deterministic test. Ticket order is still arrival order, which depends on worker timing, so B does not settle the open order decision of `plans/follow-ups/postcss-request-order-varies.md`. Effort: Medium.
+- **Left out:**
+  - Change nothing. The comment stays false, so it fails the goal.
+  - A fair lock, such as `parking_lot::FairMutex`. It adds a dependency, and it orders the requests by their arrival at the lock. A request takes its ticket before it locks, so the comment would still not hold.
+  - Turns in root order. They answer the open order question of `plans/follow-ups/postcss-request-order-varies.md`, which holds them as its option B.
+- **Wider fix:** None. A comment that contradicts its code is docs drift, and the `documentation` skill, which also covers code comments, is the rule in force for that class.
+- **Previous examples:** `plans/follow-ups/overlay-tab-guard-keeps-two-gaps.md`: a file comment promised "the complete Tab order", which its guard does not check.
+- **Related:**
+  - `plans/follow-ups/postcss-request-order-varies.md`: the same code. The lock order of `Turns` is the request order that it asks to make predictable. B here changes that order to ticket order, which still depends on worker timing. Its option B, a fixed root order, would replace the turn order and these comments. The diagnostic of a second loss, in **Background**, also falls under its root question.
+  - `plans/follow-ups/basic-stylesheet-chain.md`: the same code, `PostCss::request`, which sends `processCss`. Its options C, D, and E change the rule that one request of a context runs at a time, which `Turns` enforces and A and B here keep. Such a change replaces these comments.
+- **Recommendation:** A. It makes the comments true with no change of behaviour, and B changes the request order without making it predictable. B best protects the failure rule, because a request that waited for a loss then always runs before a later request.
+- **Action:** fix after merge, apply A, because the comment predates the serial-work change, which does not touch `postcss_turns.rs`.

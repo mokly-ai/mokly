@@ -59,6 +59,10 @@
     the same template, `skills/plans/templates/follow-up.md`. Its option C
     adds fields to the placeholders that B here edits, so one pull request
     can change both.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same template. Its option C changes the **Location** placeholder of
+    `skills/plans/templates/follow-up.md`, so one pull request can change
+    both.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a weak link, the same template text. Its option C, which Cal chose on
     2026-12-05, changes the sentence of the body placeholder about a link,

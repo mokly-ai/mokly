@@ -12,16 +12,22 @@
   serial-work branch merged, so this item records it. The recommendation
   behind that choice: a hand-off needs a memory design first, and the capture
   compilations, which the stylesheet-compilations branch removed, were three
-  quarters of the repeated work.
+  quarters of the repeated work. On 2026-12-06 the item
+  `stylesheet-cache-thrash.md` of the serial-work branch merged into this
+  item. Its option D, a trace of the capture closure compilations, stayed
+  out. So did its whole-build counts, which included those compilations. The
+  kept stylesheet text of #684 removed those compilations.
 - **Location:** `crates/mokly-graph/src/graph.rs:122` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:15-23` (graph preparation and its
   root jobs), `crates/mokly-render/src/graph.rs:82`, `:93`, `:133-145`,
   `:151-153`, `:228`, and `:284` (the attempt of graph preparation),
-  `crates/mokly-render/src/bundle.rs:90-91`, `:98`, and `:139`,
-  `crates/mokly-render/src/bundle_styles.rs:116-232` (`local_input_digest`,
+  `crates/mokly-render/src/bundle.rs:91-92`, `:104`, and `:146`,
+  `crates/mokly-render/src/bundle_styles.rs:116-229` (`local_input_digest`,
   `prepare`, and `fill_uncovered`),
-  `crates/mokly-render/src/stylesheet_class_maps.rs:26-54`
-  (`ClassMapCompiler::class_maps`), `:59-76` (`closure_bundle`), and `:122`
+  `crates/mokly-render/src/bundle_class_maps.rs:25` (`roots`) and `:59`
+  (`ClassMapWorker`),
+  `crates/mokly-render/src/stylesheet_class_maps.rs:26-53`
+  (`ClassMapCompiler::class_maps`), `:58-76` (`closure_bundle`), and `:121`
   (the batch `commit` call of `parallel_maps`),
   `crates/mokly-render/src/stylesheet_cache.rs:81-116`
   (`CachedStylesheets::lookup`), `:178` (the `css.bundle` span of
@@ -59,17 +65,17 @@
     builds, with 4 vCPU.
 - **Background:**
   - `describe` makes the stylesheet attempt of a side and calls `prepare`, at
-    `crates/mokly-render/src/bundle.rs:90-98`. `prepare` compiles every root
-    through `ClassMapCompiler::class_maps` at `bundle_styles.rs:178`, or under
-    the Vite adapter through one `bundle` call for each root at `:171`. Then
-    `fill_uncovered`, at `:199-232`, bundles each `.module.css` file that no
-    root covered.
+    `crates/mokly-render/src/bundle.rs:91-104`. Outside the Vite adapter, `prepare` calls
+    `bundle_class_maps::roots` at `bundle_styles.rs:178`, which calls `ClassMapCompiler::class_maps`
+    only for a head attempt. A base attempt runs `ClassMapWorker` on the caller with a PostCSS
+    context, and through `RenderWorkers::stylesheets` for plain CSS. Under the Vite adapter,
+    `prepare` bundles each root at `:172`. Then `fill_uncovered`, at `:196-229`, bundles each `.module.css` file that no root covered.
   - Both class-map paths commit each record through `CachedStylesheets::commit`
     to the local store and offer shareable records to the shared store.
-    `parallel_maps` calls it at `stylesheet_class_maps.rs:122`. The serial
+    `parallel_maps` calls it at `stylesheet_class_maps.rs:121`. The serial
     path calls it through `CachedStylesheets::bundle` at
-    `stylesheet_cache.rs:207`. A live head store rules out the batch, at
-    `stylesheet_class_maps.rs:34-37`.
+    `stylesheet_cache.rs:207`. The batch has no live-head condition. Its check
+    of empty shared and local stores and distinct keys is at `stylesheet_class_maps.rs:34-36`.
   - Since #698, cold plain-CSS renderer and preview closures can keep their
     compilations outside the two stores under a separate byte budget. This
     lets the batch start after closure preparation. The serial path can take
@@ -102,7 +108,7 @@
     adapter, at `stylesheets.rs:54` and `:59-63`. Only a preparation on that
     root can reuse such a record, as the rule that starts "A PostCSS record
     comes from a configuration with a PostCSS module" says, at
-    `crates/mokly-render/README.md:264-268`.
+    `crates/mokly-render/README.md:277-281`.
   - Measurement: a `mokly build --config mokly.config.json --base 9d94cdcc` of
     the catalogue of pull request #709 of `Firna-AI/conductive`, at its head
     `fa86dd8b1`, on 2026-12-03, on a computer with 4 vCPU, with
@@ -120,14 +126,14 @@
     base reused head records 10 times in that build. So the base keys equal the
     head keys there. The base reused only 10, because the head store had wiped
     its records.
-  - The class-map pass fills each store with 632 records of about 760 KB. At
-    the mean charge of about 762 KB, one store holds about 88 records. Graph
-    preparation reads the roots in the same order, so two uses of one root are
-    about 600 other roots apart, and almost no record is left.
-  - The serial-work branch measured the records on 2026-12-03, on `main` at
-    `56c586ed0`. A mean record held 80,955 bytes of output CSS, 101,472 bytes
-    of input sources in 69 module files, 63,345 bytes of input stamps, and
-    35,311 bytes of core evidence, with a mean charge of 761,532 bytes.
+  - The class-map pass fills each store with 632 records. At the mean charge of about 762 KB,
+    one store holds about 88 records. Graph preparation reads the roots in the same order, so
+    two uses of one root are about 600 other roots apart, and almost no record is left.
+  - The serial-work branch measured 1,264 records on 2026-12-03, on `main` at `56c586ed0`.
+    Their charge had a mean of 761,532 bytes and a median of 652,948 bytes. A mean record held
+    80,955 bytes of output CSS, 101,472 bytes of input sources in 69 module files, 63,345 bytes
+    of input stamps, and 35,311 bytes of core evidence. Its doubled bundle charge was 662,348
+    bytes. The 632 head roots hold about 51 MB of output CSS, which that charge counts as about 102 MB.
   - On 4 render workers, 18.7 s summed fills about 4.7 s of wall time when all
     four stay busy. An estimate of 2026-12-03 gives about 6 s of a build on
     `mokly-build-v11`, with no recorded method. No pair measured it.
@@ -164,10 +170,8 @@
     rejected one without a bound, because every other memory owner of a build
     has one. `docs/protocol/mokly-sidecar-postcss.md:155-156` lets the graph
     keep no stylesheet bundle beyond the 64 MiB stylesheet cache bound.
-  - The serial-work branch is not on `main` yet. At its commit `4f920ae60` it
-    moves the class maps into a new `crates/mokly-render/src/bundle_class_maps.rs`,
-    whose `ClassMapWorker` keeps only the `css_modules` of each bundle. It
-    predates the move of the class-map pass into `bundle_styles.rs`.
+  - `ClassMapWorker` in `crates/mokly-render/src/bundle_class_maps.rs`, which
+    the serial-work branch adds, keeps only the `css_modules` of each bundle.
 - **Problem:** Graph preparation can compile a stylesheet root again when
   the stores have evicted its class-map record. The measured #709 build
   recorded 1,261 such compilations and 18.7 s summed, all `evicted`.
@@ -257,10 +261,14 @@
 - **Left out:**
   - Change nothing. A root whose record is evicted can still compile twice
     per side, which fails the goal of one compilation.
-  - A larger store bound. A 1 GiB bound, measured on `main` at `56c586ed0`
-    while the capture compilations still ran, removed 90% of the compilations,
-    but the core used about 290 MB more, the sidecar pool admitted fewer
-    sidecars, and compare views became slower. It fails the memory goal.
+  - A larger store bound. A 1 GiB bound, measured on 2026-12-03 on `main` at
+    `56c586ed0` while the capture compilations still ran, removed 90% of the
+    compilations, but the core used about 290 MB more. The sidecar pool admits
+    sidecars by free memory, under
+    [Default Admission](../../docs/protocol/mokly-sidecar-memory.md#default-admission).
+    So it started 12 sidecars instead of 16, and it ran at most 2 renders at
+    once in `review.compare-views` instead of 4. That phase took 166.0 s
+    instead of 110.2 s. It fails the memory goal.
   - Class maps of the CSS Module files only. They change which reads
     validation makes and when a broken stylesheet fails.
   - A disk tier for evicted records. A tier for a later process breaks the
@@ -281,13 +289,16 @@
   - The compact tier of evicted documents in the render cache,
     `docs/protocol/mokly-runtime.md:52-61`.
 - **Related:**
-  - `plans/follow-ups/stylesheet-cache-thrash.md`, which the serial-work branch
-    adds and which is not on `main` yet: the item on the 64 MiB stylesheet
-    store that removes every record when one does not fit. Its option A is
-    option A here for the whole build, its option B shares parts of records as
-    F here does, and its option C is the disk tier. Its option D investigates
-    the capture compilations, which the stylesheet-compilations branch already
-    removed. The branch that lands second merges the two items into one.
+  - `plans/follow-ups/class-map-path-chosen-by-caller.md`: the same code. Both
+    cite `ClassMapWorker` and the batch `commit` call of `parallel_maps` at
+    `stylesheet_class_maps.rs:121`. Its option D deletes that batch, and its
+    options C and E restructure the class-map pass, whose bundles C, D, and E
+    here hand off. Neither item waits for the other.
+  - `plans/follow-ups/closure-read-items-stale-facts.md`: it records stale
+    facts of this item. The readers bullet and option D leave out the closure
+    read, the memory-owner bullet does not name `ClosureCompilations`, and the
+    **Location** lacks `docs/architecture/memory-bounds.md:13-18`. Its option
+    B corrects them. Neither item waits for the other.
   - `plans/follow-ups/css-bundling-global-pool.md`: the same compilations.
     Step 5 of its task finds which threads run the bundles of `class_maps` and
     of stylesheet resource evaluation. A to F here each remove some
