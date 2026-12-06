@@ -54,6 +54,7 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
             }),
             input_regions: ContainmentPath::default(),
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     let matching = match_document(
@@ -91,7 +92,6 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         },
         observation,
         material: false,

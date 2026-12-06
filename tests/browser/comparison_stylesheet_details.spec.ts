@@ -3,6 +3,12 @@ import { expect } from "@playwright/test";
 import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
 
 import {
+  expectEvidenceFiles,
+  expectExcludedFiles,
+  openStylesheetCards,
+  type EvidenceFile,
+} from "./comparison_evidence_cards.js";
+import {
   COMPONENT_FILES_LEAD,
   COMPONENT_LEAD,
   DESKTOP_INSPECTOR,
@@ -17,10 +23,8 @@ import {
   UNRESOLVED_LEAD,
   VARIANT_EXCLUDED_LEAD,
   VARIANT_TERMINAL,
-  evidenceFiles,
   expectNoStatusWords,
   openChangesEvidence,
-  type EvidenceFile,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -48,8 +52,8 @@ test.describe("desktop stylesheet Details", () => {
     const evidence = await openChangesEvidence(page);
     await expect(evidence.getByText(FILES_LEAD, { exact: true })).toBeVisible();
     const files: EvidenceFile[] = [[sheets.dusk, [[MATCHED_LEAD, [".dusk"]]]]];
-    await expect.poll(() => evidenceFiles(evidence)).toEqual(files);
-    await expect(evidence.locator("code.mbk-code")).toHaveText([".dusk"]);
+    await openStylesheetCards(evidence, 1);
+    await expectEvidenceFiles(evidence, files);
     // The shared stylesheet changed too, but no changed style reaches it.
     await expect(
       evidence.getByText(EXCLUDED_LEAD, { exact: true }),
@@ -57,12 +61,14 @@ test.describe("desktop stylesheet Details", () => {
     await expect(
       evidence.getByText(EXAMINED_LEAD, { exact: true }),
     ).toBeVisible();
+    await expectExcludedFiles(evidence, [sheets.theme]);
     await expectNoStatusWords(evidence);
     await expect(inspectTitle(page)).toHaveText("Dusk screen");
     await expect(inspectHead(page)).not.toContainText(".dusk");
     for (const preview of ["mobile", "desktop"] as const) {
       await chooseViewport(page, preview);
-      await expect.poll(() => evidenceFiles(evidence)).toEqual(files);
+      await openChangesEvidence(page);
+      await expectEvidenceFiles(evidence, files);
     }
     // Details merge every compared view, so the Light views alone, which
     // stay unmodified, keep the same facts.
@@ -72,10 +78,11 @@ test.describe("desktop stylesheet Details", () => {
     );
     // The Frames filter stands in Inspect; the details show in Changes.
     await openChangesEvidence(page);
-    await expect.poll(() => evidenceFiles(evidence)).toEqual(files);
+    await expectEvidenceFiles(evidence, files);
     await expect(
       evidence.getByText(EXCLUDED_LEAD, { exact: true }),
     ).toBeVisible();
+    await expectExcludedFiles(evidence, [sheets.theme]);
   });
 
   test("a screen names outside matches and keeps its unresolved paragraph", async ({
@@ -85,16 +92,15 @@ test.describe("desktop stylesheet Details", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText("Changed");
     const evidence = await openChangesEvidence(page);
     await expect(evidence.getByText(FILES_LEAD, { exact: true })).toBeVisible();
+    await openStylesheetCards(evidence, 2);
     // The reader sees the reason of the first file in the list.
     await expect(
       evidence.getByText(UNRESOLVED_LEAD, { exact: true }),
     ).toBeVisible();
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([
-        [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
-        [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
-      ]);
+    await expectEvidenceFiles(evidence, [
+      [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
+      [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
+    ]);
     await expect(
       evidence.getByRole("link", { name: "Card", exact: true }),
     ).toHaveAttribute("href", `/view/${comparisonPaths.component}/`);
@@ -118,9 +124,10 @@ test.describe("desktop stylesheet Details", () => {
     // that then holds the comparison details.
     await awaitRoutedDetail(page, comparisonPaths.consumer);
     const evidence = await openChangesEvidence(page);
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([[sheets.theme, [[MATCHED_LEAD, [".accent"]]]]]);
+    await openStylesheetCards(evidence, 1);
+    await expectEvidenceFiles(evidence, [
+      [sheets.theme, [[MATCHED_LEAD, [".accent"]]]],
+    ]);
     await expect(
       evidence.getByRole("link", { name: "Card", exact: true }),
     ).toBeVisible();
@@ -151,6 +158,7 @@ test.describe("desktop stylesheet Details", () => {
     await expect(
       evidence.getByText(VARIANT_EXCLUDED_LEAD, { exact: true }),
     ).toBeVisible();
+    await expectExcludedFiles(evidence, [sheets.theme]);
     await expect(evidence.locator("p").last()).toHaveText(VARIANT_TERMINAL);
     await expect(evidence).not.toContainText(SCREEN_TERMINAL);
   });
@@ -179,18 +187,17 @@ test("the comparison heading leads with the style outcome", async ({
   ]);
   await page.goto(`/view/${comparisonPaths.component}/`);
   const evidence = await openChangesEvidence(page);
-  await expect
-    .poll(() => evidenceFiles(evidence))
-    .toEqual([
+  await openStylesheetCards(evidence, 2);
+  await expectEvidenceFiles(evidence, [
+    [
+      sheets.card,
       [
-        sheets.card,
-        [
-          [COMPONENT_LEAD, [".accent"]],
-          [VARIANT_UNRESOLVED_LEAD, [":root"]],
-        ],
+        [COMPONENT_LEAD, [".accent"]],
+        [VARIANT_UNRESOLVED_LEAD, [":root"]],
       ],
-      [sheets.theme, [[COMPONENT_LEAD, [".accent"]]]],
-    ]);
+    ],
+    [sheets.theme, [[COMPONENT_LEAD, [".accent"]]]],
+  ]);
   await expect(
     evidence.getByText(COMPONENT_FILES_LEAD, { exact: true }),
   ).toBeVisible();

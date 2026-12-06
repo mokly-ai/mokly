@@ -108,7 +108,7 @@ pub struct Build {
     /// Static output directory (default mokly-static/).
     #[arg(long, value_parser = nonempty)]
     pub out: Option<String>,
-    /// Fail on warnings before writing output.
+    /// Fail on warnings before installing output.
     #[arg(long)]
     pub strict: bool,
     /// Skip comparisons and base lookup.

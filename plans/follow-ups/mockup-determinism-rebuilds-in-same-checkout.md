@@ -41,6 +41,7 @@
   - `docs/protocol/cloud/mockup-source-policy.md` states the source policy that option A relies on.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md` marks its edit of `docs/protocol/cloud/mockup-verification.md` as done.
   - `plans/follow-ups/vite-output-two-checkouts.md`, the same class for Mokly's own tests. Its option D builds a Vite Storybook fixture in two folders and compares every generated file, and its option E does the same for `examples/basic`. C here is the same kind of check for the cloud mockup catalogue, so one helper that builds in two folders and compares every file can serve both.
+  - `plans/follow-ups/serve-head-reads-base-renders.md`, a weak link: the same condition, a build in another folder. There, a base render in Serve keeps the document key of the head view, and its output can depend on its folder. Here, a moved checkout moves every document key. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that applies the 2026-10-12 decision and keeps the rule that the check normalizes nothing, for one more build per test run. D best protects the codebase.
 - **Action:** ask the user, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
 

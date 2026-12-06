@@ -87,6 +87,13 @@ pub struct CountedComparison {
 }
 
 impl Comparison for CountedComparison {
+    fn compare_pass(
+        &self,
+        input: mokly_compare::build_comparison::PassInput<'_>,
+    ) -> mokly_graph::error::Result<mokly_compare::build_comparison::CompletedPass> {
+        self.inner.compare_pass(input)
+    }
+
     fn capture_head(&self, after: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         let _pass = self.counts.begin(after.as_ref());
         self.inner.capture_head(after)

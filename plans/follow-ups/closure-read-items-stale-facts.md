@@ -45,7 +45,7 @@
       `CachedStylesheets` of the side: the root jobs, and `local_input_digest`
       under the Vite adapter.
     - They leave out the closure read. `prepare_roots`, at
-      `crates/mokly-render/src/graph.rs:227-239`, reads each renderer and
+      `crates/mokly-render/src/graph.rs:228-240`, reads each renderer and
       preview root before the root jobs, under any adapter.
     - By then the class-map pass has filled the stores of the attempt. So
       `closure_bundle`, at
@@ -73,7 +73,7 @@
     - The bullet on a new memory owner, at lines 137 to 140, does not name
       this owner.
     - The **Location** of the item lacks four of these places:
-      `crates/mokly-render/src/graph.rs:227-239`,
+      `crates/mokly-render/src/graph.rs:228-240`,
       `crates/mokly-render/src/stylesheet_class_maps.rs:59-77`,
       `crates/mokly-render/src/stylesheet_closures.rs:9-61`, and
       `docs/architecture/memory-bounds.md:13-18`.
@@ -135,8 +135,8 @@
       124 → the stylesheet resolver at
       `packages/mokly/src/sidecar/vite-css-hooks.ts:57-72`, which records each
       read at line 70.
-    - `crates/mokly-render/src/graph.rs:226`, at line 76 → `prepare_roots` at
-      `crates/mokly-render/src/graph.rs:227`.
+    - `crates/mokly-render/src/graph.rs:227`, at line 76 → `prepare_roots` at
+      `crates/mokly-render/src/graph.rs:228`.
     - `tests/vite_stylesheets.test.ts:68`, at line 87 → the renderer test at
       `tests/vite_stylesheets.test.ts:119`. `:87`, at line 104 → the assertion
       that B reverses, at `tests/vite_stylesheets.test.ts:138`.
@@ -163,12 +163,12 @@
         `crates/mokly-render/src/bundle_style_roots.rs:84`.
       - The class-map pass calls `prepare_roots` at
         `crates/mokly-render/src/bundle_styles.rs:145`, and graph preparation
-        calls it at `crates/mokly-render/src/graph.rs:227`.
+        calls it at `crates/mokly-render/src/graph.rs:228`.
       - Under the Vite adapter, the class-map pass bundles each root at
         `crates/mokly-render/src/bundle_styles.rs:171`.
       - Under the Vite adapter, graph preparation bundles each local root in
         `local_input_digest`, at `crates/mokly-render/src/bundle_styles.rs:123`,
-        which `crates/mokly-render/src/graph.rs:152` calls.
+        which `crates/mokly-render/src/graph.rs:153` calls.
     - The Vite path also runs the `lightningcss` bundler. `vite::bundle` ends
       in `Preparation::finish`, which calls `delivery::bundle` at
       `crates/mokly-css/src/compiler.rs:111`.
