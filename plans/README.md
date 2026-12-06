@@ -14,6 +14,10 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
+- [Serve shares renders one way](./serve-one-way-render-sharing.md) — give
+  every base runtime the base handle of the render cache, and give base
+  documents their own render store keys, so that no head read takes a base
+  render.
 
 ## Completed Plans
 

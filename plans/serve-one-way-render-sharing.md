@@ -1,0 +1,91 @@
+# Serve Shares Renders One Way
+
+Status: Active. On branch `calummoore/serve-one-way-render-sharing-koak`, no pull request yet. The pull request that completes the work deletes this plan and the follow-up item [`plans/follow-ups/serve-head-reads-base-renders.md`](./follow-ups/serve-head-reads-base-renders.md), as the `plans` skill says.
+
+Changes is the comparison of the head, the working tree, with the base, a Git commit. In Serve, the base keeps its renders under the plain keys of the one render cache, and its documents under render store keys without a side part. So a later head read can take a base render. A test on 2026-12-05 showed a working-tree page with the folder of the base. `build` and `publish` with Changes already share one way since #734, through the base handle of `RenderCacheHandle`, but only one call in `crates/mokly-cli/src/static_setup.rs` turns that on, and no test fails when it goes.
+
+On 2026-12-05 Cal chose option A of the follow-up item, in his words "1 = A", in workspace 507: Serve shares renders one way, from the head to the base, in the render cache and in the render store, as builds with Changes do. Rejected: option B, one entry for each key with a tag of the side, because it needs a new replace call on the `RenderCache` trait and leaves two mechanisms for one rule. The follow-up item holds the facts, the reproduction, and the rejected approaches.
+
+This change does not cover these items:
+
+- The protocol pages. A separate docs workspace makes `docs/protocol/mokly-runtime.md`, `mokly-sidecar.md`, `mokly-build-pass.md`, and `mokly-render-store.md` state this answer, with status lines that link the follow-up item. This branch changes those pages only after that pull request merges, and then only what is left, such as the status lines.
+- The persistence identity of [`plans/follow-ups/side-specific-render-store-identity.md`](./follow-ups/side-specific-render-store-identity.md). That decision stays open. Its current rule stays: each side computes its own identity, so the sides share no stored JavaScript document today. This change gives every base document a side part, JavaScript documents included, so that the one-way rule still holds if its option A lands later.
+
+Contract owners:
+
+- [Runtime](../docs/protocol/mokly-runtime.md#render-graph-and-cache), [sidecar bundling](../docs/protocol/mokly-sidecar.md#bundling), [build pass renders](../docs/protocol/mokly-build-pass.md#renders), and [render store identity](../docs/protocol/mokly-render-store.md#identity), through the docs workspace.
+- The [graph README](../crates/mokly-graph/README.md), the [render README](../crates/mokly-render/README.md), and the [CLI README](../crates/mokly-cli/README.md).
+
+Replaced ways:
+
+- `RenderCacheMode`, `Runtime::enable_build_cache_sharing`, and the opt-in in `static_setup.rs` → the base handle for every base runtime. Consumers: `Runtime::cache_handle`, `Runtime::for_base`, and `static_setup::setup`. Moved and deleted in Milestone 3.
+
+## Design
+
+Each item below is my call of 2026-12-06 under the decision test, unless it names Cal.
+
+1. `Runtime::cache_handle` gives the base handle to every base runtime and the plain handle to every other runtime. The existing `head_styles` field marks a base runtime: `Runtime::for_base` sets it, and so does `Runtime::new` with a `BaseSide`. Reason: a new field would be the removed mode under another name. Builds keep the same handles, because every `build` and `publish` with a base pins it and so turns on the opt-in today.
+2. `RenderCacheHandle::for_build_base` becomes `for_base`, and the doc comments name every command, not only builds. Reason: the name follows the rule.
+3. The handle names the key of the entries of its own side: the plain key for the head, the `base:` key for a base. A side keeps its own document under that key in the render cache, stores it under `StoreKey::new` of that key and the build identity, and offers that key to the store writer. So the writer reads the entry of the side that made the offer, with no change in `render_batch.rs`. Head store keys stay as they are. Reason: one key for the document of a side across the cache, the store, and the offer.
+4. After a render cache miss, a base first probes the store index for the head store key, without IO, and loads that document only when the index holds it. Then it loads its own store key. Reason: a base miss still makes one store lookup, so the `render.store` counts keep one lookup for each read.
+5. A base read of a stored head document keeps the document under the base key of the render cache. Reason: the base keeps one cached copy, as today, and the head never reads base keys.
+6. The early-render listing of a base counts a document as stored when the index holds the head store key or the base store key.
+
+## Milestone 1: Documentation and protocol
+
+Depends on: none
+
+The docs workspace owns the four protocol pages. This branch waits for its pull request, then merges `main`.
+
+- [ ] The docs workspace states the answer on the four protocol pages and splits `mokly-runtime.md` and `mokly-sidecar.md` at their line cap. Branch: owned by the docs workspace.
+- [ ] Merge `main` after that pull request merges, with the `git-merge` skill.
+
+## Milestone 2: Red tests
+
+Depends on: none
+
+Each test builds each side from the production calls: the base runtime comes from `Runtime::for_base`, and the handle from `Runtime::cache_handle`. Each side has a renderer that gives other bytes under an equal key. Each test fails on `main` on an assertion about the bytes or the render count.
+
+- [ ] An early base render of a document, then a head request: the head renders its own document.
+- [ ] A base-first component fragment, then a head fragment request: the head renders its own fragment.
+- [ ] The mode of a Serve base runtime: a runtime composed as Serve composes its head, then `for_base`, reads head renders and keeps its own renders apart.
+- [ ] A stored base document: after a restart with an empty render cache, a head cache miss does not read it, the base reads it, and the base reads a stored head document first.
+
+## Milestone 3: One-way sharing in every command
+
+Depends on: 2
+
+- [ ] Remove `RenderCacheMode`, `Runtime::enable_build_cache_sharing`, and the opt-in in `static_setup.rs`. Select the handle as the design says.
+- [ ] Rename `for_build_base` and update its callers and doc comments.
+- [ ] Apply the store rule of the design to the store key, the lookup, the early-render listing, and the offer.
+- [ ] Update every test that the changed behaviour breaks, and name each one in the report. Remove no test.
+- [ ] Update the graph, render, and CLI READMEs.
+- [ ] Run the targeted tests of `mokly-graph`, `mokly-render`, `mokly-cli`, `mokly-server`, and `mokly-compare`, and the repository suite.
+
+## Milestone 4: Follow-up items and status lines
+
+Depends on: 1, 3
+
+- [ ] Delete `plans/follow-ups/serve-head-reads-base-renders.md`.
+- [ ] Update the **Related** lines of the follow-up items that name it, and keep their facts.
+- [ ] Remove or narrow the status lines that link it, as the `plans` skill says.
+
+## Milestone 5: Proofs
+
+Depends on: 3
+
+Evidence goes under `.context/serve-one-way-render-sharing/evidence/`.
+
+- [ ] Byte-identical output and terminal text of a Conductive pull request #709 build and of an `examples/basic` build with Changes, against `main`.
+- [ ] The Serve measurement, on the bars of the performance orchestrator.
+- [ ] Smoke test: the reproduction of 2026-12-05, a page that prints its working folder, shows the checkout folder after a revert.
+
+## Milestone 6: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
+- [ ] Open the pull request. Its description gives the decision and the design calls of this plan with their dates, a permalink to this plan, the measurements, and the follow-up items that the change adds.
