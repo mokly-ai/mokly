@@ -120,7 +120,13 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
     }
     .append(&comparison, written.before.unwrap())
     .unwrap();
-    identity::finalize(&mut index, &mut details, &mut stage).unwrap();
+    identity::finalize(
+        &mut index,
+        &mut details,
+        &mut stage,
+        comparison.after.as_ref(),
+    )
+    .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
     let current = namespace::generated(&routes::view("equal", Viewport::Desktop, LIGHT));
