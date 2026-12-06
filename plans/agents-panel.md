@@ -1303,10 +1303,56 @@ Decided 2026-12-05, Cal: **C**, the process rule of the viewer plan's item
   `plans/follow-ups/` that "After the merge" below names. A decision that
   such an item needs waits until someone takes the item.
 - **Review rounds.** A docs or mockup milestone gets one review round. A
-  code milestone keeps two.
+  code milestone keeps two. Decision 184 D changed this on 2026-12-06: a
+  code milestone also gets one round, and a second round runs only after a
+  fix of a High finding.
 
 Not chosen: **A**, keep the process. **B**, design calls without the scope
 freeze.
+
+### 182. Work while Codex refuses: A
+
+Decided 2026-12-06, Cal: **A**. When Codex refuses a step with a rate limit
+or "The endpoint of this login does not serve gpt-6.2-sol", the step waits.
+Each orchestrator keeps the partial work and retries the step once each
+time Codex answers again. No orchestrator moves a Codex action to another
+model. Not chosen: **B**, every Codex action on Claude Opus. **C**, only the
+implementor and the merge resolver on Claude Opus. **D**, B with the reviews
+on Claude Fable. **E**, accept the `gpt-6.1-sol` review of pull request #740.
+
+### 183. The stale skills on the workspace machines: B
+
+Decided 2026-12-06, Cal: **B**. The machines link `~/.claude/skills` to a
+stale clone, `~/.futex/skills`. Each brief tells its orchestrator to
+fast-forward the `Firna-AI/skills` checkout to `origin/main`, read each
+shared skill from it, and give that path in each delegate prompt. Not
+chosen: **A**, a fix of the machine setup. **C**, a pull in
+`~/.futex/skills` on each machine.
+
+### 184. A faster plan: D
+
+Decided 2026-12-06, Cal: **D**.
+
+- Milestone 8 starts now, beside Milestone 19. Its pool refusal waits for
+  Milestone 19.
+- The plan `mokly-connect` runs its Milestones 12 and 13 now, so that the
+  sandbox milestones can start sooner.
+- A code milestone gets one review round. A second round runs only after a
+  fix of a High finding. This changes the review rounds of decision 181 C.
+- Cal answered the open items in one pass on 2026-12-06.
+
+Not chosen: **A**, keep the process. **B**, only the parallel start. **C**,
+B and one review round, with no answers in one pass.
+
+### Answers of 2026-12-06 recorded in other places
+
+- **552 B** (Milestone 19): one shared definition of a correct Stripe meter
+  and price, used by create, sync, start and send. The Milestone 19 branch
+  records it.
+- **420 C** (agent-runner): a store that acts on refusal reports gives a
+  login a new ID at each replace. The agent-runner docs state the rule.
+- **203 D, 208 D, 210 D, 211 D, 212 D, 213 A**: the plan `mokly-connect`
+  records them.
 
 ### Decisions in Firna-AI/agent-runner
 
