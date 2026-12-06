@@ -70,3 +70,7 @@ impl Runtime {
         runtime
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_render_sharing_tests.rs"]
+mod serve_render_sharing_tests;
