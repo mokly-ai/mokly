@@ -1,6 +1,5 @@
 //! Run the Connect lifecycle on its own thread with injected services.
 
-use std::future::pending;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -28,62 +27,42 @@ use tokio_util::sync::CancellationToken;
 use super::doubles::{BranchSource, LowJitter, NoCheckoutCli, Recorded};
 use super::serve_double::{Launch, Started};
 
-/// Record the detached agent task's drop and the state of the run folder.
+/// Record the force-stopped agent and the state of the run folder.
 #[derive(Default)]
 pub(super) struct AgentDrop {
     dropped: AtomicBool,
     run_folder_existed: AtomicBool,
 }
 
-struct AgentGuard {
-    record: Arc<AgentDrop>,
-    run_folder: PathBuf,
-}
-
-impl Drop for AgentGuard {
-    fn drop(&mut self) {
-        let run_folder_existed = self.run_folder.try_exists().unwrap();
-        self.record
-            .run_folder_existed
-            .store(run_folder_existed, Ordering::Relaxed);
-        self.record.dropped.store(true, Ordering::Release);
-    }
-}
-
-/// Keep a detached agent alive and hold the runner's graceful stop.
+/// Keep an agent active and hold the runner's graceful stop.
 pub(super) struct HeldRunner {
-    /// Report when the detached agent task starts.
+    /// Report when the agent starts.
     pub(super) started: mpsc::UnboundedSender<()>,
     /// Report when the runner waits for the test to release shutdown.
     pub(super) stopping: mpsc::UnboundedSender<oneshot::Sender<()>>,
+    /// Report when the force stop waits for the test to release the agent.
+    pub(super) force_stopping: mpsc::UnboundedSender<oneshot::Sender<()>>,
     /// Notify the runner when the command receives the second signal.
     pub(super) second_delivered: CancellationToken,
     /// Report if the runner still waits for release after the second signal.
     pub(super) still_stopping: CancellationToken,
-    /// Record the agent guard's drop.
+    /// Record the agent's force stop.
     pub(super) agent_drop: Arc<AgentDrop>,
+    /// Locate the private run folder when the agent ends.
+    pub(super) run_folder: PathBuf,
 }
 
 #[async_trait]
 impl EmbeddedRunner for HeldRunner {
     async fn run(
         &self,
-        settings: Settings,
+        _: Settings,
         _: Arc<dyn Connector>,
         _: HelperCommands,
         _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
-        let guard = AgentGuard {
-            record: self.agent_drop.clone(),
-            run_folder: settings.runner.state_file.parent().unwrap().to_owned(),
-        };
-        let started = self.started.clone();
-        drop(tokio::spawn(async move {
-            let _guard = guard;
-            let _ = started.send(());
-            pending::<()>().await;
-        }));
+        let _ = self.started.send(());
         shutdown.await;
         let (release, mut wait) = oneshot::channel();
         let _ = self.stopping.send(release);
@@ -96,6 +75,17 @@ impl EmbeddedRunner for HeldRunner {
         }
         Ok(())
     }
+
+    async fn force_stop_agents(&self) {
+        let (release, wait) = oneshot::channel();
+        let _ = self.force_stopping.send(release);
+        let _ = wait.await;
+        let run_folder_existed = self.run_folder.try_exists().unwrap();
+        self.agent_drop
+            .run_folder_existed
+            .store(run_folder_existed, Ordering::Relaxed);
+        self.agent_drop.dropped.store(true, Ordering::Release);
+    }
 }
 
 /// Find the run folder owned by the prepared runner.
@@ -103,14 +93,14 @@ pub(super) fn run_folder(inputs: &Prepared) -> &Path {
     inputs.runner.as_ref().unwrap().state_file.parent().unwrap()
 }
 
-/// The command result and the agent drop observed at the time it returned.
+/// The command result and the agent end observed at the time it returned.
 #[derive(Debug, Eq, PartialEq)]
 pub(super) struct Finished {
     /// Connect's exit status.
     pub(super) status: u8,
-    /// Whether the agent task was dropped when Connect returned.
+    /// Whether the agent ended through the force stop.
     pub(super) agent_dropped: bool,
-    /// Whether the run folder still existed when the agent task dropped.
+    /// Whether the run folder still existed when the agent ended.
     pub(super) run_folder_existed_at_drop: bool,
 }
 
@@ -120,7 +110,7 @@ pub(super) struct RunningLifecycle {
     pub(super) starts: mpsc::UnboundedReceiver<Started>,
     /// Read the command's output.
     pub(super) output: Arc<Recorded>,
-    /// Receive the command result and the recorded agent drop.
+    /// Receive the command result and the recorded agent end.
     pub(super) finished: oneshot::Receiver<Finished>,
     /// Join the thread after the command returns.
     pub(super) thread: JoinHandle<()>,

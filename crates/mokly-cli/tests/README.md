@@ -75,10 +75,11 @@ lifecycle of the command on its own thread, through
 [`connect/lifecycle_fixture.rs`](./connect/lifecycle_fixture.rs). Its stop
 signals come from the controlled signal source of
 [`connect/signal_fixture.rs`](./connect/signal_fixture.rs). A runner double
-holds the graceful stop and keeps a detached agent task, as the real runner
-does. One test sends two signals with delivery times one second apart. It
-checks that the second signal ends the command while the graceful stop waits.
-It also checks that the command drops the agent task while the run folder
+holds the graceful stop, and its force stop of the agents waits until the test
+releases it. One test sends two signals with delivery times one second apart.
+It checks that the second signal starts the force stop while the graceful stop
+waits, and that the command returns only after the test releases the force
+stop. It also checks that the force stop ends the agent while the run folder
 still exists, and that the folder is gone after the command returns. Another
 test puts a file in the place of the run folder, so the deletion fails. It
 checks the warning with the cause, and that the command keeps the exit status
@@ -91,8 +92,10 @@ controlled signal source that delivers the times that a test sends, a clock
 that reports each read, and a runner double. That runner double blocks the
 command thread, and then it holds the graceful stop. One test sends a second
 signal 999 ms after the first. It checks that the command counts this signal
-as a copy, so the graceful stop still closes the link with code 1000. Another
-test gives `SystemSignals` the reporting clock. It sends two real `SIGINT`s to
+as a copy, so the graceful stop still closes the link with code 1000. It also
+checks that the command runs the force stop of the agents on this graceful
+path, while the run folder still exists. Another test gives `SystemSignals`
+the reporting clock. It sends two real `SIGINT`s to
 the test process, one second apart on that clock, while the command thread is
 blocked. It checks that the two signals still force the stop and that the run
 folder is gone.
@@ -104,6 +107,10 @@ from [`connect/fixtures/claude.py`](./connect/fixtures/claude.py), with the
 pinned version of Claude. The stub needs `python3`.
 [`connect/runner_backend.rs`](./connect/runner_backend.rs) drives the runner
 protocol from the test host, over the runner channel of the link.
+[`connect/runner_shutdown_tests.rs`](./connect/runner_shutdown_tests.rs) stops
+that composition. One of its tests holds a turn open with a stub that ignores
+`SIGTERM`. It forces the stop after the goodbye, and it checks that the stub
+process is gone when the command returns.
 
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary
@@ -121,7 +128,8 @@ runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn
 open. The test sends `SIGHUP` and waits for the goodbye. It then waits for
 `SIGNAL_COPY_WINDOW` in real time, so that the binary does not count the next
 signal as a copy. It sends `SIGINT` and checks that the binary exits with
-status 0, that the stub ends, and that the run folder is gone.
+status 0, that the stub ends, that the binary reaped the stub before it
+exited, and that the run folder is gone.
 
 Each process test declares the programs its child uses. The child's `PATH`
 starts with a private folder that links to those programs. Each child gets

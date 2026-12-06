@@ -163,4 +163,6 @@ impl EmbeddedRunner for BlockingRunner {
         }
         Ok(())
     }
+
+    async fn force_stop_agents(&self) {}
 }

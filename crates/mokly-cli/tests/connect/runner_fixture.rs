@@ -46,7 +46,7 @@ impl Fixture {
         let state_file = runner.state_file.clone();
         let checkout_id = prepared.checkout_id.clone();
         Self {
-            run: Running::start_with_runner(prepared, Arc::new(ComposedRunner)),
+            run: Running::start_with_runner(prepared, Arc::new(ComposedRunner::default())),
             _root: root,
             checkout,
             checkout_id,

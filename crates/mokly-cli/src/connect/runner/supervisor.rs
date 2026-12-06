@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use runner_cli::Composition;
+use runner_cli::{AgentProcesses, Composition};
 use runner_core::{Connector, Error, HelperCommands, OutputFilter, Runner, Settings, Shutdown};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -32,10 +32,17 @@ pub trait EmbeddedRunner: Send + Sync {
         filter: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error>;
+
+    /// Kill each agent process that a run of this runner started and that still runs.
+    /// Return after each process has exited.
+    async fn force_stop_agents(&self);
 }
 
 /// Use the standard services of the pinned agent runner.
-pub struct ComposedRunner;
+#[derive(Default)]
+pub struct ComposedRunner {
+    processes: AgentProcesses,
+}
 
 #[async_trait]
 impl EmbeddedRunner for ComposedRunner {
@@ -47,9 +54,17 @@ impl EmbeddedRunner for ComposedRunner {
         filter: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
-        Box::new(Composition::new(settings, connector, helpers).with_filter(filter))
-            .run(shutdown)
-            .await
+        Box::new(
+            Composition::new(settings, connector, helpers)
+                .with_filter(filter)
+                .with_agent_processes(self.processes.clone()),
+        )
+        .run(shutdown)
+        .await
+    }
+
+    async fn force_stop_agents(&self) {
+        self.processes.force_stop().await;
     }
 }
 

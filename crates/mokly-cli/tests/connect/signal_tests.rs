@@ -26,22 +26,22 @@ async fn connect_counts_a_signal_within_one_second_of_the_first_as_the_same_stop
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let (started, mut agent_started) = mpsc::unbounded_channel();
         let (stopping, mut runner_stopping) = mpsc::unbounded_channel();
+        let (force_stopping, mut runner_force_stopping) = mpsc::unbounded_channel();
         let second_delivered = CancellationToken::new();
         let agent_drop = Arc::default();
+        let inputs = prepared(&host.endpoint);
+        let run_folder = run_folder(&inputs).to_owned();
         let runner = Arc::new(HeldRunner {
             started,
             stopping,
+            force_stopping,
             second_delivered: second_delivered.clone(),
             still_stopping: CancellationToken::new(),
             agent_drop: Arc::clone(&agent_drop),
+            run_folder,
         });
         let (source, signals, mut deliveries) = ControlledSignals::channel(second_delivered);
-        let mut run = RunningLifecycle::start(
-            prepared(&host.endpoint),
-            runner,
-            Box::new(source),
-            agent_drop,
-        );
+        let mut run = RunningLifecycle::start(inputs, runner, Box::new(source), agent_drop);
         let serve = run.starts.recv().await.unwrap();
         let link = host.opened.recv().await.unwrap();
         let mut status = link.link.open_status().await.unwrap();
@@ -73,7 +73,21 @@ async fn connect_counts_a_signal_within_one_second_of_the_first_as_the_same_stop
         assert_eq!(runner_released, Ok(()));
         assert_eq!(serve_stopped, Ok(()));
         assert_eq!(serve_released, Ok(()));
-        assert_eq!((&mut run.finished).await.unwrap().status, 0);
+        let force_release = runner_force_stopping
+            .recv()
+            .await
+            .expect("Connect did not start the runner force stop");
+        assert_eq!(force_release.send(()), Ok(()));
+        let finished = (&mut run.finished).await.unwrap();
+        assert_eq!(finished.status, 0);
+        assert!(
+            finished.agent_dropped,
+            "The agent must end through force stop on the graceful path"
+        );
+        assert!(
+            finished.run_folder_existed_at_drop,
+            "Connect deleted the run folder before the agent ended"
+        );
         run.thread.join().unwrap();
     })
     .await;
