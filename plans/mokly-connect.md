@@ -1824,6 +1824,15 @@ Depends on: every other milestone
 - [ ] Record each item of "Later work" as a follow-up item.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
+- [ ] Before the pull request into `main`, take the three High follow-up
+      items of this plan that touch the security of `connect` or its
+      release, and for each decide and fix, or record why not:
+      `plans/follow-ups/connect-start-loads-work-tree-code.md`,
+      `plans/follow-ups/connect-children-inherit-search-variables.md` and
+      `plans/follow-ups/release-builds-can-link-system-libgit2.md`. Under
+      agents-panel decision 181 C their decisions waited until someone takes
+      them; this milestone takes them. The orchestrator of the agents panel
+      plan asked for this TODO on 2026-12-06.
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
