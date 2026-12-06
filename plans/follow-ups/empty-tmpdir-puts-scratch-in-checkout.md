@@ -182,6 +182,9 @@
     `crates/mokly-cli/src/entry.rs` also prepares the environment of the
     children of `connect`, and its option G decides whether an empty
     `TMPDIR` reaches serve.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same file
+    `crates/mokly-cli/src/entry.rs` and a similar cause, an empty value that
+    resolves in the working folder.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
 - **Action:** fix after merge, apply B, because the fix rule gives
