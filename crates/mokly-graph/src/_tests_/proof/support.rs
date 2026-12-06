@@ -8,6 +8,7 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::cache_handle::RenderCacheHandle;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
 use crate::key::NodeKey;
@@ -48,7 +49,7 @@ pub(super) fn session(
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock.clone(),
         version: "test".into(),
     };

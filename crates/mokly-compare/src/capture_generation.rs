@@ -65,6 +65,10 @@ impl GeneratedResources for CapturedGeneration {
 }
 
 impl RenderGeneration for CapturedGeneration {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         self.source.module_imports()
     }

@@ -13,11 +13,12 @@ use mokly_model::data::Props;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::background::BackgroundRead;
-use crate::cache::{Artifact, RenderCache};
+use crate::cache::Artifact;
+use crate::cache_handle::RenderCacheHandle;
 use crate::capture_window::CaptureConsumer;
 use crate::closure::Closure;
 use crate::collection::ComparisonCollector;
-use crate::comparison_input::ModuleImports;
+use crate::comparison_input::{ModuleImports, RetainedComparisonInput, RetainedDocumentEvidence};
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, ProofMode};
 use crate::comparison_stream::ComparisonConsumer;
 use crate::delivery_inputs::DeliveryInputs;
@@ -38,13 +39,15 @@ use crate::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, ResourcePlan,
     TemporaryDocument,
 };
-use crate::validation_summary::Summary;
+use crate::view_pass::ViewPass;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
 use crate::{session_prefetch, styles, temporary, validation};
 
 #[derive(Clone)]
-pub(crate) struct Session {
+/// A prepared graph session with per-view validation and render-store admission.
+pub struct Session {
     pub(crate) state: Arc<State>,
+    pub(crate) view_pass: Option<Arc<ViewPass>>,
 }
 
 pub(crate) struct State {
@@ -73,7 +76,7 @@ pub(crate) struct State {
     pub(crate) tree: Arc<dyn SourceTree>,
     pub(crate) composer: Arc<dyn Composer>,
     pub(crate) stylesheets: Arc<dyn StylesheetBundler>,
-    pub(crate) cache: Arc<dyn RenderCache>,
+    pub(crate) cache: RenderCacheHandle,
     pub(crate) workers: Arc<dyn RenderWorkers>,
     pub(crate) policy: Arc<dyn PublicPolicy>,
     pub(crate) comparison_policy: Option<ContentIdentity>,
@@ -95,6 +98,10 @@ pub(crate) struct SessionInput {
 }
 
 impl RenderGeneration for Session {
+    fn view_pass_session(&self) -> Option<Self> {
+        Some(self.clone())
+    }
+
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         Some(ModuleImports {
             javascript: self.state.catalogue.javascript.generation.as_ref(),
@@ -128,12 +135,25 @@ impl RenderGeneration for Session {
     fn read_background(&self, route: &str) -> Result<Option<BackgroundRead>> {
         self.read_background_document(route).map(Some)
     }
+    fn retained_comparison_input(&self, route: &str) -> Option<RetainedComparisonInput> {
+        let pass = self.view_pass.as_ref()?;
+        pass.validation.retained_comparison_input(route)
+    }
+    fn retained_document_evidence(&self, route: &str) -> Option<RetainedDocumentEvidence> {
+        let pass = self.view_pass.as_ref()?;
+        pass.validation.retained_document_evidence(route)
+    }
     fn comparison_identity(
         &self,
         read: ComparisonRead,
         route: &str,
         mode: ProofMode,
     ) -> Option<ContentIdentity> {
+        if let Some(pass) = &self.view_pass
+            && read != ComparisonRead::Resource
+        {
+            return pass.validation.comparison_identity(read, route);
+        }
         self.input_identity(read, route, mode)
     }
     fn check_cancelled(&self) -> Result<()> {
@@ -186,20 +206,25 @@ impl RenderGeneration for Session {
         task: &dyn ComparisonTask,
         consumer: &mut dyn ComparisonConsumer,
     ) {
-        self.state.workers.comparison_stream(task, consumer);
+        let workers = self.state.workers.as_ref();
+        match &self.view_pass {
+            Some(pass) => pass.schedule(workers, task, consumer),
+            None => workers.comparison_stream(task, consumer),
+        }
     }
     fn schedule_comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.state.workers.comparison_tasks(count, task);
     }
     fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        let artifact = self.raw(route)?;
-        if let Some(document) = &artifact.document {
+        if let Some(pass) = &self.view_pass {
+            return pass.validation.comparison_document(route);
+        }
+        let read = self.raw(route)?;
+        if let Some(document) = &read.artifact.document {
             validation::links(self, &document.links)?;
         }
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(artifact)
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(read.artifact)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         self.read_resource(route)
@@ -211,20 +236,13 @@ impl RenderGeneration for Session {
         self.state.workers.document(route, self)
     }
     fn closure(&self, route: &str) -> Result<Closure> {
+        if let Some(pass) = &self.view_pass {
+            return pass.validation.comparison_closure(route);
+        }
         self.state.workers.closure(route, self)
     }
     fn render_all(&self) -> Result<RenderSummary> {
-        let routes: Vec<_> = self.state.plans.keys().cloned().collect();
-        let results = self.state.workers.run(&routes, self);
-        let mut summary = Summary::new(self);
-        for result in results {
-            summary.record(result);
-        }
-        let (summary, _) = summary.finish(self)?;
-        for route in &routes {
-            self.offer_document(route);
-        }
-        Ok(summary)
+        self.validate_all()
     }
     fn collect_comparison(&self, collector: &mut dyn ComparisonCollector) -> Result<RenderSummary> {
         self.collect_validated(collector)
@@ -275,14 +293,5 @@ impl RenderGeneration for Session {
             .closures
             .contains(path, &self.state.document_keys)
             && self.state.policy.check(path).is_ok()
-    }
-}
-
-impl Drop for State {
-    fn drop(&mut self) {
-        for plan in self.plans.values() {
-            self.inputs.resources.release(&plan.resource_key);
-            self.inputs.closures.release(&plan.key.0);
-        }
     }
 }

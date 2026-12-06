@@ -1,5 +1,7 @@
 # Review Timing Records
 
+Status: The timing records of `build` and `publish` with Changes are interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds their final form.
+
 These records use the schema and privacy rules in
 [startup diagnostics](./mokly-timings.md#opt-in-timings). The
 [core span table](./mokly-timings.md#core-spans) names each `review.*` stage
@@ -20,9 +22,22 @@ the head preparation attempt, because the eager work would then keep
 `serve.ready` or `watch.action` open and delay its end record.
 
 The `review.capture-side` span carries `side`, with `base` for the base generation
-and `head` for the head generation. Build and publish emit the head capture
-under `output.write` before `changes.classify`. The base capture appears under
-`review.base-tree`. `review.base-tree` carries `action`: `prepare` for a new
+and `head` for the head generation. In Serve, the base capture appears under
+`review.base-tree`. A `build` or `publish` without Changes emits the head
+capture under `output.write` before `changes.classify`.
+
+In a `build` or `publish` with Changes, `changes.classify` covers the base
+preparation and the [view pass](./mokly-build-pass.md). `review.base-tree` and
+then `review.compare-views` run directly under it. `review.base-tree` covers
+the base preparation. `review.compare-views` covers the view pass with every
+document render of both sides, the closing validation of both sides, and the
+catalogue-wide comparison. `output.stage` starts after `changes.classify`
+ends and covers the closing writes. Such a build emits `review.capture-side`
+only when the base preparation makes Changes unavailable. `review.base-tree`
+then ends with `error`, and the head capture follows under
+`changes.classify`.
+
+`review.base-tree` carries `action`: `prepare` for a new
 base, and `reuse` when Serve reuses the kept base of the
 [base lifetime rule](./mokly-base-preparation.md#serve-base-lifetime). A
 reuse emits no `review.base-extraction`, `review.base-dependencies`, or
@@ -45,6 +60,14 @@ In Serve, `build`, and `publish`, the `counts` and `end` records of
 `review.compare-views` also carry `admittedViews`. It counts the compared
 views that the comparison prepared from one document, after it proved equal
 bytes and equal comparison metadata on both sides. Reused views do not count.
+
+In `build` and `publish` with Changes, the records of `review.compare-views`
+also carry `leadViews` and `leadPeakBytes`. The `start` record gives 0 for
+both.
+`leadViews` counts the [lead reads](./mokly-build-pass.md#lead-reads) that
+the view pass started, also the lead reads of views whose slots waited in the
+window. `leadPeakBytes` is the highest charge of the lead buffer. This charge
+is an estimate, not measured RSS.
 
 Only in Serve, `review.compare-views` also records the work of
 [view comparison reuse](./mokly-comparison-reuse.md).

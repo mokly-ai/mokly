@@ -6,9 +6,9 @@
   `calummoore/conductive-stylesheet-compilations-once-3nk2`, review round 2:
   outside the scope, from the check of finding 8, "Tests miss the stylesheet
   cache refill".
-- **Location:** `crates/mokly-graph/src/evaluation.rs:22-51`
+- **Location:** `crates/mokly-graph/src/evaluation.rs:22-57`
   (`Session::resource`: the cache lookup at line 30, the read of the kept
-  text at line 33, the bundler call at line 36, and the insert at line 41),
+  text at line 33, the bundler call at line 36, and the insert at line 46),
   `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs` (the session
   helper `stylesheet_session` and the rebuild test
   `rebuilds_an_uncached_stylesheet_through_the_bundler`),
@@ -31,13 +31,15 @@
     `crates/mokly-css/src/types.rs`, which builds the CSS of one stylesheet
     root.
 - **Background:**
-  - `Session::resource`, at `crates/mokly-graph/src/evaluation.rs:22-51`,
+  - `Session::resource`, at `crates/mokly-graph/src/evaluation.rs:22-57`,
     serves the bytes of a generated stylesheet. It first looks up the render
-    cache under the stylesheet key of the route, at line 30. On a miss, it
+    cache under the prepared output identity of the route, at line 30. On a miss, it
     takes the CSS from the kept text, at line 33. When the kept text has no
     entry for the route, it calls the stylesheet bundler, at line 36.
-  - One insert, at line 41, then puts the bytes into the render cache under
-    the same key, for both sources. So the next read is a cache hit.
+  - One insert, at lines 45-55, then puts the bytes into the render cache
+    under the same key, for both sources, when the bytes match the prepared
+    identity. The kept text always matches it, and a rebuild matches it when
+    its output equals the prepared output. So the next read is a cache hit.
   - The "What This Crate Does" section of `crates/mokly-graph/README.md`
     says: "A read of the kept text puts the bytes into the render cache, as a
     bundle does." A design call of 2026-12-03 chose that insert for the kept
@@ -62,10 +64,10 @@
     which keeps the text of each of their small stylesheets. So their misses
     read the kept text, not the bundler. The eviction test at
     `crates/mokly-render/tests/integration/cache_tests.rs:13` and the
-    kept-text test at `crates/mokly-graph/tests/stylesheet_text_tests.rs:44`
+    kept-text test at `crates/mokly-graph/tests/stylesheet_text_tests.rs:45`
     also use `MemoryCache::new(0, 0)`.
 - **Problem:** No test fails when `Session::resource` skips the insert at
-  `crates/mokly-graph/src/evaluation.rs:41` after a bundler rebuild, also on
+  `crates/mokly-graph/src/evaluation.rs:46` after a bundler rebuild, also on
   `origin/main`. With room in the render cache, two reads of such a
   stylesheet then give two misses and two bundler calls, not one of each. The
   rebuild test still passes, because its cache keeps nothing and it expects
@@ -84,7 +86,7 @@
     bundler call, and one miss and one hit in `cache.stats()`. Without the
     insert, the second read calls the bundler again and misses again. Test
     only. Effort: Small.
-  - **B.** Change nothing. Both sources reach the one insert at line 41, and
+  - **B.** Change nothing. Both sources reach the one insert at line 46, and
     the refill test checks it through the kept text. Only a change that
     splits the two sources can drop the insert of one. Effort: Small.
   - **C.** Add a unit test with a mocked render cache. Its `get` returns

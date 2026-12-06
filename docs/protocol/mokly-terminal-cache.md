@@ -1,5 +1,7 @@
 # Cache Output
 
+Status: The cache line rule of `build` and `publish` with Changes is interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds the final rule.
+
 The [terminal output contract](./mokly-terminal-output.md) owns modes and width.
 
 ## Cache Directory
@@ -8,8 +10,10 @@ The first time a command opens the base-side extraction cache, the dependency
 install cache, the bundle cache, or the
 [render store](./mokly-render-store.md) of the
 [cache contract](./mokly-base-cache.md), it writes one line that names the
-directory. All four caches share this line. While `build` or `publish`
-renders the head catalogue, the line waits. The command writes it before the
+directory. All four caches share this line. While `build` or `publish` runs
+the `Rendering catalogue` phase, the line waits. In a build without Changes,
+that phase renders the head catalogue. In a build with Changes, it covers
+only the head preparation. The command writes the line before the
 next phase starts, or when rendering passes validation, whichever comes
 first. A failure or a cancellation while the line waits drops it. While Serve
 starts, the line also waits. Serve writes it after its ready output: the
@@ -22,8 +26,8 @@ Rich mode prints it dimmed before
 the next durable line; plain mode prints the exact string of the
 compatibility contract on stdout. The line appears at most once per process
 and names the directory so a reader can delete it, which is always safe.
-Decision: the line waits only while the head renders, so a build that fails
-there writes no cache line, and the base caches keep their timing. A wait
+Decision: the line waits only while `Rendering catalogue` runs, so a build that
+fails there writes no cache line, and the base caches keep their timing. A wait
 until validation for every cache was rejected, because it moves the line of
 the base caches and drops it when a later step fails. A deferring reporter
 for each cache kind was rejected, because each new kind then needs its own

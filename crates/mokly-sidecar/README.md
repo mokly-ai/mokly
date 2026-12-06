@@ -473,6 +473,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `with_bundle_store`. Its `schedule_head_return` and `maintain_head_return`
   methods are the return pass boundary, and `ReturnWake` is the weak wake that
   Serve registers through `observe_head_return`.
+- [`src/pool_idle.rs`](./src/pool_idle.rs) defines `Pool::release_idle`, which
+  ends idle processes with the recycle grace period and keeps the slots available
+  for later requests.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails
