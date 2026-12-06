@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 use mkc_api::contract;
+use mkc_test_support::server_start::pass_server_start_allowance;
 
 #[path = "support/python.rs"]
 mod python;
@@ -18,18 +19,15 @@ fn running_api_assigns_preview_workspace_plans() {
         .unwrap_or_else(|_| "postgres://postgres:postgres@localhost/mkc_test".to_owned());
     let script =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/cloud/smoke_preview_plan.py");
-    let output = Command::new("python3")
+    let mut command = Command::new("python3");
+    command
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/capture.py"))
         .arg(script)
         .arg(env!("CARGO_BIN_EXE_mkc-api"))
-        .env("MKC_TEST_DATABASE_URL", database)
+        .env("MKC_TEST_DATABASE_URL", database);
+    let output = pass_server_start_allowance(&mut command)
         .output()
         .expect("start preview plan integration test");
-    let report = format!(
-        "{}{}",
-        python::validate_output(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let report = python::validate_output(&output);
     println!("{report}");
-    assert!(output.status.success(), "{report}");
 }
