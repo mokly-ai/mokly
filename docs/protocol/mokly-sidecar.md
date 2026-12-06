@@ -15,7 +15,7 @@ owns catalogue decisions, caching, invalidation, comparison, and output.
 - The binary spawns `node <mokly package>/dist/sidecar.js` with input/output
   pipes and the [source worker environment](./mokly-sidecar-modules.md#source-root-workers).
   Its directory stays at `sourceRoot`. Another root replaces it before replay.
-  A missing source directory is the unavailable part. Standard error goes to the terminal reporter as diagnostics, except the consumer output that a [quiet call](./mokly-sidecar-return-warmup.md#warm-up-steps) drops.
+  When the source directory is missing, `sidecar-unavailable` names it. Standard error goes to the terminal reporter as diagnostics, except the consumer output that a [quiet call](./mokly-sidecar-return-warmup.md#warm-up-steps) drops.
 - The default pool size is the machine's core count, and a default pool grows
   under the [memory admission rules](./mokly-sidecar-memory.md#default-admission).
   `--sidecars <n>` and `MOKLY_SIDECARS` accept any positive integer and set an
@@ -213,7 +213,7 @@ define deadlines, process replacement, and shutdown grace.
 
 | Code                  | Condition                                                                                       | Presentation                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `sidecar-unavailable` | Node or the sidecar entry cannot be started, or a required PostCSS context worker is out of use | `build-invalid` naming the missing part                                        |
+| `sidecar-unavailable` | Node or the sidecar entry cannot be started, or a required PostCSS context worker is out of use | `build-invalid` naming what is missing                                         |
 | `sidecar-version`     | the sidecar version differs from the CLI version                                                | `build-invalid` with both versions                                             |
 | `sidecar-protocol`    | a malformed frame or a frame over the size limit                                                | `build-invalid`; the sidecar is replaced                                       |
 | `sidecar-crashed`     | the process exits during a request                                                              | the request's own code after one retry                                         |

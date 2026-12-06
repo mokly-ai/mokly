@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: Mokly does not accept `parts` yet, and `storybook` is still a root field. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. Mokly does not call the optional file for the app setup of each part yet, and `app()` still loads the Vite config of the configuration directory without a folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) calls the optional file once for each setup of the parts. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: Mokly does not accept `parts` or `compiler` yet, so the `config` of the top-level `vite` field still names the optional file. `storybook` is still a root field, and a root without it uses `.storybook` in the repository root. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts and the `compiler` field, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part, with the default folder in the base folder of the part. Mokly does not call the optional file for the app setup of each part yet, `app()` still loads the Vite config of the configuration directory without a folder, and a call has no `setupFolder`. The sidecar still selects `.storybook` in the repository root when a request names no Storybook folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) calls the optional file once for each setup of the parts, with its `setupFolder`, and removes that default of the sidecar. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the fonts of `next/font`, the
@@ -27,16 +27,16 @@ mode of the
 [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) name the
 inputs of this setup.
 
-A root without the `storybook` field uses the default `.storybook` folder when
-that folder exists. The default folder turns on Storybook's merged setup,
-as a folder that the field names does. Both follow the
+A part without the `storybook` field uses `.storybook` in its
+[base folder](./mokly-configuration-parts.md#paths) when that folder exists.
+The default folder turns on Storybook's merged setup, as a folder that the
+field names does. Both follow the
 [`main.*` rules](./mokly-storybook-main.md#the-main-file). A project that wants
-the app setup returns `app()` from the
-[optional file](#the-optional-file).
+the app setup returns `app()` from the [optional file](#the-optional-file).
 
 Decision: the default folder selects Storybook's merged setup, as a named
 folder does, because its stories already get its preview, and stories must
-match Storybook. Storybook's setup only for a root's `storybook` field was
+match Storybook. Storybook's setup only for a part's `storybook` field was
 rejected.
 
 When Mokly cannot load the Storybook setup of a folder, `bundle` fails with
@@ -133,7 +133,7 @@ release.
 
 ## The Optional File
 
-`vite.config` names the optional file. Its default export comes from
+`compiler.config` names the optional file. Its default export comes from
 `defineMoklyVite` of `@mokly/mokly/vite`. Mokly calls the default export once
 for each setup of the parts, under the
 [setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part): once for
@@ -142,8 +142,11 @@ gets one object with these fields:
 
 - `storybookFolder` is the absolute path of the setup's Storybook folder in the
   source root of the side, or `undefined` without a folder.
-- `app()` loads the app setup: the Vite config of the folder's parent, or of
-  the base folder of the part for an app setup.
+- `setupFolder` is the absolute path, in the source root of the side, of the
+  folder whose Vite config `app()` loads: the parent of the setup's Storybook
+  folder, or the base folder of the part for an app setup. A setup that
+  several parts share has one `setupFolder`.
+- `app()` loads the app setup: the Vite config of `setupFolder`.
 - `storybook()` loads the merged Storybook setup of the folder. Without a
   folder, it fails, and `bundle` fails with `bundle-failed`.
 
@@ -154,6 +157,15 @@ also a module that the entries of another setup import too.
 Decision: the optional file lets a project avoid a broken Storybook release
 in each folder, and a catalogue with one setup keeps one call. Storybook's
 merged setup without the optional file was rejected.
+
+Decision: each call names the folder of its setup in `setupFolder`, so one
+optional file can change each setup in its own way, also two app setups.
+Rejected: no new field, because the file then changes every app setup in the
+same way, and the base folder of an app setup only, because a Storybook setup
+then has no value. Rejected: a list of the base folders of the parts that use
+the setup, which is harder to match than one path, and an optional file or a
+value for each part, because a setup that several parts share then needs a
+rule that picks one of them.
 
 ## Mocks
 

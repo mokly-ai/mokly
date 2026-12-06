@@ -52,15 +52,15 @@ Storybook's default indexer reads the stories file to assign its published id,
 such as `example-menu--collapsed`. The [entry rules](./mokly-storybook.md#the-entry-and-its-variants)
 identify each Mokly story by its file path, `#`, and export name.
 A literal `parameters.__id` on the story supplies the full published id.
-Otherwise, the indexer uses two parts:
+Otherwise, the indexer makes the id from two halves, which `--` joins:
 
-- The first part comes from the meta `id`. Without a meta `id`, it comes from
+- The first half comes from the meta `id`. Without a meta `id`, it comes from
   the title of the file.
-- The second part comes from the export name of the story, such as
+- The second half comes from the export name of the story, such as
   `Collapsed`.
 
-The indexer skips meta fields supplied by a spread. These fields contribute
-no part of the id.
+The indexer skips meta fields supplied by a spread. These fields add nothing
+to the id.
 
 The first `stories` entry of the `main.*` of the part's Storybook folder that
 matches the file gives the title of the file, as in Storybook. That title is
@@ -83,8 +83,8 @@ opens a missing story, and so was a warning, because it would fail
 ## Story URLs
 
 A page has a story URL when the part of its stories file gives `url` and its
-story has an id the Storybook manager can open. Each part of the id separated
-by `--` must match Storybook's sanitized form. The story URL is the configured
+story has an id the Storybook manager can open. Each half of the id, on each
+side of `--`, must match Storybook's sanitized form. The story URL is the configured
 `url`, with a `/` added to its path when the path does not end with one, then
 `?path=/story/` and the Storybook id. For example, the URL
 `https://example.com/storybook` and the Storybook id `example-menu--collapsed`

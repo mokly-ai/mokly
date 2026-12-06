@@ -1,6 +1,6 @@
 # Package And Consumer Boundary
 
-Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The parts of a catalogue do not have their own renderer and PostCSS module yet. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
+Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. Mokly does not accept the `compiler` field yet, so the top-level `vite` field still turns the Vite adapter on. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the `compiler` field. The parts of a catalogue do not have their own renderer and PostCSS module yet. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
 
 ## Rule
 
@@ -16,7 +16,7 @@ synthetic tests.
 | HTML templating: substitution, slots, `mokly-if`, viewports | Product component library                        | Module resolution for the sidecar |
 | Sidecar bundling and React, page, and Storybook renders     | Theme, tokens, providers, and the renderer       | A part's renderer and stylesheets |
 | Stylesheet bundling and PostCSS orchestration               | Imported CSS, fonts, images, and PostCSS plugins | A part's `postcss` module         |
-| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                   | The `vite` field                  |
+| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                   | The `compiler` field              |
 | The render cache and the static output transaction          | Product CSS, fonts, and images                   | Watch inputs                      |
 | Safe paths and catalogue navigation                         | Product route semantics                          | Declared `path` and `movedFrom`   |
 | Git comparison and Review-ignore rules                      | Comparison policy                                | The comparison base               |

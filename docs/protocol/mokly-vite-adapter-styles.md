@@ -1,6 +1,6 @@
 # Vite Adapter Stylesheets
 
-Status: Each graph still runs one renderer for every part, so a document links the stylesheet of that one renderer. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in its graph, and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) delivers and links the renderer stylesheets of each part. The graphs still follow the Storybook folders of the roots, in the order of the first root that names each folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup and orders the graphs by their parts. A later graph of an app setup has no route for its renderer stylesheet yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it the route of its base folder.
+Status: Each graph still runs one renderer for every part, so a document links the stylesheet of that one renderer. A graph still bundles that stylesheet only when it renders a screen or a component, so a story document links none, a document with no React content links the stylesheet at the route of the renderer module, and the stylesheets of stories keep the files of the renderer's closure. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in its graph and compiles it there for its CSS, and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) delivers and links the copy of the renderer stylesheet of each part from the graph of that part, and removes its files from the stylesheets of stories. The graphs still follow the Storybook folders of the roots, in the order of the first root that names each folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup and orders the graphs by their parts. A later graph of an app setup has no route for its renderer stylesheet yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it the route of its base folder.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
@@ -139,78 +139,79 @@ stylesheet pipeline for a catalogue without JavaScript was rejected.
 
 When the parts have several setups, each
 [folder graph](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
-has its own bundled stylesheet of the renderer of each part whose screen or
-component renders in that graph, when that renderer imports CSS. It holds the
-closure of the renderer in that graph, with the transforms of the setup of
-that graph. The renderer uses the class maps and the named exports of the CSS
-Modules of that stylesheet in that graph. A graph that renders only stories
-has none. The graphs take the configuration order of the first part that uses
-their setup. For each renderer module, the first graph that bundles a
-stylesheet of it delivers that stylesheet at the route of the renderer module.
-Each later graph delivers it at a route that names the setup of the graph:
-the route of its Storybook folder, or of the base folder of its app setup,
-under the [route rules](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
+can bundle its own copy of the stylesheet of the renderer of a part, when that
+renderer imports CSS. A graph bundles a copy exactly when the
+[stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list) selects
+that copy for a document. A copy holds the closure of the renderer in its
+graph, with the transforms of the setup of that graph. The renderer uses the
+class maps and the named exports of the CSS Modules of that copy in that
+graph. The graphs take the configuration order of the first part that uses
+their setup. For each renderer module, the first graph that bundles a copy
+delivers it at the route of the renderer module. Each later graph delivers its
+copy at a route that names the setup of the graph: the route of its Storybook
+folder, or of the base folder of its app setup, under the
+[route rules](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 
-A screen or component document links the bundled stylesheet of its own part's
-renderer first, then that of the renderer of each other part of its React
-content, in the configuration order of the parts, under the
-[stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list). The
-stylesheet of the renderer of a part of its React content comes from the graph
-where that content renders. These parts are the part of its own module, when
-that module exports the screen or the component, and the part of the module of
-each component that the entry's markup uses as a custom element, because such
-a component renders with the renderer of its own part, in the graph of its own
-module. A component that a module imports, such as through its `Component`
-member, renders inside the render of its importer, in the graph of its
-importer under the
+The stylesheet list selects, for each part whose renderer stylesheet a
+document links, the copy of the graph of the setup of that part, where the
+entries of that part render. A screen or component document links the
+stylesheet of its own part's renderer first, also when it has no React
+content, then that of the renderer of each other part of its React content,
+in the configuration order of the parts. These other parts are the parts of
+the modules of the components that the entry's markup uses as custom
+elements, because such a component renders with the renderer of its own part,
+in the graph of its own module. A component that a module imports, such as
+through its `Component` member, renders inside the render of its importer, in
+the graph of its importer under the
 [import rule](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
 so it adds no link. The links of the other parts follow the configuration
 order, so the global rules of the renderer of a later part win. Each
-stylesheet is linked once. A screen or component document with no React
-content links the
-bundled stylesheet of its own part's renderer at the route of that renderer
-module. When that route does not exist, because no graph bundles a stylesheet
-of that renderer, the document links no renderer stylesheet. A story document
-links none. The selection comes from the entry and the components that it
-uses, not from a render, so the
-[document key](./mokly-rendering.md#document-assembly) and the Serve watch
-cover each linked renderer stylesheet before the render. The stylesheet of a
-screen or component entry removes the files of the closure of its own part's
-renderer in its own graph, under the [import rule](#imports-inside-stylesheets).
-The stylesheets of a preview file and of a stories file remove no file of a
-renderer's closure. A configured or
-declared stylesheet still bundles once, with the setup that the
+stylesheet is linked once. A story document links the copy of its own part's
+renderer stylesheet. So a graph that renders only the stories or the HTML
+entries of a part also bundles the copy of that part's renderer stylesheet.
+The selection comes from the entry and the components that it uses, not from
+a render, so the [document key](./mokly-rendering.md#document-assembly) and
+the Serve watch cover each linked renderer stylesheet before the render.
+
+The stylesheet of an entry module or of a stories file removes the files of
+the closure of its own part's renderer in its own graph. The stylesheet of a
+preview file removes the files that the closures of the renderers of all
+parts with its Storybook folder hold in that graph. Both follow the
+[import rule](#imports-inside-stylesheets). A configured or declared
+stylesheet still bundles once, with the setup that the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
 give it. A catalogue with one setup keeps one bundled stylesheet of each
 renderer, and the [stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list)
 says which documents link it.
 
-Decision: each graph that renders a screen or a component of a part bundles
-the CSS of that part's renderer with its own setup, and a story renders
-without it, as in its own Storybook, because Tailwind's source detection and
-Vite's PostCSS config lookup start at the Vite root of each setup, so one
-stylesheet can give a different result in each graph. Rejected: one renderer
-stylesheet from the first graph or from one setup for every document, a
-failure when the graphs give different CSS, a renderer stylesheet in every
-graph, also in one that renders only stories, and a build in each graph of
-every configured or declared stylesheet.
+Decision: a graph bundles the copy of a part's renderer stylesheet exactly
+when a document links that copy, and each document links the copy of the
+graph of each part, because Tailwind's source detection and Vite's PostCSS
+config lookup start at the Vite root of each setup, so one stylesheet can give
+a different result in each graph. So a graph compiles the renderer of its part
+for its CSS also when it renders only stories or HTML entries, and a renderer
+that the setup of its part cannot compile fails the build. Rejected: one
+renderer stylesheet from the first graph or from one setup for every document,
+and the copy at the route of the renderer module for a document with no React
+content, because its CSS can then come from the setup of another part.
+Rejected: a failure when the graphs give different CSS, and a build in each
+graph of every configured or declared stylesheet. Rejected: a copy of the
+renderer of a part in the graph of that part also when no document links it,
+and a copy of every renderer in every graph, because a graph then compiles a
+renderer that no document needs.
 
 Decision: a screen or component document links the stylesheet of its own
 part's renderer first, then that of the renderer of each other part of its
-React content, in the configuration order of the parts, each part of its React
-content from the graph where that content renders. The document belongs to
-its own part, and a component that markup embeds renders with the renderer,
-the renderer CSS, and the CSS Module class names of its own part and graph.
-Rejected: the stylesheets of the React content only, which drop the global CSS
-of the document's own part when its only React content is a component of
-another part, the stylesheet of the document's own graph or of the first
-graph only, whose class names can differ from the ones that the component
-uses, a list from each render, which the key cannot know before the render,
-and renderer styles scoped to each fragment, which change how renderer CSS
-reaches a document. A document with no React content
-links the stylesheet at the route of its own part's renderer module, as with
-one setup, so that the HTML entries of a part keep the renderer CSS of the
-part's screens and components.
+React content, in the configuration order of the parts, each from the graph
+of its part. The document belongs to its own part, and a component that
+markup embeds renders with the renderer, the renderer CSS, and the CSS Module
+class names of its own part and graph. Rejected: the stylesheets of the React
+content only, which drop the global CSS of the document's own part when its
+only React content is a component of another part, the stylesheet of the
+document's own graph or of the first graph only, whose class names can differ
+from the ones that the component uses, a list from each render, which the key
+cannot know before the render, and renderer styles scoped to each fragment,
+which change how renderer CSS reaches a document.
 
 ## Related Docs
 

@@ -180,7 +180,7 @@ matches its frame. An error document that is always light was rejected,
 because a dark view then shows a light document, and so were the project
 stylesheets of the view, because project CSS, such as a reset, can break it.
 
-The error text holds these parts, in this order:
+The error text holds these items, in this order:
 
 1. The title `The <story name> story couldn’t render`, with the typographic
    apostrophe `’`. The story name is the Storybook name of the story that the

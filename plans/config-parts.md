@@ -1,6 +1,6 @@
 # Configuration parts
 
-Status: Active. On branch `calummoore/mokly-config-parts-jx9q`, no pull request yet. The user answered Decisions 1, 2, 8, and 9 on 2026-12-04, and Decision 7 on 2026-12-05. Decisions 3, 4, 5, 6, and 13 wait for the user. Answer A of Decision 7 withdrew Decisions 10, 11, and 12. The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. On branch `calummoore/mokly-config-parts-jx9q`, no pull request yet. The user answered Decisions 1, 2, 8, and 9 on 2026-12-04, Decision 7 on 2026-12-05, and Decisions 3, 4, 5, 6, and 13 on 2026-12-06. No decision waits for the user. Answer A of Decision 7 withdrew Decisions 10, 11, and 12. The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 This repository has two Mokly catalogues. The cloud catalogue uses
 `mokly.config.json` at the repository root, with its sources under
@@ -35,8 +35,8 @@ User decision, 2026-12-03, Cal: option E, "parts as the unit of setup".
   that includes other configuration files, and option D, per-root override
   fields next to the top-level fields.
 
-User decisions of 2026-12-04 and 2026-12-05, Cal. The **Answer** of each
-decision under "Decisions" gives the answer in full.
+User decisions of 2026-12-04, 2026-12-05, and 2026-12-06, Cal. The
+**Answer** of each decision under "Decisions" gives the answer in full.
 
 - [Decision 1](#1-checks-of-the-new-parts-field): E. An empty `parts` and a
   part `dir` that is not an existing directory fail with `config-invalid`. One
@@ -44,19 +44,40 @@ decision under "Decisions" gives the answer in full.
   folder.
 - [Decision 2](#2-default-storybook-folder-of-a-part): A. A part without
   `storybook` uses `.storybook` in its base folder, when that folder exists.
+- [Decision 3](#3-renderer-stylesheet-of-a-story-document): B, on 2026-12-06,
+  against the recommendation D. A story document links the stylesheet of its
+  own part's renderer, from its own part's graph, also under several graphs.
+  The user's reason: CSS that a renderer imports is expected on every page of
+  the part, and the shipped guide tells authors to import shared CSS from the
+  renderer.
+- [Decision 4](#4-setup-of-a-stylesheet-that-another-part-holds): A, on
+  2026-12-06. Linking parts first. Among several linking parts, the deepest
+  root decides, then the deepest setup root, then the first linking part.
+- [Decision 5](#5-which-setup-a-call-of-the-optional-file-builds): C, on
+  2026-12-06. Each call of the optional file gets `setupFolder`, the folder
+  whose Vite config `app()` loads (C47).
+- [Decision 6](#6-an-html-only-part-loses-its-renderer-css-under-vite): E, on
+  2026-12-06. A graph bundles a copy of a part's renderer stylesheet exactly
+  when a document links that copy. A screen or component document without
+  React content links the copy of its own part's graph. With answer B of
+  Decision 3, the CSS that a part's renderer imports goes on every screen,
+  component, and story document of that part, built by the part's own setup.
 - [Decision 7](#7-the-compiler-of-each-part): A, on 2026-12-05. `vite` stays a
   top-level, catalogue-wide field, and one compiler serves every part of a
   side. On 2026-12-04 the user chose B, a compiler for each part, and the user
-  changed the answer after a comparison with Storybook.
+  changed the answer after a comparison with Storybook. Answer B of Decision 13
+  names the field `compiler`.
 - [Decision 8](#8-other-fields-of-the-part): A. No other field moves.
   `moduleResolution`, `instanceNameProps`, `colorSchemes`, `review`, and
   `watch` stay at the top level. `vite.config` follows `vite`, so it stays at
-  the top level under answer A of Decision 7.
+  the top level under answer A of Decision 7. Under answer B of Decision 13, it
+  is `compiler.config`.
 - [Decision 9](#9-the-name-of-the-unit): A. The name stays `parts`. The docs
   reword each ordinary use of "part" that reads as the term.
-- Decisions 3, 4, 5, and 6 stay open. The user asked for better explanations
-  with illustrations. Decision 13, a generic field for the compiler, came on
-  2026-12-05 and is open too.
+- [Decision 13](#13-a-generic-field-for-the-compiler): B, on 2026-12-06. One
+  top-level field, `compiler`, holds a compiler name or an object with `name`
+  and the options of that compiler. Without the field, Mokly uses its own
+  compiler, `"mokly"`. The `vite` field goes with no alias.
 
 Outside the scope: the merge of the two catalogues into one configuration,
 which the parent workspace does after this change merges. Also outside: the
@@ -90,8 +111,10 @@ Contract owners:
   [prepared contexts](../docs/protocol/mokly-sidecar-postcss-preparation.md),
   [Vite adapter setups](../docs/protocol/mokly-vite-adapter-setups.md),
   [values across graphs](../docs/protocol/mokly-vite-adapter-graph-values.md),
-  [fragment markers](../docs/protocol/mokly-sidecar-fragment-markers.md), and
-  [kept base release](../docs/protocol/mokly-kept-base-release.md).
+  [fragment markers](../docs/protocol/mokly-sidecar-fragment-markers.md),
+  [kept base release](../docs/protocol/mokly-kept-base-release.md), and, from
+  the answers of 2026-12-06,
+  [compiler configuration](../docs/protocol/mokly-configuration-compiler.md).
 - The [catalogue](../crates/mokly-catalogue/README.md),
   [graph](../crates/mokly-graph/README.md),
   [render](../crates/mokly-render/README.md),
@@ -125,9 +148,10 @@ Replaced ways:
   and 21 Node test files. Converter from Milestone 4. Moved in Milestones 4,
   10, and 11. Deleted in Milestone 11.
 - The first-root rules of the Vite adapter, for entries, for stylesheets that
-  no graph imports, and for React → each part's own setup, the owner part, and
-  the first part. Moved in Milestones 4, 10, and 11. Deleted in Milestone 10
-  for entries and React, and in Milestone 11 for stylesheets. Consumers:
+  no graph imports, with the location steps of the latter, and for React →
+  each part's own setup, the owner part of answer A of Decision 4, and the
+  first part. Moved in Milestones 4, 10, and 11. Deleted in Milestone 10 for
+  entries and React, and in Milestone 11 for stylesheets. Consumers:
   - `packages/mokly/src/sidecar/vite-entries.ts:32-34`,
     `vite-project-config.ts:40-66`, and `vite-contexts.ts:52-75`.
   - `crates/mokly-render/src/vite_stylesheets.rs:44-86` and
@@ -180,6 +204,35 @@ Replaced ways:
   `packages/mokly/src/authoring/config.ts` → a type that
   `cargo xtask generate-types` generates from the Rust configuration types.
   Consumer: `packages/mokly/src/index.ts:14`. Moved and deleted in Milestone 3.
+- The top-level configuration field `vite` → the `compiler` field of answer B
+  of Decision 13 (C45). `true` and `{}` become `"vite"`, `{ "config": ... }`
+  becomes `{ "name": "vite", "config": ... }`, and `false` becomes no field.
+  Moved and deleted in Milestone 3. The guides, the package README, and the
+  follow-up items move in Milestone 13. The `vite` field of the `bundle`
+  request, the npm package `vite`, `@mokly/mokly/vite`, the name "the Vite
+  adapter", and the warning codes keep their names. Consumers:
+  - The schema, `packages/mokly/config.schema.json:132`.
+  - `Config.vite`, `ViteConfig`, and `ViteOptions` in
+    `crates/mokly-catalogue/src/config_types.rs:37-38` and `:91-111`, and
+    their readers `config_inputs.rs:62-68`, whose messages name
+    `vite.config`, and `crates/mokly-graph/src/config_key.rs:14`.
+  - `ResolvedConfig::vite()` at `config_types.rs:238-241`, which reads the
+    field → an accessor of the selected compiler (C46). Its 20 readers:
+    `crates/mokly-catalogue/src/{config_postcss,config_warnings}.rs`,
+    `crates/mokly-cli/src/{changes_base,changes_base_sources}.rs`,
+    `crates/mokly-graph/src/{graph,policy,styles}.rs`, and
+    `crates/mokly-render/src/{bundle_inputs,declarations,graph,stylesheets}.rs`.
+  - The generated configuration type of C30, which follows the Rust types.
+  - The 32 test and fixture files that write the field: 7 Rust test files, 9
+    Node fixtures, and 16 Node test files, which
+    `.context/config-parts/vite-config-writers.txt` lists.
+  - The README of `crates/mokly-catalogue` at `:279`.
+  - The guides `docs/guides/authoring/config.md:126-127` and `:236` and
+    `docs/guides/authoring/vite.md:19-29`, `:83-87`, and `:125`, with a step
+    in `docs/guides/start/upgrade.md`.
+  - `packages/mokly/README.md:61`, and the 12 follow-up items that Milestone 13
+    lists.
+  - The protocol and architecture pages, which Milestones 1 and 2 moved.
 
 ## Terms
 
@@ -190,8 +243,8 @@ Replaced ways:
 - **Parts shape:** a configuration that lists its parts under `parts`.
 - **Base folder:** the folder from which every path of a part resolves.
 - **Compiler:** the compile path of the JavaScript and the stylesheets of a
-  side: Mokly's esbuild pipeline, which is the default, or the Vite adapter,
-  when the configuration sets `vite`.
+  side: Mokly's esbuild pipeline, `"mokly"`, which is the default, or the Vite
+  adapter, when the `compiler` field of the configuration names `"vite"`.
 - **Generation:** the compiled JavaScript of one `bundle` request of a side.
 - **Setup:** the Vite configuration that compiles a part's files under the
   Vite adapter. It is Storybook's merged setup of a Storybook folder, or the
@@ -201,6 +254,10 @@ Replaced ways:
 - **Owner part:** the one part whose PostCSS module or setup transforms a
   stylesheet delivery root. Each root has one. Design call C14 and Decision 4
   define it.
+- **Setup folder:** the folder where a part's setup starts: the parent of its
+  Storybook folder, or its base folder when it has no Storybook folder.
+  Decision 4 calls it the setup root. The protocol and the `setupFolder` field
+  of C47 use "setup folder".
 - **Configuration order:** the parts in their order, then the roots of each
   part in their order.
 
@@ -208,12 +265,12 @@ Replaced ways:
 
 The user, Cal, answered Decisions 1, 2, 8, and 9 on 2026-12-04. The user
 answered Decision 7 with B on 2026-12-04 and changed the answer to A on
-2026-12-05. Each answered decision ends with its **Answer**. Decisions 3 to 6
-wait for the user, who asked on 2026-12-04 for better explanations with
-illustrations. Decisions 10 to 12 came on 2026-12-04 from answer B of Decision
-7, and answer A withdrew them on 2026-12-05. Decision 13 came on 2026-12-05
-from the user's request of that day, and it waits for the user. Each
-recommendation is a proposal of its date.
+2026-12-05. The user asked on 2026-12-04 for better explanations of Decisions
+3 to 6 with illustrations, and answered them on 2026-12-06, with Decision 13.
+Each answered decision ends with its **Answer**. No decision waits for the
+user. Decisions 10 to 12 came on 2026-12-04 from answer B of Decision 7, and
+answer A withdrew them on 2026-12-05. Decision 13 came on 2026-12-05 from the
+user's request of that day. Each recommendation is a proposal of its date.
 
 The first options check of 2026-12-03 added options to Decisions 1 and 2 and
 raised Decisions 3 and 5. The second options check of the same day added
@@ -496,6 +553,25 @@ recommendation stays D.
 - **Action:** ask the user, because D removes the link that
   `docs/protocol/mokly-renderer-stylesheets.md:66-67` keeps outside several
   graphs.
+- **Answer:** B, chosen by the user, Cal, on 2026-12-06, against the
+  recommendation D. A story document links the stylesheet of its own part's
+  renderer, from its own part's graph, on both compile paths and with any
+  number of graphs. The graph of a part that names a renderer then compiles
+  that renderer for its CSS, also when the graph renders only stories, and a
+  renderer that its own setup cannot compile fails the build. The preview and
+  stories file stylesheets then drop the renderer's files on every path, as
+  with one graph (C49). With answer E of Decision 6, this is one rule: the CSS
+  that a part's renderer imports goes on every screen, component, and story
+  document of that part, also on an HTML screen or component, built by the
+  part's own setup. Pages and Markdown documents keep no renderer link. The
+  answer replaces answer F of 18e-7 of PR #664 for story documents. Rejected:
+  A, the rule in force, C, a link only when the graph bundles the renderer
+  anyway, D, no renderer link in any story document, E, a choice by the
+  part's Storybook folder, and F, a part field. Reason, from the user on
+  2026-12-06: CSS that a renderer imports is expected on every page of the
+  part, and the shipped guide `docs/guides/authoring/styles.md:184` tells
+  authors to import shared CSS from the renderer. Milestones 2, 7, 8, and 13
+  build it.
 
 ### 4. Setup of a stylesheet that another part holds
 
@@ -578,6 +654,17 @@ stays A.
   transform.
 - **Action:** ask the user, because A changes answer D of 18c, which PR #664
   kept in design call H7, for a file that one part links.
+- **Answer:** A, chosen by the user, Cal, on 2026-12-06. Linking parts first:
+  a file that one part links takes that part's PostCSS module or setup. Among
+  several linking parts, the deepest root that holds the file decides, then
+  the deepest setup root that holds it, then the first linking part. C48
+  settles a tie. The answer changes answer D of 18c of PR #664, which design
+  call H7 kept, for a file that one part links. Rejected: B, location first
+  with parts in place of folders, and C, one build for each linking setup.
+  Reason, from the recommendation: a file that one part links compiles with
+  the setup of the documents that link it, and among several linking parts
+  the location steps still give a package's stylesheet the setup of its own
+  package. Milestones 1, 2, 9, and 11 build it.
 
 ### 5. Which setup a call of the optional file builds
 
@@ -658,6 +745,16 @@ part field without the name `vite.options`, because `vite` is not a part field.
 - **Action:** ask the user, because C adds public API to `@mokly/mokly/vite`,
   which no requirement covers, and the user asked on 2026-12-04 to decide this
   item with a better explanation.
+- **Answer:** C, chosen by the user, Cal, on 2026-12-06. Each call of the
+  optional file gets a new field with the absolute path of the folder whose
+  Vite config `app()` loads: the parent of the setup's Storybook folder, or
+  the part's base folder for an app setup. C47 names the field `setupFolder`.
+  This adds public API to `@mokly/mokly/vite`. Rejected: A, no new field, B,
+  the base folder of an app setup only, D, a list of base folders, E, an
+  optional file for each part, and F, a part field that each call gets.
+  Reason, from the recommendation: one field names every setup, also a shared
+  one, and `app()` already loads its config from that folder. Milestones 2,
+  10, and 13 build it.
 
 ### 6. An HTML-only part loses its renderer CSS under Vite
 
@@ -813,6 +910,21 @@ the recommendation stay.
   its CSS only when a document links that copy.
 - **Action:** ask the user, because E, like B, adds a compile that the decision
   in force rejected for story graphs.
+- **Answer:** E, chosen by the user, Cal, on 2026-12-06. A graph bundles a
+  copy of a part's renderer stylesheet exactly when the stylesheet list makes
+  a document link that copy. A screen or component document without React
+  content links the copy of its own part's graph, not the copy at the route of
+  the renderer module. With answer B of Decision 3, the CSS that a part's
+  renderer imports goes on every screen, component, and story document of
+  that part, built by the part's own setup. Rejected: A, C12 as written, B,
+  the compile with the link at the route of the renderer module, C, the answer
+  of Decision 3 for this case, D, a part field, F, no renderer link for such
+  documents, G, the renderer as a delivery root of its part's graph also when
+  no document links it, and H, A with a warning. Reason, from the
+  recommendation: a document without React content then gets the CSS of its
+  own part's renderer with the setup of its own part, as on the esbuild path,
+  and a graph compiles a renderer for its CSS only when a document links that
+  copy. Milestones 2, 7, 8, and 13 build it.
 
 ### 7. The compiler of each part
 
@@ -1182,16 +1294,34 @@ compiler, and it recommended A, a stated limit.
     promise esbuild options. The guides never name esbuild.
 - **Action:** ask the user, because the user asked for this choice, and B
   renames a public field that is on `main`.
+- **Answer:** B, chosen by the user, Cal, on 2026-12-06. One top-level field,
+  `compiler`, holds a compiler name or an object: `"compiler": "vite"`, or
+  `"compiler": { "name": "vite", "config": "mokly.vite.config.ts" }`. Without
+  the field, Mokly uses its own compiler, named `"mokly"`. `config` names the
+  optional file, and only `"name": "vite"` allows it. The field is
+  catalogue-wide and top level in both shapes, under answer A of Decision 7.
+  The `vite` field goes with no alias, so it fails with the existing
+  `unknown configuration field: vite`, and the upgrade guide gives the step.
+  The adapter keeps its name, "the Vite adapter". The `vite` field of the
+  `bundle` request, `@mokly/mokly/vite`, and the warning codes keep their
+  names. C45 and C46 give the details. Rejected: A, keep `vite`, C, an object
+  keyed by the compiler, D, B with the settings of Mokly's own compiler in its
+  object, E, a name beside a field of options for each compiler, and F, a
+  name with the optional file as a part field. Reason, from the
+  recommendation: one string covers the common case, and the object holds the
+  options of each compiler, so a later compiler adds one name. Milestones 2,
+  3, and 13 build it.
 
 ## Design
 
 Each item below is my design call, made on 2026-12-03, unless it names a user
-decision. A call that changed for the answers of 2026-12-04 or 2026-12-05 says
-so with the words "Changed on" and the date. Each such change is my call of
-that date. On 2026-12-05, answer A of Decision 7 withdrew design calls C33 to
-C44, and it undid each change of 2026-12-04 that came from answer B. The
-documentation milestones write the requirements, and the code milestones build
-them.
+decision or another date. A call that changed for the answers of 2026-12-04,
+2026-12-05, or 2026-12-06 says so with the words "Changed on" and the date.
+Each such change is my call of that date. On 2026-12-05, answer A of Decision
+7 withdrew design calls C33 to C44, and it undid each change of 2026-12-04
+that came from answer B. Design calls C45 to C50 are my calls of 2026-12-06,
+for the details that the answers of that day leave open. The documentation
+milestones write the requirements, and the code milestones build them.
 
 ### Shape
 
@@ -1220,8 +1350,8 @@ them.
 - **C4.** A part without `roots` has the root `specs` in its base folder.
   Reason: a flat configuration without `roots` has the same default.
 - **C5.** The catalogue-wide fields are `$schema`, `repoRoot`, `colorSchemes`,
-  `instanceNameProps`, `vite`, `moduleResolution`, `review`, and `watch`. They
-  sit at the top level in both shapes, and no part has them. Reason: user
+  `instanceNameProps`, `compiler`, `moduleResolution`, `review`, and `watch`.
+  They sit at the top level in both shapes, and no part has them. Reason: user
   decision E says that the top level keeps only the settings for the whole
   catalogue, and answers A of Decisions 7 and 8 keep these fields there.
   `colorSchemes` stays because the read model and the cloud contract fixtures
@@ -1231,7 +1361,8 @@ them.
   `moduleResolution` and `instanceNameProps`. Changed on 2026-12-04: answer A
   of Decision 8 gave the reasons of `colorSchemes`, `review`, and `watch`.
   Changed on 2026-12-05: the reason names answer A of Decision 7, which keeps
-  `vite` here.
+  `vite` here. Changed on 2026-12-06: answer B of Decision 13 names the field
+  `compiler`.
 
 Example of the flat shape:
 
@@ -1282,13 +1413,14 @@ Example of the parts shape:
   `storybook` folder, and the stylesheet paths that the components of the part
   declare. The default Storybook folder, `.storybook`, also resolves from the
   part's base folder, under answer A of Decision 2. These paths resolve from
-  the configuration directory: `repoRoot`, `parts[].dir`, `vite.config`, and
-  `moduleResolution.packageRoots`. These rules stay: `roots[].files` from the
-  root, `watch.rules[].paths` from the repository root, and `sourcePackages`
-  folders from the package root. React, React DOM, Vite, and the first
-  `@storybook/react` lookup keep resolving from the configuration directory.
-  Reason: user decision E for part paths. One side keeps one runtime, so a
-  package lookup keeps one start.
+  the configuration directory: `repoRoot`, `parts[].dir`, `compiler.config`,
+  and `moduleResolution.packageRoots`. These rules stay: `roots[].files` from
+  the root, `watch.rules[].paths` from the repository root, and
+  `sourcePackages` folders from the package root. React, React DOM, Vite, and
+  the first `@storybook/react` lookup keep resolving from the configuration
+  directory. Reason: user decision E for part paths. One side keeps one
+  runtime, so a package lookup keeps one start. Changed on 2026-12-06: answer
+  B of Decision 13 names `vite.config` `compiler.config`.
 - **C7.** `moduleResolution` stays at the top level, under answer A of
   Decision 8. Reason: the esbuild path compiles one `bundle` request with one
   set of resolution options, one output program, and one React runtime.
@@ -1330,22 +1462,27 @@ Example of the parts shape:
 - **C12.** A screen or component document links the bundled stylesheet of the
   renderer of each part of its React content, in configuration order. A screen
   or component document with no React content links the stylesheet of its own
-  part's renderer, at the route of that renderer module, when that route
-  exists. Today such a document links the one renderer's stylesheet
+  part's renderer. Today such a document links the one renderer's stylesheet
   (`crates/mokly-graph/src/stylesheet_routes.rs:103-104`,
-  `docs/protocol/mokly-vite-adapter-styles.md:163-165`). Decision 3 decides
-  which renderer stylesheet a story document links. An entry root drops only
-  the closure of its own part's renderer. A renderer module that several parts
-  name delivers one stylesheet for each graph that runs it, under the route
-  rule of folder graphs. Reason: this extends the decision in force for folder
-  graphs, PR #664 decision 18e-7 F, from graphs to parts.
+  `docs/protocol/mokly-vite-adapter-styles.md:163-165`). Under answer B of
+  Decision 3, a story document links the stylesheet of its own part's
+  renderer. An entry root drops only the closure of its own part's renderer.
+  Under two or more Vite setups, each document links the copy of the renderer
+  stylesheet of each part from the graph of that part, and a graph bundles a
+  copy exactly when a document links it, under answer E of Decision 6. A
+  renderer module that several parts name then delivers one stylesheet for
+  each graph that bundles a copy of it, under the route rule of folder graphs.
+  Reason: this extends the decision in force for folder graphs, PR #664
+  decision 18e-7 F, from graphs to parts. Changed on 2026-12-06: answers B of
+  Decision 3 and E of Decision 6 replace the two open questions of this call,
+  and the route of the renderer module is no longer a fallback.
   Orchestrator design call of 2026-12-03, extending C12: a screen or component
   document links the renderer stylesheet of its own part first, then that of
   each other part of its React content, in configuration order. Reason: the
   document belongs to its own part, so it keeps its part's global CSS also
-  when its only React content is a component of another part. Decision 6
-  decides which copy of its own part's renderer stylesheet such a document
-  links under two or more Vite setups.
+  when its only React content is a component of another part. Under answer E
+  of Decision 6, such a document links the copy of its own part's graph.
+  Changed on 2026-12-06: the last sentence names the answer of Decision 6.
 
 ### PostCSS modules and shared files
 
@@ -1356,15 +1493,19 @@ Example of the parts shape:
   `vite-replaced-setting` warning. Reason: user decision E gives each part its
   PostCSS module. One module for each root keeps one route for each file.
 - **C14.** Every stylesheet delivery root has one owner part. An entry module
-  root or a stories file root belongs to its own part. Decision 4 decides the
-  owner part of a configured or declared stylesheet, a renderer, or a preview
-  file. On the esbuild path, the owner part's module transforms the file once,
-  at its one route. Under the Vite adapter, a configured or declared stylesheet
-  takes the owner part's setup and bundles once. A renderer follows C12, and a
+  root or a stories file root belongs to its own part. A configured or
+  declared stylesheet, a renderer, or a preview file takes the owner part of
+  answer A of Decision 4: its one linking part, or among several linking parts
+  the part with the deepest root that holds the file, then the part with the
+  deepest setup folder that holds it, then the first linking part (C48). On
+  the esbuild path, the owner part's module transforms the file once, at its
+  one route. Under the Vite adapter, a configured or declared stylesheet takes
+  the owner part's setup and bundles once. A renderer follows C12, and a
   preview file runs in the one graph of its folder. Reason: each root needs one
   module or setup, and answer F of 18e-7 of PR #664 keeps one build for each
   file. User decision E removes the first-folder step of today's location rule
-  (`docs/protocol/mokly-vite-adapter-folder-graphs.md:45`).
+  (`docs/protocol/mokly-vite-adapter-folder-graphs.md:45`). Changed on
+  2026-12-06: the call states answer A of Decision 4.
 
 ### Storybook folders
 
@@ -1385,17 +1526,23 @@ Example of the parts shape:
 
 ### Vite setups
 
-- **C17.** `vite` and `vite.config` stay at the top level, because user
-  decision E says that the top level keeps only the settings for the whole
-  catalogue, and answers A of Decisions 7 and 8 keep them there. Each part has
-  one setup: the merged setup of its Storybook folder, or else the app setup
-  of its base folder, whose Vite root is that base folder. Parts with one setup
-  share one graph. A catalogue with one setup keeps one graph. The files of a
-  part run in the graph of its setup, and each part's renderer runs in that
-  graph. Reason: user decision E, "each part has its own setup". One graph for
-  each setup keeps the folder graph rules in force. Decision 13 decides the
-  name and the shape of the field. Changed on 2026-12-05: the reason names
-  answers A of Decisions 7 and 8, and Decision 13 came.
+- **C17.** `compiler` and `compiler.config` stay at the top level, because
+  user decision E says that the top level keeps only the settings for the
+  whole catalogue, and answers A of Decisions 7 and 8 keep them there. Each
+  part has one setup: the merged setup of its Storybook folder, or else the
+  app setup of its base folder, whose Vite root is that base folder. Parts
+  with one setup share one graph. A catalogue with one setup keeps one graph.
+  The files of a part run in the graph of its setup, and each part's renderer
+  runs in that graph. A graph needs the renderer of a part to render when an
+  entry of that part in the graph exports a screen or a component. It needs
+  the renderer for its CSS when the stylesheet list selects the copy of that
+  graph for a document, also when the graph renders only stories or HTML
+  entries of the part. Reason: user decision E, "each part has its own
+  setup". One graph for each setup keeps the folder graph rules in force.
+  Changed on 2026-12-05: the reason names answers A of Decisions 7 and 8, and
+  Decision 13 came. Changed on 2026-12-06: answer B of Decision 13 names the
+  field `compiler`, and answers B of Decision 3 and E of Decision 6 add the
+  compile of a renderer for its CSS.
 - **C18.** The setup of the first part, in configuration order, whose files
   compile in a graph selects the one React runtime of every graph. Reason: one
   render needs one React. User decision E removes the first-root rule for React
@@ -1403,8 +1550,9 @@ Example of the parts shape:
   takes its place.
 - **C19.** The optional file runs once for each setup. `app()` loads the Vite
   config of the folder's parent, or of the part's base folder for an app
-  setup. Decision 5 decides whether the call also names its setup. Reason: an
-  app setup of a part loads the Vite config of its own base folder.
+  setup. Each call names that folder in `setupFolder`, under answer C of
+  Decision 5 and C47. Reason: an app setup of a part loads the Vite config of
+  its own base folder. Changed on 2026-12-06: the call names its setup folder.
 - **C20.** A later graph's renderer route names its setup. A Storybook setup
   keeps today's route, `styles/{folder path}/{renderer module path}.css`. An
   app setup uses
@@ -1495,9 +1643,11 @@ Example of the parts shape:
   `duplicate-path`, `case-collision`, `duplicate-folder`, the root overlap, the
   duplicate root directory, and the route collision. A message names a setting
   by its JSON path, such as `parts[1].roots[0].dir`. A flat configuration keeps
-  today's names. This change adds no error beyond the error of C3 and the
-  checks of answer E of Decision 1. Reason: these errors already apply to
-  every root of one catalogue, and parts have no names that can collide.
+  today's names. This change adds no error beyond the error of C3, the checks
+  of answer E of Decision 1, and the checks of the `compiler` field of answer
+  B of Decision 13 (C45). Reason: these errors already apply to every root of
+  one catalogue, and parts have no names that can collide. Changed on
+  2026-12-06: the checks of `compiler` came with answer B of Decision 13.
   Orchestrator design call of 2026-12-03, extending C29: in the parts shape,
   the configuration messages of a PostCSS module name `parts[{p}].postcss`,
   and the flat shape keeps today's names. The path message says
@@ -1564,6 +1714,59 @@ needs two generations in one side.
 - **C43.** Withdrawn on 2026-12-05 with answer A of Decision 7.
 - **C44.** Withdrawn on 2026-12-05 with answer A of Decision 7.
 
+### The answers of 2026-12-06
+
+Each call below is my design call of 2026-12-06.
+
+- **C45.** The shape of `compiler`, under answer B of Decision 13. The string
+  form and the `name` of the object form take the same names, `"mokly"` and
+  `"vite"`, and the object form needs `name`. `config` is a
+  configuration-relative path that names an existing regular file, under the
+  path and traversal rules that `vite.config` has today (C6). An unknown name,
+  and an option that the named compiler does not have, such as `config`
+  beside `"name": "mokly"`, fail with `config-invalid` and name the setting.
+  The schema rejects both, so that editors show them. Messages name
+  `compiler.config` where they name `vite.config` today. The configuration
+  key leaves the field out when it selects `"mokly"` with no options, as it
+  leaves out `vite: false` today, so the contract fixtures keep their keys.
+  Reason: one list of names serves both forms, and an object that always
+  names its compiler reads as the string form does. Rejected: a default
+  `name` in the object, because `{ "config": ... }` would then select a
+  compiler that the configuration does not name.
+- **C46.** The resolved configuration gives the selected compiler in place of
+  `ResolvedConfig::vite()`, and each of its readers asks for the compiler.
+  Reason: a later compiler then adds one case that each reader must handle,
+  where a Vite switch would let a new compiler pass as Mokly's own compiler.
+- **C47.** The new field of the optional file's call, under answer C of
+  Decision 5, is `setupFolder`. Its value is the absolute path of the setup
+  folder in the source root of the side, as `storybookFolder` is. The protocol
+  calls this folder the setup folder, where Decision 4 says setup root.
+  Reason: `setupFolder` pairs with `storybookFolder`, and it names the folder
+  where the setup of the call starts, which is the folder whose Vite config
+  `app()` loads. Rejected: `viteRoot`, because a setup can set another Vite
+  root, `appFolder`, because a Storybook setup is not an app setup, and
+  `setupRoot`, because "root" names a catalogue root in Mokly.
+- **C48.** When two linking parts tie at a step of answer A of Decision 4,
+  such as two parts with the same deepest setup folder, the first of them in
+  configuration order owns the file. Reason: answer A ends with the first
+  linking part, and the configuration order already settles the other choices
+  among parts, such as React (C18).
+- **C49.** A preview root drops only the files that the closures of the
+  renderers of all parts with its Storybook folder hold, in the graph of that
+  folder. A part with the folder by default counts too. With one renderer for
+  the folder, this is the rule in force. Reason: under answer B of Decision 3,
+  each story document links the renderer stylesheet of its own part, so each
+  dropped file still reaches every story of the folder. Rejected: the closure
+  of the first part's renderer, because the stories of another part could
+  then lose a file that only the preview delivers to them.
+- **C50.** The `compiler` field has its own protocol page,
+  `docs/protocol/mokly-configuration-compiler.md`, and the protocol keeps "the
+  esbuild path" as the name of the compile path of `"mokly"`. Reason: the
+  field selects every compiler, not only the Vite adapter, so its home is the
+  configuration contract, and the configuration page and the Vite adapter page
+  stay under 250 lines. The term names the mechanism on many pages, and a
+  rename changes no behaviour.
+
 ## Open questions outside the scope
 
 These belong to the parent workspace. This plan has no TODO for them.
@@ -1605,7 +1808,7 @@ without history. Each page stays at or under 250 lines. Each behaviour that a
 later milestone builds gets a status line below the title, which links the
 heading of that milestone.
 
-- [ ] Add `mokly-configuration-parts.md` with these sections:
+- [x] Add `mokly-configuration-parts.md` with these sections:
   - [x] The two shapes with one example each (C3, C5), and the part fields and
         the base folder (C1, C4).
   - [x] The paths and their bases (C6), and membership and configuration order
@@ -1613,21 +1816,22 @@ heading of that milestone.
   - [x] The catalogue-wide fields with the reasons of C7 and C8.
   - [x] The error and the message of C3, and the setting names of C29.
   - [x] Decision E with its rejected options A to D.
-  - [ ] The checks of answer E of Decision 1 in "Checks And Messages": an
+  - [x] The checks of answer E of Decision 1 in "Checks And Messages": an
         empty `parts`, and a `parts[{p}].dir` that is not an existing
         directory, fail with `config-invalid` and name their setting. A part's
         `dir` gets the existence, traversal, and link rules of `roots[].dir`
         and of the Storybook folder. Give the decision with its rejected
         options A to D.
-  - [ ] In "Paths", the default Storybook folder of answer A of Decision 2,
+  - [x] In "Paths", the default Storybook folder of answer A of Decision 2,
         `.storybook` in the part's base folder, with a link to
         `mokly-storybook.md#storybook-folders`.
-  - [ ] In "Catalogue-Wide Fields", a decision with the reason of each kept
+  - [x] In "Catalogue-Wide Fields", a decision with the reason of each kept
         field under answer A of Decision 8, also of `colorSchemes`, `review`,
         and `watch` (C5). Add the decision of answer A of Decision 7: `vite`
         serves every part, with its rejected options B to E.
-    - [ ] Waits for Decision 13: under answers B to F, that decision names the
-          field of the answer in place of `vite`.
+    - [x] That decision names `compiler`, the field of answer B of Decision
+          13, in place of `vite`. Option E of Decision 7 is option B after
+          the merge, so the page gives the rejected options B to D.
   - [x] Link the page from `mokly-configuration.md`. Leave
         `docs/protocol/README.md`, which lists pages selectively and has 250
         lines.
@@ -1637,11 +1841,13 @@ heading of that milestone.
   - [x] "Shape" with the bases of C6, and "Validation" with the `storybook`
         settings as part fields.
   - [x] "Roots" with C15, and "Layout" with one part for each product.
-- [ ] `mokly-configuration.md`, "Validation": an empty `parts` and a part `dir`
+- [x] `mokly-configuration.md`, "Validation": an empty `parts` and a part `dir`
       that is not an existing directory, under answer E of Decision 1.
-- [ ] Waits for Decision 13: under answers B to F, the field of the answer in
-      place of `vite` and `vite.config` in `mokly-configuration.md:47`, `:79`,
-      `:138`, and `:146`, and in `mokly-configuration-parts.md:22` and `:118`.
+- [x] `compiler` and `compiler.config` of answer B of Decision 13 in place of
+      `vite` and `vite.config` in `mokly-configuration.md:47`, `:79`, `:138`,
+      and `:146`, and in `mokly-configuration-parts.md:22` and `:118`, with
+      the status lines that link Milestone 3. "Validation" also rejects a
+      `compiler` value outside the rules of the new compiler page (C45, C50).
 - [x] Update `mokly-root-discovery.md`:
   - [x] "Root Fields" without `storybook`, with `dir` from the part's base
         folder.
@@ -1655,11 +1861,13 @@ heading of that milestone.
 - [x] Update `mokly-component-stylesheets.md`: a declared path resolves from
       the base folder of its component's part, and the marker and the
       placement use the rules of the document's own part (C10).
-- [ ] Update `mokly-configuration-imported-styles.md`: configured paths from the
+- [x] Update `mokly-configuration-imported-styles.md`: configured paths from the
       part's base folder, and the PostCSS module of each root's owner part
       (C13, C14).
-  - [ ] Waits for Decision 4: the owner part of a stylesheet that one part
-        links and another part holds, or that several parts link.
+  - [x] The owner part of answer A of Decision 4 for a configured or declared
+        stylesheet, a renderer, and a preview file: the linking parts, the
+        setup folder, the steps, the tie rule of C48, and the decision with
+        the rejected options B and C.
 - [x] Update the decision "one top-level list serves every root" of
       `mokly-instance-ids.md:63-66` to every part, with the reason of C8.
 - [x] Read `mokly-configuration-module-resolution.md` and
@@ -1673,7 +1881,7 @@ heading of that milestone.
 
 ## Milestone 2: Documentation of rendering, Storybook, Vite, and the other pages
 
-Depends on: 1, except its TODOs that wait for a decision
+Depends on: 1
 
 Action: docs implementor. The groups below touch different pages, so several
 docs implementors can run them in parallel.
@@ -1687,25 +1895,33 @@ have 250 lines today: `mokly-imported-styles.md`, `mokly-vite-adapter.md`,
 `mokly-storybook-failures.md`. Each changed page gets status lines, as in
 Milestone 1.
 
-- [ ] Rendering and stylesheets:
-  - [ ] `mokly-rendering.md`: the renderer of each part (C11), and one graph
+- [x] Rendering and stylesheets:
+  - [x] `mokly-rendering.md`: the renderer of each part (C11), and one graph
         with every renderer. The stylesheet list uses the rules of the entry's
         part and the renderer stylesheets of C12, with their decision text.
-    - [ ] Waits for Decision 3: the renderer stylesheet of a story document,
-          now in `mokly-renderer-stylesheets.md`.
-    - [ ] Waits for Decision 6: the renderer stylesheet of a document without
-          React content of an HTML-only part.
-  - [ ] `mokly-imported-styles.md`: the delivery roots with the renderer of
+    - [x] The renderer stylesheet of a story document under answer B of
+          Decision 3, in `mokly-renderer-stylesheets.md`: the stylesheet of its
+          own part's renderer on every path, with the decision and its
+          rejected options.
+    - [x] The renderer stylesheet of a document without React content under
+          answer E of Decision 6: the stylesheet of its own part's renderer,
+          the copy of its own part's graph under the Vite adapter.
+  - [x] `mokly-imported-styles.md`: the delivery roots with the renderer of
         each part, the closure removal of C12, the owner part of C14, the
         PostCSS module of C13, and the later-graph routes of C20. Split the
         page.
-    - [ ] Waits for Decision 3: the closure removal for preview and story
-          stylesheets.
-    - [ ] Waits for Decision 4: the owner part of a stylesheet that one part
-          links and another part holds, or that several parts link.
-    - [ ] Waits for Decision 6: the renderer roots of an HTML-only part under
-          two or more Vite setups, in `mokly-imported-styles.md` and
-          `mokly-imported-styles-graph-routes.md`.
+    - [x] The closure removal for preview and story stylesheets under answer B
+          of Decision 3: an entry module root and a stories file root drop the
+          closure of their own part's renderer, and a preview root drops the
+          files of C49, also under folder graphs.
+    - [x] The owner part of a stylesheet that one part links and another part
+          holds, or that several parts link: the link to the owner part rule
+          of answer A of Decision 4.
+    - [x] The renderer roots under answer E of Decision 6, in
+          `mokly-imported-styles.md` and
+          `mokly-imported-styles-graph-routes.md`: one root for each graph
+          whose copy a document links, and the module route for the first
+          such graph.
   - [x] `mokly-imported-styles-postcss.md` and `mokly-sidecar-postcss.md`: the
         module of each root's owner part, and the contexts and prepared modules
         of C28.
@@ -1721,11 +1937,11 @@ Milestone 1.
         `mokly-component-changes.md`, `mokly-component-usage-records.md`,
         `mokly-source-protection.md`, `mokly-document-safety.md`, and
         `mokly-artifact-paths.md`.
-- [ ] Storybook:
-  - [ ] `mokly-storybook.md`, "Storybook Folders": the part's folder (C15), and
+- [x] Storybook:
+  - [x] `mokly-storybook.md`, "Storybook Folders": the part's folder (C15), and
         decision 9 as "a part names its Storybook folder". The rejected
         alternative is a folder for each root.
-    - [ ] The default folder of answer A of Decision 2, at `:31-32`: a part
+    - [x] The default folder of answer A of Decision 2, at `:31-32`: a part
           without `storybook` uses `.storybook` in its base folder, when that
           folder exists. Give the decision with its rejected options B to F.
   - [x] `mokly-storybook-links.md`: `url` in the part's `storybook` object,
@@ -1734,37 +1950,43 @@ Milestone 1.
   - [x] `mokly-storybook-main.md`: the reads before discovery for a part (C15).
   - [x] Read `mokly-storybook-setup.md` and `mokly-storybook-failures.md`.
         Change each sentence that assumes a root's folder or one renderer.
-- [ ] Vite adapter:
+- [x] Vite adapter:
   - [x] `mokly-vite-adapter.md`: "The Setup" with the setup of each part
         (C17), the Vite root of an app setup, and React (C18). "Replaced
         Settings" with a part's `postcss` (C13). Split the page.
-  - [ ] `mokly-vite-adapter-folder-graphs.md`: one graph for each setup (C17).
+  - [x] `mokly-vite-adapter-folder-graphs.md`: one graph for each setup (C17).
         "The Graph Of Each File" loses the first-root rules at lines 37-39,
         41-47, and 54-58. It gains the owner part of C14 for a stylesheet that
         no graph imports, and the renderer of each part. "Workspace Package
         Aliases" gains the rule of C22.
-    - [ ] Waits for Decision 4: the setup of a stylesheet that no graph
-          imports.
-    - [ ] Waits for Decision 6: align the rule of the graphs that need the
-          renderer of a part, at `mokly-vite-adapter-folder-graphs.md:49-50`,
-          and C17 with the answer.
-  - [ ] `mokly-vite-adapter-storybook.md`: the folders of the parts, and the
+    - [x] The setup of a stylesheet that no graph imports: the setup of its
+          owner part under answer A of Decision 4.
+    - [x] The rule of the graphs that need the renderer of a part, at
+          `mokly-vite-adapter-folder-graphs.md:49-50`, and C17, under answer
+          E of Decision 6 and answer B of Decision 3: a graph also needs the
+          renderer for its CSS when the stylesheet list selects its copy.
+  - [x] `mokly-vite-adapter-storybook.md`: the folders of the parts, and the
         optional file (C19).
-    - [ ] The default folder of answer A of Decision 2 at `:30-40`: a part
+    - [x] The default folder of answer A of Decision 2 at `:30-40`: a part
           without `storybook` uses `.storybook` in its base folder, which
           selects Storybook's merged setup.
-    - [ ] Waits for Decision 5: the fields of the optional file's call, or
-          under answer E or F the new part field.
-    - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-          in place of `vite.config` at `:136`.
-  - [ ] `mokly-vite-adapter-styles.md`: the renderer stylesheets of each part
+    - [x] The `setupFolder` field of the optional file's call, under answer C
+          of Decision 5 and C47, with the decision and its rejected options.
+    - [x] `compiler.config` of answer B of Decision 13 in place of
+          `vite.config` at `:136`.
+  - [x] `mokly-vite-adapter-styles.md`: the renderer stylesheets of each part
         and graph (C12), a stylesheet that no graph imports (C14), the order of
         graphs by the first part that uses their setup, and the route of C20.
-    - [ ] Waits for Decision 3: the renderer stylesheet of a story document.
-    - [ ] Waits for Decision 4: the setup of a stylesheet that no graph
-          imports.
-    - [ ] Waits for Decision 6: the renderer stylesheet of an HTML-only part
-          under two or more setups.
+    - [x] The renderer stylesheet of a story document under answer B of
+          Decision 3: the copy of its own part's graph, and the compile of a
+          story-only graph for its CSS.
+    - [x] The setup of a stylesheet that no graph imports: the link to the
+          folder graph rule, which gives the setup of the owner part of
+          answer A of Decision 4.
+    - [x] The renderer stylesheet of an HTML-only part under two or more
+          setups, under answer E of Decision 6: a graph bundles a copy exactly
+          when a document links it, and a document without React content
+          links the copy of its own part's graph.
     - [x] State the extension of C12 of 2026-12-03: a document links the
           renderer stylesheet of its own part first. Leave the copy of that
           stylesheet to Decision 6.
@@ -1774,12 +1996,14 @@ Milestone 1.
   - [x] `mokly-vite-adapter-graph-splits.md`: the clause of C21.
   - [x] Read `mokly-vite-adapter-storybook-mocks.md`. Change each sentence that
         assumes the folders of roots.
-  - [ ] Waits for Decision 13: under answers B to F, "The `vite` Field" of
-        `mokly-vite-adapter.md` (`:24-39` and `:68`) states the field of the
-        answer, with the decision and its rejected options.
+  - [x] State the `compiler` field of answer B of Decision 13 in place of "The
+        `vite` Field" of `mokly-vite-adapter.md` (`:24-39` and `:68`), with the
+        decision and its rejected options. The field moves to the new page
+        `mokly-configuration-compiler.md` (C50), and the adapter page keeps
+        "Selecting The Adapter" with the `config` option.
         `mokly-vite-adapter-inputs.md:124` and
         `docs/architecture/package-boundary.md:19` name the new field in place
-        of `vite`.
+        of `vite`, with status lines that link Milestone 3.
 - [x] Sidecar, runtime, and package:
   - [x] `mokly-sidecar.md`: the `bundle` row with the parts and each file's
         part (C27), the `transformViteCss` row with the setup of the owner
@@ -1813,7 +2037,7 @@ Milestone 1.
       `cloud/design-tokens.md`, and `cloud/mockup-verification.md`. They
       describe the root configuration, which keeps the flat shape, so expect no
       change.
-- [ ] Rewrite each decision in force that this change replaces. Option E of
+- [x] Rewrite each decision in force that this change replaces. Option E of
       2026-12-03 replaces the first five. Its text names
       `mokly-vite-adapter-folder-graphs.md:38`, `:45`, and `:55`, so it also
       replaces the decisions at `:94-100` and `:102-106`:
@@ -1824,26 +2048,35 @@ Milestone 1.
   - [x] The file that no rule places, `:94-100`. With parts, each file that
         the adapter compiles has a part or an importer (C14, C17).
   - [x] React from the first folder, `:102-106` (C18).
-  - [ ] Waits for Decision 4: the stylesheet that no graph imports, `:90-93`.
-  - [ ] Waits for Decision 3: the story document rule,
-        `mokly-renderer-stylesheets.md:63-73`.
+  - [x] The stylesheet that no graph imports, `:90-93`, under answer A of
+        Decision 4: the setup of its owner part. The decision of answer A
+        stands next to the owner part rule in
+        `mokly-configuration-imported-styles.md`.
+  - [x] The story document rule, `mokly-renderer-stylesheets.md:63-73`, under
+        answer B of Decision 3, with answer E of Decision 6 in one decision:
+        every screen, component, and story document of a part links the
+        stylesheet of its own part's renderer.
 - [x] Add the status lines that link Milestones 4 to 11.
-- [ ] Under answer A of Decision 9, reword each ordinary use of "part" that
+- [x] Under answer A of Decision 9, reword each ordinary use of "part" that
       reads as the term:
-  - [ ] The two parts of a Storybook id, `mokly-storybook-links.md:54-62`.
-  - [ ] "the unavailable part" and "the missing part", `mokly-sidecar.md:17`
+  - [x] The two parts of a Storybook id, `mokly-storybook-links.md:54-62`.
+  - [x] "the unavailable part" and "the missing part", `mokly-sidecar.md:17`
         and `:216`.
-  - [ ] The "sidecar part" of a document, `mokly-render-store.md:49-54`.
-  - [ ] "the part before the first segment", `mokly-root-discovery.md:170`.
-  - [ ] Each other use that a search of `docs/protocol` and
+  - [x] The "sidecar part" of a document, `mokly-render-store.md:49-54`.
+  - [x] "the part before the first segment", `mokly-root-discovery.md:170`.
+  - [x] Each other use that a search of `docs/protocol` and
         `docs/architecture` for "part" and "parts" finds. Keep the Canvas
         viewer parts of the design library pages, the CSS `::part()`
         selector, and phrases such as "part of the key", which do not read as
-        the term.
+        the term. The search also reworded `mokly-terminal-errors.md`,
+        `mokly-storybook-failures.md`, `mokly-entry-modules.md`,
+        `mokly-variants.md`, and `mokly-runtime.md`. It kept the two parts of
+        the repository in `repository-layout.md`, the pieces of the viewer
+        and of CI reports, and phrases such as "part of".
 
 ## Milestone 3: Parts shape and path bases
 
-Depends on: 2, except its TODOs that wait for a decision
+Depends on: 2
 
 Action: non-ui implementor. The external docs implementor updates the field
 tables of `docs/guides/authoring/config.md`.
@@ -1857,12 +2090,13 @@ and a new parts module,
 `packages/mokly/src/authoring/config.ts`, `packages/mokly/src/index.ts`, and a
 new generated folder, `xtask/src/artifacts.rs`,
 `tests/helpers/guides_reference.ts`, `docs/guides/authoring/config.md`,
-`crates/mkc-mokly-contract/fixtures`.
+`crates/mkc-mokly-contract/fixtures`, and the files that write the
+configuration field `vite`.
 
-The schema and the core accept the parts shape. Every path of a part resolves
-from its base folder, and every key covers every part. `storybook` stays on
-roots until Milestone 4. The renderer, the PostCSS module, and the rules keep
-the temporary states of C32.
+The schema and the core accept the parts shape and the `compiler` field. Every
+path of a part resolves from its base folder, and every key covers every part.
+`storybook` stays on roots until Milestone 4. The renderer, the PostCSS
+module, and the rules keep the temporary states of C32.
 
 - [ ] Schema: add `parts` with the part fields, and keep the flat fields at the
       top level. Reject both shapes (C3). Keep `roots[].storybook` until
@@ -1872,8 +2106,10 @@ the temporary states of C32.
   - [ ] Keep `unknown configuration field: {field}` for an undeclared field in
         both shapes, also inside a part
         (`crates/mokly-catalogue/src/config_validation.rs:36-43`).
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `vite` (`packages/mokly/config.schema.json:132`).
+  - [ ] Replace `vite` with `compiler` of answer B of Decision 13
+        (`packages/mokly/config.schema.json:132`): a name, `"mokly"` or
+        `"vite"`, or an object with a required `name` and, only beside
+        `"name": "vite"`, `config` (C45).
 - [ ] Types and parsing: add the part type and `Config.parts`. Check the rule
       of C3 before the schema check, as `config_postcss::shape` does, so that
       its message wins. Check the duplicate `match` values and the root globs
@@ -1882,13 +2118,18 @@ the temporary states of C32.
         only inside one part. Keep the check of the resolved directory across
         all parts. Test two parts that both write `{ "dir": "specs" }` with
         different base folders.
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `Config.vite`, `ViteConfig`, and `ViteOptions`
-        (`config_types.rs:38` and `:91-108`), and in their readers
-        `config_inputs.rs:62` and `crates/mokly-graph/src/config_key.rs:14`.
-        The configuration key skips the default, as it skips `vite: false`
-        today (`config_types.rs:37`), so the contract fixtures keep their
-        keys. The generated configuration type of C30 follows.
+  - [ ] Replace `Config.vite`, `ViteConfig`, and `ViteOptions`
+        (`config_types.rs:38` and `:91-108`) with the `compiler` field and its
+        types, and move their readers `config_inputs.rs:62` and
+        `crates/mokly-graph/src/config_key.rs:14`. Name `compiler.config` in
+        the messages that name `vite.config` (`config_inputs.rs:68`). The
+        configuration key leaves the field out when it selects `"mokly"` with
+        no options, as it leaves out `vite: false` today
+        (`config_types.rs:37`), so the contract fixtures keep their keys
+        (C45). The generated configuration type of C30 follows.
+  - [ ] Replace `ResolvedConfig::vite()` (`config_types.rs:238-241`) with an
+        accessor of the selected compiler, and move its 20 readers in the
+        files that the replaced ways list (C46).
 - [ ] Resolution: resolve the parts in configuration order, each with its base
       folder, renderer, PostCSS module, rules, and roots. Give each resolved
       root its part. Resolve the flat shape to one part (C3, C4, C9).
@@ -1896,8 +2137,8 @@ the temporary states of C32.
   - [ ] Resolve each part path from the part's base folder. Keep the
         configuration directory for `repoRoot`, `parts[].dir`, `vite.config`,
         and `packageRoots`.
-    - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-          in place of `vite.config`.
+    - [ ] Resolve `compiler.config` of answer B of Decision 13 in place of
+          `vite.config` from the configuration directory.
   - [ ] Resolve each declared stylesheet from the base folder of its
         component's part (`crates/mokly-render/src/declarations.rs:49` and
         `:76`, `crates/mokly-graph/src/styles.rs:104-139` and `:199-238`).
@@ -1945,17 +2186,23 @@ the temporary states of C32.
         `xtask/src/artifacts.rs`.
 - [ ] Update the field tables of `docs/guides/authoring/config.md` with `parts`
       and the part fields, so that `tests/guides_reference.test.ts` passes.
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `vite` in the table at `:236`, in the change that renames
-        the schema field.
-- [ ] Waits for Decision 13: under answers B to F, move each file that writes
-      the configuration field `vite` to the shape of the answer, with every
-      assertion: 7 Rust test files, 9 Node fixtures, and 16 Node test files.
-      `.context/config-parts/vite-config-writers.txt` lists them. The `vite`
-      field of the `bundle` request and the npm package `vite` stay. Under B,
-      C, D, and F, a top-level `vite` then fails with
+  - [ ] `compiler` in place of `vite` in the table at `:236`, in the change
+        that renames the schema field.
+- [ ] Move each file that writes the configuration field `vite` to
+      `compiler`, with every assertion: 7 Rust test files, 9 Node fixtures,
+      and 16 Node test files. `.context/config-parts/vite-config-writers.txt`
+      lists them. `vite: true` and `vite: {}` become `"compiler": "vite"`,
+      `vite: { "config": ... }` becomes
+      `"compiler": { "name": "vite", "config": ... }`, and `vite: false`
+      becomes no field. The `vite` field of the `bundle` request and the npm
+      package `vite` stay. A top-level `vite` then fails with
       `unknown configuration field: vite`. Update the README of
       `crates/mokly-catalogue` at `:279`.
+  - [ ] Tests, in `crates/mokly-catalogue`: a top-level `vite` fails with
+        `unknown configuration field: vite`. Break: it loads. `config` beside
+        `"name": "mokly"` fails with `config-invalid`, and the message names
+        `config`. Break: it loads. `"compiler": "mokly"` and no field give the
+        same configuration key. Break: the keys differ.
 - [ ] Tests, each at the lowest level that fails without the change:
   - [ ] A configuration with both shapes fails with the message of C3, in
         `crates/mokly-catalogue`. Break: such a configuration loads.
@@ -1963,8 +2210,8 @@ the temporary states of C32.
         configured stylesheet from that folder. It resolves `vite.config` and
         `packageRoots` from the configuration directory. Break: a part path
         resolves from the configuration directory.
-    - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-          in place of `vite.config`.
+    - [ ] The test names `compiler.config` of answer B of Decision 13 in place
+          of `vite.config`.
   - [ ] A component of a part with `dir` declares a stylesheet relative to that
         folder, and its document links the stylesheet, in
         `crates/mokly-render/tests/integration/declaration_tests.rs`. Break:
@@ -2162,13 +2409,14 @@ A graph runs the renderer of each part whose entries it compiles.
       one renderer state for each renderer in each graph. A replay loads a
       renderer only when an entry of its part in that graph exports a screen or
       a component.
-  - [ ] Waits for Decision 3: under answer B, E, or F, a graph whose part
-        names a renderer also compiles that renderer for its CSS when the graph
-        renders only stories (`vite-entries.ts:47`).
-  - [ ] Waits for Decision 6: under answer B, the graph of a part also
-        compiles the part's renderer for its CSS when the part has a document
-        without React content, also when no screen or component of the part
-        renders in that graph (`vite-entries.ts:47`).
+  - [ ] Under answer B of Decision 3, a graph whose part names a renderer
+        also compiles that renderer for its CSS when the graph renders only
+        stories of the part (`vite-entries.ts:47`).
+  - [ ] Under answer E of Decision 6, the graph of a part also compiles the
+        part's renderer for its CSS when a screen or component document of the
+        part without React content links the copy of that graph, also when no
+        screen or component of the part renders in that graph
+        (`vite-entries.ts:47`).
 - [ ] Render each screen and component with its part's renderer in its graph.
 - [ ] Read the state of each renderer in the core. Keep the first part's
       renderer for routes until Milestone 8.
@@ -2176,12 +2424,16 @@ A graph runs the renderer of each part whose entries it compiles.
 - [ ] Test: under the Vite adapter, two parts that name one Storybook folder
       and two renderers each wrap their own screens. Break: the graph runs one
       renderer for both parts.
+- [ ] Test: under the Vite adapter with two setups, a part with only stories
+      has a renderer that its own setup cannot compile, and the build fails
+      with `bundle-failed`. Break: the build passes, because the story-only
+      graph does not compile the renderer.
 - [ ] Update the README of `packages/mokly/src/sidecar`.
 - [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 8: Renderer of each part in keys and renderer stylesheets
 
-Depends on: 5, and 7 except its TODOs that wait for a decision
+Depends on: 5 and 7
 
 Action: non-ui implementor.
 
@@ -2195,10 +2447,16 @@ The core keys and links the renderer of each part (C12, C24).
       part's renderer (`render_inputs.rs:175-199`, `render_calculation.rs:154`
       and `:185-191`).
 - [ ] Make each renderer module a delivery root: once on the esbuild path, and
-      once for each graph that runs it under the Vite adapter
-      (`bundle_style_roots.rs:97-151`).
-  - [ ] Waits for Decision 6: the renderer root of an HTML-only part under
-        two or more setups, with its test.
+      under the Vite adapter once for each graph whose copy the stylesheet
+      list selects (`bundle_style_roots.rs:97-151`).
+  - [ ] Under answer E of Decision 6 and answer B of Decision 3, a graph has
+        the renderer root of a part exactly when the stylesheet list selects
+        that copy for a document, also a graph that renders only stories or
+        HTML entries of the part. The first graph that bundles a copy delivers
+        it at the module route, so the test "a first graph with only stories
+        leaves the renderer route for the next graph" in
+        `tests/storybook_renderer_styles.test.ts:92-105` changes its expected
+        routes.
 - [ ] Link the renderer stylesheet of the document's own part first, then
       that of each other part of its React content, in configuration order
       (C12 and its extension of 2026-12-03, `stylesheet_routes.rs:31-112`). A
@@ -2206,14 +2464,22 @@ The core keys and links the renderer of each part (C12, C24).
       renderer stylesheet (`stylesheet_routes.rs:103-104`). The expected links
       of the embedded screen at
       `tests/storybook_folder_graph_renderer_links.test.ts:84` then change.
-  - [ ] Waits for Decision 3: the renderer stylesheet of a story document
-        (`stylesheet_routes.rs:92-94`), with its test. Under answer D,
-        preview and story stylesheets keep the renderer's files on every path
-        (`bundle_style_roots.rs:40-46`), and
-        `tests/storybook_preview_styles.test.ts:82-89` and `:203-218` change
-        their expected links.
-  - [ ] Waits for Decision 6: the renderer stylesheet of a document without
-        React content of an HTML-only part under two or more setups.
+  - [ ] Under answer B of Decision 3, a story document links the stylesheet
+        of its own part's renderer, the copy of its own part's graph, also
+        under folder graphs (`stylesheet_routes.rs:92-94`). A stories file
+        root then drops the closure of its own part's renderer under folder
+        graphs too, and a preview root drops the files of C49
+        (`bundle_style_roots.rs:40-46`). The expected links of
+        `tests/storybook_preview_styles.test.ts:82-89` then hold the renderer
+        stylesheet under Vite. The test "a story retains renderer files in its
+        preview and entry stylesheets without a renderer link" in
+        `tests/storybook_renderer_styles.test.ts:76-90` changes its expected
+        links and stylesheets. Name each changed expectation in the report.
+  - [ ] Under answer E of Decision 6, a screen or component document without
+        React content links the copy of its own part's graph, not the copy at
+        the module route (`stylesheet_routes.rs:103-105`). The expected links
+        of `tests/storybook_folder_graph_renderer_links.test.ts:84-89` and
+        `:126-139` then change.
 - [ ] Remove only the closure of the entry's own part's renderer from an entry
       root (`bundle_style_roots.rs:22-76`).
 - [ ] Delete `ResolvedConfig::renderer()` and `ResolvedModules.renderer`. Move
@@ -2229,12 +2495,26 @@ The core keys and links the renderer of each part (C12, C24).
   - [ ] An HTML screen of the second part with no React content links the
         second part's renderer stylesheet. Break: it links the first part's
         renderer stylesheet.
+  - [ ] Under the Vite adapter with two setups, a story of each part links
+        the copy of its own part's renderer stylesheet from its own graph, and
+        its preview and stories file stylesheets leave out the renderer's
+        files. Break: the story links no renderer stylesheet, or the copy of
+        the other graph.
+  - [ ] Under the Vite adapter with two setups, an HTML screen of a part with
+        only HTML entries links the copy of its own part's renderer stylesheet
+        from its own graph, also when the other part names the same renderer
+        module and its graph comes first. Break: the screen links no renderer
+        stylesheet, or the copy at the module route.
+  - [ ] Two parts with two renderers name one Storybook folder, and its
+        preview imports a file that only the first renderer imports. A story of
+        the second part keeps that file in the preview stylesheet (C49). Break:
+        the preview drops the file for both parts.
 - [ ] Update the READMEs of `crates/mokly-graph` and `crates/mokly-render`.
 - [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 9: PostCSS module of each part
 
-Depends on: 8, except its TODOs that wait for a decision
+Depends on: 8
 
 Action: non-ui implementor. Runs in parallel with Milestone 10.
 
@@ -2249,8 +2529,10 @@ Each stylesheet root transforms with the module of its owner part (C13, C14,
 C28).
 
 - [ ] Add one helper for the owner part of C14. Milestone 11 uses it too.
-  - [ ] Waits for Decision 4: the steps for a stylesheet that one part links
-        and another part holds, or that several parts link.
+  - [ ] The steps of answer A of Decision 4 for a configured or declared
+        stylesheet, a renderer, and a preview file: its linking parts, then
+        the deepest root, the deepest setup folder, and the first linking
+        part, with the tie rule of C48.
 - [ ] Transform each root with its owner part's module. Key each transformed
       file by its module too.
 - [ ] Prepare each distinct module of the parts in the one context. Keep a
@@ -2265,15 +2547,18 @@ C28).
   - [ ] Two parts with two PostCSS modules transform their own entry and
         configured stylesheets. Break: one module transforms every stylesheet.
   - [ ] A configured stylesheet that both parts name, inside the second part's
-        setup root only, transforms with the second part's module, under
-        answer A or B of Decision 4. Break: the first part's module wins.
+        setup folder only, transforms with the second part's module, under
+        answer A of Decision 4. Break: the first part's module wins.
+  - [ ] A configured stylesheet that only the second part names, inside a
+        root of the first part, transforms with the second part's module,
+        under answer A of Decision 4. Break: the location of the file decides.
 - [ ] Update the READMEs of `crates/mokly-render` and
       `packages/mokly/src/sidecar`.
 - [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 10: Each part's own Vite setup
 
-Depends on: 4, and 8 except its TODOs that wait for a decision
+Depends on: 4 and 8
 
 Action: non-ui implementor. Runs in parallel with Milestones 9 and 12.
 
@@ -2298,12 +2583,14 @@ Each part compiles with its own setup (C17 to C19, C21, C22, C27).
 - [ ] Select React with the setup of the first part (C18).
 - [ ] Call the optional file once for each setup. `app()` loads the Vite config
       of the part's base folder for an app setup (C19).
-  - [ ] Waits for Decision 5: under answer B, C, or D, the field of the call
-        that names the setup, in `packages/mokly/src/vite.ts` and
-        `vite-project-config.ts:96-130`. Under answer E, the part field that
-        names the part's own optional file, and the rule that picks the file of
-        a shared setup. Under answer F, the new part field in the schema, and
-        its value in each call.
+  - [ ] Add `setupFolder` to the call of the optional file, under answer C of
+        Decision 5 and C47: the absolute path of the setup folder in the
+        source root of the side, in `packages/mokly/src/vite.ts` and
+        `vite-project-config.ts:96-130`.
+  - [ ] Test: two parts without a Storybook folder and with different base
+        folders give two calls, each with the `setupFolder` of its own base
+        folder, and the optional file changes one of the two setups only.
+        Break: both calls get the same value.
 - [ ] Make the Vite config and env candidates of each app setup's base folder
       setup inputs, on both sides.
 - [ ] Name an app setup in the split clause (C21).
@@ -2340,7 +2627,7 @@ Each part compiles with its own setup (C17 to C19, C21, C22, C27).
 
 ## Milestone 11: Stylesheets and renderer routes of part setups
 
-Depends on: 9 and 10, except their TODOs that wait for a decision
+Depends on: 9 and 10
 
 Action: non-ui implementor.
 
@@ -2358,20 +2645,22 @@ setup gets its renderer route (C14, C20).
       Delete `rootStorybookFolder`, the location steps and the first-folder
       fallback of `stylesheetFolder` (`vite-project-config.ts:40-66`), and the
       `standalone_roots` of `vite_stylesheets.rs:44-86`.
-  - [ ] Waits for Decision 4: the owner part that the core sends.
+  - [ ] Send the owner part of answer A of Decision 4, from the helper of
+        Milestone 9.
 - [ ] Delete the folder copy on each resolved root (C32).
 - [ ] Give a later app setup graph the route of C20.
-- [ ] Waits for Decision 4: move the test "configured and declared
-      stylesheets use root ownership, folder parents, and the first folder" in
-      `tests/storybook_stylesheet_setups.test.ts:31-73` to the answer. Keep
-      each assertion that the answer keeps. The owner of `shared/declared.css`
-      and of `packages/web/ui/theme/ui.css` can change, because the parts of
-      the moved test replace the first folder and the folder parents. Name
-      each changed expectation and its reason in the report.
+- [ ] Move the test "configured and declared stylesheets use root ownership,
+      folder parents, and the first folder" in
+      `tests/storybook_stylesheet_setups.test.ts:31-73` to answer A of
+      Decision 4. Keep each assertion that the answer keeps. The owner of
+      `shared/declared.css` and of `packages/web/ui/theme/ui.css` can change,
+      because the parts of the moved test replace the first folder and the
+      folder parents. Name each changed expectation and its reason in the
+      report.
 - [ ] Tests:
-  - [ ] Waits for Decision 4: under answer A, a stylesheet that only the
-        second part links takes the second part's setup, also when it lies in
-        the first part's setup root. Break: the location of the file decides.
+  - [ ] Under answer A of Decision 4, a stylesheet that only the second part
+        links takes the second part's setup, also when it lies in the first
+        part's setup folder. Break: the location of the file decides.
   - [ ] A renderer that a Storybook part and a later app setup part share
         delivers at the module route and at the route of C20. Break: both
         graphs use one route.
@@ -2385,7 +2674,7 @@ setup gets its renderer route (C14, C20).
 
 ## Milestone 12: Base side of a comparison
 
-Depends on: 8 and 9, except their TODOs that wait for a decision
+Depends on: 8 and 9
 
 Action: non-ui implementor. Runs in parallel with Milestones 10 and 11.
 
@@ -2404,7 +2693,7 @@ Each side of a comparison loads its own shape (C26).
 
 ## Milestone 13: Guides, package README, and follow-up items
 
-Depends on: 4, and the answers to Decisions 3, 5, and 13
+Depends on: 4
 
 Action: external docs implementor for the guides and the READMEs, and docs
 implementor for the follow-up items. Runs in parallel with Milestones 5 to 12.
@@ -2418,26 +2707,31 @@ no status line.
       part, and the error of C3.
   - [ ] The checks of answer E of Decision 1: an empty `parts` and a part
         `dir` that is not an existing directory fail.
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `vite` at `:126-127`.
+  - [ ] `compiler` of answer B of Decision 13 in place of `vite` at
+        `:126-127`.
 - [ ] `docs/guides/authoring/storybook.md` (`:13-15`, `:72-115`, `:142-155`,
       `:178-199`): the folder on the part, `url`, a monorepo with one part for
       each Storybook, and no first-root rule.
   - [ ] The default folder of answer A of Decision 2: `.storybook` in the
         part's base folder, when it exists.
-  - [ ] Waits for Decision 3: the renderer stylesheet of story pages
-        (`:142-155`).
+  - [ ] Under answer B of Decision 3, a story links the renderer stylesheet
+        of its own part, also with several Storybook folders under the Vite
+        adapter, and its preview and stories file bundles leave out the
+        renderer's files (`:135-155`). Under answer E of Decision 6, a screen
+        or component with no React content links the renderer stylesheet of
+        its own part's setup, not that of the first folder.
 - [ ] `docs/guides/authoring/styles.md`: the rules of each part, the declared
       paths from the part's base folder, and the PostCSS module of each part.
-  - [ ] Waits for Decision 3: the renderer CSS of story pages.
+  - [ ] The CSS that a part's renderer imports reaches every screen,
+        component, and story page of the part, under answer B of Decision 3
+        and answer E of Decision 6.
 - [ ] `docs/guides/authoring/vite.md` (`:39-54`, `:60-69`, `:94-107`): the
       setup of each part, the app setup, React from the first part, and the
       optional file.
-  - [ ] Waits for Decision 5: the fields of the optional file's call, or the
-        part field of answer E or F.
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `vite` and `vite.config` at `:19-29`, `:83-87`, and
-        `:125`.
+  - [ ] `setupFolder` in the call of the optional file, under answer C of
+        Decision 5.
+  - [ ] `compiler` and `compiler.config` of answer B of Decision 13 in place
+        of `vite` and `vite.config` at `:19-29`, `:83-87`, and `:125`.
 - [ ] `docs/guides/start/configure.md`: paths relative to the part's base
       folder.
 - [ ] `docs/guides/authoring/config.md:113` and
@@ -2445,8 +2739,9 @@ no status line.
       `postcss`. Say that the path is relative to the part's base folder.
 - [ ] `docs/guides/start/upgrade.md`, "Update your configuration": a step that
       moves `roots[].storybook` to the part's `storybook`.
-  - [ ] Waits for Decision 13: under answers B to F, a step that moves `vite`
-        to the field of the answer.
+  - [ ] A step that moves `vite` to `compiler`, under answer B of Decision
+        13: `true` or `{}` becomes `"vite"`, `{ "config": ... }` becomes
+        `{ "name": "vite", "config": ... }`, and `false` goes.
 - [ ] Read `docs/guides/authoring/{components,screens,viewports-and-color-schemes,pages}.md`,
       `docs/guides/start/your-first-screen.md`, and
       `docs/guides/catalogue/changes.md`. Change each sentence that assumes
@@ -2454,8 +2749,8 @@ no status line.
 - [ ] `packages/mokly/README.md`: the Storybook folders (`:31-35`,
       `:126-132`), the paths (`:52-56`), and the renderer and the PostCSS
       module (`:123-124`).
-  - [ ] Waits for Decision 13: under answers B to F, the field of the answer
-        in place of `vite.config` at `:61`.
+  - [ ] `compiler.config` of answer B of Decision 13 in place of
+        `vite.config` at `:61`.
 - [ ] Read `README.md` and `examples/basic/README.md`. Change each sentence
       that the change makes wrong.
   - [ ] Under answer A of Decision 9, rename the "Part" column of
@@ -2467,7 +2762,8 @@ no status line.
       Inspect in `docs/guides/catalogue/details.md:20`, which name pieces of
       the viewer.
 - [ ] Update each follow-up item under `plans/follow-ups` that names a
-      replaced decision or an edited section, with option E of 2026-12-03:
+      replaced decision or an edited section, with option E of 2026-12-03 and
+      the answers of 2026-12-06:
       `config-keys-hash-written-values.md`,
       `output-reservation-before-storybook-roots.md`,
       `serve-keeps-stale-dependency-usage.md`,
@@ -2478,12 +2774,22 @@ no status line.
       `css-root-route-diagnostic.md`, `dot-route-loses-extension.md`,
       `route-naming-strategy-review.md`, `storybook-main-selected-path.md`, and
       `vite-config-modules-own-url.md`.
-  - [ ] Waits for Decision 13: under answers B to F, each item that names the
-        configuration field `vite` or `vite.config`, such as
+  - [ ] Under answer B of Decision 13, name `compiler` in each item that
+        names the configuration field `vite` or `vite.config`:
         `config-keys-hash-written-values.md`, `nextjs-vite-global-window.md`,
-        `plan-record-key-omits-vite.md`, and
-        `storybook-automock-failure-diagnostic.md`. The `vite` field of the
+        `plan-record-key-omits-vite.md`,
+        `storybook-automock-failure-diagnostic.md`,
+        `storybook-release-new-project-smoke.md`,
+        `vite-base-workspace-export.md`, `vite-config-entry-confinement.md`,
+        `vite-config-request-kind.md`, `vite-entry-list-stale-imports.md`,
+        `vite-node-loading-rule.md`, `vite-version-range-ci.md`, and
+        `workspace-import-resolution-record.md`. The `vite` field of the
         `bundle` request and the npm package `vite` are other things.
+  - [ ] Under answer A of Decision 9, say "sidecar inputs" in place of the
+        "sidecar part" of the build identity in
+        `side-specific-render-store-identity.md` and
+        `serve-edit-salted-identities.md`, as
+        `docs/protocol/mokly-render-store.md` now does.
 - [ ] Run the fresh check of rewritten items that the `plans` skill gives.
       Save its report under `.context/config-parts/`.
 

@@ -1,6 +1,6 @@
 # Storybook Stories
 
-Status: Mokly does not accept `parts` yet, and `storybook` is still a root field, so each root names its own Storybook folder. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The [story parent order item](../../plans/follow-ups/story-parent-order-storybook-index.md) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
+Status: Mokly does not accept `parts` yet, and `storybook` is still a root field, so each root names its own Storybook folder, and a root without the field uses `.storybook` in the repository root. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part, with the default folder in the base folder of the part. A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The [story parent order item](../../plans/follow-ups/story-parent-order-storybook-index.md) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
 
 ## Stories Files
 
@@ -32,8 +32,8 @@ Mokly reads these forms of stories files:
 Each [part](./mokly-configuration-parts.md) has at most one Storybook folder.
 The part's `storybook` field names it, as a folder path relative to the part's
 [base folder](./mokly-configuration-parts.md#paths), or as an object whose
-`config` field holds that path. Without the field, the root's Storybook
-folder is `.storybook` in the repository root, when that folder exists. The
+`config` field holds that path. Without the field, the part's Storybook
+folder is `.storybook` in its base folder, when that folder exists. The
 [configuration contract](./mokly-configuration.md#validation) validates a named
 folder, and its [roots rules](./mokly-configuration.md#roots) say what two
 parts that name one folder share. Decision: a part names its Storybook folder,
@@ -41,6 +41,18 @@ so a monorepo keeps the preview of each package's own Storybook. A folder for
 each root was rejected, because each part has one setup, and a part with two
 folders would have two. `mokly init --storybook` was rejected, and so was
 composition with the framework package and its preview annotations.
+
+Decision: a part without the field uses `.storybook` in its base folder, so
+every path of a part resolves from its base folder, and each part finds the
+Storybook of its own package without a field. Rejected: `.storybook` in the
+repository root for every part, which gives a part of another package the
+Storybook of the repository, and one default for each shape, which gives one
+field two defaults. Rejected: no default, because a project with `.storybook`
+at its root then loses the preview of its stories without a warning until it
+names the folder. Rejected: the nearest `.storybook` upward from the base
+folder, with or without a value that turns the default off, because Storybook
+looks for `.storybook` only where it starts, so the search can give a part a
+Storybook that its package never uses.
 
 The object form can also give `url`, the address of the part's published
 Storybook, under the

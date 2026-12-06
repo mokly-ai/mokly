@@ -1,6 +1,6 @@
 # Mokly Configuration Contract
 
-Status: Mokly does not accept `parts` yet. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape, the base folder and the paths of each part, and their checks. `storybook` is still a root field. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves it to the part. The parts do not have their own stylesheet rules, renderer, and PostCSS module yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) builds the rules of each part, [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part. The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
+Status: Mokly does not accept `parts` or `compiler` yet, and the top-level `vite` field still selects the compiler. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape, the base folder and the paths of each part, their checks, and the `compiler` field. `storybook` is still a root field. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves it to the part. The parts do not have their own stylesheet rules, renderer, and PostCSS module yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) builds the rules of each part, [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part. The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
 
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md). The
@@ -44,8 +44,10 @@ The top level holds `parts` and the catalogue-wide fields:
 - `moduleResolution`: the package roots, aliases, conditions, fields,
   extensions, loaders, and workspace package layouts that the
   [sidecar](./mokly-sidecar.md) bundles with;
-- `vite`: `true`, `false`, or an object with an optional `config` path,
-  which controls the [Vite adapter](./mokly-vite-adapter.md), off by default;
+- `compiler`: the [compiler](./mokly-configuration-compiler.md) of the
+  catalogue, as a name or as an object with `name` and the options of that
+  compiler: `"mokly"`, Mokly's own compiler, by default, or `"vite"`, the
+  [Vite adapter](./mokly-vite-adapter.md), with an optional `config` path;
 - `instanceNameProps`: the [naming props](./mokly-instance-ids.md#naming-props);
 - `review.base`: the Git ref whose merge base with `HEAD` is the comparison
   base, defaulting to `origin/main`;
@@ -76,7 +78,7 @@ defines the normative shape: every field, its type, and its accepted values.
 The rules below define how Mokly resolves and applies the fields.
 
 Filesystem fields resolve in both trees. `repoRoot`, `parts[].dir`,
-`vite.config`, and package roots resolve from the configuration directory.
+`compiler.config`, and package roots resolve from the configuration directory.
 `roots[].dir`, `storybook`, `renderer`, `postcss`, and local stylesheet paths
 resolve from the base folder of their part, under the
 [path bases of parts](./mokly-configuration-parts.md#paths).
@@ -135,15 +137,19 @@ Configuration accepts only the declared fields. An undeclared field fails with
 has a warning or a migration. Validation also rejects, with `config-invalid`
 naming the setting and the path:
 
-- path traversal in `dir`, `storybook`, `renderer`, `postcss`, `vite.config`,
-  package roots, or local stylesheets. Both lexical and real paths must stay
-  inside the real `repoRoot`, including paths with `..` segments. Under Vite,
-  `postcss` needs only the lexical check.
-- a named Storybook folder that is not an existing directory, naming
-  `storybook`, as for `roots[].dir`;
+- path traversal in `dir`, `storybook`, `renderer`, `postcss`,
+  `compiler.config`, package roots, or local stylesheets. Both lexical and
+  real paths must stay inside the real `repoRoot`, including paths with `..`
+  segments. Under Vite, `postcss` needs only the lexical check.
+- a named Storybook folder or a part `dir` that is not an existing directory,
+  naming the setting, as for `roots[].dir`;
+- an empty `parts`, under the
+  [parts checks](./mokly-configuration-parts.md#checks-and-messages);
 - a `storybook.url` that is not an absolute `http:` or `https:` URL without
   a query, a fragment, or user info;
-- a `renderer` or `vite.config` path that is not an existing regular file;
+- a `renderer` or `compiler.config` path that is not an existing regular file;
+- a `compiler` value outside the
+  [compiler rules](./mokly-configuration-compiler.md#the-compiler-field);
 - a configuration with `parts` and a top-level part field, under the
   [shape check](./mokly-configuration-parts.md#checks-and-messages);
 - duplicate stylesheet `match` values in one part, and duplicate watch paths;

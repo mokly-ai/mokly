@@ -1,6 +1,6 @@
 # Configuration Parts
 
-Status: Mokly does not accept `parts` yet. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape, the base folder and the paths of each part, the checks, and the setting names. `storybook` is still a root field. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves it to the part. The parts do not have their own stylesheet rules, renderer, and PostCSS module yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) builds the rules of each part, [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
+Status: Mokly does not accept `parts` or `compiler` yet. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape, the base folder and the paths of each part, the checks, the setting names, and the `compiler` field. `storybook` is still a root field, and a root without it uses `.storybook` in the repository root. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves it to the part, with the default folder in the base folder of the part. The parts do not have their own stylesheet rules, renderer, and PostCSS module yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) builds the rules of each part, [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path), [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs), and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
 
 This page continues the [configuration contract](./mokly-configuration.md). A
 part is one product of a catalogue, such as a site, an app, or a component
@@ -19,7 +19,7 @@ A configuration has one of two shapes:
 
 The part fields are `roots`, `renderer`, `postcss`, `stylesheets`, and
 `storybook`. Only a part of `parts` has `dir`. The catalogue-wide fields are
-`$schema`, `repoRoot`, `colorSchemes`, `instanceNameProps`, `vite`,
+`$schema`, `repoRoot`, `colorSchemes`, `instanceNameProps`, `compiler`,
 `moduleResolution`, `review`, and `watch`. They sit at the top level in both
 shapes, and no part has them.
 
@@ -110,12 +110,14 @@ These paths resolve from the base folder of their part:
 - `roots[].dir`;
 - `renderer` and `postcss`;
 - the local paths of the `stylesheets` rules;
-- the `storybook` folder;
+- the `storybook` folder, and, for a part without the field, the default
+  Storybook folder `.storybook`, under the
+  [Storybook folder rules](./mokly-storybook.md#storybook-folders);
 - the stylesheet paths that the components of the part
   [declare](./mokly-component-stylesheets.md#declaration-and-local-inputs).
 
 These paths resolve from the configuration directory: `repoRoot`,
-`parts[].dir`, `vite.config`, and `moduleResolution.packageRoots`. The
+`parts[].dir`, `compiler.config`, and `moduleResolution.packageRoots`. The
 `roots[].files` globs stay relative to their root, `watch.rules[].paths` to the
 repository root, and the `moduleResolution.sourcePackages` folders to their
 package root. React, React DOM, Vite, and the
@@ -153,7 +155,45 @@ where it renders, and a screen of one part can render a story component of
 another part. The [naming props](./mokly-instance-ids.md#naming-props) rule
 gives the rejected alternative.
 
+Decision: `compiler` is catalogue-wide, so one compiler serves every part of a
+side, and its options, such as the optional file, serve every setup. A
+compiler for each part was rejected, because the parts render each other's
+components and record those uses, and a registered value of one compiler
+cannot reach a module of another compiler. Storybook keeps one builder for
+each Storybook too, and it mixes builders only through composition, which
+shares nothing between the composed Storybooks. A generation that mixes the
+compilers was rejected too, with or without declaring keys on Mokly's own
+compiler, because Mokly's own compiler then loses its bundle cache and its
+edit plans.
+
+Decision: `$schema`, `repoRoot`, `colorSchemes`, `review`, and `watch` are
+catalogue-wide. `$schema` and `repoRoot` describe the whole file and its one
+repository. The read model holds one scheme set, and an entry can opt out of a
+scheme, so a scheme set for each part was rejected, because the read model and
+its consumers would then need one set for each part. Each side of a comparison
+has one `review` base, and one watcher serves the catalogue with the
+repository-relative paths of `watch`.
+
 ## Checks And Messages
+
+`parts` holds one part or more. The `dir` of a part must name an existing
+directory inside `repoRoot`. It follows the existence, traversal, and symbolic
+link rules of the `dir` of a [root](./mokly-root-discovery.md#root-fields)
+and of a [Storybook folder](./mokly-configuration.md#validation), so the three
+directory fields accept the same directories. An empty `parts` fails with
+`config-invalid` and names `parts`. A `dir` that is not an existing directory
+fails with `config-invalid` and names its setting, such as `parts[1].dir`.
+
+Decision: an empty `parts` and a missing base folder fail, as an empty `roots`
+and a missing root `dir` do, and the three directory fields share one set of
+rules. Rejected: separate rules for each directory field, because they can
+drift apart, and no checks of their own, because a missing `dir` then shows
+only through the errors of the paths below it, which do not name `dir`.
+Rejected: an empty `parts` read as one default part, because the
+configuration then holds a part that it does not list, and an empty `parts`
+with a warning, because `build` and `publish` still fail on the empty
+catalogue. A warning that skips a part with a missing base folder was rejected
+too, because the catalogue then loses the entries of a product.
 
 A configuration with `parts` and a top-level part field fails with
 `config-invalid`. The message names the first such field in this order:

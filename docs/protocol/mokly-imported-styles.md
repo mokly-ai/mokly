@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Only one renderer is a delivery root yet, and each entry root drops its closure. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) makes the renderer of each part a delivery root, and an entry module root then drops only the closure of the renderer of its own part. One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
+Status: Only one renderer is a delivery root yet, and each entry root drops its closure. Under folder graphs, the renderer is a root only in a graph that renders a screen or a component, and the preview and stories file roots keep the files of its closure. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) makes the renderer of each part a delivery root in each graph whose copy a document links, and each root then drops only the closures that this page names. One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
 
 ## Delivery
 
@@ -90,8 +90,8 @@ its exact source path.
 
 Under the Vite adapter, a renderer module can deliver one
 [bundled renderer stylesheet](./mokly-vite-adapter-styles.md#folder-graphs)
-for each graph that runs it. The first such graph delivers it at the route of
-the renderer module, and each later one at a
+for each graph that bundles a copy of it. The first such graph delivers it at
+the route of the renderer module, and each later one at a
 [route that names its setup](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 
 Each route segment in the route form starts with a letter, digit, underscore,
@@ -111,9 +111,9 @@ every entry module and stories file that reaches CSS,
 sorted by repository-relative POSIX path within each kind. A renderer module
 is one root, also when several parts name it. Under
 [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs), it is
-one root for each graph that renders a screen or a component of a part that
-names it. There are no
-other delivery roots. A local stylesheet root has that file as its only
+one root for each graph whose copy of its stylesheet a document links, under
+the [adapter's rule](./mokly-vite-adapter-styles.md#folder-graphs). There are
+no other delivery roots. A local stylesheet root has that file as its only
 direct stylesheet; nothing is pruned from it or by it. A module that exports
 only a
 folder record is still a root. Two entries that share a stylesheet each
@@ -145,12 +145,15 @@ module and never shows a virtual module or an absolute path.
 The core then resolves nested local `@import`s, quoted and `url()` forms, to
 form each root's complete stylesheet closure. The closure of a renderer or
 of a preview file includes its top-level stylesheets. Before a preview root or
-an entry root is bundled, every file of the renderer's closure is removed from
+an entry root is bundled, the files of a renderer's closure are removed from
 the root's direct list and from every depth of its `@import` tree, and an
 excluded nested `@import` is removed before PostCSS runs; nothing is pruned by
-selector or by emitted text. An entry module root removes only the closure of
-the renderer of its own part. A stories file root also drops every file of its
-preview's closure in the same way. Thus a renderer that imports `tokens.css`
+selector or by emitted text. An entry module root and a stories file root
+remove only the closure of the renderer of their own part. A preview root
+removes only the files that the closures of the renderers of all parts with
+its Storybook folder hold, so each story still links a renderer stylesheet
+with each removed file. A stories file root also drops every file of its preview's
+closure in the same way. Thus a renderer that imports `tokens.css`
 and `dark-theme.css` never sees `tokens.css` reappear through the component
 CSS of an entry of its part. The first linked root wins across the renderer,
 the preview, and the entry; within one root, JavaScript first reachability wins, and a
@@ -176,9 +179,10 @@ authored file.
 Under the Vite adapter, the
 [import rule of the adapter](./mokly-vite-adapter-styles.md#imports-inside-stylesheets)
 replaces the resolution and the pruning of nested imports in this section.
-Under folder graphs, the
+Under folder graphs, each root removes the closure of a renderer in its own
+graph, under the
 [folder graph rule](./mokly-vite-adapter-styles.md#folder-graphs) of the
-adapter also sets which roots remove the files of a renderer's closure.
+adapter.
 
 `@import` resolution prepends `style` to the consumer's conditions and main
 fields, or to `main,module` when the consumer sets none, because the `style`

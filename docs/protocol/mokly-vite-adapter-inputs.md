@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: Mokly does not accept `parts` yet, and `storybook` is still a root field. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts on both sides, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. A part without a Storybook folder does not have the app setup of its base folder yet, so the Vite config and env candidates of a base folder are inputs only when that folder is the configuration directory. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each such part its app setup, with these inputs on both sides. Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The [Next.js env files item](../../plans/follow-ups/nextjs-dotenv-other-node-env.md) decides which env files are inputs.
+Status: Mokly does not accept `parts` or `compiler` yet, so each side still reads the top-level `vite` field. `storybook` is still a root field, and a root without it uses `.storybook` in the repository root. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts and the `compiler` field on both sides, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part, with the default folder in the base folder of the part. A part without a Storybook folder does not have the app setup of its base folder yet, so the Vite config and env candidates of a base folder are inputs only when that folder is the configuration directory. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each such part its app setup, with these inputs on both sides. Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The [Next.js env files item](../../plans/follow-ups/nextjs-dotenv-other-node-env.md) decides which env files are inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -20,8 +20,8 @@ These files are inputs of a Vite compile, present or absent:
   `.env.development`, and `.env.development.local` in the `envDir` of the
   setup;
 - each candidate Storybook folder of the parts, also the default `.storybook`
-  folder when it is absent: the directory that the candidate selects, or its
-  absence, and the `main.*` candidate names of an absent folder;
+  in a part's base folder when it is absent: the directory that the candidate
+  selects, or its absence, and the `main.*` candidate names of an absent folder;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that
@@ -121,9 +121,9 @@ setup keep the consumer build's trust, as PostCSS plugins do.
 
 The base side compiles JavaScript and transforms stylesheets with the base
 commit's setups in its extraction. Each setup comes from the base
-configuration's own parts, `vite` field, optional file, Vite config files, and
-Storybook folders, all from the base commit. So each base entry compiles with
-the setup of its part in the base configuration, in either
+configuration's own parts, `compiler` field, optional file, Vite config files,
+and Storybook folders, all from the base commit. So each base entry compiles
+with the setup of its part in the base configuration, in either
 [shape](./mokly-configuration-parts.md#shapes). The `rebuild` rules of the base
 configuration match files of the base commit. `vite` resolves through the base side's selected
 installation, under the [dependency tiers](./mokly-comparison.md#sides). The

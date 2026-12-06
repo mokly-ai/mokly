@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: Mokly does not accept `parts` yet, so the `vite-replaced-setting` warning names one `postcss` without a part. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts and the names of their settings. Each graph still runs one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the graph of its setup. A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests the supported range `^8.1.6` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: Mokly does not accept `parts` or `compiler` yet, so the `vite-replaced-setting` warning names one `postcss` without a part, and the top-level `vite` field still turns the adapter on. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, the names of their settings, and the `compiler` field. Each graph still runs one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the graph of its setup. A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests the supported range `^8.1.6` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
@@ -21,22 +21,19 @@ stylesheets. Vite is Storybook's default builder, and the adapter replaces
 Mokly's copies of that setup. Rejected: esbuild plugins, an adapter for
 JavaScript only, Vite for every project, and webpack and Rspack adapters.
 
-## The `vite` Field
+## Selecting The Adapter
 
-The top-level `vite` field of the [configuration](./mokly-configuration.md) is
-`true`, `false`, or an object. It serves every
+The adapter is on when the top-level
+[`compiler` field](./mokly-configuration-compiler.md) of the configuration
+names `"vite"`, as `"compiler": "vite"` or as an object with
+`"name": "vite"`. It then serves every
 [part](./mokly-configuration-parts.md#catalogue-wide-fields) of the
-configuration. `true` or an object turns the adapter on.
-`false` or no field keeps the esbuild path. The optional `config` field of the
-object is a config-relative path to the [optional file](#the-optional-file).
-Without `config`, Mokly uses no optional file, as for `renderer` and
-`postcss`. `config` follows the path rules of the other
-[filesystem fields](./mokly-configuration.md#shape), including the
+configuration. Otherwise the esbuild path applies. The optional `config` field
+of the object is a config-relative path to the
+[optional file](#the-optional-file). Without `config`, Mokly uses no optional
+file, as for `renderer` and `postcss`. `config` follows the path rules of the
+other [filesystem fields](./mokly-configuration.md#shape), including the
 [traversal rejection](./mokly-configuration.md#validation).
-
-The field is a bundle setting. A change to it gives a new generation and moves
-every [render input key](./mokly-watch.md#invalidation-through-the-render-graph).
-Each side reads the field from its own configuration.
 
 ## Loading Vite
 
@@ -65,7 +62,7 @@ and the Vite root of each setup.
 
 ### The Optional File
 
-`vite.config` names the optional file. Mokly calls its default export once for
+`compiler.config` names the optional file. Mokly calls its default export once for
 each setup, and the default export returns the setup that Mokly uses, under the
 [optional file rules](./mokly-vite-adapter-storybook.md#the-optional-file).
 
@@ -231,7 +228,8 @@ the setup transforms each local stylesheet.
 - [Render sidecar](./mokly-sidecar.md) and
   [sidecar module sources](./mokly-sidecar-modules.md)
 - [Compiled recipes and release](./mokly-sidecar-recipes.md)
-- [Mokly configuration](./mokly-configuration.md) and
+- [Mokly configuration](./mokly-configuration.md),
+  [compiler configuration](./mokly-configuration-compiler.md), and
   [imported CSS configuration](./mokly-configuration-imported-styles.md)
 - [Imported stylesheet delivery](./mokly-imported-styles.md)
 - [Watched catalogue development](./mokly-watch.md)

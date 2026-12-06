@@ -31,7 +31,7 @@
     stylesheet eagerly, under `docs/protocol/mokly-imported-styles.md:133` to
     line 135. The walk is at `crates/mokly-render/src/stylesheets.rs:252`.
   - Under the adapter, each module lists its static imports first, then its
-    dynamic imports, under `docs/protocol/mokly-vite-adapter.md:125-126`. An
+    dynamic imports, under `docs/protocol/mokly-vite-adapter.md:122-123`. An
     orchestrator design call of 2026-11-19 chose this order, because a module
     evaluates its static imports first. The sidecar builds each list from
     Vite's `deps` and `dynamicDeps`, at
@@ -88,7 +88,7 @@
       Change the `Module.imports` comment at
       `crates/mokly-sidecar/src/results.rs:42` and three protocol
       statements: `docs/protocol/mokly-imported-styles.md:133-135`,
-      `docs/protocol/mokly-vite-adapter.md:125-126`, and
+      `docs/protocol/mokly-vite-adapter.md:122-123`, and
       `docs/protocol/mokly-vite-adapter-styles.md:36`.
     - Put the walk test in
       `crates/mokly-render/src/_tests_/stylesheet_walk_tests.rs`, with a

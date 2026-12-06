@@ -47,7 +47,7 @@
     an optional second argument, at `node.js:38102`, and uses a parent
     namespace, at `node.js:408`.
   - Mokly's use of Vite writes no file. An orchestrator design call of
-    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:78-79` state it.
+    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:75-76` state it.
   - On the base side, the location of a config module is in the base
     extraction, which has no `node_modules`, as
     `tests/vite_changes.test.ts:41-44` shows. So that location alone cannot

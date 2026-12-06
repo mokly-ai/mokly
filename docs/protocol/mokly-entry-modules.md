@@ -22,8 +22,8 @@ helper returns an array, because a variant is a props set under the
 own. A module that contributes no definition fails `empty-module`.
 
 The export name enters the definition's handle, the file path, `#`, and the
-export name, which render requests use under the sidecar contract. It plays
-no other part: it never affects the path, `mockups` is an ordinary name, and
+export name, which render requests use under the sidecar contract. It has no
+other effect: it never affects the path, `mockups` is an ordinary name, and
 a default export is collected like a named one, with the handle `#default`.
 
 A stories file matched by a root is not an entry module. It gives its entry

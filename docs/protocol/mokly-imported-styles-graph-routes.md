@@ -1,6 +1,6 @@
 # Imported Stylesheet Routes Of Later Graphs
 
-Status: Mokly does not compile the app setup of a part yet. So no later graph has the route of an app setup, and no route writes the repository root as `x~`. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part, and [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives its later graphs this route. Only one renderer has a bundled stylesheet in each graph yet. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) delivers the stylesheet of the renderer of each part in each graph that runs it.
+Status: Mokly does not compile the app setup of a part yet. So no later graph has the route of an app setup, and no route writes the repository root as `x~`. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part, and [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives its later graphs this route. Only one renderer has a bundled stylesheet in each graph yet, and only in a graph that renders a screen or a component. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) delivers the stylesheet of the renderer of each part in each graph whose copy a document links.
 
 This page continues the
 [routes of the imported stylesheet contract](./mokly-imported-styles.md#routes-and-ownership).
@@ -11,9 +11,9 @@ bundles in more than one graph.
 
 Under the Vite adapter, a renderer module can deliver one
 [bundled renderer stylesheet](./mokly-vite-adapter-styles.md#folder-graphs)
-for each graph that runs it to render a screen or a component. The first such
-graph, in the order of the graphs, delivers it at the route of the renderer
-module. Each later one delivers it at a route that names its setup:
+for each graph that bundles a copy of it. The first such graph, in the order
+of the graphs, delivers it at the route of the renderer module. Each later one
+delivers it at a route that names its setup:
 
 - `styles/{folder path}/{renderer module path}.css` for the merged setup of a
   Storybook folder, where `{folder path}` is the repository-relative path of
@@ -42,7 +42,7 @@ another route, and such a pair fails with the
 [route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
 
 Decision: the route of a later graph names its setup, and such a route appears
-only when two graphs run one renderer for screens or components. The app setup
+only when two graphs bundle a copy of one renderer stylesheet. The app setup
 of a part has no folder to name, so its route names the base folder of the
 part. The segment `vite-app` keeps that route apart from the module route of a
 file in the base folder. The repository root takes the escape of an empty

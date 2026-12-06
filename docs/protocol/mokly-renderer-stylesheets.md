@@ -1,6 +1,6 @@
 # Renderer Stylesheets
 
-Status: A document still uses the stylesheet rules of every part. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) limits it to the rules of its entry's part. A document still links the stylesheets of one renderer only. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) links the renderer stylesheet of its own part and of each other part of its React content. Under the Vite adapter, a part can still compile in several graphs, one for each Storybook folder of its roots. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the Storybook folder to the part.
+Status: A document still uses the stylesheet rules of every part. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) limits it to the rules of its entry's part. A document still links the stylesheets of one renderer only. Under folder graphs, a story document still links no renderer stylesheet, and a document with no React content links the stylesheet at the route of the renderer module. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) compiles the renderer of each part for its CSS in the graph of that part, and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) links the renderer stylesheet of its own part, from the graph of that part, and of each other part of its React content. Under the Vite adapter, a part can still compile in several graphs, one for each Storybook folder of its roots. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the Storybook folder to the part.
 
 This page continues the [rendering contract](./mokly-rendering.md). It owns
 the complete stylesheet list of a screen or component document and its order.
@@ -23,15 +23,11 @@ hrefs, in this order:
    the [component stylesheet contract](./mokly-component-stylesheets.md).
 2. That rule's scheme-specific list for the view's colour scheme, in the
    same form.
-3. In a screen or component document, the bundled stylesheet of its own part's
-   renderer first, then that of the renderer of each other part of its React
-   content, in configuration order, each when that renderer imports CSS. A
-   screen or component document with no React content links the bundled
-   stylesheet of its own part's renderer at the route of the renderer module,
-   when that route exists. In a story document, the renderer module's bundled
-   stylesheet, when the renderer imports CSS. Under
-   [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs), a
-   story document links none.
+3. The bundled stylesheet of the renderer of the entry's part, also in a
+   screen or component document with no React content and in a story
+   document. Then, in a screen or component document, that of the renderer of
+   each other part of its React content, in configuration order. Each
+   stylesheet comes when its renderer imports CSS.
 4. In a story document only, the bundled stylesheet of the story's
    [preview file](./mokly-storybook.md#storybook-folders), when that preview
    file imports CSS. Screens, other components, and pages link no preview
@@ -43,8 +39,8 @@ The React content of a screen or component document is a set of modules. It
 holds the module of the entry, when that module exports the screen or the
 component. It also holds the module of each JavaScript component that the
 entry's markup uses as a custom element. Each renderer stylesheet is linked
-once. Under the Vite adapter, the stylesheet of the renderer of a part of the
-React content is the one of the graph of that part, under the
+once. Under the Vite adapter, the stylesheet of the renderer of a part is the
+copy of the graph of that part, under the
 [renderer stylesheet rules of the adapter](./mokly-vite-adapter-styles.md#folder-graphs).
 
 Decision: a document uses only the rules of its entry's part. The rules of
@@ -60,17 +56,23 @@ CSS of its own part. Rejected: the stylesheet of the document's own part or of
 the first part only, because an embedded component of another part then lacks
 the CSS of its renderer.
 
+Decision: every screen, component, and story document of a part links the
+stylesheet of its own part's renderer, on both compile paths and with any
+number of parts, because the CSS that a renderer imports, such as global fonts
+and tokens, belongs on every document of its part. Rejected: no renderer
+stylesheet in a story document, as in its own Storybook, or in a document with
+no React content, because such a document then loses the CSS that the
+renderer of its part imports. Rejected: a part field that turns the link on or
+off, which adds a field and both behaviours. Rejected: a link that depends on
+the Storybook folder of the part, on the setups of the catalogue, or on the
+graphs that render a screen or a component of the part, because a part that
+joins the catalogue could then remove the renderer CSS of the documents of
+another part.
+
 Decision: a story document links its preview file's bundled stylesheet,
 because the preview file is the stories' version of the renderer.
 Documentation alone was rejected, and so was `preview-head.html` in addition
-to the preview CSS. Outside folder graphs, a story document still links the
-renderer's stylesheet, because its removal would change existing catalogues.
-
-Decision: under folder graphs, a story document links no renderer stylesheet,
-as in its own Storybook, because the graphs can bundle the renderer's CSS
-differently. Rejected: the renderer stylesheet of the first graph or of one
-setup in every document, and a renderer stylesheet that the graph of the story
-bundles only for its CSS, whose compile can fail.
+to the preview CSS.
 
 A configured local stylesheet is bundled like an imported one, and bundled
 stylesheets exist without a configured rule. The

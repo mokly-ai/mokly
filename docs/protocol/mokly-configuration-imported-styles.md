@@ -41,6 +41,38 @@ sidecar render produces are not stylesheet inputs; they enter the document
 head as owned style elements under the
 [comparison contract](./mokly-comparison.md#style-ownership).
 
+A configured or declared stylesheet, a renderer module, and a preview file
+take their owner part from their linking parts. A linking part of a
+configured stylesheet names it in its stylesheet rules, and a linking part of
+a declared stylesheet has a component that declares it. A linking part of a
+renderer module names it as its renderer, and a linking part of a preview file
+has the Storybook folder of that file. The setup folder of a part is the
+parent of its Storybook folder, or its base folder when it has no Storybook
+folder. The owner part is:
+
+1. the linking part, when one part links the file;
+2. among several linking parts, the one with the deepest root that holds the
+   file;
+3. when no root of a linking part holds the file, the linking part with the
+   deepest setup folder that holds the file;
+4. when no setup folder of a linking part holds the file, the first linking
+   part in configuration order.
+
+When two linking parts tie at a step, the first of them in configuration order
+is the owner part.
+
+Decision: a file takes the PostCSS module or the setup of a part that links
+it, so a file that one part links compiles with the setup of the documents
+that link it. Among several linking parts, the location of the file decides,
+so a package's stylesheet compiles with the setup of its own package.
+Rejected: the location of the file first, with any part in place of a folder,
+because the documents of a part could then get a stylesheet that the setup of
+another part transformed. Rejected: one build for each linking part, because
+each such file bundles once, at one route. Rejected: the first part for every
+such file, because a package's stylesheet would then compile with the setup of
+another package, and a field that maps folders to parts, because each part
+already names its files.
+
 ## PostCSS Module
 
 `postcss` optionally names the PostCSS module of a part, a local module inside

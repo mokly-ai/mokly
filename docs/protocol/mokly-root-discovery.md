@@ -167,7 +167,7 @@ it again. Mokly reads each folder once, also when several parts name it.
 Each `stories` entry becomes one root of the configured root. These roots take
 the place of the configured root in the configuration order, in the order of
 the entries. A string entry is a glob relative to the Storybook folder. Its
-directory is the part before the first segment with a glob character, and the
+directory is the path up to the first segment with a glob character, and the
 rest is its files glob. A string entry without a glob character reads as in
 Storybook. A directory gets Storybook's default files glob, and a file splits
 into its directory and its file name. An object entry gives `directory`, relative to the

@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not accept `parts` yet, and `storybook` is still a root field. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. Each graph still runs one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the graph of its setup. The entries without a Storybook folder still run in the graph of the first Storybook folder, the setup of the first root that names a folder selects React, and Mokly builds owner aliases only for two or more Storybook folders. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup and graph, selects React with the setup of the first part, and builds owner aliases also with an app setup. A stylesheet that no graph imports still takes its setup from the location of its file and from the first folder. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it the setup of its owner part. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs. When two Storybook folders select one preview file, the stories of both folders link one sheet of its CSS, so a folder can get the preview CSS of the other folder. The [shared preview CSS item](../../plans/follow-ups/shared-preview-css-per-folder.md) decides how each folder gets its own sheet. The inputs of a stylesheet that no graph imports still move the render input keys of every folder graph. The [standalone stylesheet evidence item](../../plans/follow-ups/vite-standalone-stylesheet-evidence-by-setup.md) moves only the keys of the setup that owns each input.
+Status: Mokly does not accept `parts` yet, and `storybook` is still a root field. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts, and [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the field to the part. Each graph still runs one renderer for every part, and it needs that renderer only to render a screen or a component. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the graph of its setup, also for its CSS. The entries without a Storybook folder still run in the graph of the first Storybook folder, the setup of the first root that names a folder selects React, and Mokly builds owner aliases only for two or more Storybook folders. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup and graph, selects React with the setup of the first part, and builds owner aliases also with an app setup. A stylesheet that no graph imports still takes its setup from the location of its file and from the first folder. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it the setup of its owner part. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs. When two Storybook folders select one preview file, the stories of both folders link one sheet of its CSS, so a folder can get the preview CSS of the other folder. The [shared preview CSS item](../../plans/follow-ups/shared-preview-css-per-folder.md) decides how each folder gets its own sheet. The inputs of a stylesheet that no graph imports still move the render input keys of every folder graph. The [standalone stylesheet evidence item](../../plans/follow-ups/vite-standalone-stylesheet-evidence-by-setup.md) moves only the keys of the setup that owns each input.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md), the
 [setup rules](./mokly-vite-adapter-setups.md), and the
@@ -46,10 +46,14 @@ module that is equal in every graph were rejected too.
 - The selected preview file of a folder runs in the graph of that folder.
 - The renderer of each part runs in the graph of the part's setup. Each React
   screen or component render uses the renderer of its own part, in the graph
-  of its own module. A graph needs the renderer of a part only when an entry of
-  that part in the graph exports a screen or a component. When a renderer
-  fails to compile in a graph, the evaluation of that graph fails with
-  `bundle-failed` only if the graph needs that renderer.
+  of its own module. A graph needs the renderer of a part to render when an
+  entry of that part in the graph exports a screen or a component. It needs
+  the renderer for its CSS when the
+  [stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list) selects
+  the copy of that graph for a document, also when the graph renders only
+  stories or HTML entries of the part. When a renderer fails to compile in a
+  graph, Mokly fails with `bundle-failed` only if the graph needs that
+  renderer.
 - Every graph uses the one React runtime of the side: one `react` and one
   `react-dom`. The setup of the first part, in configuration order, whose
   files compile in a graph selects it. The `react` and `react-dom` aliases of
@@ -87,10 +91,13 @@ part, which wraps the screens of a product with the providers of another
 product, and one renderer in one graph, which gives the screens of the other
 graphs the default context values.
 
-Decision: a stylesheet that no graph imports takes the folder of its root or
-of its package, so a package's stylesheet compiles with the setup of its own
-Storybook. The first folder for every such stylesheet was rejected, because a
-package's stylesheet would then compile with the setup of another package.
+Decision: a stylesheet that no graph imports takes the setup of its owner
+part, under the
+[owner part decision](./mokly-configuration-imported-styles.md#stylesheet-inputs),
+so one rule gives each such file its PostCSS module on the esbuild path and
+its setup under the adapter. A location rule of the adapter's own, from the
+folder of the file's root or package, was rejected, because a part could then
+get a stylesheet that the setup of another part transformed.
 
 Decision: each file that the adapter compiles belongs to a part or has an
 importer, so the rules above give every file a setup, and no other file takes
