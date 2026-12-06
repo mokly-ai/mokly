@@ -169,6 +169,7 @@
     JavaScript documents. Option A there gives base documents a side part
     in the store key, so the change that lands second keeps the one-way
     rule for both kinds of documents.
+  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: the same store rule, `docs/protocol/mokly-render-store.md:56-57`. Its option A states that rule as one way for Serve, as Cal chose on 2026-12-05. The change that lands second keeps both rules.
 - **Recommendation:** A. Only it lets a stored head document serve an equal
   base view.
 - **Action:** ask the user, because option A changes the rule of

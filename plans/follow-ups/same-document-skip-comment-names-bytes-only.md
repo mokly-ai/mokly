@@ -58,6 +58,7 @@
     The static writer computes the equality of this skip a second time, and
     its option B hands the comparison's `same_document` value to the writer.
     Neither item waits for the other.
+  - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: its option D corrects the README line cites of this item, which the README edits of the branch `calummoore/screen-capture-optimization-dtjg` moved. Neither item waits for the other.
 - **Recommendation:** A. The field holds the full condition, and its name is
   what a search finds when the field changes.
 - **Action:** fix after merge, apply A, because the performance orchestrator

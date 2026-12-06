@@ -41,5 +41,6 @@
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the 768-byte block and the rounding check of C use the size classes of mimalloc v3.3.2. Check them again after the upgrade.
   - `plans/follow-ups/capture-style-buffers-charge-length.md`: another hand-written charge of the same capture bound, the charge of the kept stylesheets. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its work removes the head capture of a `build` or `publish` without Changes, which **Terms** here names. After that work, the collector and the retain step at `comparison_capture.rs:128-139` serve only Serve's base capture. Cal chose that work on 2026-12-05. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** C with the admission check of B. It removes the sort and the trust in the handoff, and it keeps the slot charge next to the storage that it pays for.
 - **Action:** fix after merge, apply C with the admission check of B, because a runtime change on the branch that found it would have made the performance orchestrator run its official check again.

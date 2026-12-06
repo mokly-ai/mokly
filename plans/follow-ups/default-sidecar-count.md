@@ -101,10 +101,10 @@
     is the smaller of the capture worker count and the
     sidecar capacity when the pass starts
     (`crates/mokly-cli/src/capture_workers.rs:53-58`,
-    `crates/mokly-compare/src/pass_slot_reads.rs:54-59`). At a read capacity
+    `crates/mokly-compare/src/pass_slot_reads.rs:54-60`). At a read capacity
     of one, one side owns the one read at a time, so the slot reads and the
     lead reads change the root of a sidecar only when the read passes to the
-    other side (`crates/mokly-compare/src/pass_read_state.rs:108-123`). The
+    other side (`crates/mokly-compare/src/pass_read_state.rs:137-152`). The
     comparison resource reads take no permit, so they can still change a
     root, as `plans/follow-ups/comparison-reads-bypass-side-permits.md`
     records. The head also
@@ -115,9 +115,9 @@
     with the runtime of `376abfc4a`, reported a `leadPeakBytes` of
     268,621,616 bytes, 186,160 bytes above the bound. At two or more,
     the base gets half, rounded down, and the head gets the rest
-    (`pass_read_state.rs:36-54`). When one side has no reads left to start,
+    (`pass_read_state.rs:47-55`). When one side has no reads left to start,
     the other side gets one more read for each whole 220 reads that it still
-    has to start, up to the read capacity (`pass_read_state.rs:125-133`). A
+    has to start, up to the read capacity (`pass_read_state.rs:154-162`). A
     read capacity of four gives each side two reads at the start. A read
     capacity of three gives the head two reads and the base one. A lower
     default limit can slow a build with Changes of a large JavaScript
@@ -263,6 +263,8 @@
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and that work moves the pass to `output.views`, under the timing records that Cal chose on 2026-12-04.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture. Cal chose that work on 2026-12-05. Until it lands, the two items share a cost, the second renders of the JavaScript views that neither the head capture nor the render cache holds. Since #639, the sidecar capacity limits how many of them render at once. The default limit bounds that capacity. Memory admission can hold it below that limit.
+  - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. This item and that README copy rules of the Lead Reads section of `docs/protocol/mokly-build-pass.md`. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

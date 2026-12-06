@@ -202,6 +202,7 @@
     that `vite-static-build-input-evidence.md` lacks its link to this item.
     Its fix no longer edits this item, because this item already gives the
     pointers, the links, and the split of option D that it listed.
+  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

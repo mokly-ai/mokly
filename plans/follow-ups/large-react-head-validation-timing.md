@@ -114,3 +114,4 @@
   - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
     the same code, the arena of head validation facts. A run of this task can
     also time the wait of the input lock of that item.
+  - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: its option D corrects the README line cites of this item, which the README edits of the branch `calummoore/screen-capture-optimization-dtjg` moved. Neither item waits for the other.
