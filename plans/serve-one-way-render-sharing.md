@@ -46,10 +46,13 @@ Depends on: none
 
 Each test builds each side from the production calls: the base runtime comes from `Runtime::for_base`, and the handle from `Runtime::cache_handle`. Each side has a renderer that gives other bytes under an equal key. Each test fails on `main` on an assertion about the bytes or the render count.
 
-- [ ] An early base render of a document, then a head request: the head renders its own document.
-- [ ] A base-first component fragment, then a head fragment request: the head renders its own fragment.
-- [ ] The mode of a Serve base runtime: a runtime composed as Serve composes its head, then `for_base`, reads head renders and keeps its own renders apart.
-- [ ] A stored base document: after a restart with an empty render cache, a head cache miss does not read it, the base reads it, and the base reads a stored head document first.
+- [x] An early base render of a document, then a head request: the head renders its own document.
+- [x] A base-first component fragment, then a head fragment request: the head renders its own fragment.
+- [x] The mode of a Serve base runtime: a runtime composed as Serve composes its head, then `for_base`, reads head renders and keeps its own renders apart.
+- [x] A stored base document: after a restart with an empty render cache, a head cache miss does not read it.
+- [ ] The base reads its own stored document after a restart, and a stored head document first. These cases pass on `main`, so Milestone 3 adds them and breaks the code on purpose to see each one fail.
+
+The four red tests are in `crates/mokly-render/src/_tests_/serve_render_sharing_tests.rs`. Their failures on `main`: `.context/serve-one-way-render-sharing/evidence/m2-red-run.log`.
 
 ## Milestone 3: One-way sharing in every command
 
