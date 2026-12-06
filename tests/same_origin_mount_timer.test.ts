@@ -95,7 +95,7 @@ test("a load without an accepted document rejects with timeout after five second
   await assert.rejects(mount, { code: "timeout" });
 });
 
-test("each load restarts the limit, an accepted document ends it, and a later load starts none", async () => {
+test("loads restart the limit until acceptance, then an unaccepted load ends the mount without a limit", async () => {
   const fake = localFrame(url.href);
   const operations = {
     updateUsage: () => undefined,
@@ -126,7 +126,10 @@ test("each load restarts the limit, an accepted document ends it, and a later lo
   fake.load(other);
   assert.deepEqual(fake.limits(), []);
   fake.expire();
-  assert.deepEqual(await mounted.listInstanceBoundaries(), []);
+  await assert.rejects(mounted.listInstanceBoundaries(), { code: "disposed" });
+  fake.load(url.href);
+  assert.deepEqual(fake.limits(), []);
+  await assert.rejects(mounted.listInstanceBoundaries(), { code: "disposed" });
 });
 
 test("the document check slows down during a long load and stops at disposal", async () => {

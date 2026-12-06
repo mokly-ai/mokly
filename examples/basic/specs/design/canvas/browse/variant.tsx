@@ -15,7 +15,8 @@ import { browseMetadata } from "./parts/metadata.js";
 /**
  * The Toolbar's variant set on Browse with Default chosen in Variants: its
  * Light frame is selected, and on a phone its frame of the appearance's
- * scheme, which the frame picker shows under the open Browse sheet.
+ * scheme, which the frame picker shows, and which the canvas pans with its
+ * label and its size above the open Browse sheet.
  */
 function Variant({ viewport }: { viewport: ArtboardViewport }) {
   const frames = toolbarSetFrames();
@@ -40,7 +41,7 @@ function Variant({ viewport }: { viewport: ArtboardViewport }) {
 export const browseVariantScreen = defineScreen({
   ...browseMetadata,
   description:
-    "The Toolbar's set on Browse with Default chosen in Variants: Default · Light is selected, with its corners and its size, and Variants checks Default, while Highlight components stays available, because the Toolbar renders two Actions. On a phone, Default's frame of the appearance's scheme is selected, the frame picker shows it, and the Browse sheet is open with Default checked.",
+    "The Toolbar's set on Browse with Default chosen in Variants: Default · Light is selected, with its corners and its size, and Variants checks Default, while Highlight components stays available, because the Toolbar renders two Actions. On a phone, Default's frame of the appearance's scheme is selected, the frame picker shows it, and the Browse sheet is open with Default checked. The canvas pans the selected frame, its label, and its size above the sheet.",
   ...artboards({
     desktop: <Variant viewport="desktop" />,
     mobile: <Variant viewport="mobile" />,

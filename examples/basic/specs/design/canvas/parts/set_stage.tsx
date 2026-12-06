@@ -10,7 +10,7 @@ import type { CanvasEntry } from "./entries.js";
 import type { CanvasFrameSpec } from "./frames.js";
 import type { CanvasInstance } from "./instances.js";
 import type { PanelTab } from "./panel.js";
-import { SelectionPill, frameSelectionOverlays } from "./selection.js";
+import { SelectionPill, type DrawnSelection } from "./selection.js";
 import { CanvasShell, type CanvasSheet } from "./shell.js";
 import type { SetFit } from "./sketches.js";
 import { CanvasStage } from "./stage.js";
@@ -27,8 +27,9 @@ type SetSelection = { frame: CanvasFrameSpec } | { instance: CanvasInstance };
  * selection without drawing it. The compact form shows the whole set at the
  * set's compact zoom until a selection picks a frame, and then that frame
  * alone at the zoom that fits it, with the frame picker, the pill of a
- * selected instance on Inspect, and the open sheet that the state asks for.
- * On the Changes tab, the frames keep the compare mode that the state shows.
+ * selected instance on Inspect, and the open sheet that the state asks for,
+ * with the canvas panned above the sheet. On the Changes tab, the frames
+ * keep the compare mode that the state shows.
  */
 export function VariantSetArtboard({
   catalogue,
@@ -75,6 +76,12 @@ export function VariantSetArtboard({
   const picked = frame?.id ?? instance?.frame.id;
   // Only Inspect draws an instance's selection; the other tabs keep it.
   const drawn = tab === "inspect" ? instance : undefined;
+  const marks: DrawnSelection | undefined =
+    frame === undefined
+      ? drawn === undefined
+        ? undefined
+        : { instance: drawn }
+      : { frame };
   return (
     <CanvasShell
       catalogue={catalogue}
@@ -95,12 +102,8 @@ export function VariantSetArtboard({
         compare={compare}
         entry={entry}
         frames={frames}
-        overlays={
-          frame === undefined ? undefined : frameSelectionOverlays(frame)
-        }
         picked={picked}
-        selected={frame?.id}
-        selection={drawn}
+        selection={marks}
         view={view}
         zoom={fit.zoom}
       />

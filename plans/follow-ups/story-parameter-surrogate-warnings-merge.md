@@ -8,7 +8,7 @@
   where `readStoryParameters` builds each path with `toWellFormed()`.
   `crates/mokly-catalogue/src/provided_entries.rs:48-59`, which builds the
   warning message with `json_quoted`.
-  `crates/mokly-catalogue/src/diagnostic.rs:219-229`, `normalize_warnings`,
+  `crates/mokly-catalogue/src/diagnostic.rs:242-253`, `normalize_warnings`,
   which drops equal warnings. `tests/storybook_strict_build.test.ts:117`, the
   test "malformed Storybook parameters warn per included page and fail strict
   builds".

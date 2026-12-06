@@ -70,6 +70,7 @@ interface FrameHookHarness {
       deferredMount?: boolean;
       deferredUpdates?: boolean;
       generatedUsage?: boolean;
+      builtIn?: boolean;
       strict?: boolean;
       supportsUsageUpdates?: boolean;
     },

@@ -44,7 +44,9 @@
   nothing about the document.
 - **Wider fix:** B, because the viewer then never relies on directory forms.
 - **Previous examples:** None found.
-- **Related:** [same-origin-inspect-on-retired-document.md](./same-origin-inspect-on-retired-document.md): the same code and the same section. `normalizedHtmlPath` decides which loads leave the assigned resource, and option C there ends a mount at such a load. Both items change the section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md`. Neither answer depends on the other.
+- **Related:**
+  - [ended-mounts-send-the-host-no-event.md](./ended-mounts-send-the-host-no-event.md): the same code. Since Cal's answer of 2026-12-05, a later load of a document other than the assigned resource ends a settled same-origin mount, under the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md`. `normalizedHtmlPath` decides which documents are the assigned resource, so it decides which loads end a mount, and option B there sends an event at such an end. Neither answer depends on the other.
+  - [reloaded-pages-lack-inspect-until-load.md](./reloaded-pages-lack-inspect-until-load.md): the same code and the same section. `normalizedHtmlPath` decides which loads count as a reload of the assigned resource, which keeps the mount. Both items change the section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md`: option A here at lines 10-12, and option B there at its readiness rule. Neither answer depends on the other.
 - **Recommendation:** B, after a reproduction on such a host. It keeps the
   rule and removes the mismatch at its source.
 - **Action:** ask the user, because A changes a requirement in force and the

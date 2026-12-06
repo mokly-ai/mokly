@@ -96,7 +96,7 @@ export const layersDefaultScreen = defineScreen({
       {
         colorSchemes: layersMetadata.colorSchemes,
         description:
-          "The Toolbar's first Action selected from its Layers row while Highlight components is on: the highlight moves to the Toolbar's two Actions, and the rest of the page dims. On Mobile · Light, the selection's name tag takes the place of the first Action's label. On the phone frames, the label Action · secondary stands below the second Action, because the selected Action above it would hide it. The size tag keeps its place. The tree opens the Action's path and its own row, and the details open at the Selection section. On a phone, the Inspect sheet holds the tree and the selection.",
+          "The Toolbar's first Action selected from its Layers row while Highlight components is on: the highlight moves to the Toolbar's two Actions, and the rest of the page dims. On Mobile · Light, the selection's name tag takes the place of the first Action's label. On the phone frames, the label Action · secondary stands below the second Action, because the selected Action above it would hide it. The size tag keeps its place. The tree opens the Action's path and its own row, and the details open at the Selection section. On a phone, the Inspect sheet at its first height holds the tree and the selection, and the canvas pans the selected Action, its tags, and the label Action · secondary above the sheet.",
         desktop: <NestedHighlight viewport="desktop" />,
         mobile: <NestedHighlight viewport="mobile" />,
         slug: "highlight-nested",
@@ -105,7 +105,7 @@ export const layersDefaultScreen = defineScreen({
       {
         colorSchemes: layersMetadata.colorSchemes,
         description:
-          "The same nested Action selected after the reader closes the Inspect sheet on a phone: the canvas shows the selected first Action under the highlight, with the selection's name tag in the place of its label, and the size tag below it. The label Action · secondary stands below the second Action, because the selected Action above it would hide it. The pill above the dock names the selection, and the pill and the dock open the sheet again. A desktop shows the same Inspect as the nested Action under the highlight.",
+          "The same nested Action selected after the reader closes the Inspect sheet on a phone: the canvas keeps its pan and shows the selected first Action under the highlight, with the selection's name tag in the place of its label, and the size tag below it. The label Action · secondary stands below the second Action, because the selected Action above it would hide it. The pill above the dock names the selection, and the pill and the dock open the sheet again. A desktop shows the same Inspect as the nested Action under the highlight.",
         desktop: <NestedHighlight closed viewport="desktop" />,
         mobile: <NestedHighlight closed viewport="mobile" />,
         slug: "highlight-nested-closed",

@@ -11,9 +11,9 @@
     `:210-222`, the dock. Its Catalogue links to
     `design/canvas/stage/catalogue` at `:213`, and its current tab links to
     the state's `panelSheet` at `:215`.
-  - `examples/basic/specs/design/canvas/parts/selection.tsx:148-191`
+  - `examples/basic/specs/design/canvas/parts/selection.tsx:161-204`
     (`Pill`), the shared pill of `SelectionPill` and `ElementPill`, which
-    links to `panelSheet` too, at lines 160 and 187.
+    links to `panelSheet` too, at lines 173 and 200.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form below
     900 px.
   - Each `panelSheet:` record under `examples/basic/specs/design/canvas`,

@@ -177,7 +177,7 @@ of spelling them in source.
   the frame adapter types, `sameOriginAdapter`, and `postMessageAdapter`
 - [`src/internal.ts`](./src/internal.ts) — the entry for the frame operations
   that only the viewer uses: the frame session registry, `FrameError`,
-  `frameUsage`, `cancelFrameMount`, `localFramePath`,
+  `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `localFramePath`,
   `temporaryPreviewAdapter`, `clipNode`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.
@@ -201,7 +201,10 @@ of spelling them in source.
   runtime that the mount starts.
 - [`src/adapters/same_origin_mount.ts`](./src/adapters/same_origin_mount.ts) —
   `mountLocalDocument`, which owns the load and the session of one same-origin
-  mount
+  mount. Before acceptance, an unaccepted load waits while `src` names the
+  assignment. After acceptance, an unaccepted load disposes the mount without
+  an event. Later calls reject with `disposed`, even after the assigned
+  resource returns. An accepted reload keeps the mount and its Inspect state.
 - [`src/adapters/same_origin_identity.ts`](./src/adapters/same_origin_identity.ts)
   — `createMountAuthentication`, the single document-authentication boundary
   for same-origin mounts
@@ -251,7 +254,13 @@ of spelling them in source.
   into frame probe metadata and the allowed events of a wire version
 - [`src/adapters/frame_mount.ts`](./src/adapters/frame_mount.ts) — `ownFrame`,
   which keeps one owner for each frame across adapter kinds, and
-  `cancelFrameMount`
+  `cancelFrameMount`. `watchSameOriginRemount` installs a session's load watch
+  only when a built-in mount owns the frame at registration. It reports the
+  first later load that ends that built-in mount, then reports a later load
+  whose readable document matches the assigned resource. It reads through
+  `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
+  mounts get no watch. Inaccessible documents trigger no return callback. The
+  effect's abort signal removes the listener after recovery.
 - [`src/adapters/frame_session.ts`](./src/adapters/frame_session.ts) — the
   frame session registry, which shares private shell metadata with the
   same-origin adapter outside the public adapter contract

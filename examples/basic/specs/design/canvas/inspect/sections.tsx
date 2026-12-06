@@ -19,8 +19,8 @@ const SELECTED: WelcomeInstanceId = "details";
 /**
  * The selection of View details, with Inspect's Usage section unfolded below
  * the Selection section, and the Layers tree above them with the selection's
- * row marked. On a phone, the Inspect sheet is expanded over the frame, with
- * the tree at its top and the same sections below it.
+ * row marked. On a phone, the Inspect sheet at its first height holds the
+ * tree at its top, and its details open at Usage.
  */
 function Sections({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -31,11 +31,10 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.sections}
       entry={entry}
-      expanded
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.sections}
-          initial="selection"
+          initial={viewport === "mobile" ? "usage" : "selection"}
           open={["usage"]}
           selected={SELECTED}
         />
@@ -49,7 +48,7 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
         entry={entry}
         frames={welcomeFrames()}
         pan="end"
-        selection={instance}
+        selection={{ instance }}
         view={WELCOME_VIEW}
         zoom={100}
       />
@@ -60,7 +59,7 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasSectionsScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Inspect with Usage unfolded below the selected View details: Welcome's consumers, which a screen has none of. The Layers tree above the details keeps the selection's row, and each instance's row opens its selection. On a phone, the expanded Inspect sheet holds the tree at its top and the same sections below it.",
+    "Inspect with Usage unfolded below the selected View details: Welcome's consumers, which a screen has none of. The Layers tree above the details keeps the selection's row, and each instance's row opens its selection. On a phone, the Inspect sheet at its first height holds the tree at its top, and its details open at Usage.",
   ...artboards({
     desktop: <Sections viewport="desktop" />,
     mobile: <Sections viewport="mobile" />,

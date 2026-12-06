@@ -7,7 +7,11 @@
   finding 5 of its first review, with a problem outside the scope that the
   check of that finding found. Its second review replaced the option with the
   wider fix of finding 17.
-- **Location:** `examples/basic/specs/design/canvas/props/parts/inspect.tsx:46`
+- **Location:** the phone pan, which places the one drawn selection of each
+  stage and so must place the selection of each picked frame under option A:
+  `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`
+  (`useSheetPan`) and `examples/basic/design-canvas-pan.css:31-100`;
+  `examples/basic/specs/design/canvas/props/parts/inspect.tsx:46`
   (`ChosenVariantInspect`),
   `examples/basic/specs/design/canvas/parts/set_inspect.tsx:29`
   (`ActionInspect`),
@@ -21,9 +25,9 @@
   `:52` (`DefaultBrowse` and `RemovedBrowse`), and
   `examples/basic/specs/design/canvas/stories/parts/browse.tsx:75`
   (`MenuBrowse`), which draw Browse's Variants for a chosen variant or story,
-  `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:114`
-  (`ScreenInspect`), `examples/basic/specs/design/canvas/parts/selection.tsx:202`
-  and `:223` (`SelectionPill` and `ElementPill`),
+  `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124`
+  (`ScreenInspect`), `examples/basic/specs/design/canvas/parts/selection.tsx:210`
+  and `:231` (`SelectionPill` and `ElementPill`),
   `examples/basic/specs/design/canvas/parts/layer_components.ts:54-60`
   (`ACTION_LAYERS`),
   `examples/basic/specs/design/canvas/parts/component_props.tsx:53-63`
@@ -100,15 +104,15 @@
     `Mobile · Light`, but Layers still named Mobile and marked its secondary
     Action, and Selection kept that Action. The fix round of the branch made
     a pick clear a screen's selection, as the product does:
-    - `ScreenInspect` (`canvas/parts/inspect_screen.tsx:114`) draws the
+    - `ScreenInspect` (`canvas/parts/inspect_screen.tsx:124`) draws the
       selected panel and a cleared copy of it. The selected copy carries the
       selection's frame in `data-cv-selection-frame`. The cleared copy holds
       the Layers tree of the picker's frames at its default depth, with a
       head label for each frame, and the Selection hint. Welcome's Props
       field takes its input id from the instance scope, so that the two
       copies do not repeat an id.
-    - `SelectionPill` and `ElementPill` (`canvas/parts/selection.tsx:202` and
-      `:223`) carry their frame in `data-cv-selection-frame` too.
+    - `SelectionPill` and `ElementPill` (`canvas/parts/selection.tsx:210` and
+      `:231`) carry their frame in `data-cv-selection-frame` too.
     - In the compact form, one rule for each screen frame
       (`design-canvas-compact.css:141-178`) shows the selected copy and the
       pill while the picker shows the selection's frame. Otherwise the
@@ -230,6 +234,21 @@
   kept the hidden frame, until commit `d871af327`, the second fix round of
   the branch, drew a cleared copy.
 - **Related:**
+  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
+    same Inspect copies. Its option B checks the Layers mark of every
+    Inspect copy, which includes the cleared copy that A here rebuilds, at
+    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
+    That check must hold for the rebuilt copy too. It waits for Cal, and
+    neither answer depends on the other.
+  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
+    the same cleared copy. The pending views of that item include the copy
+    of Inspect with the selection cleared, in `ScreenInspect` at
+    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
+    That copy keeps the loading line and the rows that open
+    `loading-selected` while element details load, through the `loadingTo`
+    field of `examples/basic/specs/design/canvas/parts/layers.ts:32`. When A
+    here rebuilds the cleared copy, it must keep both. Neither answer
+    depends on the other.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     several of these artboards are ends of the recorded tab pairs, such as
     `props/read-only` and `props/read-only/browse`. After a pick, the tab of
@@ -249,16 +268,20 @@
     the same artboards. Cal chose its option C on 2026-12-04: on a phone,
     the canvas pans a selection above the open sheet. That item names
     `design/canvas/browse/variant` and `design/canvas/stories/failed` among
-    the artboards with a frame selected under the open sheet, and Milestone
-    30 of `plans/element-inspection.md` redraws them. Under A here, the
-    selected frame follows the frame picker, so the pan must place the
-    selection of each picked frame.
+    the artboards with a frame selected under the open sheet. Since
+    Milestone 30 of `plans/element-inspection.md`, the canvas pans the frame
+    of `browse/variant` above the sheet. Under Cal's answer A of 2026-12-05
+    to `plans/follow-ups/selection-taller-than-sheet-strip.md`, it pans the
+    frame of `stories/failed` until the frame's label meets the bottom of
+    the entry bar.
+    Under A here, the selected frame follows the frame picker, so the pan
+    must place the selection of each picked frame.
   - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-    the same artboard. That item asks which part of a selection taller than
+    the same artboard. That item sets which part of a selection taller than
     the strip above the compact sheet the pan shows, such as the selected
-    frame of `design/canvas/stories/failed`. Under A here, the pan places
-    each picked frame, so a tall picked frame takes the rule of that item.
-    It waits for Cal.
+    frame of `design/canvas/stories/failed`: Cal chose A there on
+    2026-12-05. Under A here, the pan places each picked frame, so a tall
+    picked frame takes the rule of that item.
 - **Recommendation:** A. It is the only approach that keeps the in-place
   picker, the open sheet, and a panel and a pill that name the shown frame.
 - **Action:** fix after merge, apply A, because it reaches about 59 phone

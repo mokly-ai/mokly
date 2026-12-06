@@ -20,7 +20,8 @@ const DRAGGED = 65;
  * the separator down, so the tree shows every open row, and the details
  * scroll under it. On a phone, the Inspect sheet at its first
  * height holds the tree at its top, up to two fifths of the sheet's body,
- * and the details under it, with no separator.
+ * and the details under it, with no separator, and the canvas pans the
+ * selected Action and its tags above the sheet.
  */
 function Sheet({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -34,7 +35,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
           share={DRAGGED}
         />
       }
-      selection={WELCOME_INSTANCES.secondary}
+      selection={{ instance: WELCOME_INSTANCES.secondary }}
       sheet="panel"
       viewport={viewport}
     />
@@ -44,7 +45,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
 export const layersSheetScreen = defineScreen({
   ...layersMetadata,
   description:
-    "The Toolbar's second Action selected, with Inspect split between the Layers tree and the details. On a desktop, the reader dragged the separator down, so the tree shows every open row, and the details scroll below it. On a phone, the Inspect sheet at its first height holds the tree at its top, up to two fifths of the sheet's body, and the details under it, with no separator, no Layers sheet, and no catalogue tab.",
+    "The Toolbar's second Action selected, with Inspect split between the Layers tree and the details. On a desktop, the reader dragged the separator down, so the tree shows every open row, and the details scroll below it. On a phone, the Inspect sheet at its first height holds the tree at its top, up to two fifths of the sheet's body, and the details under it, with no separator, no Layers sheet, and no catalogue tab. The canvas pans the selected Action and its tags above the sheet.",
   ...artboards({
     desktop: <Sheet viewport="desktop" />,
     mobile: <Sheet viewport="mobile" />,

@@ -416,7 +416,7 @@ modes.
 - **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `packages/frame/src/probe/runtime.ts:165-186`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
-  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:195`).
+  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
   - Many components and elements are links or sit inside links. Each Action of the example's Toolbar is a link to Details, and the mockups draw that link as the selected element.
   - Under decision 2, a click outside every component selects its element at once, so a link outside every component, such as "Read about roles" on the invite screen, would stop following.
   - One frame handler takes pointer clicks, Enter, Space, and modified and middle clicks. Enter fires its click at the frame's top-left corner. Tests require Enter and modified clicks on frame links to keep working.
@@ -835,7 +835,7 @@ without the method keeps today's rule.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:165-167`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
+- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:142-143`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
   - **Custom adapter:** a frame adapter that a host writes itself. It can leave out each optional `MountedFrame` method.
@@ -1517,7 +1517,9 @@ the five questions that the answers left open with design calls on
       and a selection in an expanded sheet first lowers the sheet. Milestone
       30 redraws the phone artboards under it, and this closed state stays as
       the destination of Close panel. The section "Compact Layout" of
-      `docs/protocol/mokly-shell-device-chrome.md` states the rule.
+      `docs/protocol/mokly-shell-device-chrome.md` states the rule. Under the
+      design calls of Milestone 30 in "Phone and compact layout", this closed
+      state keeps the pan of `highlight-nested`.
   - Opening or closing a Layers row selects nothing, so it does not focus.
   - Browse shows no tree, so its highlight draws the outermost components. A
     label in Browse selects its component and selects Inspect.
@@ -1877,6 +1879,168 @@ the five questions that the answers left open with design calls on
   Cal's answer B of 2026-12-04 to item 129,
   `plans/follow-ups/inspect-protection-during-replacement.md`, a frame's page
   in Inspect takes no input until the frame applies its Inspect state.
+- On 2026-12-04 Cal chose option C of item 144,
+  `plans/follow-ups/phone-selection-under-open-sheet.md`. On a phone, when the
+  reader selects in the open panel sheet, or opens the panel sheet over a
+  selection, the canvas pans so that the selection's box, its tags, and the
+  highlight labels at its depth stand above the sheet. A selection made in an
+  expanded sheet first lowers the sheet to its compact height. Under a call of
+  2026-12-04 in "Design calls of Milestone 27", the pan covers the panel sheet
+  in the Browse tab and in Inspect. The section "Compact Layout" of
+  `docs/protocol/mokly-shell-device-chrome.md` states the rule. The strip is
+  the canvas between the bottom of the entry bar and the top of the compact
+  sheet. The calls below settle the details of the answer.
+  - Design call (2026-12-04): a selection fits when its marks fit between the
+    bottom of the entry bar and 8px above the top of the panel sheet at its
+    compact height. For a selection that fits, the pan moves the canvas the
+    least distance that puts them there. When they already stand there, the
+    canvas does not move. When the entry bar covers any of them, the canvas
+    moves down until their top meets the bar's bottom, and no artboard draws
+    that case. The pan follows the sheet's top at every phone height. Reason:
+    a least pan keeps the most of the canvas where the reader saw it, as the
+    frame's scroll into nearest view does under `scrollTo` in
+    `docs/protocol/mokly-frame-adapter.md`. The 8px repeats the gap between a
+    box and its size tag, and it keeps the size tag off the sheet's edge and
+    its shadow. In a build of commit `f44456779` at 390 × 844, the strip
+    holds 234.6px. The tallest redrawn marks, of the selected Default · Light
+    frame of `design/canvas/browse/variant`, take 223.4px, so they fit with
+    the gap. Rejected for a selection that fits: marks centred in the strip
+    and marks at the top of the strip, because both move the canvas further
+    for no gain in view, and a pan with no gap, because the size tag then
+    touches the sheet's edge. On 2026-12-05 Cal chose option A of
+    `plans/follow-ups/selection-taller-than-sheet-strip.md` for a selection
+    that does not fit: the pan puts its name tag, or a selected frame's
+    label, at the top of the strip, and the lower part of its marks stays
+    under the sheet. A sibling's highlight label that stands higher than the
+    name tag can leave the strip. So since that day the call covers every
+    selection. The orchestrator of Milestone 30 made this call. The section
+    "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md` states
+    it. Milestones 18 and 19 build it.
+  - Design call (2026-12-05): the anchor of Cal's answer A is the top of the
+    selection's own name tag, or of a selected frame's label, and the top of
+    the strip is the bottom of the entry bar, with no gap. Reason: Cal's
+    option A names the name tag or the frame's label and the top of the
+    strip, and the fit test already ends the strip at the bar's bottom.
+    Rejected: a gap below the entry bar, because it puts more of the marks
+    under the sheet, and the top of the highest highlight label, because the
+    answer names the selection's own tag. The orchestrator of Milestone 30
+    made this call. The section "Compact Layout" of
+    `docs/protocol/mokly-shell-device-chrome.md` states it. Milestones 18 and
+    19 build it.
+  - Design call (2026-12-04): the canvas keeps its pan when the sheet expands
+    or closes. So an artboard that draws the expanded sheet over a selection
+    draws the canvas where the pan above the compact sheet left it.
+    `design/canvas/layers/default/highlight-nested-closed` draws the same pan
+    as `design/canvas/layers/default/highlight-nested`, because it exists only
+    as the destination of Close panel of that state. Reason: no rule moves the
+    canvas when the sheet expands or closes. Rejected: a canvas that returns
+    to its rest position when the sheet closes, because no rule asks for that
+    move, and it would add behaviour at a boundary that no requirement covers.
+    The orchestrator of Milestone 30 made this call. The section "Compact
+    Layout" of `docs/protocol/mokly-shell-device-chrome.md` states it.
+    Milestones 18 and 19 build it.
+  - Design call (2026-12-04): a closed state that also stands for a tap on the
+    canvas keeps the stage's rest position. These states are
+    `inspect/selection`, `inspect/selection/primary`,
+    `inspect/selection/secondary`, `inspect/selection/toolbar`, and
+    `layers/element`, under `design/canvas`. Close panel of `elements/hover`,
+    `layers/sheet`, `elements/hover/nested`, `layers/element/hover`, and
+    `inspect/sections` keeps opening them. Under the call above, the product
+    keeps the pan after the sheet closes. So after Close panel of a panned
+    state, the product's canvas stands higher than these drawings. Reason:
+    each of these states draws a selection that a tap made with no sheet, the
+    canonical way to reach it, and it keeps that place. Rejected: a second
+    closed state for each panned open state, because it adds saved states that
+    differ only in the place of the canvas, and a Close panel drawn as a
+    picture, because it deletes links that work. The orchestrator of Milestone
+    30 made this call. Milestone 30 draws it.
+  - Design call (2026-12-04): nine artboards that drew a selection under the
+    expanded sheet now draw the compact sheet: `layers/components`,
+    `elements/path`, `elements/path/actions`, `elements/unavailable`,
+    `components/usage`, `elements/hover`, `elements/hover/nested`,
+    `layers/element/hover`, and `inspect/sections`, under `design/canvas`. On
+    a phone, `inspect/sections` opens its details at the Usage section. Its
+    phone details reach Usage through `scroll-initial-target`, which only
+    Chromium supports, and
+    `plans/follow-ups/design-panels-scroll-only-in-chromium.md` records that
+    limit and its fix after the merge. Reason: each state shows the
+    selection right after the reader made it or opened the sheet over it,
+    and a sheet then opens at its compact height.
+    At that height, each sheet still shows the point of its state: the tree,
+    the Selection section, or the Usage section. Rejected: a new compact saved
+    state beside an expanded `inspect/sections`, because it adds a state and
+    its links for what the compact sheet already shows. This call replaced,
+    on 2026-12-04, the call that kept the expanded sheet of
+    `inspect/sections` as the later state. Finding 1 of the review of pull
+    request #727 showed that the pill and the dock of
+    `design/canvas/inspect/selection` opened that state, though a sheet opens
+    at its compact height. The orchestrator of Milestone 30 made this call.
+    Milestone 30 draws it.
+  - Design call (2026-12-04): a tap on the canvas above the open panel sheet
+    does not pan. The rule names a selection in the open sheet and a sheet
+    that opens over a selection. A tap selects at a point that the reader
+    sees, and the Selection section of the open sheet gives the size of the
+    box. No artboard draws this case. Reason: Cal's reason for the rule is
+    that the sheet otherwise hides the selection that the reader just made,
+    and a tap in view hides no selection. A pan also moves the point that the
+    reader just pressed. Rejected: a pan for every selection while the panel
+    sheet is open, because it moves the canvas under the finger. The
+    orchestrator of Milestone 30 made this call. The section "Compact Layout"
+    of `docs/protocol/mokly-shell-device-chrome.md` states it. Milestones 18
+    and 19 build it.
+  - Design call (2026-12-04, changed on 2026-12-05):
+    `design/canvas/stories/failed` and its saved state
+    `design/canvas/stories/failed/inspect` state nothing about the pan, and
+    the shared pan places them. In a build of commit `f44456779` at
+    390 × 844, their selected frame needs 239.0px with its label and its size
+    tag. The label starts at y 113.0, the box spans y 132 to y 324, and the
+    size tag ends at y 352.0. The strip holds 234.6px, so the marks do not
+    fit, even with no gap. Since Cal's answer A of 2026-12-05 to
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`, the canvas pans
+    them 13.0px at 390 × 844, until the frame's label meets the bottom of the
+    entry bar. Their marks then span y 100.0 to 339.0, and the compact sheet
+    covers 4.4px of the size tag. From a phone of about 390 × 879 their marks
+    fit, and the least pan with the 8px gap places them. Reason: Cal's
+    answer A sets the place of a selection that does not fit, and the shared
+    pan draws it in every state. On 2026-12-04 the call kept the two states
+    at rest at 390 × 844, because no answer said which part of such a
+    selection the pan shows. It rejected a pan under one option of that item
+    before Cal answered. It also replaced the statement of the two states
+    that they draw no pan at any phone height, after finding 2 of the review
+    of pull request #727. The orchestrator of Milestone 30 made this call.
+    Milestone 30 draws it.
+  - Design call (2026-12-04, changed on 2026-12-05): in the mockups, the
+    shared stage draws the pan by default. Each stage that draws a selection
+    pans it in a mobile render while the panel sheet of the Browse tab or
+    Inspect is open, at every phone height. Only `highlight-nested-closed`
+    states that its canvas keeps the pan with the sheet closed. At 390 × 844
+    the canvas pans only in the states that need it. On 2026-12-04 it panned
+    in ten states: nine with the open panel sheet, and
+    `highlight-nested-closed`. Reason: the product pans by its rule wherever
+    the sheet would cover the marks, so a default draws the rule in each
+    state, also in a state that a later milestone adds. A first build in which
+    each artboard stated its pan left about 20 states unpanned at 390 × 664,
+    where the compact sheet then covered 3.3px to 3.7px of their size tags.
+    Rejected: a statement in each artboard that needs the pan, because a state
+    that needs no pan at 390 × 844 then breaks the rule on a shorter phone,
+    and a new artboard can forget it. On 2026-12-04 the default also got a
+    fit test. It applies the least pan only while the selection's marks fit
+    between the bottom of the entry bar and 8px above the compact sheet, at
+    the current phone height. Until 2026-12-05, marks that did not fit kept
+    the canvas at rest, because no rule moved the canvas for such a
+    selection. Rejected then: a pan of every selection, which at 390 × 664
+    moved the top 61.6px of the marks of `design/canvas/browse/variant`
+    above the bottom of the entry bar, and a fit height in each artboard,
+    which must change with the frame or its tags. Finding 2 of the review of
+    pull request #727 led to the fit test. Changed on 2026-12-05: under Cal's
+    answer A of that day, marks that do not fit pan until the top of the
+    selection's own name tag, or of a selected frame's label, meets the
+    bottom of the entry bar. At 390 × 844, `design/canvas/stories/failed` and
+    `design/canvas/stories/failed/inspect` then pan 13.0px each, so the
+    canvas pans in twelve states there. At 390 × 664,
+    `design/canvas/browse/variant` then pans 13.0px, to y 100.0 to 323.4, and
+    the compact sheet covers 53.6px of its marks. The orchestrator of
+    Milestone 30 made this call. Milestone 30 draws it.
 
 ### Public API
 
@@ -2892,6 +3056,142 @@ case inside a recorded decision or answer, as the section "Process from
   the review's option B alone, a target stored with each placement, which
   leaves an unchanged marker at its old position while another marker
   waits.
+
+### Design calls of Milestone 31
+
+The orchestrator of the Milestone 31 workspace made the first eleven calls on
+2026-12-05, the tenth after review round 1 and the eleventh after review round
+2 of pull request #731. Each settles a detail inside one of Cal's answers of
+2026-12-05. Under answer A to item 135, catalogue preparation checks the
+source path of each JavaScript definition with the source path rule, and Cal
+approved the new build error. Under answer C to item 149, a same-origin mount
+ends when a completed load leaves its assigned resource, and Cal approved the
+change of the tested later-load step on `main`. The briefs and the reports of
+the implementors are in `.context/element-inspection/m31/`.
+
+- One builder makes the `invalid-source-path` issue of the discovery check and
+  of the definitions check. The text, the code, and the location shape stay
+  those of the discovery check: the repository path alone, with no export,
+  line, or column. Reason: answer A asks for the one builder of that issue.
+- The check covers the source path of each definition that the sidecar
+  describes, which the index publishes as the entry `sourcePath`. It does not
+  cover the other modules that the sidecar describes. Reason: Cal did not
+  choose option B, which covers every described module.
+- A definition whose defining module breaks the rule gets that issue only,
+  not the issues "definition is not exported by a resolved entry module" and
+  "definition source is not inventoried". One build failure lists one issue
+  for each distinct defining module, in the UTF-16 order of the repository
+  path, after the issues of the definitions and before the
+  `unknown-link-definition` issues of their links. Reason: one clear issue for
+  each file, in the order of the discovery check.
+- The check of the described modules keeps its rules. A defining module whose
+  name holds a backslash already failed the build with `config-invalid` and
+  the text `invalid inventoried source {path}`. It keeps that issue, and it
+  gets `invalid-source-path` in place of the `invalid-metadata` issue. Reason:
+  Cal did not choose option B, and the backslash case already failed.
+- The end applies to each settled same-origin mount. After the mount accepted
+  a document, a completed load whose document is not the assigned resource
+  ends the mount, also while the frame's `src` still names the assignment. A
+  completed load of the assigned resource keeps the mount, and the runtime of
+  the new document takes the mount's Inspect state, as the first design call
+  of Milestone 20 says. Before the mount settles, nothing changes. Reason:
+  answer C, with the one condition that item 149 named.
+- The ended mount sends no event. Each later call rejects with `disposed`.
+  Reason: Cal did not choose option D, a new event for the host.
+- The viewer mounts a frame again at a later load of that frame only when a
+  built-in adapter made the session's mount, that mount has ended, so that no
+  built-in mount owns the frame at that load, and the frame's same-origin
+  document is its assigned resource, such as when the reader goes back. It
+  mounts nothing at a load of another resource, nothing at a load of a
+  document that it cannot read, such as a page on a separate origin, and
+  nothing for a frame of a custom adapter. Reason: answer C asks for a fresh
+  mount after the reader goes back. Rejected: a fresh mount at each later
+  load, because the fresh mount navigates the frame back to its resource and
+  undoes the reader's native navigation. Rejected: a fresh mount when a later
+  call rejects with `disposed`, for the same reason, and because the viewer
+  makes no call while nothing changes. Rejected: a fresh mount of a custom
+  adapter's frame, because the viewer cannot tell whether a custom mount
+  ended, and a custom mount that resolves before the load of its own
+  navigation would mount again without end.
+- The frame status of the viewer stays `ready` when a load ends the mount.
+  Reason: the page stays visible and usable in Browse, and no event arrives.
+- For the hold that Milestone 18 builds: a frame whose mount a load ended has
+  no ready mount. The viewer learns of such an end at that load, because no
+  built-in mount owns the frame any more. It ends its session of the frame
+  there, as the next call says, so the hold finds no ready mount. So under the
+  hold rule of the section "Clicks By Tab" of
+  `docs/protocol/mokly-viewer-selection-canvas.md`, its page takes no input in
+  Inspect until a fresh mount applies the Inspect state. Reason: the hold keeps a page from input until the frame's mount is
+  ready and its newest `inspect` call has applied the state, and the page that
+  such a load brings has no state. Rejected: option F of item 149, a hold that
+  starts again at each load with a new `inspect` call, and option D, a new
+  event, which Cal did not choose.
+- After finding 1 of review round 1: at a later load that ends the session's
+  built-in mount, the viewer ends its shell session of the frame as its own
+  disposal does. Its readiness rejects with `disposed`, the session signal
+  aborts, the subscription and the mount go, and the session leaves the
+  registry. The frame element, its page, and the status `ready` on screen
+  stay, and the canvas hears `canvas-blur`. The watch of later loads lives on
+  the signal of the effect, not of the session. So the frame still gets a
+  fresh mount when it shows its assigned resource again. A second such load
+  changes nothing more, a reload that the mount adopted ends nothing, and a
+  frame of a custom adapter gets no watch. Reason: the viewer kept its session
+  with the ended mount, a resolved readiness, and an `onReady` signal that
+  never aborted. So markers, geometry, and the selection outline kept the
+  evidence of the retired document, and a usage change set the frame to
+  `error`, against the section "Later Loads" of
+  `docs/protocol/mokly-frame-mount-lifecycle.md`. Rejected: option A of the
+  finding, a session that stays in the registry with its mount and its
+  readiness cleared, because each reader of the registry would need a new
+  state. Every reader already handles a removed session: the geometry store
+  drops its entry, markers find no session, inspection shows its waiting
+  reason, and no usage update reaches the ended mount. The wider fix B, one
+  private end callback for every end of a built-in mount, waits in
+  `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`.
+- After finding 2 of review round 2, which its check removed: when a later
+  load ends a `postMessageAdapter` mount while the viewer still applies a usage
+  change that came while the adapter mounted, the frame shows an error with
+  Try again, although its page stays visible and usable. The adapter's own
+  `load` listener ends the mount first and rejects the pending update with
+  `disposed`. Those microtasks run before the viewer's watch of later loads,
+  so the viewer sets the status `error` before it ends the session. The window
+  is one round trip of the update, and it opens only when the usage changed
+  while the adapter mounted. `sameOriginAdapter` and `temporaryPreviewAdapter`
+  have no such window, because their `updateUsage` settles in microtasks. The
+  same race ends in `error` on the primary branch and on `main`. The section
+  "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` keeps the
+  rule of the call above that keeps the frame status `ready` when a load ends
+  the mount, and the page gets a status line for the race. The status line
+  links `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`, whose
+  option B now gives a session that a load end ends before it is ready the
+  rendered status `ready`, also when its status was `loading`. As first
+  written, B ran its callback inside `dispose`, before those microtasks, so
+  the frame would have stayed `loading`. Reason: the page states the intended
+  behaviour, and the fix rule gives a Rare, Medium product bug that predates
+  the branch `fix after merge`. Rejected: a fix in this branch, because the
+  race predates the branch, its likelihood is Rare, and its fix is the end
+  callback of B.
+
+The docs implementor of the milestone made these calls on the same day:
+
+- `docs/protocol/mokly-frame-adapter.md` had 248 lines, so the new rules did
+  not fit under the cap of 250 lines. Its mount paragraph, from the time
+  limits of a mount to the cleanup of late custom-adapter results, moved with
+  the new section "Later Loads" to the new page
+  `docs/protocol/mokly-frame-mount-lifecycle.md`. The adapter page keeps a
+  section "Mount Lifecycle" that states the rule and links the new page, and
+  its sentence on query parameters stays beside its mount validation. No
+  heading moved, so each link to the adapter page stays. Reason: the
+  `documentation` skill splits a page that passes the cap, and the mount
+  paragraph holds the rules that the new rule changes. Rejected: a reviewed
+  cap above 250 lines.
+- The section "Diagnostics" of `docs/protocol/mokly-paths.md` says that on
+  Windows the extraction of a base commit skips a module whose Git name holds
+  a backslash or a colon, so the check of the defining modules does not see
+  such a module. Reason: the section "Tree, Blob, And Source Archive Reads" of
+  `docs/protocol/mokly-git.md` states that skip, so the page must not promise
+  the Linux result there. The calls of Milestone 29 make the same choice for a
+  Storybook folder below such a name.
 
 ### Size and cost
 
@@ -4190,25 +4490,35 @@ Draw Cal's answer C of 2026-12-04 to item 144,
 artboards. On a phone, when the reader selects in the open sheet, or opens the
 sheet over a selection, the canvas pans so that the selection's box, its tags,
 and the labels of its highlight depth stand above the sheet. A selection made
-in an expanded sheet first lowers the sheet to its compact height. The section
-"Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md` states the
-rule. Milestones 18 and 19 build it after this milestone.
+in an expanded sheet first lowers the sheet to its compact height. The
+milestone also draws Cal's answer A of 2026-12-05 to item 148,
+`plans/follow-ups/selection-taller-than-sheet-strip.md`: a selection whose
+marks do not fit above the sheet pans its name tag, or its frame's label, to
+the bottom of the entry bar. The section "Compact Layout" of
+`docs/protocol/mokly-shell-device-chrome.md` states the rules. Milestones 18
+and 19 build them after this milestone.
 
-- [ ] Redraw the phone artboards that draw a selection under an open sheet,
+- [x] Redraw the phone artboards that draw a selection under an open sheet,
       under answer 144. Take them from the item, and check each phone
       artboard of `tests/fixtures/design/inventory.json` too, because the
       item's list comes from a build of commit `b54994f2a` at 390 × 844. The
-      item names these:
-  - [ ] `design/canvas/layers/default/highlight-nested`, whose compact sheet
+      item names these. A build of commit `f44456779` at 390 × 844 shows no
+      other phone artboard with marks under an open sheet.
+      Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+  - [x] `design/canvas/layers/default/highlight-nested`, whose compact sheet
         covers the second Action, its moved label `Action · secondary`, and
         most of the selection's size tag. Its saved state
         `design/canvas/layers/default/highlight-nested-closed` stays as the
-        destination of Close panel.
-  - [ ] Four artboards whose compact sheet covers a selection:
-        `design/canvas/layers/sheet`, `design/canvas/stories/failed`, its
-        saved state `design/canvas/stories/failed/inspect`, and
-        `design/canvas/browse/variant`.
-  - [ ] Nine artboards with a selection under the expanded sheet:
+        destination of Close panel. At 390 × 844 the canvas of both states
+        pans 48.0px, because the canvas keeps its pan when the sheet closes.
+        Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+  - [x] Two artboards whose compact sheet covers a selection:
+        `design/canvas/layers/sheet` and `design/canvas/browse/variant`. At
+        390 × 844 their canvas pans 60.1px and 9.8px. The two story states,
+        `design/canvas/stories/failed` and its saved state
+        `design/canvas/stories/failed/inspect`, wait under the last sub-TODO.
+        Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+  - [x] Nine artboards with a selection under the expanded sheet:
         `design/canvas/layers/components`, `design/canvas/elements/path`, its
         saved state `design/canvas/elements/path/actions`,
         `design/canvas/elements/unavailable`, `design/canvas/components/usage`,
@@ -4217,20 +4527,43 @@ rule. Milestones 18 and 19 build it after this milestone.
         `design/canvas/layers/element/hover`. Under answer 144, the product
         reaches these states only after the reader expands the sheet again.
         So redraw each at the compact height, or keep it as that later state.
-  - [ ] The mockups' compact stage gives a pan no effect: in
+        All nine now draw the compact sheet, and on a phone
+        `design/canvas/inspect/sections` opens its details at the Usage
+        section, under the design call of 2026-12-04 in "Phone and compact
+        layout".
+        Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+  - [x] The mockups' compact stage gives a pan no effect: in
         `examples/basic/design-canvas-compact.css`, `.cv-view[data-cv-pan]`
         has the rules of `.cv-view`, and the stage resets the margin of a pan.
         Draw the pan with a shared stage hook that takes the area from the
         drawn selection, where
         `examples/basic/specs/design/canvas/parts/stage.tsx` sets
-        `data-cv-pan`.
-  - [ ] The item computes that the selected frame of
+        `data-cv-pan`. The stage now takes one drawn selection: an instance,
+        an element, or a frame. The hook `useSheetPan` of the new
+        `examples/basic/specs/design/canvas/parts/sheet_pan.ts` gives the area
+        of its marks to the stage's view, and the new
+        `examples/basic/design-canvas-pan.css` moves the selection's frame:
+        the least pan while its marks fit above the sheet, and under Cal's
+        answer A of 2026-12-05 to item 148 when they do not.
+        Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+  - [x] The item computes that the selected frame of
         `design/canvas/stories/failed` needs about 246px with its tags, more
         than the strip of about 235px above the compact sheet at 390 × 844.
-        No answer says which part of such a selection the pan keeps in view,
-        and `plans/follow-ups/selection-taller-than-sheet-strip.md` asks Cal.
-        Draw the artboard under the answer to that item.
-- [ ] Update the inventories and the READMEs next to the changed mockups. For
+        A build of commit `f44456779` at 390 × 844 measures 239.0px, from the
+        frame's label at y 113.0 to the end of the size tag at y 352.0. The
+        strip between the entry bar and the compact sheet holds 234.6px there,
+        so the marks do not fit, even with no gap. Draw the artboard and its
+        saved state `design/canvas/stories/failed/inspect` under the answer
+        to `plans/follow-ups/selection-taller-than-sheet-strip.md`. Cal chose
+        A on 2026-12-05: the pan puts the frame's label at the top of the
+        strip, and the lower part of the marks stays under the sheet. At
+        390 × 844 the canvas of both states now pans 13.0px, until the label
+        meets the bottom of the entry bar. Their marks span y 100.0 to 339.0,
+        and the compact sheet covers 4.4px of the size tag. From a phone of
+        about 390 × 879 the marks fit, and at 390 × 884 the least pan moves
+        them 11.0px.
+        Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+- [x] Update the inventories and the READMEs next to the changed mockups. For
       a new or renamed saved state, update
       `tests/fixtures/design/inventory.json`,
       `tests/fixtures/design-library/browser-inventory.json`, and the two top
@@ -4238,15 +4571,30 @@ rule. Milestones 18 and 19 build it after this milestone.
       `crates/mokly-cli/tests/design_support/snapshots/`. For each sheet that
       changes its height, update the Phone sheet column of
       `docs/protocol/mokly-shell-canvas-inventory.md` and of
-      `docs/protocol/mokly-component-design-inventory.md`.
-- [ ] Update the **Location** and the **Background** of the item, and of each
+      `docs/protocol/mokly-component-design-inventory.md`. No saved state is
+      new or renamed, so the two inventory files and the snapshots stay. Only
+      the Phone sheet columns of the nine states that now draw the compact
+      sheet change, and `examples/basic/design-library/README.md` names the
+      new `design-canvas-pan.css`.
+      Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+- [x] Update the **Location** and the **Background** of the item, and of each
       other follow-up item that names a redrawn artboard, such as
       `plans/follow-ups/design-catalogue-rule-checks.md`. The item stays until
       Milestones 18 and 19 build the rule.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
+      Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+- [x] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
       through `npm run dev`.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+      Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. The design calls of 2026-12-04 in "Phone and compact
+      layout" record them, and the TODOs of item 144 in Milestones 18 and 19
+      point to those calls.
+      Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
+
+Evidence: `.context/element-inspection/milestone-30/ledger.md`,
+`design-calls.md`, the measurement files `measure-*.txt`, the pictures under
+`before/` and `after/`, and the review folder
+`.context/reviews/calummoore/element-inspection-phone-sheet-mockups-ui49/`.
 
 ## Milestone 18: Browse and Inspect in the shell
 
@@ -4259,7 +4607,8 @@ and the canvas rules of each mode. Milestone 20 gives the frame's Inspect
 state. Milestone 7 gives the canvas selection with its element and its
 Escape rules, which the rules of each mode extend. This milestone also builds
 Cal's answers of 2026-12-04 to items 127, 128, 129, and 144. Milestones 26 and
-27 draw and state them first, and Milestone 30 draws item 144.
+27 draw and state them first, and Milestone 30 draws item 144. It also builds
+Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
 
 - [ ] Add the Browse tab before Inspect and Changes, under decisions 13's A
       and 22's A. Change `PanelTab` in
@@ -4332,10 +4681,17 @@ Cal's answers of 2026-12-04 to items 127, 128, 129, and 144. Milestones 26 and
       of Milestone 27". The section "Compact Layout" of
       `docs/protocol/mokly-shell-device-chrome.md` states the rule. The
       mockups of Milestone 30 draw it, and its last TODO records each problem
-      that they show. A selection taller than the strip above the compact
-      sheet waits for Cal's answer to
-      `plans/follow-ups/selection-taller-than-sheet-strip.md`. Milestone 19
-      adds the rows of the Layers tree, and deletes the item.
+      that they show. The design calls of Milestone 30 in "Phone and compact
+      layout" set where the pan puts the marks, keep the pan when the sheet
+      expands or closes, and give a tap on the canvas no pan. A selection
+      whose marks are taller than the strip between the entry bar and the
+      compact sheet pans until the top of its name tag, or of a selected
+      frame's label, meets the bottom of the entry bar, and the lower part
+      of its marks stays under the sheet. Cal chose this answer A of
+      `plans/follow-ups/selection-taller-than-sheet-strip.md` on
+      2026-12-05, and the design call of that day in "Phone and compact
+      layout" sets its anchor. Milestone 19 adds the rows of the Layers
+      tree, and deletes both items.
   - [ ] Build the pan and the lowered sheet in the shell's compact layout.
         In this milestone, a selection in the open sheet comes from the
         sheet's own controls: the Variants of the Browse tab, and Inspect's
@@ -4346,8 +4702,11 @@ Cal's answers of 2026-12-04 to items 127, 128, 129, and 144. Milestones 26 and
         holds its expanded state in `packages/viewer/src/shell/sheets.tsx`.
   - [ ] Add a browser spec at 390 × 844. After a selection in the sheet of
         the Browse tab and of Inspect, and after the pill opens the sheet over
-        a selection, the selection's box and its tags stand above the sheet. A
-        selection in the expanded sheet lowers it to its compact height.
+        a selection, the selection's box and its tags stand 8px or more above
+        the sheet. A selection in the expanded sheet lowers it to its compact
+        height. A selection whose marks are taller than the strip, at
+        390 × 844 or on a shorter phone, pans until the top of its name tag
+        stands at the bottom of the entry bar.
 - [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Keep
       today's scroll rules in every mode, under decision 19's A. Apply the
@@ -4393,7 +4752,8 @@ of Milestone 21. The tree lives in Inspect, which Milestone 18 splits, so this
 milestone follows Milestone 18. It also builds Cal's answers of 2026-12-04 to
 items 123 and 127, on the canvas and in the tree's head, and to items 144
 and 145. Milestones 26 and 27 draw and state them first, and Milestone 30
-draws item 144.
+draws item 144. It also builds Cal's answer A of 2026-12-05 to item 148,
+which Milestone 30 draws.
 
 - [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
       file names, from the mockups' design part. Rows indent 12px for each
@@ -4515,13 +4875,25 @@ draws item 144.
       sheet is a selection in the sheet, so it takes the pan and the lowered
       sheet that Milestone 18 builds: an expanded sheet first lowers to its
       compact height, and the canvas pans so that the selection's box, its
-      tags, and the labels of its highlight depth stand above the sheet. The
-      section "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md`
-      states the rule, and the mockups of Milestone 30 draw it.
+      tags, and the labels of its highlight depth stand above the sheet. A
+      selection whose marks are taller than the strip between the entry bar
+      and the compact sheet pans until the top of its name tag, or of a
+      selected frame's label, meets the bottom of the entry bar, under Cal's
+      answer A of 2026-12-05 to
+      `plans/follow-ups/selection-taller-than-sheet-strip.md`. The section
+      "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md`
+      states the rule, and the mockups of Milestone 30 draw it. The design
+      calls of Milestone 30 in "Phone and compact layout" set where the pan
+      puts the marks, keep the pan when the sheet expands or closes, and give
+      a tap on the canvas no pan.
   - [ ] Add a browser spec at 390 × 844 in which a row press in the expanded
         sheet lowers the sheet, and the selection's box and its tags stand
-        above it.
-  - [ ] Delete the item, and fix the links to it.
+        8px or more above it. A row press on a selection whose marks are
+        taller than the strip, at 390 × 844 or on a shorter phone, puts the
+        top of its name tag at the bottom of the entry bar.
+  - [ ] Delete the item and
+        `plans/follow-ups/selection-taller-than-sheet-strip.md`, and fix the
+        links to them.
 - [ ] Measure the tree on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
 - [ ] Add UI tests, and browser specs in Serve, in a static build, and with
@@ -5573,21 +5945,27 @@ authored file. They are older problems. The shared path predicate
 `is_repository_path` of `crates/mokly-model/src/paths.rs` exists only on this
 branch, so their fix lands here.
 
-- [ ] Apply option A of item 114,
+- [x] Apply option A of item 114,
       [`plans/follow-ups/colon-source-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/colon-source-paths-break-the-index.md),
       which commit `f80fa60bb` of this milestone deleted on 2026-12-04. At
       discovery, check the repository path of each authored file with
       `is_repository_path`. Fail the build with a diagnostic that names the
       file.
-  - [ ] State the failure, with its code and its exact text, in
+      Branch: `calummoore/element-inspection-path-rules-m28-l0ie` and
+      `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] State the failure, with its code and its exact text, in
         `docs/protocol/mokly-paths.md`, section "Diagnostics". No reader
         changes. No published path then breaks the path rule: not in the
         index, the element maps, or the usage records. This step and its
         parent wait for Milestone 31, which builds Cal's answer A of
         2026-12-05 to item 135,
-        `plans/follow-ups/defining-module-paths-break-the-index.md`. A
+        [`plans/follow-ups/defining-module-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/defining-module-paths-break-the-index.md),
+        which Milestone 31 deleted on 2026-12-05. A
         defining module that no root matches can still give an entry
         `sourcePath` that breaks the rule until then.
+        Milestone 31 built the check of the defining modules, and the
+        section "Diagnostics" states both checks.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
   - [x] Add a build test with a file whose path holds a colon, where the
         platform allows such a name.
         Branch: `calummoore/element-inspection-path-rules-m28-l0ie`.
@@ -5753,37 +6131,63 @@ Depends on: 20, 28
 
 Apply Cal's answers of 2026-12-05 to items 135 and 149.
 
-- [ ] Apply option A of item 135,
-      `plans/follow-ups/defining-module-paths-break-the-index.md`. At
+- [x] Apply option A of item 135,
+      [`plans/follow-ups/defining-module-paths-break-the-index.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/defining-module-paths-break-the-index.md),
+      which this milestone deleted on 2026-12-05. At
       catalogue preparation, check the source path of each definition with
       `is_repository_path`, where the build already checks the sources that
       the sidecar describes, in `crates/mokly-catalogue/src/prepare_definitions.rs`.
       Fail the build with `invalid-source-path` and the text of the discovery
       check, with one issue for each such defining module, built by the one
       builder of that issue. Cal approved this new build error.
-  - [ ] Extend the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
+      Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Extend the section "Diagnostics" of `docs/protocol/mokly-paths.md`.
         Then tick the open step of Milestone 28 that waits for this answer.
-  - [ ] Add a build test in which an entry module re-exports a definition of
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Add a build test in which an entry module re-exports a definition of
         a module whose path holds a colon, where the platform allows such a
         name. The build fails with one issue that names the defining module.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 149,
-      `plans/follow-ups/same-origin-inspect-on-retired-document.md`. The
+        A preparation test with mocks also covers the issue order on every
+        platform.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Delete the item, and fix the links to it. Its wider fix E is the new
+        item `plans/follow-ups/published-source-paths-have-no-validated-type.md`.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+- [x] Apply option C of item 149,
+      [`plans/follow-ups/same-origin-inspect-on-retired-document.md`](https://github.com/mokly-ai/mokly/blob/07896502787ef2177a709c6e1e3a351471f9810a/plans/follow-ups/same-origin-inspect-on-retired-document.md),
+      which this milestone deleted on 2026-12-05. The
       same-origin mount ends when a completed load leaves its assigned
       resource, as `postMessageAdapter` already does. A host then needs a
       fresh mount after the reader goes back. Cal chose this over the tested
       later-load step on `main`.
-  - [ ] Change `packages/frame/src/adapters/same_origin_mount.ts` and its
+      Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Change `packages/frame/src/adapters/same_origin_mount.ts` and its
         adapter. Change the later-load case of
         `tests/same_origin_mount_timer.test.ts` to the new rule, and add a
         test in which `inspect(true)` on a retired document rejects with
-        `disposed`.
-  - [ ] State the rule in `docs/protocol/mokly-frame-adapter.md` and
+        `disposed`. The adapter needed no change.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] State the rule in `docs/protocol/mokly-frame-adapter.md` and
         `docs/protocol/mokly-frame-adapter-same-origin.md`, and state the
         recovery for a host. Check that the viewer starts a fresh mount when
         a frame's mount ends this way, and change the viewer only where it
-        does not.
-  - [ ] Delete the item, and fix the links to it.
+        does not. The rule and the recovery are in the new page
+        `docs/protocol/mokly-frame-mount-lifecycle.md`, which the adapter
+        page links, because the adapter page had no room under its cap. The
+        viewer started no fresh mount, so its mount hook now mounts a frame
+        again when a later load ended its built-in mount and shows its
+        assigned resource again. The browser spec
+        `tests/browser/browse_navigation_return.spec.ts` covers it.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+  - [x] Delete the item, and fix the links to it. Its wider fix D is the new
+        item `plans/follow-ups/ended-mounts-send-the-host-no-event.md`.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-05-qgcr`.
+
+Evidence: `.context/element-inspection/m31/` holds the briefs under
+`prompts/`, the reports `rust-report.md`, `frame-report.md`,
+`docs-report.md`, and `docs-report-phase-2.md`, the logs of the
+implementors, and the orchestrator's checks in the files that start with
+`orchestrator-`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

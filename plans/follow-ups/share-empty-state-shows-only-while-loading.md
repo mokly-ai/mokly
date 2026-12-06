@@ -27,5 +27,6 @@
 - **Related:** The list below gives the links.
   - Commit [`54eadb3c`](https://github.com/mokly-ai/mokly-cloud/commit/54eadb3cb693b8e57124322f6148efe73e37e644), from PR #124 merged on 2026-11-04, fixed the link that Share offered while loading, in the same code. It replaced the empty state during the pending read, so this answer decides what the doc says after that fix.
   - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, same panel. It draws the Share panel's failed screen list after this answer, or with it.
+  - `plans/follow-ups/flaky-app-member-share-stays-open.md`, the same route correction. Its member test expects the route correction to close Share, and it failed once in CI with Share still open. Each option here changes what that test asserts.
 - **Recommendation:** A. It keeps the shipped route correction and its tests, and it changes one paragraph.
 - **Action:** ask the user, because condition 1 holds: option A changes the Share requirement in `viewer-chrome.md`, and option C removes product code.
