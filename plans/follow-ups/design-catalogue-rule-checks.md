@@ -1,7 +1,7 @@
 # Design mockup rules lack whole-catalogue checks
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-04, from the review of pull request #713, branch
   `calummoore/element-inspection-mockups-m26-5o23`: the blocked wider fixes
   of findings 6, 7, and 8 of its second round, which are tests for the
@@ -28,8 +28,9 @@
   The pages that option C asks more than:
   `docs/protocol/mokly-component-inspector-mockups.md`, section "Navigation
   And Metadata", and `docs/protocol/mokly-shell-design-catalogue.md:172-180`.
-- **Reason:** Each option but A adds a test for a whole class of defect, and
-  the user approves each such test.
+- **Reason:** Cal chose B on 2026-12-06. Milestone 32 of
+  `plans/element-inspection.md` builds it before that plan's branch merges
+  into `main`, and deletes this item.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -195,6 +196,9 @@
   - `tests/design_catalogue.test.ts` has 296 lines, and the gate caps a
     changed TypeScript file at 300 lines, so a new check goes into a helper
     under `tests/helpers/` or into a new file.
+  - On 2026-12-06 Cal chose B, the check of the Layers mark rule. He did not
+    take C and D, so no check covers the phone sheet rules over every
+    artboard.
 - **Problem:** The mockups' rules on Layers marks and phone sheets hold only
   where a direct check names a saved state. A new or changed artboard can
   break them while every check passes, as three saved states did in the
@@ -313,5 +317,4 @@
   regression that no other output shows. C needs an exemption for the two
   failed story states, which keep part of their marks under the sheet under
   Cal's answer A to `plans/follow-ups/selection-taller-than-sheet-strip.md`.
-- **Action:** ask the user, because B, C, and D each add a test for a whole
-  class of defect, and the user approves each such test.
+- **Action:** fix now, apply B.
