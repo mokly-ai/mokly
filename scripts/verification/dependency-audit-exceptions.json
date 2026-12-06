@@ -99,6 +99,106 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config-plugins",
+      "node_modules/@expo/config-plugins/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/config-plugins in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the absolute ignore pattern bypass risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config",
+      "node_modules/@expo/config/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/config in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the absolute ignore pattern bypass risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/fingerprint",
+      "node_modules/@expo/fingerprint/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/fingerprint in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the absolute ignore pattern bypass risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/metro-config",
+      "node_modules/@expo/metro-config/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/metro-config in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the absolute ignore pattern bypass risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/expo/node_modules/@expo/cli",
+      "node_modules/expo/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "Expo CLI 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the absolute ignore pattern bypass risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/@electron/asar",
+      "node_modules/glob"
+    ],
+    "until": "2027-01-02",
+    "reason": "Desktop packaging reaches the hoisted glob 7.2.3 through app-builder-lib and @electron/asar, and rimraf and code-suggester share it. They match repository-authored patterns under repository paths. Cloud users cannot supply them. Accept this build-tool risk for 31 days. No glob 7 release fixes it; glob 14.0.6 does, but these parents use the glob 7 callback API.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/@electron/asar",
+      "node_modules/glob"
+    ],
+    "until": "2027-01-02",
+    "reason": "Desktop packaging reaches the hoisted glob 7.2.3 through app-builder-lib and @electron/asar, and rimraf and code-suggester share it. They match repository-authored patterns under repository paths. Cloud users cannot supply them. Accept this build-tool risk for 31 days. No glob 7 release fixes it; glob 14.0.6 does, but these parents use the glob 7 callback API.",
+    "tracking": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "path": [
@@ -412,6 +512,20 @@
     "until": "2027-01-02",
     "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
     "tracking": "https://github.com/advisories/GHSA-xm6h-2993-3ch9"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-9239-v992-p74f",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-02",
+    "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-9239-v992-p74f"
   },
   {
     "kind": "private-app",
