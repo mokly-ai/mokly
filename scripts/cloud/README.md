@@ -23,9 +23,9 @@ format dependency.
 
 The `Api` helper of `smoke_support.py` waits up to the
 [start allowance](../../docs/protocol/ci-test-timing.md#assertion-rule) in
-`MKC_TEST_START_ALLOWANCE_SECONDS` for each server start and each later log
-event. The Rust test of each smoke sets that variable from `mkc-test-support`,
-so a smoke runs through its Rust test.
+`MKC_TEST_START_ALLOWANCE_SECONDS` for each server start, and up to 15 seconds
+for each later log event. The Rust test of each smoke sets that variable from
+`mkc-test-support`, so a smoke runs through its Rust test.
 
 ### Key Code
 

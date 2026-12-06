@@ -3,8 +3,8 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-06, from pull request #738, implementation review round 1, finding 1, which its finding check removed as outside the scope.
-- **Location:** `scripts/cloud/smoke_support.py:32-81` and `:170-187`, `scripts/cloud/publication_smoke_support.py:19-45`, and `infra/scripts/smoke-images.py:150-227`.
-- **Reason:** `origin/main` has the same leak, and pull request #738 changes only the length and the message of the start wait.
+- **Location:** `scripts/cloud/smoke_support.py:34-88` and `:177-194`, `scripts/cloud/publication_smoke_support.py:19-45`, and `infra/scripts/smoke-images.py:150-227`.
+- **Reason:** `origin/main` has the same leak, and pull request #738 changes only the length of the start wait and the text of each timeout message.
 
 - **Terms:**
   - **`Api`:** the Python class in `scripts/cloud/smoke_support.py` that starts one cloud server process for a smoke script and owns its temporary resources.
@@ -13,10 +13,10 @@
   - **Start allowance:** the longest time, 60 seconds, that a test waits for a cloud server process to report its address, as `docs/protocol/ci-test-timing.md:25-30` requires.
   - **Migration lock:** the Postgres advisory lock `739217004`, which `migrate` takes at `crates/mkc-db/src/migration.rs:46-60` each time the API or the catalogue server starts.
 - **Background:**
-  - `Api.__init__` at `scripts/cloud/smoke_support.py:32-65` reads the start allowance at line 33. It creates a temporary blob directory at line 35. When `isolated_database=True`, it creates an isolated schema `api_smoke_*` at lines 41-42. It starts the server with `subprocess.Popen` at lines 53-54. A daemon thread reads the server output, at lines 57-64. Then `__init__` waits for the `address` log event at line 65.
+  - `Api.__init__` at `scripts/cloud/smoke_support.py:34-69` reads the start allowance at line 35. It creates a temporary blob directory at line 37. When `isolated_database=True`, it creates an isolated schema `api_smoke_*` at lines 43-44. It starts the server with `subprocess.Popen` at lines 55-56. A daemon thread reads the server output, at lines 59-66. Then `__init__` waits for the `address` log event at lines 67-69.
   - Three smoke scripts pass `isolated_database=True`: `smoke_preview_plan.py` at line 39, `smoke_viewer_reads.py` at line 200, and `smoke_catalogue_origins.py` at lines 49-51. The other three smokes get a schema that their Rust test makes and drops, at `crates/mkc-api/tests/smoke_tests.rs:19`, `crates/mkc-api/tests/desktop_origin_tests.rs:13` and `crates/mkc-catalogue-server/tests/publish_tests.rs:117`.
-  - That wait, `Api.event` at lines 67-81, raises `AssertionError: Timed out after 60 seconds waiting for address: ` and the server output when the start allowance passes. It raises `AssertionError: API exited: ` and the output when the server exits first.
-  - `Api.close` at lines 170-187 terminates the server and waits up to 5 seconds. It kills the server when it still runs. Then it drops the isolated schema and removes the blob directory.
+  - That wait, at lines 67-69, goes through `_wait_for_event` at lines 74-88. It raises `AssertionError: Timed out after 60 seconds waiting for address: ` and the server output when the start allowance passes. It raises `AssertionError: API exited: ` and the output when the server exits first.
+  - `Api.close` at lines 177-194 terminates the server and waits up to 5 seconds. It kills the server when it still runs. Then it drops the isolated schema and removes the blob directory.
   - Each caller writes `api = Api(...)` and then `try: ... finally: api.close()`, for example at `scripts/cloud/smoke_preview_plan.py:39-60` and `scripts/cloud/smoke_api.py:286-304`. So when `Api.__init__` raises, the caller never gets the new `Api`, and its `close()` never runs. Seven files under `scripts/cloud/` use this pattern.
   - `Catalogue(Api)` at `scripts/cloud/publication_smoke_support.py:19-45` creates a probe directory at line 27, before it calls `Api.__init__` at lines 34-35. The publication smoke starts two catalogues, at `scripts/cloud/smoke_publications.py:65` and `scripts/cloud/publication_smoke_desktop.py:13`.
   - The image smoke has the same gap. `rust_smoke` at `infra/scripts/smoke-images.py:150-227` sets `api` and `catalogue` to `None` at line 159. Its `finally` at lines 221-227 stops only a service that is not `None`. Then lines 226-227 drop its schema and its role. So the image smoke leaves only the server of the failed start behind. That script runs each server through `sudo -E chroot` and stops it with `sudo kill`, at lines 65-77.

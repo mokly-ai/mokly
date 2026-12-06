@@ -24,8 +24,8 @@ requires. It is the longest time that a test waits for the API or the
 catalogue server to report its address. A test that starts the process itself
 waits up to it. `server_start::pass_server_start_allowance` sets
 `MKC_TEST_START_ALLOWANCE_SECONDS` on a child command. The `Api` helper of the
-smoke scripts under `scripts/cloud` reads that variable, so a script waits up
-to the same allowance.
+smoke scripts under `scripts/cloud` reads that variable, so each server start of
+a script waits up to the same allowance.
 
 This crate contains no application data or production behavior. Runtime trait
 boundaries are mocked with unimock in the crate that owns the behavior;

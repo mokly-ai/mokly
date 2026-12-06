@@ -15,6 +15,8 @@ import uuid
 
 
 SERVER_START_ALLOWANCE_ENV = "MKC_TEST_START_ALLOWANCE_SECONDS"
+# Wait for a log event after the server has started.
+LOG_EVENT_WAIT_SECONDS = 15
 
 
 def read_server_start_allowance():
@@ -62,10 +64,15 @@ class Api:
                 except (ValueError, KeyError):
                     pass
         threading.Thread(target=collect, daemon=True).start()
-        self.url = "http://" + self.event("address")["address"]
+        self.url = "http://" + self._wait_for_event(
+            "address", None, self.server_start_allowance
+        )["address"]
 
     def event(self, field, expected=None):
-        deadline = time.monotonic() + self.server_start_allowance
+        return self._wait_for_event(field, expected, LOG_EVENT_WAIT_SECONDS)
+
+    def _wait_for_event(self, field, expected, wait_seconds):
+        deadline = time.monotonic() + wait_seconds
         while time.monotonic() < deadline:
             try:
                 event = self.events.get(timeout=0.2)
@@ -76,7 +83,7 @@ class Api:
             if field in event and (expected is None or event[field] == expected):
                 return event
         raise AssertionError(
-            f"Timed out after {self.server_start_allowance:g} seconds waiting for {field}: "
+            f"Timed out after {wait_seconds:g} seconds waiting for {field}: "
             + "".join(self.lines)
         )
 
