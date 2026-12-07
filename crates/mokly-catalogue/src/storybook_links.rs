@@ -50,10 +50,6 @@ impl ResolvedConfig {
     }
 }
 
-pub(crate) fn validate(root: &RootConfig, index: usize) -> Result<()> {
-    validate_in_part(root, index, None)
-}
-
 pub(crate) fn validate_in_part(root: &RootConfig, index: usize, part: Option<usize>) -> Result<()> {
     if let Some(url) = root.storybook_url()
         && !Url::parse(url).is_ok_and(|parsed| {

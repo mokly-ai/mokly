@@ -48,20 +48,6 @@ pub(crate) fn shape(value: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn validate(
-    tree: &dyn SourceTree,
-    config: &ResolvedConfig,
-) -> Result<Option<ProjectedInput>> {
-    let mut first = None;
-    for (part_index, part) in config.parts().into_iter().enumerate() {
-        if let Some(input) = validate_part_value(tree, config, part_index, part.postcss.as_deref())?
-        {
-            first.get_or_insert(input);
-        }
-    }
-    Ok(first)
-}
-
 pub(crate) fn validate_part(
     tree: &dyn SourceTree,
     config: &ResolvedConfig,
