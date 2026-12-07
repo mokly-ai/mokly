@@ -52,7 +52,7 @@
   - On 2026-11-25 the branch added the pending view of the later attempt,
     `design/canvas/props/states/later-pending`, and the view facts. The
     design catalogue test "Props retries and Storybook Details show the
-    expected values", in `tests/design_catalogue.test.ts:235-241`, checks
+    expected values", in `tests/design_catalogue.test.ts:285-291`, checks
     them.
   - The row of `later-pending` requires "Start now" in the Label field and
     "Get started" in both Default frames. Other rows check the alert sentence

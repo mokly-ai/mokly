@@ -186,12 +186,17 @@
   `ac2f8717c` of 2026-12-03 added the rule for the selected Layers row. Each
   state that opens at a section or a row since then depends on the property.
 - **Related:**
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same kind of fix. D here is a check over every design document, which
-    fits the whole-catalogue checks that that item asks about. That item
-    waits for Cal. A check there of this visibility rule with the property
-    off would still fail on the selected Layers rows, which keep the limit
-    under B here.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same kind of fix. D here is a check over every
+    design document, which fits the whole-catalogue checks that that item
+    asked about. Cal chose its option B on 2026-12-06, and
+    `layersMarkViolations` in `tests/helpers/design_layers_marks.ts` now
+    checks the Layers mark of every Inspect copy. It counts the marked rows,
+    and it does not check that the selected row stands in view. Cal approved
+    no check of this visibility rule, so D here still needs the user's
+    approval. A check of this visibility rule with the property off would
+    still fail on the selected Layers rows, which keep the limit under B
+    here.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     the same state. The redraw under Cal's answer C of 2026-12-04 there made
     the phone `design/canvas/inspect/sections` compact, with its details open

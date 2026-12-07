@@ -299,11 +299,16 @@
     to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65`
     and used at lines 174-179. Options D and E here would move that link into
     the record. Neither answer depends on the other.
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same links. Its option C checks each Close panel link of the phone
-    sheets over every artboard, and A here is a test for the class over the
-    Canvas links. Both wait for the user's approval of a test for the class,
-    and neither answer depends on the other.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same links. Its option C was a check of each
+    Close panel link of the phone sheets over every artboard, and A here is a
+    test for the class over the Canvas links. Cal chose its option B on
+    2026-12-06, one check of the Layers mark over every Inspect copy, and did
+    not take C. So no check covers the phone sheet rules over every artboard,
+    such as the rule that each Close panel link opens a design whose phone
+    documents draw no sheet. His approval covers only the Layers mark check,
+    so A here still waits for the user's approval of a test for the class.
+    Neither answer depends on the other.
   - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
     the same state and the same source review. The review of pull request
     #727 found that the pill and the dock of `design/canvas/inspect/selection`

@@ -292,11 +292,16 @@
     lowers the sheet to its compact height. Milestone 30 of
     `plans/element-inspection.md` redrew the artboard on 2026-12-04, and
     Milestones 18 and 19 build the rule.
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same states. The label check of `tests/helpers/design_label_places.ts`
-    reads `design/canvas/layers/default/highlight-nested` and its closed
-    state, and that item asks which rules of the mockups get one check
-    over every artboard. It waits for Cal, and neither answer depends on
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same states. The label check of
+    `tests/helpers/design_label_places.ts` reads
+    `design/canvas/layers/default/highlight-nested` and its closed state, and
+    that item asked which rules of the mockups get one check over every
+    artboard. Cal chose its option B on 2026-12-06, and
+    `layersMarkViolations` in `tests/helpers/design_layers_marks.ts` now
+    checks the Layers mark of every Inspect copy, the copies of these two
+    states among them. It checks no label place, so no check over every
+    artboard covers the label places of C here. Neither answer depends on
     the other.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites

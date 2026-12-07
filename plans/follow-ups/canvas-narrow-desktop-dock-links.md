@@ -226,10 +226,13 @@
     dock as pictures. Cal chose option C there on 2026-12-04, and under C
     the closed state stays as the destination of Close panel, so neither
     answer depends on the other.
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same kind of fix. Its options check the rules of the mockups over every
-    artboard, as F here checks the dock controls and the selection pill, and
-    each such check waits for the user's approval.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same kind of fix. Its options were checks of
+    the rules of the mockups over every artboard, as F here checks the dock
+    controls and the selection pill. Cal chose its option B on 2026-12-06,
+    one check of the Layers mark over every Inspect copy, and his approval
+    covers only that check. So F here still waits for the user's approval of
+    a new check.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

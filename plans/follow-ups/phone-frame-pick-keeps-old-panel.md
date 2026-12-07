@@ -234,12 +234,18 @@
   kept the hidden frame, until commit `d871af327`, the second fix round of
   the branch, drew a cleared copy.
 - **Related:**
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same Inspect copies. Its option B checks the Layers mark of every
-    Inspect copy, which includes the cleared copy that A here rebuilds, at
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same Inspect copies. Cal chose its option B on
+    2026-12-06, and `layersMarkViolations` in
+    `tests/helpers/design_layers_marks.ts` now checks the Layers mark of
+    every Inspect copy that draws the Layers tree and the Selection section.
+    The tree marks exactly one row when Selection shows a selected instance
+    or element, and no row when it shows the hint or a selected frame of a
+    variant set. The check reads the cleared copy that A here rebuilds, at
     `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
-    That check must hold for the rebuilt copy too. It waits for Cal, and
-    neither answer depends on the other.
+    That check must hold for the rebuilt copy too. Each copy that A here adds
+    for a picked frame of a variant set shows a selected frame, so its tree
+    must mark no row. Neither answer depends on the other.
   - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
     the same cleared copy. The pending views of that item include the copy
     of Inspect with the selection cleared, in `ScreenInspect` at

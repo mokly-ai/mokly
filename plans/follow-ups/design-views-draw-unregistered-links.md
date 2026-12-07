@@ -10,7 +10,7 @@
   - `tests/helpers/design_rules.ts:147`, `adoptionViolations`, the check of
     each design view against its required components. The test "each design
     view records the shared components of its family" at
-    `tests/design_catalogue.test.ts:73` runs it.
+    `tests/design_catalogue.test.ts:74` runs it.
   - `tests/helpers/design_expectations.ts:123`, `requiredComponents`.
   - `tests/fixtures/design/adoption.json`, the adoption table.
   - `tests/helpers/design_catalogue_checks.ts:107`, where each shared

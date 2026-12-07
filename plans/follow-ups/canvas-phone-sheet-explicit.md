@@ -244,10 +244,14 @@
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): its
   option C makes each Canvas state name its entry, its tab, and its sheet
   once, in one record. E here can use that record.
-  [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-  same props. Its option C checks the phone sheet rules over every
-  artboard, and E here makes each artboard state its phone sheet, so that
-  check can read the explicit sheet. Neither answer depends on the other.
+  [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+  deleted on 2026-12-07: the same props. Its option C was a check of the
+  phone sheet rules over every artboard, and E here makes each artboard
+  state its phone sheet, so that check could read the explicit sheet. Cal
+  chose its option B on 2026-12-06, one check of the Layers mark over every
+  Inspect copy, and did not take C. So no check covers the phone sheet rules
+  over every artboard, and no such check reads the sheet that E here makes
+  explicit. Neither answer depends on the other.
   [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
   the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
   `plans/element-inspection.md` redrew the phone artboards that drew a
