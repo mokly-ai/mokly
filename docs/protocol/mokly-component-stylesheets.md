@@ -1,6 +1,6 @@
 # Component Stylesheets
 
-Status: Mokly does not accept `parts` yet, so a declared path resolves from the configuration directory. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) resolves it from the base folder of the component's part. Mokly does not limit the marker and the placement to the rules of the document's own part yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) adds this limit.
+Status: Mokly does not limit the marker and the placement to the rules of the document's own part yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) adds this limit.
 
 ## Two Kinds Of Component CSS
 

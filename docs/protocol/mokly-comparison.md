@@ -1,7 +1,5 @@
 # Tree Comparison And Changes
 
-Status: Mokly does not accept `parts` yet, so each side loads a configuration in the flat shape. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape on both sides.
-
 ## Purpose And Inputs
 
 Comparison decides, for every entry and view, whether the base and the head

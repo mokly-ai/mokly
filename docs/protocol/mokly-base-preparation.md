@@ -1,6 +1,6 @@
 # Base Source And Dependency Preparation
 
-Status: Mokly does not accept `parts` yet. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts and the early lease for every part of the working configuration. A root still names its own Storybook folder, so the key of the kept base uses the effective folder of each root. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
+Status: A root still names its own Storybook folder, so the key of the kept base uses the effective folder of each root. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
 
 This page defines how Mokly prepares the sources and the dependencies of the
 base side. The [comparison contract](./mokly-comparison.md#sides) owns rendered

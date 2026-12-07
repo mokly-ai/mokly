@@ -1,6 +1,6 @@
 # Paths, Roots, And Identity
 
-Status: Mokly does not accept `parts` yet, so a root's `dir` resolves from the configuration directory. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts and their base folders. A root still names its own Storybook folder. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
+Status: A root still names its own Storybook folder. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
 
 ## Identity
 

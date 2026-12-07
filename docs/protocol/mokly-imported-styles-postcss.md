@@ -1,6 +1,6 @@
 # Imported Stylesheet PostCSS And Dependency Inventory
 
-Status: Mokly does not accept `parts` yet, so the `postcss` path resolves from the configuration directory. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) resolves it from the base folder of its part. One PostCSS module still transforms every stylesheet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the module of its owner part. An entry root still drops the closure of one renderer. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) drops the closure of the renderer of the entry's own part.
+Status: One PostCSS module still transforms every stylesheet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the module of its owner part. An entry root still drops the closure of one renderer. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) drops the closure of the renderer of the entry's own part.
 
 This is the PostCSS and inventory companion to the
 [imported stylesheet contract](./mokly-imported-styles.md).

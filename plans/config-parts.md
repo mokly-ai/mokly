@@ -2098,27 +2098,27 @@ path of a part resolves from its base folder, and every key covers every part.
 `storybook` stays on roots until Milestone 4. The renderer, the PostCSS
 module, and the rules keep the temporary states of C32.
 
-- [ ] Schema: add `parts` with the part fields, and keep the flat fields at the
+- [x] Schema: add `parts` with the part fields, and keep the flat fields at the
       top level. Reject both shapes (C3). Keep `roots[].storybook` until
       Milestone 4.
-  - [ ] Keep `configObjects` in `tests/helpers/guides_reference.ts` able to find
+  - [x] Keep `configObjects` in `tests/helpers/guides_reference.ts` able to find
         the part fields. It follows `properties` and `items` only, not `$ref`.
-  - [ ] Keep `unknown configuration field: {field}` for an undeclared field in
+  - [x] Keep `unknown configuration field: {field}` for an undeclared field in
         both shapes, also inside a part
         (`crates/mokly-catalogue/src/config_validation.rs:36-43`).
-  - [ ] Replace `vite` with `compiler` of answer B of Decision 13
+  - [x] Replace `vite` with `compiler` of answer B of Decision 13
         (`packages/mokly/config.schema.json:132`): a name, `"mokly"` or
         `"vite"`, or an object with a required `name` and, only beside
         `"name": "vite"`, `config` (C45).
-- [ ] Types and parsing: add the part type and `Config.parts`. Check the rule
+- [x] Types and parsing: add the part type and `Config.parts`. Check the rule
       of C3 before the schema check, as `config_postcss::shape` does, so that
       its message wins. Check the duplicate `match` values and the root globs
       of each part.
-  - [ ] Compare the authored text of `roots[].dir` for a repeated directory
+  - [x] Compare the authored text of `roots[].dir` for a repeated directory
         only inside one part. Keep the check of the resolved directory across
         all parts. Test two parts that both write `{ "dir": "specs" }` with
         different base folders.
-  - [ ] Replace `Config.vite`, `ViteConfig`, and `ViteOptions`
+  - [x] Replace `Config.vite`, `ViteConfig`, and `ViteOptions`
         (`config_types.rs:38` and `:91-108`) with the `compiler` field and its
         types, and move their readers `config_inputs.rs:62` and
         `crates/mokly-graph/src/config_key.rs:14`. Name `compiler.config` in
@@ -2127,68 +2127,68 @@ module, and the rules keep the temporary states of C32.
         no options, as it leaves out `vite: false` today
         (`config_types.rs:37`), so the contract fixtures keep their keys
         (C45). The generated configuration type of C30 follows.
-  - [ ] Replace `ResolvedConfig::vite()` (`config_types.rs:238-241`) with an
+  - [x] Replace `ResolvedConfig::vite()` (`config_types.rs:238-241`) with an
         accessor of the selected compiler, and move its 20 readers in the
         files that the replaced ways list (C46).
-- [ ] Resolution: resolve the parts in configuration order, each with its base
+- [x] Resolution: resolve the parts in configuration order, each with its base
       folder, renderer, PostCSS module, rules, and roots. Give each resolved
       root its part. Resolve the flat shape to one part (C3, C4, C9).
-- [ ] Path bases (C6):
-  - [ ] Resolve each part path from the part's base folder. Keep the
-        configuration directory for `repoRoot`, `parts[].dir`, `vite.config`,
+- [x] Path bases (C6):
+  - [x] Resolve each part path from the part's base folder. Keep the
+        configuration directory for `repoRoot`, `parts[].dir`, `compiler.config`,
         and `packageRoots`.
-    - [ ] Resolve `compiler.config` of answer B of Decision 13 in place of
+    - [x] Resolve `compiler.config` of answer B of Decision 13 in place of
           `vite.config` from the configuration directory.
-  - [ ] Resolve each declared stylesheet from the base folder of its
+  - [x] Resolve each declared stylesheet from the base folder of its
         component's part (`crates/mokly-render/src/declarations.rs:49` and
         `:76`, `crates/mokly-graph/src/styles.rs:104-139` and `:199-238`).
-  - [ ] Delete the configuration-directory base for part paths.
-- [ ] Messages (C13, C29): name `parts[{p}].{field}` in the parts shape, in
+  - [x] Delete the configuration-directory base for part paths.
+- [x] Messages (C13, C29): name `parts[{p}].{field}` in the parts shape, in
       each message and warning that names a root, the renderer, the PostCSS
       module, or a rule. Give the `stylesheet-extglob` warning for each rule of
       each part.
-  - [ ] Change the path message of `postcss` in
+  - [x] Change the path message of `postcss` in
         `crates/mokly-catalogue/src/config_postcss.rs:71` from
         `config-relative` to `base-folder-relative`, and name
         `parts[{p}].postcss` in the parts shape (the extension of C29). Move
         its tests: `crates/mokly-catalogue/src/_tests_/config_postcss_tests.rs:61`,
         `:85`, and `:123`, and `crates/mokly-cli/tests/final_render_tests.rs:54`
         and `:58`.
-- [ ] The checks of answer E of Decision 1:
-  - [ ] Schema: `parts` has `minItems: 1`, as `roots` has.
-  - [ ] One directory check for `roots[].dir`, `parts[].dir`, and the
+- [x] The checks of answer E of Decision 1:
+  - [x] Schema: `parts` has `minItems: 1`, as `roots` has.
+  - [x] One directory check for `roots[].dir`, `parts[].dir`, and the
         Storybook folder, with the existence, traversal, and link steps of
         `root_directory` and `storybook_folder` in
         `crates/mokly-catalogue/src/config_paths.rs:18-72`. Each failure is
         `config-invalid` and names its setting.
-  - [ ] Tests, in `crates/mokly-catalogue`: an empty `parts` fails and names
+  - [x] Tests, in `crates/mokly-catalogue`: an empty `parts` fails and names
         `parts`. Break: it loads as an empty catalogue. A `parts[1].dir` that
         does not exist fails and names `parts[1].dir`. Break: the error names
         a path below it. A `parts[1].dir` that is a link out of `repoRoot`
         fails as a root `dir` does. Break: the link rules of the two fields
         differ.
-- [ ] Keys (C23): include every part in `crates/mokly-graph/src/config_key.rs`,
+- [x] Keys (C23): include every part in `crates/mokly-graph/src/config_key.rs`,
       `crates/mokly-graph/src/session_proof.rs`,
       `crates/mokly-cli/src/serve_base_key.rs`,
       `crates/mokly-cli/src/serve_changes_native.rs`,
       `crates/mokly-render/src/stylesheets.rs:50-63`, and `cache_key` of
       `crates/mokly-render/src/bundle_inputs.rs`.
-- [ ] Make `configured_sidecar` in
+- [x] Make `configured_sidecar` in
       `crates/mokly-cli/src/changes_base_sources.rs:175-180` check every part
       (C26).
-- [ ] Add the first two temporary states of C32.
-- [ ] Generate the configuration type (C30):
-  - [ ] Derive `ts-rs` types for the configuration types, and generate them
+- [x] Add the first two temporary states of C32.
+- [x] Generate the configuration type (C30):
+  - [x] Derive `ts-rs` types for the configuration types, and generate them
         into a folder under `packages/mokly/src/generated`.
-  - [ ] Export them from `packages/mokly/src/index.ts`, and delete
+  - [x] Export them from `packages/mokly/src/index.ts`, and delete
         `packages/mokly/src/authoring/config.ts`.
-  - [ ] Add the folder to `generated_sources` and to its check in
+  - [x] Add the folder to `generated_sources` and to its check in
         `xtask/src/artifacts.rs`.
 - [ ] Update the field tables of `docs/guides/authoring/config.md` with `parts`
       and the part fields, so that `tests/guides_reference.test.ts` passes.
   - [ ] `compiler` in place of `vite` in the table at `:236`, in the change
         that renames the schema field.
-- [ ] Move each file that writes the configuration field `vite` to
+- [x] Move each file that writes the configuration field `vite` to
       `compiler`, with every assertion: 7 Rust test files, 9 Node fixtures,
       and 16 Node test files. `.context/config-parts/vite-config-writers.txt`
       lists them. `vite: true` and `vite: {}` become `"compiler": "vite"`,
@@ -2198,33 +2198,32 @@ module, and the rules keep the temporary states of C32.
       package `vite` stay. A top-level `vite` then fails with
       `unknown configuration field: vite`. Update the README of
       `crates/mokly-catalogue` at `:279`.
-  - [ ] Tests, in `crates/mokly-catalogue`: a top-level `vite` fails with
+  - [x] Tests, in `crates/mokly-catalogue`: a top-level `vite` fails with
         `unknown configuration field: vite`. Break: it loads. `config` beside
         `"name": "mokly"` fails with `config-invalid`, and the message names
         `config`. Break: it loads. `"compiler": "mokly"` and no field give the
         same configuration key. Break: the keys differ.
-- [ ] Tests, each at the lowest level that fails without the change:
-  - [ ] A configuration with both shapes fails with the message of C3, in
+- [x] Tests, each at the lowest level that fails without the change:
+  - [x] A configuration with both shapes fails with the message of C3, in
         `crates/mokly-catalogue`. Break: such a configuration loads.
-  - [ ] A part with `dir` resolves its root, renderer, PostCSS module, and
+  - [x] A part with `dir` resolves its root, renderer, PostCSS module, and
         configured stylesheet from that folder. It resolves `vite.config` and
         `packageRoots` from the configuration directory. Break: a part path
         resolves from the configuration directory.
-    - [ ] The test names `compiler.config` of answer B of Decision 13 in place
+    - [x] The test names `compiler.config` of answer B of Decision 13 in place
           of `vite.config`.
-  - [ ] A component of a part with `dir` declares a stylesheet relative to that
+  - [x] A component of a part with `dir` declares a stylesheet relative to that
         folder, and its document links the stylesheet, in
         `crates/mokly-render/tests/integration/declaration_tests.rs`. Break:
         the declared path resolves from the configuration directory.
-  - [ ] An edit of the second part's renderer path moves the configuration
+  - [x] An edit of the second part's renderer path moves the configuration
         key. Break: a key reads only the first part.
-  - [ ] An error in a part names `parts[{p}]`. Break: the message names
+  - [x] An error in a part names `parts[{p}]`. Break: the message names
         `roots[{n}]` without its part.
-- [ ] Run `cargo xtask mokly-fixtures`. Commit its output when it changes.
-- [ ] Update the Key Code of the READMEs of `crates/mokly-catalogue`,
+- [x] Run `cargo xtask mokly-fixtures`. Commit its output when it changes.
+- [x] Update the Key Code of the READMEs of `crates/mokly-catalogue`,
       `crates/mokly-graph`, and `crates/mokly-render`.
-- [ ] Remove or narrow each status line that links this milestone.
-
+- [x] Remove or narrow each status line that links this milestone.
 ## Milestone 4: Storybook folder on the part
 
 Depends on: 3

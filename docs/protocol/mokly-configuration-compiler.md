@@ -1,7 +1,5 @@
 # Compiler Configuration
 
-Status: Mokly does not accept `compiler` yet. The top-level `vite` field still selects the compiler: `true` or an object turns the Vite adapter on, and the `config` field of the object names the optional file. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the `compiler` field.
-
 Continuation of [Mokly Configuration](./mokly-configuration.md). This page
 defines the `compiler` field, which selects the compiler of a catalogue.
 

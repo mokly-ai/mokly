@@ -1,6 +1,6 @@
 # Imported Stylesheet Diagnostics
 
-Status: Mokly does not accept `parts` yet, so no message names a part, and the path message of `postcss` still says `config-relative`. [Milestone 3 of the configuration parts plan](../../plans/config-parts.md#milestone-3-parts-shape-and-path-bases) builds the parts shape and the base folder of each part, names the part in the path messages of `postcss`, and words the path message for the base folder. One PostCSS module still loads for every part, so no load message of a module names a part. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) loads the module of each part and names its part in the load messages.
+Status: One PostCSS module still loads for every part, so no load message of a module names a part. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) loads the module of each part and names its part in the load messages.
 
 Every failure in this catalogue names the authored file, delivery root, or
 module. A message never shows a virtual module, a sidecar path, or a working

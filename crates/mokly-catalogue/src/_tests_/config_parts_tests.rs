@@ -100,6 +100,46 @@ fn repeated_resolved_root_directory_across_parts_fails_with_the_part_setting() {
     );
 }
 
+#[test]
+fn a_part_directory_link_outside_repo_root_names_the_part_setting() {
+    let tree = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                let (identity, kind, lexical_kind) =
+                    if path == Path::new("/settings/mokly.config.json") {
+                        (path.into(), FileKind::File, FileKind::File)
+                    } else if path == Path::new("/settings/repository") {
+                        ("/repo".into(), FileKind::Directory, FileKind::Symlink)
+                    } else if path == Path::new("/outside") {
+                        (path.into(), FileKind::Directory, FileKind::Symlink)
+                    } else {
+                        return Ok(None);
+                    };
+                Ok(Some(Node {
+                    identity,
+                    kind,
+                    lexical_kind,
+                }))
+            }),
+        SourceTreeMock::read
+            .next_call(matching!((path) if *path == Path::new("/settings/mokly.config.json")))
+            .returns(Ok(
+                br#"{"repoRoot":"repository","parts":[{"dir":"../outside"}]}"#.to_vec(),
+            )),
+    )));
+    let CatalogueError::Config(issue) = Loader { tree }
+        .load(Path::new("/settings"), Some("mokly.config.json"))
+        .unwrap_err()
+    else {
+        panic!("expected a configuration error")
+    };
+    assert_eq!(
+        issue.message,
+        "parts[0].dir: ../outside is outside repoRoot"
+    );
+}
+
 fn parts_tree(config: &[u8]) -> Arc<Unimock> {
     Arc::new(Unimock::new((
         SourceTreeMock::project
