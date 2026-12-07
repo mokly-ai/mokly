@@ -145,6 +145,7 @@ pub(super) fn prepare_options(
         recording: None,
         probes: None,
         reads: None,
+        view_pass: false,
     };
     let ViewInput::Ready(prepared) = preparation
         .retained(Some(ROUTE), Some(after_route), moved)

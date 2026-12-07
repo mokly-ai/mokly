@@ -32,7 +32,7 @@ fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() 
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage)
+        .assemble(request(&config(), &graph), stage, None)
         .unwrap();
     assert_eq!(output.directory, Path::new("/repo/site"));
     let writes = writes.lock().unwrap();
@@ -103,6 +103,7 @@ fn rejects_an_empty_catalogue_before_output() {
         .assemble(
             request(&config(), &graph),
             writer_without_files(Unimock::new(())),
+            None,
         )
         .unwrap_err();
     assert!(matches!(error, Error::Empty));
@@ -113,7 +114,7 @@ fn rejects_a_current_index_above_the_output_file_limit() {
     let mut catalogue = prepared();
     catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
     let graph = graph_with_catalogue(catalogue);
-    let result = assembler().assemble(request(&config(), &graph), writer(active()).0);
+    let result = assembler().assemble(request(&config(), &graph), writer(active()).0, None);
     assert!(matches!(
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
@@ -126,7 +127,7 @@ fn streams_public_file_bytes_into_the_stage_and_records_their_digest() {
     let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
     let (stage, writes) = writer_with_stream(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage)
+        .assemble(request(&config(), &graph), stage, None)
         .unwrap();
 
     let writes = writes.lock().unwrap();
@@ -150,7 +151,7 @@ fn rejects_a_public_file_changed_since_its_first_read() {
     let assembler = public_assembler(b"<svg>edited</svg>");
     let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
     let (stage, writes) = writer_with_stream(active());
-    let result = assembler.assemble(request(&config(), &graph), stage);
+    let result = assembler.assemble(request(&config(), &graph), stage, None);
 
     assert!(
         matches!(result, Err(Error::InputsChanged { path }) if path == Path::new("/repo/image.svg"))

@@ -60,7 +60,7 @@ pub(super) fn plans(path: &str, entry: usize) -> BTreeMap<String, DocumentPlan> 
     )])
 }
 
-fn artifact() -> Arc<Artifact> {
+pub(super) fn historical_page() -> Arc<Artifact> {
     Arc::new(Artifact {
         bytes: b"<!doctype html><p>Historical page</p>".to_vec(),
         content_type: "text/html".into(),
@@ -88,9 +88,6 @@ pub(super) fn result() -> ComparisonResult {
         RenderGenerationMock::plans
             .each_call(matching!())
             .returns(plans("old", 0)),
-        RenderGenerationMock::render
-            .each_call(matching!("old/index.html"))
-            .answers(&|_, _| Ok(artifact())),
         RenderGenerationMock::resource_routes
             .each_call(matching!())
             .returns(Vec::<String>::new()),

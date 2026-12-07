@@ -24,6 +24,8 @@ preload, renderer bridge or viewer implementation. Electron is pinned to
 [`package.json`](./package.json). The builder and the updater use the public
 `mokly-ai/mokly-desktop` GitHub feed. The updater follows its latest release
 and takes no pre-release or draft.
+**Back** and **Forward** end the View menu, with ⌘[ and ⌘] on macOS and
+Alt+Left and Alt+Right on Linux, because the window has no browser controls.
 The **Check for updates** item is in the Help menu. Electron's default menu
 has no Help menu, so the shell adds one. Only release builds turn the updater
 on. Development, local builds and pull-request packages keep it off, and their
@@ -77,7 +79,8 @@ requesting tab keeps the verifier that the landing needs to exchange the grant.
 
 Each accepted handoff loads `about:blank` before the bundled callback. This
 starts a fresh document after a used or expired grant, so the app entry captures
-the new grant before the router starts. A received address stays ignored
+the new grant before the router starts. Once the callback loads, the handoff
+clears the window's history, so Back cannot reach the blank page. A received address stays ignored
 for the rest of the run. One guard covers the reset and exchange. It watches
 the POST to `/v1/auth/desktop/callback` by Electron request ID and ignores older
 request and load failures. The matching request's completion or failure
@@ -118,24 +121,9 @@ cargo xtask check --suite cloud-desktop
 ```
 
 The `cloud-desktop` suite runs the logic tests, the build, then the Playwright
-Electron smoke.
-Linux uses `xvfb-run -a`. It needs Postgres, Python, the Playwright Chromium
-browser and Electron's GTK 3, NSS and ALSA libraries. On Ubuntu, install
-Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
-`xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
-The suite reuses the app's real API/catalogue harness. It first opens the
-shell with the API stopped, then starts its isolated stack. It tests the
-Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
-admission, navigation and the share action's write to the system clipboard.
-It presses **Continue in browser**, captures the connect address, issues a grant
-through the real browser page and API, and delivers it through a second launch.
-It also opens a used grant, then a valid grant on the same callback route, and
-proves that a new document signs in. It reads the clipboard from the main
-process and awaits the result. It saves screenshots under `.context/m5/`. A
-failed Electron capture prints the last 200 lines of the launch's Chromium log.
-`MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
-move the complete stack when the default ports are busy. Rebuild after
-changing ports because Expo bakes the API origin into the export.
+Electron smoke. The [desktop tests](./src/_tests_/README.md) give what the
+suite needs on Linux, what the smoke proves, and the evidence that a failed
+run keeps.
 
 Installs that never run Electron set `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
 The desktop CI job caches the Electron download. The app image's build
@@ -268,7 +256,8 @@ The fallback needs the deployed app's public metadata, but no API or secret.
   `createWindow` hides the Mac title bar and lets the overlay follow the native
   button position. Linux keeps its native frame and default zoom roles.
   `startDesktop` owns startup, Dock activation and second-instance delivery.
-  `installMenu` builds the menu again with the update item in Help and sets
+  `installMenu` builds the menu again with Back and Forward in View and the
+  update item in Help, and sets
   it on both platforms, because Electron ignores items added to a menu after
   it is set.
 - [Mac window buttons](./src/window-buttons.ts): `windowButtonPosition` owns
@@ -279,7 +268,7 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Safe main-process diagnostics](./src/diagnostics.ts)
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)
-- [Build](./scripts/build.mjs) and [Electron smoke](./src/_tests_/desktop.spec.ts)
+- [Build](./scripts/build.mjs) and the [desktop tests](./src/_tests_/README.md)
 - [App icon source](./build/icon.svg) and [icon renderer](./scripts/icon.mjs)
 - [Release inputs](./scripts/release-environment.py), [packaging](./scripts/package.mjs)
   and [packaged launch](./scripts/packaged-smoke.mjs)

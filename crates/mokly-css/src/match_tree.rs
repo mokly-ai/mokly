@@ -18,7 +18,7 @@ pub struct Containment {
     pub instance: Option<Arc<str>>,
 }
 
-/// One element after HTML5 tree building and ignored-region removal.
+/// One element after HTML5 tree building. Ignored-region content stays in the tree, marked.
 #[derive(Clone, Debug)]
 pub struct MatchElement {
     /// Local name, preserving foreign namespace case.
@@ -39,6 +39,9 @@ pub struct MatchElement {
     pub input_regions: ContainmentPath,
     /// Nearest input owner, including slot suppliers.
     pub owner: EvidenceOwner,
+    /// Inside an ignore region: the element shapes sibling, position, and relational
+    /// selectors as the browser sees them, but it supplies no match and no resource.
+    pub ignored: bool,
 }
 
 /// An inert document arena. Template contents do not enter it.

@@ -11,6 +11,7 @@ use mokly_source_interface::tree::SourceTreeMock;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::cache_handle::RenderCacheHandle;
 use crate::graph::Graph;
 use crate::key::NodeKey;
 use crate::types::DocumentPlan;
@@ -61,7 +62,7 @@ pub(super) fn plans(catalogue: &PreparedCatalogue) -> BTreeMap<String, DocumentP
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock,
         version: "test".into(),
     };

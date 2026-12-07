@@ -131,6 +131,17 @@
     `react-lazy-first-render-fallback.md`, `shared-longest-alias-rule.md`,
     `vite-storybook-setup-file-reads.md`, `vite-base-env-dir-in-checkout.md`,
     `mokly-parameter-getters-run-early.md`, and `vite-env-fifo-candidate.md`.
+  - Two README pointers that round 2 of the review of the branch
+    `calummoore/conductive-recover-the-storybook-merge-s-7o3q` found on
+    2026-12-03. They point into `crates/mokly-render/README.md`, not into a
+    protocol page, but the doc rule of option D reaches them:
+    - `stylesheet-key-unread-settings.md` gave line 244 for the stylesheet
+      record key paragraph. At `main` `68a6f6904` that paragraph started at
+      line 248, and the README edits of the branch moved it 10 lines down.
+    - `graph-preparation-compiles-roots-twice.md` gave lines 254-258 for the
+      rule on PostCSS and Vite record keys, and the same README edits moved
+      that rule 10 lines down.
+    - The fix gave each pointer the opening words of its rule.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
@@ -153,6 +164,23 @@
     items of B: moved code pointers, more wrong protocol pointers, missing
     links, and stale facts. Their option C points to the protocol rules in
     the form of B here. One pass over these items can apply both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page. Its option C adds a rule for copied claims to "Writing an
+    item" of `skills/plans/references/follow-up-items.md`, and fields to the
+    placeholders of `skills/plans/templates/follow-up.md`. The **Location**
+    here names that section and the **Location** slot of that template as
+    the places of the rule of D. One pull request to the skills repository
+    can carry both. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    options that interact. It corrects line pointers into protocol pages in
+    `vite-renderer-pruning-css-modules.md`, and its option C gives them
+    section links in the form of D here.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class and the same rule. On 2026-12-05 Cal answered there, in his
+    words "should always just use the latest rules on main". So an item links
+    to the protocol section on `main` and does not copy its rule. That answer
+    bears on the open decision here and on the rule of D. Neither item waits
+    for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

@@ -11,6 +11,7 @@ use mokly_model::catalogue::CatalogueModel;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::cache_handle::RenderCacheHandle;
 use crate::closure::ClosureBuilder;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
@@ -90,7 +91,7 @@ fn two_generations_share_the_scans_of_equal_inline_styles() {
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock.clone(),
         version: "test".into(),
     };

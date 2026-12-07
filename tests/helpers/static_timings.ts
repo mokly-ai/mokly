@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-interface Timing {
+export interface Timing {
   schemaVersion: number;
   session: string;
   pid: number;
@@ -16,6 +16,8 @@ interface Timing {
   reason?: "recycle" | "replacement" | "retry" | "root-switch";
   tier?: number;
   views?: number;
+  leadViews?: number;
+  leadPeakBytes?: number;
   uncapturedViews?: number;
   retainedBytes?: number;
   encodedBytes?: number;

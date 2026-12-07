@@ -9,7 +9,7 @@
   chose the start, approved a stored layout, and then parked the store.
 - **Location:** `crates/mokly-render/src/stylesheet_store.rs:51`
   (`StylesheetCache::default`),
-  `crates/mokly-render/src/stylesheet_cache.rs:76`
+  `crates/mokly-render/src/stylesheet_cache.rs:81`
   (`CachedStylesheets::lookup`),
   `crates/mokly-render/src/stylesheet_record.rs:34` (`Record`) and line 21
   (`ContextEvidence`),
@@ -150,6 +150,13 @@
     it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
     The page has four lines left before its cap, so the two items share that
     room.
+  - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md):
+    the same page room and cache line. It adds a row for the new
+    `output.views` span to the core span table of
+    `docs/protocol/mokly-timings.md`, so it shares the four lines too. It also
+    changes the cache directory rule of
+    `docs/protocol/mokly-terminal-cache.md` for builds with Changes, which
+    the parked store proposal here uses. Neither item waits for the other.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
     the same store and record files. Its option F makes the records compact,
     and a stored record format must follow it. Neither item waits for the

@@ -9,7 +9,7 @@ use mokly_graph::closure::Closure;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::Result;
 use mokly_graph::workers::{
-    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, ThreadWorkers, ValidatedView,
+    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, ValidatedView,
 };
 
 /// Every job but stylesheet bundling runs on the supplied render workers.
@@ -33,9 +33,6 @@ impl RenderWorkers for SerialStylesheets {
     }
     fn capture_parallelism(&self) -> usize {
         self.inner.capture_parallelism()
-    }
-    fn early_render_workers(&self, limit: usize) -> Option<ThreadWorkers> {
-        self.inner.early_render_workers(limit)
     }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.inner.prefetch_tasks(count, task);

@@ -10,6 +10,7 @@ import {
   componentValues,
   DeclaringPathIndex,
   matchesComponentChain,
+  objectValue,
   valueAtPath,
   walkDeclaringPaths,
 } from "./registry-paths.js";
@@ -191,10 +192,10 @@ export class RegistryBridge {
 
   /** Use object identity locally and read registered paths in the live graph. */
   get(value: unknown, graph = ""): Registration | undefined {
-    const values = [...componentValues(value)];
-    if (!values.length) return;
-    const local = this.local.get(graph)?.get(values[0]!);
+    if (!objectValue(value)) return;
+    const local = this.local.get(graph)?.get(value);
     if (local) return local;
+    const values = [...componentValues(value)];
     const definition = definitionData(value);
     const defining = definition?.definingModule ?? definition?.source;
     const modules = this.modules.get(graph);

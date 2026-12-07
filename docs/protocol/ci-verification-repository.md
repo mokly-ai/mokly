@@ -54,11 +54,11 @@ file. `-text` preserves fixture bytes. `whitespace=-blank-at-eol` permits
 trailing whitespace, and `-blank-at-eof` permits final blank lines. All other
 checks still apply. Binary files are outside the whitespace check.
 
-The suite compiles and lints the feature-gated design matrix target but does
-not run it; the nightly
-[Design Attribution Matrix](./ci-workflow.md#design-attribution-matrix) runs
-it. Leaving that target to the nightly run alone was rejected, because a
-compile error then stays hidden until the nightly run fails.
+The suite compiles and lints the feature-gated design matrix target. Only the
+[Design Attribution Matrix](./ci-workflow.md#design-attribution-matrix)
+workflow runs it. Leaving that target to that workflow alone was rejected,
+because a compile error from a change that does not start the workflow then
+stays hidden until the nightly run fails.
 
 The [baseline audit contract](./dependency-audit-baseline.md#xtask-and-ci-selection)
 selects the npm audit mode and defines its comparison rules. Report, input,

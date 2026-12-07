@@ -19,6 +19,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::GraphError;
 use crate::graph::Graph;
@@ -101,7 +102,7 @@ pub(super) fn configured_probe(retain: bool, missing_dark_mobile: bool, bound: u
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock.clone(),
         version: "test".into(),
     };

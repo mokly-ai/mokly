@@ -134,16 +134,23 @@ swap. Swap never counts as free memory.
 On Linux, the cgroup v2 memory limits of the command's cgroup and of each
 ancestor also apply. A level with a finite `memory.max` or `memory.high` gives
 one value. That value is its smaller finite limit minus `memory.current`, plus
-`inactive_file` from `memory.stat`. The estimate is the smallest of the host
-value and these values. A level without a finite limit gives no value. When no
-cgroup memory controller applies, the host value is the estimate.
+`inactive_file` and `active_file` from `memory.stat`. The estimate is the
+smallest of the host value and these values. A level without a finite limit
+gives no value. When no cgroup memory controller applies, the host value is
+the estimate.
 
 A Linux cgroup v1 leaf uses its finite `memory.limit_in_bytes` and
-`memory.usage_in_bytes`. It credits `total_inactive_file` from `memory.stat`,
-or `inactive_file` when the recursive field is absent. An ancestor applies
-only when `memory.use_hierarchy` accounts for descendants. The kernel's
-unbounded limit gives no value. These values combine with the host and other
-applicable limits in the same way as v2 values.
+`memory.usage_in_bytes`. It credits `total_inactive_file` and
+`total_active_file` from `memory.stat`. When `total_inactive_file` is absent,
+it uses `inactive_file` and `active_file`. An ancestor applies only when
+`memory.use_hierarchy` accounts for descendants. The kernel's unbounded limit
+gives no value. These values combine with the host and other applicable
+limits in the same way as v2 values.
+
+A finite level requires a valid inactive file count. A missing or invalid
+active file count contributes zero. The kernel can reclaim pages on either
+file list without an out-of-memory kill. Shared memory and tmpfs pages use
+the anonymous page lists and count as used.
 
 The estimate is unknown when the host reading reports zero physical or zero
 used memory. It is also unknown when a memory controller applies to a level

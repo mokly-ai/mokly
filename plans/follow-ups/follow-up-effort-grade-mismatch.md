@@ -87,6 +87,19 @@
     Option D there changes its **Location** slot, which asks for "Each file
     path and line". One pull request to the skills repository can carry both
     changes. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same template. Its option C adds fields to the placeholders of
+    `skills/plans/templates/follow-up.md`, where B here states the rule of the
+    effort grade. One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    the same code. Its option B changes how `follow-ups.sh` scores the
+    likelihood of an item, and C here changes how it scores the effort. One
+    change of the script can carry both. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same code. Its option B adds a report mode to `follow-ups.sh`, whose
+    score C here changes. On 2026-12-05 Cal chose option C of that item,
+    which changes no script. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

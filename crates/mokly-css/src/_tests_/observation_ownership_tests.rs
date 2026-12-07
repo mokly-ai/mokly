@@ -38,6 +38,7 @@ fn attribution_consumes_observations_without_cloning_their_ancestry() {
             }),
             input_regions: ContainmentPath::default(),
             owner: EvidenceOwner::Entry,
+            ignored: false,
         }],
     };
     CLONES.with(|count| count.set(0));

@@ -1,4 +1,4 @@
-//! Catalogue validation and complete in-memory rendering before static output.
+//! Catalogue validation, comparison, and preparation for static output.
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -137,13 +137,29 @@ pub struct PreparedBuild {
     pub generation: Arc<dyn RenderGeneration>,
     /// Validation counts, warnings, and retained Changes for static output.
     pub summary: BuildSummary,
+    /// Provisional view files ready for closing assembly.
+    pub views: Option<mokly_static::assembly_pass::ViewOutput>,
+}
+
+/// Opens a protected stage for the view pass.
+pub trait PassStage {
+    /// Protect the prepared sources and open a private output stage.
+    fn open(
+        &mut self,
+        head: &dyn RenderGeneration,
+    ) -> Result<mokly_static::stage_writer::StageWriter, BuildError>;
 }
 
 /// Build command service, consumed through `dyn BuildService` at the CLI root.
 #[cfg_attr(test, unimock::unimock(api = BuildServiceMock))]
 pub trait BuildService: Send + Sync {
     /// Keep the validated generation for static output assembly.
-    fn prepare(&self, cwd: &Path, options: &Build) -> Result<PreparedBuild, BuildError>;
+    fn prepare<'a>(
+        &self,
+        cwd: &'a Path,
+        options: &'a Build,
+        stage: Option<&'a mut dyn PassStage>,
+    ) -> Result<PreparedBuild, BuildError>;
     /// Discover and validate the catalogue in memory, with no file writes.
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError>;
 }
@@ -166,11 +182,16 @@ pub struct CatalogueBuild {
 
 impl BuildService for CatalogueBuild {
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options)?.summary)
+        Ok(self.prepare(cwd, options, None)?.summary)
     }
 
-    fn prepare(&self, cwd: &Path, options: &Build) -> Result<PreparedBuild, BuildError> {
-        let result = match catch_unwind(AssertUnwindSafe(|| self.attempt(cwd, options))) {
+    fn prepare<'a>(
+        &self,
+        cwd: &'a Path,
+        options: &'a Build,
+        stage: Option<&'a mut dyn PassStage>,
+    ) -> Result<PreparedBuild, BuildError> {
+        let result = match catch_unwind(AssertUnwindSafe(|| self.attempt(cwd, options, stage))) {
             Ok(result) => result,
             Err(_) => Err(runtime(InternalError::PreparationPanicked)),
         };

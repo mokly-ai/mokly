@@ -41,7 +41,7 @@ directory from another job.
 For ordinary pull requests, pushes to `main`, and manual dispatch, the workflow fans out to:
 
 - four repository shards on Node 24;
-- three viewer shards, nine browser shards, and one static-delivery job per delivery mode on Node 22.15.0; and
+- five viewer shards, nine browser shards, and one static-delivery job per delivery mode on Node 22.15.0; and
 - five native shards on macOS and eight on Windows at Node 22.15.0.
 
 The [cloud jobs](./ci-workflow-cloud.md) run beside them on Linux. The [shard totals](./ci-suite-evidence.md#shard-totals) set the shard counts.
@@ -213,14 +213,14 @@ Please.
 
 ## Design Attribution Matrix
 
-`.github/workflows/design-attribution.yml` runs nightly and through manual
-`workflow_dispatch`. It runs the `design_attribution_tests` test target of
-`mokly-cli` with the `design-matrix` Cargo feature on
-`ubuntu-24.04` after building the workspace. It has a 120-minute
-job timeout and a separate 90-minute test-process hang guard with a 30-second
-termination grace period. Both guards must allow at least three times typical
-duration. Each run saves its source tree ID and its timed test log as an
-artifact. This workflow is optional. `Required CI` does not depend on it.
+`.github/workflows/design-attribution.yml` runs the design attribution matrix on
+`ubuntu-24.04` nightly, on manual `workflow_dispatch`, and on each pull request
+that changes the design mockups, their styles and fixtures, the `@mokly/ui`
+sources, the matrix test, or this workflow. A push cancels the older run of its
+pull request. It has a 120-minute job timeout and a 90-minute test-process hang
+guard with a 30-second termination grace period. Both guards must allow at least
+three times typical duration. Each run saves its source tree ID and timed test
+log as an artifact. `Required CI` does not depend on this optional workflow.
 
 ## Testbox Workflow Target
 

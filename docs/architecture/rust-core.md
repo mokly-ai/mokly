@@ -62,13 +62,20 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
 and never depend on each other. The CLI composes the crates for each command
-and turns a finished static output into one upload. To decrease allocator CPU
-cost and peak memory, the CLI selects mimalloc as the global allocator for the
-binary's Rust allocations. On every platform, the CLI shortens mimalloc's purge
-delay after Serve's first ready Changes, to decrease the binary's resident
-memory. The purge delay is the time after which a freed memory range becomes
-due for its return to the operating system. Each crate's README names its entry
-points.
+and turns a finished static output into one upload. Each crate's README names
+its entry points.
+
+To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
+global allocator for the binary's Rust allocations. On every platform, the CLI
+shortens mimalloc's purge delay after Serve's first ready Changes, to decrease
+the binary's resident memory. The purge delay is the time after which a freed
+memory range becomes due for its return to the operating system. On Linux, the
+CLI turns off transparent huge pages for the binary's process when it starts,
+for every command, so that the memory that mimalloc returns does not stay
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
+sidecars, the package managers, full-tree Git, and a browser that Serve opens
+start with the host setting. In every other case, a child keeps the binary's
+setting.
 
 ## npm Packages
 
@@ -100,9 +107,8 @@ render graph: one node per output, keyed by the hash of its inputs
 composed documents, one per view, kept in the render cache
         |
         +---- serve:   documents on request, live updates on change
-        +---- build:   renders and captures every view once, then writes shell
-                         routes into `--out`
-        `---- Changes: base capture and comparison over the base commit's sources
+        +---- build:   every view rendered and written into `--out`
+        `---- Changes: comparison over the base commit's sources
 ```
 
 1. The [configuration](../protocol/mokly-configuration.md) names the roots,
@@ -123,13 +129,10 @@ composed documents, one per view, kept in the render cache
    the styles, rewrites `mock:` links, and assembles the document under the
    [document safety rules](../protocol/mokly-document-safety.md).
 4. Serve reads composed documents from the render cache, then from the render
-   store. `build` and `publish` render and retain a bounded head capture during
-   the build check. Changes and static output read that capture. The
-   comparison output takes the byte equality of each document from Changes,
-   so it reads no head document. An uncaptured head document uses the head
-   source, which renders it again only after the document leaves the render
-   cache. The [comparison contract](../protocol/mokly-comparison.md) reads the
-   ownership tree that composition keeps with each document.
+   store. The [builds page](./rust-core-builds.md) describes how `build` and
+   `publish` read, compare, and write their views. The
+   [comparison contract](../protocol/mokly-comparison.md) reads the ownership
+   tree that composition keeps with each document.
 
 ## Render Graph
 
@@ -147,7 +150,7 @@ definitions that they export or declare, their resolution files, and the
 bundle settings and dependency installation. It contains no source root. The
 [watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
 lists the inputs and the render inputs that are unsupported. Both sides of
-Changes share the render cache, so an unchanged base view reuses the head's
+Changes share the render cache, and an unchanged base view reuses the head's
 render. Each side keeps its own sidecar generation for its cache misses.
 
 No node is written to the repository. The render cache is process memory under
@@ -156,13 +159,9 @@ complete artifacts and evicts the least recently used first. A document that it
 evicts stays in the compact tier in lossless form until that tier evicts it
 too. The [runtime contract](../protocol/mokly-runtime.md#render-graph-and-cache)
 owns the bound, the compact ceiling, and when a compact document returns to the
-full tier. Serve reads head documents from the render cache. `build` and
-`publish` capture the head during the build check under a separate 256 MiB
-bound, then Changes and output read that capture. The base side of Changes has
-its own 256 MiB capture bound. Serve keeps one captured base, with its graph,
-sources, and leases, between classifications while the merge base and the base
-inputs stay the same. An uncaptured head document uses the head source, which
-renders it again only after the document leaves the render cache.
+full tier. Serve reads head documents from the render cache. The
+[builds page](./rust-core-builds.md#captures) names the captures that some
+commands keep beside the render cache.
 The base-side extraction cache, the dependency install cache, the bundle
 cache of compiled JavaScript, and the render store live outside the repository,
 in the operating system's cache directory under a key derived from the
@@ -200,43 +199,13 @@ routes, the shapes, and the fences.
 
 ## Comparison Model
 
-Comparison works on trees, never on text offsets. The
-[comparison contract](../protocol/mokly-comparison.md) owns the rules:
-
-- Both sides of a view are trees that the core composes in memory. Ownership
-  and ignore regions are tree annotations. An element's owner is the
-  innermost region that contains it.
-- Materiality compares canonical trees after ignored regions and head styles
-  are removed. Styles count through rule evidence only. Attribute order,
-  entity spelling, and formatting differences are not changes.
-- CSS attribution uses a rule-level diff, selector matching, and a
-  conservative keep list.
-- Both sides render from sources with the current Mokly version: the head
-  from the working tree, the base from the base commit's Git tree. JavaScript
-  inputs at the base run from extracted base sources under the dependency
-  tiers of the comparison contract.
+The [builds page](./rust-core-builds.md#comparison-model) describes the
+comparison model.
 
 ## Memory Bounds
 
-- Comparison data lives in the core, outside the sidecar's JavaScript heap. A
-  view's trees are discarded when its comparison ends. Each result holds at
-  most one base capture, with its own byte budget, separate from the render
-  cache. Serve keeps at most one base capture between classifications. A
-  build result also holds one head capture with its own 256 MiB bound.
-  Inputs above a side's budget read that side's sources: the pinned base
-  sources for the base, and the head sources for the head.
-- Parsed CSS, the render cache, the base-side extraction cache, the
-  dependency cache, the bundle cache, and the render store are bounded by
-  bytes. The render cache keeps the documents that its full tier evicts in a
-  compact tier inside the same bound, and render store writes stay inside it
-  too. A dependency install has a time limit.
-- Sidecars are recycled when their resident size passes a fixed cap, and in
-  Serve also after a fixed number of renders. The fragment cache makes a
-  recycle cheap.
-  The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
-  the limits.
-- The [diagnostics contract](../protocol/mokly-timings.md) records the time
-  and memory budgets for the large fixture.
+The [memory bounds](./memory-bounds.md) page describes the bounds on the
+comparison data, the caches, and the sidecars.
 
 ## Formats
 
@@ -250,6 +219,8 @@ format.
 ## Related Docs
 
 - [Package and consumer boundary](./package-boundary.md)
+- [Builds and Changes](./rust-core-builds.md)
+- [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and
   [HTML components](../protocol/mokly-html-components.md)

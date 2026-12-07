@@ -107,9 +107,10 @@
     each external stylesheet input its admitting directory, through
     `admitted` in `crates/mokly-watch/src/stylesheet_inputs.rs:6`.
   - Other code also takes each entry of `resolution_files` as a name under
-    the repository: `stylesheet_cache.rs:200`, `stylesheet_compiler.rs:165`,
+    the repository: `stylesheet_commit.rs:60` in `CachedStylesheets::deliver`,
+    `stylesheet_compiler.rs:165`,
     `stylesheet_weight.rs:38`, and `vite_base_env.rs:88` in
-    `crates/mokly-render/src`, and `crates/mokly-graph/src/graph.rs:129`.
+    `crates/mokly-render/src`, and `crates/mokly-graph/src/graph.rs:130`.
   - The section "Inputs And Serve" of
     `docs/protocol/mokly-vite-adapter-inputs.md` makes "the files that
     `main.*` imports, the preset modules that Storybook's preset loader

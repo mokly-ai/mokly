@@ -65,7 +65,7 @@ fn static_base_keeps_scripts_off_after_another_input_verification_failure() {
 }
 
 #[test]
-fn static_base_checks_witnesses_before_starting_early_document_work() {
+fn static_base_checks_witnesses_without_starting_early_document_work() {
     for changed in [false, true] {
         let events = Arc::new(Mutex::new(Vec::new()));
         let observed = events.clone();
@@ -95,15 +95,10 @@ fn static_base_checks_witnesses_before_starting_early_document_work() {
             inputs: Arc::new(checks),
         };
         let result = admission.admit(Arc::new(generation), true);
-        let expected = if changed {
-            vec!["verify"]
-        } else {
-            vec!["verify", "prefetch"]
-        };
         assert_eq!(
             *events.lock().unwrap(),
-            expected,
-            "static witnesses must pass before any early document callback starts"
+            ["verify"],
+            "static preparation must verify inputs without an early document callback"
         );
         let actual = match result {
             Ok(prepared) => (prepared.scripts_off, None),

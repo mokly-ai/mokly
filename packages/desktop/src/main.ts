@@ -157,6 +157,9 @@ startDesktop({
         build: (items) => Menu.buildFromTemplate(items),
         set: (menu) => Menu.setApplicationMenu(menu),
         focusedWindow: () => BrowserWindow.getFocusedWindow(),
+        focusedHistory: () =>
+          BrowserWindow.getFocusedWindow()?.webContents.navigationHistory ??
+          null,
       },
       updates,
       process.platform,
