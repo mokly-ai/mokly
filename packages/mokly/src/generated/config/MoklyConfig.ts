@@ -56,6 +56,9 @@ review?: ReviewConfig,
 watch?: WatchConfig, };
 
 // prettier-ignore
+export type ColorScheme = "light" | "dark";
+
+// prettier-ignore
 export type PartConfig = { 
 /**
  * Configuration-relative base folder. The configuration folder is the default.
