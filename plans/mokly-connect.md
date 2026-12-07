@@ -2101,7 +2101,7 @@ My calls of 2026-12-05, made when the milestone was built:
   [the option](../docs/protocol/mokly-serve-host.md#the-option). That rule
   accepts every `hostOrigin` that the link accepts, except a `file:` origin. A
   stricter rule waits for the user, because it adds a refusal: item 340, in
-  [`serve-host-origin-names-one-origin.md`](./follow-ups/serve-host-origin-names-one-origin.md).
+  [`serve-host-origin-names-one-origin.md`](https://github.com/mokly-ai/mokly/blob/36248744fc96a25a895dd53f3e6894d093556408/plans/follow-ups/serve-host-origin-names-one-origin.md).
   It would refuse a `*` in the host, which CSP reads as a wildcard, and the
   forms that a browser never sends, such as upper case and default ports.
 - `connect` reports serve as ready after the `ready` line of serve, with the
@@ -2112,9 +2112,11 @@ Evidence of 2026-12-05: `.context/mokly-connect/m14/` holds the failure of each
 new test before its code, the 10-run counts, the gate logs, and the browser
 smoke test of a host page on another origin.
 
-- [ ] Decision 210 D: Serve replaces the `--host-origin` value with its
+- [x] Decision 210 D: Serve replaces the `--host-origin` value with its
       serialized origin, and it refuses a `*` host with `cli-invalid`. Close
       `plans/follow-ups/serve-host-origin-names-one-origin.md` with it.
-- [ ] Decision 211 D: `connect` warns when it drops a serve report line over
+      Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.
+- [x] Decision 211 D: `connect` warns when it drops a serve report line over
       1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
       with it.
+      Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.

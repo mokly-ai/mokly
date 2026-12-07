@@ -110,8 +110,22 @@ Every route that sends a file, generated or authored, gives it the type of the
 through `delivered_content_type` in `mokly-content-types`.
 
 A host origin lets one host page on another origin use the catalogue, under
-the [serve host contract](../../docs/protocol/mokly-serve-host.md). The
-composition root sets `Application.host_origin` and gives the same
+the [serve host contract](../../docs/protocol/mokly-serve-host.md).
+`HostOrigin::from_str` applies the rules of
+[the option](../../docs/protocol/mokly-serve-host.md#the-option). A value that
+is not a valid host origin fails with `HostOriginError::Invalid`. A value whose
+parsed host is `*` or holds `*` fails with `HostOriginError::Wildcard`.
+`HostOrigin` keeps only the serialized origin of the value, such as
+`https://app.example` for `HTTPS://App.Example:443`. For `http`, `https`,
+`ws`, `wss`, and `ftp`, that is the ASCII serialization of the origin that the
+URL parser gives: the scheme and the host in lower case, a Unicode host in its
+`xn--` form, and no default port. For any other scheme, the URL parser gives
+an opaque origin. So `from_str` builds `{scheme}://{host}[:{port}]` from the
+parsed scheme, host, and port, with the host in ASCII lower case, because
+Chromium and WebKit send such a host in lower case. The response headers and
+the comparison with the request `Origin` use the serialized form.
+
+The composition root sets `Application.host_origin` and gives the same
 `HostOrigin` to `GraphDocuments::with_host_origin`. After routing,
 `Application` adds `Access-Control-Allow-Origin` to every response. It also
 adds the `frame-ancestors` policy to every HTML response. The render route
@@ -189,9 +203,11 @@ immutable generation files and the `no-store` root and selection.
   `BoundServer`, and `TokioServer`, the loopback transport.
 - [`src/application.rs`](./src/application.rs) defines `Application`, which
   dispatches every HTTP route over the current publication.
-- [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the host
-  origin that Serve admits, with its `FromStr` parser and the exact header
-  values that `Application` adds to its responses.
+- [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
+  serialized host origin that Serve admits, with its `FromStr` parser and the
+  exact header values that `Application` adds to its responses.
+  `HostOriginError` names the two refusals of the parser, `Invalid` and
+  `Wildcard`.
 - [`src/publication.rs`](./src/publication.rs) defines `Publications`,
   `FixedPublication`, and `SharedPublication`, the atomic public state and its
   ordered updates, and `Delivery`, the snapshot of one publication with its

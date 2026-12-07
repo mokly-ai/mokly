@@ -89,6 +89,15 @@ fn host_origin_is_a_serve_only_value_option() {
         "invalid value 'null' for '--host-origin <ORIGIN>': host origin must have the form \
          scheme://host[:port] and must not be a file: origin"
     );
+    let Err(ParseError::Invalid(failure)) =
+        parse_args(["mokly", "serve", "--host-origin=https://*"])
+    else {
+        panic!("expected an invalid wildcard host origin");
+    };
+    assert_eq!(
+        failure.detail(),
+        "invalid value 'https://*' for '--host-origin <ORIGIN>': host origin must not have * in its host"
+    );
     for command in ["build", "publish", "connect"] {
         let result = parse_args(["mokly", command, "--host-origin", "https://host.example"]);
         assert!(
