@@ -202,11 +202,11 @@
     dependencies. Option D there replaces that link with links to the
     declared packages only. Both folders must then still get the same
     packages, also `next`, which no manifest declares directly.
-  - `plans/follow-ups/serve-head-reads-base-renders.md`: the effect of
-    this class in Serve. A render that depends on its checkout folder can
-    give other bytes on the base under an equal key, and Serve can then
-    show that base render as a page of the working tree. A test here
-    lowers the likelihood there. Neither item waits for the other.
+  - `crates/mokly-graph/src/cache_handle.rs`, the cache handle of each
+    side: the effect of this class in Serve. A render that depends on its
+    checkout folder can give other bytes on the base under an equal key.
+    Render sharing goes one way, from the head to the base, so Serve never
+    shows that base render as a page of the working tree.
 - **Recommendation:** D. One fixture covers the outputs that hold a path or
   a hash of one, a local font, a CSS Module, and an asset, on the compile
   path where the font names came from. F best protects the codebase, at

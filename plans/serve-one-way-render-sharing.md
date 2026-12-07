@@ -1,6 +1,6 @@
 # Serve Shares Renders One Way
 
-Status: Active. On branch `calummoore/serve-one-way-render-sharing-koak`, no pull request yet. The pull request that completes the work deletes this plan and the follow-up item [`plans/follow-ups/serve-head-reads-base-renders.md`](./follow-ups/serve-head-reads-base-renders.md), as the `plans` skill says.
+Status: Active. On branch `calummoore/serve-one-way-render-sharing-koak`, no pull request yet. The pull request that completes the work deletes this plan and the follow-up item `plans/follow-ups/serve-head-reads-base-renders.md`, as the `plans` skill says.
 
 Changes is the comparison of the head, the working tree, with the base, a Git commit. In Serve, the base keeps its renders under the plain keys of the one render cache, and its documents under render store keys without a side part. So a later head read can take a base render. A test on 2026-12-05 showed a working-tree page with the folder of the base. `build` and `publish` with Changes already share one way since #734, through the base handle of `RenderCacheHandle`, but only one call in `crates/mokly-cli/src/static_setup.rs` turns that on, and no test fails when it goes.
 
@@ -37,8 +37,8 @@ Depends on: none
 
 The docs workspace owns the four protocol pages. This branch waits for its pull request, then merges `main`.
 
-- [ ] The docs workspace states the answer on the four protocol pages and splits `mokly-runtime.md` and `mokly-sidecar.md` at their line cap. Branch: owned by the docs workspace.
-- [ ] Merge `main` after that pull request merges, with the `git-merge` skill.
+- [x] The docs workspace states the answer on the four protocol pages and splits `mokly-runtime.md` and `mokly-sidecar.md` at their line cap. Branch: owned by the docs workspace. Merged as #746 on 2026-12-07.
+- [x] Merge `main` after that pull request merges, with the `git-merge` skill.
 
 ## Milestone 2: Red tests
 
@@ -70,9 +70,9 @@ Depends on: 2
 
 Depends on: 1, 3
 
-- [ ] Delete `plans/follow-ups/serve-head-reads-base-renders.md`.
-- [ ] Update the **Related** lines of the follow-up items that name it, and keep their facts.
-- [ ] Remove or narrow the status lines that link it, as the `plans` skill says.
+- [x] Delete `plans/follow-ups/serve-head-reads-base-renders.md`.
+- [x] Update the **Related** lines of the follow-up items that name it, and keep their facts. Also update the sentences that still state two-way sharing, and the line references that this branch moved.
+- [x] Remove or narrow the status lines that link it, as the `plans` skill says: `mokly-render-store.md`, `mokly-runtime.md`, and `mokly-sidecar.md`.
 
 ## Milestone 5: Proofs
 

@@ -93,10 +93,11 @@
     on the folder. `docs/protocol/mokly-sidecar.md:97-98` says that the
     whole-bundle key contains the generation id, so it differs on each side.
     Render input keys hold no side marker. The decision at
-    `docs/protocol/mokly-build-pass.md:65-68` is that render sharing in a
+    `docs/protocol/mokly-build-pass.md:94-97` is that render sharing in a
     build with Changes goes one way, from the head to the base, and it
-    rejects a side marker in every key. Serve shares equal keys in both
-    directions.
+    rejects a side marker in every key. Serve shares renders one way too,
+    under the section "Render Graph And Cache" of
+    `docs/protocol/mokly-runtime.md`.
   - The two-folder probe of 2026-11-01 built `examples/basic` with
     `build --no-changes`. 0 of 594 key records differed, and the two
     `deploymentId` values were equal. That catalogue has no linked preview
@@ -231,11 +232,11 @@
     so a build with Changes renders it on both sides. Option A here keeps a
     side identity in the new key, so that stays true. Neither item waits for
     the other.
-  - `plans/follow-ups/serve-head-reads-base-renders.md`: the same sharing
-    rule. It asks for the one-way sharing of builds in Serve, so that a
-    head read never takes a base render under an equal key. Option A here
-    keeps a side identity in the new fallback key. Neither item waits for
-    the other.
+  - `crates/mokly-graph/src/cache_handle.rs`, the cache handle of each
+    side: the same sharing rule. Render sharing goes one way, from the head
+    to the base, in Serve and in a build with Changes, so a head read never
+    takes a base render under an equal key. Option A here keeps a side
+    identity in the new fallback key.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

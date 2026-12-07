@@ -201,7 +201,7 @@
     kept digest is the SHA-256 of the kept bytes. All generations and both
     sides share the stylesheet entries of the render cache, at
     `crates/mokly-graph/src/graph.rs:44` and
-    `crates/mokly-graph/src/cache_handle.rs:97-103`. A
+    `crates/mokly-graph/src/cache_handle.rs:106-112`. A
     deterministic PostCSS plugin still gets a different physical `from` on
     each side, so equal stylesheet input keys do not prove equal bytes. Since
     2026-12-04, the render cache keys each shared stylesheet entry by its

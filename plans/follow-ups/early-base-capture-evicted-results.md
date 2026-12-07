@@ -334,10 +334,12 @@
     again through the same `cache.rs:169`. Its option A moves the slot
     fallback that the **Previous examples** here cite before the cache
     lookup. Neither item waits for the other.
-  - `plans/follow-ups/serve-head-reads-base-renders.md`: the same code.
-    Its option A moves the early base results of Serve under the `base:`
-    marker of the base handle, so the options here then read them
-    through that handle. The change that lands second follows the other.
+  - `crates/mokly-graph/src/cache_handle.rs`, the base handle that
+    `RenderCacheHandle::for_base` gives: the same code. Every base runtime
+    gets that handle. So Serve keeps its early base results under the
+    `base:` marker of the handle, through `RenderCacheHandle::retain` at
+    `crates/mokly-graph/src/session_prefetch.rs:30-35`, and the options
+    here read the early results through that handle.
   - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. This item and that README copy rules of the Lead Reads section of `docs/protocol/mokly-build-pass.md`. Neither item waits for the other.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its

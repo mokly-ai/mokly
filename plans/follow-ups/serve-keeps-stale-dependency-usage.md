@@ -14,7 +14,7 @@
   - `crates/mokly-render/src/storybook_roots.rs:18`,
     `Runtime::expand_storybook_roots`, which adds the discovery directories
     of each expansion to that set at line 21.
-  - `crates/mokly-render/src/runtime.rs:121`, `Runtime::with_tree`, which
+  - `crates/mokly-render/src/runtime.rs:119`, `Runtime::with_tree`, which
     clones the runtime for each attempt and shares the set.
   - `crates/mokly-render/src/bundle.rs:281`, `record_usage`, which adds the
     directories of each bundle to the same set.

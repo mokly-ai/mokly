@@ -13,7 +13,7 @@
   `crates/mokly-cli/src/changes_base_sources.rs:24-46`,
   `crates/mokly-graph/src/types.rs:125`,
   `crates/mokly-graph/src/document_composition.rs:18`,
-  `crates/mokly-graph/src/session_lookup.rs:73`,
+  `crates/mokly-graph/src/session_lookup.rs:90`,
   `crates/mokly-graph/src/temporary.rs:135`,
   `docs/protocol/mokly-export-fingerprint.md:43-44`, and
   `docs/protocol/mokly-base-preparation.md:70-71`.
@@ -87,7 +87,7 @@
     new policy can override it and skip `check`. `StaticBase` overrides it
     and calls `check` itself.
   - Every static base callback passes the composition function. The saved
-    view calls `document` at `crates/mokly-graph/src/session_lookup.rs:73`.
+    view calls `document` at `crates/mokly-graph/src/session_lookup.rs:90`.
     The temporary preview also calls it at
     `crates/mokly-graph/src/temporary.rs:135`. Only Serve uses the separate
     background path at `crates/mokly-graph/src/background_render.rs:60`.

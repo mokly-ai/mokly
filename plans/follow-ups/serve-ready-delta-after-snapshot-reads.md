@@ -17,7 +17,7 @@
   - The cloud check used a control core from cb233fb50 and a candidate core from 4ab7e9da7. Both arms used e69db4ce8 dist and separate caches. Warm one-line ready went from 1,567 to 1,688 ms, with four of four pairs slower. Warm unchanged ready went from 1,675 to 1,703 ms.
   - In the same runs, first Changes improved from 5.50 to 5.12 s for one-line and from 5.30 to 5.12 s for unchanged. Edits went from 2.14 to 2.15 s and from 2.19 to 2.21 s.
   - Store misses per run fell from 106, 22, 13, and 6 to 98, 7, 1, and 0 for one-line. They fell from 9, 5, 7, and 5 to 1, 0, 0, and 0 for unchanged.
-  - The ready path calls no store function. `DocumentStore::load` has one caller, `Session::raw_lookup` in `crates/mokly-graph/src/session_lookup.rs`, and it runs only for a document render. Renders start after line 237 of `entry_serve.rs`.
+  - The ready path calls no store function. `DocumentStore::load` has one caller, `Session::stored_hit` in `crates/mokly-graph/src/session_lookup.rs`, which only `Session::raw_lookup` calls, and it runs only for a document render. Renders start after line 237 of `entry_serve.rs`.
   - Writes start only after the first Changes result. The section "Writes" of `docs/protocol/mokly-render-store.md` states it.
   - The store preparation runs on the writer thread before and after the change. The main thread joins that thread only at command end, in `DocumentWriter::shutdown`.
   - Constructor setup remains constant metadata work. The changed inventory publication runs on the writer thread. It publishes the finished index once with `Arc::new` and an atomic store. A local allocation proof measured +232 requested bytes.

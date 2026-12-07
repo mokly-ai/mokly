@@ -1,7 +1,5 @@
 # Render Sidecar
 
-Status: In Serve, a head read can still take a render that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share renders one way.
-
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and
