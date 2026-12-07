@@ -173,6 +173,14 @@
     `origin/main`, casts the same kind of hand-written object
     `as unknown as ShellDataStore`. It supplies the object to
     `ShellDataBoundary`.
+  - Branch `calummoore/serve-one-way-render-sharing-koak`, at commit
+    `efebde3fc` of 2026-12-07, added `StoreDouble` in
+    `crates/mokly-render/src/_tests_/serve_render_sharing_store.rs`. It
+    implements `DocumentStore` by hand, with its own map of stored documents
+    and its own copy from the render cache to that map. The `rust` skill rule
+    "Use `unimock` to mock trait boundaries in unit tests" did not stop it. Its
+    review raised the test as a Low finding on 2026-12-07, with the fix to
+    replace it with `DocumentStoreMock`.
     - The object has no `reloadDetail`, which `ShellDataStore` requires at
       `packages/viewer/src/shell/data_store.ts:51`. The cast hides that gap
       from the type check.

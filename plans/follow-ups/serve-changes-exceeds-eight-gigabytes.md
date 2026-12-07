@@ -1,0 +1,38 @@
+# Serve with Changes exceeds 6.8 GiB on Conductive
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from `calummoore/serve-one-way-render-sharing-koak`, the Serve measurement of its change. The performance orchestrator, for Cal, asked for this item on 2026-12-07.
+- **Location:** `crates/mokly-server/src/changes_execution.rs`, the Changes classification of Serve, and `crates/mokly-sidecar/src/pool_admission.rs`, the admission of sidecar slots.
+- **Reason:** The owner of the memory peak is unknown, and the branch that found the problem changes neither the classification nor the sidecar admission.
+
+- **Source:** Implementation.
+- **Category:** performance.
+- **Terms:**
+  - **Changes:** the comparison of the working tree, the head, with a Git commit, the base. Serve classifies Changes after its background pass, under `docs/protocol/mokly-on-demand.md`.
+  - **Background pass:** the pass that renders every head view after Serve is ready.
+  - **Capture side:** the base half of a classification, which reads, validates, and keeps the base views that the comparison needs.
+  - **Sidecar:** a Node process that renders JavaScript views for the Rust core.
+  - **User unit:** a process tree that `systemd-run --user` starts in its own cgroup, with its own memory limit.
+- **Background:**
+  - Conductive is the repository `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time. Its pull request #709 has the head `fa86dd8b1` and the base `9d94cdcc`. Its catalogue has about 6,900 views.
+  - The measurements ran on 2026-12-07 on a workspace machine with 4 vCPU, 7,940 MiB of RAM, and a 2 GiB swap file.
+  - Each run was a user unit with `MemoryMax=6800M` and `MemorySwapMax=1500M`. On that machine `/sys/fs/cgroup/user.slice/memory.swap.max` is `0`, so no user unit can swap, and the swap setting of the unit has no effect. `user.slice/memory.max` is 7,788,822,528 bytes.
+  - The core was a release build of `main` `dd92c9bca`, Mokly 0.26.0. The command was `mokly serve --base 9d94cdcc --debug-timings`, in a checkout of `fa86dd8b1`.
+  - With the default sidecar count, the OOM killer ended the unit at about 136 s, in the head background pass. The unit memory peak was 6.2 GiB. The run used 17 sidecar processes over its life, because the pool replaced some of them. The render store held 3,250 queued writes, because writes wait for the first Changes result. A core with the change of the branch that found the problem ended the same way.
+  - With `--sidecars 2`, the head background pass ended at 139.1 s: 6,876 documents, 4 cache hits, 119.5 s. The capture side ended at 553.0 s: 6,651 views, 268,364,552 retained bytes, 169,315,997 encoded bytes. Compare-views ended at 919.5 s: 6,868 views, 6,651 admitted. The OOM killer ended the unit at about 921 s, while the classification and one entry detail were still open. The unit memory peak was 6.6 GiB, and the swap peak was 0 B.
+  - Under the same unit limits, `mokly build --config mokly.config.json --base 9d94cdcc` of the same checkout completed four times on 2026-12-07, in 279 s to 379 s.
+- **Problem:** Serve with Changes on a catalogue of about 6,900 views needs more than 6,800 MiB of RAM. On a machine without usable swap, the OOM killer ends Serve before its first Changes result: in the head background pass with the default sidecar count, and at the end of the first classification with two sidecars.
+- **Impact if no action:** A developer on a machine with about 8 GiB of RAM and no swap cannot use Serve with Changes on a catalogue of this size. The performance effort cannot measure Serve on Conductive under its memory rules.
+- **Root question:** How does Serve with Changes on a catalogue of about 6,900 views stay within the memory of an 8 GiB machine?
+- **Options:**
+  - **A.** Profile the Serve process tree in the head background pass and at the end of the first classification. Name the owner of each peak: the core, the sidecars, the capture of the base, or the publication of Changes. Then bound each owner under a stated rule. Effort: Large.
+  - **B.** Make the sidecar admission count the cgroup memory limit with no usable swap, so the default sidecar count fits that limit. It covers only the kill in the head background pass. Effort: Medium.
+  - **C.** State a minimum memory for Serve with Changes, and warn at startup when the memory limit is below it. It adds a warning, which is new behaviour at the boundary. Effort: Small.
+- **Left out:** A higher memory limit for the measurements: it fails the goal, because Cal decided not to enlarge the measurement template, so that Mokly runs fast everywhere.
+- **Wider fix:** A. A rule for each owner of Serve memory bounds every phase, not only the two that failed here.
+- **Previous examples:** `plans/follow-ups/cold-start-base-overlap-memory.md` asks for a memory rule for early base work in Serve. `plans/follow-ups/screen-page-memory-bound.md` records sidecar replies that outlive their memory bound.
+- **Related:**
+  - `plans/follow-ups/cold-start-base-overlap-memory.md`: the same area, the memory of base work in Serve. Its rule can bound one owner that option A names. Neither item waits for the other.
+- **Recommendation:** A. The owner of the peak at the end of the first classification is unknown, and only a profile names it. B best protects the first phase.
+- **Action:** ask the user, because no option is clearly best until a profile names the owner of the peak at the end of the first classification.
