@@ -29,5 +29,6 @@
 - **Left out:** A retry or a longer time limit, because they hide a hung page.
 - **Wider fix:** None until the source is known.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/flaky-comparison-scheme-light-only-teardown.md`: possibly the same source. On 2026-12-04 its test also resized the window to `NARROW_WINDOW` and picked an option of a `<select>`. Its page then sent no new screencast frame, and its context teardown passed the 60-second limit. If the source is the same, that hang is the second failure that option B waits for. Its option B, which waits for the user, records the page state at the next hang of either test.
 - **Recommendation:** B. 80 runs under load did not fail, and the CI trace points at a renderer that stopped answering the protocol, not at an assertion that read too early. The trace of the next failure, with the page's JavaScript stacks, would name the source.
 - **Action:** fix after merge, when the next failure names the source. When it fails, save its trace, and read the page's JavaScript stacks through a CDP session with `Debugger.pause`, as the 2026-11-26 probe did.

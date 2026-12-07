@@ -137,7 +137,6 @@
     here covers it. Neither item waits for the other.
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same records. Its work emits the timing records that Cal chose for the view pass on 2026-12-04. They put the counts of the pass on a new `output.views` span, a count of documents that took the render of the other side among them, and `changes.classify` keeps the `review.compare-views` counts record. Option B here adds its count of base reads to the `review.compare-views` records, so the change that lands second places its count beside the counts of the other.
   - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same mechanism. Its option D skips both identity hashes of a pair whose sides share one composition, so B here, which lets more pairs share one, widens the reach of that D. Neither item waits for the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
   unchanged. C best protects the class.

@@ -192,6 +192,9 @@ pub enum InternalError {
     /// The projection tasks ended before every entry detail was projected.
     #[error("the workspace projection ended before every entry detail was projected")]
     IncompleteProjections,
+    /// The detail stream ended before it wrote every entry detail.
+    #[error("the entry detail stream ended before every entry detail was written")]
+    IncompleteDetails,
     /// A private record of before usage could not be encoded or decoded.
     #[error("before view usage could not be stored or restored for {route}: {source}")]
     BeforeUsage {

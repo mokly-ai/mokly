@@ -25,6 +25,7 @@ mod comparison_output;
 mod comparison_pass_files;
 mod comparison_scratch;
 mod comparison_usage;
+mod detail_files;
 pub mod frame_probe;
 mod identity;
 
@@ -48,6 +49,14 @@ mod modules_tests;
 #[cfg(test)]
 #[path = "_tests_/identity_tests.rs"]
 mod identity_tests;
+
+#[cfg(test)]
+#[path = "_tests_/identity_support.rs"]
+mod identity_support;
+
+#[cfg(test)]
+#[path = "_tests_/detail_files_tests.rs"]
+mod detail_files_tests;
 
 #[cfg(test)]
 #[path = "_tests_/cleanup_tests.rs"]
