@@ -1,11 +1,10 @@
 //! Shared fixtures for Serve render-sharing regression tests.
 
 #[path = "serve_render_sharing_store.rs"]
-mod store;
+pub(super) mod store;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
-pub(super) use store::StoreDouble;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
