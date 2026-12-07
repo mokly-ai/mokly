@@ -47,6 +47,10 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Stora
 workspace = true
 features = ["mock"]
 
+[dev-dependencies.mokly-compare]
+workspace = true
+features = ["mock"]
+
 [dev-dependencies.mokly-source-interface]
 workspace = true
 features = ["mock"]

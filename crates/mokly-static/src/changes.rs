@@ -1,20 +1,9 @@
-//! Retained comparison state and publication identity at the static boundary.
+//! Publication identity and comparison metadata at the static boundary.
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication, UploadMetadata};
-use mokly_model::public_metadata::ChangesStatus;
 
 use crate::error::{InternalError, Result};
-
-/// One completed Changes state, shared with the command's terminal summary.
-pub trait ChangeState {
-    /// Final availability, never preparing or pending.
-    fn status(&self) -> ChangesStatus;
-    /// Effective configured ref, absent only when disabled.
-    fn base(&self) -> Option<&str>;
-    /// Complete comparison and its pinned graph handles when ready.
-    fn ready(&self) -> Option<&ComparisonResult>;
-}
 
 /// Publication context finalized after the comparison inventory is complete.
 pub struct PublicationInput {
@@ -27,8 +16,8 @@ pub struct PublicationInput {
 }
 
 impl PublicationInput {
-    pub(crate) fn metadata(&self, changes: &dyn ChangeState) -> Result<UploadMetadata> {
-        let comparison = changes.ready().map(|ready| Comparison {
+    pub(crate) fn metadata(&self, changes: Option<&ComparisonResult>) -> Result<UploadMetadata> {
+        let comparison = changes.map(|ready| Comparison {
             base_ref: ready.snapshot.base_ref.clone(),
             base_sha: ready.snapshot.base_commit.clone(),
         });

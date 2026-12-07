@@ -6,13 +6,13 @@
   `calummoore/storybook-track-f-failed-stories-omid`, finding 2 of round 1,
   with the options and the facts of its finding check.
 - **Location:**
-  - `crates/mokly-graph/src/validation.rs:69-88`, `links`, the on-demand
-    anchor check, and `:90-119`, `completed`, the complete anchor check.
-    `:62-67`, `missing`, gives the error of both checks.
+  - `crates/mokly-graph/src/validation.rs:70-89`, `links`, the on-demand
+    anchor check, and `:91-120`, `completed`, the complete anchor check.
+    `:63-68`, `missing`, gives the error of both checks.
   - The callers of the on-demand check:
-    - `crates/mokly-graph/src/session_render.rs:95`, for each saved view
+    - `crates/mokly-graph/src/session_render.rs:97`, for each saved view
       that Serve renders.
-    - `crates/mokly-graph/src/session.rs:183`, `comparison_document`, for
+    - `crates/mokly-graph/src/session.rs:218`, `comparison_document`, for
       both sides of Changes.
     - The two `closure_job` methods in `crates/mokly-graph/src/temporary.rs`,
       for the live props preview.

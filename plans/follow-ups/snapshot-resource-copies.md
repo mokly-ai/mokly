@@ -8,8 +8,9 @@
   removed the after side and left only the before copies. Updated on
   2026-12-02 after the review of that branch: the cost of the skip list for
   earlier viewers, and a link to the open decision on the layout rule.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:74-83` and
-  `:84-95`, `crates/mokly-static/src/comparison_output.rs:71-79`, and
+- **Location:** `crates/mokly-static/src/comparison_files.rs:33-41` and
+  `:42-53` (the two copy loops of `write_resources`),
+  `crates/mokly-static/src/comparison_output.rs:75-83` (`faces`), and
   `docs/protocol/mokly-comparison-serving.md:88-92`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
@@ -26,26 +27,27 @@
     because its before bytes equal its current page without the frame probe
     parts. The build writes no before snapshot of its document unless a
     before document or a copied public file embeds it, in
-    `crates/mokly-static/src/comparison_files.rs:48-73` and
-    `crates/mokly-static/src/comparison_deferred.rs:73-92`. The writer defers
-    such a snapshot by route when the document holds no `iframe`, `frame`,
-    `object`, `embed`, or `base` element, the markup that the scan reads.
+    `crates/mokly-static/src/comparison_pass_files.rs:64-66` and
+    `crates/mokly-static/src/comparison_deferred.rs:37-52`. The build holds
+    the bytes of such a snapshot until the embed scan ends. It scans the
+    document only when it holds an `iframe`, `frame`, `object`, `embed`, or
+    `base` element, the markup that the scan reads.
     It also writes
     every such snapshot when the embed scan meets a local address or a
     `<base href>` that it cannot resolve, or an address under
     `mokly-generated/` that names no planned document and no generated
-    resource. `crates/mokly-static/src/comparison_embeds.rs:33-43`,
-    `:102-105`, and `:116-119` hold that rule. The marker stays
+    resource. `crates/mokly-static/src/comparison_embeds.rs:31-45`,
+    `:116-119`, and `:136-139` hold that rule. The marker stays
     in both cases, under `docs/protocol/mokly-shell-delivery.md:153-155`.
   - **Pane:** one side of a comparison. The viewer presents the pane's
     document with its relative addresses resolved against the pane's
     presentation address, as `docs/protocol/mokly-comparison-panes.md` says.
 - **Background:**
-  - `write_before` in `crates/mokly-static/src/comparison_files.rs` copies
-    each generated stylesheet and asset of the base side at lines 74-83, and
-    each public file at lines 84-95, into `snapshots/before/`. `faces` in
-    `crates/mokly-static/src/comparison_output.rs:71-79` copies the viewer's
-    two faces into `snapshots/mokly-viewer/fonts/`.
+  - `write_resources` in `crates/mokly-static/src/comparison_files.rs`
+    copies each generated stylesheet and asset of the base side at lines
+    33-41, and each public file at lines 42-53, into `snapshots/before/`.
+    `faces` in `crates/mokly-static/src/comparison_output.rs:75-83` copies
+    the viewer's two faces into `snapshots/mokly-viewer/fonts/`.
   - The same build also writes the current files under `static/`, and the
     faces under `mokly-viewer/fonts/`.
   - The after pane presents the current document from `static/`, so its
@@ -145,17 +147,18 @@
     them. One measurement run can serve both items, so decide the before
     side together.
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): the
-    same copy loop in `write_before`, which reads each before resource whole.
+    same copy loop, `write_resources`, which reads each before resource
+    whole.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     the open decision on what an earlier viewer must show after a later
     layout change. Its option B blocks the skip list here, unless the
     decision on the skip list accepts wrong before panes in earlier viewers.
   - [stage-entries-before-install.md](./stage-entries-before-install.md): its
-    option E deletes the write loop at
-    `crates/mokly-static/src/comparison_deferred.rs:73-92` that the Terms
-    here cite, and its option C changes how that loop reads a spilled
-    document. Neither item waits for the other.
+    option E removes the byte hold that the write loop at
+    `crates/mokly-static/src/comparison_deferred.rs:43-50` reads, and the
+    Terms here cite that loop. Its option C changes how that loop reads a
+    spilled document. Neither item waits for the other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md): the
     Terms here copy the fallback for a `<base href>` that the scan cannot
-    resolve, at `crates/mokly-static/src/comparison_embeds.rs:102-105`. Its
+    resolve, at `crates/mokly-static/src/comparison_embeds.rs:116-119`. Its
     option B narrows that fallback. Neither item waits for the other.

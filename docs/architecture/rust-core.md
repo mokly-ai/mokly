@@ -109,9 +109,8 @@ render graph: one node per output, keyed by the hash of its inputs
 composed documents and element maps, one per view, kept in the render cache
         |
         +---- serve:   documents on request, live updates on change
-        +---- build:   renders and captures every view once, then writes shell
-                         routes into `--out`
-        `---- Changes: base capture and comparison over the base commit's sources
+        +---- build:   every view rendered and written into `--out`
+        `---- Changes: comparison over the base commit's sources
 ```
 
 1. The [configuration](../protocol/mokly-configuration.md) names the roots,
@@ -132,13 +131,15 @@ composed documents and element maps, one per view, kept in the render cache
    the styles, rewrites `mock:` links, and assembles the document under the
    [document safety rules](../protocol/mokly-document-safety.md).
 4. Serve reads composed documents from the render cache, then from the render
-   store. `build` and `publish` render and retain a bounded head capture during
-   the build check. Changes and static output read that capture. The
-   comparison output takes the byte equality of each document from Changes,
-   so it reads no head document. An uncaptured head document uses the head
-   source, which renders it again only after the document leaves the render
-   cache. The [comparison contract](../protocol/mokly-comparison.md) reads the
-   ownership tree that composition keeps with each document.
+   store. The [builds page](./rust-core-builds.md) describes how `build` and
+   `publish` read, compare, and write their views. `build` and `publish` render
+   and retain a bounded head capture during the build check. Changes and static
+   output read that capture. The comparison output takes the byte equality of
+   each document from Changes, so it reads no head document. An uncaptured head
+   document uses the head source, which renders it again only after the
+   document leaves the render cache. The
+   [comparison contract](../protocol/mokly-comparison.md) reads the ownership
+   tree that composition keeps with each document.
 5. For each screen and component view, the core numbers the elements of the
    composed tree into the view's
    [element map](../protocol/mokly-element-map.md) and keeps the map with the
@@ -162,7 +163,7 @@ definitions that they export or declare, their resolution files, and the
 bundle settings and dependency installation. It contains no source root. The
 [watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
 lists the inputs and the render inputs that are unsupported. Both sides of
-Changes share the render cache, so an unchanged base view reuses the head's
+Changes share the render cache, and an unchanged base view reuses the head's
 render. Each side keeps its own sidecar generation for its cache misses.
 
 No node is written to the repository. The render cache is process memory under
@@ -171,13 +172,9 @@ complete artifacts and evicts the least recently used first. A document that it
 evicts stays in the compact tier in lossless form until that tier evicts it
 too. The [runtime contract](../protocol/mokly-runtime.md#render-graph-and-cache)
 owns the bound, the compact ceiling, and when a compact document returns to the
-full tier. Serve reads head documents from the render cache. `build` and
-`publish` capture the head during the build check under a separate 256 MiB
-bound, then Changes and output read that capture. The base side of Changes has
-its own 256 MiB capture bound. Serve keeps one captured base, with its graph,
-sources, and leases, between classifications while the merge base and the base
-inputs stay the same. An uncaptured head document uses the head source, which
-renders it again only after the document leaves the render cache.
+full tier. Serve reads head documents from the render cache. The
+[builds page](./rust-core-builds.md#captures) names the captures that some
+commands keep beside the render cache.
 The base-side extraction cache, the dependency install cache, the bundle
 cache of compiled JavaScript, and the render store live outside the repository,
 in the operating system's cache directory under a key derived from the
@@ -214,7 +211,12 @@ catalogue that needs no JavaScript starts no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 
-## Comparison And Memory
+## Comparison Model
+
+The [builds page](./rust-core-builds.md#comparison-model) describes the
+comparison model.
+
+## Memory Bounds
 
 The [comparison model](./rust-core-comparison.md) describes how the core
 compares the trees of two commits.
@@ -234,6 +236,7 @@ format.
 
 - [Package and consumer boundary](./package-boundary.md)
 - [Rust core comparison model](./rust-core-comparison.md)
+- [Builds and Changes](./rust-core-builds.md)
 - [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and

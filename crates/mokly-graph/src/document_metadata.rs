@@ -75,7 +75,10 @@ impl Metadata {
     }
 }
 
-fn warnings<S: Serializer>(warnings: &[Warning], serializer: S) -> Result<S::Ok, S::Error> {
+pub(crate) fn warnings<S: Serializer>(
+    warnings: &[Warning],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
     let mut sequence = serializer.serialize_seq(Some(warnings.len()))?;
     for Warning {
         code,

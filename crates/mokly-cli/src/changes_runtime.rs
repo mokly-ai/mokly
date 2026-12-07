@@ -136,6 +136,18 @@ struct PhasedChanges {
     install_scripts: Option<bool>,
 }
 impl ChangesService for PhasedChanges {
+    fn prepare_build(
+        &self,
+        mut working: mokly_compare::base_render::WorkingBase<'_>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<mokly_compare::base_render::BuildBase> {
+        self.phases.start(Phase::Comparing(
+            selected_base(working.config, working.base).into(),
+        ));
+        working.install_scripts = self.install_scripts;
+        self.changes.prepare_build(working, warnings)
+    }
+
     fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         self.changes.capture_head(head)
     }

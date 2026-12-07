@@ -208,7 +208,8 @@ aligned byte must equal its source byte or be an LF from a CR.
 - [`src/embeds.rs`](./src/embeds.rs) names the elements that load another
   document: `source_attribute` gives the attribute of each one, and
   `holds_embed_markup` finds any of them, or a `base` element, in a tree. The
-  comparison and the comparison writer of a build use the same list.
+  before document writes of the view pass and the embed scan of static output
+  use the same list.
 - [`src/parse.rs`](./src/parse.rs) provides `html`, which parses authored or
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses

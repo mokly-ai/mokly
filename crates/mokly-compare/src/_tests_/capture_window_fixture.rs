@@ -8,6 +8,7 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::delivery_inputs::DeliveryInputs;
 use mokly_graph::graph::Graph;
@@ -229,7 +230,7 @@ pub(super) fn generation(
         )),
         composer,
         stylesheets: Arc::new(Unimock::new(())),
-        cache: Arc::new(MemoryCache::new(0, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(0, 0))),
         workers,
         version: "test".into(),
     };

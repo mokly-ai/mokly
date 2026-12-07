@@ -43,7 +43,7 @@ fn build_preparation_retains_the_failure_when_a_signal_arrives_before_join() {
         strict: false,
         no_changes: true,
     };
-    let result = build.prepare(Path::new("/repo"), &options);
+    let result = build.prepare(Path::new("/repo"), &options, None);
     assert!(matches!(result, Err(BuildError::Interrupted { source })
         if matches!(*source, BuildError::Catalogue { source: CatalogueError::ConfigMissing { .. } })));
 }

@@ -11,6 +11,7 @@ For Mokly:
   tooling.
 - [Rust core](./architecture/rust-core.md), with its
   [comparison model](./architecture/rust-core-comparison.md),
+  [builds and Changes](./architecture/rust-core-builds.md),
   [memory bounds](./architecture/memory-bounds.md), and
   [package boundary](./architecture/package-boundary.md) — the architecture of
   Mokly and the boundary between Mokly and each consumer.

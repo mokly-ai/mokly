@@ -24,7 +24,7 @@
   `crates/mokly-watch/src/plan.rs:132` and line 147,
   `crates/mokly-watch/src/native_scan.rs:11` and line 17,
   `packages/mokly/src/sidecar/module-paths.ts:151` (`ModulePaths.name`),
-  `crates/mokly-render/src/runtime.rs:215`,
+  `crates/mokly-render/src/runtime.rs:216`,
   `crates/mokly-render/src/side.rs:160`,
   `crates/mokly-render/src/stylesheet_watch.rs:14`,
   `crates/mokly-css/src/watch_inputs.rs:8`,
@@ -85,11 +85,11 @@
     `SideTree::mapped` at `crates/mokly-render/src/sources.rs:37`. So the
     input check of a bundle reads the right file. The watcher does not use
     that map.
-  - `Runtime::side`, at `crates/mokly-render/src/runtime.rs:215`, selects
+  - `Runtime::side`, at `crates/mokly-render/src/runtime.rs:216`, selects
     the dependency roots of a side. It resolves each root to its canonical
-    path at line 239. It merges roots with one canonical path at line 243.
+    path at line 241. It merges roots with one canonical path at lines 245-251.
     It records each authored alias in `SideInputs.dependency_aliases`, at
-    line 251. So two authored aliases can name one logical root.
+    line 253. So two authored aliases can name one logical root.
   - Containment checks compare canonical paths, in `SideTree::project` at
     `crates/mokly-render/src/sources.rs:234` and in
     `SideInputs::logical_dependency` at `crates/mokly-render/src/side.rs:134`.
@@ -162,7 +162,7 @@
     the watch plan ignored. Serve kept the old CSS.
   - The stylesheets that the renderer and the entry modules import become
     stylesheet roots of the render graph, at
-    `crates/mokly-render/src/graph.rs:183`. So the stylesheet watch covers
+    `crates/mokly-render/src/graph.rs:184`. So the stylesheet watch covers
     them. The class-map pass drops the watch result of its compiles, at
     `crates/mokly-render/src/bundle.rs:257` and line 272. Nobody checked
     whether a watch covers a CSS Module that only that pass compiles, at

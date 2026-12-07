@@ -10,8 +10,7 @@ use mokly_graph::closure::Closure;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::Result;
 use mokly_graph::workers::{
-    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ThreadWorkers,
-    ValidatedView,
+    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ValidatedView,
 };
 
 /// Adoption selects existing capture capacity without starting new workers.
@@ -56,9 +55,6 @@ impl RenderWorkers for DeferredWorkers {
     }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.current().prefetch_tasks(count, task);
-    }
-    fn early_render_workers(&self, limit: usize) -> Option<ThreadWorkers> {
-        self.current().early_render_workers(limit)
     }
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         self.current().background(route, worker)
