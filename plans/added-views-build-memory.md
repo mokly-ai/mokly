@@ -1,0 +1,365 @@
+# Build Memory When Many Views Are Added
+
+Status: Active. On branch `calummoore/build-memory-when-most-views-are-added-i4cl`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+
+A `mokly build` with Changes whose base has no Mokly configuration treats every
+head view as added. On Conductive #709 (`fa86dd8b1` against `1b50a5d43~1`,
+1,746 entries and 6,868 views), the core reaches 5.8 GiB on `mokly-build-v11`.
+A 6.8 GB unit OOM-kills the build. A research run of this branch on 2026-12-07
+measured the cause on `main` at `dd92c9bca`, with allocation counts of a real
+build:
+
+- The consumer of the view pass keeps a rule observation for every rule of
+  every stylesheet of each added view until the closing comparison. That is
+  498 KB for each added screen view and 56 KB for each added component view,
+  2,073 MB in total. Only 16% of those rules give a rule record.
+- The closing builds 857,564 affected-consumer evidence items for 278 impacted
+  components. Each item copies the consumer's entry address with its complete
+  wire props: 413 MB, plus 848 MB of addresses as JSON. The step grew the core
+  from 3.92 to 5.68 GiB in 4.5 s, before a watchdog stopped it.
+- Move pairing renders every added entry one at a time, also when no removed
+  entry can pair with it. That took 310 s on the research machine. The timing
+  log of the performance orchestrator shows 195.5 s on E2B, against 2.6 s for
+  a normal #709 build.
+- The build keeps three copies of the 822,108 rule records, 166 MB each.
+
+The performance orchestrator answered the research report for Cal on
+2026-12-07: item 1 A, item 2 A, item 3 A, and item 5 A, in one pull request,
+with the milestones in the order 3 A, 5 A, 1 A, 2 A. None of the chosen
+options changes a protocol rule. Item 4, the CSS analysis on one consumer
+thread: A, in a later branch after 1 A and 2 A merge, with its own
+measurement. `plans/follow-ups/consumer-thread-css-analysis.md` records it,
+with an option B that its fresh check found after the answer. The rejected
+options, with their reasons from the report:
+
+- Item 1, the observations. B, a spill to the private stage: same end-of-pass
+  peak as A, with disk that grows with the views and a protocol change. C,
+  component views first: a protocol change of the stream order and Large
+  effort. D, no rule records for added views: changes the output and three
+  protocol pages. E, an evidence budget that makes Changes unavailable: a new
+  rejection.
+- Item 2, the affected records. B, compact records in `build` only: changes
+  the single review result of `mokly-comparison.md`. C, no affected consumers
+  for an added component: changes the output and two protocol pages.
+- Item 3, move pairing. B, parallel signatures: Medium effort, kept as the
+  wider fix. C, a buffer of move-pairing renders: saves little for a large
+  pull request.
+- Item 5, the record copies. B, one shared copy for every reader, and C, shared
+  strings: Medium effort for less gain than A in `build`.
+
+The performance orchestrator fixed these bars on 2026-12-07, before any data:
+
+- Local proof: byte-identical output against `main`, with an empty
+  `diff -r --no-dereference` and an equal manifest of every path (type, mode,
+  size, and SHA-256), for #709 with `--base 9d94cdcc`, #709 with the one-week
+  base `d4af7873d`, and `examples/basic` with and without Changes. Standard
+  error equal byte for byte. Standard output equal after masking durations
+  only. The branch's all-added build finishes on the research machine under
+  the unit limits (`MemoryMax=6800M`, `MemorySwapMax=1500M`), with four
+  sidecars and no local move guard, and reports its peak and the core RSS at
+  the end of the pass and in the closing. The measurement counts on the
+  branch: observations at the last view, rule records, affected evidence
+  items, and their bytes.
+- The official check on E2B, which the performance orchestrator runs on the
+  final source SHA. O1: #709 with `--base 9d94cdcc`, 6 alternating untimed
+  pairs: equal output digest in 6 of 6, mean time at most 1.0% slower than
+  `main`, peak use at most 2% higher on the mean, and lowest MemAvailable at
+  most 200 MiB lower than `main` in each pair. O2: the all-added build, 3
+  alternating untimed pairs: equal output digest in 3 of 3, lowest
+  MemAvailable at least 1,024 MiB and swap use under 100 MiB in every branch
+  run, and a mean time not slower than `main`. The performance orchestrator
+  merges after green CI when O1 and O2 pass.
+
+Out of scope: item 4, the head-only view pass of WS 599
+(`plans/head-only-builds-view-pass.md` on branch
+`calummoore/build-head-only-builds-in-the-view-pass-a4qm`), Serve memory
+beyond what the shared code changes, and the per-view usage and validation
+facts, which `mokly-export.md` accepts. This branch does not edit the files
+that the WS 599 plan changes, `crates/mokly-compare/README.md` included,
+whose text stays true after this change.
+
+Contract owners. No requirement changes, so no protocol page changes:
+
+- [CSS attribution membership](../docs/protocol/mokly-css-attribution-membership.md):
+  a selector with no match gives no record, and a stylesheet whose changed
+  rules all match nothing gives one `excluded` record.
+- [CSS attribution rules](../docs/protocol/mokly-css-attribution-rules.md):
+  rule identity and the matching of an added view.
+- [Component comparison schema](../docs/protocol/mokly-component-review.md):
+  the affected-consumer record and its evidence.
+- [Comparison](../docs/protocol/mokly-comparison.md): the review result v8,
+  which stays in memory and which no host writes.
+- [Moves](../docs/protocol/mokly-moves.md): a pair joins one removed and one
+  added entry of the same kind.
+- [Build view pass](../docs/protocol/mokly-build-pass.md).
+- The READMEs of [mokly-css](../crates/mokly-css/README.md) and
+  [mokly-model](../crates/mokly-model/README.md).
+
+## Design
+
+Each design call below is my call of 2026-12-07. None passes the decision test
+of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
+`main`, or the answer of 2026-12-07 settles each one.
+
+### Move pairing renders only entries that can pair
+
+- `identical()` in `crates/mokly-compare/src/moves.rs` computes the signature
+  of an added entry only when an unblocked removed entry of the same kind and
+  the same role exists. The role is whether the entry is a variant, the key
+  that its hash groups already use. It computes the signature of a removed
+  entry only when an unblocked added entry of the same kind and role exists.
+  My call: this is the exact set that `identical()` can pair, so no pair, no
+  ambiguity diagnostic, and no later pass changes.
+- The guard runs in each iteration of the identical pass, with the candidates
+  of that iteration. `move_similarity::apply` keeps its own guard.
+
+### The build keeps one copy of the rule records
+
+- `Engine::run_view_pass` in `crates/mokly-compare/src/build_comparison.rs`
+  clears the per-view rule records of the review result, also of the variants
+  under a parent, after `finish_comparison` returns. Only `build` and
+  `publish` run the view pass, so Serve keeps its records.
+- My call: the entry details read the records from the classification
+  (`crates/mokly-compare/src/projection_detail.rs:30-37`), and no step of
+  `build` reads `ReviewView.rules`. The review result stays in memory and no
+  host writes it, under `mokly-comparison.md`, so the output does not change.
+
+### Observations keep only what the closing reads
+
+- Prune at the source. `attribution::observe_owned` in
+  `crates/mokly-css/src/attribution.rs` keeps a selector only when it is
+  unresolved or has a match, and a rule only when it keeps a selector. When a
+  call keeps no rule but its matching had at least one changed rule, it keeps
+  one marker rule with the stylesheet, an empty identity, and no selectors.
+  `attribution_records::reduce` already counts every rule's stylesheet as
+  examined and gives an examined stylesheet with no record one `excluded`
+  record. My call: a marker rule needs no new field on `PageObservation` and
+  no change of the reducers. Its doc comment states the meaning.
+- Keep one match proof for each distinct containment chain, input chain, and
+  trusted owner of a selector. `ContainmentPath` gets an identity accessor for
+  its shared link. My call: every reader of a match proof, `own_root`, `kept`,
+  `owner`, and `changes_owner`, gives the same answer for equal chains, and
+  `reduce` collects the owners into a set.
+- Share the strings. `RuleObservation.stylesheet` becomes an `Arc<str>` made
+  once for each view and stylesheet. `RuleObservation.identity` becomes an
+  `Arc<RuleIdentity>`, and `OwnPageMatches` keys on it. The consumer interns
+  each identity in one interner for each comparison, keyed by value, so equal
+  rules of every view share one copy. My call: interning in `mokly-compare`
+  shares the copies even when the 16 MiB resource memo evicts a diff, and it
+  does not change the serialized form of `RuleChange`.
+- `rule_weight::rules` keeps charging each view for the identity text that it
+  references. My call: the reuse charge of Serve stays an upper bound of the
+  real memory, so the 32 MiB reuse bound holds. The
+  [kept view charge item](follow-ups/kept-view-charge-misses-new-fields.md)
+  keeps its class, and this change adds no field that the charge misses.
+- `SelectorProof.selector` stays a `String`. My call: after the prune, about
+  5 KB of selector text remains for each added screen view.
+
+### Affected records share addresses and instance strings
+
+- `ComponentUsageContext.entry` in `crates/mokly-model/src/review_affected.rs`
+  becomes an `Arc<ReviewEntryAddress>`, and the fields `component_id` and
+  `instance_key` of `AffectedInstance` become `Arc<str>`. `mokly-model`
+  enables the `rc` feature of `serde`, as `mokly-render` and `mokly-sidecar`
+  do. The JSON stays the same. ts-rs maps `Arc<T>` to `T` and `Arc<str>` to
+  `string`, and neither type is exported to TypeScript, so
+  `cargo xtask generate-types` writes no change.
+- `UsageView.entry` and the strings `key` and `component_id` of `InstanceLink`
+  in `crates/mokly-compare/src/comparison_views.rs` become the same shared
+  types. `affected::collect` clones the shared values into each evidence item.
+  The consumer and `reuse_usage` build them once for each view.
+- My call: the details read only the consumer path, the side, the view axes,
+  and the last instance of each item
+  (`crates/mokly-compare/src/projection_reference.rs:45-75`,
+  `crates/mokly-compare/src/projection_affected.rs:23-70`), and
+  `review_order::normalize` keys the evidence by its serialized chain, so
+  shared values change no record and no order.
+
+### Implementation and checks
+
+- The orchestrator of this workspace delegates each product milestone to the
+  `non-ui implementor` action of the `models` skill and the README edits to
+  the `docs implementor` action. No implementor session starts before the
+  performance orchestrator sends "go", because the shared Codex login is at
+  its rate limit.
+- Each product milestone adds its red tests first. A new signature or a new
+  type first gets a body or a value that gives the old behaviour, so that the
+  test compiles and fails on an assertion. After the fix, the implementor
+  breaks the change on purpose, sees each test fail, and restores it. The
+  failing outputs go under `.context/added-views-build-memory/red/`.
+- The measurements of this plan run as systemd user units with
+  `MemoryMax=6800M` and `MemorySwapMax=1500M`, one at a time, with the
+  scripts under `.context/build-memory-added-views/`.
+
+## Milestone 1: Documentation and protocol
+
+Depends on: none
+
+No requirement changes. The protocol pages already state each rule that this
+change keeps.
+
+- [x] Check each contract owner above against the design. No gap needs a
+      decision.
+- [x] Record item 4 as `plans/follow-ups/consumer-thread-css-analysis.md`.
+
+## Milestone 2: Move pairing renders only entries that can pair
+
+Depends on: 1
+
+- [ ] Red tests in `crates/mokly-compare/src/_tests_/moves_tests.rs`, with a
+      `MoveEvidence` double that counts the signature calls:
+  - [ ] `an_added_entry_with_no_removed_candidate_renders_no_signature`: a
+        base with "home" and a head with "home" and "new" pair nothing and ask
+        for no signature.
+  - [ ] `entries_of_different_kinds_render_no_signature`: a removed page and
+        an added screen pair nothing and ask for no signature on either side.
+  - [ ] `a_component_parent_with_only_removed_variants_renders_no_signature`:
+        an added component parent and a removed component variant ask for no
+        signature.
+- [ ] Add the guard to `identical()` in `crates/mokly-compare/src/moves.rs`.
+- [ ] Break the guard on purpose, see each new test fail, and restore it.
+- [ ] Run `cargo nextest run -p mokly-compare`.
+
+## Milestone 3: The build keeps one copy of the rule records
+
+Depends on: 2
+
+- [ ] Red test in `crates/mokly-compare/tests/build_pass_tests.rs`:
+      `a_build_pass_keeps_rule_records_only_in_the_classification`. A
+      fixture whose stylesheet change gives a view rule records. After
+      `compare_pass`, a classification document holds the records, and every
+      review view, also under a parent, holds none.
+- [ ] Clear the review's per-view records after `finish_comparison` in
+      `Engine::run_view_pass`.
+- [ ] Break the change on purpose, see the test fail, and restore it.
+- [ ] Run `cargo nextest run -p mokly-compare` and `cargo nextest run -p mokly-cli`.
+      The CSS engine tests, which read the review of `compare_prepared`, keep
+      their records.
+
+## Milestone 4: Observations keep only matched or unresolved selectors
+
+Depends on: 3
+
+- [ ] Red tests in `crates/mokly-css/src/_tests_/attribution_tests.rs`:
+  - [ ] `observe_keeps_only_matched_or_unresolved_selectors`: an added
+        stylesheet with one rule that matches an element and one that matches
+        none keeps one rule observation, with its matched selector only.
+  - [ ] `a_stylesheet_whose_changed_rules_match_nothing_keeps_one_marker`:
+        `observe` keeps one marker rule, and `attribute` gives the page one
+        `excluded` record with an empty selector and the entry owner.
+  - [ ] `an_unresolved_whole_sheet_keeps_its_unresolved_record`.
+- [ ] Prune in `observe_owned` and keep the marker rule. Document the marker
+      on `RuleObservation`.
+- [ ] Break the prune and then the marker on purpose, see each test fail, and
+      restore them.
+- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+
+## Milestone 5: One match proof for each distinct chain
+
+Depends on: 4
+
+- [ ] Red test in `crates/mokly-css/src/_tests_/attribution_tests.rs`:
+      `observe_keeps_one_proof_for_each_distinct_chain`. A selector that
+      matches three elements in one component region keeps one proof, and
+      one that matches elements in two regions keeps two.
+- [ ] Add the identity accessor to `ContainmentPath` and deduplicate the
+      proofs in `observe_owned`.
+- [ ] Break the deduplication on purpose, see the test fail, and restore it.
+- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+
+## Milestone 6: Observations share routes and identities
+
+Depends on: 5
+
+- [ ] Change `RuleObservation.stylesheet` to `Arc<str>` and
+      `RuleObservation.identity` to `Arc<RuleIdentity>`, with deep copies
+      first, and move every user: `attribution.rs`, `attribution_records.rs`,
+      `observation.rs`, `inline_attribution.rs`, `comparison_resources.rs`,
+      `inline_styles.rs`, `owned_styles.rs`, `owned_style_instances.rs`,
+      `comparison_consumer.rs`, `rule_weight.rs`, and their tests.
+- [ ] Red tests:
+  - [ ] `crates/mokly-css/src/_tests_/attribution_tests.rs`:
+        `the_rules_of_one_view_and_stylesheet_share_one_route`.
+  - [ ] A new `crates/mokly-compare/src/_tests_/identity_interning_tests.rs`:
+        `two_views_of_one_changed_rule_share_one_identity`.
+- [ ] Make one route for each view and stylesheet, and intern the identities
+      in one interner for each comparison.
+- [ ] Break the sharing on purpose, see each test fail, and restore it.
+- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`.
+- [ ] Update the attribution paragraphs of `crates/mokly-css/README.md`: what
+      `observe` keeps, the marker rule, and the shared routes and
+      identities. Action: `docs implementor`.
+
+## Milestone 7: Affected records share addresses and instance strings
+
+Depends on: 6
+
+- [ ] Change the types with deep copies first: `ComponentUsageContext.entry`
+      to `Arc<ReviewEntryAddress>`, `AffectedInstance` to `Arc<str>` fields,
+      `UsageView.entry`, and the `key` and `component_id` of `InstanceLink`.
+      Enable the `rc` feature of `serde` in `crates/mokly-model/Cargo.toml`.
+      Move every user: `affected.rs`, `comparison_consumer.rs`,
+      `reuse_usage.rs`, `projection_reference.rs`, and the projection tests.
+      `review_order.rs` reads the path and the chain through the pointers.
+- [ ] Red test in a new `crates/mokly-compare/src/_tests_/affected_sharing_tests.rs`:
+      `evidence_items_share_the_view_address_and_instance_strings`. One view
+      with a nested impacted instance gives items whose context address is
+      the usage view's allocation and whose chain strings are the usage
+      links' allocations.
+- [ ] Share the values in `affected::collect`, the consumer, and
+      `reuse_usage`.
+- [ ] Break the sharing on purpose, see the test fail, and restore it.
+- [ ] Run `cargo xtask generate-types` and check that it writes no change.
+- [ ] Run `cargo nextest run -p mokly-model -p mokly-compare -p mokly-server -p mokly-cli`.
+- [ ] Check `crates/mokly-model/README.md` against the changed types, and
+      update it when a sentence is stale. Action: `docs implementor`.
+
+## Milestone 8: Local proof
+
+Depends on: 7
+
+Save every output, manifest, log, and count under
+`.context/added-views-build-memory/proof/`, and name the files here.
+
+- [ ] Build the release cores of `main` and of the branch head. Run
+      `npm run build` once, and run both cores with the same package build,
+      because this change touches no package.
+- [ ] Run each build below twice with the `main` core first, and compare the
+      two runs with the same method. When `main` differs from itself, report
+      the difference to the performance orchestrator before the comparison
+      with the branch.
+- [ ] Byte proof against `main`, each with an empty `diff -r --no-dereference`
+      and an equal manifest of type, mode, size, and SHA-256 for every path:
+  - [ ] #709 at `fa86dd8b1` with `--base 9d94cdcc`.
+  - [ ] #709 with `--base d4af7873d`.
+  - [ ] `examples/basic` with `--no-changes`.
+  - [ ] `examples/basic` with `--base e7631becf`, the commit before #714
+        changed it.
+- [ ] For the same four builds: standard error equal byte for byte, and
+      standard output equal after masking durations only.
+- [ ] The all-added build of #709 (`--base 641a12f43`) on the branch finishes
+      under the unit limits with four sidecars and no local guard. Record its
+      peak, the core RSS at the end of the pass, and the core RSS in the
+      closing.
+- [ ] Apply the measurement patch to the branch locally and record the counts
+      of the all-added build: observations at the last view, rule records,
+      affected evidence items, and their bytes.
+- [ ] Send the final source SHA and the proof to the performance orchestrator
+      for O1 and O2.
+
+## Milestone 9: Verification, commit, review, and pull request
+
+Depends on: 8
+
+- [ ] Run `cargo xtask check --suite repository`, then the complete gate
+      `cargo xtask check`, or the remote run of
+      `docs/protocol/remote-verification.md` when a local tool is missing.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings, then
+      apply the fix rule: fix the `fix now` findings, record follow-up items
+      under `plans/follow-ups/` for the rest, re-review once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.

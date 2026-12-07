@@ -201,6 +201,7 @@
   an earlier mismatch between Serve's MIME lookup and the generated asset
   table. The shared delivery lookup fixed that mismatch on 2026-11-25.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: it moves `comparison_resources::evidence` off the consumer. Whichever lands second carries the change of the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C reads embedded documents from the closure, so it waits for this
     fix, and it needs the address rules of E here.

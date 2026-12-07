@@ -60,6 +60,7 @@
 - **Wider fix:** B. Every build read that can start a sidecar request then goes through one admission path.
 - **Previous examples:** Commit `b358a9959` of 2026-12-04, which gave the slot reads their side permits to stop frequent root changes.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same consumer step. That item moves the CSS analysis off the consumer, so the two fixes should agree on where the reads of the CSS evidence take their permits.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same cause and a shared wider fix. The recovery reads after a failed read also take no side permit. The one admission path of B here can also serve the bounded recovery window of that item. The two do not conflict, because the recovery reads one side at a time.
   - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same lookup path. Embed reads also go through the render cache lookup, at `crates/mokly-graph/src/resource_access.rs:55`, so a compact entry can decode again there. Under D here, an equal-key base target takes the held head composition, which is the approach of option A there.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same sidecar requests. Its option D ends the idle sidecars after the last read, so it must stay after the last per-view comparison, which can still send requests through the memo.

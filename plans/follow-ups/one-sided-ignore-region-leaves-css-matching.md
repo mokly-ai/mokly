@@ -31,6 +31,7 @@
 - **Wider fix:** B, because one pairing for every consumer keeps them in step.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same CSS matching of one-sided views in `owned_styles.rs` and `inline_styles.rs`, which that item moves off the consumer.
   - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: A changes which frames discovery visits, so it changes the frame count of that item. Land this first or adapt the count.
   - `plans/follow-ups/ignored-css-discovery-tests-miss-a-branch.md`: it removes the `ignored` flag from `DocumentIndex::build`. This item leaves that function alone, so the two do not conflict.
   - `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes `matching_tree.rs`.

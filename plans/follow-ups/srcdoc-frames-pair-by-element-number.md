@@ -29,6 +29,7 @@
 - **Wider fix:** C, because it uses no position at all. B is the widest fix that keeps the two-sided rule.
 - **Previous examples:** `plans/follow-ups/css-documents-reference-table.md` records another case where discovery reads a frame document that the browser does not use.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: it moves `comparison_resources::evidence` off the consumer. Whichever lands second carries the change of the other.
   - `plans/follow-ups/ignored-css-discovery-tests-miss-a-branch.md`: same loop in discovery, and its new engine case can hold the two-frame case. Do both in one pass.
   - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark that discovery skips, so it changes which frames A counts. Land it first or adapt the count.
   - `plans/follow-ups/css-documents-reference-table.md`, `plans/follow-ups/css-evidence-skips-frame-documents.md`, and `plans/follow-ups/mixed-case-public-html.md`: they rewrite the same loop of discovery. Whichever lands second must keep the frame count of A.
