@@ -52,7 +52,7 @@ impl Harness {
         let (base_ready, base_rendered) = mpsc::channel();
         let pool = pool(calls.clone(), base_ready);
         let tree = source_tree();
-        let dependencies = source_tree();
+        let dependencies = dependency_tree();
         let head = Runtime::new(
             tree.clone(),
             dependencies.clone(),
@@ -259,16 +259,23 @@ fn render_generation(call: &Call) -> Option<&str> {
 }
 
 fn source_tree() -> Arc<Unimock> {
-    Arc::new(Unimock::new((
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(None))
-            .at_least_times(0),
+    Arc::new(Unimock::new(
         SourceTreeMock::read
             .each_call(matching!(_))
-            .answers(&|_, _| Ok(b"export default page".to_vec()))
-            .at_least_times(0),
-    )))
+            .answers(&|_, _| Ok(b"export default page".to_vec())),
+    ))
+}
+
+/// Only a head graph reads the dependency tree, so a base-only scenario leaves the stub unused.
+fn dependency_tree() -> Arc<Unimock> {
+    Arc::new(
+        Unimock::new(
+            SourceTreeMock::project
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(None)),
+        )
+        .no_verify_in_drop(),
+    )
 }
 
 fn base_side() -> Arc<BaseSide> {

@@ -38,7 +38,7 @@ const TARGET: &str = "target";
 fn a_base_generated_document_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
     let read = |session: &Session| {
@@ -66,7 +66,7 @@ fn a_base_component_fragment_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let keys = Arc::new(RenderKeys::whole(NodeKey("equal inputs".into())));
     let head = fragments(cache.clone(), keys.clone(), HEAD);
-    let base = fragments(cache.for_build_base(), keys, BASE);
+    let base = fragments(cache.for_base(), keys, BASE);
     let request = FragmentRequest {
         entry_path: "chip".into(),
         entry_title: "Chip".into(),
@@ -91,7 +91,7 @@ fn a_base_read_after_head_reuses_the_equal_key_without_rendering() {
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
 
@@ -108,7 +108,7 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_build_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(), BASE);
     let route = head.plans().keys().next().unwrap();
     let historical = base.render(route).unwrap();
     let stopped = Arc::new(AtomicBool::new(false));

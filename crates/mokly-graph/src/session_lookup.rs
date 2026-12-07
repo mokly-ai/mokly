@@ -36,26 +36,43 @@ impl Session {
             return Ok(DocumentRead::Hit(read));
         }
         let key = self.stored_key(route);
-        if let (Some(key), Some(persistence)) = (&key, &self.state.inputs.persistence)
-            && let ReadOutcome::Hit(artifact) | ReadOutcome::HitWithStoreFault(artifact) =
-                persistence.store.load(key)
-        {
-            if artifact
-                .document
-                .as_ref()
-                .is_none_or(|document| document.story_render_failure().is_none())
+        if let Some(persistence) = &self.state.inputs.persistence {
+            if let Some(head_key) = self.head_stored_key(route)
+                && persistence.store.contains(&head_key)
+                && let Some(read) = self.stored_hit(route, &head_key)
             {
-                self.state
-                    .composer
-                    .record_served(&document_composition::request(
-                        self,
-                        plan,
-                        &self.state.catalogue.model.entries[plan.entry],
-                    ));
+                return Ok(DocumentRead::Hit(read));
             }
-            return Ok(DocumentRead::Hit(RenderRead::local(artifact)));
+            if let Some(key) = &key
+                && let Some(read) = self.stored_hit(route, key)
+            {
+                return Ok(DocumentRead::Hit(read));
+            }
         }
         Ok(DocumentRead::Miss(key))
+    }
+
+    fn stored_hit(&self, route: &str, key: &StoreKey) -> Option<RenderRead> {
+        let (ReadOutcome::Hit(artifact) | ReadOutcome::HitWithStoreFault(artifact)) =
+            self.state.inputs.persistence.as_ref()?.store.load(key)
+        else {
+            return None;
+        };
+        let plan = &self.state.plans[route];
+        if artifact
+            .document
+            .as_ref()
+            .is_none_or(|document| document.story_render_failure().is_none())
+        {
+            self.state
+                .composer
+                .record_served(&document_composition::request(
+                    self,
+                    plan,
+                    &self.state.catalogue.model.entries[plan.entry],
+                ));
+        }
+        Some(RenderRead::local(artifact))
     }
 
     pub(crate) fn compose_miss(

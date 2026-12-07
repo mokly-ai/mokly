@@ -50,7 +50,7 @@ Each test builds each side from the production calls: the base runtime comes fro
 - [x] A base-first component fragment, then a head fragment request: the head renders its own fragment.
 - [x] The mode of a Serve base runtime: a runtime composed as Serve composes its head, then `for_base`, reads head renders and keeps its own renders apart.
 - [x] A stored base document: after a restart with an empty render cache, a head cache miss does not read it.
-- [ ] The base reads its own stored document after a restart, and a stored head document first. These cases pass on `main`, so Milestone 3 adds them and breaks the code on purpose to see each one fail.
+- [x] The base reads its own stored document after a restart, and a stored head document first. These cases pass on `main`, so Milestone 3 adds them and breaks the code on purpose to see each one fail.
 
 The four red tests are in `crates/mokly-render/src/_tests_/serve_render_sharing_tests.rs`. Their failures on `main`: `.context/serve-one-way-render-sharing/evidence/m2-red-run.log`.
 
@@ -58,12 +58,13 @@ The four red tests are in `crates/mokly-render/src/_tests_/serve_render_sharing_
 
 Depends on: 2
 
-- [ ] Remove `RenderCacheMode`, `Runtime::enable_build_cache_sharing`, and the opt-in in `static_setup.rs`. Select the handle as the design says.
-- [ ] Rename `for_build_base` and update its callers and doc comments.
-- [ ] Apply the store rule of the design to the store key, the lookup, the early-render listing, and the offer.
-- [ ] Update every test that the changed behaviour breaks, and name each one in the report. Remove no test.
-- [ ] Update the graph, render, and CLI READMEs.
-- [ ] Run the targeted tests of `mokly-graph`, `mokly-render`, `mokly-cli`, `mokly-server`, and `mokly-compare`, and the repository suite.
+- [x] Remove `RenderCacheMode`, `Runtime::enable_build_cache_sharing`, and the opt-in in `static_setup.rs`. Select the handle as the design says.
+- [x] Rename `for_build_base` and update its callers and doc comments.
+- [x] Apply the store rule of the design to the store key, the lookup, the early-render listing, and the offer.
+- [x] Update every test that the changed behaviour breaks, and name each one in the report. Remove no test. Only the rename touched existing tests: `build_cache_tests.rs`, `stylesheet_cache_tests.rs`, and `crates/mokly-compare/tests/build_pass_tests/support.rs`.
+- [x] Update the graph, render, and CLI READMEs, and the graph code map.
+- [x] Run the targeted tests of `mokly-graph`, `mokly-render`, `mokly-cli`, `mokly-server`, and `mokly-compare`. Logs: `.context/serve-one-way-render-sharing/evidence/m3-suite-*.log`.
+- [ ] Run the repository suite on the tree with `main` merged.
 
 ## Milestone 4: Follow-up items and status lines
 

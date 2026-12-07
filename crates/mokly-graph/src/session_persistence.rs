@@ -3,6 +3,7 @@
 use mokly_model::catalogue::EntryContent;
 
 use crate::document_store::StoreKey;
+use crate::key::NodeKey;
 use crate::planning;
 use crate::session::Session;
 use crate::workers::ValidatedView;
@@ -27,15 +28,30 @@ impl Session {
             .is_some_and(|persistence| {
                 self.stored_key(route)
                     .is_some_and(|key| persistence.store.contains(&key))
+                    || self
+                        .head_stored_key(route)
+                        .is_some_and(|key| persistence.store.contains(&key))
             })
     }
 
     pub(crate) fn stored_key(&self, route: &str) -> Option<StoreKey> {
+        let document = self.state.cache.side_key(&self.state.plans[route].key);
+        self.stored_key_for(route, &document)
+    }
+
+    pub(crate) fn head_stored_key(&self, route: &str) -> Option<StoreKey> {
+        self.state
+            .cache
+            .is_base()
+            .then(|| self.stored_key_for(route, &self.state.plans[route].key))
+            .flatten()
+    }
+
+    fn stored_key_for(&self, route: &str, document: &NodeKey) -> Option<StoreKey> {
         let persistence = self.state.inputs.persistence.as_ref()?;
         let native = persistence.store.identity()?;
-        let plan = &self.state.plans[route];
         let catalogue = &self.state.catalogue;
-        let entry = &catalogue.model.entries[plan.entry];
+        let entry = &catalogue.model.entries[self.state.plans[route].entry];
         let parent = entry
             .metadata
             .variant_of
@@ -53,7 +69,7 @@ impl Session {
             ""
         };
         Some(StoreKey::new(
-            &plan.key,
+            document,
             &format!("{}:{native}{extra}", native.len()),
         ))
     }
@@ -66,9 +82,8 @@ impl Session {
             .unwrap_or_else(|error| error.into_inner())
             .remove(&self.state.plans[route].key.0);
         if let (Some(key), Some(persistence)) = (key, &self.state.inputs.persistence) {
-            persistence
-                .store
-                .offer(key, self.state.plans[route].key.clone());
+            let document = self.state.cache.side_key(&self.state.plans[route].key);
+            persistence.store.offer(key, document);
         }
     }
 }

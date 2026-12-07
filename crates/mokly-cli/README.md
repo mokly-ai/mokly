@@ -405,8 +405,8 @@ changed.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. When the command includes Changes,
-  `static_setup` enables one-way render cache sharing from head to base. The
+  passes `CommandProfile::OneShot`. Every command with Changes gives its base
+  runtime a separate cache handle that reuses head renders one way. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the heap request that a launched sidecar receives,

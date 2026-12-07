@@ -411,7 +411,7 @@ view after the edit and counts real process starts and hello calls.
   origin. It is `None` in an original head. In a base, it holds a weak
   read-only reference to the stylesheet store of the original head, also
   when that reference is empty or expired.
-  It shares the render store in Serve. In a build with Changes, it gives
+  It shares the render store in Serve. In every command with Changes, it gives
   the base its own handle on the render cache, with head reuse under equal keys.
 - [`src/context_retention.rs`](./src/context_retention.rs) keeps the weak
   registry of Serve head PostCSS contexts in `Runtime`. `Runtime::serve_head`

@@ -1,4 +1,4 @@
-//! Build and Serve base runtimes derive their cache access from the command profile.
+//! Base runtimes share the head's services and reach the render cache through the base handle.
 
 use std::sync::Arc;
 
@@ -8,33 +8,14 @@ use mokly_source_interface::tree::SourceTree;
 use crate::runtime::Runtime;
 use crate::side::BaseSide;
 
-#[derive(Clone, Copy)]
-pub(crate) enum RenderCacheMode {
-    Shared,
-    BuildHead,
-    BuildBase,
-}
-
-impl RenderCacheMode {
-    fn for_base(self) -> Self {
-        match self {
-            Self::Shared => Self::Shared,
-            Self::BuildHead | Self::BuildBase => Self::BuildBase,
-        }
-    }
-}
-
 impl Runtime {
-    /// Select one-way render sharing for a build or publication with Changes.
-    pub fn enable_build_cache_sharing(&mut self) {
-        self.render_cache_mode = RenderCacheMode::BuildHead;
-    }
-
+    /// A base runtime reads head renders first and keeps its own renders apart, in every command.
     pub(crate) fn cache_handle(&self) -> RenderCacheHandle {
         let cache = RenderCacheHandle::new(self.cache.clone());
-        match self.render_cache_mode {
-            RenderCacheMode::Shared | RenderCacheMode::BuildHead => cache,
-            RenderCacheMode::BuildBase => cache.for_build_base(),
+        if self.head_styles.is_some() {
+            cache.for_base()
+        } else {
+            cache
         }
     }
 
@@ -59,7 +40,6 @@ impl Runtime {
             base,
             self.style_references.clone(),
         );
-        runtime.render_cache_mode = self.render_cache_mode.for_base();
         runtime.document_store = self.document_store.clone();
         runtime.from_serve_head = self.serve_head();
         runtime.watch_stylesheets = false;

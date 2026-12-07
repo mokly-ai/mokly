@@ -11,6 +11,7 @@ use mokly_graph::key::NodeKey;
 pub(crate) struct StoreDouble {
     offers: Mutex<Vec<(StoreKey, NodeKey)>>,
     documents: Mutex<BTreeMap<StoreKey, Arc<Artifact>>>,
+    loads: Mutex<Vec<StoreKey>>,
 }
 
 impl StoreDouble {
@@ -22,6 +23,14 @@ impl StoreDouble {
                 documents.insert(key, document);
             }
         }
+    }
+
+    pub(crate) fn reset_loads(&self) {
+        self.loads.lock().unwrap().clear();
+    }
+
+    pub(crate) fn load_count(&self) -> usize {
+        self.loads.lock().unwrap().len()
     }
 }
 
@@ -35,6 +44,7 @@ impl DocumentStore for StoreDouble {
     }
 
     fn load(&self, key: &StoreKey) -> ReadOutcome {
+        self.loads.lock().unwrap().push(key.clone());
         self.documents
             .lock()
             .unwrap()

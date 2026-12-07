@@ -118,3 +118,52 @@ fn a_stored_base_document_does_not_supply_a_head_after_restart() {
     );
     assert_eq!(restarted.render_counts(), (1, 0));
 }
+
+/// A base without a read of its own store key renders again after a restart.
+#[test]
+fn a_base_document_reads_its_own_store_entry_after_restart() {
+    let store = Arc::new(StoreDouble::default());
+    let first = Harness::new(store.clone());
+    let base = first.generation(&first.base, RenderMethod::Page, "base-generation");
+    base.render(PAGE_ROUTE).unwrap();
+    store.flush(&first.cache);
+    store.reset_loads();
+
+    let restarted = Harness::new(store.clone());
+    let base = restarted.generation(&restarted.base, RenderMethod::Page, "base-generation");
+    let document = base.render(PAGE_ROUTE).unwrap();
+
+    assert_eq!(
+        std::str::from_utf8(&document.bytes).unwrap(),
+        "<!doctype html><html><head></head><body>base document</body></html>"
+    );
+    assert_eq!(restarted.render_counts(), (0, 0));
+    assert_eq!(store.load_count(), 1);
+}
+
+/// A base without a probe of the head store key reads its own stored render instead.
+#[test]
+fn a_base_cache_miss_prefers_a_stored_head_document_over_its_own_entry() {
+    let store = Arc::new(StoreDouble::default());
+    let first = Harness::new(store.clone());
+    let base = first.generation(&first.base, RenderMethod::Page, "base-generation");
+    base.render(PAGE_ROUTE).unwrap();
+    store.flush(&first.cache);
+
+    let second = Harness::new(store.clone());
+    let head = second.generation(&second.head, RenderMethod::Page, "head-generation");
+    head.render(PAGE_ROUTE).unwrap();
+    store.flush(&second.cache);
+    store.reset_loads();
+
+    let restarted = Harness::new(store.clone());
+    let base = restarted.generation(&restarted.base, RenderMethod::Page, "base-generation");
+    let document = base.render(PAGE_ROUTE).unwrap();
+
+    assert_eq!(
+        std::str::from_utf8(&document.bytes).unwrap(),
+        "<!doctype html><html><head></head><body>head document</body></html>"
+    );
+    assert_eq!(restarted.render_counts(), (0, 0));
+    assert_eq!(store.load_count(), 1);
+}
