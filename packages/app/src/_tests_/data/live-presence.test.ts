@@ -40,6 +40,8 @@ function client(t: TestContext) {
     },
     visible: () => true,
     onVisibilityChange: () => () => undefined,
+    // These cases read no project after a refused socket.
+    projectReads: { listen: () => () => undefined, sent: () => 0 },
     random: () => 0.5,
   });
   return { live, sockets };
