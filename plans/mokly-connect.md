@@ -2020,14 +2020,66 @@ logins moved to "Later work" on 2026-12-04 (decision 180). The number stays.
 
 Depends on: 5, 6, 8, 9, 14
 
-- [ ] Run `mokly connect` from the workspace build against the cloud dev
+- [x] Run `mokly connect` from the workspace build against the cloud dev
       stack of `npm run dev:cloud`. Create a code, see the link online, read
       a screen through the internal route, and see the runner `hello` at a
       test handler.
+      Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
 - [ ] Run the same proof against a preview environment from an E2B sandbox,
       through the connect Service. Record the outward address of several
       sandboxes, for the risk of the exchange rate window.
+  - [x] Record the outward address of several E2B sandboxes. 13 sandboxes
+        had 13 different addresses, also five that started together.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [x] Prepare the E2B side: a script that starts sandboxes, uploads the
+        workspace binary with its viewer assets and a minimal checkout, and
+        runs `mokly connect` with the codes that it is given. Check serve
+        with a host origin in one sandbox.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [x] Check the connect routes of the preview of pull request #750 from
+        E2B sandboxes, which needs no access: an unknown code gets 400
+        `connect-code-invalid`, and a bad link token gets 401
+        `connect-token-invalid`.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [ ] Run the exchange, the online link, a screen request through the
+        internal route, the replacement (4409) and a replica stop (1001)
+        against that preview. Waits for decision 214.
 - [ ] Save the evidence under `.context/mokly-connect/`.
+
+My calls of 2026-12-07 in the workspace of the live proof:
+
+- A second replica process gives the runner channel a test handler. The
+  proof tool builds the link listener as `mkc-api` does, with a test runner
+  handler, and takes the API port after the API stops. Reason: the API
+  registers no runner handler until agents-panel Milestone 10, and the move
+  from one replica to the next also proves the reconnect.
+- The store creates the stand-in project and each code, through
+  `insert_organization`, `insert_project` and `ConnectService::create_code`,
+  in a fresh database. A random sandbox ID stands in for the sandbox record,
+  as Milestone 7 allows.
+- Claude Code 2.1.318, the version that the runner checks, comes first on
+  `PATH`. Reason: the `hello` then offers `claude`, as the session template
+  of v1 will.
+- After a stop of the API, only the API starts again, with
+  `scripts/cloud/dev-api.sh`. Reason: the build of `npm run dev:cloud` fails
+  with `Text file busy` while `connect` runs the workspace binary, as
+  [the follow-up item](./follow-ups/dev-cloud-build-replaces-running-serve-binary.md)
+  records.
+- The E2B sandboxes use a minimal checkout whose `origin` is this repository
+  and whose configuration is `mokly.config.json`, the path of the seeded
+  preview project, on the template `mokly-build-v11`. Reason: the workspace
+  build links the host glibc and needs 2.38 or newer, and the public `base`
+  template has 2.36. A released CLI needs 2.28.
+- The runner `hello` stays a local check. Reason: no preview has a runner
+  handler until agents-panel Milestone 10.
+- A rerun of the cancelled privileged Preview run deploys the preview of
+  #750. Reason: two pushes cancelled both such runs before they had jobs, as
+  [the follow-up item](./follow-ups/preview-runs-cancel-privileged-deploy.md)
+  records.
+
+Evidence of the branch: `.context/mokly-connect/m12/` in its workspace, with
+the local proof in `main/README.md`, the E2B runs in `e2b/SUMMARY.md`, and the
+access needs of the preview proof in `step2-preview-runbook.md`.
 
 ## Milestone 13: Verification, commit, review, and pull request
 
