@@ -1773,21 +1773,24 @@ Depends on: 8
       `docs/protocol/cloud/connected-machines.md`. My call of 2026-12-04,
       from item 274 of the Milestone 8 review (B with C).
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
-- [ ] Build the cap as one admission step under the link registry lock that
+- [x] Build the cap as one admission step under the link registry lock that
       takes a shutdown-wait token before the 101, so that two upgrades at the
       cap cannot both get in. A stopping replica refuses in the same step, by
       decision 203 D.
-      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx` and
+      `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
   - [x] Build the admission step under the link registry lock: it counts the
         socket and takes its shutdown-wait token before the 101.
         Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
-  - [ ] Decision 203 D: refuse an upgrade on a stopping replica in the same
+  - [x] Decision 203 D: refuse an upgrade on a stopping replica in the same
         step with 503 `unavailable`, and run the step before the token
         lookup, as the upgrade table orders it. Close
         `plans/follow-ups/connect-upgrade-after-shutdown-wait.md` with it.
-- [ ] Decision 208 D: stop the chart render in `mkc.validate` when
+        Branch: `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
+- [x] Decision 208 D: stop the chart render in `mkc.validate` when
       `api.connectPort` equals `api.port`, or 9090 in Cloud SQL mode, with
       one rejection case for each in `infra/helm/tests`.
+      Branch: `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
 - [x] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
@@ -1907,6 +1910,31 @@ Cloud SQL proxy sidecar, so 2,048 MiB needs at least 0.3077 vCPU, and 308m is
 the smallest whole value. The branch deleted the follow-up item of decision
 209, updated the items that quoted the old memory, and recorded the wider fix
 G of the decision as its own follow-up item.
+
+My calls of 2026-12-07, made while branch
+`calummoore/mokly-connect-203-d-and-208-d-nk9e` built decisions 203 D and
+208 D:
+
+- One `UpgradeError::Unavailable` answers the stop and the cap. Reason: no
+  caller branches on the cause, and both refusals are 503 `unavailable`.
+- An upgrade that the admission step admitted before the stop keeps its slot
+  through its token lookup. With a good token it answers 101, and its socket
+  closes with 1001 at once, inside the shutdown wait. Reason: the decision
+  names one step, and the shutdown wait already covers each admitted upgrade.
+- The upgrade takes no shutdown-wait token before the admission step. Reason:
+  no await runs before the step, and the token of the admission covers the
+  token lookup.
+- The rejection cases of 208 D run from `infra/helm/tests/connect_contract.py`,
+  which `check.py` calls, and one more case renders `api.connectPort: 9090` in
+  namespace mode. Reason: `build_contract.py` runs its own rejected renders in
+  the same way, `check.py` already had 392 lines, and without the namespace
+  case no test fails when the check ignores the database mode.
+- The branch deleted `connect-upgrade-after-shutdown-wait.md` and
+  `connect-port-can-stop-api-startup.md`, the follow-up items of finding 361
+  and of decision 208, and updated the items that linked them. Decision 208
+  rejected its wider fix E, so no item records it.
+
+Evidence of the branch: `.context/mokly-connect/203-208/` in its workspace.
 
 ## Milestone 10: Link notices
 
