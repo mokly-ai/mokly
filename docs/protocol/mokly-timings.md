@@ -1,6 +1,6 @@
 # Startup Diagnostics And Scale Fixtures
 
-Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it.
+Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. A `build` or `publish` with Changes does not emit `output.views` yet, and its view pass runs under `review.compare-views` in `changes.classify`. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) emits the pass span for that build. A `build` or `publish` without Changes, and one whose base preparation makes Changes unavailable, still emit a head `review.capture-side` span and no `output.views`. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) runs their view pass.
 
 ## Opt-In Timings
 
@@ -62,11 +62,12 @@ its files are installed. Its Serve duration includes queue time.
 | `review.base-extraction`                         | the base source key, the cache lookup, and the extraction when no complete entry exists; carries `action`, `reuse` or `extract`      |
 | `review.base-dependencies`                       | the dependency tier decision and, in the second tier, the bounded install; the end carries `tier`                                    |
 | `review.compare-views`                           | the comparison loop; its `counts` record carries `views`, `admittedViews`, `unchanged`, `changed`, and `ignoredOnly`                 |
-| `review.capture-side`                            | base validation and bounded capture or reuse; completed counts carry `views`, `uncapturedViews`, `retainedBytes`, and `encodedBytes` |
+| `review.capture-side`                            | Serve's base validation and bounded capture or reuse; counts carry `views`, `uncapturedViews`, `retainedBytes`, and `encodedBytes`   |
 | `review.resource-graph`                          | reference discovery and transitive traversal for one view or document side                                                           |
 | `review.css-analysis`                            | the parse, diff, match, and reduce pass for one changed stylesheet and one document pair, cache hits included                        |
 | `review.capture`                                 | one on-demand comparison generation, or the static comparison generation of `build`                                                  |
-| `output.write`                                   | the static output transaction: `output.stage`, `output.install`, `output.rollback` after a failed install, `output.cleanup`          |
+| `output.write`                                   | the output transaction: `output.views`, `output.stage`, `output.install`, `output.rollback` after a failed install, `output.cleanup` |
+| `output.views`                                   | the view pass of `build` or `publish` with the closing validation of each side; carries the counts and sums of the pass              |
 | `output.fingerprint`, `output.input-digests`     | selected root capture and later inventoried source digests; carry `inputPaths` and `retainedBytes`                                   |
 | `output.recheck`                                 | final selected membership, identity, and live digest verification; carries `inputPaths` and `retainedBytes`                          |
 | `output.input-read`                              | a static captured-tree read; carries `action` (`private` or `public`), `readBytes`, and `retainedBytes`                              |
@@ -114,8 +115,8 @@ including failed compilations. Replay and evaluation-only reuse add no
 `esbuild` count. These records contain no authored data.
 
 `render.cache` carries `event: "counts"` once for each `serve.background`,
-`changes.classify`, `review.capture-side`, `review.compare-views`, and
-`output.write` span. It comes before that span's end record, also when the
+`changes.classify`, `review.capture-side`, `review.compare-views`, `output.views`,
+and `output.write` span. It comes before that span's end record, also when the
 span ends with `error`. Its `parentId` is that span, and `phase` names the
 span's stage. Between the start and the end of the span, `hits` counts the
 render cache lookups that either tier served. `restores` counts the lookups

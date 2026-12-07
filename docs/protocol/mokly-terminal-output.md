@@ -1,5 +1,7 @@
 # CLI Terminal Output
 
+Status: `build` and `publish` with Changes do not report the `Preparing catalogues` phase yet. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) adds it.
+
 ## Scope
 
 This contract defines the user-visible terminal behaviour of the `mokly` CLI
@@ -24,8 +26,7 @@ Every invocation selects one reporter before command work starts:
 
 Unknown `MOKLY_OUTPUT` values have no effect. For the other commands, for help
 and version, and for a command line that fails to parse, `json` has no effect,
-like an unknown value. Mode selection does not control
-colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
+like an unknown value. Mode selection does not control colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
 mode and render no progress. Plain mode is the automation contract. Rich mode is the interactive
 developer experience. Stdin is never claimed in plain mode.
 
@@ -72,8 +73,8 @@ an immediate phase-label update, so a shorter label replaces every character
 of a longer one. Before any event, warning, diagnostic, error, or success
 line, the reporter performs the same erase. Completing a phase replaces the
 spinner with one durable line; failing or abandoning a phase clears it first.
-Shutdown always clears the timer and the current line. The comparing label
-also names the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
+Shutdown always clears the timer and the current line. The `Comparing with <base>` and
+`Preparing catalogues` labels also name the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
 
 When output is forced rich through a non-TTY pipe, progress frames are not
 animated. The starting line and the durable completion lines stay observable
@@ -120,8 +121,7 @@ interactive stdin. Serve then reports its lifecycle boundaries:
 Counts come from the catalogue model, include saved variants in their parent's kind, and omit zero-valued kinds.
 Unavailable Changes says `! Changes unavailable` with its reason and keeps All browsable.
 Base diagnostics follow [base preparation](./mokly-base-preparation.md#shared-render-runtime).
-Serve reports each state's
-[build warnings](./mokly-build-warnings.md) immediately before
+Serve reports each state's [build warnings](./mokly-build-warnings.md) immediately before
 `Catalogue ready`; later renders print only new warnings, and the `base-dependencies`
 warning of the [comparison contract](./mokly-comparison.md#sides) prints before
 `Changes ready`. `Changes ready` reports the
@@ -177,8 +177,8 @@ The [cache output contract](./mokly-terminal-cache.md) owns the directory line a
 
 ## One-Shot Commands
 
-Rich `build` and `publish` report only the phases they perform, with
-outcome-oriented labels: `Loading configuration`, `Rendering catalogue`,
+Rich `build` and `publish` report only the phases they perform, with outcome-oriented
+labels: `Loading configuration`, `Preparing catalogues`, `Rendering catalogue`,
 `Comparing with <base>`, `Writing static output`, `Preparing upload`, and
 `Uploading catalogue`. Ready and unavailable Changes end with the measured duration.
 The rich spinner also shows render counts, and plain `build` and `publish`
