@@ -1072,10 +1072,13 @@ where it says so.
   `connect` refuses with one plain line. v1 tests Linux only.
 - **The end.** `SIGINT`, `SIGTERM`, or `SIGHUP` sends the goodbye, stops each
   running turn, stops serve, and exits with code 0. A signal within one second
-  of the first is a copy of it. A later signal exits at once. Changed on
-  2026-12-04 by the fixes after merge of Milestone 6: `SIGHUP` counts, as in
-  serve, and copies count once, as in build, because a closed terminal and the
-  npm launcher send copies.
+  of the first is a copy of it. A later signal kills each agent process and
+  ends serve at once, and `connect` exits after each agent process has exited.
+  Changed on 2026-12-04 by the fixes after merge of Milestone 6: `SIGHUP`
+  counts, as in serve, and copies count once, as in build, because a closed
+  terminal and the npm launcher send copies. Changed on 2026-12-06 by decision
+  207 A: `connect` waits for the exit of each agent process before it deletes
+  its run folder.
 - **An end from the host.** The host closes the link when the sandbox record
   ends: the sandbox is lost (decision 151 A) or destroyed. `connect` then
   logs the reason, stops serve, and exits. A pause is not an end.
@@ -1408,11 +1411,19 @@ The plan orchestrator's calls of 2026-12-04, on items of the branch:
 
 Evidence of the branch: `.context/mokly-connect/m6-fix/` in its workspace.
 
-- [ ] Decision 207 A: in `Firna-AI/agent-runner`, keep each agent's group
+- [x] Decision 207 A: in `Firna-AI/agent-runner`, keep each agent's group
       leader unreaped until the final group signal, in one change with the
       force-stop operation of item 301's follow-up, test it, and merge it
       there. Then move the pin of the four runner crates in `Cargo.toml` and
       `Cargo.lock` to the merged commit, and run the connect tests.
+      Branch: `calummoore/mokly-connect-207-a-pin-move-and-force-bo9u`.
+- [x] Use the force stop of agent-runner in `connect`: one `AgentProcesses`
+      handle for every runner start of the run, and a force stop that
+      `connect` awaits before it returns, on every path. So a second stop
+      signal kills every agent process, and `connect` waits for each exit
+      before it deletes its run folder. Remove the limit from the status line
+      of `docs/protocol/mokly-connect.md`.
+      Branch: `calummoore/mokly-connect-207-a-pin-move-and-force-bo9u`.
 
 - [x] Decision 206 E: at start, before any thread starts, `connect` keeps only
       the absolute entries of `PATH` and `LD_LIBRARY_PATH`, and removes a
@@ -1444,6 +1455,29 @@ TODOs above:
   compiles all of that code into the binary.
 
 Evidence of the branch: `.context/mokly-connect/181c/` in its workspace.
+
+My calls of 2026-12-06 in the workspace of the 207 A pin move and force stop,
+for the two TODOs of decision 207 A above. agent-runner PR #24 merged the reap
+order and the force stop at `00656b3`.
+
+- All five agent-runner Git dependencies move, `runner-receiver` included.
+  Reason: each revision is its own Cargo source, so an old pin brings a second
+  copy of the runner protocol types.
+- `ComposedRunner` holds one `AgentProcesses` handle and gives a clone to each
+  `Composition`. Reason: the supervisor starts a new runner after each early
+  exit, and an agent process of an earlier start can still run.
+- `connect` awaits the force stop on every path, after its session ends.
+  Reason: one place covers every path, and after a graceful stop the call ends
+  only an agent process that is left.
+- The force stop has no time limit. Reason: a limit lets the run folder go
+  while an agent process still runs and uses it.
+- The one-second runtime wait of item 324 D stays, for the other tasks, such
+  as the wait for serve. Reason: the agent processes no longer depend on it.
+- The status line of `docs/protocol/mokly-connect.md` goes, and
+  `docs/protocol/mokly-connect-agents.md` states the deletion after each exit.
+  Reason: the forced stop now waits for each agent process.
+
+Evidence of the branch: `.context/mokly-connect/207-a/` in its workspace.
 
 ## Milestone 7: Codes and links in Postgres
 

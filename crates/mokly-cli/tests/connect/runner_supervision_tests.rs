@@ -111,6 +111,8 @@ impl EmbeddedRunner for FailOnce {
         shutdown.await;
         Ok(())
     }
+
+    async fn force_stop_agents(&self) {}
 }
 
 struct HoldStop(mpsc::UnboundedSender<oneshot::Sender<()>>);
@@ -131,4 +133,6 @@ impl EmbeddedRunner for HoldStop {
         stop.await.unwrap();
         Ok(())
     }
+
+    async fn force_stop_agents(&self) {}
 }

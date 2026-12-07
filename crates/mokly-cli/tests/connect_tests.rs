@@ -43,6 +43,8 @@ mod runner_backend;
 mod runner_config_tests;
 #[path = "connect/runner_fixture.rs"]
 mod runner_fixture;
+#[path = "connect/runner_restart_shutdown_tests.rs"]
+mod runner_restart_shutdown_tests;
 #[path = "connect/runner_shutdown_tests.rs"]
 mod runner_shutdown_tests;
 #[path = "connect/runner_supervision_tests.rs"]

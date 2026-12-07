@@ -3,9 +3,9 @@
 //! The signal source starts before the runtime and stays registered through
 //! run folder cleanup. It can collect signals while the command thread blocks.
 //!
-//! After the command returns, the lifecycle gives the runtime up to one
-//! second to drop its tasks. Dropping a runner agent task ends its process
-//! group. The lifecycle deletes the run folder after this wait.
+//! The command ends its agent processes before it returns. After the command
+//! returns, the lifecycle gives the other runtime tasks up to one second to
+//! end. The lifecycle deletes the run folder after this wait.
 
 use std::pin::pin;
 use std::sync::Arc;

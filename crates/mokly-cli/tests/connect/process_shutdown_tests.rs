@@ -7,7 +7,8 @@ use mokly_cli::connect::stop::SIGNAL_COPY_WINDOW;
 use mokly_link::wire::status::StatusLine;
 use runner_core::protocol::events::{BuiltinEvent, Event};
 use runner_core::protocol::wire::Count;
-use rustix::process::Signal;
+use rustix::io::Errno;
+use rustix::process::{Pid, Signal, test_kill_process};
 use tempfile::TempDir;
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
@@ -25,7 +26,7 @@ use super::runner_fixture::UNUSED_GATEWAY;
 async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_folder() {
     let checkout = TempDir::new().unwrap();
     let home = TempDir::new().unwrap();
-    let (_child, mut monitor, run_folder) = guarded(async {
+    let (_child, mut monitor, run_folder, pid) = guarded(async {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let stub_bin = home.path().join("bin");
         claude::install(
@@ -61,6 +62,8 @@ async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_f
             Event::Builtin(BuiltinEvent::TurnStarted(_))
         ) {}
         let (monitor, _) = listener.accept().await.unwrap();
+        let pid = claude::record(checkout.path())["pid"].as_u64().unwrap();
+        let pid = Pid::from_raw(i32::try_from(pid).unwrap()).unwrap();
         let run_folder = child.run_folder();
 
         child.signal(Signal::HUP);
@@ -76,7 +79,7 @@ async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_f
         sleep(SIGNAL_COPY_WINDOW).await;
         child.signal(Signal::INT);
         assert_eq!(child.wait().await.code(), Some(0));
-        (child, monitor, run_folder)
+        (child, monitor, run_folder, pid)
     })
     .await;
 
@@ -84,6 +87,11 @@ async fn connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_f
     assert!(
         matches!(read, Ok(Ok(0))),
         "Claude survived the forced Connect exit: {read:?}"
+    );
+    assert_eq!(
+        test_kill_process(pid),
+        Err(Errno::SRCH),
+        "Connect exited before reaping the active agent"
     );
     assert!(
         !run_folder.try_exists().unwrap(),

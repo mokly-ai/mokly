@@ -126,7 +126,7 @@ pub(super) fn run(
             groups: groups.clone(),
         },
         probe: &SystemProbe { groups },
-        runner: &ComposedRunner,
+        runner: &ComposedRunner::default(),
         mcp: &SystemMcpFile,
         checkout_reader,
         link_pause: &TokioPause,

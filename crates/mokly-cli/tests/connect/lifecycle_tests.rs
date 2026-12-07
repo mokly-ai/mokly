@@ -18,22 +18,25 @@ use super::run_tests::next_serve;
 use super::signal_fixture::ControlledSignals;
 
 #[tokio::test]
-async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent() {
+async fn connect_second_signal_waits_for_force_stopped_agents_before_deleting_run_folder() {
     guarded(async {
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let inputs = prepared(&host.endpoint);
         let run_folder = run_folder(&inputs).to_owned();
         let (started, mut agent_started) = mpsc::unbounded_channel();
         let (stopping, mut runner_stopping) = mpsc::unbounded_channel();
+        let (force_stopping, mut runner_force_stopping) = mpsc::unbounded_channel();
         let second_delivered = CancellationToken::new();
         let still_stopping = CancellationToken::new();
         let agent_drop = Arc::new(AgentDrop::default());
         let runner = Arc::new(HeldRunner {
             started,
             stopping,
+            force_stopping,
             second_delivered: second_delivered.clone(),
             still_stopping: still_stopping.clone(),
             agent_drop: agent_drop.clone(),
+            run_folder: run_folder.clone(),
         });
         let (source, signals, _deliveries) = ControlledSignals::channel(second_delivered);
         let mut run = RunningLifecycle::start(inputs, runner, Box::new(source), agent_drop);
@@ -57,24 +60,37 @@ async fn connect_second_signal_ends_while_the_stop_is_held_and_drops_each_agent(
         );
 
         signals.send(1_000).unwrap();
-        let finished = tokio::select! {
-            result = &mut run.finished => Some(result.unwrap()),
-            _ = still_stopping.cancelled() => None,
+        let force_release = tokio::select! {
+            result = &mut run.finished => panic!(
+                "Connect returned before force stop released the agent: {result:?}"
+            ),
+            _ = still_stopping.cancelled() => panic!(
+                "The runner kept handling the second signal instead of waiting for force stop"
+            ),
+            release = runner_force_stopping.recv() => release.expect(
+                "Connect did not start the runner force stop"
+            ),
         };
-        assert!(
-            finished.is_some(),
-            "Connect kept waiting for the runner after the second signal"
+        assert_eq!(
+            run.finished.try_recv(),
+            Err(oneshot::error::TryRecvError::Empty),
+            "Connect returned before force stop released the agent"
         );
-        let finished = finished.unwrap();
+        assert_eq!(
+            force_release.send(()),
+            Ok(()),
+            "force stop did not wait for the agent"
+        );
+        let finished = (&mut run.finished).await.unwrap();
         run.thread.join().unwrap();
         assert_eq!(finished.status, 0);
         assert!(
             finished.agent_dropped,
-            "Connect must drop the agent task before it returns"
+            "Connect must end the agent through force stop before it returns"
         );
         assert!(
             finished.run_folder_existed_at_drop,
-            "Connect deleted the run folder before the agent task dropped"
+            "Connect deleted the run folder before the agent ended"
         );
         assert_eq!(release.send(()), Err(()));
         assert!(!run_folder.try_exists().unwrap());

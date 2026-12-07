@@ -403,8 +403,12 @@ The binary embeds the agent runner. On Unix, `mokly-cli` depends on the
 agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
 `runner-transport` at one pinned Git commit. The command runs the runner over
 the runner channel of the link. When the runner stops early, the command
-prints a warning and starts it again after a delay from 1 to 30 seconds. The
-runner starts helper processes of the same binary with the hidden arguments
+prints a warning and starts it again after a delay from 1 to 30 seconds. Each
+runner start registers its agent processes in one shared
+`runner_cli::AgentProcesses` handle. On every path, before the command
+returns, `AgentProcesses::force_stop` kills each agent process that is left
+and waits for each exit, with no time limit. The runner starts helper
+processes of the same binary with the hidden arguments
 `connect --runner-helper mcp` and `connect --runner-helper git-credential`.
 The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
@@ -755,12 +759,11 @@ changed.
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
   runtime with those signals. After the command returns, it gives the runtime
-  up to one second to drop its tasks. Each agent task that the runtime drops
-  ends its agent process group. When the runtime does not drop an agent task
-  in that second, the agent process group of that task can keep running after
-  `connect` exits. Then `run` deletes the run folder, and it writes the cause
-  of a failed deletion through the current redacting reporter of
-  `WarningSink`. It keeps the stop signals open until after the deletion.
+  up to one second to drop the tasks that are left. The agent processes do not
+  depend on that second, because the command has already waited for each of
+  them to exit. Then `run` deletes the run folder, and it writes the cause of a
+  failed deletion through the current redacting reporter of `WarningSink`. It
+  keeps the stop signals open until after the deletion.
 - [`src/connect/signals.rs`](./src/connect/signals.rs) defines `StopSignals`,
   the stop signals of one run, and `SignalSource`, which opens them.
   `StopSignals::next` returns the time of the next delivery in milliseconds,
@@ -774,7 +777,13 @@ changed.
   inputs, `Services`, the injected boundaries, and `ConnectRun`, which
   `Services` implements. `Services` opens the fixed origin and exchanges the
   code, then runs the link, the serve and runner supervisors, and the branch
-  watcher together, so that serve stops only after the runner.
+  watcher together, so that serve stops only after the runner. `Services::run`
+  awaits `EmbeddedRunner::force_stop_agents` before it returns, after a forced
+  stop, a graceful stop, an end from the host, a refused exchange, or a stop
+  before the exchange. A forced stop drops the session first. After a graceful
+  stop or an end from the host, the runner has already closed its agents, so
+  the call ends only an agent process that is left, such as one of an earlier
+  runner start.
   [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
   the code, and the label.
   [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
@@ -806,7 +815,15 @@ changed.
   [`supervisor.rs`](./src/connect/runner/supervisor.rs) defines
   `EmbeddedRunner`, its `ComposedRunner` over `runner_cli::Composition`, and
   `RunnerSupervisor`, which writes the MCP file once and starts the runner
-  again after each early stop.
+  again after each early stop. `ComposedRunner` holds one
+  `runner_cli::AgentProcesses` handle and gives a clone to each `Composition`
+  that it runs, through `Composition::with_agent_processes`. So one handle
+  registers the agent processes of every runner start of the run.
+  `ComposedRunner` implements `EmbeddedRunner::force_stop_agents` with
+  `AgentProcesses::force_stop`, which sends `SIGKILL` at once to the group of
+  each registered agent process. That call returns after each of those
+  processes has exited and been reaped, and after the runner has tried to
+  remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
   state and MCP paths. It builds the runner `Settings` from `Prepared`.

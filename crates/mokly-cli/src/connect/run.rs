@@ -80,6 +80,7 @@ pub struct Services<'a> {
 #[async_trait]
 pub trait ConnectRun: Send + Sync {
     /// Run until the host ends the link, a signal arrives, or an exchange fails.
+    /// Before returning, end each agent process that still runs and wait for its exit.
     async fn run(
         &self,
         prepared: &Prepared,
@@ -105,11 +106,13 @@ impl ConnectRun for Services<'_> {
             style,
             redactor,
         };
-        tokio::select! {
+        let status = tokio::select! {
             biased;
             _ = stop.forced.cancelled() => 0,
             status = self.session(prepared, lines, stop, &output) => status,
-        }
+        };
+        self.runner.force_stop_agents().await;
+        status
     }
 }
 

@@ -33,11 +33,11 @@ mokly-static = { path = "crates/mokly-static" }
 mokly-watch = { path = "crates/mokly-watch" }
 
 # Agent runner embedded by the Unix connect command.
-runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ae0c8c4453c785fa4b430ba3d3f8bf2e7c492f65" }
-runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ae0c8c4453c785fa4b430ba3d3f8bf2e7c492f65" }
-runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ae0c8c4453c785fa4b430ba3d3f8bf2e7c492f65" }
-runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ae0c8c4453c785fa4b430ba3d3f8bf2e7c492f65" }
-runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ae0c8c4453c785fa4b430ba3d3f8bf2e7c492f65" }
+runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "00656b386fe71562c60dc9aee13cc322e328f4f8" }
+runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "00656b386fe71562c60dc9aee13cc322e328f4f8" }
+runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "00656b386fe71562c60dc9aee13cc322e328f4f8" }
+runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "00656b386fe71562c60dc9aee13cc322e328f4f8" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "00656b386fe71562c60dc9aee13cc322e328f4f8" }
 
 # Mokly Cloud crates and their shared dependencies.
 utoipa = { version = "6.0.0", features = ["uuid", "chrono", "preserve_order", "preserve_path_order"] }

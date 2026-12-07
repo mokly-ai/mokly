@@ -259,4 +259,6 @@ impl EmbeddedRunner for IdleRunner {
         shutdown.await;
         Ok(())
     }
+
+    async fn force_stop_agents(&self) {}
 }
