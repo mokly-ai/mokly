@@ -84,6 +84,10 @@ Assembly projects the workspace of each current detail as one task on the
 render workers, so the base views that different details read render at the
 same time. It applies the results in path order and returns the error of the
 earliest failed path.
+Closing assembly stamps the id of each entry detail and encodes its file as one
+task on the render workers. It uses the generation's ordered stream, so it holds
+only a window of encoded details and writes their files in path order. A failed
+write or a cancellation stops the stream, so no later detail file is written.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -105,7 +109,10 @@ inside the repository. A difference returns `InputsChanged`.
 After the CLI expands the roots, `Transaction::protect_roots` adds the roots
 from `main.*` and the authored inputs to the output boundary and checks the
 output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
-Capture rejects a different digest before document callbacks. PostCSS witnesses
+Capture rejects a different digest before document callbacks. A stylesheet
+module is the exception: its bytes belong to stylesheet processing, and a
+reused bundle can hold an older digest. Capture keeps the digest of the build's
+own read of the stylesheet, and the final check compares it with the live file. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
 and at final verification. Pinned historical sources use their Git digests
@@ -207,6 +214,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
   deployment identity from recorded digests and writes the index and entry
   details.
+- [`src/detail_files.rs`](./src/detail_files.rs) stamps and encodes each entry
+  detail on the render workers and writes the detail files in path order.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.

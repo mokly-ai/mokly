@@ -236,7 +236,6 @@
     head read never takes a base render under an equal key. Option A here
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

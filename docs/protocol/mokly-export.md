@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both.
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture, and their strict check still runs before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass.
 
 ## Scope
 
@@ -128,18 +128,16 @@ Changes; Serve's watcher ignores the same paths.
 `build` validates the output boundary and the existing ownership marker, and
 reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
-renders. It resolves the base commit without changing the checkout. With
-`--strict`, a warning fails a build without Changes before any write. A build
-with Changes writes to its private stage during the
-[view pass](./mokly-build-pass.md). With `--strict`, a warning fails such a
-build after the view pass and before installation, so its output directory
-stays unchanged.
+renders. It resolves the base commit without changing the checkout. Every
+build writes to its private stage during the
+[view pass](./mokly-build-pass.md), with or without Changes. With `--strict`,
+a warning fails the build in its
+[closing work](./mokly-build-pass-closing.md#closing-work), after the view
+pass and before installation, so its output directory stays unchanged.
 
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,
-while it writes that file. In a build without Changes, it holds at most twice
-the worker count of rendered views, which wait for their turn in route order.
-A build with Changes holds its views in the
+while it writes that file. It holds its views in the
 [window of the view pass](./mokly-build-pass.md#window). The comparison output holds
 at most 16 MiB of before documents that repeat a current document, until it
 knows which ones the before side embeds. The output also holds up to 8 MiB

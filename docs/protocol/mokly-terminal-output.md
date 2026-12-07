@@ -1,5 +1,7 @@
 # CLI Terminal Output
 
+Status: `build` and `publish` with Changes do not report the `Preparing catalogues` phase yet. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) adds it.
+
 ## Scope
 
 This contract defines the user-visible terminal behaviour of the `mokly` CLI
@@ -69,8 +71,8 @@ an immediate phase-label update, so a shorter label replaces every character
 of a longer one. Before any event, warning, diagnostic, error, or success
 line, the reporter performs the same erase. Completing a phase replaces the
 spinner with one durable line; failing or abandoning a phase clears it first.
-Shutdown always clears the timer and the current line. The comparing label
-also names the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
+Shutdown always clears the timer and the current line. The `Comparing with <base>` and
+`Preparing catalogues` labels also name the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
 
 When output is forced rich through a non-TTY pipe, progress frames are not
 animated. The starting line and the durable completion lines stay observable
@@ -174,8 +176,8 @@ The [cache output contract](./mokly-terminal-cache.md) owns the directory line a
 
 ## One-Shot Commands
 
-Rich `build` and `publish` report only the phases they perform, with
-outcome-oriented labels: `Loading configuration`, `Rendering catalogue`,
+Rich `build` and `publish` report only the phases they perform, with outcome-oriented
+labels: `Loading configuration`, `Preparing catalogues`, `Rendering catalogue`,
 `Comparing with <base>`, `Writing static output`, `Preparing upload`, and
 `Uploading catalogue`. Ready and unavailable Changes end with the measured duration.
 The rich spinner also shows render counts, and plain `build` and `publish`

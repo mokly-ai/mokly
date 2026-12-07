@@ -1,0 +1,55 @@
+# Protocol pages give dated decisions in force
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-06, from branch `calummoore/docs-pages-state-recorded-answers-qig7`: the `Outside the scope` problem of round 1 of its review, and the wider fix of its review finding 4.
+- **Location:**
+  - Twenty-nine decisions in force on 14 protocol pages give a date, as on the branch head:
+    - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
+    - `docs/protocol/mokly-viewer.md:128`
+    - `docs/protocol/mokly-build-pass.md:25`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
+    - `docs/protocol/cloud/catalogue-hosting.md:139` and `:142`, `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
+    - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`
+    - `docs/protocol/cloud/cloud-build-template.md:15`, `:42`, `:106`, `:114`, `:131`, and `:152`
+  - The element inspection branch `calummoore/json-data-views-mm0d`, which merged this item on 2026-12-07, adds protocol pages with more dated decisions that the list above does not name, such as "Decision by Cal on 2026-12-03" at `docs/protocol/mokly-viewer-layers.md:14`.
+  - The rule: the section "Protocol docs (`docs/protocol`), the specs" and the table "The home of each kind of content" of the shared `documentation` skill, in the repository `Firna-AI/skills` at `skills/documentation/SKILL.md`.
+- **Reason:** Each option changes a rule of a shared skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Decision in force:** the sentence next to a requirement on a protocol page that gives the choice, the rejected alternative, and the reason.
+  - **Finding check:** the second, fresh read of a review finding that confirms it and checks its options, under the `implementation-review` skill.
+  - **Performance orchestrator:** the agent session that runs the performance work and its merges for Cal, the maintainer of Mokly.
+- **Background:**
+  - The `documentation` skill says: "Do not keep a dated decision log in a protocol doc. The plan holds the dated record of each decision." Its table gives "its dated decisions" to the plan, and then to the pull request description. The rule entered the skill on 2026-10-17, in `Firna-AI/skills` #20, commit `f410bcb`.
+  - All twenty-nine dated decisions came after that rule. Twenty-five are on `main`, from ten pull requests: #413, #428, #510, #596, #611, #616, #631, #668, #677, and #699. The branch above added four.
+  - They use seven shapes: "(decided {date})" nine times, "Decision of the performance orchestrator on {date}:" six times, "Decision by Cal on {date}:" five times, "Decision ({date}, user):" four times, "(the user's choice, {date})" three times, "(Cal's choice, {date})" once, and "Decision ({date}):" once.
+  - So thirteen decisions name Cal or the user as the decider, six name the performance orchestrator, which is an agent, and ten name no decider. For some of those ten, the commit messages name one: #611 and #631 say "The user chose", #668 says "Cal chose", and #428 applies "the user's answer". #510 says only "each decided on 2026-11-24".
+  - On 2026-12-06 the performance orchestrator asked the branch above, for Cal, to state four answers of Cal "each as a decision with its date". Its first review found that the dates put decision history on protocol pages, and the finding check agreed. The branch kept the dates, because the task message asked for them.
+  - `plans/follow-ups/cloud-build-pages-name-code.md` reads the same rule otherwise: the rule does not forbid the date of a decision in force, so its option A keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24`.
+- **Problem:** The pages and the rule disagree on whether a decision in force gives its date and its decider, and the pages use seven shapes for them.
+- **Impact if no action:** Each new decision copies one of the seven shapes, and each review can raise the same finding again. An agent can also take an old date for history and propose a choice that a later decision replaced.
+- **Root question:** What does a decision in force on a protocol page give about who decided and when, and in which one shape?
+- **Options:**
+  - **A.** Give neither a date nor a decider. Remove both from the twenty-nine decisions. Make the `documentation` skill say so, and say that the plan and then the pull request description keep both. Cost: a page no longer shows that a person, and not an agent, made a choice. A pull request in `Firna-AI/skills` and one in this repository. Effort: Medium.
+  - **B.** Give the decider and no date, in one shape such as "Decision by Cal:" or "Decision by the performance orchestrator:". Remove each date, and change the other shapes to it. A decision whose decider no record names keeps "Decision:". Make the `documentation` skill allow the decider and say that the plan and then the pull request description keep the date. Cost: the same two pull requests, and a read of the commit messages for the ten decisions that name no decider. Effort: Medium.
+  - **C.** Give the date and the decider in one shape, such as "Decision by Cal on {date}:". Change the other shapes to it, with the deciders of B. Make the `documentation` skill allow them, and say that a later decision replaces the line, so that no log grows. Cost: the date then has two homes, the page and the plan or the pull request description, against the rule "Each fact lives in one place." The same two pull requests. Effort: Medium.
+- **Left out:**
+  - Change nothing: each review can raise the finding again, which fails the goal.
+  - A date and no decider: the date adds history, and only the decider tells an agent that a person made the choice. B or C is better on every point.
+  - A separate history page for the dates: it gives the dated record a second home, which the rule forbids.
+  - A link from the page to the plan or the follow-up item in place of the date: a plan is deleted when its work merges, and the branch that applies an item deletes the item, so the link breaks.
+  - A repository check of the chosen shape: a new check is a gate change, which needs the user, and no test asserts the words of a protocol page.
+- **Wider fix:** Each option. Each makes the `documentation` skill exact, which stops the class on every page.
+- **Previous examples:** `plans/follow-ups/cloud-build-pages-name-code.md`, added on 2026-12-01, found the same class in `docs/protocol/cloud/cloud-build-sandbox.md:24`. On 2026-12-04 a change of the element inspection work made that item keep the date.
+- **Related:**
+  - `plans/follow-ups/cloud-build-pages-name-code.md`: the same line and options that conflict. Its option A keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24`, as C here does, and A and B here drop it. Its date step waits for the answer here.
+  - `plans/follow-ups/overlapping-reachable-pnp-roots.md`: the same line. Its option B replaces the dated decision at `docs/protocol/mokly-sidecar-folder-reuse.md:106`, so the answer here gives the shape of the new line. Neither item waits for the other.
+  - `plans/follow-ups/build-deny-rules-e2b-rejects.md`: the same line. It quotes the dated decision at `docs/protocol/cloud/cloud-build-sandbox.md:24`. Neither item waits for the other.
+  - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same line. Its chosen option replaces the dated decision at `docs/protocol/cloud/desktop-app.md:70`, so the answer here gives the shape of the new line. Neither item waits for the other.
+  - `plans/follow-ups/marked-paths-render-metadata.md`: the same line. Its recommended option extends the dated decision at `docs/protocol/mokly-sidecar-folder-reuse.md:54`. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`, `plans/follow-ups/head-only-builds-view-pass.md`, and `plans/follow-ups/serve-head-reads-base-renders.md`: the four decisions that the branch above added state the answers that these items build, and their status lines link these items. Neither side waits for the other.
+  - `plans/follow-ups/decisions-with-several-rejected-alternatives.md`: the same section of the same skill. That item asks how a decision in force gives several rejected alternatives. One pull request to the skills repository can carry both answers. Neither item waits for the other.
+- **Recommendation:** B. The decider tells an agent whether a person or an agent made the choice, so that it does not propose a rejected option of a person again, and the date keeps its one home in the plan and the pull request description.
+- **Action:** ask the user, because each option changes a rule of the shared `documentation` skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.

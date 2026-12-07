@@ -322,7 +322,7 @@ before each task and each ordered view. The admitted view count is independent
 of the worker count and the preparation policy. A static pass closes the validation
 of each side after the stream. It reports all head view failures in route
 order and checks the historical source failure channel before it settles a
-base failure. The [view pass protocol](../../docs/protocol/mokly-build-pass.md#failures)
+base failure. The [view pass protocol](../../docs/protocol/mokly-build-pass-closing.md#failures)
 defines the recovery order and the diagnostics.
 
 Until affected-consumer collection, each view side keeps only its ready usage
