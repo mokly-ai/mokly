@@ -222,3 +222,35 @@ test("a usage update keeps the element while its check waits and clears it only 
     frameStatesSignature(states(failed)),
   );
 });
+
+test("removing the selected session clears its element and a set keeps the frame selected", async () => {
+  const data = workspace("product/browse/home", false);
+  const plans = workspaceFrames(data, EVERY_FRAME);
+  const { registry } = elementRegistry();
+  const first = addFrame(registry).session;
+  const selected = canvasSelectionReducer(NO_SELECTION, {
+    type: "select",
+    generation: first.generation,
+    selected: { kind: "element", frame, element: 0 },
+    reveal: true,
+  });
+  assert.equal((await registry.elements.prepare(first)).kind, "ready");
+  registry.elements.remove(first);
+  const sessions = new Map([[frame, first] as const]);
+  const states = canvasFrameStates(plans, sessions, {
+    frame,
+    state: registry.elements.getState(first),
+  });
+  const cleared = canvasSelectionReducer(selected, {
+    type: "reconcile",
+    frames: states,
+    set: false,
+  });
+  const kept = canvasSelectionReducer(selected, {
+    type: "reconcile",
+    frames: states,
+    set: true,
+  });
+  assert.equal(cleared.selected, undefined);
+  assert.deepEqual(kept.selected, { kind: "frame", frame });
+});

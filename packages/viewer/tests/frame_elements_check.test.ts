@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { FrameError } from "@mokly/frame/internal";
 
@@ -158,5 +159,34 @@ test("a usage revision invalidates an outstanding check and reuses the held map 
 
   assert.equal(registry.elements.getState(session).kind, "ready");
   assert.equal(checks, 2);
+  assert.equal(reads.length, 1);
+});
+
+test("a removed session fences its late check and a remount rechecks the cached map", async () => {
+  const { registry, reads } = elementRegistry();
+  const oldCheck = deferred<void>();
+  let checks = 0;
+  const mounted = elementMount(() => {
+    checks++;
+    return checks === 2 ? oldCheck.promise : Promise.resolve();
+  });
+  registry.elements.setDemand({ inspect: true });
+  const first = addFrame(registry, { mounted }).session;
+  assert.equal((await registry.elements.prepare(first)).kind, "ready");
+  registry.emit(first, { type: "geometry" });
+  assert.equal(checks, 2);
+  const states: string[] = [];
+  const unsubscribe = registry.elements.subscribe(() =>
+    states.push(registry.elements.getState(first).kind),
+  );
+  registry.remove(first);
+  oldCheck.reject(new FrameError("invalid-boundary"));
+  await oldCheck.promise.catch(() => undefined);
+  await setImmediate();
+  unsubscribe();
+  assert.deepEqual(states, ["unavailable"]);
+  const second = addFrame(registry, { mounted }).session;
+  assert.equal((await registry.elements.prepare(second)).kind, "ready");
+  assert.equal(checks, 3);
   assert.equal(reads.length, 1);
 });

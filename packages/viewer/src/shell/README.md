@@ -786,6 +786,10 @@ records that the page changed. The next return to Inspect or element pick
 runs the check for that change. See the
 [map read rules](../../../../docs/protocol/mokly-element-map.md#reads)
 and the [runtime check rules](../../../../docs/protocol/mokly-viewer-element-selection.md#maps).
+When a registry session ends, its element controller publishes the unavailable
+state and cancels its checks before registry consumers refresh their selection,
+markers, highlights and picks. A later session starts with the shared map cache
+and its own first runtime check.
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.

@@ -3056,6 +3056,17 @@ case inside a recorded decision or answer, as the section "Process from
   the review's option B alone, a target stored with each placement, which
   leaves an unchanged marker at its old position while another marker
   waits.
+- On 2026-12-06, after the merge of Milestone 31: when a later load ends the
+  shell session of a frame of an active element pick, under the section
+  "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md`, the pick
+  ends exactly once with `reason: "navigation"`. Reason: the load replaces
+  the document of that frame, and the section "Selection, Events And
+  Imperative Use" of `docs/protocol/mokly-viewer-selection.md` ends a pick
+  with `navigation` at an actual frame replacement. Rejected: `evidence`,
+  because the page did not change under a passed check but left; `error`,
+  because the shell does not count a load-ended mount as a failed frame and
+  reports no error; and a pick that goes on on its other frames, because the
+  host would not learn that a frame left its pick.
 
 ### Design calls of Milestone 31
 
