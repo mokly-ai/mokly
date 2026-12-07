@@ -222,9 +222,9 @@ counted one only when Complete returns `200`.
 
 The [build warnings contract](./mokly-build-warnings.md) owns warning order,
 the exact stderr formats, and `--strict`. `build` and `publish` print their
-warnings after rendering and before the summary; with `--strict` they fail
-on counted warnings with `build-invalid` after printing them and before any
-file is written or uploaded. `serve` refuses `--strict` with `cli-invalid`.
+warnings after rendering and before the summary. With `--strict`, they fail
+on counted warnings with `build-invalid` after printing them and before
+installation or upload. `serve` refuses `--strict` with `cli-invalid`.
 
 ## Interactive Controls
 

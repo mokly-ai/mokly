@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_graph::cache::Artifact;
+use mokly_html::composition::Composed;
 
-use crate::comparison_preparation::{PreparedView, documents};
+use crate::comparison_preparation::PreparedView;
 use crate::comparison_resources::Resources;
 use crate::instance_policy::{self, Transparency};
 use crate::{equal_material, matching_tree, view_material};
@@ -57,4 +58,22 @@ pub(crate) fn prepare(
         material,
         equal_document,
     }
+}
+
+/// Borrow composed documents while retaining their owning artifact handles.
+pub(crate) fn documents(artifacts: &[Option<Arc<Artifact>>; 2]) -> [Option<&Composed>; 2] {
+    [
+        artifacts[0].as_ref().map(|artifact| {
+            artifact
+                .document
+                .as_ref()
+                .expect("the graph composes a document for every base comparison view plan")
+        }),
+        artifacts[1].as_ref().map(|artifact| {
+            artifact
+                .document
+                .as_ref()
+                .expect("the graph composes a document for every current comparison view plan")
+        }),
+    ]
 }

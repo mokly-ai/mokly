@@ -1,5 +1,7 @@
 # CLI Progress
 
+Status: The progress lines of `build` and `publish` with Changes are interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds their final form.
+
 This contract defines the progress that `build` and `publish` report while
 they run: the counts, the plain progress lines, and the redraw mode. The
 [terminal output contract](./mokly-terminal-output.md) owns the output modes,
@@ -16,10 +18,15 @@ terminal.
 
 ## Counts
 
-A count belongs to one pass: the head render in the `Rendering catalogue`
-phase, the base render in the `rendering base catalogue`
-[comparison step](./mokly-terminal-steps.md#comparison-steps), or one Plan
-round of the upload.
+A count belongs to one pass: the head render, or one Plan round of the upload.
+A build without Changes renders the head in the `Rendering catalogue` phase.
+In a build with Changes, `Rendering catalogue` covers only the head
+preparation and shows no count. The [view pass](./mokly-build-pass.md) then
+renders both sides under the `rendering base catalogue`
+[comparison step](./mokly-terminal-steps.md#comparison-steps), also without a
+count. When the base preparation makes Changes unavailable, the head render
+and its count run in the `Comparing with <base>` phase, and the label keeps the
+last step of the base preparation.
 
 A render count counts each rendered document of its side once, out of the
 total documents of that side. It updates as documents finish, and it never
@@ -36,12 +43,11 @@ defines its values.
 ## Rich Spinner
 
 Rich output adds a `·` separator and the render count to the spinner label of
-the head render and of the base render. A space comes before and after each
-separator:
+the head render, after the words of the step when a step shows. A space comes
+before and after each separator:
 
 ```text
   ⠋ Rendering catalogue · 3120 of 11030 documents
-  ⠋ Comparing with origin/main · rendering base catalogue · 2050 of 10870 documents
 ```
 
 The count never reaches a durable line. A forced-rich pipe does not animate,
@@ -62,8 +68,8 @@ spinner, the glyphs, and colour, so plain stdout holds `…` and `·`.
 
 A start line is the phase label and `…`. A step line is `Comparing with <base>`,
 a `·` separator, and the words of the step. A render count line adds a `·`
-separator and the count to the phase label of the head render or to the step
-line of the base render. An upload count line is the upload label, such as
+separator and the count to the phase label, or to the step line when a step
+shows. An upload count line is the upload label, such as
 `Uploading 2 of 26 files · 4.1 KiB`. An end line is the phase label and its
 duration in parentheses.
 
@@ -80,8 +86,8 @@ changed, and the first one 10 seconds after its pass starts.
 The end lines hold durations, and the count lines depend on time, so plain
 stdout can differ from run to run. The exact plain strings of the
 [compatibility contract](./mokly-terminal-errors.md#plain-compatibility) keep
-their form and their place. A cache line that waits for the head render prints
-before the end line of that render. Warnings and errors keep their stream and
+their form and their place. A cache line that waits prints before the end line
+of `Rendering catalogue`. Warnings and errors keep their stream and
 their form. A failed command writes no progress line after its error. The
 [compatibility contract](./mokly-terminal-errors.md#plain-compatibility) gives
 the place of the timing and diagnostic lines around the error.

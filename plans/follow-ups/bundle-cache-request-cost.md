@@ -334,6 +334,10 @@
   `plans/follow-ups/serve-plan-record-start-cost.md` profiles the added plan
   counts, encoding, and restore in these same cache stages. One stage profile
   can serve both items.
+  `plans/follow-ups/view-pass-progress-and-timings.md`, a weak link: its work
+  adds a row for the new `output.views` span to the core span table of
+  `docs/protocol/mokly-timings.md`, which moves the line `:192` that this item
+  cites. Update it in the same change. Neither item waits for the other.
 - **Recommendation:** D. It keeps every requirement, and it changes a copy, a
   serialization, or a flush only after repeated measurements show a gain. E
   best protects the codebase from this class, but it stays blocked until a

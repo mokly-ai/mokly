@@ -73,7 +73,53 @@ fn accepted_warnings_precede_ready_changes_and_output_installation() {
         .iter()
         .position(|event| *event == "warnings")
         .unwrap();
+    let stage = events.iter().position(|event| *event == "stage").unwrap();
+    assert_eq!(events[stage - 1], "protect");
+    assert!(stage < warnings);
     assert_eq!(events[warnings + 1], "changes");
     assert!(!events.contains(&"abandon"));
     assert!(events.contains(&"stage") && events.contains(&"install"));
+}
+
+#[test]
+fn only_a_completed_view_pass_releases_idle_sidecars_before_assembly() {
+    for (ready, expected) in [
+        (
+            true,
+            ["stage", "release-idle", "warnings", "changes", "assemble"].as_slice(),
+        ),
+        (false, ["stage", "assemble"].as_slice()),
+    ] {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let (builder, mut transaction) = mocks(
+            Case {
+                ready,
+                ..Default::default()
+            },
+            events.clone(),
+        );
+        let config = config();
+        let mut options = options();
+        options.no_changes = !ready;
+        builder
+            .build(
+                Request {
+                    cwd: Path::new("/repo"),
+                    config: &config,
+                    options: &options,
+                    viewer: vec![],
+                    repository: Path::new("/repo"),
+                    publication: None,
+                },
+                &mut transaction,
+            )
+            .unwrap();
+        let events = events.lock().unwrap();
+        let stage = events.iter().position(|event| *event == "stage").unwrap();
+        let assemble = events
+            .iter()
+            .position(|event| *event == "assemble")
+            .unwrap();
+        assert_eq!(&events[stage..=assemble], expected, "pass views = {ready}");
+    }
 }

@@ -19,6 +19,7 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::IdentityProcessor;
 use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::delivery_inputs::DeliveryInputs;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
@@ -122,7 +123,7 @@ fn prepare(
             }),
             processor: Arc::new(IdentityProcessor),
         }),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers: Arc::new(ThreadWorkers::new(2).unwrap()),
         version: "head-validation-test".into(),
     };

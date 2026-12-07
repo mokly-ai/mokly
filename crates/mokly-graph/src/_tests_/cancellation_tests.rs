@@ -14,6 +14,7 @@ use mokly_source_interface::tree::SourceTreeMock;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::cache_handle::RenderCacheHandle;
 use crate::error::GraphError;
 use crate::graph::Graph;
 use crate::key::NodeKey;
@@ -71,7 +72,7 @@ fn graph(mock: Unimock) -> Graph {
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock,
         version: "test".into(),
     }

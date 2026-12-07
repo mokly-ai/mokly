@@ -11,6 +11,7 @@ use mokly_compare::comparison_types::Comparison;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::graph::Graph;
 use mokly_graph::key::NodeKey;
@@ -31,9 +32,7 @@ use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::cancellation::BuildCancellation;
 use crate::cancelled_work::CancellableWorkers;
-use crate::capture_workers::{
-    CaptureCapacityMock, CaptureWorkers, CountedWorkers, EarlyRenderThreads,
-};
+use crate::capture_workers::{CaptureCapacityMock, CaptureWorkers, CountedWorkers};
 use crate::static_build::PhasesMock;
 
 use super::{CaptureCounts, CountedComparison};
@@ -74,7 +73,6 @@ impl Command {
                         .each_call(matching!())
                         .returns(capacity),
                 )),
-                early_render_threads: EarlyRenderThreads::Shared,
             }),
             counts: counts.clone(),
         });
@@ -118,7 +116,7 @@ impl Command {
             )),
             composer: Arc::new(Pages(compose)),
             stylesheets: Arc::new(NoStylesheets),
-            cache: Arc::new(MemoryCache::new(0, 0)),
+            cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(0, 0))),
             workers: self.workers.clone(),
             version: "test".into(),
         };

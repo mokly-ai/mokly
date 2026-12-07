@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import test from "node:test";
 
+import { assertCapture } from "./helpers/capture_timings.js";
 import { completed, serve } from "./helpers/mokly_serve.js";
 import { fixture } from "./helpers/static_changes.js";
 import { timings } from "./helpers/static_timings.js";
@@ -31,31 +32,20 @@ test(
             record.stage === "render.store" && record.event === "state",
         ),
       );
-      const captured = records.filter(
-        (record) => record.stage === "review.capture-side",
+      const { start, parent } = assertCapture(
+        records,
+        "base",
+        "review.base-tree",
+        6,
       );
-      assert.deepEqual(
-        captured.map((record) => record.event),
-        ["start", "counts", "end"],
-      );
-      const counts = captured[1]!;
-      assert.equal(counts.views, 6);
-      assert.equal(counts.uncapturedViews, 0);
-      assert.ok(counts.encodedBytes! > 0);
-      assert.ok(counts.retainedBytes! >= counts.encodedBytes!);
-      assert.equal(captured[2]!.status, "ok");
-      const parent = records.find(
-        (record) => record.event === "start" && record.id === counts.parentId,
-      );
-      assert.equal(parent?.stage, "review.base-tree");
       const classification = records.find(
-        (record) => record.event === "start" && record.id === parent?.parentId,
+        (record) => record.event === "start" && record.id === parent.parentId,
       );
-      assert.equal(classification?.stage, "changes.classify");
-      for (const record of captured) {
-        assert.equal(record.parentId, parent!.id);
-        assert.equal(record.session, classification!.session);
-      }
+      assert.ok(classification);
+      assert.equal(classification.stage, "changes.classify");
+      assert.equal(start.session, classification.session);
+      assert.equal(parent.session, classification.session);
+      assert.ok(records.indexOf(classification) < records.indexOf(start));
     } finally {
       await running.close();
       await fs.rm(root, { recursive: true, force: true });

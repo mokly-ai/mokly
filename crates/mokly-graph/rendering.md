@@ -100,11 +100,9 @@ transient input or finished view for each render worker.
 cache tier or prepared render-store index holds. Its store probe uses the full
 native and JavaScript build identity and restores no document.
 `RenderGeneration::prefetch_comparison` starts their early renders through
-`RenderWorkers::prefetch_tasks` and returns a `PrefetchGuard`. The default
-`prefetch_tasks` gets the capture limit and asks
-`RenderWorkers::early_render_workers` for the batch's workers. The default
-selection uses the workers of the capture window. `mokly-cli` supplies
-separate threads for `build` and `publish`.
+`RenderWorkers::prefetch_tasks` and returns a `PrefetchGuard`.
+`prefetch_tasks` runs the batch on the workers of the capture window.
+Serve starts early renders when it prepares a fresh base.
 Each early render enters the render cache. A capture read of the same route
 waits for an early render that still runs and takes over one that has yet to
 start. When the guard drops, it stops new early renders and waits for every

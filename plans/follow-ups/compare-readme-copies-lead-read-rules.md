@@ -1,0 +1,47 @@
+# The compare README copies the lead-read rules
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-06, from `calummoore/screen-capture-optimization-dtjg`, review finding 21 of round 4, with option D of its finding check and three README problems that the check found.
+- **Location:**
+  - `crates/mokly-compare/README.md:297-307`, the paragraph on lead reads, with the stale sentence at `:303-305`.
+  - `crates/mokly-compare/README.md:758-776`, the Related Docs list.
+  - `docs/protocol/mokly-build-pass.md:143-185`, the Lead Reads section, the home of the rules.
+  - `crates/mokly-compare/src/pass_read_state.rs:32-36` and `:60`, the doc comments and the condition of lead reads, and `crates/mokly-compare/src/pass_lead_buffer.rs:18`, `LeadBuffer`.
+  - `plans/follow-ups/large-react-head-validation-timing.md:28` and `plans/follow-ups/same-document-skip-comment-names-bytes-only.md:28`, `:30`, and `:52`, which cite README lines that moved.
+- **Reason:** The branch that found it had used its two fix rounds, and the stale sentence changes no behaviour.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **View pass:** the flow of a `mokly build` or `mokly publish` with Changes, the comparison with a base commit, under `docs/protocol/mokly-build-pass.md`. Each view gets its head read and its base read in one slot of a sliding window.
+  - **Permit:** the permission of the view pass to run one head read or one base read.
+  - **Read capacity:** the smaller of the core count and the sidecar capacity. The view pass grants at most that many permits at once.
+  - **Lead read:** an early head read that a thread makes while its base read waits for a permit, under `docs/protocol/mokly-build-pass.md#lead-reads`.
+  - **Lead buffer:** the store of packed lead reads, with a bound of 256 MiB. It starts no lead read while its charge is at the bound or above, and a lead read that already runs can take the charge beyond it.
+- **Background:**
+  - Cal, the maintainer of Mokly, chose on 2026-12-05 that lead reads run only at a read capacity of one, or below the core count. Commit `100a81e1d` built it: `lead_reads: capacity == 1 || capacity < cores` at `pass_read_state.rs:60`. The test `lead_reads_run_at_capacity_one_or_below_the_core_count` at `crates/mokly-compare/src/_tests_/pass_read_state_tests.rs:177` covers it.
+  - The README paragraph at `:297-307` states that condition at `:298-300`. But its sentence at `:303-305` still says: "At a read capacity of three or more, more than one lead read can run at once, so more than one can complete above the bound." At a read capacity of four on four cores, the default template of Mokly Cloud builds, no lead read runs. Commit `db60aa222` wrote that sentence before `100a81e1d`.
+  - The paragraph copies six rules of the protocol section: the waiting base thread, the capacity condition, the packed input, the queue rule, the stop at 256 MiB, and the charge of running reads. The `documentation` skill gives each rule one home, the protocol page, and gives mechanics their home in the code. The same README already links the protocol for the render rules at `:286-287` and for the failure rules at `:319-320`.
+  - `pass_read_state.rs:32-36` already states the queue rule and the capacity condition in doc comments.
+  - The Related Docs list at `:758-776` does not name `docs/protocol/mokly-build-pass.md`, although the crate builds its view pass. The page came with the same branch, in `6ff3fe510`, and no commit of the branch added it to that list.
+  - The README edits of the branch moved two cited passages. `large-react-head-validation-timing.md:28` cites `:590-594` for "facts never displace a kept comparison", which is now at `:596-597`. `same-document-skip-comment-names-bytes-only.md` cites `:468-471` and `:535-536`, which are now at `:471-474` and `:538-539`.
+- **Problem:** One README sentence says that more than one lead read can run at a read capacity of three or more. The code runs none when the read capacity equals the core count. The paragraph keeps a copy of rules that live on the protocol page, so the next change of a rule can leave it stale again.
+- **Impact if no action:** A reader expects lead reads, and their CPU and memory, in the default four-sidecar build, where none run.
+- **Root question:** How does the crate README stay true to the lead-read rules when the protocol section changes?
+- **Options:**
+  - **A.** Qualify the stale sentence: "When lead reads run, at a read capacity of three or more but below the core count, more than one can run at once." Cost: the copy of six rules stays and can go stale again. Effort: Small.
+  - **B.** Replace the stale sentence with a link to the Lead Reads section. Cost: the other five copied rules stay. Effort: Small.
+  - **C.** Rewrite the paragraph as a table of read capacity and core count. Cost: a larger copy to keep true. Effort: Medium.
+  - **D.** Replace the sentences at `:297-305` that copy the lead-read rules with one sentence that links `docs/protocol/mokly-build-pass.md#lead-reads`. Keep the permit sentences at `:305-307`. Add one doc comment on `LeadBuffer` in `pass_lead_buffer.rs:18`: a lead read that already runs adds its charge past the bound. Add the build pass page to Related Docs. Correct the moved README cites in the two items above. Cost: the README no longer explains lead reads by itself. Effort: Small.
+- **Left out:** Lead reads at every high read capacity: it reverses Cal's decision of 2026-12-05 in `docs/protocol/mokly-build-pass.md#lead-reads`.
+- **Wider fix:** None. The section "Rules for some kinds of finding" in `references/outcomes.md` of the `decisions-and-findings` skill names the `documentation` skill as the wider fix already in force for docs that drift from the code. D applies its rule of one home to this paragraph.
+- **Previous examples:** Commit `db60aa222` of 2026-12-04, a fix of a review of the same branch, changed four copies of the lead buffer bound: this README paragraph, where it wrote the sentence that went stale, `docs/architecture/rust-core-builds.md`, `plans/follow-ups/default-sidecar-count.md`, and `plans/follow-ups/early-base-capture-evicted-results.md`. The architecture page replaced its copy with a link to `#lead-reads`, an earlier case of option D.
+- **Related:**
+  - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: the same class in follow-up items. Cal's answer there covers items, not READMEs, but it points the same way as D here. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same class, a copied rule that drops a condition. Its **Previous examples** record the earlier copies of the lead buffer bound. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: the same page. Its option A rewrites parts of `docs/protocol/mokly-build-pass.md` and can move the cite of the Lead Reads section here. The change that lands second updates the cite.
+  - `plans/follow-ups/large-react-head-validation-timing.md` and `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: D here corrects their README cites. Neither item waits for this one.
+  - `plans/follow-ups/default-sidecar-count.md` and `plans/follow-ups/early-base-capture-evicted-results.md`: a weak link, the same class. Each copies rules of the Lead Reads section. Neither item waits for this one.
+- **Recommendation:** D. For the same Small effort, it removes the copy that went stale and leaves one home for each rule. The review recommended A, and the finding check changed the recommendation to D on 2026-12-06.
+- **Action:** fix after merge, apply D, because the branch that found it had used its two fix rounds, and the stale sentence changes no behaviour.

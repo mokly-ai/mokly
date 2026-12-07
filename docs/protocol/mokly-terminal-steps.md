@@ -1,5 +1,7 @@
 # CLI Comparison Steps
 
+Status: The steps of `build` and `publish` with Changes are interim. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) builds their final form.
+
 The [terminal output contract](./mokly-terminal-output.md#spinner-lifecycle)
 owns the output modes, the width rules, and the spinner line.
 
@@ -20,6 +22,12 @@ separator, and a space join the label and the step:
 | Installing | The dependency cache installs the base packages.    | `installing base dependencies` |
 | Rendering  | The base catalogue begins to render.                | `rendering base catalogue`     |
 | Comparing  | Both sides are ready and the classification begins. | `finding changes`              |
+
+In `build` and `publish` with Changes, the base preparation shows no rendering
+step, so the label keeps the earlier step. `rendering base catalogue` starts
+when the [view pass](./mokly-build-pass.md) starts. It covers the whole view
+pass, with the head and base renders, and the closing validation of both
+sides. `finding changes` then covers the catalogue-wide comparison.
 
 A step stays on the label until the next step starts or Changes settles. A
 complete source or dependency cache entry shows no step of its own, so the

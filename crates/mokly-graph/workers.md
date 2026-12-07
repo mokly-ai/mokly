@@ -15,9 +15,13 @@ can pass every index. Each task bounds what it keeps for its index.
 
 `schedule_comparison_stream` runs a `ComparisonTask` as one ordered stream. Its
 `ComparisonConsumer` admits each index into a slot that the caller owns. The
-calling thread consumes the finished indexes in index order. At most twice
-`comparison_parallelism().max(1)` indexes are started and not yet consumed. Each
-consumption lets one more index start. A `false` from `admit` ends the stream.
+calling thread consumes the finished indexes in index order. On the render
+workers, at most twice `comparison_parallelism().max(1)` indexes are started
+and not yet consumed. A session from `Session::for_view_pass` with slot reads
+runs the stream of the view pass on its own `ThreadWorkers` instead, with twice
+the worker count of threads, and at most four indexes for each of those
+threads are started and not yet consumed: 32 on four CPUs. Each consumption
+lets one more index start. A `false` from `admit` ends the stream.
 A `false` from `consume`, or a task panic, stops new admission and
 consumption. The call still waits for every admitted task, and a task panic
 then reaches the caller. A stream that starts on a worker of the same pool
@@ -38,10 +42,9 @@ Wrappers forward `comparison_parallelism`, `capture_parallelism`,
 `schedule_comparison_stream` to their inner generation. A capture wrapper and
 a checking wrapper keep these forwards too. `RenderWorkers` wrappers forward
 `comparison_parallelism`, `capture_parallelism`, `capture_window`,
-`early_render_workers`, `capture_observer`, `prefetch_tasks`, `comparison_tasks`,
-and `comparison_stream` in the same way. Forwarding `early_render_workers`
-preserves the inner worker selection for an early-render batch. The `None`
-default of `capture_observer` reports no render count.
+`capture_observer`, `prefetch_tasks`, `comparison_tasks`, and
+`comparison_stream` in the same way. The `None` default of
+`capture_observer` reports no render count.
 
 Without the scheduling forwards, the comparison runs one view at a time. A scheduled
 task still calls the wrapper's own methods, so the wrapper's checks stay
