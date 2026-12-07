@@ -1,30 +1,43 @@
 # Stream consumers each keep their own result store
 
-- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fix that its review split off finding 6 (and option D of the check
-  of finding 2).
+  of finding 2). Updated 2026-12-06 from branch
+  `calummoore/build-parallel-entry-details-qhxs`, which added another stream
+  consumer with its own result store.
 - **Location:** `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-static/src/assembly_views.rs:55-78`,
+  `crates/mokly-static/src/detail_files.rs:56-143`,
   `crates/mokly-compare/src/comparison_slots.rs:1`.
 - **Reason:** The helper is a new shared API in `mokly-graph`, outside the
-  files of the branch that found it, and no consumer has the defect today.
+  files of the branch that found it, and no consumer has the defect today:
+  each consumer takes the result of index `i` only after job `i` ends
+  (`crates/mokly-graph/src/comparison_stream.rs:65` and `:79-86`), the
+  assembly store locks only after a read returns
+  (`crates/mokly-static/src/assembly_views.rs:64-67`), and each entry detail
+  job locks only its own slot (`crates/mokly-static/src/detail_files.rs:68`).
 
 - **Terms:**
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
     `crates/mokly-graph/src/types.rs`. Its default runs
-    `comparison_stream::sequential` (`types.rs:214`), and `ThreadWorkers`
-    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:208`).
+    `comparison_stream::sequential` (`types.rs:216`), and `ThreadWorkers`
+    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:209`).
     Workers run a `ComparisonTask` for a window of indices, and a
     `ComparisonConsumer` on the calling thread consumes each index in order.
   - Result store: the map or slots where a task keeps each finished result
     until the consumer takes it.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
-    Changes. Each slot of its ordered stream reads the base and the head of
-    one view, and the calling thread compares and writes that view.
+    Changes. Each slot of its ordered stream reads the head and then the base
+    of one view, and the calling thread compares and writes that view.
   - Head-only build: a build with `--no-changes`, a build without a base, or
     a build whose Changes became unavailable before the view pass.
+  - Entry detail stream: the ordered stream in
+    `crates/mokly-static/src/detail_files.rs` that stamps and encodes the
+    entry detail files, one JSON file for each catalogue entry under
+    `mokly-viewer/entries/`, at the end of every `mokly build` and
+    `mokly publish`.
 - **Background:**
   - The stream passes no result: each task stores its own.
   - Static assembly keeps a `Mutex<BTreeMap<usize, Rendered>>` with `store`
@@ -32,9 +45,15 @@
     keeps its own slots in `comparison_slots.rs`, which also hold admission
     state.
   - Since 2026-12-03, only a head-only build runs the assembly stream, at
-    `crates/mokly-static/src/assembly.rs:177`. A build with Changes writes
+    `crates/mokly-static/src/assembly.rs:172`. A build with Changes writes
     each page in the view pass, which keeps its results in the comparison
     slots.
+  - Since 2026-12-06, every build also runs the entry detail stream. Its
+    task keeps one `Mutex<State>` slot for each detail (`Slot` and `State` in
+    `crates/mokly-static/src/detail_files.rs:82-103`). Each job holds only
+    its own slot's lock while it stamps and encodes its detail, and the
+    consumer, `Writes`, takes the bytes out of each slot in path order after
+    that job ends.
   - Two review findings of 2026-12-01 were about this hand-off: finding 6, a
     read that a refactor could run while holding the result lock, which would
     serialize every read; and the check of finding 2, a consumer that could
@@ -42,7 +61,13 @@
     with `store` and `take` methods that lock only after the read and a test
     that proves two reads overlap on two real workers.
 - **Problem:** Every new stream consumer must write its own result store and
-  get the lock scope and the index match right again.
+  get the lock scope and the index match right again. Each of the three
+  stream consumers keeps its own store: `Reads` in
+  `crates/mokly-static/src/assembly_views.rs:55-78`, the comparison slots in
+  `crates/mokly-compare/src/comparison_slots.rs`, and `Slot` and `State` in
+  `crates/mokly-static/src/detail_files.rs:82-103`. Each new consumer adds
+  one more store for option B to move, as the entry detail stream did on
+  2026-12-06.
 - **Impact if no action:** A new consumer can serialize its reads or mix up
   results, and only a test of that consumer catches it.
 - **Root question:** How does every stream consumer receive each result in
@@ -56,23 +81,45 @@
     returns, and it gives the results to the calling thread in index order.
     Test overlap and order once, beside
     `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`. Move static
-    assembly onto it. Cost: a new public API, with one consumer today, the
-    assembly stream of a head-only build. The comparison keeps its slots,
-    because they hold admission state. Effort: Medium.
+    assembly and the entry detail stream onto it, and move or replace
+    `two_workers_read_two_views_at_the_same_time`
+    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:189`),
+    which proves the overlap of the assembly store today. The entry detail
+    task stamps each id into the caller's map through the `&mut` detail in
+    its slot (`crates/mokly-static/src/detail_files.rs:69` and `:76`), and
+    `identity::finalize` reads those ids after the stream
+    (`crates/mokly-static/src/identity.rs:37-38`). A closure that returns one
+    result for each index has no such `&mut`, so return the id with the
+    bytes and stamp it on the calling thread. Cost: a new public API, with
+    two consumers today: the assembly stream of a head-only build and the
+    entry detail stream of every build. The work of
+    `plans/follow-ups/head-only-builds-view-pass.md`, which Cal, the
+    maintainer of Mokly, chose on 2026-12-05, removes the assembly stream,
+    and then the entry detail stream
+    is its only consumer. The comparison keeps its slots, because they hold
+    admission state. Effort: Medium.
 - **Left out:** A lint for lock guards across call arguments, because no Clippy
   lint flags it and a custom lint is a new gate.
 - **Wider fix:** B, because a consumer then cannot hold the store's lock during
   a read or pick a result by completion order.
 - **Previous examples:** Review finding 6 of 2026-12-01 on branch
-  `calummoore/cpu-performance-issue-59gf`.
+  `calummoore/cpu-performance-issue-59gf`. The entry detail stream of
+  2026-12-06 (branch `calummoore/build-parallel-entry-details-qhxs`) wrote
+  another result store, with its own lock scope and index match.
 - **Related:**
-  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its
-    stop skip after a failed `consume` can live in this helper.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: this helper
+    can host its stop skip after a failed `consume` for the consumers that
+    use the helper. The view pass calls `comparison_stream::parallel`
+    directly (`crates/mokly-graph/src/view_pass.rs:63`), so the option C of
+    that item keeps the skip in that function.
   - `plans/follow-ups/indexed-results-helper.md`: the same kind of typed
     helper, for the indexed tasks. Design both together.
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
+  - `plans/follow-ups/stream-forwarders-untested.md`: a weak link. Option B
+    here adds a layer on `schedule_comparison_stream`, whose forwards that
+    item tests for both stream consumers of every build.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads of `assembly_views.rs` from those builds. Option B here moves those reads onto the helper. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same write order. Its option D writes each recovered head page when its read ends, which conflicts with a helper that hands the results over in index order. Its option B keeps route order.
 - **Recommendation:** B. The hand-off then lives and is tested once.

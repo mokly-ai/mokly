@@ -2,14 +2,15 @@
 
 use std::collections::BTreeMap;
 
+use mokly_graph::types::RenderGeneration;
 use mokly_model::canonical;
-use mokly_model::namespace::viewer;
 use mokly_model::output::validation::{INDEX, digest};
 use mokly_model::projection;
 use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::public_index::CatalogueReadModel;
 use serde::Serialize;
 
+use crate::detail_files;
 use crate::error::Result;
 use crate::stage_writer::StageWriter;
 
@@ -25,20 +26,17 @@ pub(crate) fn detail_id(detail: &EntryDetailV4) -> String {
 }
 
 /// Stamp one deterministic identity before ownership or publication metadata is added.
+/// The generation's workers encode the entry details, and this thread writes them in
+/// path order before the index.
 pub(crate) fn finalize(
     index: &mut CatalogueReadModel,
     details: &mut BTreeMap<String, EntryDetailV4>,
     writer: &mut StageWriter,
+    generation: &dyn RenderGeneration,
 ) -> Result<()> {
-    for detail in details.values_mut() {
-        detail.detail_id = detail_id(detail);
-    }
+    detail_files::write(generation, details, writer)?;
     projection::set_detail_ids(index, details);
     index.deployment_id = "0".repeat(64);
-    for (path, detail) in details {
-        let bytes = tracing::info_span!("detail.build").in_scope(|| json(detail));
-        writer.write(&viewer(&format!("entries/{path}.json")), &bytes)?;
-    }
     let index_digest = digest(&json(index));
     index.deployment_id = writer.deployment_id(&index_digest);
     writer.write(INDEX, &json(index))
