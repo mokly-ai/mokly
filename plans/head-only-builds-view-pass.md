@@ -352,8 +352,10 @@ Depends on: 5, 6
       against the bars that the performance orchestrator fixes.
 - [ ] Run the complete gate, `cargo xtask check`.
 
-The measurement, proposed on 2026-12-07 and waiting for the bars of the
-performance orchestrator:
+The measurement. The performance orchestrator chose option A of this plan's
+item 1 on 2026-12-07, with the changes below, and fixed the bars before any
+data. The other options were E2B pairs run by this branch, and a local check
+of the output alone with the memory checks on E2B.
 
 - Arms: `main` at `dd92c9bca` and the final source of this branch, each in its
   own worktree and Cargo target directory, with a release core and the built
@@ -362,13 +364,44 @@ performance orchestrator:
 - The unavailable base: an ancestor of `fa86dd8b1` with no valid Mokly
   configuration, such as the parent of `1b50a5d43`. When it does not make
   Changes unavailable, a commit on `9d94cdcc` with an invalid
-  `mokly.config.json` and a merge commit with the tree of `fa86dd8b1`.
+  `mokly.config.json` and a merge commit with the tree of `fa86dd8b1`. Before
+  the pairs, a build of `main` shows that it makes Changes unavailable.
 - Each run is a cold build in a systemd user unit with `MemoryMax=6800M` and
   `MemorySwapMax=1500M`, one heavy job at a time. The unit reads its own
   `memory.peak`, and a sampler reads MemAvailable every 200 ms.
 - Runs: three pairs with `--no-changes`, two pairs with `--base 9d94cdcc`, two
-  pairs with the unavailable base, in alternating order, and one
-  `--debug-timings` run of each arm and scenario for the render counts.
+  pairs with the unavailable base, in alternating order, one
+  `--debug-timings` run of each arm and scenario for the render counts, and
+  `examples/basic` with `--no-changes --strict` and with Changes.
+- Bars of the local proof:
+  - B1: `diff -r --no-dereference` is empty, and a manifest of every path
+    with its type, mode, size, and SHA-256 is equal, for every run of each
+    scenario.
+  - B2: stderr is equal byte for byte. Stdout is equal after masking the
+    durations. Another line can be masked only when the same line also
+    differs between two runs of `main`. The report lists each such line with
+    that evidence. Any other difference fails.
+  - B3: the mean `memory.peak` of the branch is at most 1.02 times the mean of
+    `main`, for each scenario.
+  - B4: in each pair, the lowest MemAvailable of the branch is at most
+    200 MiB below the lowest of `main`.
+  - B5: with `--base 9d94cdcc`, the `render.fragment` and `render.document`
+    end records equal those of `main`. In a head-only scenario, the branch has
+    one `render.document` end record for each document, and at most the
+    `render.fragment` end records of `main`.
+  - B6: a head-only run of the branch emits no `review.capture-side` and one
+    `output.views` whose `headDocuments` equals the document count.
+- The official check, which the performance orchestrator runs on E2B after
+  this branch sends the final source SHA, builds Conductive at `fa86dd8b1` in
+  six alternating untimed pairs, each pair in one sandbox:
+  - O1: `mokly build --config mokly.config.json --no-changes`.
+  - O2: `mokly build --config mokly.config.json --base 9d94cdcc`.
+  - The bar for each: an equal output digest in six of six pairs, a mean time
+    at most 1.0% slower than `main`, a mean peak at most 2% higher, and a
+    lowest MemAvailable at most 200 MiB lower than `main` in each pair. The
+    time gain and the memory gain are reported, not required.
+- The pull request names the protocol section that each changed or removed
+  test follows.
 
 ## Milestone 8: Commit, review, and pull request
 
@@ -384,5 +417,6 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request into `main`. Its description gives the decisions
       and the design calls of this plan with their dates, a permalink to this
-      plan, and the follow-up items that the change adds or deletes. Watch CI
+      plan, the follow-up items that the change adds or deletes, and the
+      protocol section that each changed or removed test follows. Watch CI
       with `ci-wait.sh`. Do not merge.
