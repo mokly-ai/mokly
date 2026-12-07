@@ -956,6 +956,12 @@ Cal chose option C of item 143 on 2026-12-05, for the rest of this plan:
 - A docs or mockup milestone runs one review round. A code milestone keeps
   two.
 
+Cal chose on 2026-12-07, after the Codex rate limit stopped several tasks: each
+task of an action that runs on Codex starts on Codex. When its session stops
+on the rate limit, the same task runs on Claude Opus 5.5 at max effort in a new
+session, and that task does not try Codex again. Each workspace names each
+such switch in its final report.
+
 ## Design
 
 ### Terms
