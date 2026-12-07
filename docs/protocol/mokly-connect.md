@@ -1,5 +1,7 @@
 # Mokly Connect
 
+Status: The `too long to read` warning for a serve report line over 1,024 bytes is not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds it.
+
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
@@ -27,8 +29,7 @@ mokly connect --endpoint https://host.example/v1/connect/exchange --code CODE --
 
 An option overrides its environment variable. The endpoint and the code are
 required. A missing or empty value fails with `cli-invalid` before the command
-starts serve. Value options follow the
-[value rules of publish](./mokly-upload.md#cli). `--config` follows
+starts serve. Value options follow the [value rules of publish](./mokly-upload.md#cli). `--config` follows
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
 
 On `connect`, the global option `--debug-timings` only selects
@@ -157,6 +158,7 @@ In plain mode, each warning is `! {message}`:
 ! A child process could not be ended: <reason>.
 ! Serve output could not be read: <reason>.
 ! A serve output line was too long to show.
+! A serve report line was too long to read.
 ! Connect could not use the machine ID file. This run uses a temporary ID.
 ! The agent runner stopped: <reason>. Retrying in <seconds> s.
 ! Connect could not start the local serve origin: <reason>.
@@ -171,7 +173,8 @@ Its `<seconds>` is the delay before serve starts again, the same value as
 [status line](./mokly-connect-link.md#status-channel). The `could not be ended`
 warning comes when the command cannot end serve or a process that checks the
 CLI of the checkout. The `could not be read` warning comes when the command
-cannot read the stderr of serve. The `machine ID` warning comes as
+cannot read the stderr of serve, and `too long to read` when it drops a report
+line of serve over its limit. The `machine ID` warning comes as
 [Checkout](#checkout) says. The `agent runner stopped` warning comes each time
 the runner stops before the command ends. Its `<seconds>` is the delay before
 the runner starts again. The `local serve origin`, `MCP server`, `runner files`
@@ -180,9 +183,8 @@ register the server, or prepare the files or the output filter of the runner,
 as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
 stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
 In the other warnings, it is the error of the operating system, or a short
-fixed cause in the `MCP server` warning. The
-command redacts the code and the link token in each warning, and escapes
-control characters. Decision: each failure that the command recovers from
+fixed cause in the `MCP server` warning. The command redacts the code and the
+link token in each warning, and escapes control characters. Decision: each failure that the command recovers from
 prints its cause, because the host sees only a `stopped` line.
 
 The command writes each stderr line of serve to its own stderr, redacted as
@@ -207,8 +209,7 @@ running agent process, stops serve, and exits with status 0. Decision: status
 command again.
 
 Before the command exits, it waits for each agent process to exit. Then it
-deletes the private folder of the run.
-A failure prints `! Connect could not delete the agent runner files: <reason>.`
+deletes the private folder of the run. A failure prints `! Connect could not delete the agent runner files: <reason>.`
 
 A lost socket does not end the command. Serve and the agent processes keep
 running, and the command reconnects with the delay of

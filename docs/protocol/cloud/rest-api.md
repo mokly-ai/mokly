@@ -1,5 +1,7 @@
 # REST API
 
+Status: The `unavailable` answer of a stopping link replica is not built yet. [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) of the Mokly Connect plan builds it.
+
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
@@ -107,7 +109,7 @@ implemented operation.
 | `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`              |
 | `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                        |
 | `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds        | —                                        |
-| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue or full link replica                                         | —                                        |
+| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue, or full or stopping link replica                            | —                                        |
 | `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`              |
 | `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}` |
 | `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}` |

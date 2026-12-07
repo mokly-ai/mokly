@@ -6,9 +6,18 @@ plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
-200, 201, 202 and 207 on 2026-12-04. Decisions 204, 205, 206 and 209 were
-settled on 2026-12-05 as design calls under agents-panel decision 181 C.
-Decisions 203, 208 and 210 to 213 are open.
+200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
+2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
+design calls under agents-panel decision 181 C. No decision is open. Whether
+Futex and Firna are one owner stays a fact for Cal under 204.
+
+Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
+Milestones 12 and 13 now, beside the other work, and gives a code milestone
+one review round, with a second round only after a fix of a High finding.
+Decision 182 A: when Codex refuses, the step waits, and it is retried once
+each time Codex answers again; a Codex action never moves to another model.
+Decision 183 B: each session reads the shared skills from the updated
+`Firna-AI/skills` checkout.
 
 Mokly Cloud adds an agents panel beside its viewer, in the
 [agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md)
@@ -329,7 +338,19 @@ Not chosen:
 Left out: deleting a code during its exchange, because an expired, unused
 code still keeps its row.
 
-### 203. A link upgrade during shutdown (open)
+### 203. A link upgrade during shutdown: D
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **D**: one admission step under the link registry lock takes the
+shutdown-wait token before the 101. During shutdown an upgrade gets 503
+`unavailable`. The upgrade table of `docs/protocol/cloud/connected-machines.md`
+gets the row "the replica is not shutting down and holds fewer link sockets
+than its cap" before the token row, and the Milestone 9 cap reuses the same
+step. So during shutdown or at the cap a bad token gets 503 in place of 401.
+Not chosen: A (accept and close inside the wait, which needs a second wait),
+B (the refusal without the shared step), C (a new `shutting-down` reason).
+It also settles finding 361 of the 201 D branch (the late upgrade after the
+shutdown wait): the step refuses it. The item as it was asked follows.
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
 - **Source:** Review, item 275 of the Milestone 8 review. It is the blocked
@@ -622,7 +643,14 @@ stays, and no group signal after the leader exits, because orphans stay.
 Previous example: `63f827c2b` fixed the same reap order in Mokly's own
 process code.
 
-### 208. The connect port can stop API startup (open)
+### 208. The connect port can stop API startup: D
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **D**: the chart render stops in `mkc.validate` when `api.connectPort`
+equals `api.port`, or equals 9090 in Cloud SQL mode, with one rejection case
+for each in the Helm tests. Not chosen: A (a named startup error only), B
+(the public port only), C (ports from one helper), E (a kernel-picked port,
+the wider fix), F (a port range). The item as it was asked follows.
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Review, item 301 of the Milestone 9 review.
@@ -731,7 +759,16 @@ stays 14. The item as it was asked follows.
 - **Action:** ask the user, because the options trade money against link
   capacity and the risk of a stopped pod, and no option is clearly best.
 
-### 210. A host origin can match none or many (open)
+### 210. A host origin can match none or many: D
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **D**: Serve replaces the `--host-origin` value with its serialized
+origin, and it refuses only a `*` host, with `cli-invalid`. Serve then uses
+the serialized form in the CORS header, in `frame-ancestors` and in its
+byte-for-byte comparison with the request `Origin`. Not chosen: A (refuse
+only a `*` host and keep the value), B (refuse each value that is not its own
+serialized origin), C (B and a CSP host check, the wider fix). The item as it
+was asked follows.
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Implementation, item 340 of Milestone 14.
@@ -755,7 +792,13 @@ stays 14. The item as it was asked follows.
 - **Action:** ask the user, because every option adds a refusal, which
   decision 181 C of the agents-panel plan leaves to Cal.
 
-### 211. The serve JSON report has no stated line limit (open)
+### 211. The serve JSON report has no stated line limit: D
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **D**: `docs/protocol/mokly-serve-host.md` states that a JSON report line
+is at most 1,024 bytes with its LF, and `connect` warns when it drops a
+longer report line. Not chosen: A (the limit only), B (fixed lines, the wider
+fix), C (no limit), E (a streaming parser). The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Review, item 346 of Milestone 14.
@@ -778,7 +821,16 @@ stays 14. The item as it was asked follows.
 - **Action:** ask the user, because each option is a new rule for hosts,
   which decision 181 C of the agents-panel plan leaves to Cal.
 
-### 212. Runner skips the final kill after a host reap (open)
+### 212. Runner skips the final kill after a host reap: D
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **D**, in agent-runner: a host rule for every child of the runner, stated
+at the embedding API: the host keeps the children waitable and waits only by
+process ID. The runner warns when it sees a foreign reap. `connect` already
+keeps the rule. Not chosen: A (agent children only), B (a runner-owned
+parent), C (an operating-system scope), E (keep signalling while a member
+lives), F (a pidfd group signal), G (a holder process). The item as it was
+asked follows.
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Review, item 381 of the 207 A branch in agent-runner (PR #24,
@@ -809,7 +861,13 @@ stays 14. The item as it was asked follows.
   part of decision 207, which decision 181 C of the agents-panel plan leaves
   to Cal.
 
-### 213. Force stop allows later agent starts (open)
+### 213. Force stop allows later agent starts: A
+
+Decided 2026-12-06, Cal. The orchestrator of the agents panel plan passed
+the answer on, recorded on the agents-panel branch at `73dc5a04d`. **A**, in agent-runner: the `AgentProcesses` handle refuses each agent
+start after a force stop, and the turn fails with `agent_failed`. Not chosen:
+B (a host rule), C (the force stop ends the runner), D (no change). The item
+as it was asked follows.
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Implementation, item 387 of the 207 A branch in agent-runner.
@@ -1479,6 +1537,17 @@ order and the force stop at `00656b3`.
 
 Evidence of the branch: `.context/mokly-connect/207-a/` in its workspace.
 
+- [ ] Decisions 212 D and 213 A, and agents-panel item 420 C, in one
+      `Firna-AI/agent-runner` change merged into its `main`: the host rule
+      for every child of the runner at the embedding API, with a warning on a
+      foreign reap; the refusal of each agent start after a force stop, so
+      the turn fails with `agent_failed`; and the replace rule of
+      `docs/sidecar-stores.md`, which deletes agent-runner's
+      `plans/follow-ups/refusal-report-can-name-a-replaced-login.md`. Then
+      move the pin of the runner crates to the merged commit, and take
+      `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`,
+      whose design waited for 213.
+
 ## Milestone 7: Codes and links in Postgres
 
 Depends on: 2
@@ -1706,16 +1775,19 @@ Depends on: 8
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
 - [ ] Build the cap as one admission step under the link registry lock that
       takes a shutdown-wait token before the 101, so that two upgrades at the
-      cap cannot both get in. Whether a stopping replica also refuses waits
-      for decision 203.
+      cap cannot both get in. A stopping replica refuses in the same step, by
+      decision 203 D.
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
   - [x] Build the admission step under the link registry lock: it counts the
         socket and takes its shutdown-wait token before the 101.
         Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
-  - [ ] Refuse an upgrade on a stopping replica in the same step, if decision
-        203 chooses a refusal. Its row in the upgrade table refers to the count
-        of the "Limits" section, not to the links that a replica holds.
-        Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+  - [ ] Decision 203 D: refuse an upgrade on a stopping replica in the same
+        step with 503 `unavailable`, and run the step before the token
+        lookup, as the upgrade table orders it. Close
+        `plans/follow-ups/connect-upgrade-after-shutdown-wait.md` with it.
+- [ ] Decision 208 D: stop the chart render in `mkc.validate` when
+      `api.connectPort` equals `api.port`, or 9090 in Cloud SQL mode, with
+      one rejection case for each in `infra/helm/tests`.
 - [x] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
@@ -2039,3 +2111,10 @@ My calls of 2026-12-05, made when the milestone was built:
 Evidence of 2026-12-05: `.context/mokly-connect/m14/` holds the failure of each
 new test before its code, the 10-run counts, the gate logs, and the browser
 smoke test of a host page on another origin.
+
+- [ ] Decision 210 D: Serve replaces the `--host-origin` value with its
+      serialized origin, and it refuses a `*` host with `cli-invalid`. Close
+      `plans/follow-ups/serve-host-origin-names-one-origin.md` with it.
+- [ ] Decision 211 D: `connect` warns when it drops a serve report line over
+      1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
+      with it.

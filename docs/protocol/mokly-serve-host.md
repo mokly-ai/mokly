@@ -1,5 +1,7 @@
 # Serve Host Origin
 
+Status: The serialization of the host origin, the refusal of a `*` host, and the 1,024-byte limit of a JSON report line are not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds them.
+
 `mokly serve --host-origin {origin}` lets one host page on another origin use
 the serve. The host page reads the catalogue, follows live updates, frames
 the documents, inspects them through the
@@ -52,13 +54,20 @@ origin are not host origins, as the
 says.
 
 Serve admits exactly one host origin. A second `--host-origin` fails with
-`cli-invalid`. A value that is not a valid host origin fails with
-`cli-invalid` before Serve listens, as other invalid Serve arguments do, under
-the [terminal error contract](./mokly-terminal-errors.md).
+`cli-invalid`. A value that is not a valid host origin, or whose host is `*`
+or holds `*`, fails with `cli-invalid` before Serve listens, as other invalid
+Serve arguments do, under the
+[terminal error contract](./mokly-terminal-errors.md).
+
+Serve replaces the value with the serialized origin that the URL parser
+gives, such as `https://app.example` for `HTTPS://App.Example:443`. The host
+origin is that serialized form. Decision: Serve serializes the value, not
+refuses a value that differs from its serialized form, so that each accepted
+value names the one origin that a browser sends.
 
 Serve compares a request's `Origin` header with the host origin byte for
 byte. No case folding, default-port removal, trailing slash, or scheme
-substitution applies.
+substitution applies to the request.
 
 ## Cross-Origin Access
 
@@ -201,7 +210,8 @@ because Serve refuses its options and environment values before it starts. A
 host ignores a line with an unknown `state`, and it ignores an unknown field,
 so that a later version can add both.
 
-Each line is one complete JSON object followed by LF. Serve flushes stdout
+Each line is one complete JSON object followed by LF, and it is at most
+1,024 bytes with its LF. A host may drop a longer line. Serve flushes stdout
 after each line.
 
 Serve keeps its `SIGINT`, `SIGTERM`, and `SIGHUP` handling in every reporter
