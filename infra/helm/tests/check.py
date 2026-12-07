@@ -9,7 +9,7 @@ import tempfile
 
 import chart_support
 from build_contract import ENABLED, check_builds
-from connect_contract import check_connect_workload, check_stable_connect_route
+from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
 from namespace_contract import (
     check_namespace,
@@ -374,6 +374,7 @@ def check(update=False):
                     flag = "--set-json" if change.endswith(".5") else "--set"
                     failure = run(["helm", "template", "mokly-cloud", *options, flag, change, *extra], False)
                     assert message in failure, failure
+            check_connect_port_rejections(options, environment, run)
             pending = run(["helm", "template", "mokly-cloud", *options,
                            "--set", "app.enabled=false,catalogue.enabled=false"])
             assert pending.count("\nkind: Deployment\n") == 1

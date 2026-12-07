@@ -5,6 +5,7 @@
 use std::convert::Infallible;
 use std::future::pending;
 use std::pin::pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
@@ -27,23 +28,28 @@ use super::super::records::LinkRecordsMock;
 use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX, guarded};
 use super::{ConnectLinkListener, LinkListener, LinkListenerOptions, UpgradeError};
 
-fn listener(cap: usize) -> ConnectLinkListener {
-    let records = Unimock::new(LinkRecordsMock::find_token.each_call(matching!(_)).answers(
-        &|_, hash| {
-            if hash == "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae" {
-                return Ok(None);
-            }
-            Ok(Some(TokenLink {
-                link_id: LINK,
-                sandbox_id: SANDBOX,
-                project_id: PROJECT,
-                branch: "main".into(),
-                replaced: false,
-                ended: false,
-            }))
-        },
-    ));
-    ConnectLinkListener::new(
+fn listener(cap: usize) -> (ConnectLinkListener, Arc<AtomicUsize>) {
+    let lookups = Arc::new(AtomicUsize::new(0));
+    let count = lookups.clone();
+    let records = Unimock::new(
+        LinkRecordsMock::find_token
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, hash| {
+                count.fetch_add(1, Ordering::SeqCst);
+                if hash == "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae" {
+                    return Ok(None);
+                }
+                Ok(Some(TokenLink {
+                    link_id: LINK,
+                    sandbox_id: SANDBOX,
+                    project_id: PROJECT,
+                    branch: "main".into(),
+                    replaced: false,
+                    ended: false,
+                }))
+            })),
+    );
+    let listener = ConnectLinkListener::new(
         Arc::new(records),
         Arc::new(Unimock::new(())),
         REPLICA,
@@ -54,7 +60,8 @@ fn listener(cap: usize) -> ConnectLinkListener {
             links_per_process: cap,
         },
         None,
-    )
+    );
+    (listener, lookups)
 }
 
 /// Holds the HTTP connection before the 101 is written to the peer.
@@ -146,7 +153,7 @@ impl PendingUpgrade {
 
 #[tokio::test(start_paused = true)]
 async fn upgrade_refuses_at_capacity_before_the_first_101_is_written() {
-    let listener = listener(1);
+    let (listener, lookups) = listener(1);
     let (_first, request) = PendingUpgrade::start().await;
     assert_eq!(
         listener.upgrade(request).await.unwrap().status(),
@@ -158,9 +165,10 @@ async fn upgrade_refuses_at_capacity_before_the_first_101_is_written() {
         .insert(AUTHORIZATION, HeaderValue::from_static("Bearer foo"));
     let result = listener.upgrade(request).await;
     assert!(
-        matches!(result, Err(UpgradeError::TokenRefused)),
+        matches!(result, Err(UpgradeError::Unavailable)),
         "{result:?}"
     );
+    assert_eq!(lookups.load(Ordering::SeqCst), 1);
     let (_second, request) = PendingUpgrade::start().await;
     let response = listener.upgrade(request).await;
     assert!(
@@ -171,7 +179,7 @@ async fn upgrade_refuses_at_capacity_before_the_first_101_is_written() {
 
 #[tokio::test(start_paused = true)]
 async fn upgrade_slot_is_reusable_after_the_http_upgrade_fails() {
-    let listener = listener(1);
+    let (listener, _) = listener(1);
     let (first, request) = PendingUpgrade::start().await;
     assert_eq!(
         listener.upgrade(request).await.unwrap().status(),
@@ -194,7 +202,7 @@ async fn upgrade_slot_is_reusable_after_the_http_upgrade_fails() {
 
 #[tokio::test(start_paused = true)]
 async fn concurrent_upgrades_compete_for_the_one_remaining_slot() {
-    let listener = listener(2);
+    let (listener, _) = listener(2);
     let (_first, request) = PendingUpgrade::start().await;
     assert_eq!(
         listener.upgrade(request).await.unwrap().status(),
@@ -222,7 +230,7 @@ async fn concurrent_upgrades_compete_for_the_one_remaining_slot() {
 
 #[tokio::test(start_paused = true)]
 async fn shutdown_waits_for_an_admitted_upgrade_before_the_101_is_written() {
-    let listener = listener(1);
+    let (listener, _) = listener(1);
     let (first, request) = PendingUpgrade::start().await;
     assert_eq!(
         listener.upgrade(request).await.unwrap().status(),

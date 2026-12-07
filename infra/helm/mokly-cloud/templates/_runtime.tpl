@@ -16,13 +16,13 @@ capabilities:
     - --auto-iam-authn
     - --health-check
     - --http-address=0.0.0.0
-    - --http-port=9090
+    - --http-port={{ include "mkc.sqlProxyHealthPort" . }}
     - --port=5432
     - {{ printf "%s:%s:mkc-%s" .Values.project .Values.region (include "mkc.environment" .) | quote }}
   securityContext:
     {{- include "mkc.security" . | nindent 4 }}
   startupProbe:
-    httpGet: { path: /startup, port: 9090 }
+    httpGet: { path: /startup, port: {{ include "mkc.sqlProxyHealthPort" . }} }
     failureThreshold: 60
     periodSeconds: 2
   resources:
@@ -178,3 +178,5 @@ capabilities:
 - name: PORT
   value: {{ .Values.app.port | quote }}
 {{- end -}}
+
+{{- define "mkc.sqlProxyHealthPort" -}}9090{{- end -}}

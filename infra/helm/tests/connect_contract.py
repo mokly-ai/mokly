@@ -37,3 +37,21 @@ def check_stable_connect_route(documents, api_host):
         "path": "/v1/connect/*", "pathType": "ImplementationSpecific",
         "backend": {"service": {"name": "api-connect", "port": {"name": "http"}}},
     } in api["http"]["paths"]
+
+
+def check_connect_port_rejections(options, environment_name, run):
+    failure = run([
+        "helm", "template", "mokly-cloud", *options,
+        "--set", "api.connectPort=8080",
+    ], False)
+    assert "api.connectPort must differ from api.port" in failure, failure
+
+    proxy_case = [
+        "helm", "template", "mokly-cloud", *options,
+        "--set", "api.connectPort=9090",
+    ]
+    if environment_name == "preview-pr":
+        run(proxy_case)
+    else:
+        failure = run(proxy_case, False)
+        assert "api.connectPort must differ from the Cloud SQL proxy port 9090" in failure, failure
