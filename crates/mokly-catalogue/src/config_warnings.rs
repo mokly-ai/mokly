@@ -108,8 +108,22 @@ fn collect_vite_replaced_settings(
         message,
     };
     let resolution = config.module_resolution.as_ref();
+    let mut fields = Vec::new();
+    if let Some(parts) = &config.parts {
+        fields.extend(parts.iter().enumerate().filter_map(|(index, part)| {
+            part.postcss
+                .as_ref()
+                .map(|_| format!("parts[{index}].postcss"))
+        }));
+    } else if config.postcss.is_some() {
+        fields.push("postcss".into());
+    }
+    for field in fields {
+        warnings.push(warning(format!(
+            "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
+        )));
+    }
     for (field, present) in [
-        ("postcss", config.postcss.is_some()),
         (
             "moduleResolution.aliases",
             resolution.is_some_and(|module| module.aliases.is_some()),

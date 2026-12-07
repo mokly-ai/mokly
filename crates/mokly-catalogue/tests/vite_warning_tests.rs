@@ -11,7 +11,11 @@ const CONFIG: &str = "tools/mokly.json";
 
 fn fixture(settings: &str) -> TempDir {
     let directory = TempDir::new().unwrap();
-    let config = format!(r#"{{"repoRoot":"..", "roots":[{{"dir":"../specs"}}], {settings}}}"#);
+    let config = if settings.contains("\"parts\"") {
+        format!(r#"{{"repoRoot":"..", {settings}}}"#)
+    } else {
+        format!(r#"{{"repoRoot":"..", "roots":[{{"dir":"../specs"}}], {settings}}}"#)
+    };
     support::write(directory.path(), CONFIG, &config);
     support::write(directory.path(), "tools/postcss.js", "export default {};");
     support::write(directory.path(), "consumer/package.json", "{}");
@@ -84,6 +88,17 @@ fn vite_warns_about_postcss_without_resolving_its_file() {
             "{path}"
         );
     }
+}
+
+#[test]
+fn parts_name_replaced_postcss_settings_in_vite_warnings() {
+    let directory = fixture(
+        r#""compiler":"vite", "parts":[{"roots":[{"dir":"../specs"}],"postcss":"postcss.js"}]"#,
+    );
+    let warnings = support::prepare(directory.path(), Some(CONFIG))
+        .unwrap()
+        .warnings;
+    assert_eq!(warnings, [replaced_warning("parts[0].postcss")]);
 }
 
 #[test]
