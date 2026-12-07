@@ -273,13 +273,13 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/config.rs`](./src/config.rs) defines `ConfigLoader` and `Loader`,
   which find and load the configuration into a `ResolvedConfig`.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
-  shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
-  which holds the resolved path of each configured module and, beside a base
-  configuration, the working `sourcePackages` entries.
-  `ViteConfig` is the `vite` switch, and `ViteOptions` is its object form. The
+  shape, its ordered `PartConfig` values, the `ResolvedConfig` that later
+  stages read, and `ResolvedModules`, which holds resolved module paths and,
+  beside a base configuration, the working `sourcePackages` entries.
+  `CompilerConfig` selects the `mokly` or `vite` compiler. The
   [configuration contract](../../docs/protocol/mokly-configuration.md#shape)
-  gives their accepted values. `ResolvedConfig::vite` tells whether a side
-  compiles JavaScript through its project's Vite setup.
+  gives the accepted forms. `ResolvedConfig::is_vite` identifies the Vite
+  adapter, and `ResolvedConfig::part_repository_path` resolves a part path.
 - [`src/config_validation.rs`](./src/config_validation.rs) provides `parse`,
   which validates the configuration text against the shipped schema and the
   semantic rules, and normalizes the folders of each `sourcePackages` entry.
