@@ -96,15 +96,17 @@ The API container also has the port `connect` for the internal screen route
 of the connect link. The chart sets `MKC_POD_IP` from the downward API field
 `status.podIP`, and `MKC_CONNECT_INTERNAL_ADDRESS` to the pod IP and
 `api.connectPort`, `$(MKC_POD_IP):8090` by default. So each replica records an
-address that other pods can reach. No Service exposes this port. In both
-database modes, the NetworkPolicies `api-connect-ingress` and
+address that other pods can reach. The render fails when `api.connectPort`
+equals `api.port`, or the Cloud SQL proxy port 9090 in Cloud SQL mode, because
+the pod cannot bind two listeners on one port. No Service exposes this port. In
+both database modes, the NetworkPolicies `api-connect-ingress` and
 `api-connect-egress` let only the API and catalogue pods of the namespace
 reach it. They are plain chart resources, not Helm hooks.
 
-| Chart value                  | Workload | Default | Accepted values    |
-| ---------------------------- | -------- | ------- | ------------------ |
-| `api.connectPort`            | API      | `8090`  | Integer 1024–65535 |
-| `api.connectLinksPerProcess` | API      | `14`    | Integer 1–4096     |
+| Chart value                  | Workload | Default | Accepted values                                                |
+| ---------------------------- | -------- | ------- | -------------------------------------------------------------- |
+| `api.connectPort`            | API      | `8090`  | Integer 1024–65535, not `api.port`, not 9090 in Cloud SQL mode |
+| `api.connectLinksPerProcess` | API      | `14`    | Integer 1–4096                                                 |
 
 `api.connectLinksPerProcess` renders `MKC_CONNECT_LINKS_PER_PROCESS`, the cap
 on the link sockets of one API process. The default comes from the measured
@@ -273,9 +275,9 @@ template change, review every generated diff, then rerun the checks.
 
 - `values.yaml` and `values.schema.json` — the shared defaults, the one Cloudflare CIDR list `cloudflare.trustedProxyCidrs`, and the schema that rejects invalid runtime settings before a workload renders.
 - `environments/production.yaml`, `environments/main-preview.yaml` and `environments/preview-pr.yaml` — the per-environment overlays; the PR overlay selects `database.mode: namespace`.
-- `templates/_helpers.tpl` — `mkc.environment`, `mkc.host`, `mkc.publicAppOrigin`, `mkc.catalogueDomain` and `mkc.validate`, the mode, PR number, digest and origin checks that fail a render.
+- `templates/_helpers.tpl` — `mkc.environment`, `mkc.host`, `mkc.publicAppOrigin`, `mkc.catalogueDomain` and `mkc.validate`, the mode, PR number, digest, origin and connect port checks that fail a render.
 - `templates/_validation.tpl` — `mkc.validateRuntimeEnv`, which rejects runtime assertions that differ from the release origins and storage.
-- `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges.
+- `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges, and `mkc.sqlProxyHealthPort`, the health port 9090 that the Cloud SQL proxy and the connect port check of `mkc.validate` both use.
 - `templates/_builds.tpl` — `mkc.validateBuilds`, which fails a render that enables builds in a PR preview, without GitHub, with fewer than two API replicas or with a malformed denied destination, and `mkc.buildEnv`, the API's cloud build settings.
 - `templates/_init.tpl` and `files/wait-for-api.mjs` — the namespace-mode init containers: `wait-for-postgres` and `migrate` for the API, and the catalogue's `wait-for-api` gate that polls the API health for the intended revision.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
@@ -290,7 +292,7 @@ template change, review every generated diff, then rerun the checks.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
-- `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies and the stable connect route.
+- `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.
 
 ### Related Docs
 

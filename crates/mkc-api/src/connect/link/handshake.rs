@@ -95,27 +95,23 @@ impl LinkListener for ConnectLinkListener {
 
     fn upgrade(&self, mut request: Request) -> BoxFuture<'_, Result<Response, UpgradeError>> {
         Box::pin(async move {
-            let (row, accept, upgrade, admission) = {
-                let _pending_upgrade = self.state.tasks.token();
-                let (key, token) = validate(&request)?;
-                let token_hash = hash(token);
-                let row = self
-                    .state
-                    .query("find link token", move |records| {
-                        records.find_token(&token_hash)
-                    })
-                    .await
-                    .context("read connect link token")?
-                    .filter(|row| !row.ended && !row.replaced)
-                    .ok_or(UpgradeError::TokenRefused)?;
-                let accept = accept_key(key)?;
-                let upgrade = request
-                    .extensions_mut()
-                    .remove::<OnUpgrade>()
-                    .ok_or_else(|| UpgradeError::internal(MissingUpgrade))?;
-                let admission = self.state.registry.admit(&self.state.tasks)?;
-                (row, accept, upgrade, admission)
-            };
+            let (key, token) = validate(&request)?;
+            let admission = self.state.registry.admit(&self.state.tasks)?;
+            let token_hash = hash(token);
+            let row = self
+                .state
+                .query("find link token", move |records| {
+                    records.find_token(&token_hash)
+                })
+                .await
+                .context("read connect link token")?
+                .filter(|row| !row.ended && !row.replaced)
+                .ok_or(UpgradeError::TokenRefused)?;
+            let accept = accept_key(key)?;
+            let upgrade = request
+                .extensions_mut()
+                .remove::<OnUpgrade>()
+                .ok_or_else(|| UpgradeError::internal(MissingUpgrade))?;
             let mut response = Response::new(Body::empty());
             *response.status_mut() = StatusCode::SWITCHING_PROTOCOLS;
             response

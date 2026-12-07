@@ -1,7 +1,5 @@
 # Serve Host Origin
 
-Status: The serialization of the host origin, the refusal of a `*` host, and the 1,024-byte limit of a JSON report line are not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds them.
-
 `mokly serve --host-origin {origin}` lets one host page on another origin use
 the serve. The host page reads the catalogue, follows live updates, frames
 the documents, inspects them through the

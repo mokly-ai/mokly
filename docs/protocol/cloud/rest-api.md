@@ -1,7 +1,5 @@
 # REST API
 
-Status: The `unavailable` answer of a stopping link replica is not built yet. [Milestone 9](../../../plans/mokly-connect.md#milestone-9-replicas-and-kubernetes) of the Mokly Connect plan builds it.
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.

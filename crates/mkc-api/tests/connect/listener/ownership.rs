@@ -1,5 +1,6 @@
 //! A new claim owns the row across socket changes, loss and shutdown.
 
+use mokly_link::machine::DialError;
 use mokly_link::socket::CloseCode;
 use uuid::Uuid;
 
@@ -74,11 +75,13 @@ pub(super) async fn check_ownership(database: &Harness) {
         (Uuid::from_u128(40), false, None)
     );
 
-    second
-        .connect(&grant, board("topic/after-shutdown"))
-        .await
-        .expect_peer_close(CloseCode::GOING_AWAY, "", "upgrade after shutdown")
-        .await;
-    guarded(second.listener.shut_down()).await;
+    assert_eq!(
+        second.dial(&grant).await.err(),
+        Some(DialError::Unavailable {
+            status: Some(503),
+            retry_after: None,
+        }),
+        "upgrade after shutdown",
+    );
     assert_eq!(database.current_link(SANDBOX), Some(stopped));
 }

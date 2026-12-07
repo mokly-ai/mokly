@@ -40,5 +40,6 @@
 - **Related:**
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: the same cause, the secure upgrade of an `http:` source, on the Serve side.
   - `plans/follow-ups/dev-cloud-custom-ports-split-stack.md`: a weak link. Its option B derives every dev origin from the ports, in the same launch settings, `packages/app/scripts/dev.mjs:26-28` and `scripts/cloud/dev-publication-env.sh:6`. B here changes the scheme of the same origins. Whichever lands second adapts to the first.
+  - `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`: the Serve case of the same class. A host with `;` or `,` splits the framing policy, so that it admits another origin. `csp` at `crates/mkc-catalogue-server/src/response.rs:204-209` writes the app origin that `validate_origin` checks in the same way, and no item tracks that split here.
 - **Recommendation:** A. It makes the contract true at Small cost.
 - **Action:** fix after merge, apply A, because A states a browser rule inside the recorded catalogue delivery contract, an edge case that the agents-panel user decision of 2026-12-05 leaves to the working agent, and the cloud contract is outside the branch that found it.

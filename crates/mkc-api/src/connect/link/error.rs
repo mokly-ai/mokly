@@ -12,8 +12,8 @@ pub enum UpgradeError {
     /// The token is unknown, its link was replaced, or its link or sandbox ended.
     #[error("[mkc-api/connect/link] link token refused")]
     TokenRefused,
-    /// The replica already holds its maximum number of admitted sockets.
-    #[error("[mkc-api/connect/link] replica is at its link limit")]
+    /// The replica is shutting down or already holds its maximum number of admitted sockets.
+    #[error("[mkc-api/connect/link] replica is shutting down or at its link limit")]
     Unavailable,
     /// A server or store failure.
     #[error("[mkc-api/connect/link] internal: {0:?}")]

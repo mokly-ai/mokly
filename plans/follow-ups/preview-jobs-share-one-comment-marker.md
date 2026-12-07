@@ -22,6 +22,6 @@
 - **Left out:** None.
 - **Wider fix:** None. The finding is one marker choice.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/shared-preview-comment-publisher.md`, the same steps.
+- **Related:** `plans/follow-ups/shared-preview-comment-publisher.md`, the same steps. `plans/follow-ups/preview-runs-cancel-privileged-deploy.md` gives the Pages run its own concurrency group, so the two runs then write this comment at the same time. Fix both items in one change.
 - **Recommendation:** A. It separates the two previews with the smallest change.
 - **Action:** fix after merge, apply A, because the branch that found it changed only the retry of these steps.

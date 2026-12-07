@@ -361,13 +361,16 @@ state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
 `--host-origin` lets one host page on another origin use Serve, under the
 [serve host contract](../../docs/protocol/mokly-serve-host.md). The grammar
-parses the value with the `HostOrigin` parser of `mokly-server`, so an invalid
-value fails with `cli-invalid` before Serve starts. Serve gives the same
-`HostOrigin` to its `Application` and to the `GraphDocuments` of each catalogue
-state, also after a watched rebuild. `mokly-server` then adds the response
-headers, admits the render calls of the host origin, and adds the frame probe.
-A reserved frame probe attribute in a document reaches the terminal as
-`build-invalid`, with the detail of the static build.
+parses the value with the `HostOrigin` parser of `mokly-server`, which keeps
+the serialized origin of the value, such as `https://app.example` for
+`HTTPS://App.Example:443`. An invalid value fails with `cli-invalid` before
+Serve starts. Each error of the parser has its own detail. A value whose host
+is `*` or holds `*` gets `host origin must not have * in its host`. Serve
+gives the same `HostOrigin` to its `Application` and to the `GraphDocuments`
+of each catalogue state, also after a watched rebuild. `mokly-server` then
+adds the response headers, admits the render calls of the host origin, and
+adds the frame probe. A reserved frame probe attribute in a document reaches
+the terminal as `build-invalid`, with the detail of the static build.
 
 The hidden `connect` command links a checkout to a host. The top-level help
 and the CLI guides do not list it. `mokly connect --help` prints its own help,
@@ -391,10 +394,14 @@ inherits. So serve uses its JSON reporter and writes its plain text to stderr.
 The command runs the serve of the checkout's CLI only when the `serve --help`
 of that CLI lists `--host-origin`. A checkout CLI from before that option does
 not list it, so the command then runs serve from its own binary. `JsonReport`
-reads the stdout of serve. It takes the loopback address from the `listening`
-line. After the `ready` line, the command reports serve as ready and forwards
-requests to that address. The reader ignores every other line, and each line
-longer than 1,024 bytes.
+reads the stdout of serve, and it keeps at most 1,024 bytes of a line in
+memory. It takes the loopback address from the `listening` line. After the
+`ready` line, the command reports serve as ready and forwards requests to that
+address. The reader ignores every other line. It drops each line over the
+[line limit](../../docs/protocol/mokly-serve-host.md#json-reporter) of 1,024
+bytes, LF included. For each dropped line, it writes the warning
+`A serve report line was too long to read.` through the `Reporter` of the
+command.
 
 The binary embeds the agent runner. On Unix, `mokly-cli` depends on the
 agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
@@ -857,7 +864,9 @@ changed.
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
   defines `ServeLauncher` and `ServeProcess`. Its `SystemLauncher` starts
-  serve with `--host-origin` and `MOKLY_OUTPUT=json`.
+  serve with `--host-origin` and `MOKLY_OUTPUT=json`. Its `Running` process
+  holds the `JsonReport` of the start, built with the `Reporter` of that
+  start.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
   process tree of each child. It removes `MOKLY_CONNECT_CODE` and
   `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
@@ -865,8 +874,10 @@ changed.
   through the redactor, which holds the code and the link token, to the
   command output. It reads to the end of the stream, also during a stop.
   [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
-  `JsonReport`, which keeps the loopback address of the `listening` line and
-  returns it at the `ready` line.
+  `JsonReport`, which reads the stdout of serve with at most 1,024 bytes of a
+  line in memory. It keeps the loopback address of the `listening` line and
+  returns it at the `ready` line. It drops each line over 1,024 bytes, LF
+  included, and writes the `too long to read` warning for it.
   [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts
   serve again after each exit and puts its state on the `StatusBoard` of
   `mokly-link`. It gives the `hostOrigin` of the exchange to each start.
@@ -875,8 +886,8 @@ changed.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
   the redacted output lines and refusal errors. Its `Reporter` holds the
   output, the style, and the redactor with the code and the link token. The
-  serve and runner supervisors, the warning layer, and each child process write
-  their warnings and serve's stderr through it.
+  serve and runner supervisors, `JsonReport`, the warning layer, and each child
+  process write their warnings and serve's stderr through it.
   [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`. Its `follow`
   turns the first stop signal into a stop request. A signal that arrives less
   than `SIGNAL_COPY_WINDOW` (one second) after the first is a copy of it, and

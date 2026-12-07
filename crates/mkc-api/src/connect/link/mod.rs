@@ -70,7 +70,7 @@ pub trait LinkListener: Send + Sync {
     /// After binding, write the heartbeat and sweep links each heartbeat interval.
     fn maintain(&self) -> BoxFuture<'_, ()>;
 
-    /// Close held sockets with 1001 and wait up to the shutdown deadline.
+    /// Refuse new upgrades, close held sockets with 1001, and wait up to the shutdown deadline.
     fn shut_down(&self) -> BoxFuture<'_, ()>;
 }
 

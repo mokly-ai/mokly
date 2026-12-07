@@ -22,6 +22,11 @@ pub enum HostOriginError {
         "[mokly-server/host_origin] Use an origin with a scheme and host, such as https://host.example."
     )]
     Invalid,
+    /// The supplied host contains a wildcard character.
+    #[error(
+        "[mokly-server/host_origin] Use an origin whose host has no *, such as https://host.example."
+    )]
+    Wildcard,
 }
 
 impl FromStr for HostOrigin {
@@ -37,16 +42,31 @@ impl FromStr for HostOrigin {
                 .chars()
                 .any(|character| character.is_whitespace() || character.is_control())
             || scheme.eq_ignore_ascii_case("file")
-            || !Url::parse(value)
-                .is_ok_and(|url| url.host_str().is_some_and(|host| !host.is_empty()))
         {
             return Err(HostOriginError::Invalid);
         }
-        let Ok(origin) = HeaderValue::from_bytes(value.as_bytes()) else {
+        let Ok(url) = Url::parse(value) else {
             return Err(HostOriginError::Invalid);
         };
-        let Ok(ancestors) = HeaderValue::from_str(&format!("frame-ancestors 'self' {value}"))
-        else {
+        let Some(host) = url.host_str().filter(|host| !host.is_empty()) else {
+            return Err(HostOriginError::Invalid);
+        };
+        if host.contains('*') {
+            return Err(HostOriginError::Wildcard);
+        }
+        let origin = if url.origin().is_tuple() {
+            url.origin().ascii_serialization()
+        } else {
+            let port = url
+                .port()
+                .map_or_else(String::new, |port| format!(":{port}"));
+            format!("{}://{}{port}", url.scheme(), host.to_ascii_lowercase())
+        };
+        let ancestors_text = format!("frame-ancestors 'self' {origin}");
+        let Ok(origin) = HeaderValue::from_bytes(origin.as_bytes()) else {
+            return Err(HostOriginError::Invalid);
+        };
+        let Ok(ancestors) = HeaderValue::from_str(&ancestors_text) else {
             return Err(HostOriginError::Invalid);
         };
         Ok(Self { origin, ancestors })
@@ -54,7 +74,7 @@ impl FromStr for HostOrigin {
 }
 
 impl HostOrigin {
-    /// Compare the request header with the original option bytes.
+    /// Compare the request header with the serialized host origin.
     pub(crate) fn matches(&self, origin: &HeaderValue) -> bool {
         self.origin == *origin
     }
