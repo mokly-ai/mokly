@@ -214,6 +214,10 @@
     prove no fresh selection. The marked gap of this item is a missing live
     input, not a window of that item. Each item can merge alone.
   - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same code, the configuration reads of `packages/mokly/src/sidecar/config-inputs.ts`. A cache of scope reads across edits must also see edits of the relative `extends` bases that this item adds as live inputs.
+  - [serve-head-reads-base-renders.md](./serve-head-reads-base-renders.md):
+    an input that no render key covers can give other bytes on the base
+    under an equal key, and Serve can then show that base render as a
+    page of the working tree. Neither item waits for the other.
 - **Recommendation:** B. It watches every configuration file that esbuild
   reads, and it moves at least the affected keys. A `jsconfig.json` edit
   moves only its closures' keys. A rare extends target edit moves every key

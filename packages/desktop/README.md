@@ -121,24 +121,9 @@ cargo xtask check --suite cloud-desktop
 ```
 
 The `cloud-desktop` suite runs the logic tests, the build, then the Playwright
-Electron smoke.
-Linux uses `xvfb-run -a`. It needs Postgres, Python, the Playwright Chromium
-browser and Electron's GTK 3, NSS and ALSA libraries. On Ubuntu, install
-Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
-`xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
-The suite reuses the app's real API/catalogue harness. It first opens the
-shell with the API stopped, then starts its isolated stack. It tests the
-Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
-admission, navigation and the share action's write to the system clipboard.
-It presses **Continue in browser**, captures the connect address, issues a grant
-through the real browser page and API, and delivers it through a second launch.
-It also opens a used grant, then a valid grant on the same callback route, and
-proves that a new document signs in. It reads the clipboard from the main
-process and awaits the result. It saves screenshots under `.context/m5/`. A
-failed Electron capture prints the last 200 lines of the launch's Chromium log.
-`MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
-move the complete stack when the default ports are busy. Rebuild after
-changing ports because Expo bakes the API origin into the export.
+Electron smoke. The [desktop tests](./src/_tests_/README.md) give what the
+suite needs on Linux, what the smoke proves, and the evidence that a failed
+run keeps.
 
 Installs that never run Electron set `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
 The desktop CI job caches the Electron download. The app image's build
@@ -283,7 +268,7 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Safe main-process diagnostics](./src/diagnostics.ts)
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)
-- [Build](./scripts/build.mjs) and [Electron smoke](./src/_tests_/desktop.spec.ts)
+- [Build](./scripts/build.mjs) and the [desktop tests](./src/_tests_/README.md)
 - [App icon source](./build/icon.svg) and [icon renderer](./scripts/icon.mjs)
 - [Release inputs](./scripts/release-environment.py), [packaging](./scripts/package.mjs)
   and [packaged launch](./scripts/packaged-smoke.mjs)

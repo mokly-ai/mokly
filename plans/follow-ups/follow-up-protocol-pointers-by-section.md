@@ -30,7 +30,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item that names a
-    place in a file, such as `docs/protocol/mokly-export.md:160`.
+    place in a file, such as `docs/protocol/mokly-export.md:168`.
   - **Section link:** a Markdown link to a heading anchor of a page, such as
     `[Assembly And Installation](../../docs/protocol/mokly-export.md#assembly-and-installation)`.
   - **Status line:** one line directly below the title of a protocol page that
@@ -279,6 +279,12 @@
     options that interact. It corrects line pointers into protocol pages in
     `vite-renderer-pruning-css-modules.md`, and its option C gives them
     section links in the form of D here.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class and the same rule. On 2026-12-05 Cal answered there, in his
+    words "should always just use the latest rules on main". So an item links
+    to the protocol section on `main` and does not copy its rule. That answer
+    bears on the open decision here and on the rule of D. Neither item waits
+    for the other.
   - [markdown-check-lacks-pr-39-rules.md](./markdown-check-lacks-pr-39-rules.md):
     the same link test. That test checks the section links that D asks for,
     so the link rules of that item apply to them.

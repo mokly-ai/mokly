@@ -26,15 +26,16 @@ fn validate_target(
         workers::check_cancelled(session.state.workers.as_ref())?;
         return Ok(present);
     }
-    let artifact = session.raw(&plan.route)?;
-    let document = artifact
+    let read = session.raw(&plan.route)?;
+    let document = read
+        .artifact
         .document
         .as_ref()
         .expect("rendered destination artifacts carry their composed tree");
     let present = references::anchors(&document.tree).contains(fragment);
     session.state.link_results.record(view, fragment, present);
     if present {
-        session.state.cache.insert(plan.key.clone(), artifact);
+        session.state.cache.retain(&plan.key, &read);
     }
     Ok(present)
 }

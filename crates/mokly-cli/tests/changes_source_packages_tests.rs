@@ -27,7 +27,7 @@ fn changes_use_source_when_both_configurations_have_the_same_override() {
 }
 
 #[test]
-fn identical_source_overrides_reuse_head_stylesheets_and_renders() {
+fn identical_source_overrides_share_stylesheets_and_pass_renders() {
     let root = workspace_fixture(&config(Some("source")), "@import '@acme/ui/skin.css';", &[]);
     let output = run(
         root.path(),
@@ -49,24 +49,20 @@ fn identical_source_overrides_reuse_head_stylesheets_and_renders() {
             .filter(|record| record["stage"] == stage && record["event"] == "start")
             .count()
     };
-    let base_capture = timings
+    let compared = timings
         .iter()
-        .find(|record| {
-            record["stage"] == "review.capture-side"
-                && record["side"] == "base"
-                && record["event"] == "counts"
-        })
-        .expect("the base captures its views");
+        .find(|record| record["stage"] == "review.compare-views" && record["event"] == "counts")
+        .expect("the pass reports its compared views");
     let cache = timings
         .iter()
-        .find(|record| {
-            record["stage"] == "render.cache" && record["parentId"] == base_capture["id"]
-        })
-        .expect("the base capture reports render cache counts");
+        .find(|record| record["stage"] == "render.cache" && record["parentId"] == compared["id"])
+        .expect("the pass reports render cache counts");
     assert_eq!(starts("css.bundle"), 1, "only the head compiles CSS");
-    assert_eq!(starts("render.fragment"), 2, "only the head renders JS");
-    assert_eq!(base_capture["views"], json!(2));
-    assert_eq!(cache["misses"], json!(0));
+    assert_eq!(starts("render.fragment"), 2, "each view renders JS once");
+    assert_eq!(compared["views"], json!(2));
+    assert_eq!(compared["admittedViews"], json!(2));
+    assert!(cache["hits"].as_u64().unwrap() >= 2, "{cache}");
+    assert_eq!(starts("review.capture-side"), 0);
 }
 
 #[test]

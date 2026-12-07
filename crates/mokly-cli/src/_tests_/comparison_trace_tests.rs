@@ -94,6 +94,8 @@ fn comparison_records_keep_counts_and_parent_context_without_authored_data() {
             status = "error",
             views = tracing::field::Empty,
             admitted_views = tracing::field::Empty,
+            lead_views = tracing::field::Empty,
+            lead_peak_bytes = tracing::field::Empty,
             unchanged = tracing::field::Empty,
             changed = tracing::field::Empty,
             ignored_only = tracing::field::Empty,
@@ -108,6 +110,8 @@ fn comparison_records_keep_counts_and_parent_context_without_authored_data() {
         }
         comparison.record("views", 6u64);
         comparison.record("admitted_views", 4u64);
+        comparison.record("lead_views", 2u64);
+        comparison.record("lead_peak_bytes", 768u64);
         comparison.record("unchanged", 1u64);
         comparison.record("changed", 3u64);
         comparison.record("ignored_only", 2u64);
@@ -126,6 +130,8 @@ fn comparison_records_keep_counts_and_parent_context_without_authored_data() {
     assert_eq!(counts["id"], comparison["id"]);
     assert_eq!(counts["views"], 6);
     assert_eq!(counts["admittedViews"], 4);
+    assert_eq!(counts["leadViews"], 2);
+    assert_eq!(counts["leadPeakBytes"], 768);
     assert_eq!(counts["unchanged"], 1);
     assert_eq!(counts["changed"], 3);
     assert_eq!(counts["ignoredOnly"], 2);

@@ -10,6 +10,7 @@ use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::document_store::{
     DocumentStore, DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome,
@@ -120,7 +121,7 @@ fn a_stored_document_keeps_bytes_usage_and_private_annotations_without_compositi
                 })),
         ));
         Arc::get_mut(&mut probe.session.state).unwrap().cache =
-            Arc::new(MemoryCache::new(1024 * 1024, 0));
+            RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
         let saved = artifact();
         let offers = Arc::new(Mutex::new(Vec::new()));
         install(

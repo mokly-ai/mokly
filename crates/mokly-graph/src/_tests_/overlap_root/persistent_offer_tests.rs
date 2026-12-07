@@ -12,6 +12,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::background::CompletionMock;
 use crate::cache::{MemoryCache, RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::document_store::{DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome, StoreKey};
 use crate::key::NodeKey;
 use crate::workers::RenderWorkersMock;
@@ -232,7 +233,7 @@ fn fresh_background_completion_offers_the_frozen_key_after_validation_and_cache_
     .no_verify_in_drop();
     let state = Arc::get_mut(&mut session.state).unwrap();
     state.composer = Arc::new(composer.clone());
-    state.cache = Arc::new(document_cache.clone());
+    state.cache = RenderCacheHandle::new(Arc::new(document_cache.clone()));
     state.workers = Arc::new(workers.clone());
     state.inputs.persistence = Some(Persistence {
         store: Arc::new(store.clone()),

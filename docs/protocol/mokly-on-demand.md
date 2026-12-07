@@ -16,8 +16,8 @@ The catalogue index describes the available views, not completed rendering.
 A view's usage in its entry detail is `pending` until that view has rendered,
 `ready` after it, and `unavailable` when its render failed; the shell never
 shows a pending view as zero consumers. `build` is exhaustive: it renders
-every view before it writes, so a built detail never carries a `pending`
-view.
+every view before it writes the entry details, so a built detail never carries
+a `pending` view.
 
 The scale target is command start to searchable navigation and a real selected
 preview visible in under five seconds, cold and warm, on the large fixture of

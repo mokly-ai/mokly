@@ -90,6 +90,10 @@ impl GeneratedResources for FrozenResources {
     }
 }
 impl RenderGeneration for FrozenResources {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         self.inner.module_imports()
     }

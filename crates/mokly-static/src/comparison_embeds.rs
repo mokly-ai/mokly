@@ -11,18 +11,16 @@ use mokly_html::tree::{Element, Node};
 use mokly_html::{delivered_document, embeds, parse};
 use mokly_model::{namespace, routes};
 
-pub(crate) struct EmbeddedDocuments<'a> {
-    plans: &'a BTreeMap<String, DocumentPlan>,
+pub(crate) struct EmbeddedDocuments {
     generated: String,
-    routes: BTreeSet<&'a str>,
+    routes: BTreeSet<String>,
     unmatched_routes: BTreeSet<String>,
     retain_all: bool,
 }
 
-impl<'a> EmbeddedDocuments<'a> {
-    pub(crate) fn new(plans: &'a BTreeMap<String, DocumentPlan>) -> Self {
+impl EmbeddedDocuments {
+    pub(crate) fn new() -> Self {
         Self {
-            plans,
             generated: namespace::generated(""),
             routes: BTreeSet::new(),
             unmatched_routes: BTreeSet::new(),
@@ -34,6 +32,10 @@ impl<'a> EmbeddedDocuments<'a> {
         self.retain_all || self.routes.contains(route)
     }
 
+    pub(crate) fn require(&mut self, route: String) {
+        self.routes.insert(route);
+    }
+
     /// Keep all held documents when a generated target has no document or resource.
     pub(crate) fn check_resources(&mut self, resources: &[String]) {
         for route in resources {
@@ -43,16 +45,27 @@ impl<'a> EmbeddedDocuments<'a> {
     }
 
     /// Scan the markup of a copied public file.
-    pub(crate) fn collect_file(&mut self, source: &str, bytes: &[u8]) {
-        delivered_document::read(source, bytes, |nodes| self.collect(source, nodes));
+    pub(crate) fn collect_file(
+        &mut self,
+        plans: &BTreeMap<String, DocumentPlan>,
+        source: &str,
+        bytes: &[u8],
+    ) {
+        delivered_document::read(source, bytes, |nodes| self.collect(plans, source, nodes));
     }
 
     /// Scan from the closure route and the effective base. Hosts can block authored bases.
-    pub(crate) fn collect(&mut self, source: &str, nodes: &[Node]) {
+    pub(crate) fn collect(
+        &mut self,
+        plans: &BTreeMap<String, DocumentPlan>,
+        source: &str,
+        nodes: &[Node],
+    ) {
         let mut srcdocs = Vec::new();
-        self.collect_tree(source, Some(source), nodes, &mut srcdocs);
+        self.collect_tree(plans, source, Some(source), nodes, &mut srcdocs);
         while let Some((html, inherited_base)) = srcdocs.pop() {
             self.collect_tree(
+                plans,
                 source,
                 inherited_base.as_deref(),
                 &parse::html(DeliveredHtml::document(&html)),
@@ -63,6 +76,7 @@ impl<'a> EmbeddedDocuments<'a> {
 
     fn collect_tree(
         &mut self,
+        plans: &BTreeMap<String, DocumentPlan>,
         source: &str,
         inherited_base: Option<&str>,
         nodes: &[Node],
@@ -85,7 +99,7 @@ impl<'a> EmbeddedDocuments<'a> {
             }
             if let Some(reference) = element.get(attribute) {
                 for base in iter::once(source).chain(alternate) {
-                    self.retain_target(source, base, reference);
+                    self.retain_target(plans, source, base, reference);
                 }
             }
         }
@@ -106,7 +120,13 @@ impl<'a> EmbeddedDocuments<'a> {
         }
     }
 
-    fn retain_target(&mut self, source: &str, base: &str, reference: &str) {
+    fn retain_target(
+        &mut self,
+        plans: &BTreeMap<String, DocumentPlan>,
+        source: &str,
+        base: &str,
+        reference: &str,
+    ) {
         let reference = trim_url(reference);
         if reference.is_empty() || (base == source && reference.starts_with('#')) {
             return;
@@ -122,12 +142,11 @@ impl<'a> EmbeddedDocuments<'a> {
         let Some(route) = target.strip_prefix(&self.generated) else {
             return;
         };
-        let planned = self
-            .plans
+        let planned = plans
             .get_key_value(route)
-            .or_else(|| self.plans.get_key_value(&format!("{route}/index.html")));
+            .or_else(|| plans.get_key_value(&format!("{route}/index.html")));
         if let Some((route, _)) = planned {
-            self.routes.insert(route);
+            self.routes.insert(route.clone());
         } else {
             self.unmatched_routes.insert(route.to_owned());
         }
