@@ -214,12 +214,10 @@ routes, the shapes, and the fences.
 ## Comparison Model
 
 The [builds page](./rust-core-builds.md#comparison-model) describes the
-comparison model.
+comparison model: how the core compares the trees of two commits.
 
 ## Memory Bounds
 
-The [comparison model](./rust-core-comparison.md) describes how the core
-compares the trees of two commits.
 The [memory bounds](./memory-bounds.md) page describes the bounds on the
 comparison data, the caches, and the sidecars.
 
@@ -235,7 +233,6 @@ format.
 ## Related Docs
 
 - [Package and consumer boundary](./package-boundary.md)
-- [Rust core comparison model](./rust-core-comparison.md)
 - [Builds and Changes](./rust-core-builds.md)
 - [Rust core memory bounds](./memory-bounds.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)

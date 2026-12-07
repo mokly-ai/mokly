@@ -550,6 +550,46 @@
     `kept_stylesheet` forward of `FrozenResources` passes. Neither item waits
     for the other.
   - [`plans/follow-ups/serve-early-render-selection-unused.md`](https://github.com/mokly-ai/mokly/blob/ac82da15f7eb9d74fc464f12f39d95536855a5ab/plans/follow-ups/serve-early-render-selection-unused.md): #734 deleted the item on 2026-12-06 after the view-pass change removed early renders from build and publish. Its Background relied on the `prefetch_tasks` default, which asks the outer wrapper for the workers of each batch. Its option B changed the early-render selection of `CaptureWorkers`. B here gives `CaptureWorkers` an explicit `prefetch_tasks` body in place of that default. Neither item waits for the other.
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: a weak link, the
+    same test file and one shared cause. One of its recorded waits is the
+    barrier of `indexed_tasks_overlap_once_on_the_existing_pool`, at
+    `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs:20`, the test of
+    the `ThreadWorkers` link here. A lost `ThreadWorkers::comparison_tasks`
+    override hangs that wait for 300 s, because the trait default runs both
+    indexes on the calling thread. B here makes that override required. The
+    rule of that item covers the other waits. Neither item waits for the
+    other.
+  - `plans/follow-ups/rebuild-rehashes-unchanged-resources.md`: the same kept
+    digest and the same file. Its Background relies on the capture that takes
+    the kept digest through `kept_stylesheet`, at
+    `crates/mokly-compare/src/capture_styles.rs:96-100`, in place of a second
+    hash. A lost forward of that method brings the second hash back, the case
+    here. Its Location names the digest reads of `FrozenResources` in
+    `crates/mokly-server/src/comparison_graph.rs`, the wrapper whose
+    `kept_stylesheet` forward, at lines 100-102, this item names. Neither item
+    waits for the other.
+  - `plans/follow-ups/cancelled-capture-advances-render-count.md`: a weak link,
+    the same wrapper and the same test chain. Its option C wraps the observer
+    in `CancellableWorkers::capture_observer`, in the impl of
+    `crates/mokly-cli/src/cancelled_work.rs` that also holds the stream and
+    task forwards that this item names. B here keeps the `capture_observer`
+    default, so a wrapper that drops that forward still loses the count, and
+    the filter of that option C, with no sign. Its interrupt test, at
+    `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91`, runs through the
+    chain of `Command::with_capacity`, which A here can use. Neither item
+    waits for the other.
+  - `plans/follow-ups/default-sidecar-count.md`: a weak link, the same code.
+    The view pass takes its read capacity from the `capture_parallelism` of
+    its session, at `crates/mokly-compare/src/pass_slot_reads.rs:54-60`. That
+    call reaches `CaptureWorkers::capture_parallelism`, at
+    `crates/mokly-cli/src/capture_workers.rs:53-58`, the smaller of the worker
+    count and the sidecar capacity. On the way, it passes the forwards of
+    `Session`, `CancellableWorkers`, and `CountedWorkers`. A dropped forward
+    returns the worker count by default, so the sidecar capacity, which that
+    item sizes, would no longer bound the slot read limits. B here makes
+    those forwards required. E here moves the worker chain at
+    `crates/mokly-cli/src/render_runtime.rs:136-145`, where that item reads
+    the worker count. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D
   also fails the build on a dropped forward, but a new wrapper escapes it
