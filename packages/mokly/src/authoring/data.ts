@@ -51,10 +51,17 @@ export function copyData(value: unknown, allowReservedKeys = false): unknown {
     )
       error("value is not plain data");
     seen.add(input);
-    const output: object = array ? new Array(input.length) : {};
+    const keys = Object.getOwnPropertyNames(input);
+    // Size an array copy from the keys that the input holds, never from its
+    // authored length: an array without one key for each slot fails below.
+    const output: object = !array
+      ? {}
+      : keys.length - 1 === input.length
+        ? new Array(input.length)
+        : [];
     let arrayIndices = 0;
     let arrayHasExtra = false;
-    for (const key of Object.getOwnPropertyNames(input)) {
+    for (const key of keys) {
       if (array && key === "length") continue;
       path.push(key);
       const descriptor = Object.getOwnPropertyDescriptor(input, key);

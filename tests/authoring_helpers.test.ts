@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -147,6 +150,38 @@ test("copyData reports exact paths for invalid plain data", () => {
   assert.ok(reserved && typeof reserved === "object");
   assert.ok(Object.hasOwn(reserved, "__proto__"));
   assert.equal(Object.getPrototypeOf(reserved), Object.prototype);
+});
+
+test("copyData rejects sparse arrays without allocating their authored length", () => {
+  // Each array holds one element at index 9,999,999, so V8 keeps it in a
+  // small dictionary. A copy that allocates the length needs about 80 MB.
+  const data = pathToFileURL(
+    path.resolve("packages/mokly/dist/authoring/data.js"),
+  ).href;
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=64",
+      "--input-type=module",
+      "--eval",
+      `import { copyData } from ${JSON.stringify(data)};
+const inner = [];
+inner[9_999_999] = 0;
+const items = [];
+items[9_999_999] = inner;
+try { copyData({ items }); } catch (error) { process.stdout.write(error.message); }`,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.deepEqual(
+    { status: result.status, signal: result.signal, stdout: result.stdout },
+    {
+      status: 0,
+      signal: null,
+      stdout:
+        "/items/9999999: array must be dense and have no extra properties",
+    },
+  );
 });
 
 test("material keys match the viewer and retain negative zero and UTF-16 ordering", () => {
