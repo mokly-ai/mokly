@@ -4,13 +4,13 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the 0.25.0 release pull request #653, found by
   the workspace branch `calummoore/mokly-npm-release-f3p9`.
-- **Location:** `xtask/scripts/mokly-fixtures.mjs:151-156` (the version check)
-  and `:176-180` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:164-169` (the version check)
+  and `:204-208` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
   and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
   `crates/mokly-graph/src/config_key.rs:9-24`,
   `docs/protocol/ci-verification.md:131-133`, and
-  `docs/protocol/cloud/mokly-fixture-regeneration.md:63-66`, `:78-79`, and
-  `:106-107`.
+  `docs/protocol/cloud/mokly-fixture-regeneration.md:92-95`, `:107-108`, and
+  `:135-136`.
 - **Reason:** Each option changes the release procedure, a fixture
   requirement, or the build of the fixture binary, and no option is clearly
   best before a check shows that a placeholder build is possible.
@@ -20,8 +20,11 @@
 - **Terms:**
   - **Contract fixtures:** the golden archives and JSON files under
     `crates/mkc-mokly-contract/fixtures`. `cargo xtask mokly-fixtures` builds
-    them from the workspace Mokly build, and the cloud contract tests read
-    them.
+    them from the workspace Mokly CLI build and the frozen viewer client, and
+    the cloud contract tests read them.
+  - **Frozen viewer client:** a copy of the browser build of `@mokly/viewer`
+    in `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`. The export
+    captures use it in place of the workspace viewer build.
   - **Drift check:** `cargo xtask mokly-fixtures --check`. The `cloud-fixtures`
     suite runs it in the CI job `Workspace checks (contracts)`. It rebuilds
     the fixtures in temporary storage and fails when one byte or one file name
@@ -88,15 +91,19 @@
     Effort: Medium.
   - **C.** Make the generator build its own fixture binary and sidecar with the
     placeholder version `0.0.0`, so that no release number reaches a fixture
-    byte. Three places must agree on `0.0.0`: the version that
-    `crates/mokly-cli/build.rs` embeds, the `package.json` that the sidecar
-    reads (`packages/mokly/src/sidecar.ts:20`), and the native package version
-    that the shim requires (`assertNativeVersion` at
-    `packages/mokly/src/shim.mjs:21`). Today the generator runs the
-    `npm run build` output through `packages/mokly/bin/mokly.mjs`, set at
-    `xtask/scripts/mokly-fixture-runtime.mjs:42`, so C adds a second native and sidecar build
-    to each fixture run, or a version override in `build.rs`. The generator
-    then checks the captured version against the placeholder. Effort: Medium.
+    byte. The export captures run the native binary directly with the frozen
+    viewer client, set at `xtask/scripts/mokly-fixture-runtime.mjs:105-110`.
+    For them, two places must agree on `0.0.0`: the version that
+    `crates/mokly-cli/build.rs` embeds, and the `package.json` that the
+    sidecar reads under `MOKLY_PACKAGE_ROOT`
+    (`packages/mokly/src/sidecar.ts:20`). The shim, set at `:100`, runs only
+    the version check and the CLI failure probes. It also requires the native
+    package version (`assertNativeVersion` at
+    `packages/mokly/src/shim.mjs:21`), but the probes record the generator's
+    placeholder, not a captured version. Today the generator runs the
+    `npm run build` output, so C adds a second native and sidecar build to
+    each fixture run, or a version override in `build.rs`. The generator then
+    checks the captured version against the placeholder. Effort: Medium.
 - **Left out:**
   - Normalizing the hashed fields after the build: the generator would
     recompute every document key and deployment ID, which copies the producer,
@@ -111,6 +118,11 @@
   (`fe43e4a04`, #601), and 0.24.0 (`66b35ddd8`, #619) each hold the fixture
   changes of a regeneration commit on the release branch.
 - **Related:**
+  - `plans/follow-ups/fixture-doc-json-copies-claim.md`: the same envelope rule
+    in `docs/protocol/cloud/mokly-fixture-regeneration.md`. Its option A
+    narrows two sentences to the exception of that rule. Option C here drops
+    the version replacement from the rule, so that exception would shrink to
+    the client time.
   - `plans/follow-ups/release-please-shared-token-rate-limit.md`: it changes
     the credential of Release Please. Its options A and C keep a token in
     `RELEASE_PLEASE_TOKEN` that the push job of option B here can use. Its
@@ -118,7 +130,7 @@
     Its option D removes that token, so the push job must then create its own
     app token, or the checks of the fixture commit wait for approval.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix of
-    `docs/protocol/cloud/mokly-fixture-regeneration.md:108-111` is in the
+    `docs/protocol/cloud/mokly-fixture-regeneration.md:137-140` is in the
     paragraph whose rule option A here changes.
   - `plans/follow-ups/xtask-fixture-runtime-host-cache.md`: option C here
     changes the same fixture runtime file.

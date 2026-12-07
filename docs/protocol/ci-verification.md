@@ -128,7 +128,7 @@ runs all logic and browser tests. An inherited app shard cannot restrict an
 unsharded run. [Cloud shards](./cloud/repository-verification.md#app-shards)
 define the app, mockup, and site shard contents.
 
-The fixtures suite compares bytes from the workspace Mokly build;
+The fixtures suite compares bytes from the workspace Mokly CLI build and a frozen viewer client;
 `cargo xtask mokly-fixtures` regenerates them. Fixed placeholder versions keep
 release numbers out of fixture drift. The publication smoke selects its CLI
 under the [publication smoke procedure](../ops/publish-smoke.md).

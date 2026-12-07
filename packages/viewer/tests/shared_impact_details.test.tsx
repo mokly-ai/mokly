@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { CatalogueReadModel, EntryDetail } from "@mokly/model";
 
+import { evidenceCard } from "../../../tests/helpers/evidence_card_markup.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
@@ -88,7 +89,16 @@ test("an affected-only screen explains the shared change in place of its no-chan
     markup,
     /Changed component: <a class="mbk-reset" href="[^"]*">Action<\/a>/,
   );
-  assert.match(markup, /Changed styles that apply to this screen:/);
+  assert.ok(
+    markup.includes(
+      evidenceCard("mockups/action.css", {
+        open: true,
+        count: 1,
+        outcomes: [["Changed styles that apply to this screen:", [".action"]]],
+      }),
+    ),
+    markup,
+  );
 });
 
 test("the explanation needs no stylesheet when the screen uses a changed component", () => {

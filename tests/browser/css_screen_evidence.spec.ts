@@ -12,6 +12,11 @@ import { expect } from "@playwright/test";
 import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
 
 import {
+  evidenceSpacing,
+  expectEvidenceFiles,
+  openStylesheetCards,
+} from "./comparison_evidence_cards.js";
+import {
   DESKTOP_INSPECTOR,
   EXAMINED_LEAD,
   EXCLUDED_LEAD,
@@ -19,8 +24,6 @@ import {
   MATCHED_LEAD,
   UNNAMED_LEAD,
   UNRESOLVED_LEAD,
-  evidenceFiles,
-  evidenceSpacing,
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
@@ -55,21 +58,26 @@ test.describe("desktop at-rule evidence", () => {
     await page.goto(`/view/${comparisonPaths.atRuleChange}/`);
     await expect(page.locator("[data-workspace-status]")).toHaveText("Changed");
     const evidence = await openChangesEvidence(page);
+    await openStylesheetCards(evidence, 1);
     await expect(
       evidence.getByText(UNRESOLVED_LEAD, { exact: true }),
     ).toBeVisible();
-    expect(await evidenceFiles(evidence)).toEqual([
+    await expectEvidenceFiles(evidence, [
       [sheets.fade, [[UNRESOLVED_LEAD, ["@keyframes fixture-fade"]]]],
-    ]);
-    await expect(evidence.locator("code.mbk-code")).toHaveText([
-      "@keyframes fixture-fade",
     ]);
     for (const lead of [UNNAMED_LEAD, MATCHED_LEAD, EXCLUDED_LEAD])
       await expect(evidence.getByText(lead, { exact: true })).toHaveCount(0);
     expect(await evidenceSpacing(evidence)).toMatchObject({
       paragraph: "8px",
       list: "8px",
-      sentence: "8px",
+      cards: {
+        gap: "10px",
+        bodyPadding: "0px 12px 12px",
+        sentenceMarginTop: "0px",
+        sentencePaddingTop: "10px",
+        sentenceBorderTop: "1px",
+        stylesMarginTop: "8px",
+      },
     });
   });
 });
@@ -86,12 +94,16 @@ for (const [name, size] of INSPECTOR_VIEWPORTS)
         "Changed",
       );
       const evidence = await openChangesEvidence(page);
+      await openStylesheetCards(evidence, 1);
       await expect(
         evidence.getByText(MATCHED_LEAD, { exact: true }),
       ).toBeVisible();
-      await expect(evidence.locator("code.mbk-code")).toHaveText([".auth"]);
+      await expectEvidenceFiles(evidence, [
+        [sheets.compact, [[MATCHED_LEAD, [".auth"]]]],
+      ]);
       for (const lead of [EXCLUDED_LEAD, EXAMINED_LEAD])
         await expect(evidence).not.toContainText(lead);
+      await expect(evidence.locator(".mbk-evidence-excluded")).toHaveCount(0);
       // Each compared frame of the Light views names its own outcome.
       await setFrames(page, { light: true, dark: false });
       await chooseMode(page, "Side by side");

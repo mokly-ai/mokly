@@ -34,7 +34,6 @@ async fn shutdown_signals_builds_during_http_drain_and_waits_for_handoff() {
     let signal = async {
         assert_eq!(signal.await, Ok(()));
         assert_eq!(signal_received.send(()), Ok(()));
-        Ok(())
     };
     let serve = serve_with_handoff(shutdown.clone(), signal, serving, builds);
     tokio::pin!(serve);

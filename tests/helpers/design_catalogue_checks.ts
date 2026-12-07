@@ -180,7 +180,6 @@ const CANVAS_ROUTE_SHEETS = [
   "design-canvas-search.css",
   "design-canvas-components.css",
   "design-canvas-props.css",
-  "design-canvas-evidence.css",
   "design-canvas-shell.css",
   "design-canvas-compact.css",
 ];

@@ -12,6 +12,12 @@
   - The rules of the old cloud repository split a file that passed 300 lines. The Foundation review of 2026-10-23 listed five docs past it: `README.md`, `xtask/README.md`, `infra/terraform/README.md`, `docs/ops/deploy.md` and `docs/ops/secrets.md`. Its Milestone 6B review added `docs/ops/environment.md`.
   - On 2026-11-20, #350, commit `5cba4dc4b`, moved the cloud into this repository. Here `AGENTS.md` caps changed TypeScript and JavaScript files at 300 lines and protocol pages at 250 lines. The shared `documentation` skill sets its 250-line target only for protocol and architecture docs. Neither gives a runbook under `docs/ops/` or a README a number of its own, and no check reads their length.
   - The shared always-on rules from `Firna-AI/skills`, which `AGENTS.md` names, apply to every file: "Keep files short. Target about 200 lines and split a file that passes 300." So all six docs pass the split limit of those rules.
+  - At the 2026-11-17 check, before the later scope expansion, the four
+    operator docs were `docs/ops/deploy.md` at 902 lines,
+    `docs/ops/secrets.md` at 546, `infra/terraform/README.md` at 449 and
+    `docs/ops/environment.md` at 445. The root `README.md` had 332 lines and
+    `xtask/README.md` had 359 lines. The earlier item treated the absence of a
+    repository cap as a user decision.
   - `docs/ops/deploy.md` already moved its Mokly release cutover steps to `docs/ops/mokly-release-cutover.md`. Its "Mokly Release Cutover" section, at line 798, keeps a short summary and a link.
   - Outside `plans/`, about 20 files each name `docs/ops/deploy.md`, `docs/ops/secrets.md` and `docs/ops/environment.md`, with 25 anchor links to them in all. 10 places in 5 files name `infra/terraform/README.md`.
 - **Problem:** Six docs pass 300 lines. At commit `cf50a84bd`, `docs/ops/deploy.md` has 911 lines, `docs/ops/secrets.md` 573, `docs/ops/environment.md` 499, `infra/terraform/README.md` 459, `xtask/README.md` 412 and the root `README.md` 342.
@@ -30,6 +36,9 @@
   - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same class and the same shared wider fix, for `apps/site/README.md`. Each item splits its own files, so neither waits for the other.
   - [shell-readme-length.md](./shell-readme-length.md): the same class and the same shared wider fix, for `packages/viewer/src/shell/README.md`. Each item splits its own files, so neither waits for the other.
   - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): a shared wider fix. Its option B extends the changed-file length audit to changed READMEs and runbooks, with an exact cap for each file that passes its limit today. That check would report each of these docs in the change that grows it. The check is a new gate, so it waits for the user.
+  - `plans/follow-ups/active-plans-pass-300-lines.md`: the same class for two
+    active plans. The earlier scope left `plans/` out, while a wider limit
+    could report a plan that grows past it.
 - **Recommendation:** A. The always-on rules split each file that passes 300 lines, so each of the six docs splits. B leaves five docs past that limit, and C leaves all six.
 - **Action:** fix after merge, apply A, because the always-on rule to split a file that passes 300 lines settles the choice, and the split moves text outside the branch that found it.
 

@@ -16,14 +16,22 @@ const envelopePath = "mokly-upload.json";
 const indexPath = "mokly-viewer/index.json";
 const planOrder = [envelopePath, markerPath, indexPath];
 
-async function readPlan(tar, body) {
+/** Read the file entries of one gzip tar archive in order, refusing others. */
+export async function readArchive(tar, body, label) {
   const files = new Map();
   await new Promise((resolve, reject) => {
     const parser = tar.list({
       strict: true,
       onReadEntry(entry) {
-        assert.equal(entry.type, "File", `Non-file Plan entry: ${entry.path}`);
-        assert(!files.has(entry.path), `Repeated Plan entry: ${entry.path}`);
+        assert.equal(
+          entry.type,
+          "File",
+          `Non-file ${label} entry: ${entry.path}`,
+        );
+        assert(
+          !files.has(entry.path),
+          `Repeated ${label} entry: ${entry.path}`,
+        );
         const chunks = [];
         files.set(entry.path, null);
         entry.on("data", (chunk) => chunks.push(chunk));
@@ -34,20 +42,25 @@ async function readPlan(tar, body) {
     parser.on("end", resolve);
     parser.end(body);
   });
+  return files;
+}
+
+async function readPlan(tar, body) {
+  const files = await readArchive(tar, body, "Plan");
   assert.deepEqual([...files.keys()], planOrder, "Producer Plan order differs");
   return files;
 }
 
-async function exportPaths(directory, prefix = "") {
+/** List the regular files under one directory, sorted, refusing other kinds. */
+export async function filePaths(directory, prefix = "") {
   const paths = [];
   for (const entry of await readdir(join(directory, prefix), {
     withFileTypes: true,
   })) {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory())
-      paths.push(...(await exportPaths(directory, path)));
+    if (entry.isDirectory()) paths.push(...(await filePaths(directory, path)));
     else {
-      assert(entry.isFile(), `Unexpected export entry: ${path}`);
+      assert(entry.isFile(), `Unexpected entry: ${path}`);
       paths.push(path);
     }
   }
@@ -65,7 +78,7 @@ async function verifyExport(exported, plan) {
     "Plan marker must declare the build export unchanged, plus the envelope",
   );
   assert.deepEqual(
-    await exportPaths(exported),
+    await filePaths(exported),
     [...built.files.map(({ path }) => path), markerPath].sort(),
   );
   assert.deepEqual(
@@ -93,7 +106,8 @@ async function verifyExport(exported, plan) {
   return inventory;
 }
 
-async function pack(tar, cwd, file, paths) {
+/** Pack files as a portable archive with fixed modes, owners, and times. */
+export async function pack(tar, cwd, file, paths) {
   for (const path of paths) await chmod(join(cwd, path), 0o644);
   await tar.create(
     {
