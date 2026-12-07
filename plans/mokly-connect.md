@@ -8,7 +8,7 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
-design calls under agents-panel decision 181 C. Decision 214 is open. Whether
+design calls under agents-panel decision 181 C. Decisions 214, 215 and 216 are open. Whether
 Futex and Firna are one owner stays a fact for Cal under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
@@ -936,6 +936,57 @@ as it was asked follows.
   credential.
 - **Action:** ask the user, because only Cal can grant a cluster credential
   or drop part of a milestone check.
+
+### 215. The link accepts a host origin that Serve refuses (open)
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Implementation, item 450 of the 210 D and 211 D branch.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-link/src/wire/exchange/answer.rs:185-195`. The
+  full item is `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`.
+- **Problem:** The link check accepts a `hostOrigin` of `file://host`,
+  `https://*` or `https://%2A`. Serve refuses all three with `cli-invalid`,
+  and `connect` restarts it every 1 to 30 seconds. The host sees `starting`
+  and `stopped` with no cause. The cloud sends its app origin, so no current
+  host meets this.
+- **Root question:** How does a machine get a `hostOrigin` that its Serve
+  admits, or a clear refusal?
+- **Options:** A, the link check also refuses a `file:` origin and a `*`
+  host (Small). B, `connect` runs Serve's own parser first and ends with
+  `connect-refused` (Small). C, one host origin rule in a crate that
+  `mokly-link` and `mokly-server` both use (Medium).
+- **Wider fix:** C.
+- **Related:** 216, whose options B and C add Serve refusals that the link
+  does not have.
+- **Recommendation:** C.
+- **Action:** ask the user, because each option adds a refusal, which
+  decision 181 C of the agents-panel plan leaves to Cal.
+
+### 216. A `;` or `,` host splits the framing policy (open)
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small.
+- **Source:** Implementation, item 451 of the 210 D and 211 D branch.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-server/src/host_origin.rs:32-94`. The full
+  item is `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`.
+- **Problem:** The URL parser keeps `;` and `,` in a host, and in an
+  `https:` value it decodes `%3B` and `%2C`. With decision 210 D, Serve
+  writes `frame-ancestors 'self' https://a.example;b` for
+  `https://a.example%3Bb`, so `https://a.example` can frame Serve's pages.
+  No real origin has `;` or `,` in its host, and no current host sends one.
+- **Root question:** How does Serve make sure that its framing source names
+  only the host origin?
+- **Options:** A, change nothing. B, refuse a host with `;` or `,` with
+  `cli-invalid`. C, refuse each host that is not a valid CSP host source,
+  after a browser check. D, leave such a value out of the policy when it is
+  not a valid CSP host source. E, leave it out only when it holds `;` or
+  `,`. Each is Small.
+- **Wider fix:** C.
+- **Related:** 215.
+- **Recommendation:** B. It stops the split and refuses no real origin. E
+  is the option with no refusal.
+- **Action:** ask the user, because B and C add a refusal and D and E change
+  the framing rule.
 
 ## Design
 
