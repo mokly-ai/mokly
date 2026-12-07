@@ -530,6 +530,8 @@ Depends on: 2, 2a and 4
 
 The router and the GKE app do not change yet.
 
+On 2026-12-07 the agent created both projects through the REST API, at the user's request: `mokly-app` (production branch `production`, `mokly-app.pages.dev`) and `mokly-app-preview` (production branch `main-preview`, `mokly-app-preview.pages.dev`). Both hold no deployment yet. The runbook step below still documents how to create them.
+
 - [ ] Document the operator step in `docs/ops/deploy.md`: create the
       Pages projects that decision 3 names, through the REST API or the
       dashboard, because Wrangler 4.164 `pages project create` delegates to
