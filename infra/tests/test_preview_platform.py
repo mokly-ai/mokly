@@ -281,8 +281,8 @@ class PreviewPlatformChartTests(unittest.TestCase):
         self.assertIn('proxy-real-ip-cidr: "' + cidrs + '"', ingress_text)
         self.assertIn("controller: mokly.ai/preview-ingress-nginx", ingress_text)
         self.assertIn("--cluster-resource-namespace=mkc-preview-system", cert_text)
-        self.assertGreaterEqual(cert_text.count("cpu: 250m"), 3)
-        self.assertGreaterEqual(cert_text.count("memory: 512Mi"), 3)
+        self.assertGreaterEqual(cert_text.count("cpu: 50m"), 3)
+        self.assertGreaterEqual(cert_text.count("memory: 64Mi"), 3)
         self.assertGreaterEqual(cert_text.count("memory: 1Gi"), 3)
 
     def test_cluster_issuer_template_is_the_exact_contract(self):
