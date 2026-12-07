@@ -1,0 +1,44 @@
+# `numbered_lines` test helper has no caller
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from pull request #738: a problem outside its scope that the work on the `mkc-test-support` README found.
+- **Location:** `crates/mkc-test-support/src/text.rs:1-10`, `crates/mkc-test-support/src/_tests_/text_tests.rs:1-12`, `crates/mkc-test-support/src/lib.rs:1` and `:6`, `crates/mkc-test-support/README.md:3-6`, `:10`, `:17-19`, `:38-43` and `:69-70`, `docs/development/cloud.md:294`, and `docs/protocol/cloud/repository-rust-workspace.md:87-89`.
+- **Reason:** Pull request #738 adds the `server_start` module to the same crate, and it does not use or change `numbered_lines`.
+
+- **Terms:**
+  - **`mkc-test-support`:** the cloud crate of shared test helpers under `crates/mkc-test-support`. Other crates take it only as a dev-dependency, and its manifest sets `publish = false`.
+  - **Dead-code predicate:** the four conditions under "Dead code" in the shared `git-commit` skill. Code is dead only when all four hold. Then a branch deletes it without the user's approval.
+- **Background:**
+  - `text::numbered_lines(count)` at `crates/mkc-test-support/src/text.rs:4-6` returns `count` lines of the form `line {number}`, each with a newline. Its test `generates_exact_line_counts_including_empty` at `crates/mkc-test-support/src/_tests_/text_tests.rs:5-12` checks 0, 1, 300 and 301 lines.
+  - On 2026-12-07, `git grep -n numbered_lines` found the name only in `text.rs`, in its own test, and in the crate README. No other crate, test, script, or tool calls it.
+  - The crate came into this repository on 2026-11-20, in commit `5cba4dc4b` (#350), which merged Mokly Cloud into Mokly. It then held only `text.rs`, and no crate took it as a dependency.
+  - The crate README said that the line-limit tests of the Cargo workspace and the `xtask` file-length checks use it. Pull request #738 removed both sentences, because no such call exists. The README now says "No code outside this crate calls it yet" at line 19. It still shows the helper in its first Quick Start example, at lines 38-43.
+  - The `xtask` file-length tests build their own fixture. The helper `lines` at `xtask/tests/cli/repository_tests.rs:9-13` writes lines of the form `//! Line {number}`.
+  - Since pull request #738, `mkc-api` and `mkc-catalogue-server` take the crate as a dev-dependency for the `server_start` module. Neither calls `numbered_lines`.
+  - Two docs name fixture builders as a role of the crate: the crate table of `docs/development/cloud.md:294`, and the protocol page `docs/protocol/cloud/repository-rust-workspace.md:87-89`.
+  - The `git-commit` skill gives the four conditions of the dead-code predicate:
+    - No product code, test of live code, script, configuration, build file, or generated artifact references the code. A search of the repository for its name checks this.
+    - No indirect path reaches it: no route table, registry, plugin loader, file-name convention, string key, dynamic import, or reflection names it.
+    - No consumer outside the code reaches it. An export of a published package is an entry point, and the package manifest says whether a package is published.
+    - Nothing keeps it on purpose: no annotation such as `#[expect(dead_code)]`, no feature flag, no open plan TODO, and no protocol doc that requires it.
+  - The same skill says that the tests that cover only dead code are dead code too.
+- **Problem:** `numbered_lines` and its test may be dead code, because no code outside the crate calls them. The crate README still describes the helper and shows it in its Quick Start.
+- **Impact if no action:** The crate keeps a helper and a test that protect no requirement. Its README shows a call that no test of the repository makes.
+- **Root question:** Does any test of the repository still need `numbered_lines`?
+- **Options:**
+  - **A.** Check each of the four conditions with a search, and record each search and its output under `.context/`. For the last condition, read `docs/protocol/cloud/repository-rust-workspace.md:87-89`. When that page requires a fixture builder in the crate, the deletion changes a requirement, and it waits for the user. When all four conditions hold, delete `text.rs`, its test, and the line `pub mod text;` at `lib.rs:6`. Then remove the helper from the README: the fixture builders of the description and of the responsibilities, at lines 3-6 and 10, the paragraph at lines 17-19, the first Quick Start example at lines 38-43, and the two Key Code entries at lines 69-70. Also remove the fixture builders from the crate doc comment at `lib.rs:1`, from `docs/development/cloud.md:294`, and from `docs/protocol/cloud/repository-rust-workspace.md:87-89`. Record the searches in the commit, as the `git-commit` skill asks. When a condition fails, keep the code and correct the README. Effort: Small.
+  - **B.** Move the helper to `mokly-test-support`, an MIT crate, and let the `lines` fixture of `xtask/tests/cli/repository_tests.rs:9-13` call it. Cost: a Mokly crate gets a helper for one `xtask` test, `xtask` takes a new dev-dependency, and one of the two line forms changes, because the fixture writes `//! Line {number}` lines. Effort: Small.
+  - **C.** Change nothing. The README already says that no code outside the crate calls the helper. Cost: the crate keeps a helper and a test that protect no requirement. Effort: Small.
+- **Left out:**
+  - A deletion without the predicate check, because the `git-commit` skill asks for each condition to be checked with a search and cited.
+  - A call from the `xtask` fixture into `mkc-test-support` as it is. It breaks the decision of `docs/protocol/repository-layout.md:100-101`, which says that MIT code never depends on AGPL code. `xtask` is an MIT path, and every `mkc-` crate is an AGPL path.
+- **Wider fix:** Option B of `plans/follow-ups/rust-unused-public-items-check.md`: a repository check that reports each unused `pub` item of a crate with `publish = false`. It adds a gate, so it waits for the user in that item.
+- **Previous examples:**
+  - Pull request #790 deleted the unused public function `build_output::summary`. [Discovery summary formatter record](https://github.com/mokly-ai/mokly/blob/fd1eb9a3d61cf16f4c6389a8b79b4dc4c07123a9/plans/follow-ups/unused-discovery-summary-formatter.md)
+  - `plans/follow-ups/exact-bytes-unused-is-empty.md` and `plans/follow-ups/blob-publication-files-query-unused.md` record public items that kept no caller.
+  - `plans/follow-ups/rust-unused-public-items-check.md` records `EncodedView::usage` of `crates/mokly-graph/src/document_codec.rs`, which kept no caller after a change of 2026-12-03.
+- **Related:**
+  - `plans/follow-ups/rust-unused-public-items-check.md`: a shared wider fix. Its option B would report `numbered_lines`, because `mkc-test-support` sets `publish = false`.
+- **Recommendation:** A. The predicate check settles whether the helper is dead, and the deletion of dead code needs no approval. B keeps a helper for a fixture that `xtask` already has.
+- **Action:** fix after merge, apply A, because pull request #738 does not use or change `numbered_lines`.

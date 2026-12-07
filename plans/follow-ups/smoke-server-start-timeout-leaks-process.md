@@ -3,13 +3,13 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-06, from pull request #738, implementation review round 1, finding 1, which its finding check removed as outside the scope.
-- **Location:** `scripts/cloud/smoke_support.py:34-88` and `:177-194`, `scripts/cloud/publication_smoke_support.py:19-45`, and `infra/scripts/smoke-images.py:150-227`.
+- **Location:** `scripts/cloud/smoke_support.py:34-88` and `:177-194`, `scripts/cloud/publication_smoke_support.py:19-45`, and `infra/scripts/smoke-images.py:147-224`.
 - **Reason:** `origin/main` has the same leak. Pull request #738 does not change what a failed start creates or removes. Its new check of `MKC_TEST_START_ALLOWANCE_SECONDS` runs before `Api.__init__` creates anything.
 
 - **Terms:**
   - **`Api`:** the Python class in `scripts/cloud/smoke_support.py` that starts one cloud server process for a smoke script and owns its temporary resources.
   - **Smoke script:** a Python script under `scripts/cloud/` that a Rust integration test runs against real server processes, such as `smoke_preview_plan.py`.
-  - **Image smoke:** `infra/scripts/smoke-images.py`, which people run by hand and which starts both servers through `Api` at `:171-174` and `:186-188`, so A reaches it and C does not.
+  - **Image smoke:** `infra/scripts/smoke-images.py`, which people run by hand and which starts both servers through `Api` at `:168-171` and `:183-185`, so A reaches it and C does not.
   - **Start allowance:** the longest time, 60 seconds, that a test waits for a cloud server process to report its address, as `docs/protocol/ci-test-timing.md:25-30` requires.
   - **Migration lock:** the Postgres advisory lock `739217004`, which `migrate` takes at `crates/mkc-db/src/migration.rs:46-60` each time the API or the catalogue server starts.
 - **Background:**
@@ -19,7 +19,7 @@
   - `Api.close` at lines 177-194 terminates the server and waits up to 5 seconds. It kills the server when it still runs. Then it drops the isolated schema and removes the blob directory.
   - Each caller writes `api = Api(...)` and then `try: ... finally: api.close()`, for example at `scripts/cloud/smoke_preview_plan.py:39-60` and `scripts/cloud/smoke_api.py:286-304`. So when `Api.__init__` raises, the caller never gets the new `Api`, and its `close()` never runs. Seven files under `scripts/cloud/` use this pattern.
   - `Catalogue(Api)` at `scripts/cloud/publication_smoke_support.py:19-45` creates a probe directory at line 27, before it calls `Api.__init__` at lines 34-35. The publication smoke starts two catalogues, at `scripts/cloud/smoke_publications.py:65` and `scripts/cloud/publication_smoke_desktop.py:13`.
-  - The image smoke has the same gap. `rust_smoke` at `infra/scripts/smoke-images.py:150-227` sets `api` and `catalogue` to `None` at line 159. Its `finally` at lines 221-227 stops only a service that is not `None`. Then lines 226-227 drop its schema and its role. So the image smoke leaves only the server of the failed start behind. That script runs each server through `sudo -E chroot` and stops it with `sudo kill`, at lines 65-77.
+  - The image smoke has the same gap. `rust_smoke` at `infra/scripts/smoke-images.py:147-224` sets `api` and `catalogue` to `None` at line 156. Its `finally` at lines 218-224 stops only a service that is not `None`. Then lines 223-224 drop its schema and its role. So the image smoke leaves only the server of the failed start behind. That script runs each server through `sudo -E chroot` and stops it with `sudo kill`, at lines 62-74.
   - The blob directory and the probe directory are `tempfile.TemporaryDirectory` objects. Python removes such a directory when it exits normally, also after an uncaught error. A signal that kills Python, such as SIGTERM, skips that removal. On 2026-12-06 a small script that imitates `Api.__init__` confirmed the first part. After its exit the directory was gone, and the started child still ran, with PID 1 as its parent.
   - So after a timeout, the server keeps running, and its isolated schema stays. When Python exits, it removes the blob directory while the server still uses it. After an early exit, the server has already stopped, and only the isolated schema stays.
   - The server sends its output only to its pipe to Python, so it holds no output pipe of the Rust test. When Python exits, the Rust test ends, and nothing stops the server.

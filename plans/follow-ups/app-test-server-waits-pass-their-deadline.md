@@ -1,0 +1,45 @@
+# App test server waits pass their deadline
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from pull request #738, implementation review round 2, a problem outside the scope.
+- **Location:** `packages/app/src/_tests_/api-server.ts:84-100`, `:134`, `:171-177` and `:222`, `packages/app/src/_tests_/catalogue-server.ts:18-27`, `:36` and `:57-61`, `packages/app/src/_tests_/github-double.ts:46-55`, `:66` and `:105-109`, and `packages/app/src/_tests_/server-process.ts`.
+- **Reason:** Pull request #738 changes no file of the App or desktop test setup.
+
+- **Terms:**
+  - **App browser suite:** the Playwright tests of the Expo app under `packages/app`. Its global setup, `packages/app/src/_tests_/global-setup.ts`, starts the recorded GitHub double, a real API, and a real catalogue server, each with `cargo run`.
+  - **Desktop suite:** the tests of the Electron shell under `packages/desktop`. Its global setup, `packages/desktop/src/_tests_/global-setup.ts:34-42`, starts the same three servers through the same helpers.
+  - **Readiness probe:** a request that a wait sends to learn whether a server answers.
+- **Background:**
+  - `responds()` at `packages/app/src/_tests_/api-server.ts:84-91` sends `GET /v1/session` to the API with `fetch`. The request has no timeout of its own. The probe counts any answer, and it returns false on every error, at lines 88-89.
+  - `waitForApi` at `api-server.ts:93-100` repeats that probe every 500 ms until its deadline. `launchApi` calls it at line 222 with `startupLimitMs`, 600 seconds, at line 48. The deadline also covers the compile that `cargo run` does first.
+  - `catalogueResponds()` at `packages/app/src/_tests_/catalogue-server.ts:18-27` sends `GET /` to the catalogue server with `fetch`, with no timeout. The start loop at `catalogue-server.ts:57-61` repeats it every 500 ms until its 600-second deadline.
+  - `githubResponds()` at `packages/app/src/_tests_/github-double.ts:46-55` sends `GET /user` to the GitHub double with `fetch`, with no timeout. The start loop at `github-double.ts:105-109` repeats it every 500 ms until its 600-second deadline.
+  - Each of the three start loops checks its deadline only before it sends a probe. So the deadline does not bound the last probe.
+  - Node's built-in `fetch` runs on undici. By default, undici waits up to 300 seconds for the response headers. The default `headersTimeout` is `300e3` ms, as `node_modules/undici/lib/dispatcher/client.js:263` shows in the undici 7.30.1 that some dependencies install. Node 24.21.0, the version of `.nvmrc`, bundles undici 7.29.1 with the same default.
+  - So a server that accepts the connection and never answers holds one probe for up to 300 seconds. The start then fails up to 300 seconds after its deadline.
+  - Four more probes have no timeout. `startApi`, `startCatalogue` and `startGitHubDouble` check for another server on their port at `api-server.ts:134`, `catalogue-server.ts:36` and `github-double.ts:66`. The stop wait of `replaceApi` at `api-server.ts:171-177` checks its 10-second deadline only after each probe answers.
+  - In the port checks and the stop wait, a failed probe means a free port. So a timeout on these probes alone would count a server that hangs as gone.
+  - `packages/app/scripts/dev-processes.mjs` already has two bounded probes for the local stack. `listening` at lines 118-131 is a TCP connect check with a 1-second timeout. `answers` at lines 133-142 sends `fetch` with `AbortSignal.timeout(2_000)`.
+  - `packages/app/src/_tests_/server-process.ts` already holds the code that the start helpers share: the paths, the server log, and the stop of a recorded process.
+  - The start allowance rule of `docs/protocol/ci-test-timing.md:25-30` does not cover these starts. The page scope at lines 5-13 names the Node tests of the viewer suite, the browser specs under `tests/browser/`, and the Rust tests, but not `packages/app` or `packages/desktop`.
+- **Problem:** The readiness probes of the App and desktop test setup have no timeout, and the three start loops check their deadline only before a probe. A server that accepts a connection and does not answer holds the setup for up to 300 seconds past the 600-second deadline.
+- **Impact if no action:** A hung server start fails the App browser suite or the desktop suite up to 300 seconds late, in CI and locally. A new wait of these suites can copy the same shape, because they have no shared wait.
+- **Root question:** How does each readiness wait of the App and desktop test setup end at its deadline?
+- **Options:**
+  - **A.** Give each probe of the three start loops the time that remains until the deadline, through `AbortSignal.timeout`, and accept an answer only before the deadline. Cost: each loop keeps its own copy of the rule, and the four other probes keep no timeout. Effort: Small.
+  - **B.** Add one shared wait to `server-process.ts`. It takes a probe and a deadline, gives each probe the time that remains, and accepts an answer only before the deadline. The three start loops call it. The port checks and the stop wait of `replaceApi` tell a refused connection from an accepted one, for example with a TCP connect check such as `listening` of `dev-processes.mjs`. A connection that the server accepts and does not answer then counts as a busy port, not a free one. Cost: one more shared helper, and the port and stop probes return more than true or false. Effort: Small.
+  - **C.** Wait for the address line that each server writes to its log file under `packages/app/.expo/app-tests`, in the way that the Python `Api` helper of `scripts/cloud/smoke_support.py:55-69` waits for the `address` field of a JSON event on the server's standard output. Then no request runs inside the wait. Cost: the wait depends on the shape of a log line, and `cargo run` also writes its compile output to that file. Effort: Medium.
+- **Left out:**
+  - A retry of the setup. It does not end a wait at its deadline.
+  - A shorter start deadline. The 600 seconds also cover the compile of `cargo run`, so a shorter deadline fails a cold build.
+  - One wait for these helpers and the Rust ready waits of `plans/follow-ups/ready-waits-accept-late-answers.md`. They run in different languages and processes, so they cannot share code.
+  - Change nothing. The waits keep passing their deadline, so it fails the goal.
+- **Wider fix:** B. One shared wait then holds the deadline rule for every readiness wait of the App and desktop test setup.
+- **Previous examples:**
+  - The API replica start of `crates/mkc-api/tests/github/replica.rs` had the same shape until 2026-12-06. Pull request #738 gave each of its probes the time that remains until its deadline.
+  - `plans/follow-ups/ci-timing-cache-read-deadline.md` records a `fetch` with no `signal` in the CI timing report, which waits for the same Node defaults.
+- **Related:**
+  - `plans/follow-ups/ready-waits-accept-late-answers.md`: the same cause. Its ready waits of the `mkc-api` tests also check their deadline only around a probe that the deadline does not bound. Its options change Rust code, so they do not reach these helpers.
+- **Recommendation:** B. One small helper fixes the three start waits, the stop wait, and the three port checks, and a new wait of these suites reuses it.
+- **Action:** fix after merge, apply B, because pull request #738 changes no file of the App or desktop test setup.

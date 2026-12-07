@@ -20,9 +20,9 @@
   - `support/server.rs` and `support/client.rs` compile into the GitHub test binary as `test_server` and `contract_client`, at `crates/mkc-api/tests/github_tests.rs:10-17`. They compile into the billing binary at `crates/mkc-api/tests/billing_tests.rs:14-21`. `Replica::start` is in the GitHub binary too. Today `wait_until_ready` is a method of `ServerThread`, so the replica cannot call it.
   - `Replica::start` had the same shape, with the start allowance as its deadline. Its wait at `replica.rs:59-85` now gives each ready probe the time that remains until the start allowance ends, with `ContractRequest::timeout` at line 71. It checks the deadline before it accepts an answer, at line 74.
   - The Python wait of the smoke scripts, `_wait_for_event` at `scripts/cloud/smoke_support.py:74-88`, sends no request while it waits. It checks the deadline before each 0.2-second poll, at line 76. So it can accept an event up to 0.2 seconds after the deadline, at lines 83-84.
-  - The App browser suite has the same shape outside the `mkc-api` tests, and D does not reach it. `waitForApi` at `packages/app/src/_tests_/api-server.ts:93-100` waits for its API. The loop at `packages/app/src/_tests_/catalogue-server.ts:57-61` waits for its catalogue server. Each checks its 600-second deadline only before a `fetch` that has no timeout, at `api-server.ts:84-91` and `catalogue-server.ts:18-27`.
+  - The TypeScript readiness waits of the App browser suite have the same shape, and D does not reach them. `plans/follow-ups/app-test-server-waits-pass-their-deadline.md` records them, with their own fix.
   - `docs/protocol/ci-test-timing.md:21-23` names two expected-state waits, which must allow at least 10 seconds. The `deterministic-tests` rules of the shared `testing` skill ask the same minimum for every deadline that waits for an expected state. The 60-second rule at `:25-30` covers server processes, not in-process servers.
-  - The API logs its address in an `API listening` event just before it serves, at `crates/mkc-api/src/application_server.rs:75`. The GitHub and billing test binaries install no log subscriber.
+  - The API logs its address in an `API listening` event just before it serves, at `crates/mkc-api/src/application_server.rs:81`. The GitHub and billing test binaries install no log subscriber.
 - **Problem:** The ready waits of the in-process servers check their 10-second deadline only after a probe fails, at `server.rs:97`. So the deadline does not bound the last probe. After an earlier probe fails fast, a late answer at up to about 20 seconds passes.
 - **Impact if no action:** A slow in-process start can pass up to 10 seconds after its deadline, and a hung start can fail 10 seconds late. A new ready wait can copy the same shape, because no shared wait holds the deadline rule.
 - **Root question:** How does every Rust ready wait of the `mkc-api` tests end at its deadline?
@@ -34,12 +34,14 @@
   - The deadline of each wait is a hard bound. Source: the 10-second deadline at `server.rs:89`, and for the replica `docs/protocol/ci-test-timing.md:25-30`. Every option keeps it.
   - So every option shares one cost. The in-process checks then fail at their 10-second deadline, not at up to about 20 seconds. Measure their ready time under parallel load before the change, and record it in the change. A longer deadline raises a time limit, so it needs the user's approval.
 - **Left out:**
-  - The review's option B: a shared ready helper in `mkc-test-support`. That crate's README limits its fixtures to no clock or network access, and every Rust ready wait is in the `mkc-api` tests. D gives the same shared wait in the test support of `mkc-api`.
+  - The review's option B: a shared ready helper in `mkc-test-support`. Every Rust ready wait is in the `mkc-api` tests, and D gives the same shared wait in the test support of `mkc-api`, with no new dependency.
   - The review's option C: a child that publishes its address only after an internal health request. An in-process server has no child, and E gives one explicit signal without a request inside the server.
   - A retry of the probe. It does not enforce the deadline.
   - No deadline. A hung start then runs until the 300-second limit of the Rust test runner.
   - Change nothing. The waits keep accepting late answers, so it fails the goal.
 - **Wider fix:** D. One wait then holds the deadline rule for every Rust ready wait of the `mkc-api` tests.
 - **Previous examples:** `Replica::start` in `crates/mkc-api/tests/github/replica.rs` had the same shape until 2026-12-06. A probe that started after the address file appeared could pass with an answer up to about 10 seconds after the start allowance ended.
+- **Related:**
+  - `plans/follow-ups/app-test-server-waits-pass-their-deadline.md`: the same cause. The readiness waits of the App browser suite also check their deadline only around a probe that the deadline does not bound. They are TypeScript, so D does not reach them.
 - **Recommendation:** D. One wait then holds the deadline rule for every Rust ready wait of the `mkc-api` tests.
 - **Action:** fix after merge, apply D, because it reaches files outside pull request #738.
