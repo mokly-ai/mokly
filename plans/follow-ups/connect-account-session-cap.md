@@ -64,7 +64,6 @@
   - `plans/follow-ups/connect-a-machine.md`: its rate window on code creation is the other part of decision 19 E that waits. Both items change the exchange.
   - `plans/follow-ups/connect-machine-states-in-panel.md`: the panel lists the open links that the refusal names. It also shows the end that options C and D add.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: it holds the cap of each process of decision 19 E, in the same section "Limits" of `docs/protocol/cloud/connected-machines.md`.
-  - `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`: a weak link. Option B adds a rule to the link upgrade, and that item changes the same admission step, `Registry::admit` at `crates/mkc-api/src/connect/link/registry.rs:59`.
   - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same page and code. Its options change the section "Versions" of `docs/protocol/mokly-connect-link.md`, the page that needs the new rule for the refusal message here. Its Background relies on the answer classes at `crates/mokly-cli/src/connect/exchange.rs:153-160`, which this work changes: 426 prints the update hint, and each other refusal prints its status.
 - **Recommendation:** A. It frees a slot only when the member needs one, and it never ends an online link.
 - **Action:** ask the user, because option A changes decision 19 E of 2026-12-03, where Cal chose E over F, and no later decision covers that.

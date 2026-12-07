@@ -9,8 +9,9 @@ members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Decisions 214, 215 and 216 are
-open. Milestone 13 sends items 470 and 472 of 2026-12-07 to Cal, each as a
-follow-up item. Whether Futex and Firna are one owner stays a fact for Cal under 204.
+open. Milestone 13 sends items 470 and 472 to 475 of 2026-12-07 to Cal, each
+as a follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
+under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -2266,6 +2267,13 @@ milestone took the three High items, the flaky test and "Later work":
 - The wider fix G of item 304 of Milestone 6, which the call of 2026-12-04
   sent to a follow-up item, had no item. It is now
   [`program-lookups-search-relative-entries.md`](./follow-ups/program-lookups-search-relative-entries.md).
+- The checks of this milestone found three more items that wait for Cal:
+  item 473,
+  [`branch-sandbox-turns-share-credentials.md`](./follow-ups/branch-sandbox-turns-share-credentials.md),
+  item 474,
+  [`turn-github-token-outlives-turn.md`](./follow-ups/turn-github-token-outlives-turn.md),
+  and item 475,
+  [`connect-exchange-checks-body-before-version.md`](./follow-ups/connect-exchange-checks-body-before-version.md).
 
 Evidence of 2026-12-07: `.context/mokly-connect/flaky/` holds the
 reproduction of the flaky test, and `.context/mokly-connect/part2/` holds the
