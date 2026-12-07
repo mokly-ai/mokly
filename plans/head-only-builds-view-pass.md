@@ -337,6 +337,11 @@ Depends on: 5
 - [ ] Update each follow-up item that names the deleted code or the
       follow-up item. Delete each item that this change fixes. Run the fresh
       check of the `plans` skill over the changed items.
+- [ ] Add the follow-up item of the build of `main` that its memory limit
+      stopped on 2026-12-07: Conductive at `fa86dd8b1` with the base
+      `1b50a5d43~1`, which has no Mokly configuration, at
+      `MemoryMax=6800M`, during `finding changes`. Add the facts of the E2B
+      diagnostic that the performance orchestrator sends.
 - [ ] Delete `plans/follow-ups/head-only-builds-view-pass.md`.
 
 ## Milestone 7: Verification
@@ -361,11 +366,14 @@ of the output alone with the memory checks on E2B.
   own worktree and Cargo target directory, with a release core and the built
   `packages/mokly/dist` installed over `node_modules/@mokly` of one Conductive
   checkout at `fa86dd8b1`.
-- The unavailable base: an ancestor of `fa86dd8b1` with no valid Mokly
-  configuration, such as the parent of `1b50a5d43`. When it does not make
-  Changes unavailable, a commit on `9d94cdcc` with an invalid
-  `mokly.config.json` and a merge commit with the tree of `fa86dd8b1`. Before
-  the pairs, a build of `main` shows that it makes Changes unavailable.
+- The unavailable base, which the performance orchestrator accepted on
+  2026-12-07 for both arms: the base `U`, `db01732b0`, is `9d94cdcc` with
+  `mokly.config.json` replaced by `{invalid`. The head `H′`, `b2599e0dd`, has
+  the tree of `fa86dd8b1` and the parents `fa86dd8b1` and `U`, so the merge
+  base is `U`. The build runs at `H′` with `--base` naming `U`. A build of
+  `main` showed `Changes unavailable · base validation failed`. The parent of
+  `1b50a5d43` did not serve, because a base with no Mokly configuration is an
+  empty catalogue, so every entry is added.
 - Each run is a cold build in a systemd user unit with `MemoryMax=6800M` and
   `MemorySwapMax=1500M`, one heavy job at a time. The unit reads its own
   `memory.peak`, and a sampler reads MemAvailable every 200 ms.
