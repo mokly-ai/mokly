@@ -55,10 +55,10 @@ impl Registry {
         }
     }
 
-    /// Count the socket and take its shutdown token before returning the 101.
+    /// Count the socket and take its shutdown token, unless the replica is stopping or at its cap.
     pub(super) fn admit(self: &Arc<Self>, tasks: &TaskTracker) -> Result<Admission, UpgradeError> {
         let mut state = self.lock();
-        if state.admitted == self.capacity {
+        if state.shutting_down || state.admitted == self.capacity {
             return Err(UpgradeError::Unavailable);
         }
         state.admitted += 1;

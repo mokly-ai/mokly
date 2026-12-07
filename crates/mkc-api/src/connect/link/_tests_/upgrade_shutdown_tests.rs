@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::pin::pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::task::Poll;
 
@@ -20,7 +21,42 @@ use unimock::{MockFn, Unimock, matching};
 use super::super::records::LinkRecordsMock;
 use super::super::test_support::{LINK, PROJECT, SANDBOX, guarded, state};
 use super::admission_tests::PendingUpgrade;
-use super::{ConnectLinkListener, LinkListener};
+use super::{ConnectLinkListener, LinkListener, UpgradeError};
+
+#[tokio::test]
+async fn upgrade_after_shutdown_wait_is_refused_without_token_lookup() {
+    let lookups = Arc::new(AtomicUsize::new(0));
+    let count = lookups.clone();
+    let records = Unimock::new(
+        LinkRecordsMock::find_token
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                count.fetch_add(1, Ordering::SeqCst);
+                Ok(Some(TokenLink {
+                    link_id: LINK,
+                    sandbox_id: SANDBOX,
+                    project_id: PROJECT,
+                    branch: "main".into(),
+                    replaced: false,
+                    ended: false,
+                }))
+            })),
+    )
+    .no_verify_in_drop();
+    let listener = ConnectLinkListener {
+        state: Arc::new(state(records)),
+    };
+    guarded(listener.shut_down()).await;
+
+    let (_pending, request) = PendingUpgrade::start().await;
+    let result = listener.upgrade(request).await;
+    assert!(
+        matches!(result, Err(UpgradeError::Unavailable)),
+        "{result:?}"
+    );
+    assert_eq!(lookups.load(Ordering::SeqCst), 0);
+    assert!(listener.state.tasks.is_empty());
+}
 
 #[tokio::test]
 async fn shutdown_waits_for_token_lookup_and_the_late_socket_close() {

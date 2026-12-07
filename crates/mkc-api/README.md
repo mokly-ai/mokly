@@ -129,8 +129,8 @@ of the `connect` settings. The router sends `GET /v1/connect/link` to `open`,
 which calls `upgrade` and gives each `UpgradeError` its reason of the
 [connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes).
 `upgrade` checks that the request is a `GET` with the WebSocket upgrade
-headers and a bearer token, and it looks up the SHA-256 of the token. It then
-admits the socket under the cap, answers 101 and runs the host role of
+headers and a bearer token. It then admits the socket and looks up the SHA-256
+of the token. Last, it answers 101 and runs the host role of
 [`mokly-link`](../mokly-link/README.md) on the upgraded connection. An unknown
 token, and the token of a replaced link or of an ended link or sandbox, get
 `UpgradeError::TokenRefused`. An open socket whose link a newer exchange
@@ -218,11 +218,11 @@ so the machine still answers 405. A failed accept on the internal port logs
 the error, and the route accepts again after one second.
 
 `MKC_CONNECT_LINKS_PER_PROCESS` caps the sockets of one process, with the
-default 14. After the token lookup, `upgrade` admits a socket in one step
-under the registry lock: it counts the socket and takes a shutdown-wait token
-before the 101. At the cap, `upgrade` gives `UpgradeError::Unavailable`, the
-503 `unavailable` of the
-[upgrade table](../../docs/protocol/cloud/connected-machines.md#link-upgrade).
+default 14. Before the token lookup, `upgrade` admits a socket in one step
+under the registry lock: it counts the socket and takes a shutdown-wait token.
+After `shut_down` starts, or at the cap, `upgrade` gives
+`UpgradeError::Unavailable`, also for a bad token. That is the 503 `unavailable`
+of the [upgrade table](../../docs/protocol/cloud/connected-machines.md#link-upgrade).
 
 A socket counts until its task ends. The task ends only after the cleanup of
 the closed socket: the release of its claim and the goodbye save. Both writes
@@ -281,13 +281,13 @@ A claim that returns after the stop handles its attempt in the blocking task.
 Another replica can resume publish in the same attempt. The API logs a warning
 if the hand-off reaches its time limit.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
-Beside the build hand-off, the connect link listener closes each of its
-sockets with 1001, and it stops the internal route with its open requests. A
-socket that opens after the stop also closes with 1001 at once. The listener
-waits up to 10 seconds for its upgrades in progress and its admitted sockets
-to end, and it logs a warning if that time ends first. An upgrade counts from
-the start of its request check, so the wait also covers an upgrade whose token
-lookup has not finished and a socket whose 101 is not written yet.
+Beside the build hand-off, the connect link listener refuses each new upgrade
+with 503. It closes each of its sockets with 1001 and stops the internal route
+with its open requests. An upgrade that it admitted before the stop still
+answers 101 for a good token. Its socket then closes with 1001 at once. The
+listener waits up to 10 seconds for its admitted upgrades and sockets to end,
+and it logs a warning if that time ends first. An upgrade counts from its
+admission, so the wait also covers its token lookup and the write of its 101.
 
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
@@ -567,17 +567,17 @@ setting or test detection that selects the fake runner. The
 - [connect_error.rs](./src/connect_error.rs) — `ConnectError`, the reasons of a refused code, an unaccepted link version and a refused link token, and the maps of `connect::error::Error` and `UpgradeError` to `ApiError`.
 - [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — the Postgres tests of the connect routes. Direct `ConnectService` exchanges check the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, a code that expires while its exchange waits for the row lock in [expiry_lock_tests.rs](./tests/connect/expiry_lock_tests.rs), the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
 - [exchange_http_tests.rs](./tests/connect/exchange_http_tests.rs) and [link_http_tests.rs](./tests/connect/link_http_tests.rs) — the answers of the full API over HTTP. The exchange gives a link grant without a session, and it refuses a bad body, an unsupported version, an unknown code, a checkout that does not match the code and a full peer window. The upgrade answers 101 and marks the link online, and it refuses a `HEAD` upgrade, the token of a replaced link and an upgrade to a full replica. [application_fixture.rs](./tests/connect/application_fixture.rs) serves the full API with a fixed clock, and [machine_fixture.rs](./tests/connect/machine_fixture.rs) holds the machine peers and the link state waits that the upgrade tests and the listener tests share.
-- [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` takes a shutdown-wait token, checks the request, looks up the token, admits the socket under the cap, answers 101 and starts the socket task; [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
+- [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
-- [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap and closes the earlier socket of a link, and the periodic check that chooses the close code.
+- [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap until the stop and closes the earlier socket of a link, and the periodic check that chooses the close code.
 - [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the writer that keeps the latest unsaved value of each type and saves it under the socket's claim with retries, and the runner channel, with the backoff that both channels use before they open again.
-- [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat with the internal address, the stale sweep and the end step every 30 seconds, and `shut_down`, which stops the internal route, closes every socket and waits within a time bound for the sockets and the upgrades in progress to end.
+- [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat with the internal address, the stale sweep and the end step every 30 seconds, and `shut_down`, which refuses each new upgrade, stops the internal route, closes every socket and waits within a time bound for the admitted upgrades and sockets to end.
 - [connect/link/screen_request.rs](./src/connect/link/screen_request.rs) — `ScreenRequest` and `ScreenField`, the typed screen request that holds only the method, the origin-form path and query, the allowed request fields and the data of the body.
 - [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which sends a screen request on the socket that this replica holds, or else to the internal route of the replica that the link record names.
 - [connect/link/internal.rs](./src/connect/link/internal.rs) and [connect/link/screen_failure.rs](./src/connect/link/screen_failure.rs) — `InternalScreenServer` and `InternalScreenBindError`, the HTTP/1.1 internal route on the bound address with its accept loop, and `ScreenFailure`, the `mokly-screen-error` markers of that route.
 - [connect/link/replica_client.rs](./src/connect/link/replica_client.rs) — `ReplicaScreenClient` and `HyperReplicaScreenClient`, the pooled HTTP/1.1 sender to the internal route of another replica, which sends `CONNECT` as `POST` with `mokly-screen-method` and maps the markers to `ScreenError`.
 - [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener, the screen route read included: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.
-- [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback, through a test router whose upgrade route calls `open` on a listener with short timings: screen streaming and the field allow list, the status and runner channels, claims across sockets and replicas, screen requests through another replica after a restart, the 405 of the machine to `CONNECT` through either replica, a failed internal bind, shutdown, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
+- [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback, through a test router whose upgrade route calls `open` on a listener with short timings: screen streaming and the field allow list, the status and runner channels, claims across sockets and replicas, screen requests through another replica after a restart, the 405 of the machine to `CONNECT` through either replica, a failed internal bind, the 1001 close at shutdown, the 503 of an upgrade after it, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
 - [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub, build and connect outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs) and [sign_in_error.rs](./src/sign_in_error.rs) reason catalogues; `SignInError` holds the desktop grant and magic-link refusals, and `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.

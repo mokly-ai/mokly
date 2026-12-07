@@ -1819,21 +1819,24 @@ Depends on: 8
       `docs/protocol/cloud/connected-machines.md`. My call of 2026-12-04,
       from item 274 of the Milestone 8 review (B with C).
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
-- [ ] Build the cap as one admission step under the link registry lock that
+- [x] Build the cap as one admission step under the link registry lock that
       takes a shutdown-wait token before the 101, so that two upgrades at the
       cap cannot both get in. A stopping replica refuses in the same step, by
       decision 203 D.
-      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
+      Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx` and
+      `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
   - [x] Build the admission step under the link registry lock: it counts the
         socket and takes its shutdown-wait token before the 101.
         Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
-  - [ ] Decision 203 D: refuse an upgrade on a stopping replica in the same
+  - [x] Decision 203 D: refuse an upgrade on a stopping replica in the same
         step with 503 `unavailable`, and run the step before the token
         lookup, as the upgrade table orders it. Close
         `plans/follow-ups/connect-upgrade-after-shutdown-wait.md` with it.
-- [ ] Decision 208 D: stop the chart render in `mkc.validate` when
+        Branch: `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
+- [x] Decision 208 D: stop the chart render in `mkc.validate` when
       `api.connectPort` equals `api.port`, or 9090 in Cloud SQL mode, with
       one rejection case for each in `infra/helm/tests`.
+      Branch: `calummoore/mokly-connect-203-d-and-208-d-nk9e`.
 - [x] Test a replica restart: the link comes back on another replica, its
       state goes offline and online, and screen requests reach it.
       Branch: `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`.
@@ -1954,6 +1957,31 @@ the smallest whole value. The branch deleted the follow-up item of decision
 209, updated the items that quoted the old memory, and recorded the wider fix
 G of the decision as its own follow-up item.
 
+My calls of 2026-12-07, made while branch
+`calummoore/mokly-connect-203-d-and-208-d-nk9e` built decisions 203 D and
+208 D:
+
+- One `UpgradeError::Unavailable` answers the stop and the cap. Reason: no
+  caller branches on the cause, and both refusals are 503 `unavailable`.
+- An upgrade that the admission step admitted before the stop keeps its slot
+  through its token lookup. With a good token it answers 101, and its socket
+  closes with 1001 at once, inside the shutdown wait. Reason: the decision
+  names one step, and the shutdown wait already covers each admitted upgrade.
+- The upgrade takes no shutdown-wait token before the admission step. Reason:
+  no await runs before the step, and the token of the admission covers the
+  token lookup.
+- The rejection cases of 208 D run from `infra/helm/tests/connect_contract.py`,
+  which `check.py` calls, and one more case renders `api.connectPort: 9090` in
+  namespace mode. Reason: `build_contract.py` runs its own rejected renders in
+  the same way, `check.py` already had 392 lines, and without the namespace
+  case no test fails when the check ignores the database mode.
+- The branch deleted `connect-upgrade-after-shutdown-wait.md` and
+  `connect-port-can-stop-api-startup.md`, the follow-up items of finding 361
+  and of decision 208, and updated the items that linked them. Decision 208
+  rejected its wider fix E, so no item records it.
+
+Evidence of the branch: `.context/mokly-connect/203-208/` in its workspace.
+
 ## Milestone 10: Link notices
 
 Depends on: 7, and the merge of the live-channel foundation
@@ -1992,14 +2020,66 @@ logins moved to "Later work" on 2026-12-04 (decision 180). The number stays.
 
 Depends on: 5, 6, 8, 9, 14
 
-- [ ] Run `mokly connect` from the workspace build against the cloud dev
+- [x] Run `mokly connect` from the workspace build against the cloud dev
       stack of `npm run dev:cloud`. Create a code, see the link online, read
       a screen through the internal route, and see the runner `hello` at a
       test handler.
+      Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
 - [ ] Run the same proof against a preview environment from an E2B sandbox,
       through the connect Service. Record the outward address of several
       sandboxes, for the risk of the exchange rate window.
+  - [x] Record the outward address of several E2B sandboxes. 13 sandboxes
+        had 13 different addresses, also five that started together.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [x] Prepare the E2B side: a script that starts sandboxes, uploads the
+        workspace binary with its viewer assets and a minimal checkout, and
+        runs `mokly connect` with the codes that it is given. Check serve
+        with a host origin in one sandbox.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [x] Check the connect routes of the preview of pull request #750 from
+        E2B sandboxes, which needs no access: an unknown code gets 400
+        `connect-code-invalid`, and a bad link token gets 401
+        `connect-token-invalid`.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+  - [ ] Run the exchange, the online link, a screen request through the
+        internal route, the replacement (4409) and a replica stop (1001)
+        against that preview. Waits for decision 214.
 - [ ] Save the evidence under `.context/mokly-connect/`.
+
+My calls of 2026-12-07 in the workspace of the live proof:
+
+- A second replica process gives the runner channel a test handler. The
+  proof tool builds the link listener as `mkc-api` does, with a test runner
+  handler, and takes the API port after the API stops. Reason: the API
+  registers no runner handler until agents-panel Milestone 10, and the move
+  from one replica to the next also proves the reconnect.
+- The store creates the stand-in project and each code, through
+  `insert_organization`, `insert_project` and `ConnectService::create_code`,
+  in a fresh database. A random sandbox ID stands in for the sandbox record,
+  as Milestone 7 allows.
+- Claude Code 2.1.318, the version that the runner checks, comes first on
+  `PATH`. Reason: the `hello` then offers `claude`, as the session template
+  of v1 will.
+- After a stop of the API, only the API starts again, with
+  `scripts/cloud/dev-api.sh`. Reason: the build of `npm run dev:cloud` fails
+  with `Text file busy` while `connect` runs the workspace binary, as
+  [the follow-up item](./follow-ups/dev-cloud-build-replaces-running-serve-binary.md)
+  records.
+- The E2B sandboxes use a minimal checkout whose `origin` is this repository
+  and whose configuration is `mokly.config.json`, the path of the seeded
+  preview project, on the template `mokly-build-v11`. Reason: the workspace
+  build links the host glibc and needs 2.38 or newer, and the public `base`
+  template has 2.36. A released CLI needs 2.28.
+- The runner `hello` stays a local check. Reason: no preview has a runner
+  handler until agents-panel Milestone 10.
+- A rerun of the cancelled privileged Preview run deploys the preview of
+  #750. Reason: two pushes cancelled both such runs before they had jobs, as
+  [the follow-up item](./follow-ups/preview-runs-cancel-privileged-deploy.md)
+  records.
+
+Evidence of the branch: `.context/mokly-connect/m12/` in its workspace, with
+the local proof in `main/README.md`, the E2B runs in `e2b/SUMMARY.md`, and the
+access needs of the preview proof in `step2-preview-runbook.md`.
 
 ## Milestone 13: Verification, commit, review, and pull request
 
