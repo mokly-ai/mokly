@@ -8,7 +8,7 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
-design calls under agents-panel decision 181 C. No decision is open. Whether
+design calls under agents-panel decision 181 C. Decision 214 is open. Whether
 Futex and Firna are one owner stays a fact for Cal under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
@@ -890,6 +890,52 @@ as it was asked follows.
   rule.
 - **Action:** ask the user, because A adds a new rejection, which decision
   181 C of the agents-panel plan leaves to Cal.
+
+### 214. No access to the preview database and pods (open)
+
+- **Severity:** High. **Effort:** Small.
+- **Source:** Implementation, item 480 of Milestone 12.
+- **Category:** Process.
+- **Location:** None. The runbook is
+  `.context/mokly-connect/m12/step2-preview-runbook.md` in the Milestone 12
+  workspace.
+- **Background:** Step 2 of Milestone 12 proves `mokly connect` from E2B
+  sandboxes against the preview of the plan's pull request #750
+  (`https://pr-750.preview.api.mokly.ai`). In v1 no route creates a connect
+  code; only a store write does. The internal screen route admits only pods
+  of the cluster. The org has the secret `gcloud_mokly_writer`, but it is
+  not available to the workspaces of this plan.
+- **Problem:** The Milestone 12 workspace has only `e2b_key`. It cannot
+  create codes, read `connect_links`, run a command in the API pod, or
+  delete the API pod. The outward addresses and the route refusals need no
+  access. The runner `hello` cannot run in any preview until agents-panel
+  Milestone 10 adds a runner handler, so that check stays local.
+- **Impact if no action:** The Step 2 TODO stays open, and Milestone 13
+  waits for it.
+- **Root question:** How does the Step 2 proof get a short-lived write and
+  exec path into the namespace `mkc-preview-pr-750`?
+- **Options:**
+  - **A.** Make `gcloud_mokly_writer`, or a narrower identity, available to
+    the Milestone 12 workspace: GKE credentials for `mkc-autopilot` with
+    `pods/exec`, `pods/portforward`, `pods/delete` and `secrets/get` on
+    `postgres-credentials` in `mkc-preview-pr-750`. One timed run then
+    proves the whole sequence. An agent holds a cluster credential. Effort:
+    Small.
+  - **B.** A person with that access runs the runbook commands while the
+    workspace runs the E2B side. The codes expire after 10 minutes, so both
+    act at the same time. Effort: Medium.
+  - **C.** Record Step 2 as partly proven: the outward addresses and the
+    route refusals only. The checks that need access become a follow-up
+    item against production after the merge. Effort: Small.
+- **Left out:** A route that creates codes in previews, because it adds
+  behaviour at a boundary for a test.
+- **Wider fix:** None. This is access for one proof.
+- **Previous examples:** None found.
+- **Recommendation:** A. One run proves the whole sequence within the code
+  expiry, with exact timing. B fits if no agent may hold a cluster
+  credential.
+- **Action:** ask the user, because only Cal can grant a cluster credential
+  or drop part of a milestone check.
 
 ## Design
 

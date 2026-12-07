@@ -80,6 +80,12 @@
       `crates/mokly-sidecar/src/_tests_/pool_root_selection_tests.rs`.
     - `live_root_switch_stops_under_the_selecting_caller` in
       `crates/mokly-cli/src/_tests_/sidecar_stop/retirement_tests.rs`.
+  - Since 2026-12-04, the view pass of a `build` or `publish` with Changes
+    also switches roots, under the slot read limits of
+    `docs/protocol/mokly-build-pass.md#slot-read-limits`. With one sidecar,
+    the process switches each time the one read passes to the other side.
+    With more, idle processes of the side that has no reads left to start
+    can switch to the root of the other side.
 - **Problem:** Two replacement paths can start a new process before the old
   process is confirmed ended. A root switch never waits for the exit. Recycle
   empties the slot after a failed `finish`, and its warning stays hidden.
@@ -131,6 +137,9 @@
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md):
     the same class. That item corrects the name of the default slot count,
     which the **Terms** entry "Slot" here calls "the core count".
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same recycle. Its option C lowers the recycle limit of the sidecars of builds, so they recycle more often.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same root switch. The comparison resource reads of the view pass take no side permit, so they can change the root of a sidecar through `Pool::isolate`. Each such root change is a replacement that starts a process before the old one is confirmed ended.
+  - `plans/follow-ups/idle-release-loses-stop-control.md`: the same cause in the idle release of a build with Changes, which drains idle processes after their controls left the registry. Its option D sends the idle release, recycle, and the root switch through one retirement step and closes this item too. A branch that applies option C here alone must also cover the idle release.
 - **Recommendation:** C. One stop-and-exit-wait transition keeps every replacement
   inside the bound and reports every failure, with no second path that can
   drift.

@@ -76,10 +76,10 @@ struct Read<'a> {
 impl BackgroundWorker for Read<'_> {
     fn read(&self, route: &str) -> Result<BackgroundRead> {
         self.session.check_cancelled()?;
-        match self.session.raw_lookup(route)? {
-            DocumentRead::Hit(artifact) => self
+        match self.session.raw_lookup(route, None)? {
+            DocumentRead::Hit(read) => self
                 .session
-                .finish_artifact(route, artifact, Finish::Background)
+                .finish_artifact(route, read, Finish::Background)
                 .map(BackgroundRead::Complete),
             DocumentRead::Miss(key) => Ok(BackgroundRead::Miss(Box::new(Miss {
                 session: self.session.clone(),

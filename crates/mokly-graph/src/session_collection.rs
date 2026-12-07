@@ -3,7 +3,7 @@
 use crate::capture_window::CaptureConsumer;
 use crate::collection::ComparisonCollector;
 use crate::collection_jobs::Jobs;
-use crate::error::{GraphError, Result};
+use crate::error::{GraphError, Result, invalid};
 use crate::references;
 use crate::session::Session;
 use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
@@ -16,7 +16,7 @@ use crate::workers::ValidatedView;
 struct Consumer<'a> {
     jobs: &'a Jobs<'a>,
     collector: &'a mut dyn ComparisonCollector,
-    summary: Summary,
+    summary: Summary<'a>,
     next: usize,
     failure: Option<GraphError>,
 }
@@ -32,7 +32,7 @@ impl CaptureConsumer for Consumer<'_> {
             let route = &self.jobs.routes[self.next];
             let charge = completed.charge();
             let validated = completed.view.is_ok();
-            self.summary.record(completed.view);
+            self.summary.record_view(route, completed.view);
             self.collector.summary(&self.summary.value);
             if charge != 0 && !self.collector.may_keep(charge) {
                 self.jobs.mark_dropped(self.next);
@@ -55,11 +55,25 @@ impl CaptureConsumer for Consumer<'_> {
 }
 
 impl Session {
+    pub(crate) fn validate_all(&self) -> Result<RenderSummary> {
+        let routes: Vec<_> = self.state.plans.keys().cloned().collect();
+        let results = self.state.workers.run(&routes, self);
+        let mut summary = self.validation_summary();
+        for (route, result) in routes.iter().zip(results) {
+            summary.record_view(route, result);
+        }
+        let (summary, _) = summary.finish()?;
+        for route in &routes {
+            self.offer_document(route);
+        }
+        Ok(summary)
+    }
+
     pub(crate) fn collect_validated(
         &self,
         collector: &mut dyn ComparisonCollector,
     ) -> Result<RenderSummary> {
-        let summary = Summary::new(self);
+        let summary = self.validation_summary();
         collector.summary(&summary.value);
         let jobs = Jobs {
             session: self,
@@ -76,38 +90,38 @@ impl Session {
             failure: None,
         };
         self.schedule_capture_window(&jobs, &mut consumer);
-        let (summary, views) = consumer.summary.finish(self)?;
+        let (summary, views) = consumer.summary.finish()?;
         consumer.collector.summary(&summary);
         if let Some(failure) = consumer.failure {
             return Err(failure);
         }
-        for (route, view) in views {
-            let key = &self.state.plans[&route].key.0;
-            for path in view.closure {
-                self.state.inputs.closures.record(key, &path);
-            }
-            self.offer_document(&route);
+        for view in views.into_values() {
+            self.retain_validated_view(view);
         }
         Ok(summary)
     }
 }
 
-pub(crate) fn view(route: &str, input: &ComparisonDocument) -> ValidatedView {
-    let document = input
-        .artifact
-        .document
-        .as_ref()
-        .expect("comparison document artifacts carry their composed tree");
-    ValidatedView {
-        route: route.into(),
-        anchors: references::anchors(&document.tree),
-        links: document.links.clone(),
-        closure: input.closure.files.clone(),
-        warnings: document
-            .warnings
-            .iter()
-            .chain(&input.closure.warnings)
-            .cloned()
-            .collect(),
+impl ValidatedView {
+    /// Keep the validation facts from a composed view and its checked closure.
+    pub fn from_input(route: &str, input: &ComparisonDocument) -> Result<Self> {
+        let document = input.artifact.document.as_ref().ok_or_else(|| {
+            invalid(
+                route,
+                "comparison document artifacts carry their composed tree",
+            )
+        })?;
+        Ok(Self {
+            route: route.into(),
+            anchors: references::anchors(&document.tree),
+            links: document.links.clone(),
+            closure: input.closure.files.clone(),
+            warnings: document
+                .warnings
+                .iter()
+                .chain(&input.closure.warnings)
+                .cloned()
+                .collect(),
+        })
     }
 }

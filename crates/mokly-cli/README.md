@@ -23,7 +23,7 @@ other crate depends on it.
   classifications.
 - Keep one captured base in Serve between classifications, and reuse it while
   its key and its freshness checks hold.
-- Start the early renders of a fresh base, and end them with their
+- In Serve, start the early renders of a fresh base and end them with their
   classification.
 - Compose one rendering runtime, sidecar pool, bundle store, and render cache
   per command, and the render store in Serve.
@@ -81,9 +81,8 @@ window by the current admission bound of the sidecar pool, under the
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
-sidecar uses a fixed V8 heap growth factor when its Node supports it. The early
-renders of a fresh base run on a short-lived pool of their own, with as many
-threads as the capture window limit. Serve uses `CommandProfile::Serve`. Its
+sidecar uses a fixed V8 heap growth factor when its Node supports it.
+Serve uses `CommandProfile::Serve`. Its
 pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
 heap growth, and its early renders run on the capture pool. The
 [sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
@@ -304,16 +303,15 @@ capture workers before the early renders start. Otherwise the classification
 prepares serially. A source that a reference refresh creates has no pending
 work.
 
-`build` validates the catalogue, renders every view into the bounded process
-cache, and captures the head once during the build check under its separate
-256 MiB bound. It computes Changes unless `--no-changes` is set. After output
-admission, it pins the selected base before catalogue validation and
-rendering. Between the pin and catalogue validation, a configuration that
+`build` pins the selected base after output admission and before catalogue
+validation and rendering. Between the pin and catalogue validation, a configuration that
 reads `main.*` before discovery loads it through
 `Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
 the output boundary again against the roots from `main.*` and the authored
-inputs. Changes, the static index, the generation writer, and publication
-metadata read the captured head and the same comparison result.
+inputs. With Changes, the
+[view pass](../../docs/protocol/mokly-build-pass.md) validates and writes both
+sides in the protected private stage. A head-only build captures the head
+once during the build check under its 256 MiB bound.
 Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
@@ -322,9 +320,8 @@ the Changes outcomes, and recovery. Build preparation owns the single
 strict-warning check for both `build` and `publish`.
 
 `publish` validates credentials and the committed clean checkout before it
-calls the CLI-owned `StaticOutput` adapter. It uses the same build check and
-head capture as `build` before Changes and output read the captured head. The
-adapter runs the same output transaction as `build` in a private directory
+calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
+and output transaction as `build` in a private directory
 outside the repository and returns the installed bytes with their typed
 ownership and upload metadata to one cached upload preparation.
 `mokly-publish` owns the exchange. The
@@ -475,6 +472,13 @@ changed.
   hold a `mokly_publish::redaction::Secret`, so `Debug` output never shows a
   token. `Serve.host_origin` holds the `HostOrigin` that the parser of
   `mokly-server` gives for `--host-origin`.
+- [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
+  records the input digests, and captures the head for head-only builds.
+- [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
+  the comparison pass before strict validation.
+- [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
+  releases idle sidecars after a view pass, closes assembly, and checks the
+  inputs before installation.
 - [`src/render_runtime.rs`](./src/render_runtime.rs) creates the render cache
   and composes the shared JavaScript and HTML rendering services of one
   command. It adds the bundle store to the pool and returns the command's
@@ -482,24 +486,21 @@ changed.
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
-  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
-  `EarlyRenderThreads` policy. Serve passes `CommandProfile::Serve`.
+  the pool's `Recycling` and the heap growth request of `NodeFactory`.
+  Serve passes `CommandProfile::Serve`.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. The
+  passes `CommandProfile::OneShot`. When the command includes Changes,
+  `static_setup` enables one-way render cache sharing from head to base. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the heap request that a launched sidecar receives,
-  and the threads of the one-shot early renders.
+  and the capture pool used for early renders in Serve.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
-  and runs the capture window on its capture pool. Its `early_render_threads`
-  field selects the workers returned by `early_render_workers`.
-  `EarlyRenderThreads::Shared` uses the capture pool. `EarlyRenderThreads::Own`
-  creates a short-lived `ThreadWorkers` pool for each batch, with as many
-  threads as the capture window limit. The graph scheduler uses the capture
-  pool if the short-lived pool cannot start. `PoolCaptureCapacity` reads the
+  and runs the capture window and Serve's early renders on its capture pool.
+  `PoolCaptureCapacity` reads the
   current admission bound of the process pool, which limits each capture
   window. For `build` and `publish`,
   `CountedWorkers` wraps them and gives each capture pass an observer, to which
@@ -507,7 +508,7 @@ changed.
 - [`src/render_counts.rs`](./src/render_counts.rs) defines `CaptureCounts`
   and `CountedComparison`, which give each head and base capture its total
   from the side's render plans and report each count to the one-shot reporter.
-  The early base renders and the fallback head render pass do not count.
+  The fallback head render pass does not count.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
@@ -625,15 +626,15 @@ changed.
   adds one more secret: the binary adds the `MOKLY_CONNECT_CODE` value, and
   `connect` adds the link token after the exchange.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
-  before base document callbacks.
+  and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
   comparison failures and unavailable Changes, and adds the scripts hint to
   every base failure after a scripts-off install.
 - [`src/changes_base.rs`](./src/changes_base.rs) defines `NativeBase`, the
   base provider of every command. With a `Freshness`, it samples the checkout
   identity before its first base read and records the evidence of the
-  preparation. It starts the early renders of a fresh base when the base graph
-  preparation ends. Its `NativePhases` of
+  preparation. Serve starts the early renders of a fresh base when the base
+  graph preparation ends. Its `NativePhases` of
   [`src/changes_base_sources.rs`](./src/changes_base_sources.rs) split the
   source phase, which needs no head dependency evidence, from
   `validate_sources`, which selects the dependencies and validates the graph.
@@ -743,7 +744,8 @@ changed.
   [`src/serve_eager_adoption.rs`](./src/serve_eager_adoption.rs) releases each
   rejected pending graph.
 
-- [`src/base_render_admission.rs`](./src/base_render_admission.rs) defines the prerequisite before early rendering. Static commands verify source evidence, and Serve admits immediately.
+- [`src/base_render_admission.rs`](./src/base_render_admission.rs) defines the
+  admission boundary for a prepared base. Serve starts its early renders there.
 - [`src/entry_connect.rs`](./src/entry_connect.rs) composes the system services
   of `connect`, installs the warning layer, checks the settings, creates the
   HTTP client, prepares the run, and runs `CommandLifecycle` with

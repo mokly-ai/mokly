@@ -13,11 +13,10 @@ use mokly_model::review::ReviewEntryAddress;
 use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::comparison_facts::DocumentFacts;
-use crate::comparison_files::write_before;
+use crate::comparison_pass_files::BeforeFiles;
 use crate::stage_support::{active, writer_without_files};
 
-use super::marker_support::{LIGHT, classified, visual};
+use super::marker_support::{LIGHT, classified, rendered_artifact, visual};
 use super::support::{catalogue, comparison, plans};
 
 #[test]
@@ -54,7 +53,7 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
             .some_call(matching!())
             .returns(prepared),
         RenderGenerationMock::plans
-            .some_call(matching!())
+            .each_call(matching!())
             .returns(plans.clone()),
         RenderGenerationMock::resource_routes
             .some_call(matching!())
@@ -70,17 +69,19 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
     );
     let views = [("home", Some(Viewport::Desktop), "<p>Equal</p>")];
     let mut comparison = comparison(Arc::new(before), Arc::new(after));
-    comparison.entries = classified(&views, &views, &[], &[]);
-    let mut stage = writer_without_files(active());
-    write_before(
-        comparison.before.as_ref(),
-        comparison.after.as_ref(),
-        &DocumentFacts::new(&comparison),
-        &mut details,
-        &BTreeMap::new(),
-        &mut stage.comparison().unwrap(),
-    )
-    .unwrap();
+    comparison.entries = classified(&views, &views, &[]);
+    let stage = writer_without_files(active());
+    let mut before = BeforeFiles::new(&stage, comparison.before.clone()).unwrap();
+    before
+        .write(
+            &routes::view("home", Viewport::Desktop, LIGHT),
+            &rendered_artifact(views[0].2),
+            true,
+        )
+        .unwrap();
+    before
+        .close(&comparison, &mut details, &BTreeMap::new())
+        .unwrap();
     let markers: BTreeMap<_, _> = details["home"]
         .views
         .iter()

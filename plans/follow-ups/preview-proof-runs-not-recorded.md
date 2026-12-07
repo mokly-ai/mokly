@@ -42,6 +42,7 @@
 - **Impact if no action:** A defect in the merged preview workflow stays hidden until a reviewer meets it on a real pull request. An example is a missing permission for `kubectl create job --from`.
 - **Needs:** A same-repository pull request that contains the current `main` and may carry the `preview` label.
 - **Done when:** `docs/ops/preview-verification.md` holds every result above with its run IDs and date. The first run and the rerun both pass, and the sample project opens.
+- **Related:** `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: its option A sends dated checks of manual settings to `docs/ops/preview-verification.md`, the file of this task. This task cannot pass while GitHub blocks every `pull_request_target` run of `Preview`.
 
 The seed and the capture may change before this proof. Prove the workflow that is on `main` at the time.
 

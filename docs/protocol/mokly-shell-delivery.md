@@ -139,8 +139,8 @@ the parent's own views. That entry's detail is `comparisonEligible` when it can
 be compared; the entry's change state is the index's `changes.kind`. The
 generated TypeScript types are normative, and a detail is canonical JSON. In
 Serve a view's usage is `pending` until its first render completes and the
-next publication replaces the detail; `build` renders every view before it
-writes, so a built detail carries no `pending` view.
+next publication replaces the detail. `build` renders every view before it
+writes the entry details, so a built detail carries no `pending` view.
 
 In a detail that `build` or `publish` writes, a view of a current screen or
 component carries `sameDocument: true` exactly when three facts hold. Its entry

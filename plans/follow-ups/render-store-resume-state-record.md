@@ -97,6 +97,11 @@
     senders. The delayed-observer regression of that file waits on the
     snapshots that option A here publishes, so fix the two items one after the
     other and keep every assertion.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: a weak link, the
+    same page. Its work adds a row for the new `output.views` span to the
+    core span table of `docs/protocol/mokly-timings.md`, which moves the lines
+    `:138-140` that this item cites. Update them in the same change. Neither
+    item waits for the other.
 - **Recommendation:** A. It restores the promised event without a new record
   field, owner, or setting.
 - **Action:** fix after merge, apply A. The independent source check confirmed

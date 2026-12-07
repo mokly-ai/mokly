@@ -13,6 +13,7 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{MemoryCache, RenderCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::fragments::MemoFragments;
 use crate::key::NodeKey;
 use crate::policy::{FilePolicy, PublicPolicy};
@@ -146,7 +147,7 @@ fn fragment_cache_reuses_equal_props_and_separates_ignore_scope() {
     let memo: &dyn FragmentRenderer = &MemoFragments::new(
         Arc::new(RenderKeys::whole(NodeKey("generation".into()))),
         renderer,
-        cache.clone(),
+        RenderCacheHandle::new(cache.clone()),
     );
     let mut request = FragmentRequest {
         entry_path: "components/chip".into(),

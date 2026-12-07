@@ -1,10 +1,10 @@
 # Commit-Ordered Branch Catalogue
 
-Status: Active. [PR #375](https://github.com/mokly-ai/mokly/pull/375) is open. Every design decision of this plan waits for the user, and no implementation is approved. The plan-only pull request keeps this plan. The implementation pull request deletes it, as the `plans` skill says.
+Status: Active. The plan-only [PR #375](https://github.com/mokly-ai/mokly/pull/375) merged this plan on 2026-11-20. No branch and no pull request holds its implementation yet. Every design decision of this plan waits for the user, and no implementation is approved. The implementation pull request deletes this plan, as the `plans` skill says.
 
 A reference is a branch or a pull request of a project. Its target is the ready publication that its addresses open. The API calls it `latestPublicationId`. These addresses are the app branch and pull request routes, the project entry, View latest and the catalogue branch host. Today the target is the ready publication that the server admitted last, not the newest commit. So a late upload of an older commit can move the target back to older content.
 
-This plan replaces `plans/follow-ups/branch-catalogue-follows-upload-order.md`. Its task is a target that follows commit order rather than upload order.
+This plan replaces [`plans/follow-ups/branch-catalogue-follows-upload-order.md`](https://github.com/mokly-ai/mokly/blob/525b4d7e505c1ebc7a3c18cd6f2a58bcd3630b2d/plans/follow-ups/branch-catalogue-follows-upload-order.md). Its task is a target that follows commit order rather than upload order.
 
 On 2026-10-20 the user approved writing this plan. The replaced follow-up item recorded that this approval covers the plan only. It chooses no design and authorizes no implementation. Items 1 to 8 hold the design choices. Each recommendation is a proposal of 2026-11-20, not a choice. This plan makes no design call of its own.
 
