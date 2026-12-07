@@ -11,13 +11,13 @@ use async_trait::async_trait;
 use mokly_platform::error;
 use mokly_platform::processes::ProcessGroups;
 use thiserror::Error;
-use tokio::io::{self, AsyncBufReadExt, BufReader};
+use tokio::io::{self, BufReader};
 use tokio::process::ChildStdout;
 
 use crate::connect::lines::Reporter;
 
 use super::process::{ChildProcess, Diagnostics};
-use super::report::{JsonReport, REPORT_BYTES};
+use super::report::JsonReport;
 use super::select::SelectedCli;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
@@ -106,12 +106,16 @@ impl ServeLauncher for SystemLauncher {
             .arg(config)
             .args(["--port", "0", "--host-origin", host_origin])
             .env("MOKLY_OUTPUT", "json");
-        let (process, stdout) =
-            ChildProcess::start(self.groups.clone(), command, Diagnostics::Redact, reporter)?;
+        let (process, stdout) = ChildProcess::start(
+            self.groups.clone(),
+            command,
+            Diagnostics::Redact,
+            reporter.clone(),
+        )?;
         Ok(Box::new(Running {
             process,
             stdout: BufReader::new(stdout),
-            report: JsonReport::default(),
+            report: JsonReport::new(reporter),
         }))
     }
 }
@@ -128,7 +132,7 @@ impl ServeProcess for Running {
         tokio::select! {
             biased;
             _ = self.process.wait() => ServeEvent::Exited,
-            address = read_ready(&mut self.stdout, &mut self.report) => {
+            address = self.report.read_ready(&mut self.stdout) => {
                 if let Some(address) = address {
                     ServeEvent::Ready(address)
                 } else {
@@ -147,30 +151,5 @@ impl ServeProcess for Running {
         })
         .await;
         self.process.drain_diagnostics().await;
-    }
-}
-
-/// Bound the line retained in memory while consuming all of stdout.
-async fn read_ready(
-    stdout: &mut BufReader<ChildStdout>,
-    report: &mut JsonReport,
-) -> Option<SocketAddr> {
-    let mut line = Vec::new();
-    loop {
-        let input = stdout.fill_buf().await.ok()?;
-        if input.is_empty() {
-            return None;
-        }
-        let newline = input.iter().position(|byte| *byte == b'\n');
-        let count = newline.map_or(input.len(), |index| index + 1);
-        let retained = count.min((REPORT_BYTES + 1).saturating_sub(line.len()));
-        line.extend_from_slice(&input[..retained]);
-        stdout.consume(count);
-        if newline.is_some() {
-            if let Some(address) = report.ready(&line) {
-                return Some(address);
-            }
-            line.clear();
-        }
     }
 }

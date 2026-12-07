@@ -42,6 +42,10 @@ async fn json_serve_reports_readiness_and_a_normal_signal_stop() {
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
     let mut listening = String::new();
     stdout.read_line(&mut listening).await.unwrap();
+    assert!(
+        listening.len() <= 1024,
+        "a report line, LF included, must fit 1,024 bytes: {listening:?}"
+    );
     let line: Option<Value> = serde_json::from_str(&listening).ok();
     assert_eq!(
         line.as_ref().and_then(|value| value["state"].as_str()),

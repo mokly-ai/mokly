@@ -2,7 +2,7 @@
 
 use clap::{ArgAction, Args, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
-use mokly_server::host_origin::HostOrigin;
+use mokly_server::host_origin::{HostOrigin, HostOriginError};
 
 use crate::version::VERSION;
 
@@ -250,10 +250,11 @@ fn positive(value: &str) -> std::result::Result<usize, String> {
 fn host_origin(value: &str) -> std::result::Result<HostOrigin, String> {
     match value.parse::<HostOrigin>() {
         Ok(origin) => Ok(origin),
-        Err(_) => Err(
+        Err(HostOriginError::Invalid) => Err(
             "host origin must have the form scheme://host[:port] and must not be a file: origin"
                 .into(),
         ),
+        Err(HostOriginError::Wildcard) => Err("host origin must not have * in its host".into()),
     }
 }
 

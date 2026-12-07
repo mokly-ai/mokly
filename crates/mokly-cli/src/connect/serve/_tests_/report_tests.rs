@@ -1,57 +1,178 @@
-//! Recognize readiness after a valid listening line and ignore unrelated data.
+//! Recognize readiness after a valid listening line and report dropped lines.
+
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+
+use tokio::io::BufReader;
+
+use crate::connect::lines::{Output, Reporter};
+use crate::output::{Mode, Style};
+use crate::redaction::Redactor;
 
 use super::JsonReport;
 
-#[test]
-fn connect_json_report_waits_for_ready_after_listening() {
-    let mut report = JsonReport::default();
-    assert_eq!(report.ready(br#"{"state":"ready"}"#), None);
+#[derive(Default)]
+struct Recorded(Mutex<Vec<String>>);
+
+impl Output for Recorded {
+    fn stdout(&self, text: &str) {
+        panic!("unexpected stdout: {text}");
+    }
+
+    fn stderr(&self, text: &str) {
+        self.0.lock().unwrap().push(text.to_owned());
+    }
+}
+
+fn report(output: Arc<Recorded>) -> JsonReport {
+    JsonReport::new(Arc::new(Reporter::new(
+        output,
+        Style {
+            mode: Mode::Plain,
+            color: false,
+            ascii: false,
+            columns: 80,
+        },
+        Redactor::default(),
+    )))
+}
+
+async fn read(report: &mut JsonReport, bytes: &[u8]) -> Option<SocketAddr> {
+    let mut input = BufReader::new(bytes);
+    report.read_ready(&mut input).await
+}
+
+#[tokio::test]
+async fn connect_json_report_waits_for_ready_after_listening() {
+    let output = Arc::new(Recorded::default());
+    let mut report = report(output);
     assert_eq!(
-        report.ready(br#"{"state":"listening","url":"http://127.0.0.1:43127","extra":true}"#),
+        read(
+            &mut report,
+            br#"{"state":"ready"}
+"#
+        )
+        .await,
+        None
+    );
+    assert_eq!(
+        read(
+            &mut report,
+            br#"{"state":"listening","url":"http://127.0.0.1:43127","extra":true}
+"#
+        )
+        .await,
         None
     );
     for line in [
-        "Mokly listening at http://127.0.0.1:1",
-        r#"{"state":"unknown","url":"http://127.0.0.1:1"}"#,
-        r#"{"state":"failed"}"#,
-        r#"{"state":"stopped"}"#,
-        r#"{"state":"listening","url":"http://192.0.2.1:43127"}"#,
+        "Mokly listening at http://127.0.0.1:1\n",
+        "{\"state\":\"unknown\",\"url\":\"http://127.0.0.1:1\"}\n",
+        "{\"state\":\"failed\"}\n",
+        "{\"state\":\"stopped\"}\n",
+        "{\"state\":\"listening\",\"url\":\"http://192.0.2.1:43127\"}\n",
     ] {
-        assert_eq!(report.ready(line.as_bytes()), None, "{line}");
+        assert_eq!(read(&mut report, line.as_bytes()).await, None, "{line}");
     }
     assert_eq!(
-        report.ready(br#"{"state":"ready","extra":42}"#),
+        read(
+            &mut report,
+            br#"{"state":"ready","extra":42}
+"#
+        )
+        .await,
         Some("127.0.0.1:43127".parse().unwrap()),
         "ready must release the earlier loopback address"
     );
-    assert_eq!(report.ready(br#"{"state":"ready"}"#), None);
+    assert_eq!(
+        read(
+            &mut report,
+            br#"{"state":"ready"}
+"#
+        )
+        .await,
+        None
+    );
 }
 
-#[test]
-fn connect_json_report_ignores_non_loopback_and_oversized_listening_lines() {
+#[tokio::test]
+async fn connect_json_report_ignores_non_loopback_and_oversized_listening_lines() {
     let huge = format!(
-        r#"{{"state":"listening","url":"http://127.0.0.1:1","extra":"{}"}}"#,
+        "{{\"state\":\"listening\",\"url\":\"http://127.0.0.1:1\",\"extra\":\"{}\"}}\n",
         "a".repeat(1024)
     );
     for line in [
-        r#"{"state":"listening","url":"https://127.0.0.1:1"}"#,
-        r#"{"state":"listening","url":"http://192.0.2.1:1"}"#,
-        r#"{"state":"listening","url":"http://127.0.0.1:1/path"}"#,
-        r#"{"state":"listening"}"#,
-        "Mokly listening at http://127.0.0.1:1",
-        &huge,
+        "{\"state\":\"listening\",\"url\":\"https://127.0.0.1:1\"}\n".to_owned(),
+        "{\"state\":\"listening\",\"url\":\"http://192.0.2.1:1\"}\n".to_owned(),
+        "{\"state\":\"listening\",\"url\":\"http://127.0.0.1:1/path\"}\n".to_owned(),
+        "{\"state\":\"listening\"}\n".to_owned(),
+        "Mokly listening at http://127.0.0.1:1\n".to_owned(),
+        huge.clone(),
     ] {
-        let mut report = JsonReport::default();
-        assert_eq!(report.ready(line.as_bytes()), None, "{line}");
-        assert_eq!(report.ready(br#"{"state":"ready"}"#), None, "{line}");
+        let output = Arc::new(Recorded::default());
+        let mut report = report(output);
+        assert_eq!(read(&mut report, line.as_bytes()).await, None, "{line}");
+        assert_eq!(
+            read(
+                &mut report,
+                br#"{"state":"ready"}
+"#
+            )
+            .await,
+            None,
+            "{line}"
+        );
     }
-    let mut report = JsonReport::default();
+    let output = Arc::new(Recorded::default());
+    let mut report = report(output.clone());
     let listening = r#"{"state":"listening","url":"http://[::1]:43127"}"#;
     let boundary = format!("{listening:1023}\n");
-    assert_eq!(report.ready(boundary.as_bytes()), None);
+    assert_eq!(read(&mut report, boundary.as_bytes()).await, None);
     assert_eq!(
-        report.ready(br#"{"state":"ready"}"#),
+        read(
+            &mut report,
+            br#"{"state":"ready"}
+"#
+        )
+        .await,
         Some("[::1]:43127".parse().unwrap()),
         "a loopback listening line at the byte limit must be accepted"
+    );
+    assert!(
+        output.0.lock().unwrap().is_empty(),
+        "a line at the byte limit must not warn"
+    );
+}
+
+#[tokio::test]
+async fn connect_json_report_warns_once_for_an_oversized_line_and_reads_after_it() {
+    let output = Arc::new(Recorded::default());
+    let mut report = report(output.clone());
+    let mut bytes = format!("{}\n", "x".repeat(1024)).into_bytes();
+    bytes.extend_from_slice(
+        br#"{"state":"listening","url":"http://127.0.0.1:43127"}
+{"state":"ready"}
+"#,
+    );
+    let mut input = BufReader::new(&bytes[..]);
+    assert_eq!(
+        report.read_ready(&mut input).await,
+        Some("127.0.0.1:43127".parse().unwrap())
+    );
+    assert_eq!(
+        *output.0.lock().unwrap(),
+        ["! A serve report line was too long to read.\n"]
+    );
+}
+
+#[tokio::test]
+async fn connect_json_report_warns_once_when_an_oversized_line_spans_reads() {
+    let output = Arc::new(Recorded::default());
+    let mut report = report(output.clone());
+    let bytes = format!("{}\n", "x".repeat(1024));
+    let mut input = BufReader::with_capacity(8, bytes.as_bytes());
+    assert_eq!(report.read_ready(&mut input).await, None);
+    assert_eq!(
+        *output.0.lock().unwrap(),
+        ["! A serve report line was too long to read.\n"]
     );
 }

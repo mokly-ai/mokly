@@ -9,13 +9,13 @@
 
 - **Terms:**
   - **Frame probe:** the script and inert map that `inject` of `crates/mokly-static/src/frame_probe.rs` adds to a document, so that a host page on another origin can inspect it.
-  - **Host origin:** the value of `mokly serve --host-origin {origin}`, with which Serve adds the frame probe to its documents.
+  - **Host origin:** the one page origin with which Serve adds the frame probe to its documents. Serve takes it from `mokly serve --host-origin {origin}` and keeps its serialized form.
   - **Usage:** the record of the component instances of one view in its entry detail: `pending` before its render, `ready` after it, `unavailable` after a failed render.
   - **Background pass:** `UsagePass` in `crates/mokly-server/src/background.rs`, which renders or restores each current view after Serve is ready and records its usage.
   - **`usedBy`:** the list of the views that use a component, in its entry detail, which Serve publishes only when every view has `ready` usage.
 - **Background:**
   - With a host origin, Serve injects the frame probe into each current document through `frame_probe::inject` of `mokly-static`. The injector rejects consumer markup that holds the reserved attribute `data-mokly-frame-probe` or `data-mokly-frame-probe-link`.
-  - Such a document answers 500 `render-failed`, and the reporter writes this diagnostic: `[mokly/build-invalid] {route}: data-mokly-frame-probe-link is reserved for Mokly.` The test `json_serve_reports_readiness_and_a_normal_signal_stop` in `crates/mokly-cli/tests/serve_process/json_tests.rs:15-93` already checks the same text for `data-mokly-frame-probe`.
+  - Such a document answers 500 `render-failed`, and the reporter writes this diagnostic: `[mokly/build-invalid] {route}: data-mokly-frame-probe-link is reserved for Mokly.` The test `json_serve_reports_readiness_and_a_normal_signal_stop` in `crates/mokly-cli/tests/serve_process/json_tests.rs:15-97` already checks the same text for `data-mokly-frame-probe`.
   - `docs/protocol/mokly-serve-host.md`, section "Frame Probe", says that such a document answers as a failed render. `docs/protocol/mokly-on-demand.md`, section "Startup And Completeness", says that a view's usage is `unavailable` when its render failed.
   - `GraphDocuments::render` records the usage of the rendered artifact before `document_file` runs the probe check. The background pass records usage and never runs the check.
   - Each route has one usage slot. These code paths write it:
@@ -43,5 +43,6 @@
   - `plans/follow-ups/frame-probe-script-follows-an-authored-base.md`: the same injector. Its change of placement must not add a delivery failure that this check does not see.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: the same code. Its option C passes the host origin into `inject` through `document_file`, the same call that C here rewrites.
   - `plans/follow-ups/native-html-head-usage-overhead.md`: a weak link. It measures the same background paths, `background_read.rs:61` and `:75`, and B and C here add a probe check to each hosted view on those paths.
+  - `plans/follow-ups/same-route-waits-hold-workers.md`: a weak link. The same function, `GraphDocuments::render` at `crates/mokly-server/src/backend.rs:120-153`, which holds the lock of its route across the render. That lock holds the usage slot that C here gives to one settle function, and that item moves the wait for the lock before the worker permit.
 - **Recommendation:** C. It keeps the failed-render rule for usage, diagnostic, and answer, with no protocol change.
 - **Action:** fix after merge, apply C, because the fix rule gives a Rare product bug of Medium severity a later fix, and the fix does not get harder after the merge.
