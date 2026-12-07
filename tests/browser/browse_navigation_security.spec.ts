@@ -121,6 +121,9 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
 
   await stubWindowOpen(page);
   await test.step("Control-click", async () => {
+    // A scripted click gives no reader action, and a new tab needs a recent
+    // one, so a real click on the page's heading comes first.
+    await page.locator("#mb-main h2").click();
     await page
       .frameLocator(canvasFrame("mobile"))
       .locator("#mock-link")

@@ -1,8 +1,8 @@
 /**
  * Root-scoped navigation for authenticated events from visible frame
- * sessions. A catalogue link routes in the shell, and an external link opens
- * in a new tab only after a recent reader action, because a script in a
- * scripted frame can send the event without a click.
+ * sessions. A catalogue link routes in the shell. A link that opens a new
+ * tab, external or catalogue, opens it only after a recent reader action,
+ * because a script in a scripted frame can send the event without a click.
  */
 
 import { useEffect, useRef } from "react";
@@ -62,7 +62,9 @@ function routeNavigation(
     target.kind === "named" ||
     (target.kind === "self" && navigation.activation !== "primary")
   ) {
-    store.openFrame(href, target.kind === "named" ? target.name : "_blank");
+    // A new tab follows a recent reader action, as for an external link.
+    if (readerActivated())
+      store.openFrame(href, target.kind === "named" ? target.name : "_blank");
   } else store.navigateFrame(href, navigation);
 }
 

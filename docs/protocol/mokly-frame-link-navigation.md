@@ -19,6 +19,20 @@ probe never reads or changes `window.top` or `parent.location`. Cross-origin
 hosts grant `allow-same-origin allow-scripts` only under that explicit
 contract; default local Browse and all comparison snapshot restrictions apply.
 
+## Marked Link Activation
+
+Mokly owns the activation of a marked catalogue link. A page's own click
+handler cannot cancel it, so a page that calls `preventDefault()` on that click
+still navigates the shell. A new or named browsing context for a marked link
+opens only while the reader's last action on the page is within the browser's
+user activation window, under the same rule as an
+[external link](#external-links).
+
+Decision: Mokly owns a marked link's activation, not the page, because the
+author marks the link for Mokly navigation on purpose. Decision: a marked
+link's new tab needs a recent reader action, because a script in a scripted
+frame can send a navigation message without a click.
+
 ## External Links
 
 An external link is an unmarked `<a>` or `<area>` of the immediate frame

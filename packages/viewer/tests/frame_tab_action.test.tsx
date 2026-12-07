@@ -92,6 +92,14 @@ test("the embedded viewer opens the tab that a frame link asks for after a reade
     // A message that no recent reader action backs opens nothing.
     readerActive(false);
     emit(external);
+    emit({
+      type: "navigation",
+      navigation: {
+        screenPath: PATH,
+        target: { kind: "named", name: "preview" },
+        activation: "primary",
+      },
+    });
     assert.equal(opened.length, 2);
   } finally {
     view.unmount();

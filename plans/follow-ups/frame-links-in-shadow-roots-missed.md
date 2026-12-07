@@ -21,6 +21,6 @@
 - **Left out:** One listener per shadow root needs lifecycle tracking and finds nothing more. Links in closed shadow roots cannot be found from outside the root without patching `attachShadow`, which changes the page.
 - **Wider fix:** C. No frame link handler then reads `event.target` for the link.
 - **Previous examples:** Commit `f23c37696` moved the read-only preview guard in `packages/viewer/src/previews/read_only.ts` from `closest` to `composedPath()` for the same reason.
-- **Related:** `plans/follow-ups/canceled-external-link-clicks-open-tabs.md` moves the external-link lookup to a late listener. Build the path walk into whichever listener its chosen option uses. `plans/follow-ups/logical-links-ignore-page-cancellation.md` changes the logical-link lookup that option C also changes, in `packages/frame/src/probe/runtime.ts`.
+- **Related:** `plans/follow-ups/canceled-external-link-clicks-open-tabs.md` moves the external-link lookup to a late listener. Build the path walk into whichever listener its chosen option uses.
 - **Recommendation:** C. It fixes the shared cause in all three lookups inside one package.
 - **Action:** fix after merge, apply C, because only open shadow roots meet the problem. No user decision is needed: the External Links rule already covers every unmarked link whose owner document is the frame document, which includes links in shadow roots, so C makes the code meet it. The sentence about closed roots states a browser limit, not a new choice.
