@@ -7,7 +7,7 @@
   - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:71`, `:121`, and `:166`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:33`.
   - The help: the `--sidecars` help at `crates/mokly-cli/src/grammar.rs:50`, its snapshot at `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__grammar_tests__clap_grammar_is_consistent_and_help_is_plain.snap:32`, and its copies at `docs/protocol/mokly-terminal-help.md:35`, `:59`, `:81`, and `:108`.
   - The code: the doc comment of `SidecarSource::Default` at `crates/mokly-cli/src/grammar.rs:70`, and the field `Environment.cores` at `crates/mokly-cli/src/options.rs:22` and line 23.
-  - The READMEs: `crates/mokly-cli/README.md:65` and `crates/mokly-sidecar/README.md:32`.
+  - The READMEs: `crates/mokly-cli/README.md:71` and `crates/mokly-sidecar/README.md:32`.
   - The value: `crates/mokly-cli/src/entry.rs:77`.
 - **Reason:** Options B and C change `--help` blocks that `docs/protocol/mokly-terminal-help.md:11` fixes word for word.
 
@@ -46,5 +46,6 @@
   - [serve-file-delivery-shutdown.md](./serve-file-delivery-shutdown.md): the same class. Its **Terms** entry "Worker permit" calls the Serve worker count "the core count of the machine".
   - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the same code. Its sidecar count gives the default limit as the logical CPUs that the process can use, from `entry.rs:77` and `options.rs:50`, and it quotes the words of `docs/protocol/mokly-sidecar.md:17`, which options A to C here change. So the fix of this item also updates that sentence of the linked item. Neither item waits for the other.
   - [restore-decoder-charge.md](./restore-decoder-charge.md): the same class. Its **Problem** calls the render workers "one per core", but `Services::with_profile` in `crates/mokly-cli/src/render_runtime.rs` sizes them with `available_parallelism()`.
+  - [connect-members-guide.md](./connect-members-guide.md): a weak link, the same help block. Its option C lists `connect` in the top-level help at `docs/protocol/mokly-terminal-help.md:16-45` and in the same snapshot that option B here changes.
 - **Recommendation:** C. The protocol, the help, and the code then use one name for the count that the code reads.
 - **Action:** ask the user, because B and C change help blocks that the terminal help protocol fixes word for word.

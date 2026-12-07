@@ -1,0 +1,54 @@
+# No rule keeps subscriptions off shared machines
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the second open question of `plans/follow-ups/connect-machine-logins.md`, which a fresh check of the new follow-up items found.
+- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`. The machine ID and `checkoutId`: the section "Checkout" of the same page. The exchange request at `docs/protocol/mokly-connect-link.md:25-49`, with the refusal of an extra field at `:48`, and the version rule at `:243-246`. The request on the machine, `ExchangeRequest` at `crates/mokly-link/src/wire/exchange/request.rs:42`, and in the API, `deny_unknown_fields` at `crates/mkc-api/src/connect/input.rs:16`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, and the filter of the env file at `:106-108`, of `Firna-AI/agent-runner` at commit `00656b3`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own sandboxes, which never use a machine login, so the question waits for the later work for members' own machines.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Machine login:** the login that `claude` or `codex` already holds on a member's own machine.
+  - **Subscription:** a personal plan of a vendor, such as a Claude or ChatGPT plan, that a program signs in to, unlike a provider API key.
+  - **Shared machine:** a computer where several members run `mokly connect` under one user account, so that they share its login folders and variables.
+  - **agent-runner:** the MIT runner of `Firna-AI/agent-runner`, embedded in the `mokly` binary, which runs `claude` and `codex` for the turns of a host.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 15 D, Cal, 2026-12-04, lets a member's own machine use its machine login. It also says: "On a machine that several members share, the machine login must not be a subscription."
+  - Cal did not choose option E of decision 15: no stored subscription until Anthropic confirms Mokly in writing.
+  - At commit `00656b3`, the `LoginKind` of agent-runner has `Token`, for a subscription token or a ChatGPT sign-in, and `ApiKey`, for a provider API key.
+  - A machine login can live in the default folders `~/.claude` and `~/.codex`, or in the folders that the member's own `CLAUDE_CONFIG_DIR` and `CODEX_HOME` name.
+  - It can also live in a variable of the member, such as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. By the vendor documentation, Claude Code on macOS keeps its sign-in in the Keychain. Nobody checked the vendor facts in this repository.
+  - Members who use one user account of a computer share these folders and variables. Members with user accounts of their own each have their own login.
+  - Today no login variable of the member reaches a turn. `inherit` of agent-runner copies the environment of the runner into each agent process, but it drops each name that starts with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_` or `CODEX_`. The filter of the env file of the runner drops the same names.
+  - agent-runner also warns at each start when a provider login variable, such as `ANTHROPIC_API_KEY`, is set, and `connect` prints that warning on stderr. A design call of 2026-12-07 in `plans/follow-ups/connect-machine-logins.md` leaves these variables out of the warning while the runner setting is on.
+  - `connect` keeps its machine ID in the state folder of the user, so two user accounts of one computer have two machine IDs.
+  - The exchange sends `checkoutId`, a hash of the machine ID, the path of the work tree and the configuration path. The host never gets the machine ID itself.
+  - So no input tells `connect` or the host that several members share a machine, or which kind of login a program holds.
+  - The exchange request has an exact list of fields. The link page says: "A host refuses a body with a missing, extra or invalid field." The API applies the rule through `deny_unknown_fields`.
+  - The link page also says: "A change that an earlier machine or host cannot read takes a new `linkVersion`." The API checks the body before the version, so it answers a body with an extra field with 400 `validation-failed`, not with 426.
+  - `docs/protocol/mokly-connect-link.md` has 248 lines, two below the cap of 250 lines for a protocol page.
+- **Problem:** Decision 15 D forbids a subscription as the machine login of a shared machine, but nothing can tell a shared machine or the kind of a machine login.
+- **Impact if no action:** Members who share one user account of a machine can run their turns on the subscription of one person, against decision 15 D.
+- **Root question:** How does a machine that several members share keep a subscription out of its machine login?
+- **Options:**
+  - **A.** Allow only an API key as a machine login. A turn with no turn token gets the API key variables of the member, and never the sign-in of the login folders or of the Keychain. `inherit` and the filter of the env file then let these variables through for such a turn only. Cost: a member's own subscription never serves a turn, also on a personal machine, which narrows decision 15 D. Effort: Medium.
+  - **B.** Add an option of the command with which the member declares a personal machine. Only then may the machine login be a subscription, and else only an API key serves. Cost: a new input, and the rule rests on what the member declares. Effort: Medium.
+  - **C.** Let the host find the sharing. The exchange also sends a value of the user account, such as a hash of the machine ID, and the host turns the subscription off for a value that two members use. It changes `ExchangeRequest` on the machine and the request of the API. Cost: the new field takes link version 2. A host that reads only version 1 refuses the body of a new CLI, and the API refuses it with 400 before its version check, so that CLI ends with a refusal and no update hint. It also needs a new record and a new row on the link page, and it finds the sharing only after a second member connects. Effort: Large.
+- **Left out:** A warning in the banner and the guide only: it fails the goal, because nothing then keeps a subscription out.
+- **Wider fix:** None. The question is one rule of one login, not a class of defects.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-machine-logins.md`: the parent item. Its work waits for the answer.
+  - `plans/follow-ups/connect-cannot-tell-member-machine.md`: another decision item of the same work. Option B here and option A there each add an option of the command, and one option could carry both facts.
+  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: another decision item of the same work. The rule here decides which kinds of machine login a shared machine may use, so it limits the logins that the host can ask for there.
+  - `plans/follow-ups/connect-member-banner.md`: a weak link. Its banner could name the rule that this item chooses.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Option B adds an option of the command, which the option table of the guide then lists.
+  - `plans/follow-ups/branch-sandbox-turns-share-credentials.md`: a weak link, the same kind of harm. Several members share a branch sandbox there, and the turn token of a starter, a subscription included, reaches the code of each of them.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same shared user account. Members who share one user account share one machine ID, so one `checkoutId` for each checkout. By a design call of 2026-12-07 there, the exchange of one such member replaces the link of another for the same checkout.
+  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: the same cause as the cost of option C here, and options that conflict. Its options B, C and D make a host answer 426 to a body of a version that it does not accept. Its option A forbids a new exchange field, so it rules out option C here.
+- **Recommendation:** B. It keeps decision 15 D for personal machines, and the member, who knows who shares the machine, gives the one fact that no program can read.
+- **Action:** ask the user, because each option adds a rule of the command or the link that no requirement covers, A narrows decision 15 D of 2026-12-04, and no option is clearly best.
+
+Source: decision 15 D in [the Mokly connect plan](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L120-L132) at commit `b653d205a`, and [option D of decision 15](https://github.com/mokly-ai/mokly/blob/eb5e5a67c2e66dee3cab57eb4c0a4b5cc4b353e5/plans/agents-panel.md?plain=1#L468-L475) of the agents panel plan at commit `eb5e5a67c`.

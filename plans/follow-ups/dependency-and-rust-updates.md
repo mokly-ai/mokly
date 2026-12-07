@@ -5,7 +5,8 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan:
   user decision 65 A of 2026-10-21.
 - **Location:** `rust-toolchain.toml:2`, `Cargo.toml:10`, `Cargo.lock`,
-  `package-lock.json`, and the Rust version text in
+  `package-lock.json`, the `libgit2-sys` and `libz-sys` requirements at
+  `crates/mokly-cli/Cargo.toml:81-82`, and the Rust version text in
   `docs/development/README.md:7`, `docs/protocol/npm-release.md:100-101`,
   `docs/protocol/ci-workflow.md:102-105`, and
   `docs/protocol/remote-verification-testbox.md:35-37`.
@@ -33,12 +34,25 @@
   - The update policy of `docs/protocol/dependency-security.md` and the
     holds in `docs/protocol/dependency-maintenance-choices.md` bind every
     update.
+  - Since 2026-12-07, `crates/mokly-cli/Cargo.toml` declares `libgit2-sys`
+    0.18.8 with its `vendored` feature, and `libz-sys` 1.1.33 with
+    `default-features = false` and its `static` feature, as Unix
+    dependencies. So each build compiles the bundled libgit2 and zlib, which
+    the `mokly` binary holds through `git2` of agent-runner.
+  - Both crates declare a `links` key, so a graph holds one version of each.
+    An update that moves `git2` to another minor version of `libgit2-sys`, or
+    to another `libz-sys`, must move these two requirements in the same
+    change. The tests in
+    `crates/mokly-cli/tests/connect/native_dependency_tests.rs` check that
+    the test build still bundles both libraries.
 - **Task:**
   1. Run `npm ci` with the npm version that `packageManager` pins.
   2. Run `npm update` for the in-range updates. Keep every hold in
      `docs/protocol/dependency-maintenance-choices.md`, such as the exact
      `@playwright/test`, `wrangler`, and `release-please` pins.
-  3. Run `cargo update` for the in-range Rust updates.
+  3. Run `cargo update` for the in-range Rust updates. When `libgit2-sys` or
+     `libz-sys` moves, move its requirement in `crates/mokly-cli/Cargo.toml`
+     too, and keep its feature.
   4. Move Rust to 1.99.0 in `rust-toolchain.toml` and `Cargo.toml`. Fix each
      new Clippy or compiler warning. A release newer than 1.99.0 needs the
      user's agreement, because the decision names 1.99.0.
@@ -64,8 +78,9 @@
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same file,
     `Cargo.lock`, because an update here can change the crates whose license
     notices the native packages must carry.
-  - `plans/follow-ups/release-builds-can-link-system-libgit2.md`: the same
-    file, `Cargo.lock`, because under its option A each update of `git2`
-    must also move the direct pins of `libgit2-sys` and `libz-sys`.
+  - `plans/follow-ups/release-allows-any-shared-library.md`: an update can
+    add a crate that links a library of the build host. Under option C of
+    that item, the release then fails until a reviewer adds the library to
+    its list or removes the link.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).

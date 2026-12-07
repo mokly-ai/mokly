@@ -8,10 +8,10 @@
 - **Category:** Product bug.
 
 - **Terms:**
-  - **Socket claim:** the replica ID and the change time in the link row that name the socket that owns the link, which each socket writes when it starts.
+  - **Socket claim:** the replica ID and change time in the link row that name the socket that owns the link, written by each socket at its start.
   - **Registry:** the in-memory map of one replica from a link ID to the socket that this replica holds, in `crates/mkc-api/src/connect/link/registry.rs`.
   - **The link's own check:** the check that each held socket runs every 30 seconds, as the section "The Link's Own Check" of `docs/protocol/cloud/connected-machines.md` says.
-  - **`connect-link` notice:** the live notice that the API sends when a link changes, a change of its replica included, as the section "Notices" of the same page says.
+  - **`connect-link` notice:** the live notice that the API sends when a link changes, also its replica, as the section "Notices" of the same page says.
   - **Internal screen route:** the private HTTP/1.1 route through which one replica sends a screen request to the replica that holds the link.
 - **Background:**
   - A branch sandbox runs `mokly connect`, which holds one link socket to an API replica. The replica that accepts the socket writes its socket claim to the link row in Postgres and adds the socket to its registry.
@@ -48,5 +48,6 @@
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, the same file `crates/mkc-api/src/connect/link/registry.rs`, because its option G changes `admit` there.
   - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same code. Its option E changes `State::screen` at `crates/mkc-api/src/connect/link/screen.rs:12-37` and `screen_local` at `:40-47`, which this item names at `screen.rs:17` and `:45`. The two fixes do not conflict.
   - `plans/follow-ups/connect-upgrade-after-shutdown-wait.md`: the same code, `registry.rs`, `task.rs` and `application_server.rs`. That item changes the shutdown of the link listener: a second link wait after HTTP serving ends, or a stop check in `Registry::admit`. Option D here gives the listener the live relay at startup. The two fixes do not conflict.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same check. That item adds a role check of the member to the link's own check in `crates/mkc-api/src/connect/link/check.rs`, whose timing options D and E here change.
 - **Recommendation:** D. It ends the registry entry of the earlier socket as soon as the link moves, with no Postgres read for each screen request. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` before the agents panel adds its session host.

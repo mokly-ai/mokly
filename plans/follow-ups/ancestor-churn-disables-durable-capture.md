@@ -171,6 +171,39 @@
       failures, one isolated run of the test passed. After the CI failure,
       attempt 2 of the run reran the failed jobs, and its full Node suite
       passed all 3130 tests.
+  - A natural failure of the test
+    `serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    in `crates/mokly-render/tests/integration/plan_invalidation_tests.rs`,
+    on 2026-12-07:
+    - The run was the Rust test command of the repository suite,
+      `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`, on
+      the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`,
+      with uncommitted changes that do not touch `mokly-render` or the
+      sidecar.
+    - The failed case was "link", the ninth and last case. Just before its
+      `fixture.prepare()`, that case writes its files and makes the
+      directory link `alias` in the fixture root, at
+      `plan_invalidation_tests.rs:48-56`.
+    - The failure text, at `plan_invalidation_tests.rs:57:9`: "assertion
+      `left == right` failed: initial capture link". The message comes from
+      `"initial capture {name}"` at line 66.
+    - The first capture had `complete: true`, `durable: false`, no
+      `uncaptured` marker, `plan: false` and `toolchain: true`. The test
+      expected `durable: true` and `plan: true`. These are the flags of the
+      controlled runs above.
+    - 3732 of the 3733 tests of the run passed. The test then passed 10 of
+      10 runs alone, on the same build.
+    - During the run, an agent of a docs task edited Markdown files under
+      `docs/protocol`, `crates/mokly-cli`, `crates/mokly-cli/tests` and
+      `plans/follow-ups` of the same checkout. It also ran checks in a new
+      folder that `mktemp -d` made under `/tmp`. None of these folders is an
+      ancestor of the fixture. A witness changes only when an entry is
+      created, removed or renamed directly in an ancestor folder, such as
+      `target`, the checkout root, the home folder or `/`. So these known
+      writes do not fit the suspected source.
+    - Suspected source: a change in an ancestor folder of
+      `target/durable-capture-fixtures` during the first capture. Nobody
+      traced the run, so the changed folder is not known.
   - Test isolation and its limit:
     - Two shared helpers give each owner its own folder under
       `target/durable-capture-fixtures` in the checkout. They serve 16 tests.
@@ -331,3 +364,7 @@
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md):
     the same stable capture rule, which its parked store would use to admit
     records.
+
+  - `plans/follow-ups/flaky-bundle-pool-restart-test.md`: the same mechanism.
+    Its `NoRecord` failure is the missing record of a first capture that is
+    not durable.

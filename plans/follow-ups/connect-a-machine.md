@@ -1,0 +1,93 @@
+# Members cannot get a connect code
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** `create_code` at `crates/mkc-api/src/connect/service.rs:41-45` and `:63-92`, which takes a `SandboxStart`, and the admission call at `:97`. The table `connect_codes` at `crates/mkc-db/src/schema/connect.rs:7-50`, with the required `sandbox_id` at `:19` and `branch` at `:31`, and the required `branch` of `connect_links` at `:81`. `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:28-114`: its sandbox check at `:41-47`, its project check at `:53-63`, its branch check at `:64-66`, the address of the branch at `:76-81`, the first write at `:84`, and the link branch at `:92`. `ConnectService::admit` at `crates/mkc-api/src/connect/admission.rs:12-51`. The checks to copy for the new route: `ApiDispatcher::authenticated` at `crates/mkc-api/src/dispatch.rs:186-200`, and `write_role` and `authorize` at `crates/mkc-api/src/builds/reads.rs:30-47`. The status line at `docs/protocol/cloud/connected-machines.md:3`, the scope at `:10-11` and its section "Codes" at `:17-27`. The answers of the exchange at `docs/protocol/mokly-connect-link.md:76-92`, and the `branch` field at `:42` and at `docs/protocol/mokly-connect.md:80-83`. The section "Connect Routes" at `docs/protocol/cloud/rest-api.md:56-79`. The mockups under `docs/mockups/src/screens/product/viewer`, with `docs/protocol/cloud/product-mockups-viewer.md` and `docs/protocol/cloud/product-copy.md`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no route gives a member a code.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host, starts `mokly serve`, and runs the agent runner.
+  - **Connect code:** a one-use code from the host, which `mokly connect` exchanges for a link token at `POST /v1/connect/exchange`.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch and starts `mokly connect`.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+  - **Agents panel:** the panel beside the viewer of Mokly Cloud for the agent sessions of a branch, not yet in this repository.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - `docs/protocol/cloud/connected-machines.md:10-11` states v1: "Only Mokly's own branch sandboxes connect. No route lets a member create a code."
+  - The same page says that the API creates one code for each start of a branch sandbox. `create_code` makes such a code, but no production code calls it yet, as its doc comment and `crates/mkc-api/README.md:119-120` say.
+  - A code is 128 random bits in URL-safe base64. It expires 10 minutes after the API creates it, and the API stores only its SHA-256.
+  - Each code belongs to a sandbox record, its project and its branch. The table `connect_codes` requires `sandbox_id` and `branch`.
+  - The page requires that a code of a sandbox record that ended counts as unknown, at `docs/protocol/cloud/connected-machines.md:22-23`.
+  - Today the exchange reads only the end of the current link of the sandbox, at `crates/mkc-api/src/connect/exchange.rs:41-47`. So the code of a sandbox that ends before its first exchange works until it expires, as the status line at `:3` of the page and the doc comment at `crates/mkc-api/src/connect/service.rs:43-44` say.
+  - The exchange refuses a checkout on another branch with 403 `permission-denied`.
+  - The exchange takes the branch of the new link, and the branch in its `viewerUrl`, from the code. The table `connect_links` requires `branch`.
+  - `docs/protocol/mokly-connect-link.md` already allows a code with no branch. A host refuses another branch only "when the host binds the code to a branch".
+  - A detached checkout sends `branch: null`. A checkout on a branch also sends `null` when the name of its branch breaks the grammar of `branch`: more than 255 UTF-8 bytes, or a control character. `connect` then prints its `branch` line, as `docs/protocol/mokly-connect.md:80-83` says.
+  - No rule says what a host does with `branch: null` when the code names no branch.
+  - `docs/protocol/mokly-connect-link.md` has 248 lines, two below the cap of 250 lines for a protocol page.
+  - The exchange refuses a body that does not parse before its admission. Then `ConnectService::admit` counts the attempt in the rate window, in a transaction of its own, before the exchange runs.
+  - The transaction of a refused exchange writes nothing. So no record holds the outcome of an exchange, and no column ties a code to the link that it opens.
+  - Design call D11 of the Mokly connect plan, 2026-12-02: "Connect a machine" in the app gives a command with a one-use code that expires after 10 minutes.
+  - Design call D12, 2026-12-02: the project comes from the `origin` remote of the checkout and its configuration path. The branch is the current branch of the checkout.
+  - The exchange already applies the project check of D12.
+  - The design of 2026-12-02 gives the route `POST /v1/projects/{projectId}/connect-codes`. It needs the session, the CSRF token, and the role owner, admin or member.
+  - Reviewers cannot connect, because they cannot start sessions.
+  - The build routes already have these checks. `docs/protocol/cloud/cloud-build-api.md:18-20` says: "Requesting and cancelling require an effective project role of `admin` or `member`, a session and CSRF".
+  - `ApiDispatcher::authenticated` checks the session and the CSRF token of each mutating request. `write_role` and `authorize` refuse a role below member with `permission-denied`.
+  - The section "Secrets" of `docs/protocol/mokly-connect.md` says: "Set the code in `MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a command line."
+  - Decision 19 E, Cal, 2026-12-03, adds a rate window on code creation. It admits at most 20 attempts for each peer IP in 60 seconds, then answers 429 `rate-limited` with `Retry-After`.
+  - The window reuses the store of `crates/mkc-store-pg/src/rate_limit.rs`. In v1 only the exchange has its window, in `ConnectService::admit`, with the key `connect-exchange:{peer}`.
+  - The design of 2026-12-02 names six screens:
+    - the command with its code and a copy action
+    - waiting for the machine
+    - connected
+    - the code expired
+    - the checkout of another project
+    - too many attempts
+  - Each screen has a desktop and a mobile variant. The design puts them as screen components under `docs/mockups/src/screens/product/viewer`, for the pages of the agents panel to import.
+  - v1 has no connect screen. The agents panel of Mokly Cloud draws the states of a branch sandbox. At commit `b653d205a`, the agents panel is not in this repository.
+  - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
+- **Problem:** No route gives a member a code, and the exchange takes the branch of each link from the code. A member's code names no branch, and no rule says what the host does when such a code comes from a checkout that sends no branch.
+- **Impact if no action:** No member can link an own machine, because the API makes codes only for its branch sandboxes.
+- **Root question:** What does the host do with a member's code when the checkout sends no branch, because it is detached or the name of its branch breaks the grammar?
+- **Options:** Each option includes the rest of the work of this item, which is Large on its own.
+  - **A.** Refuse the exchange with 403 `permission-denied`, as for a checkout that does not match the code. The member checks out a branch whose name the grammar accepts and runs the command again. `docs/protocol/mokly-connect-link.md` then lets a host refuse a checkout with no branch for a code with no branch. Cost: a new refusal, and a rule on a link page with 248 lines, so the rule needs other text of the page to move. Effort: Large.
+  - **B.** Accept the exchange, and give the link the default branch of the project until a `branch` status line names a branch. Cost: the viewer and the panel show a checkout with no branch under the name of a branch that it is not on. Effort: Large.
+  - **C.** Accept the exchange with no branch. `connect_links.branch` becomes nullable, the `viewerUrl` names the project with no branch, and the panel shows the link as detached until a `branch` status line names a branch. Cost: a migration, a viewer address with no branch, and a new panel state, which also shows a checkout on a branch with a name that breaks the grammar as detached. Effort: Large.
+  - **D.** Let the member choose a branch in the app when the app creates the code. The code then binds that branch, and the exchange keeps its branch check, so a checkout with no branch gets 403. Cost: one more step in the app, and it changes design call D12, which takes the branch from the checkout. Effort: Large.
+- **Left out:** No rule: the record of a link requires a branch, so the exchange of a checkout with no branch would fail at its insert. It fails the goal.
+- **Wider fix:** None. The question is one rule of one route, not a class of defects.
+- **Previous examples:** In v1 each code binds a branch, so the exchange refuses a checkout with no branch with 403 `permission-denied` through its branch check at `crates/mkc-api/src/connect/exchange.rs:64-66`.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: work that waits for the answer. Its open decision can change the start folder and the `--config` of the command that the app gives.
+  - `plans/follow-ups/connect-member-link.md`: the exchange of a member's code creates the member's link. Both items change `Exchange::run` and the connect records, in one change.
+  - `plans/follow-ups/connect-machine-states-in-panel.md`: draw its screens in the same mockup step. The "connected" screen leads to the machine states.
+  - `plans/follow-ups/connect-account-session-cap.md`: decision 19 E holds this rate window and that cap. The cap counts the links that member codes open.
+  - `plans/follow-ups/connect-members-guide.md`: the guide describes this step of the app.
+  - `plans/follow-ups/connect-untested-on-wsl-and-mac.md`: a member's code can start its runs under WSL and from a Mac.
+  - `plans/follow-ups/connect-cannot-tell-member-machine.md`: its option B marks the exchange answer of a member's code, which this item adds.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: its option C reads the code from stdin or from an inherited file descriptor in place of `MOKLY_CONNECT_CODE`. That changes the command that the app gives here. That item also covers the other processes of a member on a member's own machine.
+  - `plans/follow-ups/projects-panel-offers-reviewer-create-project.md`: a weak link, the same class in the app: an action that a reviewer sees and the API refuses. "Connect a machine" must not show to a reviewer, who cannot connect. Its option B gives one rule from the roles table, which the action here can use.
+  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same code. Its options B and C let a body of another link version reach the rate window at `crates/mkc-api/src/connect/service.rs:97`, which the Background here describes. A member's own machine runs the CLI release that the member installs, so that problem reaches more machines after this work.
+- **Recommendation:** A. It keeps one outcome for both kinds of code, because v1 already refuses a checkout with no branch through its branch check, and it keeps design call D12.
+- **Action:** ask the user, because each option adds a rule at the exchange that no requirement covers, and A adds a refusal, which the always-on rules give to the user.
+- **Task:**
+  - Draw the six screens before any other work, in desktop and mobile variants.
+  - Register each screen in `docs/protocol/cloud/product-mockups-viewer.md`.
+  - Check the copy against `docs/protocol/cloud/product-copy.md`.
+  - Run `npm run mockups:build`, `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck` and `npm run lint`. Smoke-test the changed pages.
+  - Let a code belong to a member and a project, with no sandbox and no branch. Add the migration.
+  - Add `POST /v1/projects/{projectId}/connect-codes` with its rate window. Give it the session, CSRF and role checks of the build routes.
+  - Run `cargo xtask openapi`, which writes `docs/api/openapi.json`.
+  - Let the exchange accept a member's code, with the project check and no branch check. Take the branch of the link from the checkout, as D12 says, and apply the chosen rule for a checkout with no branch.
+  - Record the outcome of each exchange of a member's code, so that the app can show waiting, connected and the checkout of another project.
+  - Give the command in the app with the code in `MOKLY_CONNECT_CODE`.
+  - State the route, its refusals and the rule for a checkout with no branch in `docs/protocol/cloud/connected-machines.md` and `docs/protocol/cloud/rest-api.md`. Move text off the first page before you add to it.
+  - Build "Connect a machine" in the app under `packages/app`. Show it only to the roles owner, admin and member, because a reviewer cannot connect.
+- **Needs:** The later work for members' own machines, and the answer of the user to this item. Build this item in one change with `plans/follow-ups/connect-member-link.md`, because the exchange of a member's code creates a member's link.
+- **Done when:** A member with the role owner, admin or member gets a command with a code in the app. `mokly connect` with that code opens a link, and the chosen rule holds for a checkout with no branch. The mockups hold the six screens, and both cloud pages state the route.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design calls D11 and D12](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L932-L936) and [decision 19 E](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L179-L228), and the design before v1 at commit `6000e269b`: [the route](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L391-L396) and [the screens](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L456-L485).
