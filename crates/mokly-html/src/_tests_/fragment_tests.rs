@@ -18,6 +18,9 @@ use crate::{fragment_validation, serialize};
 
 use super::support;
 
+#[path = "fragment_props_key_tests.rs"]
+mod fragment_props_key_tests;
+
 #[test]
 fn every_returned_instance_is_rechecked_against_its_registered_schema() {
     let catalogue = support::prepared("<p>Home</p>");
@@ -54,78 +57,6 @@ fn every_returned_instance_is_rechecked_against_its_registered_schema() {
             assert!(error.to_string().contains("component-props"), "{error}");
         }
     }
-}
-
-#[test]
-fn fragment_records_accept_wire_props_with_utf16_order_and_negative_zero() {
-    let mut catalogue = support::prepared("<p>Home</p>");
-    let component = catalogue
-        .model
-        .entries
-        .iter_mut()
-        .find(|entry| entry.metadata.path == "components/js")
-        .unwrap();
-    if let EntryContent::Component { from_stories, .. } = &mut component.content {
-        *from_stories = true;
-    }
-    let props = wire_props::ComponentWireProps::from([
-        (
-            "｡".into(),
-            wire_props::ComponentWireValue::Object(
-                wire_props::ObjectTag::Value,
-                vec![
-                    (
-                        "10".into(),
-                        wire_props::ComponentWireValue::Number(
-                            wire_props::NumberTag::Value,
-                            "2".into(),
-                        ),
-                    ),
-                    (
-                        "2".into(),
-                        wire_props::ComponentWireValue::Number(
-                            wire_props::NumberTag::Value,
-                            "1".into(),
-                        ),
-                    ),
-                ],
-            ),
-        ),
-        (
-            "😀".into(),
-            wire_props::ComponentWireValue::Number(wire_props::NumberTag::Value, "-0".into()),
-        ),
-    ]);
-    let key = instance_key(&ComponentInputOwner::Entry, None, "utf16");
-    let instance = ComponentInstanceRecord {
-        key,
-        id: "utf16".into(),
-        component_id: "components/js".into(),
-        owner: ComponentInputOwner::Entry,
-        slot_key: None,
-        order: 0,
-        props,
-        props_key: "aa6f90204d655117274f912731c8885f6516e116d782ede121152994481c1406".into(),
-        source: None,
-    };
-    let fragment = Fragment {
-        instances: vec![instance.clone()],
-        ..Default::default()
-    };
-    fragment_validation::records(&fragment, &catalogue).unwrap();
-
-    let mut wrong = instance;
-    wrong.props_key = "0".repeat(64);
-    let fragment = Fragment {
-        instances: vec![wrong],
-        ..Default::default()
-    };
-    let error = fragment_validation::records(&fragment, &catalogue).unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains("forged fragment instance metadata")
-    );
 }
 
 #[test]
