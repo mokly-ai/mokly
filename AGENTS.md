@@ -176,6 +176,12 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   what the line links and when it goes. The guides under `docs/guides` ship
   with the npm package, describe the released product, and carry no status
   line.
+- When a plan records a change of a requirement, each protocol,
+  architecture, or README page that describes the behaviour states the new
+  behaviour at once. It does not wait for the milestone that changes the
+  code. The status line of the page links the plan milestone that builds the
+  change. A change of a requirement still waits for the user's answer, as
+  the `documentation` skill says.
 - A page names an earlier format number or a removed input only where its
   rule needs the name: a version gate that rejects the number, a
   removed-input warning, or a migration step in a guide.
@@ -224,7 +230,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   comparison behaviour, and protocol alignment.
 - The end-state rule: a page describes the intended behaviour only, with the
   status line of the repository rules while that behaviour is not
-  implemented.
+  implemented. The intended behaviour includes each change of a requirement
+  that a plan records.
 - The boundary and the license scope of the
   [repository layout](./docs/protocol/repository-layout.md): Mokly never
   depends on the cloud, and every cloud path keeps its AGPL license.

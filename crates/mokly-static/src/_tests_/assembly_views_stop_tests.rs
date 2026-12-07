@@ -21,8 +21,8 @@ fn a_cancelled_command_renders_and_writes_no_document() {
             .each_call(matching!())
             .returns(true),
     );
-    let mut stage = writer_without_files(cancelled);
-    let error = write(&graph, &mut BTreeMap::new(), &mut stage).unwrap_err();
+    let stage = writer_without_files(cancelled);
+    let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
     assert!(matches!(error, Error::Cancelled), "{error:?}");
 }
 
@@ -51,8 +51,8 @@ fn an_interrupt_after_admission_stops_reads_that_have_not_started() {
         }
     });
     let graph = generation(&[], &[], schedule);
-    let mut stage = writer_without_files(Signal(interrupted));
-    let error = write(&graph, &mut BTreeMap::new(), &mut stage).unwrap_err();
+    let stage = writer_without_files(Signal(interrupted));
+    let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
     assert!(matches!(error, Error::Cancelled), "{error:?}");
 }
 
@@ -65,7 +65,7 @@ fn a_failed_write_stops_reads_that_have_not_started() {
     let (mut stage, _writes) = writer(active());
     let first = namespace::generated(ROUTES[0]);
     stage.write(&first, b"earlier").unwrap();
-    let error = write(&graph, &mut BTreeMap::new(), &mut stage).unwrap_err();
+    let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
     assert!(
         matches!(&error, Error::Collision { path, other } if path == &first && other == &first),
         "{error:?}"

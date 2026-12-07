@@ -9,6 +9,7 @@ use mokly_model::runtime_diagnostic::RuntimeCode;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::MemoryCache;
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::error::GraphError;
 use crate::types::RenderGeneration;
@@ -21,7 +22,7 @@ fn prepared_keys_list_only_missing_documents_without_restoring_cached_views() {
     let mut probe = collection_support::probe(4);
     collection_support::warm(&probe);
     let cache = Arc::new(MemoryCache::new(1024 * 1024, 512 * 1024));
-    Arc::get_mut(&mut probe.session.state).unwrap().cache = cache;
+    Arc::get_mut(&mut probe.session.state).unwrap().cache = RenderCacheHandle::new(cache);
     for route in [
         "page-000/index.html",
         "page-001/index.html",
@@ -105,7 +106,7 @@ fn controlled(
     let mut probe = collection_support::probe(count);
     collection_support::warm(&probe);
     Arc::get_mut(&mut probe.session.state).unwrap().cache =
-        Arc::new(MemoryCache::new(1024 * 1024, 0));
+        RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     for index in 0..cached {
         probe
             .session

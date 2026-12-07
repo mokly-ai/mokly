@@ -7,7 +7,6 @@ use crate::collection::{CaptureObserver, ComparisonCollector};
 use crate::collection_input::{ComparisonEncoder, EncodedComparisonDocument};
 use crate::error::Result;
 use crate::session::Session;
-use crate::session_collection;
 use crate::types::{ComparisonDocument, RenderGeneration};
 use crate::workers::{ComparisonTask, ComparisonWorker, ValidatedView};
 
@@ -95,7 +94,7 @@ impl ComparisonTask for Jobs<'_> {
                 if let Some(observer) = &self.observer {
                     observer.rendered();
                 }
-                let view = Ok(session_collection::view(route, &input));
+                let view = ValidatedView::from_input(route, &input);
                 let encoded = Some(self.session.check_cancelled().and_then(|()| {
                     EncodedComparisonDocument::encode(route, input, self.encoder.as_ref())
                 }));

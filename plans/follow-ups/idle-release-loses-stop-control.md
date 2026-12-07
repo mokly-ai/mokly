@@ -1,0 +1,53 @@
+# Idle release loses control of draining sidecars
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, review finding 2 of round 1.
+- **Location:** `crates/mokly-sidecar/src/pool_idle.rs:9-43` (`Pool::release_idle`), `crates/mokly-sidecar/src/pool_recycle.rs:86-101` (`Pool::drain_worker`), `crates/mokly-sidecar/src/pool_shutdown.rs:55-92` (`Pool::stop`), `crates/mokly-sidecar/src/pool_return.rs:129-167` (`Pool::retire_return`), `crates/mokly-sidecar/src/pool_affinity.rs:80-85` (the reuse of an empty available slot in `acquire`), `crates/mokly-sidecar/src/pool_sources.rs:36-58` (`Pool::isolate`, the root switch), `crates/mokly-sidecar/src/process_parent.rs:67-87` (the parent-death signal on Linux), `crates/mokly-cli/src/static_build.rs:191-192` and `crates/mokly-cli/src/pool_drain.rs:26-30` (the call of the release), and `crates/mokly-cli/src/interrupts.rs:93-103` (the forced stop).
+- **Reason:** The defect needs a forced stop or a request that overlaps the idle release, which today's build never sends, and the runtime code of the branch that added the release had to stay equal to the commit that the performance orchestrator checked.
+
+- **Terms:**
+  - **Idle release:** `Pool::release_idle`, which a build with Changes calls after its strict check and before its remaining writes, so that the remaining writes run without idle sidecars. The closing validation, the catalogue-wide comparison, and the strict check still run with them.
+  - **Sidecar slot:** a pool reservation that holds one sidecar process at a time.
+  - **Process control:** the handle in `State::controls` that the pool uses to request shutdown or to kill a process.
+  - **Forced stop:** `Pool::abort`, which calls `Pool::stop` with `force`. The signal listener calls it before a forced exit, at `crates/mokly-cli/src/interrupts.rs:93-103`, and then calls `std::process::exit(1)`.
+  - **Performance orchestrator:** the agent session that runs the official performance checks of Mokly and merges for Cal, the maintainer of Mokly, `calummoore` on GitHub.
+- **Background:**
+  - A build with Changes calls the release once, when its preparation returns the views of the view pass, at `crates/mokly-cli/src/static_build.rs:191-192`. `PoolDrain::release_idle` at `crates/mokly-cli/src/pool_drain.rs:26-30` forwards the call and logs an error as a warning, and the build continues.
+  - The performance orchestrator decided the release for Cal on 2026-12-03, with these conditions. The release reuses the existing exit grace and kill path, and it adds no new duration constant. Serve and head-only builds never call it. A later request still gets a new process. Every option below keeps these conditions.
+  - `release_idle` takes the process out of each idle slot under the pool lock, removes its control from `State::controls`, and keeps the slot index in `State::available`.
+  - Outside the lock it drains the processes one after another with `drain_worker`: `shutdown`, then `finish` with a two-second deadline, then `kill` when that fails. The control of a process kills its process group when it is dropped, after its drain.
+  - `Pool::stop` and `Pool::abort` act only on the controls that `State::controls` holds.
+  - `acquire` reuses an available index whose slot is empty, at `crates/mokly-sidecar/src/pool_affinity.rs:80-85`. A released index is such an index while its old process drains.
+  - On Linux, each sidecar sets `PR_SET_PDEATHSIG` with SIGKILL before it starts, at `crates/mokly-sidecar/src/process_parent.rs:67-87`. So a forced exit of the core kills each direct sidecar process there. The child processes of a sidecar, such as the esbuild service, and every sidecar on macOS and Windows, end only through the kill of the process group that the pool sends.
+  - The docs require one sidecar for each slot (`docs/protocol/mokly-sidecar-memory.md:71`) and a stop that reaches every sidecar (`docs/protocol/mokly-sidecar-lifecycle.md:14-15`).
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md` records a setup in which a sidecar stays alive after its `shutdown` reply until the two-second kill, so a slow drain is a known case.
+- **Problem:**
+  - A forced stop during the drain cannot reach the process that drains, nor the processes that wait for their drain, because their controls left the registry. On Linux their direct sidecar processes still die with the core, but their child processes can stay alive, and on macOS and Windows the whole process trees can.
+  - A request during the drain can take a released index through `acquire` and start a new process in it before the old process exits, so the pool briefly runs more processes than its exact size.
+  - The drain waits up to two seconds for each idle sidecar in turn, where `Pool::stop` sends every `shutdown` first and waits one shared grace period.
+  - In today's build no other thread sends a request during the drain, but `release_idle` is a public pool method, and the test `idle_release_leaves_an_in_flight_request_running` runs it beside a request.
+- **Impact if no action:** A forced exit during the release can leave the child processes of the draining sidecars alive on Linux, and whole sidecar process trees on macOS and Windows. A slow sidecar can delay every build with Changes by up to two seconds for each idle sidecar before its remaining writes.
+- **Root question:** How does the pool end idle processes while it keeps every live process under the stop rules and the size limit?
+- **Options:**
+  - **A.** Take each draining index off `State::available`. Keep its control registered until the process exits. Restore the index only after the drain. Effort: Small.
+  - **B.** One shared retirement reservation for idle release and recycle: the slot is ineligible for requests, and its process stays visible to a forced stop until it exits. Effort: Medium.
+  - **C.** Do A. Also send `shutdown` to every released process first and finish each against one shared deadline, as `Pool::stop` does. When `finish` cannot confirm an exit, keep the control registered and retire the slot, as `Pool::retire_return` does. Give a slot back only after a confirmed exit, and wake the waiting requests. Test with a mocked `finish` that blocks on a channel: `abort` must kill the process while it blocks, and on a one-slot pool the factory mock must see `finish` return before `spawn` runs. Effort: Small.
+  - **D.** One slot retirement step, built from `Pool::retire_return`, for every planned end of a process: idle release, recycle, and the root switch. Each path keeps its own stop signal: the idle release and recycle send `shutdown` first and keep the two-second grace before the kill, as the decision of 2026-12-03 requires, and the root switch keeps its kill. The slot stays leased and its control registered until `finish` confirms the exit, and a slot whose exit `finish` cannot confirm is retired. The idle release sends every `shutdown` first and finishes each process against one shared deadline, as in C. Use the tests of C, and the same tests for recycle and the root switch. It also closes `plans/follow-ups/root-switch-reap-wait.md`. Effort: Medium.
+  - **E.** A pool-wide set of live processes that `stop` and `abort` act on, paired with A or C. Effort: Medium.
+- **Left out:**
+  - Holding the pool lock during the drain: a forced stop and every request would wait behind the grace period.
+  - Killing idle processes at once: it skips the dispose steps of `shutdown`, against the decision of 2026-12-03 that the release reuses the exit grace and kill path.
+  - Relying on the operating system alone: the parent-death signal that the sidecars set on Linux ends only the direct sidecar process, other platforms have no such signal, and the slot limit stays broken.
+- **Wider fix:** D. One retirement step for every planned end of a process keeps each process under the stop rules and each slot out of use until its exit is confirmed.
+- **Previous examples:**
+  - `plans/follow-ups/root-switch-reap-wait.md`: the root switch can start a process before the old one is confirmed ended.
+  - `clean_idle` in `crates/mokly-sidecar/src/pool_releases.rs:109-164`, which `plans/follow-ups/sidecar-maintenance-admission.md` describes, is not the same class, but it shows the pattern of option A: it takes the slots that it cleans out of `available`, keeps their controls registered, and gives each index back after its cleanup.
+- **Related:**
+  - `plans/follow-ups/root-switch-reap-wait.md`: the same cause. Its option C sends the root switch and recycle through `Pool::retire_return`. Option D here does the same and adds the idle release, so D closes both items. A branch that applies that option C alone must also cover the idle release.
+  - `plans/follow-ups/forced-kill-reap-wait.md`: its answer sets when C and D retire a slot, because both wait for the exit after a kill.
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`: the slow drain case. Its fix makes the two-second wait of each drain rare again.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same function. It measures the memory at the end of the view pass, before the release, and its option C lowers the recycle limit of build sidecars, so more processes end through `drain_worker`, which D changes. Its option D moves the call of the release to the end of the last read. Every option here works at any call point, but under that option D the call that the Location and the Background name moves.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same decision. A head-only build that runs the view pass would reach the call of the release, and the decision of 2026-12-03 says that head-only builds never call it.
+- **Recommendation:** D. It is the structural wider fix and nothing blocks it: one retirement step removes the lost stop handle, the early replacement, the serial waits, and the unconfirmed exit for every planned end of a process, so the paths cannot drift apart. D best protects the codebase. C is the direct fix, a Small change in `pool_idle.rs` alone, for a branch that must fix the idle release before the shared step exists.
+- **Action:** fix after merge, apply D, because the product bug is Medium and Rare, and the fix reaches recycle and the root switch outside the files of the branch that added the release.

@@ -49,6 +49,12 @@ pub enum Error {
         /// Original graph diagnostics.
         source: mokly_graph::error::GraphError,
     },
+    /// The static output could not write or read a provisional view record.
+    #[error("[mokly-compare/output] {source}")]
+    ViewOutput {
+        /// The sink's original output error.
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
     /// The selected package manager executable could not be started.
     #[error("[mokly-compare/install] package manager is unavailable")]
     CommandUnavailable,
@@ -114,6 +120,12 @@ pub enum Error {
 /// Internal adapter source errors.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// A before-view projection requires usage from an earlier view read.
+    #[error("before view usage is missing for {route}")]
+    MissingViewUsage {
+        /// Planned before view route.
+        route: String,
+    },
     /// The operating system could not supply a fresh publication identity.
     #[error("publication randomness failed: {source}")]
     Entropy {
