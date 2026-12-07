@@ -10,8 +10,8 @@
   - `packages/mokly/src/sidecar/bundle-recipe.ts:176` to line 185 and line 262
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
-  - `crates/mokly-render/src/graph.rs:184` to line 198.
-  - `crates/mokly-graph/src/graph.rs:259` to line 269
+  - `crates/mokly-render/src/graph.rs:185` to line 199.
+  - `crates/mokly-graph/src/graph.rs:260` to line 270
     (`Graph::prepare_generation`).
   - `crates/mokly-server/src/changes_execution.rs:141` to line 150
     (`ChangesPass::prepare`).
@@ -60,11 +60,11 @@
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
     - `generationId` at `packages/mokly/src/sidecar/compiled.ts:31` hashes the
-      identity. `crates/mokly-render/src/graph.rs:149` to line 161 hashes the
+      identity. `crates/mokly-render/src/graph.rs:150` to line 162 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:269` to line 279.
+      `crates/mokly-graph/src/graph.rs:270` to line 280.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
@@ -72,7 +72,7 @@
       `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
     - A static build names its generation from its files, in
       `PendingComparison::finish` at
-      `crates/mokly-static/src/stage_writer.rs:187`, where #629 moved that
+      `crates/mokly-static/src/stage_writer.rs:250-273`, where #629 moved that
       naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
       the classification inputs instead.
   - The purpose of the salt:
@@ -111,7 +111,7 @@
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
     - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
-      fragment keys at `crates/mokly-graph/src/fragments.rs:65`. No other
+      fragment keys at `crates/mokly-graph/src/fragments.rs:66`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
     `793d0c77d`, with no change:

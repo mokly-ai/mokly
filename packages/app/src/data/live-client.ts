@@ -3,6 +3,11 @@ import type { ClientEvent, LiveNotice, PresenceMessage } from "../api/types";
 import { apiOrigin } from "../config";
 import { liveProjectPath } from "../navigation/paths";
 
+import { LiveReconnect } from "./live-reconnect";
+import type { LiveFailure } from "./live-reconnect";
+import { projectReads } from "./project-reads";
+import type { ProjectReads } from "./project-reads";
+
 export type LiveState = "down" | "up";
 
 /** The notices, recovery signals and connection state a project reader needs. */
@@ -38,22 +43,20 @@ interface LiveClientOptions {
   schedule: (delayMs: number, run: () => void) => () => void;
   visible: () => boolean;
   onVisibilityChange: (update: () => void) => () => void;
+  projectReads: ProjectReads;
   random: () => number;
 }
 
 interface ProjectSocket {
   subscribers: Set<LiveSubscription>;
   state: LiveState;
-  retryDelay: number;
+  reconnect: LiveReconnect;
   closeSocket?: () => void;
-  cancelRetry?: () => void;
   cancelHiddenClose?: () => void;
   /** The newest socket; it is the open one while the state is up. */
   socket?: Socket;
 }
 
-const firstRetryMs = 500;
-const maxRetryMs = 15_000;
 // A short tab switch keeps the socket and avoids another upgrade and catch-up read.
 const hiddenCloseMs = 30_000;
 
@@ -97,6 +100,7 @@ function watchOpen(
 export function createLiveClient(options: LiveClientOptions): LiveClient {
   const projects = new Map<string, ProjectSocket>();
   let cancelVisibility: (() => void) | undefined;
+  let cancelProjectRead: (() => void) | undefined;
 
   function canConnect(project: ProjectSocket): boolean {
     return (
@@ -116,13 +120,11 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
     if (canConnect(project)) {
       project.cancelHiddenClose?.();
       project.cancelHiddenClose = undefined;
-      if (!project.closeSocket && !project.cancelRetry)
+      if (!project.closeSocket && project.reconnect.ready)
         connect(projectId, project);
       return;
     }
 
-    project.cancelRetry?.();
-    project.cancelRetry = undefined;
     if (project.closeSocket && !project.cancelHiddenClose) {
       project.cancelHiddenClose = options.schedule(hiddenCloseMs, () => {
         project.cancelHiddenClose = undefined;
@@ -136,24 +138,23 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       updateConnection(projectId, project);
   }
 
-  function connect(projectId: string, project: ProjectSocket) {
-    project.cancelRetry = undefined;
-    if (!canConnect(project)) return;
+  function projectRead(projectId: string, requestNumber: number) {
+    const project = projects.get(projectId);
+    if (project?.reconnect.acceptRead(requestNumber))
+      updateConnection(projectId, project);
+  }
 
-    const retry = () => {
-      if (!canConnect(project)) return;
-      const delay = project.retryDelay;
-      const jitter = Math.floor(delay * options.random() * 0.2);
-      project.retryDelay = Math.min(delay * 2, maxRetryMs);
-      project.cancelRetry = options.schedule(delay - jitter, () =>
-        connect(projectId, project),
+  function connect(projectId: string, project: ProjectSocket) {
+    const failed = (reason: LiveFailure) => {
+      project.reconnect.failed(reason, options.projectReads.sent(), () =>
+        updateConnection(projectId, project),
       );
     };
     let socket: Socket;
     try {
       socket = options.openSocket(liveProjectUrl(options.apiOrigin, projectId));
     } catch {
-      retry();
+      failed("failed-open");
       return;
     }
 
@@ -162,19 +163,22 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
     watchOpen(project, socket, events.signal);
     project.closeSocket = () => {
       events.abort();
+      if (project.state === "down") failed("failed-open");
       socket.close();
     };
-    const disconnected = () => {
+    const disconnected = (event: Event) => {
       events.abort();
       project.closeSocket = undefined;
-      retry();
+      const closeReason =
+        "code" in event && event.code === 4403 ? "access-lost" : "closed";
+      failed(project.state === "up" ? closeReason : "failed-open");
       setState(project, "down");
     };
     socket.addEventListener("close", disconnected, listener);
     socket.addEventListener(
       "error",
-      () => {
-        disconnected();
+      (event) => {
+        disconnected(event);
         socket.close();
       },
       listener,
@@ -182,7 +186,7 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
     socket.addEventListener(
       "open",
       () => {
-        project.retryDelay = firstRetryMs;
+        project.reconnect.opened();
         setState(project, "up");
         resync(project);
       },
@@ -235,12 +239,13 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       const project: ProjectSocket = existing ?? {
         subscribers: new Set<LiveSubscription>(),
         state: "down",
-        retryDelay: firstRetryMs,
+        reconnect: new LiveReconnect(options.schedule, options.random),
       };
       const subscriber = { ...subscription };
       project.subscribers.add(subscriber);
       if (!existing) projects.set(projectId, project);
       cancelVisibility ??= options.onVisibilityChange(updateVisibility);
+      cancelProjectRead ??= options.projectReads.listen(projectRead);
       subscriber.onState?.(project.state);
       updateConnection(projectId, project);
       return () => {
@@ -249,14 +254,19 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
           updateConnection(projectId, project);
           return;
         }
+        project.cancelHiddenClose?.();
+        project.cancelHiddenClose = undefined;
+        close(project);
+        // A replacement subscriber must share the same backoff and read wait.
+        if (project.reconnect.recovering) return;
+
         projects.delete(projectId);
         if (projects.size === 0) {
           cancelVisibility?.();
           cancelVisibility = undefined;
+          cancelProjectRead?.();
+          cancelProjectRead = undefined;
         }
-        project.cancelHiddenClose?.();
-        project.cancelRetry?.();
-        close(project);
       };
     },
   };
@@ -277,5 +287,6 @@ export const liveClient = createLiveClient({
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   },
+  projectReads,
   random: Math.random,
 });

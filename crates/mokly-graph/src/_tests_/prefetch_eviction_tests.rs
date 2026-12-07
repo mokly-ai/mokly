@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::RenderCacheMock;
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::types::RenderGeneration;
 
@@ -24,23 +25,24 @@ fn eviction_after_key_probing_renders_the_missing_input_and_keeps_exact_bytes() 
     let probe_cache = cache.clone();
     let reads = cache.clone();
     let writes = cache.clone();
-    Arc::get_mut(&mut probe.session.state).unwrap().cache = Arc::new(Unimock::new((
-        RenderCacheMock::contains
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, key| {
-                probe_cache.lock().unwrap().contains_key(key)
-            })),
-        RenderCacheMock::get
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, key| {
-                reads.lock().unwrap().get(key).cloned()
-            })),
-        RenderCacheMock::insert
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, key, artifact| {
-                writes.lock().unwrap().insert(key, artifact);
-            })),
-    )));
+    Arc::get_mut(&mut probe.session.state).unwrap().cache =
+        RenderCacheHandle::new(Arc::new(Unimock::new((
+            RenderCacheMock::contains
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, key| {
+                    probe_cache.lock().unwrap().contains_key(key)
+                })),
+            RenderCacheMock::get
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, key| {
+                    reads.lock().unwrap().get(key).cloned()
+                })),
+            RenderCacheMock::insert
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, key, artifact| {
+                    writes.lock().unwrap().insert(key, artifact);
+                })),
+        ))));
     assert_eq!(
         probe.session.uncached_documents(),
         [

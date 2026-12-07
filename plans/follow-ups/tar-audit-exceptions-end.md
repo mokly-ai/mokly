@@ -3,7 +3,8 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-02, from the dependency update pull request #624, branch
-  `dependency-audit/main`. Refreshed after #673 added two records.
+  `dependency-audit/main`. Refreshed after #673 added two records, and
+  after #735 added GHSA-9239-v992-p74f.
 - **Location:** the records with `"package": "tar"` in
   `scripts/verification/dependency-audit-exceptions.json`, the `tar` entry at
   `package.json:126`, `package-lock.json`, `electron-builder` at

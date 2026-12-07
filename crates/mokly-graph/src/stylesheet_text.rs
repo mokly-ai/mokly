@@ -134,3 +134,7 @@ impl Write for CappedWriter {
 #[cfg(test)]
 #[path = "_tests_/stylesheet_text_tests.rs"]
 mod stylesheet_text_tests;
+
+#[cfg(test)]
+#[path = "_tests_/stylesheet_cache_tests.rs"]
+mod stylesheet_cache_tests;

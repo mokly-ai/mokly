@@ -27,5 +27,7 @@
   - Only one approach is real. The script, its docstring, and the fixtures README already agree that the recordings come from a published release.
 - **Wider fix:** None. The `documentation` skill already requires each README to match the code that it describes.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same recording check. Its step 3 changes the progress lines and the recording parser, and then runs `infra/scripts/record-catalogue-capture.py --check`. That check runs the newest npm release, as this item says, so it shows the new lines only after a release that contains them. Neither item waits for the other.
 - **Recommendation:** A. Only the README sentence is wrong.
 - **Action:** fix after merge, apply A, because the sentence is older than this branch, which does not change `infra/README.md`.

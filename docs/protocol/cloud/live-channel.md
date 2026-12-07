@@ -27,25 +27,20 @@ requests.
 ## Authentication And Access
 
 The upgrade authenticates with the `mkc_session` cookie of
-[Sessions](./auth-sessions.md#sessions). The browser sends the cookie with the
-upgrade, as it does with every API request. No other token, key or query
+[Sessions](./auth-sessions.md#sessions). No other token, key or query
 credential exists. Decision: the session cookie, not a separate socket token,
-because the browser already sends the cookie to the API origin.
+because the browser already sends it with each API request, upgrades included.
 
-An upgrade cannot carry a CSRF token, so its `Origin` header must be an
-admitted Origin of
-[CSRF, Origins and Redirects](./auth-sessions.md#csrf-origins-and-redirects):
+An upgrade cannot carry a CSRF token, so its `Origin` must be an admitted Origin
+of [CSRF, Origins and Redirects](./auth-sessions.md#csrf-origins-and-redirects):
 the app origin, or the desktop origin when `MKC_DESKTOP_CLIENT` is `true`.
 
-Only a signed-in reader with [member access](./cloud-build-api.md#access) to
-the project gets a socket. For an anonymous reader of a public project, the
-client opens no socket and keeps polling. Decision: members only, because a
-notice can name a record that only members may read, such as a build, and
-each client event reaches the other readers of the project.
-
-The server checks an upgrade in the order below. The first check that fails
-answers with the `rpc-error` envelope of [REST transport](./rest-transport.md),
-and no socket opens.
+Only a signed-in reader with [member access](./cloud-build-api.md#access) to the
+project gets a socket. For an anonymous reader, the client opens no socket and
+keeps polling. Decision: members only, because a notice can name a member-only
+record, such as a build, and each client event reaches the other readers.
+The server checks an upgrade in the order below. The first failed check refuses
+it with the `rpc-error` envelope of [REST transport](./rest-transport.md).
 
 | Check                                                               | Refusal                     |
 | ------------------------------------------------------------------- | --------------------------- |
@@ -56,17 +51,15 @@ and no socket opens.
 | The reader has member access to the project                         | 404 `not-found`             |
 | The replica's relay has subscribed at least once                    | 503 `operation-unavailable` |
 
-REST continues to serve while the relay waits for its first subscription.
-
-Each refusal uses an existing reason of the
-[REST catalogue](./rest-api.md#reason-catalogue), so the channel adds no
-reason. A cookie that is present fails as it fails on a project read. A
-missing cookie fails as on every operation that requires the session. Without
-member access, the upgrade fails as the member-only build reads do, so it does
-not tell an unknown project from an inaccessible one. The operation's
-`x-reasons` lists these reasons and `internal-error`. A page cannot see the
-status of a refused upgrade, so the client handles every failed open in the
-same way, as [Shutdown and reconnect](#shutdown-and-reconnect) says.
+REST continues to serve while the relay waits for its first subscription. Each
+refusal uses an existing reason of the
+[REST catalogue](./rest-api.md#reason-catalogue), so the channel adds no reason.
+A cookie that is present fails as on a project read. A missing cookie fails as
+on every operation that requires the session. Without member access, the upgrade
+fails as the member-only build reads do, so it does not tell an unknown project
+from an inaccessible one. The operation's `x-reasons` lists these reasons and
+`internal-error`. A page cannot see the status of a refused upgrade. See
+[Shutdown and reconnect](#shutdown-and-reconnect) for how the client retries.
 
 ## Access Checks
 
@@ -221,17 +214,25 @@ stops, so that their readers reconnect to another replica at once.
 The client opens a socket only for a project with member access and an active
 subscriber. See [build cards](./viewer-builds.md) for how the app infers
 member access. An active subscriber requests notice kinds or registers a
-callback. The client closes the socket when the last active subscriber leaves.
+callback. The client closes the socket when the last active subscriber leaves,
+or after 30 seconds with the tab hidden and no active subscriber requesting
+background delivery. It reopens the socket when the tab becomes visible again
+and active subscribers remain. The reopen triggers [resync](#resync).
 
-The client closes a socket after 30 seconds with the tab hidden and no active
-subscriber requesting background delivery. It reopens the socket when the tab
-becomes visible again and active subscribers remain. The reopen triggers
-[resync](#resync).
-
-After a failed open or an unexpected close, the client retries while the tab
-is visible or an active subscriber requests background delivery. The first
-wait is 0.5 seconds. Each later wait doubles, up to 15 seconds, and each wait
-has a random jitter. The wait goes back to 0.5 seconds after a socket opens.
+After a failed open or an unexpected close, the client retries while the tab is
+visible or an active subscriber requests background delivery. An open fails when
+it ends before the socket opens. The first wait is 0.5 seconds. Each later wait
+doubles, up to 15 seconds, and each wait has a random jitter. The wait goes back
+to 0.5 seconds after a socket opens. After a 4403 close or five failed opens in
+a row, and until a socket opens, each open also waits for a successful REST
+read, sent after the last failure. Such a read is a GET of the project by its
+ID, or of a record under it, such as a build. It permits one more try after the
+wait. It does not show the relay's state, or member access on a public project.
+Decision: a refused socket waits for a REST read, because the page cannot see
+why an upgrade failed, and a reader whose reads fail cannot get a socket either.
+Rejected: one reopen after 4403, because a reader whose access comes back gets
+no live updates until the view mounts again. Rejected: a longer cap after many
+failures, because the client still asks the server while no try can succeed.
 
 ## Close Codes
 

@@ -15,16 +15,11 @@ use crate::comparison_files::compare;
 use crate::error::{Error, InternalError, Result};
 use crate::transaction::Cancellation;
 
-/// Apply the comparison evidence, then project the workspace of every detail.
-///
-/// Each detail's projection is one indexed task on the current side's render
-/// workers, so the base views that different details read render at the same
-/// time. The results apply in path order, and the earliest failed path returns
-/// its error. A projection that has not started skips after an earlier path
-/// failed or the command was cancelled.
-pub(crate) fn current(
+/// Project each detail on the render workers and return the first failure in path order.
+pub(crate) fn project(
     details: &mut BTreeMap<String, EntryDetailV4>,
     result: &ComparisonResult,
+    projection: WorkspaceProjection<'_>,
     cancellation: &dyn Cancellation,
 ) -> Result<()> {
     projection_detail::apply_evidence(details, result);
@@ -34,7 +29,7 @@ pub(crate) fn current(
         .collect();
     {
         let projections = Projections {
-            projection: WorkspaceProjection::new(result),
+            projection,
             details: details.iter().collect(),
             slots: &slots,
             failed: AtomicUsize::new(usize::MAX),

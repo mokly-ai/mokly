@@ -34,3 +34,4 @@
 - **Related:**
   - `plans/follow-ups/cloud-progress-folding-unproven.md`: it waits for the same release.
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: its options change the same fixture, `docs/mockups/src/fixtures/build-publish-output.ts`, and the same published and timed-out pages. Check both pages after either change.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same build log pages. It changes the drawn progress lines of a Changes build. Neither item waits for the other.

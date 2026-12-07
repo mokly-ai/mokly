@@ -30,6 +30,14 @@ needed and how to write it.
   first release that fixes both. Remove the override when the package accepts
   a fixed `glob` release.
 
+- Hoisted `glob` 7.2.3 serves `rimraf`, `code-suggester`, and `@electron/asar`
+  under `app-builder-lib`. All three use the `glob` 7 callback API, which
+  `glob` 14 removed. No `glob` 7 release fixes GHSA-qxr8-q827-836c or
+  GHSA-c6wh-w8c3-cv3g, so private-app exceptions through `packages/desktop`
+  cover both advisories at this location. An override to `glob` 14 was
+  rejected because it breaks these parents. Remove the records when every
+  parent accepts a fixed release or the install disappears.
+
 - Hoisted `minimatch` 10.2.6 serves Expo fingerprinting, the Expo `glob` 13
   copies, `app-builder-lib`, and `eslint-plugin-import-x` 4.17.1. None of them
   accepts `minimatch` 11, and no `minimatch` 10 release fixes

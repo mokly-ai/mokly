@@ -109,6 +109,7 @@ impl JavaScriptGraph {
         catalogue: &mut PreparedCatalogue,
     ) -> Result<(Arc<dyn RenderGraph>, StylesheetAttempt)> {
         let mut side = self.runtime.side(config);
+        let cache = self.runtime.cache_handle();
         let assets = sources::reader(&self.runtime, config, &side);
         let mut inputs = DeliveryInputs {
             persistence: None,
@@ -204,7 +205,7 @@ impl JavaScriptGraph {
                     source_root: side.source_root.clone(),
                     _lease: generation.lease.clone(),
                 }),
-                self.runtime.cache.clone(),
+                cache.clone(),
             ));
             let entry_modules: BTreeMap<_, _> = catalogue
                 .javascript
@@ -281,7 +282,7 @@ impl JavaScriptGraph {
             }),
             composer: Arc::new(HtmlComposer { fragments }),
             stylesheets: attempt.compiler.clone(),
-            cache: self.runtime.cache.clone(),
+            cache,
             workers: self.runtime.workers.clone(),
             version: self.runtime.version.clone(),
         });

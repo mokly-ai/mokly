@@ -16,8 +16,8 @@ and moves are paired with their previous path.
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
 discarded. Confinement and source protection still apply. `build --strict` and
-`publish --strict` fail before writes or uploads when a warning exists; Serve refuses
-strict mode.
+`publish --strict` fail before installation or upload when a warning exists.
+Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -85,7 +85,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 - [Catalogue Entry Records](./mokly-component-manifest.md)
 - [Changes and screen comparisons](./mokly-changes.md)
 - [Changes Serving And Comparison](./mokly-changes-serving.md)
-- [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base And Head Capture](./mokly-comparison-capture.md)
+- [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base And Head Capture](./mokly-comparison-capture.md) and its [Build View Pass](./mokly-build-pass.md)
 - [Comparison Region Pairing](./mokly-comparison-region-pairing.md)
 - [Component Change Attribution](./mokly-component-changes.md)
 - [Component Comparison Records](./mokly-component-comparison-records.md)

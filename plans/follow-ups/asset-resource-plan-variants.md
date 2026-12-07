@@ -7,7 +7,7 @@
   support plan: review finding 3 of round 1.
 - **Location:** `crates/mokly-graph/src/types.rs:47-54`,
   `crates/mokly-graph/src/imported_assets.rs:52-57` and `:96-106`, and
-  `crates/mokly-graph/src/evaluation.rs:22-47`.
+  `crates/mokly-graph/src/evaluation.rs:22-57`.
 - **Reason:** The fix reaches shared resource plan code outside the files of
   that branch, and it corrects no output.
 

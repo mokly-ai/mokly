@@ -6,15 +6,18 @@ use std::sync::Arc;
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_compare::comparison_steps::Step;
+use mokly_graph::types::RenderGeneration;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
 use mokly_static::assembly::{Assembler, Assembly};
+use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
 use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
+use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction::{self, Transaction};
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
@@ -69,6 +72,8 @@ pub trait Phases: Send + Sync {
 /// the build while the earlier output is still in place.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = DrainMock))]
 pub trait Drain: Send + Sync {
+    /// Release the idle sidecars after a comparison view pass.
+    fn release_idle(&self);
     /// Stop render work and sidecars before the transaction's commit point.
     fn stop(&self) -> Result<(), BuildError>;
 }
@@ -175,16 +180,19 @@ impl Builder {
         let excluded = vec![transaction.output().into()];
         static_result(self.inputs.begin(request.config, &excluded))?;
         self.phases.start(Phase::Rendering);
-        let rendered = self.render.prepare(request.cwd, request.options)?;
-        let protected = rendered
-            .generation
-            .catalogue()
-            .model
-            .sources
-            .iter()
-            .map(|path| request.config.repo_root.join(path))
-            .collect();
-        static_result(transaction.protect(protected))?;
+        let mut stage = ProtectedStage {
+            transaction,
+            root: &request.config.repo_root,
+            cancellation: self.cancellation.clone(),
+        };
+        let rendered = self
+            .render
+            .prepare(request.cwd, request.options, Some(&mut stage))?;
+        if rendered.views.is_some() {
+            self.drain.release_idle();
+        } else {
+            stage.protect(rendered.generation.as_ref())?;
+        }
         self.phases.warnings(&rendered.summary.warnings);
         if !matches!(rendered.summary.changes, BuildChanges::Disabled) {
             self.phases.changes(&rendered.summary.changes);
@@ -198,22 +206,65 @@ impl Builder {
                 config_path: relative(&request.config.file, request.repository),
                 exported_at: self.timestamp.now(),
             });
-        let writer = static_result(
-            transaction.open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
-        )?;
-        let artifact = static_result(self.assembler.assemble(
-            Assembly {
-                config: request.config,
-                generation: rendered.generation.as_ref(),
-                config_path: relative(&request.config.file, &request.config.repo_root),
-                viewer: request.viewer.clone(),
-                changes: &rendered.summary.changes,
-                publication,
-            },
-            writer,
-        ))?;
+        let assembly = Assembly {
+            config: request.config,
+            generation: rendered.generation.as_ref(),
+            config_path: relative(&request.config.file, &request.config.repo_root),
+            viewer: request.viewer.clone(),
+            publication,
+        };
+        let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
+            (Some(views), BuildChanges::Ready(result)) => {
+                self.assembler
+                    .assemble_pass(assembly, views, PassChanges::Ready(result))
+            }
+            (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
+                .assembler
+                .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
+            (None, BuildChanges::Unavailable { base_ref, .. }) => {
+                self.assembler
+                    .assemble(assembly, stage.writer()?, Some(base_ref))
+            }
+            (None, BuildChanges::Disabled) => {
+                self.assembler.assemble(assembly, stage.writer()?, None)
+            }
+            _ => Err(error::InternalError::IncompleteDocuments.into()),
+        })?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
+    }
+}
+
+struct ProtectedStage<'a> {
+    transaction: &'a mut dyn Transaction,
+    root: &'a Path,
+    cancellation: Arc<dyn Cancellation>,
+}
+
+impl ProtectedStage<'_> {
+    fn protect(&mut self, head: &dyn RenderGeneration) -> Result<(), BuildError> {
+        let sources = head
+            .catalogue()
+            .model
+            .sources
+            .iter()
+            .map(|path| self.root.join(path))
+            .collect();
+        static_result(self.transaction.protect(sources))
+    }
+
+    fn writer(&mut self) -> Result<StageWriter, BuildError> {
+        static_result(
+            self.transaction
+                .open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
+        )
+    }
+}
+
+impl PassStage for ProtectedStage<'_> {
+    fn open(&mut self, head: &dyn RenderGeneration) -> Result<StageWriter, BuildError> {
+        self.protect(head)?;
+        self.writer()
     }
 }
 
