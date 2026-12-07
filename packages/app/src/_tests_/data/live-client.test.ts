@@ -5,6 +5,7 @@ import type { TestContext } from "node:test";
 import type { LiveNotice } from "../../api/types";
 import { createLiveClient } from "../../data/live-client";
 import type { LiveState } from "../../data/live-client";
+import type { ProjectReadListener } from "../../data/project-reads";
 
 class Socket extends EventTarget {
   closes = 0;
@@ -43,12 +44,23 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
   const delays: number[] = [];
   const tab = new EventTarget();
   let visible = true;
+  let sent = 0;
+  let projectRead: ProjectReadListener = () => undefined;
   const client = createLiveClient({
     apiOrigin,
     visible: () => visible,
     onVisibilityChange: (wake) => {
       tab.addEventListener("visibilitychange", wake);
       return () => tab.removeEventListener("visibilitychange", wake);
+    },
+    projectReads: {
+      listen(read) {
+        projectRead = read;
+        return () => {
+          projectRead = () => undefined;
+        };
+      },
+      sent: () => sent,
     },
     openSocket: (url) => {
       attempts.push(url.href);
@@ -69,6 +81,7 @@ function fixture(t: TestContext, apiOrigin: string, failFirst = false) {
     sockets,
     attempts,
     delays,
+    read: (projectId: string) => projectRead(projectId, ++sent),
     show(next: boolean) {
       visible = next;
       tab.dispatchEvent(new Event("visibilitychange"));
@@ -139,7 +152,7 @@ test("project subscribers share a socket and receive their notice kinds and resy
 });
 
 test("failed opens and server closes reconnect with capped jitter and reset on open", (t) => {
-  const { client, sockets, attempts, delays } = fixture(
+  const { client, sockets, attempts, delays, read } = fixture(
     t,
     "http://localhost:8080",
     true,
@@ -155,6 +168,9 @@ test("failed opens and server closes reconnect with capped jitter and reset on o
     t.mock.timers.tick(delay - 1);
     assert.equal(attempts.length, count);
     t.mock.timers.tick(1);
+    const needsRead = count >= 5;
+    assert.equal(attempts.length, count + (needsRead ? 0 : 1));
+    if (needsRead) read("project");
     assert.equal(attempts.length, count + 1);
     sockets[sockets.length - 1].fail();
   }
@@ -164,12 +180,14 @@ test("failed opens and server closes reconnect with capped jitter and reset on o
     [450, 900, 1_800, 3_600, 7_200, 13_500, 13_500, 13_500],
   );
   t.mock.timers.tick(13_500);
+  read("project");
   sockets[sockets.length - 1].open();
-  for (const code of [4403, 1001, 4408]) {
+  for (const code of [1006, 4403, 1001, 4408]) {
     const count = attempts.length;
     sockets[sockets.length - 1].serverClose(code);
     assert.equal(states.at(-1), "down");
     assert.equal(delays.at(-1), 450);
+    if (code === 4403) read("project");
     t.mock.timers.tick(450);
     assert.equal(attempts.length, count + 1);
     sockets[sockets.length - 1].open();
@@ -178,7 +196,7 @@ test("failed opens and server closes reconnect with capped jitter and reset on o
   stop();
 });
 
-test("leaving a project cancels its retry and ignores events from its old socket", (t) => {
+test("a project without subscribers ignores its old socket and opens no retry", (t) => {
   const { client, sockets, attempts } = fixture(t, "https://api.example");
   const signals: string[] = [];
   const leave = client.subscribe("first", {
