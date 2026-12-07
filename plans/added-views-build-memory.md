@@ -53,8 +53,9 @@ The performance orchestrator fixed these bars on 2026-12-07, before any data:
   `diff -r --no-dereference` and an equal manifest of every path (type, mode,
   size, and SHA-256), for #709 with `--base 9d94cdcc`, #709 with the one-week
   base `d4af7873d`, and `examples/basic` with and without Changes. Standard
-  error equal byte for byte. Standard output equal after masking durations
-  only. The branch's all-added build finishes on the research machine under
+  error equal byte for byte, apart from one React warning, as decision 2
+  below says. Standard output equal after masking durations only. The
+  branch's all-added build finishes on the research machine under
   the unit limits (`MemoryMax=6800M`, `MemorySwapMax=1500M`), with four
   sidecars and no local move guard, and reports its peak and the core RSS at
   the end of the pass and in the closing. The measurement counts on the
@@ -69,6 +70,45 @@ The performance orchestrator fixed these bars on 2026-12-07, before any data:
   MemAvailable at least 1,024 MiB and swap use under 100 MiB in every branch
   run, and a mean time not slower than `main`. The performance orchestrator
   merges after green CI when O1 and O2 pass.
+
+Decision 2, on 2026-12-07: the performance orchestrator changed the standard
+error bar of the local proof for Cal, with option A. It chose after the
+`main` baselines of Milestone 8 and before any branch data. Milestone 8 holds
+the rule. The evidence of the two `main` runs of each build:
+
+- #709 with `--base d4af7873d`: standard error held only React's warning
+  pair "React does not recognize the `originX` prop on a DOM element", and
+  the same for `originY`. One run printed the pair 4 times, the other 5
+  times. Everything else was equal.
+- #709 with `--base 9d94cdcc`: the same pair, 3 times in each run.
+- React prints each development warning once in each process. Mokly
+  forwards that output once for each sidecar process, and the number of
+  processes changes between runs.
+  [The follow-up item on repeated consumer output](follow-ups/consumer-stderr-repeats-per-sidecar.md)
+  records the same pair on #709. The branch core can also change the number
+  of processes as a correct result.
+
+The rejected options:
+
+- B, compare only the set of distinct lines: it also ignores the count and
+  the order of Mokly's own messages.
+- C, rerun each build until both cores print the same count: each run takes
+  about 3 minutes, and the check can fail on every rerun when the process
+  count differs.
+- D, keep the bar unchanged: the check fails at random for both cores.
+
+The options check of the decision ran after the answer. It kept A and added
+two options, which the performance orchestrator received:
+
+- E, split standard error by source with a wrapper around Node, and compare
+  the forwarded lines only as a set: Medium effort. It gives the same
+  verdicts as A on these four builds, because the `main` runs forward no
+  other consumer line. It is the wider fix of the class, and this proof does
+  not need it.
+- F, fix the product first with option A of the follow-up item above, so
+  that each distinct consumer line prints once: Medium effort. It changes
+  the terminal output, needs Cal's answer on that item, and delays this
+  memory fix by one pull request.
 
 Out of scope: item 4, the head-only view pass of WS 599
 (`plans/head-only-builds-view-pass.md` on branch
@@ -337,10 +377,12 @@ Depends on: 7
 Save every output, manifest, log, and count under
 `.context/added-views-build-memory/proof/`, and name the files here.
 
-- [ ] Build the release cores of `main` and of the branch head. Run
-      `npm run build` once, and run both cores with the same package build,
-      because this change touches no package.
-- [ ] Run each build below twice with the `main` core first, and compare the
+- [ ] Build the release cores of `main` and of the branch head, and run both
+      with one build of the workspace packages, because this change touches
+      no package:
+  - [x] `main` at `49a233706`.
+  - [ ] The branch head.
+- [x] Run each build below twice with the `main` core first, and compare the
       two runs with the same method. When `main` differs from itself, report
       the difference to the performance orchestrator before the comparison
       with the branch.
@@ -351,8 +393,18 @@ Save every output, manifest, log, and count under
   - [ ] `examples/basic` with `--no-changes`.
   - [ ] `examples/basic` with `--base e7631becf`, the commit before #714
         changed it.
-- [ ] For the same four builds: standard error equal byte for byte, and
-      standard output equal after masking durations only.
+- [ ] For the same four builds, standard error under decision 2:
+  - Remove from both sides only the lines of React's warning "React does
+    not recognize the `…` prop on a DOM element". Compare the rest byte for
+    byte.
+  - The set of distinct removed lines is equal between the two cores.
+    Report the count of removed lines of each run.
+  - Remove no other line. Another line that differs between the cores fails
+    the bar, unless the same line also differed between the two `main`
+    runs. Then report it to the performance orchestrator with that evidence
+    before judging the bar.
+- [ ] For the same four builds, standard output equal after masking
+      durations only.
 - [ ] The all-added build of #709 (`--base 641a12f43`) on the branch finishes
       under the unit limits with four sidecars and no local guard. Record its
       peak, the core RSS at the end of the pass, and the core RSS in the
@@ -362,6 +414,9 @@ Save every output, manifest, log, and count under
       affected evidence items, and their bytes.
 - [ ] Send the final source SHA and the proof to the performance orchestrator
       for O1 and O2.
+
+Evidence of the `main` baselines: `.context/added-views-build-memory/proof/results/`
+and `.context/added-views-build-memory/logs/m8-baselines-2.log`.
 
 ## Milestone 9: Verification, commit, review, and pull request
 
