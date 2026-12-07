@@ -7,7 +7,10 @@ use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubsc
 use mkc_store_interface::store::Callback;
 
 use crate::error::{ErrorResultExt, Result};
-use crate::overage_price::{VerifiedOveragePrice, is_metered_item, metered_item_identity};
+use crate::overage_price::{
+    OverageVerification, VerifiedOveragePrice, is_metered_item, metered_item_identity,
+    resolve_metered_item,
+};
 use crate::subscription_period::SubscriptionPeriod;
 
 use super::worker::DatabaseSeatReconciler;
@@ -19,9 +22,24 @@ impl DatabaseSeatReconciler {
         self
     }
 
+    /// Use the shared overage verification state for live subscription repair.
+    pub fn with_overage_verification(mut self, overage: OverageVerification) -> Self {
+        self.shared_overage = Some(overage);
+        self.overage = None;
+        self
+    }
+
+    pub(super) fn current_overage(&self) -> Option<VerifiedOveragePrice> {
+        self.shared_overage
+            .as_ref()
+            .and_then(OverageVerification::current)
+            .or_else(|| self.overage.clone())
+    }
+
     pub(super) fn reconcile_provider_details(&self, stored: &BillingSubscription) -> Result<()> {
         let needs_period = stored.current_period_start.is_none();
-        let overage = self.overage.as_ref().filter(|price| {
+        let current_overage = self.current_overage();
+        let overage = current_overage.as_ref().filter(|price| {
             (needs_period
                 || stored
                     .overage_item
@@ -94,12 +112,11 @@ impl DatabaseSeatReconciler {
         current: &Subscription,
         price: &VerifiedOveragePrice,
     ) -> Result<()> {
-        let matching = current
-            .items
-            .data
-            .iter()
-            .find(|item| item.price.id == price.price_id)
-            .or_else(|| current.items.data.iter().find(|item| is_metered_item(item)));
+        let matching = resolve_metered_item(
+            &current.items.data,
+            Some(price),
+            stored.overage_item.as_ref(),
+        );
         if let Some(item) = matching {
             return self.reconcile_existing_item(stored, current, price, item);
         }

@@ -41,7 +41,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: work that waits for this answer, and a shared wider fix. B replaces a price with wrong settings, which leaves existing subscriptions on the old price. That item keeps only compatible historical prices, so it needs the definition that this item chooses. Write the definition once for both items.
-  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: a shared wider fix. Its option B allows overage only from a confirmed item and the verified meter, and it should use the same definition.
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: its option C already compares final invoices with recorded usage, so E adds little work if the user picks that option.
   - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`: the same gap in the seat price checks. `immutable_price_matches` serves the seat prices too, so a fix there also covers them in sync.
 - **Recommendation:** B. It closes the known settings in one definition, while D would stop all overage when Stripe adds a harmless field. C best protects the codebase.

@@ -16,7 +16,6 @@
   - **A.** Stop those reports and record their cents as absorbed when a replacement leaves them without an invoice. Effort: Medium.
   - **B.** Bind reports to their billing meter and drain eligible historical reports before changing the metered item. Keep both provider meter identities until the old period settles. Effort: Large.
 - **Wider fix:** B gives each charge a durable route to its original billing meter.
-- **Previous examples:** `plans/follow-ups/overage-backfill-saves-deleted-item.md` tracks recovery when Stripe replays a successful create for an item that it no longer holds.
 - **Related:**
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md` tracks comparing acknowledgements with the finalized invoice.
   - `plans/follow-ups/stripe-checks-miss-charge-settings.md` tracks broader meter and price compatibility.

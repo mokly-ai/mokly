@@ -34,7 +34,6 @@
   - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: its option E sets flexible billing mode at Checkout on purpose. That keeps this problem for every new subscription, and C here conflicts with it.
   - `plans/follow-ups/trial-overage-is-never-billed.md`: options that conflict. Its option F needs flexible billing mode for Stripe trial offers, and C here sets classic mode.
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. After a Portal cancellation in flexible billing mode, Mokly projects a renewed period and sends its reports, and no invoice bills them.
-  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: the same predicate. The billable-overage result of its option B should also end overage at the ending time that B here stores.
   - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. A report stays sent although no invoice bills its cents, and Stripe sends no error for it.
 - **Recommendation:** B. One stored end time gives the pane the right date, and the pool readers the right time, whatever field Stripe sets.
 - **Action:** fix after merge, apply B, because the flag comes from the base branch, outside the purpose of the branch that found it.

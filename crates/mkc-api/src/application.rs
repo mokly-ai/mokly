@@ -5,6 +5,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use mkc_auth::runtime::{Runtime, SystemRuntime};
+use mkc_billing::overage_verification::OverageVerificationWorker;
 use mkc_billing::seats::worker::SeatReconciler;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_config::settings::Settings;
@@ -87,6 +88,7 @@ pub(crate) struct ApiApplication {
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
+    pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,

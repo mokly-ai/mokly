@@ -205,9 +205,11 @@ trustworthy seat tag, which the webhook worker's metadata mapping step relies
 on for historical prices.
 
 A missing key or mismatched field leaves that price unverified until restart,
-makes Checkout unavailable, and prevents the seat worker from starting. The
-log names the lookup key and field without a secret. Item mapping and use of
-historical prices are defined by [Price Integrity](./billing-workers.md#price-integrity).
+makes Checkout unavailable, and prevents the seat worker from starting. An unanswered
+overage read leaves overage unavailable while a background pass retries. A field
+mismatch keeps overage unavailable until restart.
+The log names the lookup key and field without a secret. Item mapping and use
+of historical prices are defined by [Price Integrity](./billing-workers.md#price-integrity).
 
 Commands, deployment, failures, and credentials are defined in
 [Stripe billing catalogue operations](./billing-catalogue-operations.md); the
@@ -243,7 +245,6 @@ priced per US cent, and one Stripe meter that the sync owns.
   request key. [Overage reports](./billing-workers.md#overage-reports) defines
   retry and invoice cutoffs.
 
-Decision: one price per US cent with one meter that the sync owns, rather
-than a price for minutes beside a price for credits, or a meter that an
-operator makes by hand, because the Billing pane shows one overage amount and
-the owner's limit is one amount in US dollars.
+Decision: one price per US cent with one meter that the sync owns, rather than
+a price for minutes beside a price for credits, or a meter that an operator
+makes by hand, because Billing shows one overage amount and one owner limit.

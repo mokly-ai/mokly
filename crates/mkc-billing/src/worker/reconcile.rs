@@ -10,7 +10,7 @@ use mkc_store_interface::store::{Callback, Queries};
 use uuid::Uuid;
 
 use super::handlers::Prepared;
-use super::plan::{NormalizedItem, normalize, payment_failed};
+use super::plan::{NormalizedItem, payment_failed};
 use super::reconcile_commands::clear_confirmed_commands;
 use super::retry::AttemptError;
 use super::worker::DatabaseBillingDeliveryWorker;
@@ -79,13 +79,14 @@ impl DatabaseBillingDeliveryWorker {
                 return Ok(());
             };
             let local_items = queries.billing_subscription_items(organization)?;
-            let mut normalized = match normalize(provider, self.prices.as_ref(), &local_items) {
-                Ok(normalized) => normalized,
-                Err(_) => {
-                    malformed = true;
-                    return Ok(());
-                }
-            };
+            let mut normalized =
+                match self.normalize_subscription(provider, &local_items, existing.as_ref()) {
+                    Ok(normalized) => normalized,
+                    Err(_) => {
+                        malformed = true;
+                        return Ok(());
+                    }
+                };
             let matching_binding = existing.as_ref().filter(|value| {
                 value.provider_subscription_id == normalized.provider_subscription_id
             });

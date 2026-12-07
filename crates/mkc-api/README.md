@@ -197,7 +197,9 @@ use `exit` and keep the publish exit code when available.
 Optional billing verifies both seat prices once at startup. A failed seat
 price check makes Checkout unavailable, omits the unverified amount and
 prevents seat writes. A separate meter and overage price check enables overage,
-the metered line on subscriptions and the report worker. Billing reads are available to
+the metered line on subscriptions and the report worker. An unanswered overage
+read leaves overage unavailable while a background verifier retries with
+backoff. A field mismatch stays unavailable until restart. Billing reads are available to
 owners and admins, Checkout and the Customer Portal are owner-only, and the
 webhook stores the verified bytes before it returns 202. Workspace
 deletion stops overage and tries due reports before canceling a live

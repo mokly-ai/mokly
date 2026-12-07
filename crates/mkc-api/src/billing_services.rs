@@ -5,8 +5,9 @@ use std::sync::Arc;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
 use mkc_billing::lifecycle::{BillingLifecycle, SubscriptionLifecycle};
-use mkc_billing::overage_price::verify_overage;
-use mkc_billing::overage_worker::DatabaseOverageWorker;
+use mkc_billing::overage_price::{OverageVerification, OverageVerificationOutcome, check_overage};
+use mkc_billing::overage_verification::{DatabaseOverageVerifier, OverageVerificationWorker};
+use mkc_billing::overage_worker::{DatabaseOverageWorker, VerifiedOverageWorker};
 use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier};
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
 use mkc_billing::worker::worker::{BillingDeliveryWorker, DatabaseBillingDeliveryWorker};
@@ -23,6 +24,7 @@ pub(crate) struct BillingServices {
     pub(crate) service: Option<Arc<dyn BillingService>>,
     pub(crate) delivery_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
+    pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
 }
 
@@ -45,6 +47,7 @@ impl BillingServices {
                 service: None,
                 delivery_worker: None,
                 overage_worker: None,
+                overage_verifier: None,
                 seat_worker: None,
             });
         };
@@ -55,8 +58,19 @@ impl BillingServices {
             }
             .verify(),
         );
-        let overage = verify_overage(providers.price_provider.as_ref(), &prices);
-        let entitlements = Arc::new(DatabaseEntitlements::new(overage.clone()));
+        let initial_overage = check_overage(providers.price_provider.as_ref(), &prices);
+        let verification = OverageVerification::new(initial_overage.clone());
+        let overage_verifier = matches!(initial_overage, OverageVerificationOutcome::Unanswered)
+            .then(|| {
+                Arc::new(DatabaseOverageVerifier::new(
+                    providers.price_provider.clone(),
+                    (*prices).clone(),
+                    verification.clone(),
+                )) as Arc<dyn OverageVerificationWorker>
+            });
+        let entitlements = Arc::new(DatabaseEntitlements::with_overage_verification(
+            verification.clone(),
+        ));
         let service = Arc::new(DatabaseBillingService::new(
             store.clone(),
             runtime.clone(),
@@ -66,23 +80,28 @@ impl BillingServices {
             entitlements.clone(),
             BillingServiceConfig {
                 app_origin: settings.app_origin.clone(),
-                overage_price_id: overage.as_ref().map(|verified| verified.price_id.clone()),
+                overage: verification.clone(),
             },
         ));
-        let delivery_worker = Arc::new(DatabaseBillingDeliveryWorker::new(
-            store.clone(),
-            runtime.clone(),
-            providers.provider.clone(),
-            prices.identities(),
-        ));
-        let overage_worker = overage.as_ref().map(|_| {
-            Arc::new(DatabaseOverageWorker {
+        let delivery_worker = Arc::new(
+            DatabaseBillingDeliveryWorker::new(
+                store.clone(),
+                runtime.clone(),
+                providers.provider.clone(),
+                prices.identities(),
+            )
+            .with_overage_verification(verification.clone()),
+        );
+        let overage_worker = {
+            let worker = Arc::new(DatabaseOverageWorker {
                 store: store.clone(),
                 runtime: runtime.clone(),
                 provider: providers.overage_provider,
                 finalization_grace_seconds: config.finalization_grace_seconds,
-            })
-        });
+            });
+            let gated = Arc::new(VerifiedOverageWorker::new(worker, verification.clone()));
+            Some(gated)
+        };
         let seat_worker = prices.identities().map(|price_ids| {
             Arc::new(
                 DatabaseSeatReconciler::new(
@@ -91,7 +110,7 @@ impl BillingServices {
                     providers.provider.clone(),
                     price_ids,
                 )
-                .with_overage(overage),
+                .with_overage_verification(verification.clone()),
             ) as Arc<dyn SeatReconciler>
         });
         Ok(Self {
@@ -105,6 +124,7 @@ impl BillingServices {
             service: Some(service),
             delivery_worker: Some(delivery_worker),
             overage_worker: overage_worker.map(|worker| worker as _),
+            overage_verifier,
             seat_worker,
         })
     }

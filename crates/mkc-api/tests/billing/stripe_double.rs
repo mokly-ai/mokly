@@ -30,12 +30,16 @@ pub(super) enum PriceScenario {
     WrongEditorAmount,
     Replaced,
     VerifiedOverage,
+    RetryingOverage,
     InvalidMeter,
 }
 
 impl PriceScenario {
     pub(super) fn includes_overage_price(self) -> bool {
-        matches!(self, Self::VerifiedOverage | Self::InvalidMeter)
+        matches!(
+            self,
+            Self::VerifiedOverage | Self::RetryingOverage | Self::InvalidMeter
+        )
     }
 }
 

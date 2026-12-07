@@ -1406,6 +1406,22 @@ options D to H and changed the recommendation from B to F. Review 554 E of
 2026-12-05 adds one more stop: a report that misses its invoice ends as a
 typed failure.
 
+### 552. Stripe terms that change what Stripe charges: B
+
+Decided 2026-12-06, Cal: **B**. A review finding of Milestone 19. One shared
+definition of compatible meter and price terms serves the creation, the
+catalogue sync, the startup check and the sending of meter events. It covers
+the meter's aggregation formula and its window, the payload keys that Mokly
+sends, and the price's amount, recurring interval and interval count, usage
+type, meter, and quantity transform. The sync replaces an overage price with
+wrong fixed terms, and it reports an incompatible meter to the operator,
+because Stripe fixes a meter's terms when it creates the meter. A startup
+check that finds wrong terms keeps overage off, as decision 41 A says. Not
+chosen: **A**, the missing checks in two places. **C**, objects created once
+and pinned by ID in each environment. **D**, a check of every Stripe field
+against an allow-list. **E**, a comparison of each final invoice with the
+cents that Mokly sent. Milestone 19 builds it.
+
 ### 200. Showing the sandbox serve in the app: F
 
 Decided 2026-12-04, Cal: **F**. The goal, in his words: "get the sandbox
@@ -2613,6 +2629,10 @@ Depends on: 2, 4, decision 17 for the amounts
       553 E and 554 E, with decision 502 F. Change the billing pages that
       own each rule in the same change. Branch:
       `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
+- [ ] Build decision 552 B: one definition of compatible meter and price
+      terms for creation, sync, startup and meter events, with the sync's
+      price replacement and its meter report, and state it in
+      `billing-catalogue.md`.
 
 ## Milestone 20: Usage screens
 

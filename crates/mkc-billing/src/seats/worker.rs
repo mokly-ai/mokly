@@ -12,7 +12,7 @@ use mkc_store_interface::billing_seat_command::{BillingSeatCommand, SeatCommandO
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{Error, ErrorResultExt, Result};
-use crate::overage_price::VerifiedOveragePrice;
+use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
 use crate::prices::VerifiedPriceIds;
 use crate::retry::retry_deadline;
 
@@ -45,6 +45,7 @@ pub struct DatabaseSeatReconciler {
     pub(super) provider: Arc<dyn BillingProvider>,
     prices: VerifiedPriceIds,
     pub(super) overage: Option<VerifiedOveragePrice>,
+    pub(super) shared_overage: Option<OverageVerification>,
 }
 
 impl DatabaseSeatReconciler {
@@ -61,6 +62,7 @@ impl DatabaseSeatReconciler {
             provider,
             prices,
             overage: None,
+            shared_overage: None,
         }
     }
 

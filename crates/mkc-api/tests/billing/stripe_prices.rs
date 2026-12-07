@@ -33,7 +33,10 @@ pub(super) fn prices(form: &[(String, String)], state: &State) -> Recording {
     );
     let mut body = stripe_fixtures::prices_by_lookup_key();
     match state.price_scenario {
-        PriceScenario::Complete | PriceScenario::VerifiedOverage | PriceScenario::InvalidMeter => {}
+        PriceScenario::Complete
+        | PriceScenario::VerifiedOverage
+        | PriceScenario::RetryingOverage
+        | PriceScenario::InvalidMeter => {}
         PriceScenario::MissingEditor => {
             body["data"].as_array_mut().unwrap().remove(0);
         }

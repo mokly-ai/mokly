@@ -12,7 +12,7 @@
   - **Serving seat worker:** the seat worker that `BillingServices::create` builds and that the API server runs, not a copy that a test builds.
   - **`WorkerIntervals`:** the struct in `crates/mkc-api/src/worker_intervals.rs` that holds the pause of each worker loop. It has fields for the GitHub and billing webhook delivery loops, for check delivery and for build claims, and none for the seat worker.
 - **Background:**
-  - `BillingServices::create` builds the seat worker when both seat prices pass their startup check. It gives the worker the verified overage price with `.with_overage(overage)`. With that price, each pass adds the metered item to a live subscription that has none.
+  - `BillingServices::create` builds the seat worker when both seat prices pass their startup check. It gives the worker the shared overage verification state with `.with_overage_verification(verification)`. After that state becomes verified, each pass adds the metered item to a live subscription that has none.
   - `SeatWorkerLoop` runs one pass at startup, then it sleeps a fixed 60 seconds, at `billing_runtime.rs:57`.
   - The billing test harness starts the API first and seeds subscriptions later. So the first pass of the serving seat worker sees none of them, and its next pass comes after 60 seconds.
   - The two tests of the metered item in `overage_subscription_tests.rs` run `Harness::verified_seat_reconciler`. That helper builds its own `DatabaseSeatReconciler`, with fixed price IDs and its own `verify_overage` call.
@@ -28,7 +28,6 @@
 - **Previous examples:** On the branch that added the overage, the serving report worker had the same gap, because the delivery tests built their own worker. The test `serving_api_sends_due_agent_overage_through_system_stripe`, in `crates/mkc-api/tests/billing/overage_startup_tests.rs`, closed it. `plans/follow-ups/api-worker-pause-wiring-untested.md` records a similar gap for the GitHub worker loops.
 - **Related:**
   - `plans/follow-ups/api-worker-pause-wiring-untested.md`: the same class. A adds a seat field to `WorkerIntervals`, and the options of that item would then cover it too.
-  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: its option D moves the item step out of the seat pass, so the test of A then targets the new pass.
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: that item names the fixed 60-second seat pause of `billing_runtime.rs:57`, and it suspects that short worker pauses race the requests of a test. A makes the seat pause a setting, so only the one new test may shorten it. Neither item waits for the other.
 - **Recommendation:** A. It fails when the serving API stops adding the item, and it costs one interval setting.
 - **Action:** fix after merge, apply A, because the test needs a new worker interval setting, and no Team workspace bills overage before the pools have callers.

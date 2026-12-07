@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
+use mkc_billing::overage_price::OverageVerification;
 use mkc_billing::prices::VerifiedPrices;
 use mkc_billing_interface::provider::{BillingProvider, CreateCustomer};
 use mkc_billing_interface::webhooks::WebhookVerifier;
@@ -47,7 +48,7 @@ pub(crate) struct DatabaseBillingService {
     pub(super) provider: Arc<dyn BillingProvider>,
     pub(super) verifier: Arc<dyn WebhookVerifier>,
     pub(super) prices: Arc<VerifiedPrices>,
-    pub(super) overage_price_id: Option<String>,
+    pub(super) overage: OverageVerification,
     pub(super) entitlements: Arc<dyn Entitlements>,
     pub(super) app_origin: String,
 }
@@ -56,8 +57,8 @@ pub(crate) struct DatabaseBillingService {
 pub(crate) struct BillingServiceConfig {
     /// Canonical application origin used for hosted-session returns.
     pub(crate) app_origin: String,
-    /// Metered price verified at startup, when available.
-    pub(crate) overage_price_id: Option<String>,
+    /// Shared overage verification state.
+    pub(crate) overage: OverageVerification,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -98,7 +99,7 @@ impl DatabaseBillingService {
             provider,
             verifier,
             prices,
-            overage_price_id: config.overage_price_id,
+            overage: config.overage,
             entitlements,
             app_origin: config.app_origin,
         }

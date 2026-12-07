@@ -83,3 +83,29 @@ resource "google_monitoring_alert_policy" "agent_overage_report_stopped" {
     }
   }
 }
+
+resource "google_monitoring_alert_policy" "billing_overage_verification_failed" {
+  project               = var.project
+  display_name          = "mkc-${var.environment}: billing overage verification failed"
+  combiner              = "OR"
+  enabled               = true
+  notification_channels = var.notification_channels
+  conditions {
+    display_name = "Billing overage verification has a stable mismatch or exhausted retries"
+    condition_matched_log {
+      filter = "resource.type=\"k8s_container\" AND resource.labels.namespace_name=\"mkc-${var.environment}\" AND resource.labels.container_name=\"api\" AND jsonPayload.fields.message=\"billing overage verification failed\" AND (jsonPayload.fields.outcome=\"field_mismatch\" OR jsonPayload.fields.retry_exhausted=true)"
+    }
+  }
+  alert_strategy {
+    notification_rate_limit { period = "3600s" }
+    auto_close = "1800s"
+  }
+  documentation {
+    mime_type = "text/markdown"
+    content   = "The API found a stable overage catalogue mismatch or an unanswered Stripe read that exceeded its retry budget. Inspect the billing catalogue and provider access before restarting or requeueing work."
+    links {
+      display_name = "Billing recovery"
+      url          = "https://github.com/mokly-ai/mokly/blob/main/docs/ops/check-recovery.md#overage-report-recovery"
+    }
+  }
+}

@@ -11,7 +11,7 @@ use tokio::net::TcpListener;
 
 use crate::application::{ApiApplication, Application};
 use crate::application_shutdown::shutdown_signal;
-use crate::billing_runtime::{BillingWorkerLoop, SeatWorkerLoop};
+use crate::billing_runtime::{BillingWorkerLoop, OverageVerificationLoop, SeatWorkerLoop};
 use crate::build_runtime::{BuildReconciliationLoop, BuildWorkerLoop};
 use crate::check_runtime::{CheckWorkerLoop, TokioCheckClock};
 use crate::error::{ApiErrorResultExt, Result};
@@ -99,6 +99,10 @@ impl ApiApplication {
             interval: self.intervals.billing_delivery,
         };
         let overage_worker: &dyn WorkerLoop = &overage_worker;
+        let overage_verifier = OverageVerificationLoop {
+            worker: self.overage_verifier.clone(),
+        };
+        let overage_verifier: &dyn WorkerLoop = &overage_verifier;
         let seat_worker = SeatWorkerLoop {
             worker: self.seat_worker.clone(),
         };
@@ -129,6 +133,7 @@ impl ApiApplication {
                 () = check_worker.run() => Ok(()),
                 () = billing_worker.run() => Ok(()),
                 () = overage_worker.run() => Ok(()),
+                () = overage_verifier.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
             };
             live.shutdown();

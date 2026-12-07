@@ -163,6 +163,7 @@ impl ConfiguredApplicationFactory {
             build_reconciler: integration.reconciler,
             billing_worker: billing.delivery_worker,
             overage_worker: billing.overage_worker,
+            overage_verifier: billing.overage_verifier,
             seat_worker: billing.seat_worker,
             upload: publishing.upload,
             intervals: self.intervals,

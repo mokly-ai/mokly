@@ -101,7 +101,7 @@ licensed items from Stripe to fill the dates. The webhook and seat pass confirm
 the end of an existing Stripe pool when the period start matches. The pool
 keeps its reported cents when the end changes.
 
-While the overage price is verified, the pass reads a live subscription from
+While the shared overage verification is verified, the pass reads a live subscription from
 Stripe when its saved metered item is missing, unconfirmed, or on a different
 price or meter. If the item is absent, the pass adds the
 [overage](./billing-catalogue.md#agent-overage) item with the verified price
@@ -153,7 +153,9 @@ Startup verification of the two seat prices is defined in
 the overage price and its meter in
 [Agent Overage](./billing-catalogue.md#agent-overage). A verified seat price
 records its `price_` identifier as that seat kind's verified identity; an
-unverified price stays unverified until restart.
+unverified seat price stays unverified until restart. An unanswered overage
+read leaves overage unavailable while a background pass retries it with
+backoff. A field mismatch leaves overage unavailable until restart.
 
 Reconciliation first sets the metered item apart: an item whose price holds
 the overage lookup key or is a metered price with a meter, so an earlier
@@ -164,7 +166,10 @@ price's recognized `lookup_key`, equality with a verified price identity, the
 embedded price's `metadata[mokly_seat_kind]` naming a catalogue seat kind, then
 the seat kind already stored for that provider item ID. No match is malformed.
 Superseded and archived prices retain the metadata, so a delayed first webhook
-for a subscription sold before a replacement still reconciles.
+for a subscription sold before a replacement still reconciles. The webhook and
+seat pass use one metered-line resolver. It prefers the verified price and
+meter, then one line on that meter, then one stale line for a move, and rejects
+duplicate lines on the verified meter.
 
 Seat reconciliation updates or removes an existing item regardless of which
 price it carries and uses the verified identity only when adding a kind's item.
@@ -176,8 +181,9 @@ rather than showing a number Stripe would not charge when a seat price is
 unverified. Verified identities are the only ones Checkout and price-bearing
 seat writes use. If either seat price is unavailable, neither writer runs;
 webhook reads, Portal sessions and cancellation still recover existing
-subscriptions. A failed overage check stops neither writer. Neither then adds
-the metered item, and no report is sent.
+subscriptions. An unanswered overage read stops new overage room until a later
+read passes. A field mismatch keeps it stopped until restart. The shared
+verified result then enables Checkout, the seat pass and report delivery.
 Checkout availability and its refusal reasons are defined in
 [Checkout And Portal](./billing-subscriptions.md#checkout-and-portal), and
 Stripe identity is defined in the

@@ -10,6 +10,7 @@ use mkc_store_interface::github_state::DeliveryStatus;
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{ErrorResultExt, Result};
+use crate::overage_price::OverageVerification;
 use crate::prices::VerifiedPriceIds;
 use crate::retry::{ATTEMPT_LIMIT, billing_due_at};
 
@@ -28,6 +29,7 @@ pub struct DatabaseBillingDeliveryWorker {
     pub(super) runtime: Arc<dyn Runtime>,
     pub(super) provider: Arc<dyn BillingProvider>,
     pub(super) prices: Option<VerifiedPriceIds>,
+    pub(super) overage: OverageVerification,
 }
 
 impl DatabaseBillingDeliveryWorker {
@@ -43,7 +45,14 @@ impl DatabaseBillingDeliveryWorker {
             runtime,
             provider,
             prices,
+            overage: OverageVerification::disabled(),
         }
+    }
+
+    /// Use the shared overage verification state for webhook normalization.
+    pub fn with_overage_verification(mut self, overage: OverageVerification) -> Self {
+        self.overage = overage;
+        self
     }
 
     fn failed(&self, delivery: &BillingDelivery, error: &AttemptError) -> Result<()> {

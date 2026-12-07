@@ -15,6 +15,7 @@ use mkc_store_interface::agent_overage_delivery::{
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{ErrorResultExt, Result};
+use crate::overage_price::OverageVerification;
 use crate::retry::{billing_provider_retry, retry_deadline};
 use crate::worker::worker::BillingDeliveryWorker;
 
@@ -29,6 +30,40 @@ const MAX_BACKOFF_SECONDS: u64 = 1_800;
 pub trait OverageReportDrain: Send + Sync {
     /// Make one attempt per report that was due when the workspace closed.
     fn drain_workspace(&self, organization: OrganizationId) -> Result<()>;
+}
+
+/// Gate report delivery and deletion draining on shared overage verification.
+pub struct VerifiedOverageWorker {
+    worker: Arc<DatabaseOverageWorker>,
+    verification: OverageVerification,
+}
+
+impl VerifiedOverageWorker {
+    /// Create a worker that stays idle until the overage catalogue is verified.
+    pub fn new(worker: Arc<DatabaseOverageWorker>, verification: OverageVerification) -> Self {
+        Self {
+            worker,
+            verification,
+        }
+    }
+}
+
+impl BillingDeliveryWorker for VerifiedOverageWorker {
+    fn run_once(&self) -> Result<bool> {
+        if self.verification.current().is_none() {
+            return Ok(false);
+        }
+        self.worker.run_once()
+    }
+}
+
+impl OverageReportDrain for VerifiedOverageWorker {
+    fn drain_workspace(&self, organization: OrganizationId) -> Result<()> {
+        if self.verification.current().is_none() {
+            return Ok(());
+        }
+        self.worker.drain_workspace(organization)
+    }
 }
 
 /// One worker for the verified overage meter's durable report queue.

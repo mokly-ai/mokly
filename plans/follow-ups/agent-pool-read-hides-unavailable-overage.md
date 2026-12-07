@@ -32,7 +32,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/agent-pool-drawn-before-the-app.md`: the work that draws the pool in the app's Billing pane. It can show the cause of B with copy that follows `docs/protocol/cloud/product-copy.md`.
-  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`: its options A, B and D make a missing metered item a cause.
   - `plans/follow-ups/trial-overage-is-never-billed.md`: its options A, D, E and G make a trial a cause.
   - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: under its options A, B and E, a workspace on an old meter has no overage room until its item moves. The pool read must name that cause.
   - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: option C here adds an overage fact to the configuration answer, which that item brings to more screens. Neither item waits for the other.

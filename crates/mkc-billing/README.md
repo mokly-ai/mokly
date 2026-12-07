@@ -25,8 +25,11 @@ a serializable transaction. A charge applies
 the included amounts, the trial credit, and any billable overage. The same
 transaction records each whole cent in the meter outbox.
 
-`PriceVerifier` lists both seat prices in one request. `verify_overage`
-checks the metered price and its meter separately. `BillingLifecycle` cancels
+`PriceVerifier` lists both seat prices in one request. `check_overage` checks
+the metered price and its meter separately and classifies a stable mismatch
+apart from an unanswered read. `OverageVerification` shares the result with
+entitlements, Checkout, seat reconciliation, report delivery and deletion.
+`BillingLifecycle` cancels
 a live subscription after closing overage and sending due reports. `BillingDeliveryWorker`
 claims due webhooks, reconciles subscriptions and schedules retries.
 `SeatReconciler` sends durable seat commands, backfills missing Stripe period
@@ -115,10 +118,11 @@ queries they call are tested in `mkc-store-pg`.
 ### Key Code
 
 - [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction.
-- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. `DatabaseEntitlements` takes the startup result for overage price verification.
+- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. `DatabaseEntitlements` reads the shared overage verification state.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
-- [overage_price.rs](./src/overage_price.rs) — `verify_overage` checks the overage price and meter at startup.
+- [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.
+- [overage_verification.rs](./src/overage_verification.rs) — `DatabaseOverageVerifier` retries unanswered provider reads and updates the shared state.
 - [overage_worker.rs](./src/overage_worker.rs) — `DatabaseOverageWorker` delivers the whole-cent outbox under a lease.
 - [lifecycle.rs](./src/lifecycle.rs) — `BillingLifecycle` and `SubscriptionLifecycle`, the subscription cancellation that precedes organization deletion.
 - [worker/worker.rs](./src/worker/worker.rs) — `BillingDeliveryWorker` and `DatabaseBillingDeliveryWorker`, which claim one due delivery under a fenced lease and schedule its retry.

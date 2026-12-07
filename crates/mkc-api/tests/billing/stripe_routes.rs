@@ -5,7 +5,8 @@ use url::form_urlencoded;
 
 use super::stripe_double::{
     COLLABORATOR_PRICE, COLLABORATOR_REPLACEMENT_PRICE, Call, EDITOR_PRICE,
-    EDITOR_REPLACEMENT_PRICE, Item, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE, State,
+    EDITOR_REPLACEMENT_PRICE, Item, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE, PriceScenario,
+    State,
 };
 use super::stripe_fixtures;
 use super::stripe_prices::{lookup_key, meter, prices};
@@ -84,6 +85,20 @@ pub(super) fn route(
     let recording = match (method, path) {
         ("GET", "/v1/prices") => prices(&form, state),
         ("GET", path) if path.strip_prefix("/v1/billing/meters/") == Some(OVERAGE_METER) => {
+            let first_meter_read = state.price_scenario == PriceScenario::RetryingOverage
+                && state
+                    .calls
+                    .iter()
+                    .filter(|call| call.path == format!("/v1/billing/meters/{OVERAGE_METER}"))
+                    .count()
+                    == 1;
+            if first_meter_read {
+                return Recording {
+                    status: 503,
+                    body: stripe_fixtures::body("unavailable"),
+                    retry_after: None,
+                };
+            }
             success(meter(state))
         }
         ("POST", "/v1/customers") => create_customer(&form, state),

@@ -7,6 +7,7 @@ pub mod entitlements;
 pub mod error;
 pub mod lifecycle;
 pub mod overage_price;
+pub mod overage_verification;
 pub mod overage_worker;
 pub mod prices;
 pub mod recovery;

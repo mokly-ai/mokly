@@ -11,12 +11,14 @@ use mkc_store_interface::billing_state::SubscriptionStatus;
 use mkc_store_interface::billing_subscription::{
     BillingOverageItem, BillingSubscription, BillingSubscriptionItem,
 };
+use std::slice;
 
-use crate::overage_price::{is_metered_item, metered_item_identity};
+use crate::overage_price::{VerifiedOveragePrice, metered_item_identity, resolve_metered_item};
 use crate::prices::VerifiedPriceIds;
 use crate::subscription_period::SubscriptionPeriod;
 
 use super::retry::AttemptError;
+use super::worker::DatabaseBillingDeliveryWorker;
 
 pub(super) struct NormalizedItem {
     pub(super) seat_kind: SeatKind,
@@ -62,18 +64,30 @@ impl NormalizedSubscription {
     }
 }
 
+#[cfg(test)]
 pub(super) fn normalize(
     subscription: &Subscription,
     prices: Option<&VerifiedPriceIds>,
     stored_items: &[BillingSubscriptionItem],
 ) -> Result<NormalizedSubscription, AttemptError> {
+    normalize_with_stored_overage(subscription, prices, stored_items, None, None)
+}
+
+pub(super) fn normalize_with_stored_overage(
+    subscription: &Subscription,
+    prices: Option<&VerifiedPriceIds>,
+    stored_items: &[BillingSubscriptionItem],
+    verified_overage: Option<&VerifiedOveragePrice>,
+    stored_overage: Option<&BillingOverageItem>,
+) -> Result<NormalizedSubscription, AttemptError> {
     let status = status(subscription.status)?;
     let mut items = Vec::new();
-    let mut overage_item = None;
+    let overage_item =
+        resolve_metered_item(&subscription.items.data, verified_overage, stored_overage)
+            .map(metered_item_identity);
     let mut period = SubscriptionPeriod::default();
     for item in &subscription.items.data {
-        if is_metered_item(item) {
-            overage_item.get_or_insert_with(|| metered_item_identity(item));
+        if resolve_metered_item(slice::from_ref(item), None, None).is_some() {
             continue;
         }
         let seat_kind =
@@ -118,6 +132,23 @@ pub(super) fn normalize(
             Plan::Free
         },
     })
+}
+
+impl DatabaseBillingDeliveryWorker {
+    pub(super) fn normalize_subscription(
+        &self,
+        provider: &Subscription,
+        local_items: &[BillingSubscriptionItem],
+        existing: Option<&BillingSubscription>,
+    ) -> Result<NormalizedSubscription, AttemptError> {
+        normalize_with_stored_overage(
+            provider,
+            self.prices.as_ref(),
+            local_items,
+            self.overage.current().as_ref(),
+            existing.and_then(|value| value.overage_item.as_ref()),
+        )
+    }
 }
 
 pub(super) fn item_seat_kind(

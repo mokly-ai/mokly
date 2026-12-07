@@ -7,7 +7,7 @@ use mkc_store_interface::store::Queries;
 
 use crate::agent_usage::{AgentPool, NANOCENTS_PER_CENT, PoolSnapshot, trial_left};
 use crate::error::{Error, ErrorResultExt, Feature, Result};
-use crate::overage_price::VerifiedOveragePrice;
+use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
 
 /// Plan behavior evaluated within the caller's transaction.
 #[unimock::unimock(api = EntitlementsMock)]
@@ -60,15 +60,39 @@ pub trait Entitlements: Send + Sync {
 }
 
 /// Database-backed entitlement policy with startup price verification.
-#[derive(Default)]
 pub struct DatabaseEntitlements {
     pub(crate) overage: Option<VerifiedOveragePrice>,
+    shared_overage: Option<OverageVerification>,
 }
 
 impl DatabaseEntitlements {
     /// Construct entitlement policy from the startup verification outcome.
     pub const fn new(overage: Option<VerifiedOveragePrice>) -> Self {
-        Self { overage }
+        Self {
+            overage,
+            shared_overage: None,
+        }
+    }
+
+    /// Construct entitlement policy backed by shared verification state.
+    pub fn with_overage_verification(overage: OverageVerification) -> Self {
+        Self {
+            overage: None,
+            shared_overage: Some(overage),
+        }
+    }
+
+    fn current_overage(&self) -> Option<VerifiedOveragePrice> {
+        self.shared_overage
+            .as_ref()
+            .and_then(OverageVerification::current)
+            .or_else(|| self.overage.clone())
+    }
+}
+
+impl Default for DatabaseEntitlements {
+    fn default() -> Self {
+        Self::with_overage_verification(OverageVerification::disabled())
     }
 }
 
@@ -116,7 +140,8 @@ impl Entitlements for DatabaseEntitlements {
         organization: OrganizationId,
         at: DateTime<Utc>,
     ) -> Result<AgentPool> {
-        Ok(PoolSnapshot::for_update(queries, organization, at, self.overage.as_ref())?.view())
+        let overage = self.current_overage();
+        Ok(PoolSnapshot::for_update(queries, organization, at, overage.as_ref())?.view())
     }
 
     fn read_agent_pool(
@@ -125,7 +150,8 @@ impl Entitlements for DatabaseEntitlements {
         organization: OrganizationId,
         at: DateTime<Utc>,
     ) -> Result<AgentPool> {
-        Ok(PoolSnapshot::read(queries, organization, at, self.overage.as_ref())?.view())
+        let overage = self.current_overage();
+        Ok(PoolSnapshot::read(queries, organization, at, overage.as_ref())?.view())
     }
 
     fn trial_credit_left(&self, queries: &mut dyn Queries, user: UserId) -> Result<i64> {
@@ -142,7 +168,8 @@ impl Entitlements for DatabaseEntitlements {
         user: UserId,
         at: DateTime<Utc>,
     ) -> Result<bool> {
-        let snapshot = PoolSnapshot::read(queries, organization, at, self.overage.as_ref())?;
+        let overage = self.current_overage();
+        let snapshot = PoolSnapshot::read(queries, organization, at, overage.as_ref())?;
         Ok(match snapshot.plan {
             Plan::Free => {
                 trial_left(
@@ -162,7 +189,7 @@ impl Entitlements for DatabaseEntitlements {
         at: DateTime<Utc>,
     ) -> Result<bool> {
         Ok(
-            PoolSnapshot::read(queries, organization, at, self.overage.as_ref())?
+            PoolSnapshot::read(queries, organization, at, self.current_overage().as_ref())?
                 .sandbox_available(),
         )
     }

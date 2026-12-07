@@ -36,6 +36,5 @@
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. Its option C compares final invoices with the sent cents, so it also finds these cents.
   - `docs/ops/check-recovery.md`: a report that this fix marks as failed would need a way to distinguish it from reports eligible for the current requeue command.
   - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md`: Stripe sends no error for an event on the wrong meter, because such an event is valid. So this fix does not cover that item.
-  - `plans/follow-ups/overage-accrues-without-a-metered-item.md`, `plans/follow-ups/trial-overage-is-never-billed.md` and `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same class. In each, a report stays sent although no invoice bills its cents. Stripe takes those events without an error, so this fix does not find them.
 - **Recommendation:** B. It marks each report that Stripe refused, from events that Stripe keeps for 30 days, with no new public route. C best protects the codebase.
 - **Action:** ask the user, because B needs the Events Read permission on the API's restricted Stripe key, and a credential change needs the user.

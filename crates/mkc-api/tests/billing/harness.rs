@@ -74,6 +74,13 @@ impl Harness {
         )
     }
 
+    pub(super) fn start_with_retrying_system_billing() -> Option<Self> {
+        Self::start_with_billing(
+            PriceScenario::RetryingOverage,
+            Some(Arc::new(SystemBillingProviderFactory)),
+        )
+    }
+
     fn start_with_billing(
         price_scenario: PriceScenario,
         billing: Option<Arc<dyn BillingProviderFactory>>,

@@ -17,7 +17,7 @@ added seat items use that kind's
 items can remain on a historical price as
 [Price Integrity](./billing-workers.md#price-integrity) defines. Checkout carries
 the Editor item at the live Editor count and the Collaborator item only when that
-count is positive. While the overage price is verified, a new Checkout request
+count is positive. While the shared overage verification is verified, a new Checkout request
 also carries the metered item on that price, with no quantity, and
 [Seat Reconciliation](./billing-workers.md#seat-reconciliation) adds the same
 item to a live subscription that lacks one. Under the pinned API version, the
@@ -104,8 +104,11 @@ true only when both seat prices are verified and no subscription is live.
 Checkout is refused with `operation-unavailable` when seat price verification
 is unavailable, and with `subscription-active` when a live subscription makes
 Checkout unavailable. Seat writes use the same verified price identities;
-failed seat price verification starts neither Checkout nor the seat worker. A
-failed overage check stops neither, and neither then adds the metered item.
+failed seat price verification starts neither Checkout nor the seat worker.
+An unanswered overage read leaves overage unavailable while the background
+check retries. A field mismatch leaves it unavailable until restart. When the
+shared check passes, Checkout, the seat worker and report worker use its one
+verified price and meter.
 Webhook recovery, Portal access and subscription cancellation remain available.
 
 ## Agent Overage Limit
