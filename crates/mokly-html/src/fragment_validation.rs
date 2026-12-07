@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::EntryContent;
 use mokly_model::diagnostic::AuthoringKind;
-use mokly_model::material::{instance_key, props_key, slot_key};
+use mokly_model::material::{instance_key, slot_key, wire_props_key};
 use mokly_model::usage::ComponentInputOwner;
 use mokly_model::wire_decode;
 
@@ -65,7 +65,11 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         if story.is_none()
             || instance_key(&instance.owner, instance.slot_key.as_deref(), &instance.id)
                 != instance.key
-            || props.as_ref().map(props_key).as_ref() != Some(&instance.props_key)
+            || props
+                .as_ref()
+                .map(|_| wire_props_key(&instance.props))
+                .as_ref()
+                != Some(&instance.props_key)
         {
             return Err(invalid(
                 Code::BuildInvalid,

@@ -54,6 +54,7 @@ pub struct InstanceDraft {
     /// Zero-based encounter order in the input scope.
     pub order: u64,
     /// Canonical tagged data props.
+    #[serde(deserialize_with = "crate::draft_props::deserialize")]
     pub props: BTreeMap<String, ComponentWireValue>,
     /// Canonical props digest.
     pub props_key: String,

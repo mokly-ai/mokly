@@ -5,20 +5,28 @@ use sha2::{Digest, Sha256};
 use crate::canonical::compare_utf16;
 use crate::data::Props;
 use crate::usage::ComponentInputOwner;
-use crate::wire_props;
+use crate::wire_props::{self, ComponentWireProps};
 
 /// Hash UTF-8 bytes to a lowercase SHA-256 digest.
 pub fn digest(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
 }
 
 /// Hash normalized props under the Review material encoding.
 pub fn props_key(props: &Props) -> String {
-    let mut fields: Vec<_> = wire_props::encode(props).into_iter().collect();
-    fields.sort_by(|a, b| compare_utf16(&a.0, &b.0));
+    wire_props_key(&wire_props::encode(props))
+}
+
+/// Hash canonical wire props accepted by `wire_decode::decode`.
+pub fn wire_props_key(props: &ComponentWireProps) -> String {
+    let mut fields: Vec<_> = props.iter().collect();
+    fields.sort_by(|a, b| compare_utf16(a.0, b.0));
     let bytes = serde_json::to_vec(&("object", fields))
         .expect("tagged props contain only JSON data, string keys, and ordered field pairs");
     digest(&bytes)

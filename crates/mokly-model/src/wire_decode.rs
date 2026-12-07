@@ -39,23 +39,31 @@ pub enum WireError {
 /// plain-data limits.
 pub use crate::limits::DataViolation;
 
+/// One step of the JSON Pointer of a value, kept raw until an error needs the text.
+enum PathSegment<'a> {
+    Key(&'a str),
+    Index(usize),
+}
+
 /// Decode wire props, enforcing canonical number and object spellings.
 pub fn decode(props: &ComponentWireProps) -> Result<Props, WireError> {
     let mut visited = 1;
-    props
-        .iter()
-        .map(|(key, value)| {
-            let path = limits::pointer("", key);
-            key_allowed(key, &path)?;
-            decode_value(value, &path, 1, &mut visited).map(|value| (key.clone(), value))
-        })
-        .collect()
+    let mut path = Vec::new();
+    let mut decoded = BTreeMap::new();
+    for (key, value) in props {
+        path.push(PathSegment::Key(key));
+        key_allowed(key, &path)?;
+        let value = decode_value(value, &mut path, 1, &mut visited)?;
+        path.pop();
+        decoded.insert(key.clone(), value);
+    }
+    Ok(decoded)
 }
 
-fn key_allowed(key: &str, path: &str) -> Result<(), WireError> {
+fn key_allowed(key: &str, path: &[PathSegment<'_>]) -> Result<(), WireError> {
     if matches!(key, "__proto__" | "constructor" | "prototype") {
         Err(WireError::Data {
-            path: path.into(),
+            path: pointer(path),
             message: DataViolation::ReservedKey,
         })
     } else {
@@ -63,21 +71,21 @@ fn key_allowed(key: &str, path: &str) -> Result<(), WireError> {
     }
 }
 
-fn decode_value(
-    value: &ComponentWireValue,
-    path: &str,
+fn decode_value<'a>(
+    value: &'a ComponentWireValue,
+    path: &mut Vec<PathSegment<'a>>,
     depth: usize,
     visited: &mut usize,
 ) -> Result<DataValue, WireError> {
     if depth > limits::MAX_DEPTH {
         return Err(WireError::Data {
-            path: path.into(),
+            path: pointer(path),
             message: DataViolation::Depth,
         });
     }
     if *visited == limits::MAX_NODES {
         return Err(WireError::Data {
-            path: path.into(),
+            path: pointer(path),
             message: DataViolation::Nodes,
         });
     }
@@ -89,15 +97,22 @@ fn decode_value(
         ComponentWireValue::Number(_, text) => {
             let number = match text.parse::<f64>() {
                 Ok(number) if number.is_finite() => number,
-                _ => return Err(WireError::Number { path: path.into() }),
+                _ => {
+                    return Err(WireError::Number {
+                        path: pointer(path),
+                    });
+                }
             };
+            let mut buffer = ryu_js::Buffer::new();
             let canonical = if number == 0.0 && number.is_sign_negative() {
-                "-0".into()
+                "-0"
             } else {
-                ryu_js::Buffer::new().format(number).to_owned()
+                buffer.format(number)
             };
-            if text != &canonical {
-                return Err(WireError::Number { path: path.into() });
+            if text != canonical {
+                return Err(WireError::Number {
+                    path: pointer(path),
+                });
             }
             if text != "-0"
                 && number.abs() <= 9_007_199_254_740_991.0
@@ -107,41 +122,47 @@ fn decode_value(
             }
             match Number::from_f64(number) {
                 Some(number) => Ok(DataValue::Number(number)),
-                None => Err(WireError::Number { path: path.into() }),
+                None => Err(WireError::Number {
+                    path: pointer(path),
+                }),
             }
         }
-        ComponentWireValue::Array(_, values) => values
-            .iter()
-            .enumerate()
-            .map(|(index, value)| {
-                decode_value(
-                    value,
-                    &limits::pointer(path, &index.to_string()),
-                    depth + 1,
-                    visited,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map(DataValue::Array),
+        ComponentWireValue::Array(_, values) => {
+            let mut result = Vec::with_capacity(values.len());
+            for (index, value) in values.iter().enumerate() {
+                path.push(PathSegment::Index(index));
+                result.push(decode_value(value, path, depth + 1, visited)?);
+                path.pop();
+            }
+            Ok(DataValue::Array(result))
+        }
         ComponentWireValue::Object(_, values) => {
             let mut previous: Option<&str> = None;
             let mut result = BTreeMap::new();
             for (key, value) in values {
-                key_allowed(key, &limits::pointer(path, key))?;
+                path.push(PathSegment::Key(key));
+                key_allowed(key, path)?;
                 if previous.is_some_and(|previous| !compare_utf16(previous, key).is_lt()) {
                     return Err(WireError::Keys {
-                        path: limits::pointer(path, key),
+                        path: pointer(path),
                     });
                 }
                 previous = Some(key);
-                result.insert(
-                    key.clone(),
-                    decode_value(value, &limits::pointer(path, key), depth + 1, visited)?,
-                );
+                let value = decode_value(value, path, depth + 1, visited)?;
+                path.pop();
+                result.insert(key.clone(), value);
             }
             Ok(DataValue::Object(result))
         }
     }
+}
+
+fn pointer(path: &[PathSegment<'_>]) -> String {
+    path.iter()
+        .fold(String::new(), |parent, segment| match segment {
+            PathSegment::Key(key) => limits::pointer(&parent, key),
+            PathSegment::Index(index) => limits::pointer(&parent, &index.to_string()),
+        })
 }
 
 #[cfg(test)]
