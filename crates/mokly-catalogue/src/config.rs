@@ -7,8 +7,10 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::config_inputs::validate_inputs;
-use crate::config_paths::{configuration_alias, root_directory, storybook_folder};
-use crate::config_types::{DEFAULT_STORYBOOK_FOLDER, ResolvedConfig, ResolvedRoot, RootConfig};
+use crate::config_paths::{configuration_alias, part_directory, root_directory, storybook_folder};
+use crate::config_types::{
+    DEFAULT_STORYBOOK_FOLDER, PartConfig, ResolvedConfig, ResolvedRoot, RootConfig,
+};
 use crate::config_validation::{invalid, parse};
 use crate::error::{CatalogueError, Result};
 
@@ -100,47 +102,88 @@ impl ConfigLoader for Loader {
         let Some(repo_node) = repo_node.filter(|node| node.kind == FileKind::Directory) else {
             return Err(invalid("repoRoot must name an existing directory"));
         };
-        let configured = input.roots.clone().unwrap_or_else(|| {
-            vec![RootConfig {
-                dir: "specs".into(),
-                files: None,
-                path: None,
-                transparent: None,
-                storybook: None,
-            }]
-        });
-        let mut projected = Vec::new();
-        let mut directories = BTreeSet::new();
-        for root in configured {
-            if root.dir.is_empty() {
-                projected.push((root, None));
-                continue;
-            }
-            if invalid_path_text(&root.dir) {
-                return Err(invalid(format!(
-                    "roots[{}].dir: path traversal {}",
-                    projected.len(),
-                    root.dir
-                )));
-            }
-            let path = normalize(&directory.join(&root.dir));
-            if !directories.insert(path.clone()) {
-                return Err(invalid(format!(
-                    "roots[{}].dir: duplicate directory {}",
-                    projected.len(),
-                    root.dir
-                )));
-            }
+        let parts = input
+            .parts
+            .clone()
+            .unwrap_or_else(|| vec![PartConfig::from_flat(&input)]);
+        let mut part_bases = Vec::new();
+        for (part_index, part) in parts.iter().enumerate() {
+            let authored = part.dir.as_deref().unwrap_or(".");
+            let path = normalize(&directory.join(authored));
             let node = project(
                 self.tree.as_ref(),
                 &path,
-                &relative(&path, &repo_node.identity),
+                &format!("parts[{part_index}].dir"),
                 &mut identities,
             )?;
-            projected.push((root, Some((path, node))));
+            let resolved = if input.parts.is_some() {
+                Some(part_directory(
+                    self.tree.as_ref(),
+                    path,
+                    node,
+                    &repository,
+                    &repo_node.identity,
+                    part_index,
+                    authored,
+                )?)
+            } else {
+                None
+            };
+            part_bases.push(resolved.map_or_else(
+                || (directory.to_owned(), directory.to_owned()),
+                |value| value,
+            ));
+        }
+        let mut projected = Vec::new();
+        let mut directories = BTreeSet::new();
+        for (part_index, part) in parts.iter().enumerate() {
+            let configured = part.roots.clone().unwrap_or_else(|| {
+                vec![RootConfig {
+                    dir: "specs".into(),
+                    files: None,
+                    path: None,
+                    transparent: None,
+                    storybook: None,
+                }]
+            });
+            for (part_root_index, root) in configured.into_iter().enumerate() {
+                if root.dir.is_empty() {
+                    projected.push((part_index, part_root_index, root, None));
+                    continue;
+                }
+                if invalid_path_text(&root.dir) {
+                    let setting = if input.parts.is_some() {
+                        format!("parts[{part_index}].roots[{}].dir", part_root_index)
+                    } else {
+                        format!("roots[{}].dir", part_root_index)
+                    };
+                    return Err(invalid(format!("{setting}: path traversal {}", root.dir)));
+                }
+                let path = normalize(&part_bases[part_index].0.join(&root.dir));
+                if !directories.insert(path.clone()) {
+                    let setting = if input.parts.is_some() {
+                        format!("parts[{part_index}].roots[{part_root_index}].dir")
+                    } else {
+                        format!("roots[{part_root_index}].dir")
+                    };
+                    return Err(invalid(format!(
+                        "{setting}: duplicate directory {}",
+                        root.dir
+                    )));
+                }
+                let node = project(
+                    self.tree.as_ref(),
+                    &path,
+                    &relative(&path, &repo_node.identity),
+                    &mut identities,
+                )?;
+                projected.push((part_index, part_root_index, root, Some((path, node))));
+            }
         }
         let mut roots = Vec::new();
-        for (index, (root, projection)) in projected.into_iter().enumerate() {
+        for (index, (part_index, part_root_index, root, projection)) in
+            projected.into_iter().enumerate()
+        {
             let resolved = match projection {
                 Some((path, node)) => Some(root_directory(
                     self.tree.as_ref(),
@@ -148,20 +191,25 @@ impl ConfigLoader for Loader {
                     node,
                     &repository,
                     &repo_node.identity,
-                    index,
+                    part_root_index,
                     &root.dir,
+                    input.parts.as_ref().map(|_| part_index),
                 )?),
                 None => None,
             };
             let storybook = match &root.storybook {
                 Some(value) => storybook_folder(
                     self.tree.as_ref(),
-                    directory,
+                    &part_bases[part_index].0,
                     &repo_node.identity,
                     index,
                     value.folder(),
+                    input.parts.as_ref().map(|_| part_index),
                 )?,
-                None => DEFAULT_STORYBOOK_FOLDER.into(),
+                None => {
+                    let path = normalize(&part_bases[part_index].0.join(DEFAULT_STORYBOOK_FOLDER));
+                    relative(&path, &repo_node.identity)
+                }
             };
             let (directory, identity) = resolved.unwrap_or_else(|| {
                 let path = repo_node.identity.join(&storybook);

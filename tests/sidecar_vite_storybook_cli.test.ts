@@ -29,7 +29,7 @@ test("Changes loads each checkout's optional Vite file through its CLI configura
         { dir: `../${path.posix.dirname(story)}`, storybook: `../${folder}` },
       ],
       review: { base: "fixture-base" },
-      vite: { config: setup },
+      compiler: { name: "vite", config: setup },
     });
   const root = await storyProject(context, {
     [file]: config("../unused/../base.vite.config.ts"),
@@ -103,7 +103,7 @@ for (const [name, setup, message] of [
 ] as const) {
   test(`the CLI rejects ${name} in vite.config`, async (context) => {
     const root = await consumer(context, {
-      "repo/mokly.config.json": JSON.stringify({ vite: { config: setup } }),
+      "repo/mokly.config.json": JSON.stringify({ compiler: { name: "vite", config: setup } }),
       "repo/specs/home.screen.html": "---\ntitle: Home\n---\n<p>Home</p>",
       "outside.ts": "export default {};",
     });

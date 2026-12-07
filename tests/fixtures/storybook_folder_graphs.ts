@@ -71,7 +71,7 @@ export function folderGraphFiles() {
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [
         { dir: "loose" },
         { storybook: { config: central } },
@@ -117,7 +117,7 @@ export async function folderGraphSidecar(
   const worker = await viteFixtureWorker(context, root);
   const params = bundleParams({
     sourceRoot: root,
-    vite: true,
+    compiler: "vite",
     renderer: null,
     entryFiles: [loose],
     storiesFiles: [appStory, uiStory],

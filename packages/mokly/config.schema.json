@@ -14,6 +14,131 @@
       "not": {
         "pattern": "(?:^|/)(?:\\.\\.|node_modules)(?:/|$)"
       }
+    },
+    "storybookFolder": {
+      "type": ["string", "object"],
+      "minLength": 1,
+      "pattern": "\\S",
+      "additionalProperties": false,
+      "required": ["config"],
+      "properties": {
+        "config": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s\\\\\\u0000-\\u001f\\u007f]+(?:/[^?#\\s\\\\\\u0000-\\u001f\\u007f]*)?$"
+        }
+      }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "roots": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/root" },
+          "minItems": 1
+        },
+        "renderer": { "$ref": "#/$defs/renderer" },
+        "postcss": { "$ref": "#/$defs/postcss" },
+        "stylesheets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/stylesheetRule" }
+        }
+      }
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "storybook": { "$ref": "#/$defs/storybookFolder" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![!#])(?!/)(?!.*[\\\\:\\u0000-\\u001f\\u007f-\\u009f])(?!.*(?:^|/)(?:\\.{1,2})?(?:/|$)).*\\S.*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$",
+          "not": {
+            "pattern": "^[Mm][Oo][Kk][Ll][Yy]-[Gg][Ee][Nn][Ee][Rr][Aa][Tt][Ee][Dd](?:/|$)"
+          }
+        },
+        "transparent": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+        }
+      },
+      "if": { "required": ["dir"] },
+      "else": {
+        "allOf": [
+          { "properties": { "files": false } },
+          {
+            "if": { "not": { "required": ["storybook"] } },
+            "then": { "required": ["dir"] }
+          }
+        ]
+      }
+    },
+    "renderer": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "postcss": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "stylesheetRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match", "stylesheets"],
+      "properties": {
+        "match": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "stylesheets": { "type": "array", "items": { "type": "string" } },
+        "lightStylesheets": { "type": "array", "items": { "type": "string" } },
+        "darkStylesheets": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "compiler": {
+      "oneOf": [
+        { "enum": ["mokly", "vite"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "enum": ["mokly", "vite"] },
+            "config": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "name": { "const": "mokly" } } },
+              "then": { "not": { "required": ["config"] } }
+            }
+          ]
+        }
+      ]
     }
   },
   "properties": {
@@ -98,6 +223,32 @@
       },
       "minItems": 1
     },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "roots": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/root" },
+            "minItems": 1
+          },
+          "renderer": { "$ref": "#/$defs/renderer" },
+          "postcss": { "$ref": "#/$defs/postcss" },
+          "stylesheets": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/stylesheetRule" }
+          }
+        }
+      },
+      "minItems": 1
+    },
     "repoRoot": {
       "type": "string",
       "minLength": 1,
@@ -119,27 +270,9 @@
       "items": { "type": "string" },
       "default": ["id", "name", "data-testid", "aria-label"]
     },
-    "renderer": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
-    },
-    "postcss": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S"
-    },
-    "vite": {
-      "type": ["boolean", "object"],
-      "additionalProperties": false,
-      "properties": {
-        "config": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
-        }
-      }
-    },
+    "renderer": { "$ref": "#/$defs/renderer" },
+    "postcss": { "$ref": "#/$defs/postcss" },
+    "compiler": { "$ref": "#/$defs/compiler" },
     "moduleResolution": {
       "type": "object",
       "additionalProperties": false,

@@ -176,9 +176,11 @@ impl NativeBase {
 
 fn configured_sidecar(config: &ResolvedConfig) -> bool {
     config.needs_storybook()
-        || config.modules.renderer.is_some()
-        || config.modules.postcss.is_some()
-        || (config.vite() && !local_roots(config, &Default::default()).is_empty())
+        || config
+            .parts()
+            .iter()
+            .any(|part| part.renderer.is_some() || part.postcss.is_some())
+        || (config.is_vite() && !local_roots(config, &Default::default()).is_empty())
 }
 
 #[cfg(test)]

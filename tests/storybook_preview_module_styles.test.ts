@@ -102,7 +102,7 @@ for (const installation of ["workspace", "pnpm"]) {
 
 test("Vite keeps the scoped story selector when the preview inlines the CSS Module", async (context) => {
   const root = await consumer(context, {
-    "mokly.config.json": JSON.stringify({ vite: true }),
+    "mokly.config.json": JSON.stringify({ compiler: "vite" }),
     ".storybook/main.mjs": reactViteMain,
     ".storybook/preview.tsx": 'import "./theme.css";',
     ".storybook/theme.css": '@import "../specs/card.module.css";',

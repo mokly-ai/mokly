@@ -57,7 +57,7 @@ function rendererStyleProject(folders: string[]) {
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       renderer,
       roots: folders.map((folder) => ({
         dir: `${folder}/specs`,
@@ -124,7 +124,7 @@ export function rendererRouteFiles(
   const files: Record<string, string> = {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       renderer,
       roots: entries.map(([name, storybook]) => ({
         dir: `specs/${name}`,
@@ -149,7 +149,7 @@ export async function replayRendererClasses(
 ) {
   const folders = [`${web}/.storybook`, `${ui}/.storybook`];
   const params = bundleParams({
-    vite: true,
+    compiler: "vite",
     sourceRoot: root,
     renderer,
     entryFiles: [webScreen, uiScreen],

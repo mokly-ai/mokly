@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use mokly_model::axes::ColorScheme;
 use serde::{Deserialize, Serialize};
+use ts_rs::{Config as TsConfig, TS};
 
 pub use crate::config_source_packages::{SourcePackage, SourcePackages};
 use crate::discovery::{SourceFile, SourceKind};
@@ -14,14 +15,17 @@ use crate::storybook_roots::ResolvedStorybook;
 pub const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
 
 /// Data-only JSON configuration, validated before resolution.
-#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename = "MoklyConfig", optional_fields)]
 pub struct Config {
     /// Editor schema reference; never fetched or executed.
     #[serde(rename = "$schema")]
     pub schema: Option<String>,
     /// Root definitions in configured order.
     pub roots: Option<Vec<RootConfig>>,
+    /// Product parts in configuration order. When absent, the flat fields form one part.
+    pub parts: Option<Vec<PartConfig>>,
     /// Config-relative repository root.
     pub repo_root: Option<String>,
     /// Light-first effective scheme set.
@@ -33,9 +37,9 @@ pub struct Config {
     pub renderer: Option<String>,
     /// Optional consumer PostCSS module.
     pub postcss: Option<String>,
-    /// Use the project's Vite setup for JavaScript compilation.
-    #[serde(skip_serializing_if = "vite_disabled")]
-    pub vite: Option<ViteConfig>,
+    /// Compiler selected for JavaScript compilation.
+    #[serde(skip_serializing_if = "compiler_is_mokly")]
+    pub compiler: Option<CompilerConfig>,
     /// Consumer bundler resolution settings.
     pub module_resolution: Option<ModuleResolution>,
     /// Ordered route-to-stylesheet rules.
@@ -46,9 +50,41 @@ pub struct Config {
     pub watch: Option<WatchConfig>,
 }
 
+/// One product's source roots and authored setup.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
+pub struct PartConfig {
+    /// Configuration-relative base folder. The configuration folder is the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dir: Option<String>,
+    /// Root definitions in this part's base folder.
+    pub roots: Option<Vec<RootConfig>>,
+    /// React renderer module in this part's base folder.
+    pub renderer: Option<String>,
+    /// PostCSS module in this part's base folder.
+    pub postcss: Option<String>,
+    /// Route-to-stylesheet rules in this part's base folder.
+    pub stylesheets: Option<Vec<StylesheetRule>>,
+}
+
+impl PartConfig {
+    /// Build the one part represented by the flat configuration shape.
+    pub fn from_flat(config: &Config) -> Self {
+        Self {
+            dir: None,
+            roots: config.roots.clone(),
+            renderer: config.renderer.clone(),
+            postcss: config.postcss.clone(),
+            stylesheets: config.stylesheets.clone(),
+        }
+    }
+}
+
 /// One root's authored selection and identity rules.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct RootConfig {
     /// Config-relative existing directory, empty when Storybook supplies it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -65,7 +101,7 @@ pub struct RootConfig {
 }
 
 /// Authored forms of a Storybook folder.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum StorybookConfig {
     /// Folder path relative to the configuration file.
@@ -76,6 +112,7 @@ pub enum StorybookConfig {
         config: String,
         /// Published Storybook base URL.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         url: Option<String>,
     },
 }
@@ -88,32 +125,49 @@ impl StorybookConfig {
     }
 }
 
-/// The opt-in Vite adapter switch or its options.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+/// The selected JavaScript compiler or its options.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(untagged)]
-pub enum ViteConfig {
-    /// Explicitly enable or disable the adapter.
-    Flag(bool),
-    /// Enable the adapter with an optional setup file.
-    Options(ViteOptions),
+pub enum CompilerConfig {
+    /// Select a compiler by name.
+    Name(CompilerName),
+    /// Select a compiler with its options.
+    Options(CompilerOptions),
 }
 
-/// Options for the enabled Vite adapter.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+/// Supported JavaScript compilers.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum CompilerName {
+    /// Mokly's esbuild compile path.
+    Mokly,
+    /// The Vite adapter.
+    Vite,
+}
+
+/// Options for a selected compiler.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(deny_unknown_fields)]
-pub struct ViteOptions {
+#[ts(optional_fields)]
+pub struct CompilerOptions {
+    /// Compiler name.
+    pub name: CompilerName,
     /// Configuration-relative path to the optional Vite setup file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub config: Option<String>,
 }
 
-fn vite_disabled(value: &Option<ViteConfig>) -> bool {
-    matches!(value, None | Some(ViteConfig::Flag(false)))
+fn compiler_is_mokly(value: &Option<CompilerConfig>) -> bool {
+    matches!(
+        value,
+        None | Some(CompilerConfig::Name(CompilerName::Mokly))
+    )
 }
 
 /// Consumer module resolution options.
-#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct ModuleResolution {
     /// Bare package aliases.
     pub aliases: Option<BTreeMap<String, String>>,
@@ -133,7 +187,7 @@ pub struct ModuleResolution {
 }
 
 /// Supported sidecar loaders. CSS is owned by the core.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ModuleLoader {
     /// Base64 string.
@@ -161,8 +215,9 @@ pub enum ModuleLoader {
 }
 
 /// Route-to-stylesheet rule, in authored order.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct StylesheetRule {
     /// Catalogue route matcher.
     pub r#match: String,
@@ -175,8 +230,9 @@ pub struct StylesheetRule {
 }
 
 /// Comparison configuration.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct ReviewConfig {
     /// Git base ref, default origin/main.
     pub base: Option<String>,
@@ -186,8 +242,9 @@ pub struct ReviewConfig {
 }
 
 /// Additional watched authored inputs.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct WatchConfig {
     /// Nonnegative debounce interval, default 75.
     pub debounce_ms: Option<f64>,
@@ -196,7 +253,7 @@ pub struct WatchConfig {
 }
 
 /// One additional watch classification.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct WatchRule {
     /// Desired classification, below package-owned classifications.
@@ -206,7 +263,7 @@ pub struct WatchRule {
 }
 
 /// Authored additional watch action.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum WatchAction {
     /// Ignore unrelated matching files.
@@ -235,9 +292,79 @@ pub struct ResolvedConfig {
 }
 
 impl ResolvedConfig {
-    /// Whether this side compiles JavaScript through its project's Vite setup.
-    pub fn vite(&self) -> bool {
-        !vite_disabled(&self.input.vite)
+    /// The compiler selected by this configuration.
+    pub fn compiler(&self) -> CompilerName {
+        match self.input.compiler.as_ref() {
+            None | Some(CompilerConfig::Name(CompilerName::Mokly)) => CompilerName::Mokly,
+            Some(CompilerConfig::Name(CompilerName::Vite))
+            | Some(CompilerConfig::Options(CompilerOptions {
+                name: CompilerName::Vite,
+                ..
+            })) => CompilerName::Vite,
+            Some(CompilerConfig::Options(CompilerOptions {
+                name: CompilerName::Mokly,
+                ..
+            })) => CompilerName::Mokly,
+        }
+    }
+
+    /// Whether this side compiles JavaScript through the Vite adapter.
+    pub fn is_vite(&self) -> bool {
+        self.compiler() == CompilerName::Vite
+    }
+
+    /// Return the effective parts in configuration order.
+    pub fn parts(&self) -> Vec<PartConfig> {
+        self.input
+            .parts
+            .clone()
+            .unwrap_or_else(|| vec![PartConfig::from_flat(&self.input)])
+    }
+
+    /// Return the part that owns a resolved root.
+    pub fn part_index_for_root(&self, root_index: usize) -> usize {
+        let parts = self.parts();
+        let mut offset = 0;
+        for (index, part) in parts.iter().enumerate() {
+            let count = part.roots.as_ref().map_or(1, Vec::len);
+            if root_index < offset + count {
+                return index;
+            }
+            offset += count;
+        }
+        parts.len().saturating_sub(1)
+    }
+
+    /// Return the lexical base folder of a part.
+    pub fn part_directory(&self, part_index: usize) -> PathBuf {
+        let folder = self
+            .parts()
+            .into_iter()
+            .nth(part_index)
+            .and_then(|part| part.dir)
+            .unwrap_or_else(|| ".".into());
+        crate::config::normalize(&self.file.parent().unwrap_or(&self.repo_root).join(folder))
+    }
+
+    /// Resolve a path authored by a part to a repository-relative path.
+    pub fn part_repository_path(&self, part_index: usize, value: &str) -> Option<String> {
+        let path = crate::config::normalize(&self.part_directory(part_index).join(value));
+        crate::config_paths::confined_to_repository(&self.repo_root, &[&path])
+            .then(|| crate::config::relative(&path, &self.repo_root))
+    }
+
+    /// Iterate all part stylesheet rules in configuration order.
+    pub fn stylesheet_rules(&self) -> Vec<(usize, StylesheetRule)> {
+        self.parts()
+            .into_iter()
+            .enumerate()
+            .flat_map(|(index, part)| {
+                part.stylesheets
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(move |rule| (index, rule))
+            })
+            .collect()
     }
 
     /// Give each compiled stories file the Storybook folder of its discovered root.
@@ -271,9 +398,9 @@ pub struct ResolvedModules {
     pub renderer: Option<String>,
     /// PostCSS module's repository-relative POSIX identity.
     pub postcss: Option<String>,
-    /// Optional Vite setup file's repository-relative POSIX identity.
+    /// Optional compiler setup file's repository-relative POSIX identity.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub vite_config: Option<String>,
+    pub compiler_config: Option<String>,
     /// Working override map attached when the base configuration loads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_source_packages: Option<SourcePackages>,
@@ -290,6 +417,35 @@ pub struct ResolvedRoot {
     pub identity: PathBuf,
     /// Storybook folder and the origin of roots selected by its main file.
     pub storybook: ResolvedStorybook,
+}
+
+/// Generate the public TypeScript configuration declarations.
+pub fn typescript() -> String {
+    let config = TsConfig::default().with_large_int("number");
+    let mut text = String::from("// Generated by cargo xtask generate-types. Do not edit.\n\n");
+    for declaration in [
+        Config::decl(&config),
+        ColorScheme::decl(&config),
+        PartConfig::decl(&config),
+        RootConfig::decl(&config),
+        StorybookConfig::decl(&config),
+        CompilerConfig::decl(&config),
+        CompilerName::decl(&config),
+        CompilerOptions::decl(&config),
+        ModuleResolution::decl(&config),
+        ModuleLoader::decl(&config),
+        StylesheetRule::decl(&config),
+        ReviewConfig::decl(&config),
+        WatchConfig::decl(&config),
+        WatchRule::decl(&config),
+        WatchAction::decl(&config),
+        SourcePackage::decl(&config),
+    ] {
+        text.push_str("// prettier-ignore\nexport ");
+        text.push_str(&declaration);
+        text.push_str("\n\n");
+    }
+    format!("{}\n", text.trim_end())
 }
 
 #[cfg(test)]

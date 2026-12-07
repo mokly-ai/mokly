@@ -51,6 +51,10 @@ impl ResolvedConfig {
 }
 
 pub(crate) fn validate(root: &RootConfig, index: usize) -> Result<()> {
+    validate_in_part(root, index, None)
+}
+
+pub(crate) fn validate_in_part(root: &RootConfig, index: usize, part: Option<usize>) -> Result<()> {
     if let Some(url) = root.storybook_url()
         && !Url::parse(url).is_ok_and(|parsed| {
             matches!(parsed.scheme(), "http" | "https")
@@ -61,8 +65,12 @@ pub(crate) fn validate(root: &RootConfig, index: usize) -> Result<()> {
                 && parsed.fragment().is_none()
         })
     {
+        let setting = part.map_or_else(
+            || format!("roots[{index}].storybook.url"),
+            |part| format!("parts[{part}].roots[{index}].storybook.url"),
+        );
         return Err(invalid(format!(
-            "roots[{index}].storybook.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
+            "{setting}: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
         )));
     }
     Ok(())

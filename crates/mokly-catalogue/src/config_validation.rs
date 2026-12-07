@@ -58,30 +58,53 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
         Ok(config) => config,
         Err(error) => return Err(invalid(format!("{path}: {error}"))),
     };
-    if let Some(roots) = &config.roots {
+    let parts = config
+        .parts
+        .clone()
+        .unwrap_or_else(|| vec![crate::config_types::PartConfig::from_flat(&config)]);
+    for (part_index, part) in parts.iter().enumerate() {
         let mut directories = BTreeSet::new();
-        for (index, root) in roots.iter().enumerate() {
-            storybook_links::validate(root, index)?;
+        for (root_index, root) in part.roots.iter().flatten().enumerate() {
+            storybook_links::validate_in_part(
+                root,
+                root_index,
+                config.parts.as_ref().map(|_| part_index),
+            )?;
             if !root.dir.is_empty() && !directories.insert(&root.dir) {
+                let setting = if config.parts.is_some() {
+                    format!("parts[{part_index}].roots[{root_index}].dir")
+                } else {
+                    format!("roots[{root_index}].dir")
+                };
                 return Err(invalid(format!(
-                    "roots[{index}].dir: duplicate directory {}",
+                    "{setting}: duplicate directory {}",
                     root.dir
                 )));
             }
             if let Some(files) = &root.files
                 && let Err(reason) = globs::compile(files, GlobSyntax::Posix)
             {
-                return Err(invalid(format!("roots[{index}].files: {reason}")));
+                let setting = if config.parts.is_some() {
+                    format!("parts[{part_index}].roots[{root_index}].files")
+                } else {
+                    format!("roots[{root_index}].files")
+                };
+                return Err(invalid(format!("{setting}: {reason}")));
             }
         }
-    }
-    let mut matches = BTreeSet::new();
-    for (index, rule) in config.stylesheets.iter().flatten().enumerate() {
-        if !matches.insert(&rule.r#match) {
-            return Err(invalid(format!(
-                "stylesheets[{index}].match: duplicate match {}",
-                rule.r#match
-            )));
+        let mut matches = BTreeSet::new();
+        for (index, rule) in part.stylesheets.iter().flatten().enumerate() {
+            if !matches.insert(&rule.r#match) {
+                let setting = if config.parts.is_some() {
+                    format!("parts[{part_index}].stylesheets[{index}].match")
+                } else {
+                    format!("stylesheets[{index}].match")
+                };
+                return Err(invalid(format!(
+                    "{setting}: duplicate match {}",
+                    rule.r#match
+                )));
+            }
         }
     }
     let mut watch_paths = BTreeSet::new();

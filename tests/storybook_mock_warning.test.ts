@@ -29,7 +29,7 @@ const calls = mockPreview(
 for (const { scenario, vite, source, strict, code, warning } of [
   {
     scenario: "reports one configuration warning for multiple calls",
-    vite: false,
+    compiler: "mokly",
     source: calls,
     strict: false,
     code: 0,
@@ -37,7 +37,7 @@ for (const { scenario, vite, source, strict, code, warning } of [
   },
   {
     scenario: "makes a strict build fail",
-    vite: false,
+    compiler: "mokly",
     source: mockPreview("sb.mock((import(`../session.ts`)));"),
     strict: true,
     code: 1,
@@ -45,7 +45,7 @@ for (const { scenario, vite, source, strict, code, warning } of [
   },
   {
     scenario: "ignores mentions that are not calls",
-    vite: false,
+    compiler: "mokly",
     source: `// sb.mock('../session.ts')\nexport default { parameters: { note: "sb.mock('somewhere')" } };`,
     strict: true,
     code: 0,
@@ -53,7 +53,7 @@ for (const { scenario, vite, source, strict, code, warning } of [
   },
   {
     scenario: "gives no warning with the Vite adapter",
-    vite: true,
+    compiler: "vite",
     source: calls,
     strict: true,
     code: 0,
@@ -112,7 +112,7 @@ for (const { scenario, vite, source, strict, code, warning } of [
 test("an optional app() setup renders the real module and gives no mock warning in a strict build", async (context) => {
   const root = await storyProject(context, {
     "mokly.config.json": JSON.stringify({
-      vite: { config: configFile },
+      compiler: { name: "vite", config: configFile },
       roots: [{ dir: path.posix.dirname(story), storybook: folder }],
     }),
     [configFile]: `import { defineMoklyVite } from '@mokly/mokly/vite';

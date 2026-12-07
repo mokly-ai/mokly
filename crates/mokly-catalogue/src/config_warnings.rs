@@ -26,7 +26,10 @@ pub(crate) fn collect(
         )
     };
     let subject = WarningSubject::Configuration(path);
-    let mut warnings: Vec<_> = config.input.stylesheets.iter().flatten()
+    let mut warnings: Vec<_> = config
+        .stylesheet_rules()
+        .into_iter()
+        .map(|(_, rule)| rule)
         .filter(|rule| has_extglob(&rule.r#match))
         .map(|rule| Warning {
             code: "stylesheet-extglob",
@@ -37,7 +40,7 @@ pub(crate) fn collect(
             ),
         })
         .collect();
-    if config.vite() {
+    if config.is_vite() {
         collect_vite_replaced_settings(&config.input, &subject, &mut warnings);
     } else if let Some(scan) = scan {
         collect_storybook_mocks(config, files, tree, scan, &subject, &mut warnings);

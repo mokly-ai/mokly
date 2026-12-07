@@ -65,7 +65,7 @@ export function storyProject(
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [
         {
           dir: path.posix.dirname(story),
@@ -89,7 +89,7 @@ export async function storySidecar(
   const worker = await viteFixtureWorker(context, root);
   const params = bundleParams({
     sourceRoot: root,
-    vite: true,
+    compiler: "vite",
     entryFiles: [],
     renderer: null,
     storiesFiles: [story],

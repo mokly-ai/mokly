@@ -55,7 +55,7 @@ impl RenderGraph for JavaScriptGraph {
                     .and_then(|prepared| prepared.context.clone())
             },
         ));
-        if (config.vite()
+        if (config.is_vite()
             || config.modules.postcss.is_some()
             || catalogue.javascript.generation.is_some())
             && let Some(warning) = self.runtime.base_warning()
@@ -78,7 +78,7 @@ impl RenderGraph for JavaScriptGraph {
             }
         };
         let warnings = catalogue.warnings.clone();
-        let vite_config = config.vite().then(|| config.file.clone());
+        let vite_config = config.is_vite().then(|| config.file.clone());
         match graph.prepare(config, catalogue, output) {
             Ok(generation) => {
                 if let Some(file) = vite_config {
@@ -148,7 +148,7 @@ impl JavaScriptGraph {
                 .compiler
                 .as_ref();
             let mut vite_generation;
-            let generation = if config.vite()
+            let generation = if config.is_vite()
                 && let Some(digest) =
                     bundle_styles::local_input_digest(compiler, config, &declarations)?
             {
@@ -188,7 +188,7 @@ impl JavaScriptGraph {
                 generation.class_maps_digest,
                 digest(&table)
             );
-            if config.vite() {
+            if config.is_vite() {
                 identity.push(':');
                 identity.push_str(&generation.environment);
             }
@@ -235,7 +235,7 @@ impl JavaScriptGraph {
                     react_entries: &react_entries,
                     previews: &story_previews,
                     loaders: &side.module_resolution.loaders,
-                    vite: config.vite(),
+                    vite: config.is_vite(),
                 },
             )?;
             inputs = DeliveryInputs {

@@ -44,7 +44,7 @@ fn replaced_warning(field: &str) -> Warning {
 fn explicit_replaced_settings_warn_once_per_field_with_vite() {
     let warnings = prepare_warnings(
         r#"
-        "vite": true,
+        "compiler": "vite",
         "postcss": "postcss.js",
         "moduleResolution": {
             "aliases": {},
@@ -69,7 +69,7 @@ fn explicit_replaced_settings_warn_once_per_field_with_vite() {
 #[test]
 fn vite_warns_about_postcss_without_resolving_its_file() {
     for path in ["missing.mjs", "postcss.js", "postcss.json", "directory.mjs"] {
-        let directory = fixture(&format!(r#""vite": true, "postcss": "{path}""#));
+        let directory = fixture(&format!(r#""compiler": "vite", "postcss": "{path}""#));
         support::write(directory.path(), "tools/directory.mjs/plugin.js", "");
         let loaded = support::load(directory.path(), Some(CONFIG));
         assert!(loaded.is_ok(), "{path}: {loaded:?}");
@@ -90,7 +90,7 @@ fn vite_warns_about_postcss_without_resolving_its_file() {
 fn vite_warns_once_for_only_replaced_loader_keys_in_sorted_order() {
     let warnings = prepare_warnings(
         r#"
-        "vite": {},
+        "compiler": "vite",
         "moduleResolution": {
             "loaders": {".txt": "text", ".css": "empty", ".scss": "empty", ".module.css": "empty", ".bin": "binary"}
         }
@@ -110,7 +110,7 @@ fn vite_warns_once_for_only_replaced_loader_keys_in_sorted_order() {
 fn vite_accepts_empty_loader_maps_and_stylesheet_opt_outs_without_warnings() {
     for loaders in ["{}", r#"{".css": "empty", ".module.css": "empty"}"#] {
         let warnings = prepare_warnings(&format!(
-            r#""vite": true, "moduleResolution": {{"loaders": {loaders}}}"#
+            r#""compiler": "vite", "moduleResolution": {{"loaders": {loaders}}}"#
         ));
         assert!(warnings.is_empty(), "{loaders}: {warnings:?}");
     }
@@ -118,7 +118,10 @@ fn vite_accepts_empty_loader_maps_and_stylesheet_opt_outs_without_warnings() {
 
 #[test]
 fn esbuild_does_not_warn_about_settings_that_vite_replaces() {
-    for (scenario, vite) in [("vite absent", ""), ("vite false", r#""vite": false,"#)] {
+    for (scenario, vite) in [
+        ("vite absent", ""),
+        ("vite false", r#""compiler": "mokly", "#),
+    ] {
         let directory = fixture(&format!(
             r#"
             {vite}

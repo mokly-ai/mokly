@@ -87,7 +87,7 @@ impl FilePolicy {
             imported_by,
             plugin_inputs: BTreeMap::new(),
             private,
-            vite: config.vite(),
+            vite: config.is_vite(),
             decisions: Mutex::new(BTreeMap::new()),
         })
     }

@@ -127,7 +127,7 @@ test("a named Vite folder records a story use from the repository-root graph", a
   const root = await consumer(context, {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: { config: "mokly.vite.mts" },
+      compiler: { name: "vite", config: "mokly.vite.mts" },
       roots: [
         { dir: "stories", storybook: "." },
         { dir: "app/specs", storybook: "app/.storybook" },

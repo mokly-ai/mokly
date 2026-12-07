@@ -43,7 +43,7 @@ test("configured and declared stylesheets use root ownership, folder parents, an
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [
         ...roots,
         { dir: feature, files: ["feature.screen.html"], storybook: webFolder },
@@ -91,7 +91,7 @@ test("configured stylesheets with tied discovery roots use the unique parent or 
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [roots[0], ...stories.map(([storybook]) => ({ storybook }))],
       stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
     }),
@@ -129,7 +129,7 @@ test("a stylesheet request falls back when the deepest Storybook folders share a
   const { sidecar } = await viteFixtureWorker(context, root);
   const result = await sidecar.call<ViteCssResult>("transformViteCss", {
     setup: bundleParams({
-      vite: true,
+      compiler: "vite",
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: [],
@@ -155,7 +155,7 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
       });`,
   });
   const params = bundleParams({
-    vite: true,
+    compiler: "vite",
     sourceRoot: root,
     entryFiles: [],
     storiesFiles: [],
@@ -185,7 +185,7 @@ test("Serve changes the selected setup when a standalone stylesheet's default fo
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [...roots, { dir: "loose" }],
       stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
     }),

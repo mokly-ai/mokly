@@ -164,7 +164,7 @@ impl NativeBase {
         let mut runtime = self
             .runtime
             .for_base(tree.clone(), VERSION.into(), base.clone());
-        if config.vite() && base.is_some() {
+        if config.is_vite() && base.is_some() {
             let index = request.sources.sources.index()?;
             runtime = runtime.with_vite_base_env(base_vite_env::setup_sources(
                 &request.working_config.repo_root,

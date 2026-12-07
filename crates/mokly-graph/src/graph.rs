@@ -179,7 +179,7 @@ impl Graph {
                     .filter(|path| {
                         let reported = bundle.plugin_inputs.contains_key(path);
                         let vite_dependency =
-                            config.vite() && bundle.dependency_digests.contains_key(path);
+                            config.is_vite() && bundle.dependency_digests.contains_key(path);
                         let protected = reported || bundle.imported_by.contains_key(path);
                         (!vite_dependency || protected)
                             && (!path.split('/').any(|part| part == "node_modules")

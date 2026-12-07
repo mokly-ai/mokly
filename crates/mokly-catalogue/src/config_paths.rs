@@ -23,13 +23,59 @@ pub(crate) fn root_directory(
     identity: &Path,
     index: usize,
     dir: &str,
+    part: Option<usize>,
 ) -> Result<(PathBuf, PathBuf)> {
-    let setting = format!("roots[{index}].dir");
+    directory(
+        tree,
+        path,
+        node,
+        repository,
+        identity,
+        &part.map_or_else(
+            || format!("roots[{index}].dir"),
+            |part| format!("parts[{part}].roots[{index}].dir"),
+        ),
+        dir,
+        "root",
+    )
+}
+
+pub(crate) fn part_directory(
+    tree: &dyn SourceTree,
+    path: PathBuf,
+    node: Option<Node>,
+    repository: &Path,
+    identity: &Path,
+    index: usize,
+    dir: &str,
+) -> Result<(PathBuf, PathBuf)> {
+    directory(
+        tree,
+        path,
+        node,
+        repository,
+        identity,
+        &format!("parts[{index}].dir"),
+        dir,
+        "part",
+    )
+}
+
+fn directory(
+    tree: &dyn SourceTree,
+    path: PathBuf,
+    node: Option<Node>,
+    repository: &Path,
+    identity: &Path,
+    setting: &str,
+    dir: &str,
+    kind: &str,
+) -> Result<(PathBuf, PathBuf)> {
     let Some(node) = node.filter(|node| node.kind == FileKind::Directory) else {
         return Err(
             config_links::link_error(tree, &path, repository, &setting, dir).unwrap_or_else(|| {
                 invalid(format!(
-                    "{setting}: root is not an existing directory: {dir}"
+                    "{setting}: {kind} is not an existing directory: {dir}"
                 ))
             }),
         );
@@ -46,8 +92,12 @@ pub(crate) fn storybook_folder(
     repository: &Path,
     index: usize,
     folder: &str,
+    part: Option<usize>,
 ) -> Result<String> {
-    let setting = format!("roots[{index}].storybook");
+    let setting = part.map_or_else(
+        || format!("roots[{index}].storybook"),
+        |part| format!("parts[{part}].roots[{index}].storybook"),
+    );
     let path = normalize(&directory.join(folder));
     if invalid_path_text(folder) {
         return Err(invalid(format!("{setting}: path traversal {folder}")));
@@ -112,6 +162,23 @@ impl ResolvedConfig {
     /// projects this path for every check.
     pub(crate) fn local_path(&self, value: &str) -> PathBuf {
         normalize(&self.file.parent().unwrap_or(&self.repo_root).join(value))
+    }
+
+    /// The source-tree path that a part-relative value names.
+    pub(crate) fn part_local_path(&self, part: usize, value: &str) -> PathBuf {
+        normalize(&self.part_directory(part).join(value))
+    }
+
+    /// Resolve a component declaration that has already been projected to a repository path.
+    pub fn declared_repository_path(&self, value: &str) -> Option<String> {
+        let path = Path::new(value);
+        if self.parts().iter().enumerate().any(|(index, _)| {
+            let base = relative(&self.part_directory(index), &self.repo_root);
+            !base.is_empty() && (value == base || value.starts_with(&format!("{base}/")))
+        }) {
+            return Some(value.to_owned());
+        }
+        self.repository_path(path.to_str()?)
     }
 }
 

@@ -7,7 +7,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::config_postcss;
-use crate::config_types::{Config, ResolvedConfig, ViteConfig};
+use crate::config_types::{CompilerConfig, CompilerName, Config, ResolvedConfig};
 use crate::config_validation;
 use crate::diagnostic::Code;
 use crate::error::CatalogueError;
@@ -16,7 +16,11 @@ fn config(path: &str, vite: bool) -> ResolvedConfig {
     ResolvedConfig {
         input: Config {
             postcss: Some(path.into()),
-            vite: Some(ViteConfig::Flag(vite)),
+            compiler: Some(CompilerConfig::Name(if vite {
+                CompilerName::Vite
+            } else {
+                CompilerName::Mokly
+            })),
             ..Default::default()
         },
         file: "/repo/nested/mokly.config.json".into(),
@@ -51,14 +55,18 @@ fn empty_and_non_string_postcss_values_use_the_path_diagnostic() {
             .unwrap_or_else(|| value.to_string());
         for vite in [false, true] {
             let error = config_validation::parse(
-                &json!({"postcss": value, "vite": vite}).to_string(),
+                &json!({
+                    "postcss": value,
+                    "compiler": if vite { "vite" } else { "mokly" }
+                })
+                .to_string(),
                 "mokly.config.json",
             )
             .unwrap_err();
             assert_message(
                 error,
                 format!(
-                    "postcss must name a config-relative module inside repoRoot: {display}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+                    "postcss must name a base-folder-relative module inside repoRoot: {display}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
                 ),
             );
         }
@@ -82,7 +90,7 @@ fn escaping_paths_and_unsupported_suffixes_fail_without_source_access() {
             assert_message(
                 error,
                 format!(
-                    "postcss must name a config-relative module inside repoRoot: {path}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+                    "postcss must name a base-folder-relative module inside repoRoot: {path}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
                 ),
             );
         }
@@ -120,7 +128,7 @@ fn missing_non_file_and_physical_escape_have_the_catalogued_diagnostics() {
         );
         let error = config_postcss::validate(&tree, &config("../postcss.mjs", false)).unwrap_err();
         assert_message(error, if escaped {
-            "postcss must name a config-relative module inside repoRoot: ../postcss.mjs; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+            "postcss must name a base-folder-relative module inside repoRoot: ../postcss.mjs; choose an existing .ts, .mts, .js, .mjs or .cjs file"
         } else {
             "postcss module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: ../postcss.mjs"
         }.into());

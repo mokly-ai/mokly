@@ -33,20 +33,24 @@ pub(crate) fn validate(
         }
     };
     let configured: BTreeSet<_> = config
-        .input
-        .stylesheets
-        .iter()
-        .flatten()
-        .flat_map(|rule| {
-            rule.stylesheets
-                .iter()
-                .chain(rule.light_stylesheets.iter().flatten())
-                .chain(rule.dark_stylesheets.iter().flatten())
+        .stylesheet_rules()
+        .into_iter()
+        .flat_map(|(part, rule)| {
+            [
+                rule.stylesheets,
+                rule.light_stylesheets.unwrap_or_default(),
+                rule.dark_stylesheets.unwrap_or_default(),
+            ]
+            .into_iter()
+            .flatten()
+            .filter_map(move |path| {
+                (!path.starts_with('$')
+                    && !path.starts_with("http://")
+                    && !path.starts_with("https://"))
+                .then(|| config.part_repository_path(part, &path))
+                .flatten()
+            })
         })
-        .filter(|path| {
-            !path.starts_with('$') && !path.starts_with("http://") && !path.starts_with("https://")
-        })
-        .filter_map(|path| config.repository_path(path))
         .collect();
     let mut declarations = BTreeMap::new();
     for entry in catalogue
@@ -66,14 +70,16 @@ pub(crate) fn validate(
                 || path.starts_with('/')
                 || path.contains(['\\', ':', '?', '#', '\0'])
                 || path.split('/').any(|part| matches!(part, "" | "." | ".."))
-                || !(lowercase.ends_with(".css") || config.vite() && vite::stylesheet(&lowercase))
+                || !(lowercase.ends_with(".css")
+                    || config.is_vite() && vite::stylesheet(&lowercase))
             {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),
                     path: path.clone(),
                 });
             }
-            let Some(logical) = config.repository_path(path) else {
+            let part = config.part_index_for_root(entry.metadata.root_index);
+            let Some(logical) = config.part_repository_path(part, path) else {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),
                     path: path.clone(),

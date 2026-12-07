@@ -22,7 +22,7 @@ pub(crate) fn register_modules(
     names: &mut ModuleNames,
     bundle: &Bundle,
 ) -> Result<()> {
-    if config.vite() {
+    if config.is_vite() {
         return Ok(());
     }
     names
@@ -35,20 +35,20 @@ pub(crate) fn register_modules(
 /// off on every platform, because globset turns it on by default only where `\` is not
 /// a path separator, so the same pattern would match differently on Windows.
 pub(crate) struct Matchers {
-    globs: Vec<GlobMatcher>,
+    globs: Vec<(usize, GlobMatcher)>,
     routes: OnceLock<StylesheetRoutes>,
 }
 
 impl Matchers {
     pub(crate) fn new(config: &ResolvedConfig) -> Result<Self> {
         let mut matchers = Vec::new();
-        for rule in config.input.stylesheets.iter().flatten() {
+        for (part, rule) in config.stylesheet_rules() {
             match GlobBuilder::new(&rule.r#match)
                 .literal_separator(true)
                 .backslash_escape(false)
                 .build()
             {
-                Ok(glob) => matchers.push(glob.compile_matcher()),
+                Ok(glob) => matchers.push((part, glob.compile_matcher())),
                 Err(source) => {
                     return Err(invalid(
                         &rule.r#match,
@@ -101,7 +101,7 @@ pub fn local_roots(
     component_stylesheets: &BTreeMap<String, Vec<String>>,
 ) -> BTreeMap<String, StylesheetRoot> {
     let mut roots = BTreeMap::new();
-    for rule in config.input.stylesheets.iter().flatten() {
+    for (part, rule) in config.stylesheet_rules() {
         for path in rule
             .stylesheets
             .iter()
@@ -111,7 +111,7 @@ pub fn local_roots(
             if external(path) || path.starts_with('$') {
                 continue;
             }
-            let Some(logical) = config.repository_path(path) else {
+            let Some(logical) = config.part_repository_path(part, path) else {
                 continue;
             };
             roots.entry(logical.clone()).or_insert(StylesheetRoot {
@@ -125,7 +125,7 @@ pub fn local_roots(
     }
     for paths in component_stylesheets.values() {
         for path in paths {
-            let Some(logical) = config.repository_path(path) else {
+            let Some(logical) = config.declared_repository_path(path) else {
                 continue;
             };
             roots.entry(logical.clone()).or_insert(StylesheetRoot {
@@ -171,16 +171,15 @@ pub(crate) fn links<'a>(
     let mut links = Vec::new();
     let mut shared = Vec::new();
     let mut specific = Vec::new();
-    for (rule, matcher) in config
-        .input
-        .stylesheets
-        .iter()
-        .flatten()
-        .zip(&matchers.globs)
-    {
+    let mut matched_part = 0;
+    for (rule, matcher) in config.stylesheet_rules().into_iter().zip(&matchers.globs) {
+        let (part, rule) = rule;
+        let (matcher_part, matcher) = matcher;
+        debug_assert_eq!(part, *matcher_part);
         if !matcher.is_match(format!("{path}/index.html")) {
             continue;
         }
+        matched_part = part;
         shared = rule.stylesheets.clone();
         specific = match scheme {
             ColorScheme::Light => rule.light_stylesheets.clone().unwrap_or_default(),
@@ -196,7 +195,7 @@ pub(crate) fn links<'a>(
             if external(path) {
                 Some(path.clone())
             } else {
-                config.repository_path(path)
+                config.part_repository_path(matched_part, path)
             }
         })
         .collect();
@@ -212,7 +211,7 @@ pub(crate) fn links<'a>(
             })
             .filter(|path| {
                 config
-                    .repository_path(path)
+                    .declared_repository_path(path)
                     .is_some_and(|logical| !configured.contains(&logical))
             })
             .cloned()
@@ -235,7 +234,8 @@ pub(crate) fn links<'a>(
         let href = if external(&path) {
             path
         } else if let Some(css) = config
-            .repository_path(&path)
+            .part_repository_path(matched_part, &path)
+            .or_else(|| config.declared_repository_path(&path))
             .and_then(|logical| registered.local.get(&logical))
         {
             routes::relative(route, css)

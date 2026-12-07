@@ -56,41 +56,44 @@ pub(crate) fn attempt(
         dependency_roots(side),
         side.repository_roots
     );
-    if config.vite() {
+    if config.is_vite() {
         settings.push_str(":vite:");
         settings.push_str(&side.source_root.to_string_lossy());
         settings.push_str(&format!(":{:?}", side.vite_inputs));
     }
-    let postcss = config.postcss().filter(|_| !config.vite()).map(|module| {
-        let released = {
-            let mut cache = runtime
-                .css
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            cache.purge();
-            cache.releases.clone()
-        };
-        let lease = Arc::new(ContextLease::new(
-            side.context.clone(),
-            settings.clone(),
-            runtime.pool.clone(),
-            released,
-        ));
-        runtime.track_head_context(&lease);
-        Arc::new(PostCss {
-            usage: runtime.dependency_usage.clone(),
-            lease,
-            pool: runtime.pool.clone(),
-            tree: tree.clone(),
-            inventory_tree: runtime.inventory_tree.clone(),
-            root: config.repo_root.clone(),
-            side: side.clone(),
-            module,
-            cache: runtime.css.clone(),
-            turns: Turns::default(),
-            module_digests: Default::default(),
-        })
-    });
+    let postcss = config
+        .postcss()
+        .filter(|_| !config.is_vite())
+        .map(|module| {
+            let released = {
+                let mut cache = runtime
+                    .css
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner());
+                cache.purge();
+                cache.releases.clone()
+            };
+            let lease = Arc::new(ContextLease::new(
+                side.context.clone(),
+                settings.clone(),
+                runtime.pool.clone(),
+                released,
+            ));
+            runtime.track_head_context(&lease);
+            Arc::new(PostCss {
+                usage: runtime.dependency_usage.clone(),
+                lease,
+                pool: runtime.pool.clone(),
+                tree: tree.clone(),
+                inventory_tree: runtime.inventory_tree.clone(),
+                root: config.repo_root.clone(),
+                side: side.clone(),
+                module,
+                cache: runtime.css.clone(),
+                turns: Turns::default(),
+                module_digests: Default::default(),
+            })
+        });
     let context = postcss.as_ref().map(|postcss| postcss.lease.clone());
     let base = CapturingCompiler {
         tree: tree.clone(),
@@ -103,7 +106,7 @@ pub(crate) fn attempt(
         side: side.clone(),
         deferred_sources: Some(tree.clone()),
     };
-    let compiler: Arc<dyn RootCompiler> = if config.vite() {
+    let compiler: Arc<dyn RootCompiler> = if config.is_vite() {
         let transform = ViteStylesheets::new(runtime, config, side);
         settings.push_str(&format!(":{:?}", transform.standalone_roots()));
         Arc::new(ViteRootCompiler {
@@ -121,7 +124,7 @@ pub(crate) fn attempt(
         runtime.styles.clone(),
     )
     .with_head(runtime.head_styles.clone().unwrap_or_default());
-    let compiler = Arc::new(if config.vite() {
+    let compiler = Arc::new(if config.is_vite() {
         compiler.with_vite_env(runtime)
     } else {
         compiler

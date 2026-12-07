@@ -19,11 +19,12 @@ fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
     for vite in [false, true] {
         let mut fixture = consumer();
         fixture.runtime = Arc::new((*fixture.runtime).clone().with_stylesheet_watching());
+        let compiler = if vite { "\"vite\"" } else { "\"mokly\"" };
         fixture.write(
             "mokly.config.json",
             &format!(
                 r#"{{
-                    "vite":{vite},
+                    "compiler":{compiler},
                     "renderer":"renderer.tsx",
                     "roots":[
                         {{"dir":"specs"}},
@@ -83,11 +84,12 @@ fn package_root_preview(vite: bool) {
     const FOLDER: &str = "packages/ui/node_modules/shared-preview";
     const ROUTE: &str = "styles/node_modules/dot-mokly-roots/1/shared-preview/preview.ts.css";
     let fixture = consumer();
+    let compiler = if vite { "\"vite\"" } else { "\"mokly\"" };
     fixture.write(
         "mokly.config.json",
         &format!(
             r#"{{
-                "vite":{vite},
+                    "compiler":{compiler},
                 "moduleResolution":{{"packageRoots":["packages/ui"]}},
                 "roots":[{{"dir":"specs","storybook":"{FOLDER}"}}]
             }}"#,

@@ -19,7 +19,7 @@ pub(crate) fn vite_setup(
     runtime: &Runtime,
     config: &ResolvedConfig,
 ) -> Option<Arc<ViteSetupInputs>> {
-    if !config.vite() {
+    if !config.is_vite() {
         return None;
     }
     let last = runtime.vite_inventory(config);
@@ -43,7 +43,7 @@ pub(crate) fn vite_setup(
         rebuild_files,
         storybook_folders,
         entry_folders: Default::default(),
-        config: config.modules.vite_config.clone(),
+        config: config.modules.compiler_config.clone(),
         base_env,
     }))
 }
@@ -55,7 +55,7 @@ impl Runtime {
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .as_ref()
-            .filter(|(file, _)| config.vite() && file == &config.file)
+            .filter(|(file, _)| config.is_vite() && file == &config.file)
             .and_then(|(_, generation)| generation.upgrade())
     }
 }
@@ -77,7 +77,7 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .collect();
     }
     Bundle {
-        vite: config.vite(),
+        vite: config.is_vite(),
         vite_inputs,
         evaluation: None,
         entry_files: files
@@ -118,7 +118,7 @@ pub(crate) fn cache_key(
         })
         .collect();
     let input = config.render_key_settings();
-    match serde_json::to_vec(&(params, input.roots, roots)) {
+    match serde_json::to_vec(&(params, input, roots)) {
         Ok(bytes) => Ok(digest(&bytes)),
         Err(source) => Err(InternalError::Json { source }.into()),
     }
