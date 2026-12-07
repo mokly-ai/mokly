@@ -251,7 +251,7 @@ impl CatalogueAssembler {
             .as_ref()
             .map(|publication| publication.metadata(changes))
             .transpose()?;
-        identity::finalize(&mut index, &mut details, &mut writer)?;
+        identity::finalize(&mut index, &mut details, &mut writer, input.generation)?;
         writer.write(
             &namespace::viewer("deployment.json"),
             &identity::json(&DeploymentFileV1 {

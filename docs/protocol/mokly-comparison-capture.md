@@ -1,21 +1,17 @@
 # Base And Head Capture
 
+Status: A build without Changes still captures the head before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) removes that head capture.
+
 This page expands the [comparison serving contract](./mokly-comparison-serving.md).
 
 A capture holds one side's rendered views within its own 256 MiB bound beside
 the render cache. A later read of a kept view restores it without a render.
-Serve captures each base that it prepares, and it can reuse a kept base
-without another capture. A build with Changes of `build` or `publish` captures
-no side. It reads, compares, and writes each view in the
-[view pass](./mokly-build-pass.md). When its base preparation makes Changes
-unavailable, it captures the head as a build without Changes does. A build
-without Changes captures the head
-once during the build check, and the output reads the head capture.
-Decision: in a build without Changes, the head has its own capture, so a later
-read restores each kept head view without a render. A larger render cache and
-bounded render batches were rejected. A cache that the head exceeds still
-thrashes, and batches still render each document several times. The
-[view pass decision](./mokly-build-pass.md#order) covers a build with Changes.
+Only Serve captures, and it captures only its base. Serve captures each base
+that it prepares, and it can reuse a kept base without another capture.
+`build` and `publish` capture no side. With or without Changes, they read,
+validate, and write each view in the [view pass](./mokly-build-pass.md). The
+[scope of the view pass](./mokly-build-pass.md#scope) holds the decision that
+no build keeps a head capture.
 
 Route order is the byte order of the view routes. A capture takes each view at
 its turn in route order, whatever order the renders end in. At that turn, it
@@ -68,13 +64,3 @@ that fits the final capacity, was rejected, because it adds renders when memory
 is tight. The default [large fixture](./mokly-timings.md#scale-fixture) does not
 need that pass, because each side keeps every view within about a third of the
 bound.
-
-In a build without Changes, the output reads the head views through a window
-of twice the worker count. A build with Changes uses the
-[window of the view pass](./mokly-build-pass.md#window) instead. A
-view that neither the capture nor the render cache holds renders on a worker,
-and the sidecar capacity limits how many render at once. The output writes the
-views in route order, so its bytes and its first error do not depend on the
-window. Decision: the output reads its views in a window. One view at a time
-was rejected, because most views of a large catalogue then render on one
-sidecar.
