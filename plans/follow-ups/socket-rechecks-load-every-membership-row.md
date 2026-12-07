@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/authentication-records-activity-for-every-caller.md`: the same code. Both items change `check` in `crates/mkc-api/src/live/access.rs`, that item the session half and this item the role half. One branch can do both, or one rebases on the other. The live route tests under `crates/mkc-api/tests/live/` keep guarding the session half through each option here. Under C or E, move those tests to the new check path.
   - `plans/follow-ups/github-policy-log-says-organization.md`: a shared wider fix. Its option C, one `member_role(queries, workspace, actor)` helper for the copies of the workspace membership lookup, is part of option D here. Its own question, the text of one log line, stays apart.
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same recheck load. That item closes the sockets of build cards that no notice can change, so fewer rechecks run. This item lowers the cost of each recheck. Neither waits for the other.
 - **Recommendation:** B. Sockets already reach `ProjectReader` through `member_role`, so B fixes both transports in one function and keeps one access rule. D best protects the codebase, because it also removes the seven other copies of the full-list pattern.
 - **Action:** fix after merge, apply B, because it changes shared authorization queries and their REST callers.
