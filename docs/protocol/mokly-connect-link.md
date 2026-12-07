@@ -1,5 +1,7 @@
 # Mokly Connect Link
 
+Status: The refusal of a `hostOrigin` that Serve does not admit is not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds it.
+
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
 that issues connect codes and shows the screens and the agent sessions of the
@@ -7,9 +9,8 @@ machine to its readers. The machine dials out to the host, so it needs no
 open port and no public address. To accept links, a host needs only this page
 and the [agent-runner protocol](https://github.com/Firna-AI/agent-runner).
 
-Decision: one public protocol for every host and every machine. A private
-protocol of one hosted service was rejected, because Mokly never depends on a
-hosted service.
+Decision: one public protocol for every host and every machine, because
+Mokly never depends on a hosted service. A private protocol was rejected.
 
 ## Sequence
 
@@ -63,8 +64,9 @@ answer, not a read with no limit, so that a long value cannot fill memory.
 scheme is `wss:` for an `https:` endpoint, and `ws:` for an `http:` endpoint.
 Decision: the link token goes only to the origin of the endpoint, as the
 [upload exchange](./mokly-upload-exchange.md#upload-exchange) keeps a
-publishing token on its origin. `hostOrigin` is a scheme, a host and an
-optional port, with no path. `viewerUrl` uses `https:`, or `http:` only on a
+publishing token on its origin. `hostOrigin` is a valid host origin under
+[the option of Serve](./mokly-serve-host.md#the-option), so the serve of the
+machine admits it. `viewerUrl` uses `https:`, or `http:` only on a
 loopback host. A 200 answer that breaks these rules is a refusal.
 
 The exchange follows no redirect. It times out after 30 seconds, the read of
