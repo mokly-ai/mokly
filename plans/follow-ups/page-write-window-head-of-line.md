@@ -10,7 +10,7 @@
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
-  `docs/protocol/mokly-comparison-capture.md:72-80`, and
+  the section "Window" of `docs/protocol/mokly-build-pass.md`, and
   `docs/protocol/mokly-build-pass.md:84-91`.
 - **Reason:** Every option that removes the block changes a window rule of a
   protocol doc, and the measured gain is small.
@@ -48,10 +48,10 @@
 - **Background:**
   - `docs/protocol/mokly-export.md:139-140` holds at most twice the worker
     count of rendered views in the assembly of a head-only build.
-  - `docs/protocol/mokly-comparison-capture.md:72-78` makes that output read
-    the head views through a window of twice the worker count and write them
-    in route order, "so its bytes and its first error do not depend on the
-    window".
+  - The section "Window" of `docs/protocol/mokly-build-pass.md` makes that
+    output read the head views through a window of twice the worker count and
+    write them in route order, "so its bytes and its first error do not depend
+    on the window".
   - The view pass of a build with Changes reads, compares, and writes each
     view through `comparison_stream::parallel` too, but on its own pass
     threads, twice the worker count, and with a window of four views for each
@@ -126,10 +126,10 @@
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. B changes the window rules of
-    `docs/protocol/mokly-export.md:139-140` and
-    `docs/protocol/mokly-comparison-capture.md:72-78`. It also changes the
-    decision at lines 78-80 of the capture page. B leaves the view pass of a
-    build with Changes as it is. Effort: Medium.
+    `docs/protocol/mokly-export.md:139-140` and of the section "Window" of
+    `docs/protocol/mokly-build-pass.md`. It also changes the window decision of
+    that section. B leaves the view pass of a build with Changes as it is.
+    Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
@@ -186,7 +186,6 @@
     Its option D keeps embed bytes with each view in the window of the view
     pass, and option D here puts a byte bound on the views that wait in that
     window.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build
@@ -194,5 +193,6 @@
   its loss. After the head-only work that Cal chose on 2026-12-05, B has
   nothing left to fix, so weigh D again when that work lands.
 - **Action:** ask the user, because B changes the window rules of
-  `docs/protocol/mokly-export.md` and `docs/protocol/mokly-comparison-capture.md`,
-  and no recorded user decision covers that change.
+  `docs/protocol/mokly-export.md` and of the section "Window" of
+  `docs/protocol/mokly-build-pass.md`, and no recorded user decision covers
+  that change.

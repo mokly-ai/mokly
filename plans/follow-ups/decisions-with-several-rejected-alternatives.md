@@ -1,0 +1,41 @@
+# A decision with several rejections has no shape
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-06, from branch `calummoore/docs-pages-state-recorded-answers-qig7`: the blocked wider fix of review finding 7 of round 2.
+- **Location:**
+  - The rule: the bullet "A decision in force stands next to the requirement that it explains" in the section "Protocol docs (`docs/protocol`), the specs" of the shared `documentation` skill, in the repository `Firna-AI/skills` at `skills/documentation/SKILL.md`.
+  - The eleven paragraphs with three or more sentences that start with "Rejected:": `docs/protocol/cloud/cloud-build-lifecycle.md:235`, `docs/protocol/cloud/cloud-build-template.md:113`, `docs/protocol/mokly-base-preparation.md:28`, `:202`, and `:231`, the decision on a read capacity of one in the section "Slot Read Limits" of `docs/protocol/mokly-build-pass.md`, `docs/protocol/mokly-eager-base-preparation.md:190`, `docs/protocol/mokly-imported-styles.md:86`, `docs/protocol/mokly-sidecar-memory.md:49`, `docs/protocol/mokly-sidecar-return-warmup.md:148`, and `docs/protocol/mokly-sidecar-root-scheduling.md:77`.
+- **Reason:** Each option changes a rule of a shared skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Decision in force:** the text next to a requirement on a protocol page that gives the choice, the rejected alternative, and the reason.
+  - **Cal and the task message:** Cal is the maintainer of Mokly. On 2026-12-06 the performance orchestrator, the agent session that runs the performance work for Cal, sent the task message of the branch above. It says that Cal decides each change of a shared skill.
+- **Background:**
+  - The `documentation` skill says: "A decision in force stands next to the requirement that it explains. Give the choice, the rejected alternative, and the reason, in one or two sentences. Its purpose is to stop an agent from proposing the rejected alternative again." It names one rejected alternative. It does not say how a decision gives several.
+  - The rule entered the skill on 2026-10-17, in `Firna-AI/skills` #20, commit `f410bcb`. The first sentence that starts with "Rejected:" on a protocol page came after it.
+  - On `main`, 50 paragraphs on 17 protocol pages hold two or more sentences that start with "Rejected:", and 11 of them hold three or more. Most give one such sentence for each alternative: "Decision: X. Rejected: Y, because Z. Rejected: W, because V." Some of these paragraphs hold two decisions, such as the three paragraphs of `docs/protocol/mokly-base-preparation.md`.
+  - Many more paragraphs give several alternatives in a second form: "Y was rejected, because Z." With both forms, more than 120 paragraphs on more than 55 protocol pages give two or more alternatives.
+  - The review of the branch above found four new decisions with four or five "Rejected:" sentences each. Its finding check recommended a shape that meets the rule and keeps every alternative: the choice and its reason in one sentence, then one sentence that starts with "Rejected:", names each alternative with a short reason, and groups the alternatives that share a reason. The branch gave its four decisions that shape. `docs/protocol/mokly-runtime.md:61-63` already gives four alternatives in one "Rejected:" sentence.
+- **Problem:** The skill gives no shape for a decision with several rejected alternatives. So 50 paragraphs on 17 pages give one sentence for each alternative, against the limit of one or two sentences, and more paragraphs use a second form.
+- **Impact if no action:** Each new decision with several alternatives breaks the limit, and each review can raise the same finding again.
+- **Root question:** How does a decision in force give several rejected alternatives, so that it stays short and an agent does not propose any of them again?
+- **Options:**
+  - **A.** Make the `documentation` skill give one shape: the choice and its reason in one sentence, then one "Rejected:" sentence that names each alternative with a short reason and groups the alternatives that share a reason. Change a paragraph of either form when a later change touches its page. Cost: a long "Rejected:" sentence is dense, and it needs semicolons or relative clauses to keep the alternatives apart. A pull request in `Firna-AI/skills`. Effort: Small.
+  - **B.** Make the `documentation` skill allow one short sentence for each rejected alternative, as most of the 50 paragraphs do, and keep "one or two sentences" for a decision with one alternative. Cost: a decision with several alternatives grows, and many protocol pages are near their cap of 250 lines. A pull request in `Firna-AI/skills`. Effort: Small.
+  - **C.** Make the `documentation` skill keep on the page only the one or two alternatives that an agent is most likely to propose again, and leave the others in the plan and the pull request description. Cost: someone must judge which alternatives to keep, and an agent can propose a dropped alternative again. A pull request in `Firna-AI/skills`. Effort: Small.
+- **Left out:**
+  - Change nothing: each review can raise the finding again, which fails the goal.
+  - A list of the rejected alternatives below the decision: it is still a decision of more than two sentences, and it takes more lines than either option.
+  - A lint that counts the sentences of a decision: it tests doc prose, which the `testing` skill says never gets a test, and a new lint needs the user.
+  - A separate page or section for the rejected alternatives: it breaks the rule that a decision stands next to its requirement.
+- **Wider fix:** Each option. Each makes the rule exact for every page.
+- **Previous examples:** The 50 paragraphs on `main` above, and the four decisions that the review of the branch above found.
+- **Related:**
+  - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: the same section of the same skill. That item asks whether a decision in force gives its date and its decider. One pull request to the skills repository can carry both answers. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same text. Its step 2 gives each of its two answers as a decision in force with its rejected options, so the answer here gives the shape of that text. Neither item waits for the other.
+  - Weak links, the same lines: `plans/follow-ups/view-pass-end-peak-memory.md` cites `docs/protocol/mokly-sidecar-memory.md:49-56`, `plans/follow-ups/eager-base-competes-with-head-usage.md` cites `docs/protocol/mokly-eager-base-preparation.md:192-194`, and `plans/follow-ups/store-served-startup-head-slots.md` cites `docs/protocol/mokly-sidecar-return-warmup.md:152`. A rewrite under A moves these lines. Neither item waits for the other.
+- **Recommendation:** A. It keeps every alternative next to its requirement within the limit, and the four decisions of the branch above show that it fits the pages.
+- **Action:** ask the user, because each option changes a rule of the shared `documentation` skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.
