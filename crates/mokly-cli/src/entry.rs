@@ -157,9 +157,9 @@ pub(super) fn prepare_connect_environment() -> Option<String> {
     unsafe {
         env::remove_var("MOKLY_CONNECT_CODE");
         env::remove_var("MOKLY_ENDPOINT");
-        for (name, additional_separator) in SEARCH_PATHS {
+        for (name, form) in SEARCH_PATHS {
             if let Some(value) = env::var_os(name) {
-                match absolute_entries(&value, additional_separator) {
+                match absolute_entries(&value, form) {
                     Some(entries) => env::set_var(name, entries),
                     None => env::remove_var(name),
                 }

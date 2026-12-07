@@ -21,6 +21,8 @@ mod http;
 mod lifecycle_fixture;
 #[path = "connect/lifecycle_tests.rs"]
 mod lifecycle_tests;
+#[path = "connect/native_dependency_tests.rs"]
+mod native_dependency_tests;
 #[path = "connect/origin_tests.rs"]
 mod origin_tests;
 #[path = "connect/process_fixture.rs"]
