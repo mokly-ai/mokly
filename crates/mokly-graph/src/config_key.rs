@@ -40,3 +40,7 @@ pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
     let data = json!({"config":settings,"file":relative(&config.file,&config.repo_root),"roots":roots,"inputs":inputs,"version":version});
     data_key(NodeKind::Config, data)
 }
+
+#[cfg(test)]
+#[path = "_tests_/config_key_tests.rs"]
+mod config_key_tests;

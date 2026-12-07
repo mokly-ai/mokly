@@ -70,3 +70,21 @@ fn component_declarations_keep_typed_schema_prop_slot_control_and_element_errors
             .any(|issue| issue.code == Code::ComponentSlots)
     );
 }
+
+#[test]
+fn component_stylesheets_resolve_from_the_component_part_base_folder() {
+    let consumer = Consumer::new();
+    consumer.write(
+        "mokly.config.json",
+        r#"{"parts":[{"dir":"package","roots":[{"dir":"specs"}],"renderer":"../renderer.tsx","postcss":"../postcss.mjs","stylesheets":[{"match":"**","stylesheets":["$componentStylesheets"]}]}]}"#,
+    );
+    consumer.write(
+        "package/specs/extra.mockup.tsx",
+        "import {defineComponent} from '@mokly/mokly'; export default defineComponent({title:'Extra',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},stylesheets:['css/extra.css'],render:()=> <p>Extra</p>});",
+    );
+    consumer.write("package/css/extra.css", ".extra { color: teal; }");
+    let generation = consumer.generation(consumer.prepare().unwrap());
+    let rendered = generation.render("extra/index.mobile.html").unwrap();
+    let html = String::from_utf8_lossy(&rendered.bytes);
+    assert!(html.contains("extra.css"), "{html}");
+}

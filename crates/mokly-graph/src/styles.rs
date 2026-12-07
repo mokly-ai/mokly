@@ -233,11 +233,12 @@ pub(crate) fn links<'a>(
     for path in ordered {
         let href = if external(&path) {
             path
-        } else if let Some(css) = config
-            .part_repository_path(matched_part, &path)
-            .or_else(|| config.declared_repository_path(&path))
-            .and_then(|logical| registered.local.get(&logical))
-        {
+        } else if let Some(css) = registered.local.get(&path).or_else(|| {
+            config
+                .part_repository_path(matched_part, &path)
+                .or_else(|| config.declared_repository_path(&path))
+                .and_then(|logical| registered.local.get(&logical))
+        }) {
             routes::relative(route, css)
         } else {
             continue;

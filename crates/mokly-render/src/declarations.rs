@@ -113,7 +113,7 @@ pub(crate) fn validate(
                 });
             } else {
                 seen.insert(node.identity, path.clone());
-                paths.push(path.clone());
+                paths.push(logical);
             }
         }
         if !paths.is_empty() {
