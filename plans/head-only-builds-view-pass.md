@@ -337,11 +337,6 @@ Depends on: 5
 - [ ] Update each follow-up item that names the deleted code or the
       follow-up item. Delete each item that this change fixes. Run the fresh
       check of the `plans` skill over the changed items.
-- [ ] Add the follow-up item of the build of `main` that its memory limit
-      stopped on 2026-12-07: Conductive at `fa86dd8b1` with the base
-      `1b50a5d43~1`, which has no Mokly configuration, at
-      `MemoryMax=6800M`, during `finding changes`. Add the facts of the E2B
-      diagnostic that the performance orchestrator sends.
 - [ ] Delete `plans/follow-ups/head-only-builds-view-pass.md`.
 
 ## Milestone 7: Verification
