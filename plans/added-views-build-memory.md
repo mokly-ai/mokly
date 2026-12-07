@@ -112,6 +112,14 @@ of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
   ambiguity diagnostic, and no later pass changes.
 - The guard runs in each iteration of the identical pass, with the candidates
   of that iteration. `move_similarity::apply` keeps its own guard.
+- A signature that the guard skips can no longer fail move pairing. My call:
+  `move_similarity::apply` already asks for no evidence when no candidate
+  exists, so the evidence of an entry that cannot pair is not part of the
+  contract. The view pass reads every view, so a composition failure of such
+  a view still fails there: in the head validation for a head view, and in
+  the base validation of the unpaired base views for a removed entry. Only
+  the step that reports the failure changes. A resource read that only move
+  pairing made for such an entry no longer runs.
 
 ### The build keeps one copy of the rule records
 
@@ -206,19 +214,27 @@ change keeps.
 
 Depends on: 1
 
-- [ ] Red tests in `crates/mokly-compare/src/_tests_/moves_tests.rs`, with a
-      `MoveEvidence` double that counts the signature calls:
-  - [ ] `an_added_entry_with_no_removed_candidate_renders_no_signature`: a
+- [x] Red tests in `crates/mokly-compare/src/_tests_/move_guard_tests.rs`,
+      because `moves_tests.rs` would pass 300 lines, with a `MoveEvidence`
+      double that counts the signature calls:
+  - [x] `an_added_entry_with_no_removed_candidate_renders_no_signature`: a
         base with "home" and a head with "home" and "new" pair nothing and ask
         for no signature.
-  - [ ] `entries_of_different_kinds_render_no_signature`: a removed page and
+  - [x] `entries_of_different_kinds_render_no_signature`: a removed page and
         an added screen pair nothing and ask for no signature on either side.
-  - [ ] `a_component_parent_with_only_removed_variants_renders_no_signature`:
+  - [x] `a_component_parent_with_only_removed_variants_renders_no_signature`:
         an added component parent and a removed component variant ask for no
         signature.
-- [ ] Add the guard to `identical()` in `crates/mokly-compare/src/moves.rs`.
-- [ ] Break the guard on purpose, see each new test fail, and restore it.
-- [ ] Run `cargo nextest run -p mokly-compare`.
+- [x] Add the guard to `identical()` in `crates/mokly-compare/src/moves.rs`.
+- [x] Update `a_nonmatching_declaration_blocks_every_later_signal` in
+      `moves_tests.rs`. Its double expected a signature of the removed entry,
+      which now has no partner, so it now expects no evidence call.
+- [x] Break each condition of the guard on purpose, see a new test fail each
+      time, and restore it.
+- [x] Run `cargo nextest run -p mokly-compare`.
+
+Evidence: `.context/added-views-build-memory/red/milestone-2-before.txt` and
+`.context/added-views-build-memory/red/milestone-2-break.txt`.
 
 ## Milestone 3: The build keeps one copy of the rule records
 
