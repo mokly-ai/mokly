@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from the review of branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, outside the scope. Narrowed on 2026-12-04 by items 307 and 308 of the same branch.
-- **Location:** `infra/helm/mokly-cloud/templates/services.yaml:37-40`, `infra/helm/mokly-cloud/templates/workloads.yaml:26` and `:67`, `infra/helm/mokly-cloud/templates/_network.tpl:4-9`, `infra/scripts/render-values.py:130-132`, `infra/helm/tests/check.py:211-227`, `infra/helm/tests/connect_contract.py:31-33`, and the five goldens under `infra/helm/tests/golden/`.
+- **Location:** `infra/helm/mokly-cloud/templates/services.yaml:37-40`, `infra/helm/mokly-cloud/templates/workloads.yaml:26` and `:67`, `infra/helm/mokly-cloud/templates/_network.tpl:4-9`, `infra/helm/mokly-cloud/templates/_helpers.tpl:107-112` (the connect port checks of `mkc.validate`, which option B extends), `infra/scripts/render-values.py:130-132`, `infra/helm/tests/check.py:211-227`, `infra/helm/tests/connect_contract.py:31-33`, and the five goldens under `infra/helm/tests/golden/`.
 - **Reason:** The fixed health check port has been on `origin/main` since commit `5cba4dc4b` of 2026-11-20, and only the main preview can prove a change of the health checks, after a merge.
 - **Category:** Product bug.
 
@@ -18,7 +18,7 @@
   - Commit `5cba4dc4b` added the health check port on 2026-11-20. Commit `10b8cdcbc` of the branch that found this problem added the `api-connect` Service and its BackendConfig, whose health check also probes `api.port`.
   - The Deployments roll out with `maxUnavailable: 0, maxSurge: 1`, at `workloads.yaml:26`. So old pods serve until their replacements are ready, and Kubernetes keeps old pods ready.
   - The API port is 8080 in `infra/helm/mokly-cloud/values.yaml:74`, and no environment overrides it.
-  - `mkc.validate` in `infra/helm/mokly-cloud/templates/_helpers.tpl` fails the render when `api.connectPort` equals `api.port`, or equals 9090, the health port of the Cloud SQL proxy, in Cloud SQL mode. Cal chose that check on 2026-12-06, as option D of decision 208 of the Mokly Connect plan. The same helper also fails the render of a PR preview whose `api.port` is not 8080.
+  - `mkc.validate` in `infra/helm/mokly-cloud/templates/_helpers.tpl:107-112` fails the render when `api.connectPort` equals `api.port`, or equals 9090, the health port of the Cloud SQL proxy, in Cloud SQL mode. Cal chose that check on 2026-12-06, as option D of decision 208 of the Mokly Connect plan. The same helper also fails the render of a PR preview whose `api.port` is not 8080.
   - `infra/scripts/render-values.py:130-132` takes the port of the app and of the catalogue from `MKC_APP_CONFIG` and `MKC_CATALOGUE_CONFIG`. The release jobs set them from the repository variables of the same names and run `infra/scripts/rollout.sh`, at `.github/workflows/deploy.yml:566-567` for the main preview and `:909-910` for production.
   - The plan jobs set them from `MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_MAIN_PREVIEW_CATALOGUE_CONFIG`, at `deploy.yml:303-304`, and from `MKC_PRODUCTION_APP_CONFIG` and `MKC_PRODUCTION_CATALOGUE_CONFIG`, at `:641-642`. The repository does not show the values of these variables.
   - `infra/scripts/rollout.sh:91` adds `--rollback-on-failure` to each normal upgrade, and `:106-110` runs `helm rollback` when the smoke check after a normal rollout fails.
