@@ -8,9 +8,10 @@
  * scrolls Inspect to its Selection section, and only Inspect: the shell
  * around it and the host's page stay in place. A request that arrives while
  * another tab shows, such as a frame chosen in the Browse tab's Variants,
- * waits until Inspect shows, so the shown tab keeps its place. While the
- * element details of the frame that Inspect lists load, Selection says so
- * below its head.
+ * waits until Inspect shows, so the shown tab keeps its place. Selection
+ * takes the element-details line of the frame that Inspect lists from the
+ * rule of the Layers head, so it says that element details load, or that a
+ * selected instance's frame has none, below its head.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -22,7 +23,7 @@ import {
 } from "@mokly/ui/inspect-selection";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
-import { useElementDetailsLoading } from "./element_details_loading.js";
+import { useElementDetailsLine } from "./element_details_line.js";
 import { scrollToStartWithin } from "./scroll_within.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
@@ -41,6 +42,8 @@ export interface WorkspaceInspectModel {
    * the first frame that the canvas draws.
    */
   frame: CanvasFramePlan | undefined;
+  /** Select the holding component of a selected element, from its chip. */
+  onSelectHolder?: (() => void) | undefined;
   props: InspectFoldModel;
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
@@ -61,7 +64,7 @@ export function workspaceInspectable(data: WorkspaceData): boolean {
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
   const { reveal, shown } = model;
-  const loading = useElementDetailsLoading(model.frame);
+  const elementDetails = useElementDetailsLine(model.frame);
   // The last request that scrolled Selection. A hidden Selection has no
   // box, so a request waits while Inspect hides.
   const revealed = useRef(0);
@@ -74,7 +77,8 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   return (
     <InspectPanel>
       <InspectSelection
-        elementDetailsLoading={loading}
+        elementDetails={elementDetails}
+        onSelectHolder={model.onSelectHolder}
         sectionRef={selection}
         selection={model.selection}
       />

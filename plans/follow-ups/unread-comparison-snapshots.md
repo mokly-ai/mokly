@@ -385,6 +385,7 @@
     and stores it with each deferred document, and it removes the
     `equal_bytes` parameter of `comparison_files::same_document`, which B and
     D here change. A branch that does one should check the other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-build-pass.md:173` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes

@@ -91,11 +91,47 @@ export function requireElementNumbers(
     throw new FrameError("missing-instance");
 }
 
+/** An element's name: its tag, and its first class after a dot. */
 export function elementName(map: ElementMapV1, number: number): string {
-  const [tag, , , , , className] = map.rows[number]!;
-  const firstClass =
-    className === null
-      ? undefined
-      : map.strings[className]?.match(/[^\t\n\f\r ]+/)?.[0];
-  return firstClass ? `${map.strings[tag]}.${firstClass}` : map.strings[tag]!;
+  const [firstClass] = elementClasses(map, number);
+  const tag = elementTag(map, number);
+  return firstClass ? `${tag}.${firstClass}` : tag;
+}
+
+/** The tag of an element of the map, such as `button`. */
+export function elementTag(map: ElementMapV1, number: number): string {
+  return map.strings[map.rows[number]![0]]!;
+}
+
+/** The authored `id` of an element of the map, if it has one. */
+export function elementId(
+  map: ElementMapV1,
+  number: number,
+): string | undefined {
+  const id = map.rows[number]![4];
+  return id === null ? undefined : map.strings[id];
+}
+
+/** The classes of an element's authored `class`, in their order. */
+export function elementClasses(
+  map: ElementMapV1,
+  number: number,
+): readonly string[] {
+  const className = map.rows[number]![5];
+  if (className === null) return [];
+  return map.strings[className]?.match(/[^\t\n\f\r ]+/g) ?? [];
+}
+
+/**
+ * The element's own line: the path and the line of its start tag, which the
+ * map records only for an element that an HTML file authored.
+ */
+export function elementLine(
+  map: ElementMapV1,
+  number: number,
+): { path: string; line: number } | undefined {
+  const source = map.rows[number]![6];
+  if (source === null) return undefined;
+  const path = map.strings[source[0]];
+  return path === undefined ? undefined : { path, line: source[1] };
 }

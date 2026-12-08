@@ -214,6 +214,33 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
   }
 });
 
+test("the hover outline under a resting pointer shows in Inspect, and a new render in the Browse tab, then in Changes, shows none", async (t) => {
+  const { node, seen, view } = workspaceInShell(t);
+  try {
+    await act(flush);
+    const [session] = seen.registry!.values();
+    assert.ok(session);
+    const box = { x: 5, y: 6, width: 70, height: 20 };
+    act(() =>
+      seen.registry!.emit(session, {
+        type: "hover",
+        key: "toolbar",
+        boxes: [box],
+      }),
+    );
+    await act(flush);
+    // Without a selection, the canvas draws only the outline over a frame.
+    const outlined = [seen.views!.canvas.overlay !== undefined];
+    for (const mode of ["browse", "changes"] as const) {
+      view.rerender(node(mode));
+      outlined.push(seen.views!.canvas.overlay !== undefined);
+    }
+    assert.deepEqual(outlined, [true, false, false]);
+  } finally {
+    view.unmount();
+  }
+});
+
 test("a highlight label selects its instance and selects Inspect from the Browse tab and from Changes", async (t) => {
   const { node, plan, seen, view } = workspaceInShell(t);
   try {

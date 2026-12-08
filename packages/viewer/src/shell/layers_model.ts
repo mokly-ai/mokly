@@ -6,9 +6,10 @@
  *   it is unavailable. A ready usage without instances is empty; otherwise
  *   the line counts the instance records and their distinct components, so
  *   an instance with several copies counts once.
- * - While the usage is ready, the element-details line is loading until the
- *   frame's map is read and checked, unavailable when the frame has no
- *   element details, and absent when it has them.
+ * - While the usage is ready, the element-details line of
+ *   `frame_element_details.ts` is loading until the frame has its checked
+ *   map, unavailable when the frame has no element details, and absent when
+ *   it has them. Inspect's Selection section takes the same line.
  * - While the usage is ready, the tree has an element row for each map row,
  *   a component row for each instance range, and a slot row for each slot
  *   range when the frame has element details, and its component rows alone
@@ -22,8 +23,11 @@ import type {
   ElementMapV1,
 } from "@mokly/model";
 
-import { elementMapMatchesUsage } from "../catalogue/element_map_usage.js";
-
+import {
+  checkedElements,
+  elementDetailsLine,
+  type ElementDetailsLine,
+} from "./frame_element_details.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   type FrameElementState,
@@ -60,7 +64,7 @@ export type LayersUsageLine =
 export interface LayersHead {
   usage: LayersUsageLine;
   /** The element-details line while the usage is ready, if one shows. */
-  elementDetails: "loading" | "unavailable" | undefined;
+  elementDetails: ElementDetailsLine;
 }
 
 /** The rows of a frame's tree, and what their names read. */
@@ -96,18 +100,11 @@ export function layersModel({
       tree: undefined,
     };
   // A map of another usage revision waits for the read of the current one.
-  const map =
-    elements.kind === "ready" && elementMapMatchesUsage(elements.map, usage)
-      ? elements.map
-      : undefined;
+  const map = checkedElements(usage, elements)?.map;
   return {
     head: {
       usage: usageLine(usage),
-      elementDetails: map
-        ? undefined
-        : elements.kind === "unavailable" || elements.kind === "unsupported"
-          ? "unavailable"
-          : "loading",
+      elementDetails: elementDetailsLine(usage, elements),
     },
     tree: {
       links: map

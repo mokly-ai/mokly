@@ -1,5 +1,6 @@
 /**
- * The parts of a file's folder and of a selector in the comparison evidence.
+ * The parts of a file's folder and of a selector in the comparison evidence,
+ * and of a path in the source line of Inspect's Selection section.
  * A line breaks only between two parts, so a folder wraps only after a slash
  * and a selector only between its simple selectors and combinators. A run of
  * whitespace stays between two parts, as written.

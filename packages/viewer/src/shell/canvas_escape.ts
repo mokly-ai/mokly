@@ -1,11 +1,13 @@
 /**
- * The Escape of the canvas, which steps the canvas selection up one level
- * and ends the active frame. It acts on the whole document of a standalone
- * shell and only on an embedded root, so the host page keeps its own keys. A
- * frame's document forwards an Escape that neither its own listeners nor its
- * text fields took, and that Escape acts under the same rule. A text field
- * keeps its Escape, and Highlight components and a host pick end first: an
- * Escape that ends them does nothing more.
+ * The Escape of the canvas, which the active frame of `canvas_active_frame.ts`
+ * hears: it steps the canvas selection up one level, through the canvas's
+ * owner, and ends the active frame unless the step keeps it. It acts on the
+ * whole document of a standalone shell and only on an embedded root, so the
+ * host page keeps its own keys. A frame's document forwards an Escape that
+ * neither its own listeners nor its text fields took, and that Escape acts
+ * under the same rule. A text field keeps its Escape, and Highlight
+ * components and a host pick end first: an Escape that ends them does
+ * nothing more.
  */
 
 import { useEffect, useRef } from "react";

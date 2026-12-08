@@ -65,6 +65,7 @@
     placeholders of `skills/plans/templates/follow-up.md`, where option A
     here adds a kind. One pull request to the skills repository can carry
     both changes. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

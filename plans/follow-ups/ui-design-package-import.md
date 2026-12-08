@@ -100,6 +100,7 @@
     its option C makes eleven Canvas library parts render package
     components, which adds a view import and a sheet import for each part.
     The answer here decides the form of those imports too.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `examples/basic/design-canvas-changes.css` and `examples/basic/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

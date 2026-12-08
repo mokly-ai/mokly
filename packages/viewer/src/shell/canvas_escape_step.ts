@@ -17,6 +17,7 @@ import type {
   CanvasSelectionAction,
   CanvasSelectionState,
 } from "./canvas_selection.js";
+import { checkedElements } from "./frame_element_details.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
@@ -81,8 +82,8 @@ export function escapeStep(
 
 /**
  * The action of an Escape on the canvas selection: a step up on the
- * document that holds the selection, which shows the Selection section, or
- * a clear.
+ * document that holds the selection, with the frame's checked map of
+ * `checkedElements`, which shows the Selection section, or a clear.
  */
 export function escapeAction(
   state: CanvasSelectionState,
@@ -94,7 +95,7 @@ export function escapeAction(
     session &&
     (state.generation === undefined || state.generation === session.generation);
   const usage = current ? readyFrameUsage(session) : undefined;
-  const map = elements?.kind === "ready" ? elements.map : undefined;
+  const map = checkedElements(usage, elements)?.map;
   const step = selected && usage && escapeStep(selected, { usage, map });
   return step
     ? {

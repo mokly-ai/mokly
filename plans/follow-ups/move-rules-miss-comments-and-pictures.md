@@ -31,5 +31,6 @@
   - [doc-splits-have-no-removal-audit.md](./doc-splits-have-no-removal-audit.md): the same class, text that a change leaves stale, with a fix in the same `git-commit` skill. Both wait for the user, who can answer them together.
   - [weight-comments-name-deleted-inspector.md](./weight-comments-name-deleted-inspector.md): the same class, code comments that name a removed part, which the rule of B also covers. Neither answer depends on the other.
   - [crate-topic-pages-skip-link-check.md](./crate-topic-pages-skip-link-check.md): the same topic page `packages/viewer/code.md`, which no link check reads and no search of a move covers. Neither answer depends on the other.
+  - [plan-hand-offs-go-stale.md](./plan-hand-offs-go-stale.md): a weak link. Its **Location** names the section "Removals and renames" of the `git-commit` skill, which B here extends. Neither item waits for the other.
 - **Recommendation:** B. It closes the gap where the writer looks, at no cost to the gate.
 - **Action:** ask the user, because B changes the shared skills, which live outside this repository.

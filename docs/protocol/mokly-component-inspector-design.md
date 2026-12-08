@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: The shell has no Layers tree yet, and it shows no element in Selection. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree at the top of Inspect and removes the Components section. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) shows an element in Selection, with its chip and the empty hint, and the line of a frame without element details.
+Status: The shell has no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree at the top of Inspect and removes the Components section.
 
 ## Right Panel
 
@@ -194,6 +194,13 @@ line.
 With a frame of a variant set selected, the section's head holds a Frame chip
 with the frame's size, and its rows name the variant and the scheme that the
 frame shows.
+
+The count of a section head never breaks inside, such as the frame label
+`Desktop · Light` in the head of Selection. When the chip and the count do
+not fit on one line, the count moves whole to the next line and stays at the
+right edge. Decision of the element inspection orchestrator on 2026-12-08: the
+count stays whole, because a count that breaks inside reads as two values. An
+ellipsis on the chip was rejected, because it hides the component's name.
 
 ## Changes And Evidence
 

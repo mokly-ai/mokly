@@ -9,11 +9,11 @@
 - **Location:**
   - `packages/ui/src/inspect-panel/inspect-panel.css:5`, `.mbk-inspect`, the
     root rule of Inspect.
-  - `packages/ui/src/inspect-panel/inspect-panel.css:49`,
-    `.mbk-inspect-title > h2`, the entry title, and `:136`,
-    `.mbk-inspect-variant`, a variant row, with `height: 30px` at line 141.
-  - `packages/ui/src/inspect-panel/inspect-panel.css:105`,
-    `.mbk-inspect .mbk-meta-v`, the value of a Details row, and `:110`,
+  - `packages/ui/src/inspect-panel/inspect-panel.css:63`,
+    `.mbk-inspect-title > h2`, the entry title, and `:150`,
+    `.mbk-inspect-variant`, a variant row, with `height: 30px` at line 155.
+  - `packages/ui/src/inspect-panel/inspect-panel.css:119`,
+    `.mbk-inspect .mbk-meta-v`, the value of a Details row, and `:124`,
     `.mbk-inspect .mbk-code`, the wrapping rule of a path chip.
   - `packages/ui/src/metadata-row/metadata-row.css:20`, `.mbk-meta-v`, and
     `:58`, `.mbk-path`, the shared value and path rules.
@@ -24,12 +24,12 @@
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
     `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
     Browse tab in the viewer, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:75`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:78`, the sections of
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
   - `packages/ui/README.md:223-224`, the sentence of `InspectPanel`, in the
-    paragraph at lines 217-242.
+    paragraph at lines 217-252.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -66,7 +66,7 @@
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of
     73.75rem, at `floating-panel.css:64` and `:102`. In the Browse tab, a Details row
-    has an 84px label column and an 8px gap, at `inspect-panel.css:90`, inside
+    has an 84px label column and an 8px gap, at `inspect-panel.css:104`, inside
     14px of padding. A value then has about 190px.
   - The scroll body of the panel, `.mbk-float-body[data-floating-scroll]` at
     `floating-panel.css:84`, sets `overflow-y: auto`. So the browser also
@@ -81,8 +81,8 @@
   - Other sections of Inspect already wrap a long word with
     `overflow-wrap: anywhere`:
     - the prop names of the Selection section, at
-      `packages/ui/src/inspect-selection/inspect-selection.css:47`, and its
-      source path, at `:76`;
+      `packages/ui/src/inspect-selection/inspect-selection.css:55`, and its
+      source path, at `:85`;
     - the field labels of Props, at
       `packages/ui/src/prop-field/prop-field.css:20`;
     - the saved values, at `packages/ui/src/props-panel/props-panel.css:22`.
@@ -92,7 +92,7 @@
   - In the viewer, two files put these sections in the Inspect panel:
     - `workspace_browse.tsx`, from line 39, puts the head with its Details
       rows, the evidence, the variant list, and Frames in the Browse tab;
-    - `workspace_inspect.tsx`, from line 75, puts Selection and the folds
+    - `workspace_inspect.tsx`, from line 78, puts Selection and the folds
       Props, Usage, and Components in Inspect.
   - The cloud mockup `published-browse.tsx` draws the Browse tab with the
     package Inspect panel.
@@ -165,7 +165,7 @@
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf` of
   2026-11-24, gave the prop names and the source path of the Selection
   section `overflow-wrap: anywhere`, at
-  `packages/ui/src/inspect-selection/inspect-selection.css:47` and `:76`.
+  `packages/ui/src/inspect-selection/inspect-selection.css:55` and `:85`.
 - **Related:**
   - `plans/follow-ups/storybook-row-rule-single-source.md`: the same Story
     row. Its option B moves the Story and Storybook rows into one `@mokly/ui`

@@ -131,6 +131,7 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here changes its list. Neither item waits
     for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

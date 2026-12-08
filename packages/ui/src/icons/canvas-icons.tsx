@@ -4,8 +4,10 @@
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
 // Swipe's divider, and the parts of the right panel: the Frames filter's
 // toggles and switch, the chip of a selected frame, and the arrow of a link
-// that leaves the catalogue. They stroke at 1.5 units in `currentColor`, as
-// the Canvas design library draws them, and the icons entry exports them.
+// that leaves the catalogue, and the glyphs of what a selection names: an
+// element's tag and the entry's screen. They stroke at 1.5 units in
+// `currentColor`, as the Canvas design library draws them, and the icons
+// entry exports them.
 
 import type { ReactNode } from "react";
 
@@ -20,6 +22,7 @@ export type CanvasIconName =
   | "dark"
   | "desktop"
   | "document"
+  | "element"
   | "external"
   | "fit"
   | "frame"
@@ -29,6 +32,7 @@ export type CanvasIconName =
   | "layers"
   | "light"
   | "mobile"
+  | "screen"
   | "zoom-in"
   | "zoom-out";
 
@@ -81,6 +85,10 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <path d="M9 1.9V5h3.1" />
     </>
   ),
+  // Angle brackets with a slash: a page element, named by its tag.
+  element: () => (
+    <path d="M5.2 4.6 1.8 8l3.4 3.4M10.8 4.6 14.2 8l-3.4 3.4M9.2 3 6.8 13" />
+  ),
   external: () => (
     <>
       <path d="M9.5 2.5h4v4M13.5 2.5 7.8 8.2" />
@@ -118,6 +126,14 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
     <>
       <rect height={12.8} rx={1.8} width={7.4} x={4.3} y={1.6} />
       <path d="M7 12.3h2" />
+    </>
+  ),
+  // A window with a title bar: the entry that owns an element outside every
+  // component.
+  screen: () => (
+    <>
+      <rect height={10.8} rx={1.6} width={12.4} x={1.8} y={2.6} />
+      <path d="M1.8 5.8h12.4" />
     </>
   ),
   "zoom-in": () => <path d="M8 3.5v9M3.5 8h9" />,

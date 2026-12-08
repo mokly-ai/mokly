@@ -1,32 +1,43 @@
-# `validFrameUsage` throws on malformed usage
+# `frameUsage` throws on malformed usage
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
-- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2.
-- **Location:** `packages/viewer/src/shell/frame_instances.ts:152-155` (`validFrameUsage`), and the guard of a session's usage at lines 166-188 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). `packages/viewer/src/shell/frame_element_pick_errors.ts:13` and line 36 (a call inside a `catch`).
-- **Reason:** The function and its callers predate the branch that found the problem, and that branch's review covered only its own changes.
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2. Rewritten on 2026-12-08, after the branch `calummoore/element-inspection-element-selection-ui-2bh9` applied the former option A (finding 204 of its review round 2). Option B is the wider fix that stays.
+- **Location:** `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). The callers of `frameUsage`: `packages/frame/src/adapters/post_message_adapter.ts:41` and `:161`, `packages/frame/src/adapters/same_origin_adapter.ts:32` and `:83`, and `validFrameUsage` at `packages/viewer/src/shell/frame_instances.ts:152-166` (its doc comment at lines 152-157, the function at lines 158-166). `packages/frame/src/internal.ts:21`, which exports `frameUsage`.
+- **Reason:** The fix changes `@mokly/frame` and both built-in adapters, which the branch that applied A did not touch, and no reader in the viewer meets the throw any more.
 
 - **Source:** Review.
-- **Category:** Product bug.
+- **Category:** Code structure.
 - **Terms:**
-  - **Usage:** the record of the component instances and their ranges that the page of a frame renders. A session holds it as `session.usage`.
+  - **Usage:** the record of the component instances and their ranges that the page of a frame renders, which a session holds as `session.usage`.
+  - **Usage guard:** `validFrameUsage`, `frameUsageState`, `readyFrameUsage`, and `readyFrameRanges` in `frame_instances.ts`, which give a session's usage only while it is valid.
 - **Background:**
-  - `validFrameUsage(session)` says whether the session's usage is ready and inside the inspector's bounds. It returns `session.usage.status === "ready" && !frameUsage(session.usage).error`.
-  - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` when the ranges do not compact, when the metadata does not read back, or when the keys of the ranges differ from the instance keys (`frame_usage.ts:29`, `:37`, and `:40`).
-  - `validFrameUsage` has 13 direct calls in the viewer. One is in `endsPick` at `frame_element_pick_errors.ts:13`, which `isElementPickRequestError` runs at line 23 and, inside a `catch` block, at line 36. Eleven use it as a boolean test: `frame_element_session.ts:169`, `frame_geometry.ts:193`, `frame_inspection_controller.ts:147` and `:230`, `frame_instances.ts:53` and `:61`, `frame_markers.ts:118`, and `workspace_inspection_runtime.ts:102` and `:148`, under `packages/viewer/src/shell`, and `host_bridge_element_pick.ts:87` and `host_bridge_events.ts:129`, under `packages/viewer/src/viewer`. The thirteenth is in the guard of a session's usage, `frameUsageState` at `frame_instances.ts:166-173`, which calls it at line 172. Each reader of that guard also receives the throw: `layers_model.ts:146` calls `frameUsageState`; `canvas_escape_step.ts:96` and `canvas_selection_frames.ts:60` call `readyFrameUsage` (`frame_instances.ts:176-181`); and `canvas_click_copy.ts:63`, `copy_scroll.ts:88`, `instance_box_model.ts:178`, `use_canvas_selection.ts:269`, and `use_shown_copy.ts:42` and `:72` call `readyFrameRanges` (`frame_instances.ts:184-188`).
-  - `isElementPickRequestError` calls it inside a `catch` block, through `endsPick(rangeError, session)` (`frame_element_pick_errors.ts:36`).
-- **Problem:** For malformed usage, `validFrameUsage` throws instead of returning false. A caller that treats it as a test then stops with an error that it did not expect, and a caller in a `catch` block loses its original error.
-- **Impact if no action:** A catalogue with malformed usage ranges can make an unrelated viewer step throw `invalid-boundary`, for example a marker evaluation or a geometry read, in place of the "not valid" result that the caller handles.
-- **Root question:** How does a caller test whether a session's usage is valid without a throw for malformed usage?
+  - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` for malformed usage: ranges that do not compact, metadata that does not read back, or range keys that differ from the instance keys.
+  - The public entry of `@mokly/frame` does not export `frameUsage`. `@mokly/frame/internal` exports it. Its callers are the two built-in adapters and the viewer.
+  - Each adapter calls it at a mount and at a usage update. Its throw rejects that mount or update with `invalid-boundary`.
+  - On 2026-12-08 the branch above made `validFrameUsage` return false when `frameUsage` throws a `FrameError` of any code, and rethrow every other error. The test "a session gives its usage only while its page is ready and its usage is ready, well formed, and inside the inspector's bounds" in `packages/viewer/tests/frame_instances.test.ts` covers it.
+  - So each reader of the usage guard reads malformed usage as unavailable: `frameUsageState` (lines 177-184, which calls `validFrameUsage` at line 183), `readyFrameUsage` (lines 187-192), `readyFrameRanges` (lines 195-199), and each direct caller of `validFrameUsage`.
+  - Before that fix, malformed usage threw through the guard into each reader. A click threw in every tab, and the layout effect of the hover outline threw into the catalogue boundary, so the whole shell showed its failure state.
+- **Problem:** `frameUsage` gives invalid usage in two shapes: metadata with an `error` for usage past a bound, and a thrown `FrameError` for malformed usage. The viewer's guard needs a `try` block for the second shape, and each later caller must know both shapes.
+- **Impact if no action:** A later caller of `frameUsage` that tests only `error` throws for malformed usage, as the viewer's guard did before 2026-12-08.
+- **Root question:** How does each caller of `frameUsage` learn that usage is malformed from one result shape?
 - **Options:**
-  - **A.** Catch the throw of `frameUsage` in `validFrameUsage` and return false. Add a test with ranges whose keys differ from the instance keys. Effort: Small.
-  - **B.** Make `frameUsage` return metadata with the error `invalid-boundary` in place of the three throws, so that every caller of `@mokly/frame` gets one shape. Cost: the mount paths of both built-in adapters (`post_message_adapter.ts:41` and `:161`, `same_origin_adapter.ts:32` and `:83`) then need their own check of that error to keep rejecting the mount with `invalid-boundary`. Effort: Medium.
-  - **C.** Cache the result of `frameUsage` on the session at each usage adoption, and let `validFrameUsage` read the cached result. A malformed usage then becomes a stored error once. Cost: a second owner of the usage state. Effort: Medium.
-- **Left out:** Change nothing: it fails the goal.
+  - **B.** Make `frameUsage` total. It returns metadata with the error `invalid-boundary` in place of its three throws. The four mount and update paths of the built-in adapters throw that error themselves, so a mount and an update still reject with `invalid-boundary`. `validFrameUsage` then needs no `try` block. Add a test in each package. Cost: it changes `@mokly/frame` and both adapters for one shape of a result. No public API changes. Effort: Medium.
+  - **C.** Cache the result of `frameUsage` on the session at each usage adoption, and let `validFrameUsage` read the cached result. A malformed usage then becomes a stored error once. Cost: a second owner of the usage state, and the adapters keep the two shapes. Effort: Medium.
+- **Left out:**
+  - Option A, a catch in `validFrameUsage`: the branch above applied it on 2026-12-08. It covers the viewer only, so it does not answer the question for the adapters or a later caller.
+  - Change nothing: it fails the goal, because `frameUsage` keeps two shapes.
 - **Wider fix:** B. One result shape for every caller removes the throw at its source.
-- **Previous examples:** None found.
+- **Previous examples:** Before 2026-12-08, `validFrameUsage` tested only `error`, so malformed usage threw from the guard into each reader of the viewer.
 - **Related:**
-  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same line. Its option A deletes the call at `frame_element_pick_errors.ts:13`, so the call in the `catch` goes. The other callers keep the problem.
-  - `plans/follow-ups/workspace-presentation-copies-usage-guard.md`: the same function. `presentWorkspaceInspection` tests `validFrameUsage` by hand at `workspace_inspection_runtime.ts:148`, and that item moves the test onto the guard of a session's usage. Its option B moves more of the calls that this item lists. Neither answer depends on the other.
-- **Recommendation:** A. It fixes every caller in one small change, and the adapters keep their mount rule.
-- **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and the fix rule defers a product bug with the severity Low and the likelihood Rare.
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same function. Its option A deletes the call of `validFrameUsage` at `frame_element_pick_errors.ts:13`. Neither answer depends on the other.
+  - `plans/follow-ups/workspace-presentation-copies-usage-guard.md`: the same function. `presentWorkspaceInspection` tests `validFrameUsage` by hand at `workspace_inspection_runtime.ts:148`, and that item moves the test onto the usage guard. B here keeps the guard's result. Neither answer depends on the other.
+  - [highlight-reason-for-outdated-frame.md](./highlight-reason-for-outdated-frame.md): the same code. Its option B gives the registry session one typed lifecycle state, which replaces the `session.status` reads of `frameUsageState` (`frame_instances.ts:177-184`). The call of `validFrameUsage` at line 183 stays under either answer. Neither answer depends on the other.
+  - [instance-call-rejections-lack-missing-instance.md](./instance-call-rejections-lack-missing-instance.md): the same code. Its option A rests on `matchFrameInstances` rejecting with `missing-instance`. Since 2026-12-08, `frameHasInstance` returns false for malformed usage, so that rejection holds, and B here keeps it. Neither answer depends on the other.
+  - [changes-click-on-gated-set-untested.md](./changes-click-on-gated-set-untested.md) and [inspect-reveal-skipped-after-restore.md](./inspect-reveal-skipped-after-restore.md): a weak link. The frame click listener of `useCanvasClicks`, which both items name, reads the usage guard at `use_canvas_clicks.ts:68` and `:70`. B keeps what the guard gives it. Neither answer depends on the other.
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): a weak link. The boolean test at `frame_element_session.ts:169` publishes the `unavailable` element state that that item shows, also for malformed usage. Neither answer depends on the other.
+  - [element-state-readers-take-checked-map.md](./element-state-readers-take-checked-map.md): a weak link. `sessionCheckedElements` calls `readyFrameUsage`, which reads malformed usage as unavailable. Neither item waits for the other.
+  - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): a weak link. Its option B keeps the usage read of the listener of `useCanvasClicks`. Neither item waits for the other.
+  - [hover-target-cache-lists-its-inputs.md](./hover-target-cache-lists-its-inputs.md): a weak link. `evidenceOf` of `canvas_hover_targets.ts` reads the usage guard at line 140, and B here changes `frameUsage` under the guard, not the key of that cache. Neither item waits for the other.
+- **Recommendation:** B. It gives every caller one result shape, and the adapters keep their rejection.
+- **Action:** fix after merge, apply B, because it changes `@mokly/frame` and both built-in adapters, and no reader in the viewer meets the throw any more.

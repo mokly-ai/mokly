@@ -108,6 +108,7 @@
   - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md):
     the same class in the cloud mockups, which copy the viewer's
     `Changed views` rule.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same mockup code. Its option C makes `WrappingPath` render a shared package parts component, which the Path row of option C here replaces. Make the two changes agree on the Path row. Neither item waits for the other.
 - **Recommendation:** C. One package component then draws the rows in the
   viewer and in every design head, and A fixes the shell design page in the
   same change.

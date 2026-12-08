@@ -35,6 +35,20 @@
 .mbk-inspect-count {
   color: var(--cv-text-muted);
   font: 400 11.5px/1 var(--cv-mono);
+  white-space: nowrap;
+}
+
+/* A head's count, such as a selection's frame label `Desktop · Light`,
+   never breaks inside, because a count in two lines reads as two values.
+   When the title or chip and the count do not fit on one line, the count
+   moves whole to the next line and stays at the right edge. A folded
+   section's summary keeps its title and chevron on one line. */
+h3.mbk-inspect-section-head {
+  flex-wrap: wrap;
+}
+
+h3.mbk-inspect-section-head > .mbk-inspect-count {
+  margin-left: auto;
 }
 
 /* The head: the title with its kind and status, the description, and the

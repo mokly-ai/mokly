@@ -190,6 +190,7 @@
     `implementation-review` skill, and options C and E here add a rule to the
     section "Status lines" of the `documentation` skill. One pull request to
     the skills repository can carry both.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. It asks which step of the shared skills catches an item that breaks a rule of the item layout, and this item asks how an item keeps a rule of its fields. Neither answer depends on the other.
 - **Recommendation:** E for the open question. It gives readers the gap in
   the rule and keeps exact cases in the follow-up item.
 - **Action:** ask the user, because the open question concerns a change to

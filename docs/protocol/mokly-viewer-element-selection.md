@@ -1,6 +1,6 @@
 # Element Selection
 
-Status: A click on the canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline of this page to the canvas in Inspect, and shows the selection on the canvas and in Inspect. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the line in its head that says that element details are loading.
+Status: The shell shows no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the line in its head that says that element details are loading.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a
@@ -53,6 +53,10 @@ the pointer. The
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract
 says which activations select in each tab, and what every other activation
 does.
+
+For an instance with copies, the selected component is one copy, and a click
+on another copy selects that copy first, as
+[Chosen Copy](./mokly-viewer-instance-copies.md#chosen-copy) says.
 
 Decision by Cal on 2026-12-02: the innermost component under the pointer
 decides, because the first click then selects a component at every nesting
@@ -116,13 +120,9 @@ through each element row between two components. On the example's product
 views, it needs a median of 5 presses to clear from a nested component,
 against 1.
 
-While the pointer rests on a frame in Inspect, a 1px outline with a soft name
-tag shows what a click at that point would select: an element or an instance.
-Where such a click selects nothing, as on text that the selected component
-renders outside its own elements, the hover draws no outline. The outline has
-no handles, no size tag, and no redline. A phone draws no hover. Decision:
-hover shows what the next click selects, so a reader sees in advance whether a
-click selects a component or an element.
+While the pointer rests on a frame in Inspect, the
+[hover outline](./mokly-viewer-selection-presentation.md#hover-outline) shows
+what a click at that point would select: an element or an instance.
 
 ## Selected Element
 

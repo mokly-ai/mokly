@@ -90,6 +90,8 @@ export interface WorkspacePanelInput {
   /** The routed entry, which the head and the variants name. */
   routed: WorkspaceData["entry"];
   reveal: number;
+  /** Select a selected element's holding component, from its chip. */
+  selectHolder: (() => void) | undefined;
   selection: InspectSelectionState;
   /** A variant set's row that Props edits, and how a reader chooses one. */
   set: { chosen: string | undefined; choose(path: string): void } | undefined;
@@ -223,6 +225,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                     },
                   }),
               frame: input.instances.frame,
+              onSelectHolder: input.selectHolder,
               props: {
                 body: (
                   <WorkspacePropsSection
