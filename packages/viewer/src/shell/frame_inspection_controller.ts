@@ -4,6 +4,10 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef } from "../host/types.js";
 
+import {
+  ignoreFrameOperation,
+  ShellHighlightModes,
+} from "./frame_highlight_modes.js";
 import { runInspection } from "./frame_inspection_run.js";
 import type {
   ShellHighlightActivation,
@@ -50,6 +54,10 @@ export class ShellInspectionController {
   private pick: PickActivation | undefined;
   private sequence = 0;
   private snapshot: ShellInspectionSnapshot = SERVER_SNAPSHOT;
+  /** The frame mode of the highlight that shows, by the shown tab. */
+  readonly highlightModes = new ShellHighlightModes((claim) =>
+    this.current(claim),
+  );
 
   constructor(private readonly registry: ShellFrameRegistry) {}
 
@@ -149,11 +157,13 @@ export class ShellInspectionController {
             ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
         }
         mutating = true;
-        await Promise.all(
-          [...keys].map(([session, sessionKeys]) =>
-            mounted.get(session)!.highlight([...sessionKeys], "highlight"),
-          ),
+        const frames = new Map(
+          [...keys].map(([session, sessionKeys]) => [
+            session,
+            { keys: [...sessionKeys], mounted: mounted.get(session)! },
+          ]),
         );
+        await this.highlightModes.present(claim, frames, "highlight");
       });
     } catch (error) {
       if (this.current(claim)) {
@@ -285,15 +295,5 @@ export class ShellInspectionController {
   private publish(snapshot: ShellInspectionSnapshot): void {
     this.snapshot = snapshot;
     for (const listener of this.listeners) listener();
-  }
-}
-
-function ignoreFrameOperation(
-  operation: () => Promise<void> | undefined,
-): void {
-  try {
-    void operation()?.catch(() => undefined);
-  } catch {
-    return;
   }
 }

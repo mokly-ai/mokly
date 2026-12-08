@@ -216,8 +216,9 @@ and the controls' wording, which the design catalogue shares.
 Changes, as a tab list. The host holds the selected tab and receives each choice
 through `onSelect`. The arrow keys, Home, and End move between the tabs and
 select them, and `tabId` and `panelId` give the ids that join each tab to
-its `PanelTabBody`. A hidden body stays mounted, so its folded sections and
-fields keep their state. `InspectPanel` holds the sections of the Browse tab
+its `PanelTabBody`. `selectedRef` receives the selected tab's button, so the
+host can move focus there. A hidden body stays mounted, so its folded
+sections and fields keep their state. `InspectPanel` holds the sections of the Browse tab
 or of Inspect in their order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
@@ -297,7 +298,9 @@ compact or expanded height, with a grabber, the size toggle that a press or a
 drag switches, and a close control, which `noun` names, such as `Close
 catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
-the body and stays while the body scrolls. `CanvasDock` draws the compact
+the body and stays while the body scrolls. `compactSheetTop` gives where a sheet's top
+stands at its compact height, also while it is expanded or on its way
+between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, Browse with an open eye, Inspect, or Changes, and Fit, each from its callback, and gives Catalogue and the tab to the host's
 refs. `EntryBar` draws the compact layout's entry bar: the title tag, the
@@ -401,7 +404,10 @@ that holds its tabs, Browse, Inspect, and Changes.
 compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
 and the root's appearance. `LabelLayer` and
-`HighlightLabel` draw the labels of highlighted instances. `HighlightMask`
+`HighlightLabel` draw the labels of highlighted instances. A label is a button
+over the preview, and `interactive={false}` with `pointerEvents="none"` draws
+a label that only draws and lets the pointer through to the preview under it.
+`HighlightMask`
 draws the dimmed layer with a cutout and an outline for each box, in the
 colours of the `--mbk-highlight-scrim` and `--mbk-highlight-edge` roles.
 The masks, the label layers and an embedded root's marker layer lie over the
@@ -768,7 +774,8 @@ override the desktop layout rules.
 - [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
   — `FloatingPanel` and `FloatingPanelSheet`: the panel over the canvas with
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
-  the close control, or their pictures in a static depiction
+  the close control, or their pictures in a static depiction, and
+  `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
   frame picker, and the external link

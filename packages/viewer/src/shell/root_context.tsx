@@ -26,6 +26,11 @@ export class ShellElements {
   readonly navigation = createRef<HTMLElement>();
   /** Inspect's Variants list, whose links open variants as rows do. */
   readonly variants = createRef<HTMLElement>();
+  /**
+   * The right panel's selected tab, which takes focus when an Escape removes
+   * the highlight label that had it.
+   */
+  readonly panelTab = createRef<HTMLButtonElement>();
   readonly tagToggle = createRef<HTMLButtonElement>();
   readonly tagPicker = createRef<HTMLDivElement>();
   readonly markers = createRef<HTMLDivElement>();

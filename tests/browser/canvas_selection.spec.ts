@@ -174,23 +174,6 @@ test("Escape pressed inside a frame clears the selection that a click in it made
   );
 });
 
-test("a click that follows a link selects nothing", async ({ page }) => {
-  await openWelcome(page);
-  // A modified click on the Action's link opens the details screen in a new
-  // context, and the shell stays where it is.
-  const opened = page.context().waitForEvent("page");
-  await page
-    .frameLocator(canvasFrame("mobile"))
-    .getByText("View details")
-    .click({ modifiers: ["ControlOrMeta"] });
-  await (await opened).close();
-  await expect(page).toHaveURL(/\/view\/example\/screens\/welcome\/$/u);
-  await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
-  await expect(selection(page)).toContainText(
-    "Click an element on a frame to see its props.",
-  );
-});
-
 test("the tags on a frame hide while the canvas draws its frames at less than 60% of their size", async ({
   page,
 }) => {

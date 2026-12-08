@@ -47,10 +47,16 @@ test("screen inspection records real nested, repeated and hidden instances with 
     .filter({ hasText: "footer" })
     .first()
     .click();
-  // A press on a label selects its instance, and Inspect's Selection names
-  // its props and opens its component.
+  // A press on a label in the Browse tab selects its instance and selects
+  // Inspect, whose Selection names its props and opens its component.
+  await expect(
+    page.getByRole("tab", { name: "Inspect", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   const selection = page.locator('[data-inspect-section="selection"]');
   await expect(selection).toContainText("Finish");
+  // In the Browse tab, Escape ends the highlight and returns focus to the
+  // switch.
+  await openPanelTab(page, "Browse");
   await page.keyboard.press("Escape");
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
   await expect(highlight).toBeFocused();

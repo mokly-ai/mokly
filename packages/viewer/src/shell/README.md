@@ -498,6 +498,27 @@ canvas unmounts while the next entry loads. `canvas_stage.tsx` offers that view
 as the canvas's kept view only to another entry, so the next entry of the same
 layout keeps it and the same entry's Frames filter still refits.
 
+On a phone, `use_sheet_pan.ts` pans the compact canvas above the panel sheet
+for a selection that the reader makes in the open sheet, or over which the
+reader opens it, in the Browse tab and in Inspect, as the
+[compact layout](../../../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
+says. `workspace_selection_view.tsx` requests the pan from the sheet's own
+controls: a set's own example row in Variants, an instance of Inspect's
+Components list, and the pill. A saved variant's row in Variants is a link
+that no callback hears, so the hook requests its pan from a press on that
+link. A request lowers an expanded sheet to its compact height at once. Once
+the selection is drawn, and after a page scroll to an instance once the drawn
+box is the box that a read after the scroll gives, the canvas moves once.
+`canvas_sheet_pan.ts` measures the drawn marks, the entry bar, and the sheet's
+compact top from `compactSheetTop` of `@mokly/ui/floating-panel`, and
+`sheetPanDistance` gives the move: the least that puts marks that fit 8px
+above the sheet, none for marks that already stand there, and for marks that
+do not fit, the move that brings their own top, the name tag or a selected
+frame's label, to the bar's bottom. A press outside the sheet or in a frame,
+a sheet that closes, the wide layout, and the next request drop a request
+that still waits, so a tap on the canvas never pans it. The canvas keeps the
+pan when the sheet expands or closes.
+
 `stages.tsx` shows the routed screen, component, page or document on the
 canvas of `@mokly/ui/canvas-stage`, under the
 [canvas stage contract](../../../../docs/protocol/mokly-shell-canvas-stage.md),
@@ -572,7 +593,9 @@ caller of `useCanvasFrameInput` names its frame by a key: a live or a step
 frame by its plan's key, a reading frame by `READING_KEY`, and both panes of a
 compared frame by `compare:` and the frame's key, so the panes of Side by side
 are active together. A `canvas-press`, a `canvas-focus` with `visible`, and a
-live frame's selection make the frame active, and the hook's `forwardScroll`
+selection that the canvas draws on a live frame make the frame active, so a
+selection that the Browse tab keeps without a drawing makes its frame active
+once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
 adapter, to forward the plain wheel while the frame is not active.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
@@ -740,11 +763,16 @@ and
 `@mokly/ui/panel-tabs` owns the keys of the right panel's tabs.
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the
-[selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md):
-in Inspect, a click on a frame selects the innermost instance under the
-pointer, a click that follows a link selects nothing, a host pick takes the
-click in either tab, and the empty canvas and Escape clear the selection.
-Escape acts on the whole document of a standalone shell and only on an
+[selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md),
+with the rules of each tab in `canvas_modes.ts`. In Inspect, a click on a
+frame selects the innermost instance under the pointer, a click that follows
+a link selects nothing, and the canvas draws every selection. The Browse tab
+draws only a selected frame, and it keeps a component or element selection
+that Inspect made without a drawing. Changes draws no selection. A host pick
+takes the click in every tab. On a variant set, a frame's label selects its
+frame in the Browse tab and in Inspect. The empty canvas and Escape clear the
+selection that the canvas draws, so the Browse tab clears only a selected
+frame. Escape acts on the whole document of a standalone shell and only on an
 embedded root, and Highlight components and a host pick take it first. An
 Escape that a canvas frame's document forwards arrives as the
 `mokly-shell-key` event of `canvas_input.ts` on the same target, and it clears
@@ -770,6 +798,9 @@ and measurement. `focus_after.ts` moves focus after a recovery action of the
 component controls. `retry_focus.ts` moves focus after each other Try again,
 first to the status that replaces the button and then to the content, under
 the [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
+An element of the content that takes no focus yet claims the content's step
+when it comes first, so the other elements take none, and it takes focus once
+it can, while focus is still on nothing.
 Frame sessions carry their source choices and stage refs, so
 geometry never reads package selectors. Each shell root
 owns one `frame_registry.tsx` instance, so frame
@@ -791,6 +822,24 @@ adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner.
+The owner's highlight modes of `frame_highlight_modes.ts` give the frames of
+the highlight that shows their frame mode, under the
+[highlight rule](../../../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use).
+While the Browse tab shows, every highlight only draws, so its frames stay in
+mode `off`, the page keeps its links, and hover and click report any
+component. In Inspect and Changes, Highlight components gives its frames mode
+`pick` and a host's instance highlight mode `highlight`. A host pick keeps
+mode `pick` in every tab. `right_panel.tsx` tells the owner whether the
+Browse tab shows for every entry, as it tells the element controller whether
+Inspect shows, and a change of the tab gives the frames their new mode. A
+frame in mode `off` forwards its Escape, and the workspace's root ends
+Highlight components on it once the canvas's own Escape has heard it, so that
+Escape does nothing more. In the Browse tab an Escape that ends the highlight
+returns focus to the switch. In another tab focus stays, unless a label that
+goes with the highlight has it: focus then moves to the right panel's selected
+tab, whose button `PanelTabs` gives to the root's `panelTab` ref. A highlight
+label selects its instance and selects Inspect, and in an entry without
+Inspect it only draws and lets the pointer through to the page.
 The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
@@ -829,6 +878,9 @@ loading or a failed frame, and a frame whose mount a later load ended, until
 a fresh mount applies the state. A held frame takes no focus, so a frame's
 Try again moves focus to the frame once its page takes input, under the
 [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
+After the routed stage's Try again, the stage's first frame claims the
+recovery while it is held, so a later frame that takes input first takes no
+focus, and the first frame takes focus once its page takes input.
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
@@ -1094,6 +1146,11 @@ frame adapter.
 
 ### Key Code
 
+- [`canvas_modes.ts`](./canvas_modes.ts) gives the rules of the canvas
+  selection in each tab: what a click selects, what the canvas draws and
+  clears, and where a frame's label selects its frame.
+- [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
+  of the highlight that shows the frame mode of the shown tab.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, interaction preparation, and pick checks.
 - [`frame_inspect_state.ts`](./frame_inspect_state.ts) gives each mount the

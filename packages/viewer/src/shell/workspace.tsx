@@ -12,6 +12,7 @@ import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { canvasEditContexts, withEditPreviews } from "./canvas_frames.js";
+import { workspaceCanvasMode, type CanvasMode } from "./canvas_modes.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
@@ -75,11 +76,11 @@ export function ComponentWorkspace({
   const set = entry.kind === "component";
   // The tab needs the canvas's frames, which decide a set's compare, so a
   // click and the Escape key read the shown tab when they arrive.
-  const inspecting = useRef(false);
+  const mode = useRef<CanvasMode>("browse");
   const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
     data,
     entry,
-    selecting: () => inspecting.current,
+    mode: () => mode.current,
   });
   const choice = useComparedFrameChoice();
   const historical = data.removed || variant?.removed === true;
@@ -100,7 +101,7 @@ export function ComponentWorkspace({
     changes,
     inspect: workspaceInspectable(data),
   });
-  inspecting.current = tab === "inspect" && !data.removed;
+  mode.current = workspaceCanvasMode(tab, data.removed === true);
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
@@ -142,26 +143,25 @@ export function ComponentWorkspace({
     target: editTarget,
     workspaceRef,
   });
-  const frames = useMemo(
-    () =>
-      withEditPreviews(canvas.frames, controls.previewViews).map((frame) => ({
-        ...frame,
-        selected: tab === "inspect" && frame.key === picked.selected?.frame,
-      })),
-    [canvas.frames, controls.previewViews, picked.selected, tab],
+  const edited = useMemo(
+    () => withEditPreviews(canvas.frames, controls.previewViews),
+    [canvas.frames, controls.previewViews],
   );
   const views = useWorkspaceSelection({
     data,
-    frames,
+    frames: edited,
     onPick,
     picks,
     previewViews: controls.previewViews,
     tab,
     wide,
   });
+  // The frames, each marked when the canvas draws it selected.
+  const frames = views.frames;
   const inspection = useWorkspaceInspection({
     workspaceRef,
     highlightRef,
+    browse: tab === "browse",
     comparisonActive: comparing,
     data,
     invalidSelection: Boolean(data.removed || variant?.removed),

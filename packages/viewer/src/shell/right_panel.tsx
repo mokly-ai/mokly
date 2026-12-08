@@ -7,8 +7,10 @@
  * the selected tab, which survives in-shell navigation to an entry that has
  * it; once the shell knows that an entry lacks the selected tab, Browse is
  * selected. The panel tells the store which tab it shows, so the dock names
- * that tab. The bodies of the other tabs stay mounted and hidden, so their
- * folded sections and fields keep their state.
+ * that tab, and it tells the frame registry, whose element reads and frame
+ * Inspect state follow Inspect, and whose highlights only draw while the
+ * Browse tab shows. The bodies of the other tabs stay mounted and hidden, so
+ * their folded sections and fields keep their state.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
@@ -23,6 +25,7 @@ import {
 
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
+import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
 
@@ -70,18 +73,23 @@ export function EntryRightPanel({
 }) {
   const store = useShellStore();
   const identifier = useShellIdentifierScope();
+  const elements = useShellRoot()?.elements;
   const offered = {
     changes: changes !== undefined,
     inspect: inspect !== undefined,
   };
   const stored = store.state.panelTab;
   const tab = shownPanelTab(stored, offered);
-  const elements = useOptionalShellFrameRegistry()?.elements;
+  const registry = useOptionalShellFrameRegistry();
   useLayoutEffect(() => {
-    if (!elements) return;
-    elements.setDemand({ inspect: tab === "inspect" });
-    return () => elements.setDemand({ inspect: false });
-  }, [elements, tab]);
+    if (!registry) return;
+    registry.elements.setDemand({ inspect: tab === "inspect" });
+    registry.inspection.highlightModes.showBrowse(tab === "browse");
+    return () => {
+      registry.elements.setDemand({ inspect: false });
+      registry.inspection.highlightModes.showBrowse(false);
+    };
+  }, [registry, tab]);
   // The dock names the tab that the panel shows, also before the shell
   // knows whether the entry has the stored one.
   useLayoutEffect(() => {
@@ -105,6 +113,7 @@ export function EntryRightPanel({
           onSelect={(next) => store.setPanelTab(next)}
           panelId={panelId}
           selected={tab}
+          selectedRef={elements?.panelTab}
           tabId={tabId}
           tabs={[
             BROWSE,

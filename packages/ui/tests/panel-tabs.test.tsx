@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState, type Ref } from "react";
 
 import {
   PanelTabBody,
@@ -20,7 +20,13 @@ const TABS = [
 ] as const;
 
 /** A host that holds the selected tab and records each choice. */
-function Host({ chosen }: { chosen: PanelTab[] }) {
+function Host({
+  chosen,
+  selectedRef,
+}: {
+  chosen: PanelTab[];
+  selectedRef?: Ref<HTMLButtonElement>;
+}) {
   const [selected, setSelected] = useState<PanelTab>("inspect");
   return (
     <>
@@ -31,6 +37,7 @@ function Host({ chosen }: { chosen: PanelTab[] }) {
         }}
         panelId={(tab) => `body-${tab}`}
         selected={selected}
+        selectedRef={selectedRef}
         tabId={(tab) => `tab-${tab}`}
         tabs={TABS}
       />
@@ -96,4 +103,13 @@ test("the arrow keys select the next tab and wrap, and Home and End the ends", (
   fireEvent.click(tab("Changes"));
   assert.equal(tab("Changes").getAttribute("aria-selected"), "true");
   assert.deepEqual(chosen.at(-1), "changes");
+});
+
+test("the host's ref holds the selected tab's button, also after a choice", () => {
+  const selectedRef = createRef<HTMLButtonElement>();
+  render(<Host chosen={[]} selectedRef={selectedRef} />);
+  const tab = (name: string) => screen.getByRole("tab", { name });
+  assertSameElement(selectedRef.current, tab("Inspect"));
+  fireEvent.click(tab("Changes"));
+  assertSameElement(selectedRef.current, tab("Changes"));
 });

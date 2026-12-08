@@ -46,6 +46,11 @@ for (const { operation, fail, replacement } of CASES)
   }) => {
     await page.goto(fixture.host.url);
     await startInspection(page);
+    // In the Browse tab a highlight leaves its frames in mode `off`, so a
+    // highlight case holds its call in Inspect, where it gives mode
+    // `highlight`.
+    if (operation === "highlight")
+      await page.getByRole("tab", { name: "Inspect", exact: true }).click();
     await startViewerPick(page);
     await page.evaluate((operation) => {
       const host = window.viewerHarness.get("one");

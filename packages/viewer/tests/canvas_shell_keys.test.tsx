@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
 import type { ReactNode, RefObject } from "react";
@@ -9,6 +9,7 @@ import type { TopBarHandle } from "@mokly/ui/top-bar";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+import type { CanvasMode } from "../src/shell/canvas_modes.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
@@ -61,18 +62,19 @@ interface Seen {
 
 /** The canvas selection of the Action's variant set, as its workspace holds it. */
 function Selection({
+  mode,
   plans,
-  selecting,
   seen,
 }: {
+  mode: CanvasMode;
   plans: readonly CanvasFramePlan[];
-  selecting: boolean;
   seen: Seen;
 }) {
   const [state, dispatch] = useCanvasSelectionState(undefined);
   seen.registry = useOptionalShellFrameRegistry();
   seen.selection = useCanvasSelection({
     dispatch,
+    mode: () => mode,
     plans,
     routed: {
       compact: false,
@@ -80,7 +82,6 @@ function Selection({
       savedVariant: false,
       scheme: "light",
     },
-    selecting: () => selecting,
     set: true,
     state,
   });
@@ -93,21 +94,30 @@ function SearchKeys({ bar }: { bar: RefObject<TopBarHandle | null> }) {
   return null;
 }
 
-test("Escape from inside a frame clears the canvas selection in Inspect, and Highlight components, a host pick and Changes keep it", async (t) => {
+/**
+ * Render the Action's first frame with its canvas selection in a mode, and
+ * the Escape that the frame's document forwards.
+ */
+function selectionInShell(t: TestContext) {
   registerDom(t);
   const plans = canvasPlans("components/action").slice(0, 1);
   const [plan] = plans;
   assert.ok(plan);
   const { adapter, mounts } = fakeAdapter();
   const seen: Seen = {};
-  const node = (selecting: boolean) => (
+  const node = (mode: CanvasMode) => (
     <Root plan={plan}>
-      <Selection plans={plans} selecting={selecting} seen={seen} />
+      <Selection mode={mode} plans={plans} seen={seen} />
     </Root>
   );
-  const view = renderInShell(adapter, plan.entry.path, node(true));
+  const view = renderInShell(adapter, plan.entry.path, node("inspect"));
   const escape = () =>
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "escape" }));
+  return { escape, node, plan, seen, view };
+}
+
+test("Escape from inside a frame clears a selected frame in Inspect and in the Browse tab, and Highlight components, a host pick and Changes keep it", async (t) => {
+  const { escape, node, plan, seen, view } = selectionInShell(t);
   try {
     await act(flush);
     const selected = { kind: "frame", frame: plan.key };
@@ -122,10 +132,33 @@ test("Escape from inside a frame clears the canvas selection in Inspect, and Hig
       assert.deepEqual(seen.selection!.state.selected, selected, kind);
     }
     // Changes selects nothing, and its Escape keeps Inspect's selection.
-    view.rerender(node(false));
+    view.rerender(node("changes"));
     escape();
     assert.deepEqual(seen.selection!.state.selected, selected, "Changes");
-    view.rerender(node(true));
+    view.rerender(node("inspect"));
+    escape();
+    assert.equal(seen.selection!.state.selected, undefined);
+    // The Browse tab draws a selected frame, and its Escape clears it.
+    act(() => seen.selection!.selectFrame(plan.key));
+    view.rerender(node("browse"));
+    escape();
+    assert.equal(seen.selection!.state.selected, undefined, "Browse");
+  } finally {
+    view.unmount();
+  }
+});
+
+test("the Browse tab keeps an instance that Inspect selected, and only Inspect's Escape clears it", async (t) => {
+  const { escape, node, plan, seen, view } = selectionInShell(t);
+  try {
+    await act(flush);
+    const selected = { kind: "instance", frame: plan.key, key: "toolbar" };
+    act(() => seen.selection!.selectInstance(plan.key, "toolbar", false));
+    assert.deepEqual(seen.selection!.state.selected, selected);
+    view.rerender(node("browse"));
+    escape();
+    assert.deepEqual(seen.selection!.state.selected, selected, "Browse");
+    view.rerender(node("inspect"));
     escape();
     assert.equal(seen.selection!.state.selected, undefined);
   } finally {
@@ -167,7 +200,7 @@ test("an element-only frame click preserves the canvas selection", async (t) => 
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <Selection plans={[plan]} selecting={true} seen={seen} />
+      <Selection mode="inspect" plans={[plan]} seen={seen} />
     </Root>,
   );
   try {

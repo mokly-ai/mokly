@@ -1,5 +1,7 @@
 /** React masks and labels for registry-backed workspace highlights. */
 
+import type { Ref } from "react";
+
 import type { InstanceBoundary } from "@mokly/frame";
 import { canvasTagsShown } from "@mokly/ui/canvas-stage";
 import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
@@ -81,19 +83,26 @@ export function workspaceHighlightLabels(
   });
 }
 
-/** Keep label buttons declarative while their positions come from frame geometry. */
+/**
+ * Keep label buttons declarative while their positions come from frame
+ * geometry. Without `onSelect`, each label only draws, and the pointer passes
+ * through it to the page.
+ */
 export function WorkspaceInspectionOverlay({
   labels,
+  layerRef,
   measured,
   onSelect,
 }: {
   labels: readonly WorkspaceHighlightLabel[];
+  /** Receives the layer that holds the labels. */
+  layerRef?: Ref<HTMLDivElement> | undefined;
   measured: readonly {
     boundaries: readonly InstanceBoundary[];
     keys: readonly string[];
     session: ShellFrameSession;
   }[];
-  onSelect(label: WorkspaceHighlightLabel): void;
+  onSelect?: ((label: WorkspaceHighlightLabel) => void) | undefined;
 }) {
   const masks = measured.flatMap(({ session, boundaries, keys }) => {
     const mask = frameInspectionMask(session, boundaries, keys);
@@ -102,13 +111,15 @@ export function WorkspaceInspectionOverlay({
   if (!labels.length && !masks.length) return null;
   return (
     <>
-      <LabelLayer placement="viewport">
+      <LabelLayer placement="viewport" ref={layerRef}>
         {labels.map((label) => (
           <HighlightLabel
             instanceKey={label.key}
             key={label.id}
             left={label.left}
-            onSelect={() => onSelect(label)}
+            {...(onSelect
+              ? { onSelect: () => onSelect(label) }
+              : { interactive: false, pointerEvents: "none" as const })}
             text={label.text}
             top={label.top}
           />

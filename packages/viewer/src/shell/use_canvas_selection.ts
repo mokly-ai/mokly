@@ -2,11 +2,12 @@
  * The canvas selection of a screen's or a component's workspace. In
  * Inspect, a click on a frame selects the innermost instance under the
  * pointer, unless the click follows a link, and a host pick takes the click
- * in either tab. The empty canvas and Escape clear the selection. A route's
- * instance and a variant set's routed saved variant select on arrival. Each
- * frame's session tells the selection when the frame's document is replaced
- * or the instance leaves its ready usage. The workspace holds the state, so
- * the compact layout can show a variant set's selected frame alone.
+ * in every tab. Escape clears the selection that the canvas draws, under the
+ * rules of each tab in `canvas_modes.ts`. A route's instance and a variant
+ * set's routed saved variant select on arrival. Each frame's session tells
+ * the selection when the frame's document is replaced or the instance leaves
+ * its ready usage. The workspace holds the state, so the compact layout can
+ * show a variant set's selected frame alone.
  */
 
 import {
@@ -21,6 +22,7 @@ import {
 
 import { useCanvasEscape } from "./canvas_escape.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
+import { canvasClears, clickSelects, type CanvasMode } from "./canvas_modes.js";
 import {
   canvasSelectionReducer,
   NO_SELECTION,
@@ -70,9 +72,9 @@ export function useCanvasSelectionState(
 
 export function useCanvasSelection({
   dispatch,
+  mode,
   plans,
   routed,
-  selecting,
   set,
   state,
 }: {
@@ -90,11 +92,8 @@ export function useCanvasSelection({
     savedVariant: boolean;
     scheme: "dark" | "light";
   };
-  /**
-   * Whether a click on a frame selects, as it does in Inspect, asked when the
-   * click or the Escape key arrives.
-   */
-  selecting: () => boolean;
+  /** The tab whose rules the canvas follows, asked when a click or Escape arrives. */
+  mode: () => CanvasMode;
   /** Whether the canvas holds a variant set. */
   set: boolean;
   state: CanvasSelectionState;
@@ -169,8 +168,8 @@ export function useCanvasSelection({
 
   // A click selects; the navigation of a link that the same click follows
   // takes the selection back, so the click selects nothing.
-  const latest = useRef({ selecting, sessions, state });
-  latest.current = { selecting, sessions, state };
+  const latest = useRef({ mode, sessions, state });
+  latest.current = { mode, sessions, state };
   useEffect(() => {
     if (!registry) return;
     let click: { before: CanvasSelectionState; session: ShellFrameSession };
@@ -186,7 +185,7 @@ export function useCanvasSelection({
       clicked = false;
       const frame = sessionFrame(current.sessions, session);
       const pick = registry.inspection.getSnapshot().active?.kind === "pick";
-      if (!frame || !current.selecting() || pick) return;
+      if (!frame || !clickSelects(current.mode()) || pick) return;
       click = { before: current.state, session };
       clicked = true;
       dispatch({
@@ -200,8 +199,8 @@ export function useCanvasSelection({
 
   // Escape clears the selection under the canvas's Escape rule.
   useCanvasEscape(() => {
-    if (latest.current.selecting() && latest.current.state.selected)
-      dispatch({ type: "clear" });
+    const { mode, state } = latest.current;
+    if (canvasClears(mode(), state.selected)) dispatch({ type: "clear" });
   });
 
   return useMemo(

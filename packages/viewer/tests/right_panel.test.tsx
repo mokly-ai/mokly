@@ -4,6 +4,10 @@ import test from "node:test";
 import { act, fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
 import { EntryRightPanel } from "../src/shell/right_panel.js";
 import { useShellStore } from "../src/shell/store_context.js";
 
@@ -12,13 +16,22 @@ import {
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
+import {
+  instanceKey,
+  reference,
+  sessionFixture,
+} from "./frame_inspection_fixture.js";
 
 /** The selected and the shown tab that the store holds, as the last render read them. */
 let stored: { selected: string; shown: string | undefined } | undefined;
 
+/** The frame registry of the shell, as the last render read it. */
+let registry: ShellFrameRegistry | undefined;
+
 function Probe() {
   const { state } = useShellStore();
   stored = { selected: state.panelTab, shown: state.panelShown };
+  registry = useOptionalShellFrameRegistry();
   return null;
 }
 
@@ -83,6 +96,36 @@ test("the panel opens on Browse, with Browse, Inspect, and Changes in that order
   choose(view.container, "Inspect");
   assert.deepEqual(shown(view.container).visible, ["Selection"]);
   assert.deepEqual(stored, { selected: "inspect", shown: "inspect" });
+  view.unmount();
+});
+
+test("in the Browse tab of an entry without a workspace, a host's highlight leaves its frames in mode off, and Changes gives them mode highlight", async (t) => {
+  registerDom(t);
+  const { adapter } = fakeAdapter();
+  // A page's panel: Browse and Changes, and no workspace that could tell the
+  // registry which tab shows.
+  const view = renderInShell(
+    adapter,
+    "product/browse/home",
+    panel({ changes: true }),
+  );
+  let session!: ReturnType<typeof sessionFixture>;
+  act(() => {
+    session = sessionFixture(registry!, "page");
+  });
+  await act(async () => {
+    await registry!.inspection.highlightInstance(reference(session), [session]);
+  });
+  const off = { keys: [], mode: "off" };
+  const highlighted = { keys: [instanceKey("page")], mode: "highlight" };
+  assert.deepEqual(session.presentations.at(-1), off, "Browse");
+  choose(view.container, "Changes");
+  assert.deepEqual(session.presentations.at(-1), highlighted, "Changes");
+  choose(view.container, "Browse");
+  assert.deepEqual(session.presentations.at(-1), off, "Browse again");
+  // Without a panel no tab shows, so the highlight keeps its own mode.
+  view.rerender(<Probe />);
+  assert.deepEqual(session.presentations.at(-1), highlighted, "no panel");
   view.unmount();
 });
 

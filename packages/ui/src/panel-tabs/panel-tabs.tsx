@@ -4,12 +4,14 @@
  * rule, and every label keeps the width of its bold form, so a change of tab
  * moves nothing. ArrowLeft and ArrowRight select the tab before and after
  * and wrap, and Home and End select the first and the last tab; focus
- * follows. The host holds the selected tab and receives each choice. In a
- * static depiction that runs no script, the strip is a group named `Panel`
- * whose tabs are pictures of themselves, and the selected one is current.
+ * follows. The host holds the selected tab and receives each choice, and it
+ * can hold a ref of the selected tab's button, such as to move focus there.
+ * In a static depiction that runs no script, the strip is a group named
+ * `Panel` whose tabs are pictures of themselves, and the selected one is
+ * current.
  */
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
 /** A tab of the right panel. */
 export type PanelTab = "browse" | "changes" | "inspect";
@@ -28,6 +30,12 @@ function keyedIndex(key: string, index: number, count: number): number {
   if (key === "Home") return 0;
   if (key === "End") return count - 1;
   return (index + (key === "ArrowRight" ? 1 : count - 1)) % count;
+}
+
+/** Give an element to a ref of either kind. */
+function giveRef<T>(ref: Ref<T> | undefined, element: T | null): void {
+  if (typeof ref === "function") ref(element);
+  else if (ref) ref.current = element;
 }
 
 /** A tab's label, which keeps the width of its bold form. */
@@ -81,6 +89,7 @@ export function PanelTabs({
   onSelect,
   panelId,
   selected,
+  selectedRef,
   tabId,
   tabs,
 }: {
@@ -97,6 +106,8 @@ export function PanelTabs({
   /** The id of the panel that each tab controls. */
   panelId(tab: PanelTab): string;
   selected: PanelTab;
+  /** Receives the button of the selected tab. */
+  selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
   tabId(tab: PanelTab): string;
   tabs: readonly PanelTabItem[];
@@ -136,6 +147,7 @@ export function PanelTabs({
             ref={(element) => {
               if (element) buttons.current.set(tab.id, element);
               else buttons.current.delete(tab.id);
+              if (chosen) giveRef(selectedRef, element);
             }}
             role="tab"
             tabIndex={chosen ? 0 : -1}
