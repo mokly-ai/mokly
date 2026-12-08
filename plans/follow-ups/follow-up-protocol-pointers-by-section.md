@@ -106,17 +106,16 @@
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
     in prose, in the 17 items that the **Previous examples** name. A also
-    re-anchors the four doc pointers below. The branch
-    `calummoore/mokly-connect-181-c-settlements-pqsm` found the first three
+    re-anchors the three doc pointers below. The branch
+    `calummoore/mokly-connect-181-c-settlements-pqsm` found the first two
     on 2026-12-05, and the branch
     `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h` found the
-    fourth on 2026-12-08.
+    third on 2026-12-08. The branch
+    `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8` re-anchored a
+    fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` now
+    cites `crates/mokly-cli/README.md:705` for the sentences on the term of
+    `configured_sidecar`.
     Cost: the next edit above a rule can move the line again. Effort: Small.
-    - `configured-sidecar-storybook-term-unused.md` cites line 544 of
-      `crates/mokly-cli/README.md` for the sentences on the term of
-      `configured_sidecar`. They are in the bullet of `src/changes_base.rs`
-      of the section "Key Code", from "`configured_sidecar` in the source
-      phase" to "meets the last condition".
     - `disabled-github-copy-includes-cleanup-settings.md` cites lines 412-413
       of `docs/ops/environment.md` for the paragraph "GitHub App
       configuration is all-or-none" of its section "Delta Upload Settings".
