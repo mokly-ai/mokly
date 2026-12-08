@@ -13,6 +13,7 @@ import { test } from "./browser_test.js";
 import { useCaseSteps } from "./use_case_steps.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
 import type {} from "./viewer_harness.js";
+import { screenInstance } from "./viewer_marker_test_helpers.js";
 import { NARROW_WINDOW } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof followupFixture>>;
@@ -104,7 +105,8 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
   page,
 }) => {
   await openViewer(page);
-  const refs = await page.evaluate(() => {
+  const { key } = screenInstance(fixture, "desktop", "action");
+  const refs = await page.evaluate((key) => {
     const host = window.viewerHarness.get("one");
     const model = structuredClone(host.props.index) as CatalogueReadModel;
     const home = model.screens.find((entry) => entry.path === "home");
@@ -123,15 +125,6 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
       },
     ];
     model.tree = [...model.tree, { kind: "entry", path: "tour" }];
-    const family = host.details["home"]!;
-    const view = family.entries[0]!.views.find(
-      (candidate) =>
-        candidate.viewport === "desktop" && candidate.colorScheme === "light",
-    )!;
-    if (view.usage.status !== "ready") throw new Error("Expected ready usage");
-    const key = view.usage.instances
-      .map((position) => family.records.instances[position]!)
-      .find((instance) => instance.id === "action")!.key;
     host.props = {
       ...host.props,
       index: model,
@@ -145,7 +138,7 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
       colorScheme: "light",
       key,
     }));
-  });
+  }, key);
   await page.waitForFunction(
     () => window.viewerHarness.get("one").ref.current !== null,
   );

@@ -7,8 +7,9 @@ use thiserror::Error;
 
 use crate::deployment::DeploymentFileV1;
 use crate::detail_decode;
+use crate::detail_read::DetailFileRead;
 use crate::namespace;
-use crate::public_detail::{EntryDetail, LiveDescriptorV3};
+use crate::public_detail::LiveDescriptorV3;
 use crate::public_detail_file::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
 use crate::public_privacy;
@@ -81,15 +82,15 @@ pub fn deployment(text: &str) -> Result<DeploymentFileV1, ReadError> {
     Ok(deployment)
 }
 
-/// Decode a detail file into its validated entries in file order.
-pub fn detail(text: &str) -> Result<Vec<EntryDetail>, ReadError> {
-    detail_decode::entries(detail_wire(text, Mode::Strict)?)
+/// Decode and check a detail file. The read keeps its head, record table and entries once.
+pub fn detail(text: &str) -> Result<DetailFileRead, ReadError> {
+    detail_decode::read(detail_wire(text, Mode::Strict)?)
 }
 
 /// Decode a receiver's detail file, checking known fields and public-data privacy.
-/// Contextual usage checks need the index and component details.
-pub fn detail_lenient(text: &str) -> Result<Vec<EntryDetail>, ReadError> {
-    detail_decode::entries(detail_wire(text, Mode::Lenient)?)
+/// Contextual usage checks need the index and the component family files.
+pub fn detail_lenient(text: &str) -> Result<DetailFileRead, ReadError> {
+    detail_decode::read(detail_wire(text, Mode::Lenient)?)
 }
 
 fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV5, ReadError> {

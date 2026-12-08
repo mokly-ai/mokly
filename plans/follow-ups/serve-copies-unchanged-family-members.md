@@ -71,10 +71,17 @@
     `crates/mokly-model/src/detail_encoding.rs:181-191`. Usage completion and
     the rebuild build and replace each family whole, so their members always
     share one stored revision.
-  - The Rust readers decode a family file into today's in-memory types, one
-    `EntryDetail` for each member. A design call of 2026-11-28 made this
-    choice, because the render answer, the frame adapters, inspection and
-    Changes keep their inputs.
+  - Serve keeps one in-memory `EntryDetail` for each member, which its
+    producers build and the shared encoder takes. A design call of 2026-11-28
+    keeps these in-memory types, because the render answer, the frame
+    adapters, inspection and Changes keep their inputs.
+  - The Rust readers do not return `EntryDetail`. On 2026-12-05 the user chose
+    that they keep the record table and the head of a file once. So
+    `readers::detail` and `readers::detail_lenient` return one
+    `DetailFileRead` for each file, at
+    `crates/mokly-model/src/detail_read.rs`. It keeps the head and the record
+    table once, and a caller reads the records of a view through
+    `ViewRead::usage`. Serve does not use it.
   - The copy paths:
     - Usage completion: `write_usage` changes the usage of one view, at
       `crates/mokly-server/src/evidence.rs:194`. That copies the changed
@@ -163,13 +170,11 @@
     identity, path, kind, schema, controls and control order. The family
     encoder, both Rust readers, and the snapshot and records of Serve use it. No
     file-level field then lives on a member, so a shared member needs no
-    revision check. On 2026-12-05 the user chose option C of
-    [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md)
-    for the Rust readers: they return one value for each file that keeps the
-    record table and the head once, and Milestone 8 of
-    `plans/smaller-catalogue-json.md` builds it. D carries such a value into
-    the family encoder and Serve. Cost: it changes the design call of
-    2026-11-28 for the encoder and Serve, which that answer does not cover,
+    revision check. The Rust readers already return such a value,
+    `DetailFileRead`, under the user's answer of 2026-12-05. D carries a
+    family value into the family encoder and Serve. Cost: it changes the
+    design call of 2026-11-28 for the encoder and Serve, which that answer
+    does not cover,
     so it needs the user. It changes the encoder input of `build` and Serve,
     and the typed consumers that build or read `EntryDetail`. The Changes
     publication still needs per-member sharing in `changes_detail::apply`.
@@ -195,22 +200,13 @@
   file, `detailId` and `revision`, and keep them out of each stored entry. A
   new field of that kind brings the copies back. D puts every file-level
   field on the family value by its type. D needs the user. It can start from
-  the reader value that Milestone 8 of `plans/smaller-catalogue-json.md`
-  builds under the answer C of 2026-12-05 to
-  [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md).
+  `DetailFileRead` of `crates/mokly-model/src/detail_read.rs`, the value
+  that the Rust readers return.
 - **Previous examples:** Commit `cb8067bb2`, #472 of 2026-11-22, removed
   avoidable copies when Serve stamped revisions on its per-entry details.
   [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
   records that earlier copy path.
 - **Related:**
-  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
-    the same cause and a shared wider fix. Both come from the per-member
-    `EntryDetail`, which repeats family data in each member. On 2026-12-05
-    the user chose its option C: the Rust readers return one value for each
-    file that keeps the record table and the head once. Milestone 8 of
-    `plans/smaller-catalogue-json.md` builds it and deletes that item. D here
-    carries such a family value into the encoder and Serve. B and C change
-    only `mokly-server`, and they do not wait.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same function, `EncodedDetails::encode`. Its option D changes how the
     encoder finds its slots, and C here changes what the encoder returns. The

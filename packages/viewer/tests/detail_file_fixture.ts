@@ -2,10 +2,7 @@
 
 import type {
   CatalogueReadModel,
-  CatalogueUsage,
   DetailFileEntry,
-  DetailFileUsage,
-  DetailRecords,
   EntryDetail,
   EntryDetailV5,
 } from "@mokly/model";
@@ -14,7 +11,8 @@ import {
   entryDetailRequest,
   type DetailRequest,
 } from "../src/catalogue/detail_fences.js";
-import { sameJsonValue } from "../src/catalogue/json_values.js";
+
+import { RecordTableWriter } from "./detail_table_fixture.js";
 
 export type DetailPair = readonly [DetailRequest, EntryDetailV5];
 
@@ -34,7 +32,10 @@ export function detailFile(
     controlOrder,
     workspace,
   } = parent;
-  const records: DetailRecords = { instances: [], slots: [], ranges: [] };
+  const table = new RecordTableWriter();
+  const entries = [parent, ...variants].map((member) =>
+    fileEntry(member, table),
+  );
   const file = {
     schemaVersion,
     identity,
@@ -48,15 +49,18 @@ export function detailFile(
     ...(workspace?.affected === undefined
       ? {}
       : { affected: workspace.affected }),
-    records,
-    entries: [parent, ...variants].map((member) => fileEntry(member, records)),
+    records: table.records(),
+    entries,
   };
   return entry.snapshotId === undefined
     ? { ...file, revision: revision ?? 0 }
     : { ...file, snapshotId: entry.snapshotId };
 }
 
-function fileEntry(detail: EntryDetail, table: DetailRecords): DetailFileEntry {
+function fileEntry(
+  detail: EntryDetail,
+  table: RecordTableWriter,
+): DetailFileEntry {
   const {
     entry,
     details,
@@ -77,7 +81,7 @@ function fileEntry(detail: EntryDetail, table: DetailRecords): DetailFileEntry {
     ...(props === undefined ? {} : { props }),
     views: views.map((view) => ({
       ...view,
-      usage: fileUsage(view.usage, table),
+      usage: table.usage(view.usage),
     })),
     ...(documentKey === undefined ? {} : { documentKey }),
     ...(documentKeys === undefined ? {} : { documentKeys }),
@@ -92,31 +96,6 @@ function fileEntry(detail: EntryDetail, table: DetailRecords): DetailFileEntry {
           },
         }),
   };
-}
-
-/** Arrange a view's usage in a test file's record table. */
-export function fileUsage(
-  usage: CatalogueUsage,
-  table: DetailRecords,
-): DetailFileUsage {
-  return usage.status === "ready"
-    ? {
-        status: "ready",
-        instances: positions(usage.instances, table.instances),
-        slots: positions(usage.slots, table.slots),
-        ranges: positions(usage.ranges, table.ranges),
-      }
-    : usage;
-}
-
-function positions<T>(records: readonly T[], table: T[]): number[] {
-  return records.map((record) => {
-    const found = table.findIndex((candidate) =>
-      sameJsonValue(candidate, record),
-    );
-    if (found >= 0) return found;
-    return table.push(record) - 1;
-  });
 }
 
 /** Test edits to the entries of an index, before writing their detail files. */

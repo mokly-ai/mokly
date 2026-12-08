@@ -1,15 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { UsageRow } from "@mokly/model";
+import type { DetailInstanceRecord, EntryDetail, UsageRow } from "@mokly/model";
 
 import {
   decodeEntryDetail,
+  DetailPositionError,
   readEntryDetail,
 } from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
-import { rawDetailFixtures } from "./catalogue_reader_fixture.js";
+import {
+  decodedRecordsFixture,
+  detailFileFixture,
+  detailRecordsFixture,
+  rawDetailFixtures,
+} from "./catalogue_reader_fixture.js";
+import {
+  entryInstanceKey,
+  expectedPropsKey,
+  ownedInstanceKey,
+} from "./expected_keys.js";
 
 const HASH = "b".repeat(64);
 const RETIRED =
@@ -156,5 +167,90 @@ test("the decoder keeps the view state and base address", () => {
   assert.deepEqual(
     { state: home.views[0]?.state, basePath: home.before?.path },
     { state: "changed", basePath: "product/browse/home" },
+  );
+});
+
+test("the shared record fixture decodes into every field of its expected records", () => {
+  const decoded = decodeEntryDetail(detailRecordsFixture("family"));
+  assert.deepStrictEqual(
+    {
+      entries: decoded.map(({ entry, views }) => ({
+        path: entry.path,
+        views: views.map(({ viewport, colorScheme, usage }) => ({
+          viewport,
+          colorScheme,
+          usage,
+        })),
+      })),
+    },
+    decodedRecordsFixture(),
+  );
+});
+
+test("a record position outside its table or a cycle throws a position error that names it", () => {
+  for (const [name, message] of [
+    ["outside-table", "Missing detail record at position 2"],
+    [
+      "cycle",
+      "Detail records name each other in a cycle: instance 0, instance 2, slot 1, instance 0",
+    ],
+  ] as const)
+    assert.throws(
+      () => decodeEntryDetail(detailRecordsFixture(name)),
+      (error) => {
+        assert.ok(error instanceof DetailPositionError, name);
+        assert.equal(error.message, message);
+        return true;
+      },
+      name,
+    );
+});
+
+test("a valid owner chain of 50,000 instance records decodes", () => {
+  const count = 50_000;
+  // The table lists the deepest record first, so its key needs every other key.
+  const instances = Array.from(
+    { length: count },
+    (_, at): DetailInstanceRecord => ({
+      id: `link-${at}`,
+      componentId: "components/link",
+      owner:
+        at + 1 < count
+          ? { kind: "instance", instance: at + 1 }
+          : { kind: "entry" },
+      props: {},
+    }),
+  );
+  const file = detailFileFixture({ path: "product/browse/home" });
+  file.records = { instances, slots: [], ranges: [] };
+  file.entries[0]!.views[0]!.usage = {
+    status: "ready",
+    instances: instances.map((_, at) => at),
+    slots: [],
+    ranges: [],
+  };
+
+  let decoded: EntryDetail[] = [];
+  assert.doesNotThrow(() => {
+    decoded = decodeEntryDetail(file);
+  });
+
+  let owner = entryInstanceKey(`link-${count - 1}`);
+  for (let at = count - 2; at > 0; at--)
+    owner = ownedInstanceKey(owner, `link-${at}`);
+  const usage = decoded[0]?.views[0]?.usage;
+  assert.ok(usage?.status === "ready");
+  assert.equal(usage.instances.length, count);
+  assert.deepStrictEqual(
+    usage.instances.find(({ id }) => id === "link-0"),
+    {
+      key: ownedInstanceKey(owner, "link-0"),
+      id: "link-0",
+      componentId: "components/link",
+      owner: { kind: "instance", instanceKey: owner },
+      order: 0,
+      props: {},
+      propsKey: expectedPropsKey([]),
+    },
   );
 });

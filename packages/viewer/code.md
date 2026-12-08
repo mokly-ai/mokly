@@ -93,8 +93,8 @@ The [package README](./README.md) describes the public entry points and usage.
   embedded font families
 - [`src/catalogue`](./src/catalogue) — the version gates for the catalogue
   index, entry detail, and live descriptor. The public readers return typed
-  copies. `decodeEntryDetail` returns the decoded entries of a detail file
-  without a copy. The index and detail transports adopt the JSON they fetch
+  copies. `decodeEntryDetail` returns the decoded entries of a detail file,
+  whose views share each decoded record. The index and detail transports adopt the JSON they fetch
   directly. This directory also holds the optional deployment reader, detail
   fences, `held_details.ts`, which holds each accepted detail file with its
   decoded entries, and public catalogue types.
@@ -158,8 +158,15 @@ The [package README](./README.md) describes the public entry points and usage.
   entry detail reader `readEntryDetail`, whose typed copy keeps the `reasons`
   of each entry in the review v8 order of the core's
   [`review_order.rs`](../../crates/mokly-model/src/review_order.rs), and
-  `decodeEntryDetail`, which returns the entries of a file without a copy and
-  throws `DetailPositionError` for a record position outside the file's table
+  `decodeEntryDetail`, which builds each decoded record once for the views
+  that share it and throws `DetailPositionError` for a position outside the
+  file's table, in a view or in a record, or for a cycle of positions
+- [`src/catalogue/detail_keys.ts`](./src/catalogue/detail_keys.ts) — computes
+  the instance and slot keys of a record table with its own stack, and finds a
+  cycle of key inputs
+- [`src/catalogue/detail_members.ts`](./src/catalogue/detail_members.ts) —
+  gives each member of a detail file its decoded entry, with the head fields
+  that it owns
 - [`src/shell/public_reasons.ts`](./src/shell/public_reasons.ts) — the
   detail reasons that the comparison details show, for a record that
   Changes lists

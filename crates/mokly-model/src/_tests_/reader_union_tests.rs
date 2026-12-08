@@ -54,9 +54,10 @@ fn detail_modes_reject_fields_from_other_record_variants() {
         ("/controls/count", "options"),
         ("/controls/tone", "step"),
         ("/entries/0/views/0/usage", "ranges"),
-        ("/records/instances/0/owner", "instanceKey"),
-        ("/records/ranges/0/target", "slotKey"),
-        ("/records/ranges/1/target", "instanceKey"),
+        ("/records/instances/0/owner", "instance"),
+        ("/records/slots/1/owner", "instance"),
+        ("/records/ranges/0/target", "slot"),
+        ("/records/ranges/1/target", "instance"),
         (
             "/entries/0/views/0/resourceEvidence/resources/0/owner",
             "path",
@@ -87,6 +88,27 @@ fn detail_modes_reject_fields_from_other_record_variants() {
                         })
                     ),
                     "{pointer}/{field}: {result:?}"
+                );
+            }
+        }
+    }
+    for field in ["instance", "slot"] {
+        for supplied in [Value::Null, json!([])] {
+            let mut value = reader_fixtures::detail("components/action");
+            value["records"]["ranges"][0]["target"][field] = supplied;
+            for result in [
+                readers::detail(&value.to_string()),
+                readers::detail_lenient(&value.to_string()),
+            ] {
+                assert!(
+                    matches!(
+                        result,
+                        Err(ReadError::Invalid {
+                            boundary: "entry detail",
+                            ..
+                        })
+                    ),
+                    "root target {field}: {result:?}"
                 );
             }
         }

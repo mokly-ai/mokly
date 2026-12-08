@@ -4,8 +4,21 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use crate::detail_expansion::expand;
+use crate::detail_usage_read::{UsageRead, ViewInstance};
 use crate::public_detail::EntryDetail;
-use crate::readers;
+use crate::read_contract::ContractViolation;
+use crate::readers::{self, ReadError};
+use crate::usage::CatalogueUsage;
+
+const RECORDS_FAMILY: &str =
+    include_str!("../../../../docs/protocol/fixtures/detail-records/family.json");
+const RECORDS_DECODED: &str =
+    include_str!("../../../../docs/protocol/fixtures/detail-records/decoded.json");
+const RECORDS_CYCLE: &str =
+    include_str!("../../../../docs/protocol/fixtures/detail-records/cycle.json");
+const RECORDS_OUTSIDE_TABLE: &str =
+    include_str!("../../../../docs/protocol/fixtures/detail-records/outside-table.json");
 
 pub(super) fn index() -> Value {
     let mut value: Value = serde_json::from_str(include_str!(
@@ -28,29 +41,25 @@ pub(crate) fn current_details() -> BTreeMap<String, EntryDetail> {
         .as_object()
         .unwrap()
         .values()
-        .flat_map(|value| readers::detail(&value.to_string()).unwrap())
+        .flat_map(|value| expand(&readers::detail(&value.to_string()).unwrap()))
         .map(|detail| (detail.entry.path.clone(), detail))
         .collect()
 }
 
-pub(super) fn usage() -> Value {
-    let instance = "a1".repeat(32);
-    json!({"status":"ready","instances":[{"key":instance,"id":"action",
-        "componentId":"components/action","owner":{"kind":"entry"},"order":0,
-        "props":{"label":["string","Go"]},"propsKey":"b2".repeat(32),
-        "source":{"path":"specs/product/browse/home.html","line":3,"column":5}}],
-        "slots":[{"key":"c3".repeat(32),"instanceKey":instance,"name":"icon",
-            "owner":{"kind":"instance","instanceKey":instance},"sourceSlotKey":"d4".repeat(32)}],
-        "ranges":[{"id":"r-0","target":{"kind":"instance","instanceKey":instance}},
-            {"id":"r-1","target":{"kind":"slot","slotKey":"c3".repeat(32)},"parentId":"r-0"}]})
+/// A record table with each record kind, each optional record field and each owner kind.
+fn records() -> Value {
+    json!({"instances":[{"id":"action","componentId":"components/action",
+        "owner":{"kind":"entry"},"props":{"label":["string","Go"]}}],
+        "slots":[{"instance":0,"name":"icon","owner":{"kind":"instance","instance":0},"sourceSlot":1},
+            {"instance":0,"name":"label","owner":{"kind":"entry"}}],
+        "ranges":[{"id":"r-0","target":{"kind":"instance","instance":0}},
+            {"id":"r-1","target":{"kind":"slot","slot":0},"parentId":"r-0"}]})
 }
 
 pub(super) fn details() -> Vec<Value> {
     let mut value = published_details();
     let home = &mut value["current"]["product/browse/home"];
-    let mut table = usage();
-    table.as_object_mut().unwrap().remove("status");
-    home["records"] = table;
+    home["records"] = records();
     for view in home["entries"][0]["views"].as_array_mut().unwrap() {
         view["usage"] = json!({"status":"ready","instances":[0],"slots":[0],"ranges":[0,1]});
         view["resourceEvidence"] = json!({"rules":[{"stylesheet":"styles/action.css",
@@ -119,5 +128,71 @@ pub(super) fn extend(value: &mut Value) {
             record.insert("later".into(), json!(1));
         }
         _ => {}
+    }
+}
+
+/// The in-memory records of a read view, as JSON.
+fn decoded_usage(usage: UsageRead<'_>) -> Value {
+    let usage = match usage {
+        UsageRead::Pending => CatalogueUsage::Pending,
+        UsageRead::Unavailable => CatalogueUsage::Unavailable,
+        UsageRead::Ready {
+            instances,
+            slots,
+            ranges,
+        } => CatalogueUsage::Ready {
+            instances: instances.iter().map(ViewInstance::to_record).collect(),
+            slots: slots.into_iter().cloned().collect(),
+            ranges: ranges.into_iter().cloned().collect(),
+        },
+    };
+    serde_json::to_value(usage).unwrap()
+}
+
+#[test]
+fn positional_records_decode_into_every_field_of_the_shared_fixture() {
+    let expected: Value = serde_json::from_str(RECORDS_DECODED).unwrap();
+    for read in [readers::detail, readers::detail_lenient] {
+        let file = read(RECORDS_FAMILY).unwrap();
+        let first = file.entries().next().unwrap().views().next().unwrap();
+        let UsageRead::Ready { instances, .. } = first.usage() else {
+            panic!("expected ready usage");
+        };
+        assert_eq!(
+            instances
+                .iter()
+                .map(|instance| (instance.record.id.as_str(), instance.order))
+                .collect::<Vec<_>>(),
+            [("outer", 0), ("first", 0), ("last", 2), ("inner", 1)],
+            "the scope's keys sort as first, last, inner"
+        );
+        let entries: Vec<_> = file
+            .entries()
+            .map(|entry| {
+                let views: Vec<_> = entry
+                    .views()
+                    .map(|view| {
+                        json!({"viewport":view.viewport(),"colorScheme":view.color_scheme(),
+                            "usage":decoded_usage(view.usage())})
+                    })
+                    .collect();
+                json!({"path":entry.path(),"views":views})
+            })
+            .collect();
+        assert_eq!(json!({ "entries": entries }), expected);
+    }
+}
+
+#[test]
+fn positional_records_stop_on_a_cycle_and_on_a_position_outside_the_table() {
+    for (text, violation) in [
+        (RECORDS_CYCLE, ContractViolation::UsageCycle),
+        (RECORDS_OUTSIDE_TABLE, ContractViolation::UsageReference),
+    ] {
+        let result = readers::detail_lenient(text);
+        assert!(
+            matches!(&result, Err(ReadError::Contract { message, .. }) if *message == violation),
+            "{violation:?}: {result:?}"
+        );
     }
 }

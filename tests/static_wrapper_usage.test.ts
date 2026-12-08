@@ -108,22 +108,15 @@ for (const vite of [false, true]) {
         ["Pill-saved-2", { label: ["string", "Saved again"] }],
       ],
     );
-    assert.deepEqual(
-      instances.map(({ source }) => source),
-      [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((line) => ({
-        path: consumerPath,
-        line,
-        column: 11,
-      })),
-    );
+    // Each use stands on its own line of the consumer, from line 6, at column
+    // 11. A detail file carries no source, so the warning names the site.
     assert.deepEqual(
       warnings,
       [1, 3, 7, 8, 10]
         .map((index) => {
-          const { id, componentId, source } = instances[index]!;
-          assert.ok(source);
+          const { id, componentId } = instances[index]!;
           const hint = componentId === "Pill" ? "key" : "moklyInstance";
-          const site = ` at "${source.path}":${source.line}:${source.column}`;
+          const site = ` at "${consumerPath}":${index + 6}:11`;
           return `[mokly/warning] entry "consumer": component "${componentId}" instance "${id}"${site} has a numbered id; give the use a ${hint} that is unique in its input scope`;
         })
         .sort(),

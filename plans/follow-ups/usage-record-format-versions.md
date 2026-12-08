@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 86, with option E as its wider fix. Updated on 2026-11-30 from the re-check of finding 86 in review round 2.
-- **Location:** `crates/mokly-model/src/usage_context.rs:52-62` and `:75-77`, `crates/mokly-model/src/usage_references.rs:59`, `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", `docs/protocol/mokly-format-versions.md`, section "Version Inventory", `docs/protocol/mokly-component-usage-records.md`, section "Validation", and `crates/mkc-mokly-contract/src/index.rs:28-43`, the `CatalogueIndex::parse` function.
+- **Location:** `crates/mokly-model/src/usage_context.rs:106-119` and `:130-132`, `crates/mokly-model/src/usage_references.rs:100`, `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", `docs/protocol/mokly-format-versions.md`, section "Version Inventory", `docs/protocol/mokly-component-usage-records.md`, section "Validation", and `crates/mkc-mokly-contract/src/index.rs:28-43`, the `CatalogueIndex::parse` function.
 - **Reason:** On 2026-11-30 the user deferred the open Storybook items until after that branch merged. On 2026-12-03, the merge put the existing Storybook usage rules in index 11 and entry detail 5. That addresses the version change proposed in A for those rules. The proposal for a compatibility gate in E still needs a user decision.
 
 - **Source:** Review.
@@ -31,19 +31,19 @@
     branch writes in detail 4:
     - A slot whose receiving component does not declare its name. The track I
       branch writes the implicit slots of story component uses. See
-      `usage_references.rs:59`.
+      `usage_references.rs:100`.
     - Props that fail the prop schema of the component. The track I branch
       skips the schema check for the instances of a stories entry. See
-      `usage_context.rs:75-77`.
+      `usage_context.rs:130-132`.
     - An id other than the path segment or a lowercase kebab-case id. The
       track I branch writes ids such as `Button-save` and `Button-2` for
-      every component. See `usage_context.rs:52-62`.
+      every component. See `usage_context.rs:106-119`.
   - No public record has a `fromStories` field. Track I added one during its
     review and removed it before the merge. Only the private catalogue model
     keeps the flag, at `crates/mokly-model/src/catalogue.rs:125-132`.
   - The public `story` field is the only sign of a stories entry. The readers
     use it to skip the schema check and to accept implicit slots, at
-    `usage_references.rs:59` and `usage_context.rs:75-77`. The v0.22.0 reader
+    `usage_references.rs:100` and `usage_context.rs:130-132`. The v0.22.0 reader
     ignores the `story` field.
   - On 2026-11-26 the user chose answer E to track I decision 2: every prop
     value of a story component use records without a failure. The section

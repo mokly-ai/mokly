@@ -7,7 +7,7 @@
   found it outside the scope.
 - **Location:** `crates/mokly-model/src/public_validation.rs:100-147`, in
   `validate`, which `readers::index` and `readers::index_lenient` run at
-  `crates/mokly-model/src/readers.rs:68`.
+  `crates/mokly-model/src/readers.rs:69`.
 - **Reason:** The loops are on `origin/main`, the branch that found them did
   not add them, and no product code runs them yet.
 
@@ -15,7 +15,7 @@
 - **Category:** Performance.
 - **Terms:**
   - **Index reader:** `readers::index` and `readers::index_lenient` in
-    `crates/mokly-model/src/readers.rs:53-70`. They decode the catalogue
+    `crates/mokly-model/src/readers.rs:53-71`. They decode the catalogue
     index and then run `public_validation::validate`.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud.
@@ -86,7 +86,7 @@
   - **B.** Share one builder of the record lookup by path.
     `FamilyValidation::with_schemas` already builds such a map from
     `detail_index::records`, at
-    `crates/mokly-model/src/family_validation.rs:38-40`. Move that code into
+    `crates/mokly-model/src/family_validation.rs:41-43`. Move that code into
     one function of `crates/mokly-model/src/detail_index.rs`. `validate`
     calls it once for its parent checks, and `FamilyValidation` calls it too.
     The use case checks keep their own maps, as in A. Current paths are
@@ -97,7 +97,7 @@
 - **Left out:**
   - Lookups that the reader stores with its result: they go stale when a
     caller edits the index, as
-    `crates/mokly-model/src/_tests_/detail_context_tests.rs:17-31` does after
+    `crates/mokly-model/src/_tests_/detail_context_tests.rs:16-30` does after
     its read.
   - A parent or membership table in the index format: one pass over the
     records gives the same facts. A table only adds bytes, a format change
@@ -131,16 +131,6 @@
     so it becomes a product caller of these scans. B here changes
     `FamilyValidation::with_schemas`, which that check builds. The options do
     not conflict, and the change that lands second adapts.
-  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
-    the same class, the same file, `crates/mokly-model/src/readers.rs`, and
-    the same receiver path. The detail readers there copy each table record
-    once for each view that names it, so their work also grows faster than
-    the input. Steps 2 and 3 of the task of `receiver-read-model-validation.md`
-    run both readers on each upload. The fixes do not conflict. On
-    2026-12-05 the user chose its option C, so `FamilyValidation` takes a new
-    file value in Milestone 8 of `plans/smaller-catalogue-json.md`, and B
-    here changes the same type. The change that lands second adapts to the
-    first.
 - **Recommendation:** A. It removes every scan inside one function, and it
   keeps the API and the errors of the reader. B also removes a copy of the
   lookup code, but it changes the family check too.

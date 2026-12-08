@@ -105,7 +105,7 @@
     at the slot, so `RevisionFile` stays the only writer of a Serve revision,
     as before commit `b513abd6d`. Build keeps the splice. Static output never
     runs it, but the round-trip test at
-    `crates/mokly-model/tests/detail_files.rs:67` encodes revision 17 and
+    `crates/mokly-model/tests/detail_files/round_trip_tests.rs:25` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
     `build` and a file without its revision in Serve. The 32 MiB check of
     Serve must add the digits of the revision to stay exact. C removes no

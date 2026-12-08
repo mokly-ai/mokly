@@ -1,7 +1,5 @@
 # mokly-model
 
-Status: The detail readers still make one copy of a record for each reference and check each copy, and they return one `EntryDetail` value for each entry. The receiver example below shows that current API. The result that keeps the record table and the head once, and checks each record once, waits for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
-
 `mokly-model` owns pure data contracts for the Mokly Rust core. Use it when a
 crate must encode canonical JSON, validate props, or share types with the
 React viewer. Every other core crate that writes or reads a public shape
@@ -48,7 +46,8 @@ admits a file whose size it already checked.
 
 Canonical encoding preserves array order. Each shape owner supplies the entry
 kind/path order, authored variant order, instance/slot key order, region
-tree order, and the first-seen order of a detail file's record table. Authored
+tree order, the first-seen order of a detail file's record table, and the
+saved-order-then-key order of a view's instance positions. Authored
 tags and steps keep their order. Navigation projection
 and validation use explicit work stacks. Navigation nodes clone, format for
 debugging, and drop without recursive ownership operations. The HTML depth
@@ -69,12 +68,18 @@ roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV5`, and
 Their readers gate the version before decoding payload fields.
 `EntryDetailV5` is one detail file: the family file of a current parent entry
 and its variants, or the historical file of one removed entry. The file's head
-holds the shared fields once, `records` holds the distinct usage records, and
-each view names its records by table position. The detail readers return one
-result for each file, with its entries in file order. The result keeps the
-record table and the head of the file once. It gives the records of a view
-only when a caller reads that view. The readers check each table record once,
-so their memory and their work stay in proportion to the file.
+holds the shared fields once, and `records` holds the distinct usage records
+without `key`, `propsKey`, `order`, or `source`. Views and records name records
+by table position. Records that differ only in `order` or `source` share one
+table record.
+`readers::detail`, `readers::detail_lenient`, and `detail_context::read`
+return one `DetailFileRead`, which keeps the head, the record table, and the
+entries once. The read computes each key and props digest once, from its
+preimage. `ViewRead::usage` builds the records of a view on request, as
+references into the table, and each `ViewInstance` carries the `order` of its
+view. So the memory and the work of a read stay in proportion to the file.
+No reader returns `EntryDetail`, the in-memory detail of one entry that the
+producers build and the encoder writes.
 The head of a screen or component file carries `controlOrder`. It lists every
 editable key once, in declaration order, independently of canonical object keys.
 Detail validation checks that list against the controls of the same file.
@@ -85,8 +90,10 @@ Ready component and view eligibility follows the same kind rules as the viewer,
 including removed component parents.
 Detail validation checks the current or historical fence, the placement of
 each field in the file's head or in an entry by kind, and canonical tagged
-props in usage and input-change records. A view position outside its table
-fails with `ContractViolation::UsageReference`.
+props in usage and input-change records. A position outside its table, in a
+record or in a view, fails with `ContractViolation::UsageReference`. A cycle of
+key inputs fails with `ContractViolation::UsageCycle`. The key walk keeps its
+own stack, so a deep owner chain does not overflow the call stack.
 The optional `reasons` of each entry, under the
 [entry details](../../docs/protocol/mokly-entry-details.md#entries-and-views),
 uses the review result's reason shape and
@@ -110,17 +117,23 @@ of the JSON decoder, because its tagged form nests deeper. The `index` and
 `detail` readers reject unknown fields through their re-encode comparison.
 Both detail readers check usage row instance keys and require positive counts.
 
-`detail_context::read` validates a current family file against its installed
-index, and `family_validation::FamilyValidation` validates the decoded family
-files of one publication. Each checks that the file holds the members of the
-family in index order. For each entry it checks identity, revision, the
+`detail_context::read` reads a current family file and validates it against
+its installed index. `family_validation::FamilyValidation` validates the read
+family files of one publication. Each checks that the file holds the members
+of the family in index order, and checks the fence once. For each entry it
+checks identity, revision, the
 content id of the family's
 index record, kind, exact views, and reason presence against ready included
-membership in the matching index record.
-`usage_context::validate` checks recorded props against component schemas,
-recomputes the shared props, instance, and slot keys, and checks references,
-cycles, input order, locations, and physical ranges. It also checks each slot
-name against the declared slots of the receiving component. An instance of a
+membership in the matching index record. It checks the component, the id, and
+the props schema of each table record once. It checks each view through the
+keys of the table: the input order, one record for each key, the slot order,
+references, cycles, slot names, and ranges.
+`usage_context::validate` and `detail_context::validate` check in-memory usage
+and details. They check recorded props against component schemas,
+recompute the shared props, instance, and slot keys, and check references,
+cycles, input order, locations, and physical ranges. They share each rule with
+the file checks. Each check compares a slot
+name with the declared slots of the receiving component. An instance of a
 stories entry, whose index record carries `story`, skips the schema check and
 accepts every slot name. Historical callers supply
 the component schemas of the base catalogue. A structural detail read alone
@@ -128,9 +141,9 @@ cannot validate relationships that need this context.
 
 `UsageSchemas` compiles each used component schema once per publication.
 `detail_context::validate_with` shares that cache across its details and views.
-`FamilyValidation` borrows one index and builds its family layout and its
-`UsageSchemas` once, from the decoded component families, for every family
-file of the publication.
+`FamilyValidation::new` takes each component schema from the head of a read
+component family file. It builds its family layout and its `UsageSchemas` once
+for every family file of the publication.
 
 `projection` selects current public fields explicitly. It builds the tree,
 index, and pending details from a validated model and the graph's input keys.
@@ -214,7 +227,7 @@ fn receive(
         .map(|path| readers::detail_lenient(&load(path)?))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut validation = FamilyValidation::new(&index, component_families.iter().flatten());
+    let mut validation = FamilyValidation::new(&index, &component_families);
     for family in &component_families {
         validation.validate_family(family)?;
     }
@@ -225,6 +238,29 @@ fn receive(
         }
     }
     Ok(())
+}
+```
+
+Read the instance records of each view. The records borrow the table of the
+file, and each one carries the `order` that its view gives it:
+
+```rust
+use mokly_model::detail_usage_read::UsageRead;
+use mokly_model::readers::{self, ReadError};
+
+fn instance_orders(text: &str) -> Result<Vec<(String, u64)>, ReadError> {
+    let family = readers::detail_lenient(text)?;
+    let mut orders = Vec::new();
+    for entry in family.entries() {
+        for view in entry.views() {
+            if let UsageRead::Ready { instances, .. } = view.usage() {
+                for instance in &instances {
+                    orders.push((instance.record.key.clone(), instance.order));
+                }
+            }
+        }
+    }
+    Ok(orders)
 }
 ```
 
@@ -253,7 +289,8 @@ cargo xtask generate-types
 A snapshot test of canonical JSON shows the bytes through
 `canonical_view::pretty`. It returns an indented view only when the bytes are
 canonical, so the view still pins every byte. Tests of other crates enable it
-with the `test-support` feature in their dev-dependencies.
+with the `test-support` feature in their dev-dependencies. The same feature
+compiles `detail_expansion::expand` for tests.
 
 ### Key Code
 
@@ -266,6 +303,8 @@ with the `test-support` feature in their dev-dependencies.
   `historical`, the one encoder of the detail files that `mokly-static` and
   `mokly-server` share. It returns each file's bytes and content id, and it
   applies the 32 MiB warning and the 64 MiB build limit of a family file.
+  It returns `EncodeError::Placement` when a record names a key that no record
+  of the family holds.
 - [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
   readable snapshot view of checked canonical JSON, under `test-support`.
 - [`src/validation.rs`](./src/validation.rs) defines `PropValidator`, the one
@@ -279,8 +318,8 @@ with the `test-support` feature in their dev-dependencies.
   [`src/public_detail_file.rs`](./src/public_detail_file.rs), and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
-  `public_detail.rs` also defines `EntryDetail`, one decoded entry of a
-  detail file.
+  `public_detail.rs` also defines `EntryDetail`, the in-memory detail of one
+  entry that the producers build and the encoder writes.
 - [`src/public_records.rs`](./src/public_records.rs) defines shared index
   records, including `CatalogueStory` for Storybook components.
 - [`src/public_visual.rs`](./src/public_visual.rs) defines the separate current
@@ -295,8 +334,21 @@ with the `test-support` feature in their dev-dependencies.
   `deployment`, `detail`, and `live`, which gate the format number before
   they decode a payload. `index_lenient` and `detail_lenient` provide the
   receiver's additive-field readers with privacy checks. Both detail readers
-  return one result for each file, which keeps its record table and its head
-  once and gives the records of a view when a caller reads that view.
+  return one `DetailFileRead` for each file.
+- [`src/detail_read.rs`](./src/detail_read.rs),
+  [`src/detail_entry_read.rs`](./src/detail_entry_read.rs),
+  [`src/detail_usage_read.rs`](./src/detail_usage_read.rs), and
+  [`src/detail_records.rs`](./src/detail_records.rs) define the read file
+  `DetailFileRead`, its `EntryRead` and `ViewRead`, a view's `UsageRead` and
+  `ViewInstance`, and the table's `TableInstance` with its computed keys.
+- [`src/detail_context.rs`](./src/detail_context.rs) provides `read`, which
+  reads a current family file against its index, and the in-memory validators
+  `validate` and `validate_with`.
+- [`src/family_validation.rs`](./src/family_validation.rs) defines
+  `FamilyValidation`, the contextual check of the family files of one
+  publication.
+- [`src/detail_expansion.rs`](./src/detail_expansion.rs) provides `expand`,
+  which copies a read file into `EntryDetail` values for tests.
 - [`src/nullable.rs`](./src/nullable.rs) defines `Nullable`, a required public
   field whose value can be null, such as `comparisonUrl`. Every decoder
   rejects its absence, and TypeScript declares it as `T | null`.

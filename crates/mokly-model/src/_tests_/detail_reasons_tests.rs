@@ -12,14 +12,18 @@ fn detail() -> Value {
         "entries":[{"path":"sample","props":{},"details":{"description":"","relatedDocs":[]},"views":[]}]})
 }
 
+/// The reasons of the file's first entry, as the strict reader reads them.
+fn reasons(value: &Value) -> Option<Vec<EntryChangeReason>> {
+    let read = readers::detail(&value.to_string()).unwrap();
+    let entry = read.entries().next().unwrap();
+    entry.reasons().map(<[_]>::to_vec)
+}
+
 #[test]
 fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     let mut value = detail();
-    assert_eq!(
-        readers::detail(&value.to_string()).unwrap()[0].reasons,
-        None
-    );
-    for (kind, reasons, expected) in [
+    assert_eq!(reasons(&value), None);
+    for (kind, supplied, expected) in [
         ("component", json!([]), vec![]),
         (
             "component",
@@ -51,9 +55,8 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
             }
             value["entries"][0].as_object_mut().unwrap().remove("props");
         }
-        value["entries"][0]["reasons"] = reasons;
-        let decoded = readers::detail(&value.to_string()).unwrap();
-        assert_eq!(decoded[0].reasons, Some(expected), "{kind}");
+        value["entries"][0]["reasons"] = supplied;
+        assert_eq!(reasons(&value), Some(expected), "{kind}");
     }
     value.as_object_mut().unwrap().remove("revision");
     value["snapshotId"] = json!("d".repeat(64));
@@ -67,8 +70,7 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     value["usedBy"] = json!([]);
     value["affected"] = json!([]);
     value["entries"][0]["reasons"] = json!([{ "kind": "removed" }]);
-    let decoded = readers::detail(&value.to_string()).unwrap();
-    assert_eq!(decoded[0].reasons, Some(vec![EntryChangeReason::Removed]));
+    assert_eq!(reasons(&value), Some(vec![EntryChangeReason::Removed]));
 }
 
 #[test]

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::detail_expansion::expand;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::projection;
 use mokly_model::public_detail::EntryDetail;
@@ -123,7 +124,7 @@ pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
         .as_object()
         .unwrap()
         .values()
-        .flat_map(|detail| readers::detail(&detail.to_string()).unwrap())
+        .flat_map(|detail| expand(&readers::detail(&detail.to_string()).unwrap()))
         .map(|detail| (detail.entry.path.clone(), Arc::new(detail)))
         .collect()
 }

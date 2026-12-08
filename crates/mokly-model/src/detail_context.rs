@@ -3,12 +3,16 @@
 use std::collections::BTreeMap;
 
 use crate::axes::EntryKind;
+use crate::detail_fields::MemberFields;
 use crate::detail_index::{self, Record};
+use crate::detail_read::DetailFileRead;
 use crate::detail_validation;
 use crate::family_validation::FamilyValidation;
 use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
-use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
+use crate::public_metadata::{
+    CatalogueChanges, CatalogueIdentity, ChangeKind, ComparisonSelection,
+};
 use crate::read_contract::ContractViolation;
 use crate::readers::{self, ReadError};
 use crate::usage_context;
@@ -20,7 +24,7 @@ pub fn read(
     text: &str,
     index: &CatalogueReadModel,
     details: &BTreeMap<String, EntryDetail>,
-) -> Result<Vec<EntryDetail>, ReadError> {
+) -> Result<DetailFileRead, ReadError> {
     let family = readers::detail(text)?;
     let schemas = UsageSchemas::new(&index.components, details);
     FamilyValidation::with_schemas(index, schemas).validate_family(&family)?;
@@ -47,7 +51,12 @@ pub fn validate_with(
     index: &CatalogueReadModel,
     schemas: &mut UsageSchemas<'_>,
 ) -> Result<(), ReadError> {
-    validate_fence(detail, index)?;
+    validate_fence(
+        &detail.identity,
+        detail.revision,
+        detail.entry.snapshot_id.as_deref(),
+        index,
+    )?;
     let kind = detail.entry.kind;
     let record = detail_index::find(index, kind, &detail.entry.path)
         .ok_or_else(|| invalid(ContractViolation::DetailKind))?;
@@ -55,47 +64,62 @@ pub fn validate_with(
         Some(parent) => detail_index::find(index, kind, parent).and_then(|record| record.detail_id),
         None => record.detail_id,
     };
-    validate_record(detail, &record, detail_id, schemas)
+    validate_member_record(
+        &MemberFields::of_detail(detail),
+        &record,
+        detail_id,
+        schemas,
+    )?;
+    if record.visual.is_some() {
+        for view in &detail.views {
+            usage_context::validate_with(&view.usage, kind, schemas)?;
+        }
+    }
+    Ok(())
 }
 
+/// Require the identity and revision of the installed index, and no snapshot identity.
 pub(crate) fn validate_fence(
-    detail: &EntryDetail,
+    identity: &CatalogueIdentity,
+    revision: Option<u64>,
+    snapshot_id: Option<&str>,
     index: &CatalogueReadModel,
 ) -> Result<(), ReadError> {
-    if detail.identity.id != index.identity.id
-        || detail.identity.title != index.identity.title
-        || detail.revision != Some(index.revision)
-        || detail.entry.snapshot_id.is_some()
+    if identity.id != index.identity.id
+        || identity.title != index.identity.title
+        || revision != Some(index.revision)
+        || snapshot_id.is_some()
     {
         return Err(invalid(ContractViolation::DetailFence));
     }
     Ok(())
 }
 
-pub(crate) fn validate_record(
-    detail: &EntryDetail,
+/// Check one entry against its index record: the detail id, the usage list placement, the
+/// reasons, the base address, the schema owner, a component variant's props, and the views.
+pub(crate) fn validate_member_record(
+    member: &MemberFields<'_>,
     record: &Record<'_>,
     detail_id: Option<&str>,
     schemas: &mut UsageSchemas<'_>,
 ) -> Result<(), ReadError> {
     let entry = record.entry;
-    let visual = record.visual;
     let component_parent = record
         .variant_of
         .filter(|_| record.kind == EntryKind::Component);
-    if detail_id != Some(detail.detail_id.as_str()) {
+    if detail_id != Some(member.detail_id) {
         return Err(invalid(ContractViolation::DetailFence));
     }
-    if let Some(workspace) = detail.workspace.as_ref() {
+    if let Some(workspace) = member.workspace.as_ref() {
         if component_parent.is_some() {
-            if workspace.used_by.is_some() || workspace.affected.is_some() {
+            if workspace.used_by || workspace.affected {
                 return Err(invalid(ContractViolation::Workspace));
             }
-        } else if workspace.used_by.is_none() || workspace.affected.is_none() {
+        } else if !workspace.used_by || !workspace.affected {
             return Err(invalid(ContractViolation::Workspace));
         }
     }
-    if detail.reasons.is_some()
+    if member.reasons.is_some()
         != matches!(
             entry.changes,
             CatalogueChanges::Ready { included: true, .. }
@@ -103,27 +127,26 @@ pub(crate) fn validate_record(
     {
         return Err(invalid(ContractViolation::DetailReasonsPresence));
     }
-    if detail.before.is_some()
-        != (visual.is_some()
+    if member.before.is_some()
+        != (record.visual.is_some()
             && matches!(entry.changes, CatalogueChanges::Ready { kind, .. } if kind != ChangeKind::Added))
     {
         return Err(invalid(ContractViolation::DetailComparison));
     }
-    if let Some(visual) = visual {
-        if detail.prop_schema.is_some() == component_parent.is_some() {
+    if let Some(visual) = record.visual {
+        if member.has_schema == component_parent.is_some() {
             return Err(invalid(ContractViolation::ControlOrder));
         }
         if let Some(parent) = component_parent {
-            let props = detail
+            let props = member
                 .props
-                .as_ref()
                 .ok_or_else(|| invalid(ContractViolation::WireProps))?;
             schemas.validate(parent, &detail_validation::decode_props(props)?)?;
         }
-        if visual.views.len() != detail.views.len() {
+        if visual.views.len() != member.views.len() {
             return Err(invalid(ContractViolation::Views));
         }
-        for (view, expected) in detail.views.iter().zip(&visual.views) {
+        for (view, expected) in member.views.iter().zip(&visual.views) {
             if view.viewport != expected.viewport || view.color_scheme != expected.color_scheme {
                 return Err(invalid(ContractViolation::Views));
             }
@@ -132,10 +155,9 @@ pub(crate) fn validate_record(
             {
                 return Err(invalid(ContractViolation::DetailEvidence));
             }
-            usage_context::validate_with(&view.usage, detail.entry.kind, schemas)?;
         }
     }
-    if let Some(keys) = &detail.document_keys
+    if let Some(keys) = member.document_keys
         && let Some(schemes) = record.color_schemes
         && keys
             .iter()

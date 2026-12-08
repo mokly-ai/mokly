@@ -1,7 +1,5 @@
 # Component Instance Identity
 
-Status: Detail files that store no key, `propsKey`, `order` or `source` wait for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
-
 ## Identity And Scope
 
 An instance is one logical use of a registered component inside an entry's

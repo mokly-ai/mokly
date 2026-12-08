@@ -17,7 +17,7 @@
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
     gives the exchange.
   - **Lenient readers:** `readers::index_lenient` and `readers::detail_lenient`
-    in `crates/mokly-model/src/readers.rs:59` and `:91`. They apply the
+    in `crates/mokly-model/src/readers.rs:60` and `:92`. They apply the
     core's reader rules, but they ignore additive unknown fields.
   - **`mokly-model`:** the Rust crate of the Mokly core that owns the public
     shapes, the format numbers, and their readers. It is a crate of the
@@ -81,6 +81,11 @@
     JSON for private evidence and unsafe public paths. The walk permits
     authored props and schema property names. It stops at a depth of 128, or
     256 inside prop data, and at 5,000,000 visited values.
+  - `readers::detail_lenient` returns one `DetailFileRead` for each file. It
+    keeps the head and the record table of the file once, and it checks each
+    table record once. A caller reads the records of a view, with their
+    `order`, through `ViewRead::usage`. So one file that names one large
+    record many times costs memory and work in proportion to its size.
   - The strict readers `readers::index` and `readers::detail` stay. They
     reject every unknown field.
   - `docs/protocol/mokly-catalogue-serialization.md`, section Versions, gives
@@ -130,10 +135,10 @@
     index, into the details. With that change, the context check takes the
     component schemas from the component family files of the upload. At
     commit `c3e1026b3` no function of `crates/mokly-model` checked a family
-    file. At commit `cf50a84bd` of the branch
-    `calummoore/json-optimisation-plan-4bg8`, that change adds the check:
-    `FamilyValidation::validate_family` at
-    `crates/mokly-model/src/family_validation.rs:46`.
+    file. The branch `calummoore/json-optimisation-plan-4bg8` of that change
+    adds the check: `FamilyValidation::validate_family` at
+    `crates/mokly-model/src/family_validation.rs:50`. It takes one
+    `DetailFileRead`.
   - The change that raises the index to version 11 also makes the parser of
     `crates/mkc-mokly-contract/src/index.rs` accept index version 11 only,
     through `INDEX_VERSION` at line 15. This task then runs the readers of
@@ -212,8 +217,9 @@
      `mokly_model::family_validation::FamilyValidation` for the upload, which
      also requires the family of the index in index order. With entry detail
      version 5, each current detail file is a family file. Build the
-     validation from the index and the decoded component family files, which
-     supply the component schemas, so read those files first.
+     validation with `FamilyValidation::new` from the index and the read
+     component family files, each a `DetailFileRead`. The head of each of
+     those files supplies the component schema, so read those files first.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
      do not apply.
@@ -265,10 +271,10 @@
 - **Needs:**
   - Deploy access for the smoke test of the deployed receiver.
   - The change that raises the index to version 11 and the entry detail to
-    version 5, on `main`. At commit `cf50a84bd` it is on the branch
+    version 5, on `main`. It is on the branch
     `calummoore/json-optimisation-plan-4bg8`, with its context check for
     family files, `FamilyValidation::validate_family` at
-    `crates/mokly-model/src/family_validation.rs:46`. After that change, the
+    `crates/mokly-model/src/family_validation.rs:50`. After that change, the
     receiver accepts index version 11 only.
   - A release that writes index version 11 and entry detail version 5, for
     the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4.
@@ -326,13 +332,6 @@
     memory bound that that item chooses.
   - #667 settled the earlier [marker checks proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-reader-checks.md).
     Readers accept `sameDocument` without checking its three facts.
-  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
-    the same code. The detail readers that steps 3 and 4 run copy each shared
-    record into every view that names it, so one crafted upload can exhaust
-    the memory of the receiver. On 2026-12-05 the user chose its option C.
-    Milestone 8 of `plans/smaller-catalogue-json.md` then makes the readers
-    return one value for each file, which keeps the record table and the
-    head once and checks each record once. Steps 3 and 4 read that value.
   - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
     a check that protects this work. Its option E publishes the real
     `mokly publish --base HEAD` output, whose comparison generation holds no
@@ -359,5 +358,7 @@
     changes the decode of tagged props in `mokly-model`, which the readers
     of this task run on every upload.
   - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
-    removes a second encode from `usage_context::validate_with`, which step 3
-    of this task runs on every uploaded detail.
+    removes a second encode from `usage_context::validate_with`, the
+    in-memory usage check. Step 3 of this task runs the file checks of
+    `FamilyValidation`, which compute each props key with
+    `material::decode_keyed`, so the task does not run that check.

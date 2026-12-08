@@ -45,7 +45,7 @@ for (const { operation, fail, replacement } of CASES)
     page,
   }) => {
     await page.goto(fixture.host.url);
-    await startInspection(page);
+    await startInspection(page, fixture);
     await startViewerPick(page);
     await page.evaluate((operation) => {
       const host = window.viewerHarness.get("one");

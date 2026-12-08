@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use crate::axes::EntryKind;
 use crate::data::Props;
 use crate::detail_context::invalid;
+use crate::detail_read::DetailFileRead;
 use crate::detail_validation::{accepts, compile_schema, validation_context};
 use crate::prop_schema::PropSchema;
 use crate::public_detail::EntryDetail;
@@ -14,7 +16,6 @@ use crate::validation::PropValidator;
 
 /// Lazily compile each component schema at most once per publication.
 pub struct UsageSchemas<'a> {
-    pub(crate) components: &'a [CatalogueComponent],
     by_path: BTreeMap<&'a str, &'a CatalogueComponent>,
     details: SchemaSource<'a>,
     validators: BTreeMap<String, PropValidator>,
@@ -36,25 +37,21 @@ impl<'a> UsageSchemas<'a> {
         Self::with_source(components, SchemaSource::Details(details))
     }
 
-    pub(crate) fn from_entries(
+    /// Take each component schema from the head of its component family file.
+    pub(crate) fn from_files(
         components: &'a [CatalogueComponent],
-        entries: impl IntoIterator<Item = &'a EntryDetail>,
+        files: impl IntoIterator<Item = &'a DetailFileRead>,
     ) -> Self {
-        let schemas = entries
+        let schemas = files
             .into_iter()
-            .filter_map(|entry| {
-                entry
-                    .prop_schema
-                    .as_ref()
-                    .map(|schema| (entry.entry.path.as_str(), schema))
-            })
+            .filter(|file| file.kind() == EntryKind::Component)
+            .filter_map(|file| file.prop_schema().map(|schema| (file.path(), schema)))
             .collect();
         Self::with_source(components, SchemaSource::Schemas(schemas))
     }
 
     fn with_source(components: &'a [CatalogueComponent], details: SchemaSource<'a>) -> Self {
         Self {
-            components,
             by_path: components
                 .iter()
                 .filter(|component| component.variant_of().is_none())
@@ -67,11 +64,14 @@ impl<'a> UsageSchemas<'a> {
         }
     }
 
-    pub(crate) fn component(&self, path: &str) -> Option<&CatalogueComponent> {
+    /// The registered component parent at a path.
+    pub(crate) fn component(&self, path: &str) -> Option<&'a CatalogueComponent> {
         self.by_path.get(path).copied()
     }
 
     pub(crate) fn validate(&mut self, path: &str, props: &Props) -> Result<(), ReadError> {
+        #[cfg(test)]
+        SCHEMA_VALIDATIONS.with(|count| count.set(count.get() + 1));
         let context = validation_context(path);
         if !self.validators.contains_key(path) {
             let schema = match &self.details {
@@ -92,11 +92,22 @@ impl<'a> UsageSchemas<'a> {
                 self.compilations += 1;
             }
         }
-        if !accepts(&self.validators[path], props, &context) {
-            return Err(invalid(ContractViolation::UsageProps));
+        match self.validators.get(path) {
+            Some(validator) if accepts(validator, props, &context) => Ok(()),
+            _ => Err(invalid(ContractViolation::UsageProps)),
         }
-        Ok(())
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    static SCHEMA_VALIDATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Count the prop schema validations that this thread ran.
+#[cfg(test)]
+pub(crate) fn schema_validations() -> usize {
+    SCHEMA_VALIDATIONS.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]

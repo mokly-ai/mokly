@@ -7,7 +7,7 @@ use thiserror::Error;
 use crate::canonical;
 use crate::detail_placement::{family_paths_valid, owns_head_fields, visual};
 use crate::detail_slot;
-use crate::detail_table::RecordTable;
+use crate::detail_table::TableWriter;
 use crate::error::ModelError;
 use crate::output::validation::{FILE_LIMIT, digest};
 use crate::public_detail::{DetailView, EntryDetail, Workspace};
@@ -176,7 +176,7 @@ fn project(
             "family usage lists are misplaced or incomplete",
         ));
     }
-    let mut table = RecordTable::default();
+    let mut table = TableWriter::default();
     let mut entries = Vec::with_capacity(details.len());
     for (position, detail) in details.iter().enumerate() {
         if detail.schema_version != ENTRY_DETAIL
@@ -217,6 +217,12 @@ fn project(
         }
         entries.push(entry(detail, &mut table));
     }
+    let Some(records) = table.into_records() else {
+        return Err(placement(
+            path,
+            "a usage record names a key that no record of the family holds",
+        ));
+    };
     Ok(DetailFile {
         schema_version: ENTRY_DETAIL,
         identity: parent.identity.clone(),
@@ -228,12 +234,12 @@ fn project(
         control_order: parent.control_order.clone(),
         used_by: used_by.cloned(),
         affected: affected.cloned(),
-        records: table.into_records(),
+        records,
         entries,
     })
 }
 
-fn entry<'a>(detail: &'a EntryDetail, table: &mut RecordTable<'a>) -> DetailFileEntry {
+fn entry<'a>(detail: &'a EntryDetail, table: &mut TableWriter<'a>) -> DetailFileEntry {
     DetailFileEntry {
         path: detail.entry.path.clone(),
         details: detail.details.clone(),
@@ -264,7 +270,7 @@ fn entry<'a>(detail: &'a EntryDetail, table: &mut RecordTable<'a>) -> DetailFile
     }
 }
 
-fn file_view<'a>(view: &'a DetailView, table: &mut RecordTable<'a>) -> DetailFileView {
+fn file_view<'a>(view: &'a DetailView, table: &mut TableWriter<'a>) -> DetailFileView {
     DetailFileView {
         viewport: view.viewport,
         color_scheme: view.color_scheme,

@@ -25,7 +25,7 @@ for (const sibling of ["pending", "unavailable", "mounting"] as const)
     page,
   }) => {
     await page.goto(fixture.host.url);
-    await startInspection(page, sibling);
+    await startInspection(page, fixture, sibling);
     await page.evaluate(() => {
       const probe = window.inspectionProbe;
       void window.viewerHarness

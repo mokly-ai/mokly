@@ -2,8 +2,9 @@
 
 use std::fs;
 
+use mokly_model::detail_usage_read::UsageRead;
 use mokly_model::readers;
-use mokly_model::usage::{CatalogueUsage, ComponentRangeTarget};
+use mokly_model::usage::ComponentRangeTarget;
 
 mod changes_support;
 
@@ -25,10 +26,11 @@ fn static_plaintext_component_owns_its_root_after_browser_repair() {
         );
         let site = root.path().join("mokly-static");
         let text = fs::read_to_string(site.join("mokly-viewer/entries/note.json")).unwrap();
-        let detail = readers::detail(&text).unwrap().remove(0);
-        assert!(!detail.views.is_empty());
-        for view in &detail.views {
-            let CatalogueUsage::Ready { ranges, .. } = &view.usage else {
+        let detail = readers::detail(&text).unwrap();
+        let entry = detail.entries().next().unwrap();
+        assert_ne!(entry.views().len(), 0);
+        for view in entry.views() {
+            let UsageRead::Ready { ranges, .. } = view.usage() else {
                 panic!("plaintext usage must remain ready")
             };
             assert_eq!(ranges.len(), 1);

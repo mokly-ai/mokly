@@ -2,10 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use crate::detail_context::{invalid, validate_fence, validate_record};
+use crate::detail_context::{invalid, validate_fence, validate_member_record};
+use crate::detail_fields::MemberFields;
 use crate::detail_index::{self, Record};
+use crate::detail_read::DetailFileRead;
+use crate::detail_view_check;
 use crate::projection;
-use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -20,14 +22,15 @@ pub struct FamilyValidation<'a> {
 }
 
 impl<'a> FamilyValidation<'a> {
-    /// Index the current records and borrow schemas from the decoded component families.
+    /// Index the current records and take each component schema from the head of its
+    /// component family file.
     pub fn new(
         index: &'a CatalogueReadModel,
-        component_entries: impl IntoIterator<Item = &'a EntryDetail>,
+        component_files: impl IntoIterator<Item = &'a DetailFileRead>,
     ) -> Self {
         Self::with_schemas(
             index,
-            UsageSchemas::from_entries(&index.components, component_entries),
+            UsageSchemas::from_files(&index.components, component_files),
         )
     }
 
@@ -42,28 +45,31 @@ impl<'a> FamilyValidation<'a> {
         }
     }
 
-    /// Require one full decoded family in index order, then validate its members.
-    pub fn validate_family(&mut self, entries: &[EntryDetail]) -> Result<(), ReadError> {
-        let parent = entries
-            .first()
-            .ok_or_else(|| invalid(ContractViolation::DetailPath))?;
+    /// Require one full family in index order. Check the fence once, each entry against its
+    /// index record, each table record once, and each view through the keys of the table.
+    pub fn validate_family(&mut self, file: &DetailFileRead) -> Result<(), ReadError> {
         let members = self
             .families
-            .get(parent.entry.path.as_str())
+            .get(file.path())
             .ok_or_else(|| invalid(ContractViolation::DetailFence))?;
-        if entries
-            .iter()
-            .map(|entry| entry.entry.path.as_str())
+        if file
+            .entries()
+            .map(|entry| entry.path())
             .ne(members.iter().copied())
         {
             return Err(invalid(ContractViolation::DetailFence));
         }
-        for entry in entries {
-            validate_fence(entry, self.index)?;
+        validate_fence(
+            file.identity(),
+            file.revision(),
+            file.snapshot_id(),
+            self.index,
+        )?;
+        for entry in file.entries() {
             let record = self
                 .records
-                .get(entry.entry.path.as_str())
-                .filter(|record| record.kind == entry.entry.kind)
+                .get(entry.path())
+                .filter(|record| record.kind == entry.kind())
                 .ok_or_else(|| invalid(ContractViolation::DetailKind))?;
             let detail_id = match record.variant_of {
                 Some(path) => self
@@ -73,7 +79,21 @@ impl<'a> FamilyValidation<'a> {
                     .and_then(|parent| parent.detail_id),
                 None => record.detail_id,
             };
-            validate_record(entry, record, detail_id, &mut self.schemas)?;
+            let member =
+                MemberFields::of_entry(file.detail_id(), file.revision().is_some(), &entry);
+            validate_member_record(&member, record, detail_id, &mut self.schemas)?;
+        }
+        detail_view_check::check_table(file, &mut self.schemas)?;
+        for entry in file.entries() {
+            if self
+                .records
+                .get(entry.path())
+                .is_some_and(|record| record.visual.is_some())
+            {
+                for view in entry.views() {
+                    detail_view_check::check_view(&view, entry.kind(), &self.schemas)?;
+                }
+            }
         }
         Ok(())
     }

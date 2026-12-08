@@ -25,5 +25,5 @@ url = "2.5.8"
 insta = "1.49.0"
 
 [features]
-# Exposes `canonical_view` to the snapshot tests of other crates.
+# Exposes `canonical_view` and `detail_expansion` to the tests of other crates.
 test-support = []

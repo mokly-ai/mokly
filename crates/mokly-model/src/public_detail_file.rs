@@ -13,7 +13,6 @@ use crate::public_detail::{DetailMetadata, DocumentKey, InputChange, RelatedComp
 use crate::public_index::True;
 use crate::public_metadata::CatalogueIdentity;
 use crate::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
-use crate::usage::{ComponentInstanceRecord, ComponentRangeRecord, ComponentSlotRecord};
 use crate::wire_props::ComponentWireProps;
 
 /// One public detail file for a current family or a removed entry.
@@ -90,18 +89,97 @@ pub struct DetailFile {
 }
 
 /// Distinct usage records in the order the entries and views first name them.
-#[derive(Debug, Default, Deserialize, Serialize, TS)]
+#[derive(Debug, Default, PartialEq, Deserialize, Serialize, TS)]
 pub struct DetailRecords {
     /// Logical component instances.
-    pub instances: Vec<ComponentInstanceRecord>,
+    pub instances: Vec<DetailInstanceRecord>,
     /// Supplied slots.
-    pub slots: Vec<ComponentSlotRecord>,
+    pub slots: Vec<DetailSlotRecord>,
     /// Physical regions.
-    pub ranges: Vec<ComponentRangeRecord>,
+    pub ranges: Vec<DetailRangeRecord>,
+}
+
+/// One logical use. Readers compute its key, its props digest and its order in each view.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailInstanceRecord {
+    /// Effective local instance id.
+    pub id: String,
+    /// Registered parent component path.
+    pub component_id: String,
+    /// Input owner.
+    pub owner: DetailInputOwner,
+    /// Position of the original receiving slot in `records.slots`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub slot: Option<usize>,
+    /// The component's data props or the recorded props of a story component use.
+    pub props: ComponentWireProps,
+}
+
+/// One supplied logical slot. Readers compute its key.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailSlotRecord {
+    /// Position of the receiving instance in `records.instances`.
+    pub instance: usize,
+    /// Name of a declared slot or an implicit slot of a story component use.
+    pub name: String,
+    /// Supplier input owner.
+    pub owner: DetailInputOwner,
+    /// Position of the earlier forwarding slot in `records.slots`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source_slot: Option<usize>,
+}
+
+/// One physical region in tree start order.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailRangeRecord {
+    /// Sequential r-n region id.
+    pub id: String,
+    /// Logical record or root boundary.
+    pub target: DetailRangeTarget,
+    /// Nearest enclosing region id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub parent_id: Option<String>,
+}
+
+/// Input ownership of an encoded record.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum DetailInputOwner {
+    /// The entry owns these inputs.
+    Entry,
+    /// A containing instance owns these inputs.
+    Instance {
+        /// Position of the owner instance in `records.instances`.
+        instance: usize,
+    },
+}
+
+/// Region inspection target of an encoded range.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum DetailRangeTarget {
+    /// Logical component instance.
+    Instance {
+        /// Position of the instance in `records.instances`.
+        instance: usize,
+    },
+    /// Supplied slot placement.
+    Slot {
+        /// Position of the slot in `records.slots`.
+        slot: usize,
+    },
+    /// Component own-page root boundary.
+    Root,
 }
 
 /// Fields belonging to one entry in a file.
-#[derive(Debug, Deserialize, Serialize, TS)]
+#[derive(Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailFileEntry {
     /// Complete entry path.
@@ -141,7 +219,7 @@ pub struct DetailFileEntry {
 }
 
 /// Per-entry workspace fields when usage lists are proven.
-#[derive(Debug, Deserialize, Serialize, TS)]
+#[derive(Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailFileWorkspace {
     /// Whether this entry has an eligible comparison.
@@ -153,7 +231,7 @@ pub struct DetailFileWorkspace {
 }
 
 /// One file view with usage positions and ready comparison evidence.
-#[derive(Debug, Deserialize, Serialize, TS)]
+#[derive(Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailFileView {
     /// Viewport axis.
@@ -183,7 +261,7 @@ pub struct DetailFileView {
 }
 
 /// Usage state and positions in each record table.
-#[derive(Debug, Serialize, TS)]
+#[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(tag = "status", rename_all = "lowercase")]
 pub enum DetailFileUsage {
     /// The first render is pending.
@@ -192,7 +270,7 @@ pub enum DetailFileUsage {
     Unavailable,
     /// The view names each of its records by its zero-based table position.
     Ready {
-        /// Instance positions in key order.
+        /// Instance positions by ascending order in their scope, then by key.
         instances: Vec<usize>,
         /// Slot positions in key order.
         slots: Vec<usize>,

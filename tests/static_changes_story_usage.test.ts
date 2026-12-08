@@ -190,9 +190,10 @@ for (const vite of [false, true]) {
     assert.equal(usage?.status, "ready");
     const instance = usage.instances.find(({ id }) => id === "Badge_Story-2");
     assert.ok(instance);
-    const site = instance.source
-      ? ` at "usage/Badge.tsx":${instance.source.line}:${instance.source.column}`
-      : "";
+    // The second Badge use of Repeated. A detail file carries no source.
+    const lines = badge("After implementation").split("\n");
+    const line = lines.findIndex((row) => row.includes("<><Badge"));
+    const site = ` at "usage/Badge.tsx":${line + 1}:${lines[line]!.lastIndexOf("<Badge") + 1}`;
     const message = `component "Badge_Story" instance "Badge_Story-2"${site} has a numbered id; give the use a key that is unique in its input scope`;
     assert.deepEqual(numbered, [
       `[mokly/warning] component "composite": ${message}`,

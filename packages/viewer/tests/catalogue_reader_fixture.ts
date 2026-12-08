@@ -4,6 +4,7 @@ import fs from "node:fs";
 
 import type {
   CatalogueReadModel,
+  DetailView,
   EntryDetail,
   EntryDetailV5,
   FamilyDetailFile,
@@ -62,6 +63,26 @@ export function indexFixture(
 /** A fresh, mutable copy of every detail file fixture. */
 export function rawDetailFixtures(): DetailFixtures {
   return fixtureJson("entry-details.json") as DetailFixtures;
+}
+
+/** A file of the shared record fixture set, as the shell reads it. */
+export function detailRecordsFixture(
+  name: "family" | "cycle" | "outside-table",
+): EntryDetailV5 {
+  return readEntryDetail(fixtureJson(`detail-records/${name}.json`));
+}
+
+/** The decoded usage of each view that `detail-records/family.json` gives. */
+interface DecodedRecordsFixture {
+  entries: {
+    path: string;
+    views: Pick<DetailView, "viewport" | "colorScheme" | "usage">[];
+  }[];
+}
+
+/** The expected decoded records of the shared record fixture set. */
+export function decodedRecordsFixture(): DecodedRecordsFixture {
+  return fixtureJson("detail-records/decoded.json") as DecodedRecordsFixture;
 }
 
 /** The requested wire file, keyed by parent path or removed snapshot. */

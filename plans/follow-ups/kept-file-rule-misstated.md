@@ -47,7 +47,7 @@
     - Replace the sentence at line 72 with the two sentences of A.
   - **D.** One rule for all held files: the viewer keeps a file exactly when the fence would still accept it against the new index. Effort: Medium.
     - `withIndex` then asks the fence in place of its own conditions.
-    - The held file already gives each field that the fence reads. `HeldDetailFile` at `packages/viewer/src/catalogue/held_details.ts:13-18` keeps the `revision` and the `detailId`. Each decoded entry copies `identity`, `kind`, `path` and `snapshotId` from the file head, at `packages/viewer/src/catalogue/detail_reader.ts:66-74`. So D needs no new field.
+    - The held file already gives each field that the fence reads. `HeldDetailFile` at `packages/viewer/src/catalogue/held_details.ts:13-18` keeps the `revision` and the `detailId`. Each decoded entry copies `identity`, `kind`, `path` and `snapshotId` from the file head, at `packages/viewer/src/catalogue/detail_members.ts:46-54`. So D needs no new field.
     - The fence takes the whole file today, at `packages/viewer/src/catalogue/detail_fences.ts:50-54`. D lets it read these fields from a held file too.
     - Family files keep the `revision` condition through the fence, and the comparison condition goes, as in C. A later fence change then also reaches held files.
     - If the user chooses C in `serve-refresh-refetches-unchanged-families.md`, the rule needs one stated exception. A held family file then takes the new `revision`, so the `revision` check of the fence keeps it.

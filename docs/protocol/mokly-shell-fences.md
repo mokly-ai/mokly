@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: Inspect's head waits for the route details from [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail), and the stop on a record that names a position outside its table, or on a cycle of positions, comes with [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
+Status: Inspect's head waits for the route details from [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.

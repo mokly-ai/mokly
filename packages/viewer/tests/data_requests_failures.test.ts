@@ -10,17 +10,42 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import {
   catalogueFixture,
   detailFileFixture,
+  detailRecordsFixture,
   indexFixture,
 } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
-test("out-of-table and array property positions fail route detail delivery", async () => {
+test("out-of-table and array property positions and cycles fail route detail delivery", async () => {
   const request = { path: "product/browse/home" };
   const file = detailFileFixture(request);
   const [head, ...members] = file.entries;
   const [view, ...views] = head!.views;
+  /** The routed file, with other records and other positions in its first view. */
+  const detail = (records: unknown, usage: unknown) =>
+    readEntryDetail({
+      ...file,
+      records,
+      entries: [{ ...head, views: [{ ...view, usage }, ...views] }, ...members],
+    });
+  const position = (at: unknown) =>
+    detail(file.records, {
+      status: "ready",
+      instances: [at],
+      slots: [],
+      ranges: [],
+    });
+  // The fixture's records, with its first view's valid positions.
+  const records = (name: "cycle" | "outside-table") => {
+    const fixture = detailRecordsFixture(name);
+    return detail(fixture.records, fixture.entries[0]!.views[0]!.usage);
+  };
   const outcomes = [];
-  for (const position of [1, "length"]) {
+  for (const [name, received] of [
+    [1, position(1)],
+    ["length", position("length")],
+    ["cycle", records("cycle")],
+    ["outside-table", records("outside-table")],
+  ] as const) {
     const source = new FakeDataSource();
     const loading = loadFencedDetail(
       source,
@@ -28,34 +53,14 @@ test("out-of-table and array property positions fail route detail delivery", asy
       request,
       new AbortController().signal,
     );
-    source.detail(request.path).resolve(
-      readEntryDetail({
-        ...file,
-        entries: [
-          {
-            ...head,
-            views: [
-              {
-                ...view,
-                usage: {
-                  status: "ready",
-                  instances: [position],
-                  slots: [],
-                  ranges: [],
-                },
-              },
-              ...views,
-            ],
-          },
-          ...members,
-        ],
-      }),
-    );
-    outcomes.push([position, (await loading).kind]);
+    source.detail(request.path).resolve(received);
+    outcomes.push([name, (await loading).kind]);
   }
   assert.deepEqual(outcomes, [
     [1, "failed"],
     ["length", "failed"],
+    ["cycle", "failed"],
+    ["outside-table", "failed"],
   ]);
 });
 

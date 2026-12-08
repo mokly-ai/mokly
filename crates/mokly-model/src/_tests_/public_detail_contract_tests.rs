@@ -3,12 +3,12 @@
 use serde_json::{Value, json};
 
 use crate::axes::{ColorScheme, Viewport};
+use crate::detail_usage_read::UsageRead;
 use crate::evidence::ViewEvidence;
-use crate::public_detail::{DetailView, Workspace};
+use crate::public_detail_file::DetailFileWorkspace;
 use crate::read_contract::ContractViolation;
 use crate::readers::detail;
 use crate::review::{ReviewEntryAddress, ReviewState};
-use crate::usage::CatalogueUsage;
 use crate::wire_props::{ComponentWireValue, NumberTag};
 
 use super::public_contract_tests::expect_contract;
@@ -25,37 +25,49 @@ fn screen_detail() -> Value {
 #[test]
 fn detail_views_usage_evidence_and_workspace_round_trip() {
     let value = screen_detail();
-    let decoded = detail(&value.to_string()).unwrap().remove(0);
-    assert_eq!(decoded.props, Some(Default::default()));
+    let read = detail(&value.to_string()).unwrap();
+    let decoded = read.entries().next().unwrap();
+    assert_eq!(decoded.props(), Some(&Default::default()));
+    let views: Vec<_> = decoded.views().collect();
+    assert_eq!(views.len(), 1);
+    let view = views[0];
     assert_eq!(
-        decoded.views,
-        [DetailView {
-            viewport: Viewport::Mobile,
-            color_scheme: ColorScheme::Light,
-            document_key: "c".repeat(64),
-            usage: CatalogueUsage::Ready {
-                instances: vec![],
-                slots: vec![],
-                ranges: vec![],
-            },
-            state: Some(ReviewState::Unchanged),
-            ignored_ids: Some(vec![]),
-            resource_evidence: Some(ViewEvidence {
-                rules: vec![],
-                resources: vec![],
-            }),
-            same_document: None,
-        }]
+        (view.viewport(), view.color_scheme(), view.document_key()),
+        (
+            Viewport::Mobile,
+            ColorScheme::Light,
+            "c".repeat(64).as_str()
+        )
     );
     assert_eq!(
-        decoded.workspace,
-        Some(Workspace {
+        view.usage(),
+        UsageRead::Ready {
+            instances: vec![],
+            slots: vec![],
+            ranges: vec![],
+        }
+    );
+    assert_eq!(view.state(), Some(ReviewState::Unchanged));
+    assert_eq!(view.ignored_ids(), Some(&[][..]));
+    assert_eq!(
+        view.resource_evidence(),
+        Some(&ViewEvidence {
+            rules: vec![],
+            resources: vec![],
+        })
+    );
+    assert!(!view.same_document());
+    assert_eq!(
+        decoded.workspace(),
+        Some(&DetailFileWorkspace {
             comparison_eligible: false,
-            used_by: Some(vec![]),
-            affected: Some(vec![]),
             related_components: vec![],
             input_changes: vec![],
         })
+    );
+    assert_eq!(
+        (decoded.used_by(), decoded.affected()),
+        (Some(&[][..]), Some(&[][..]))
     );
     let mut page = value.clone();
     page["kind"] = json!("page");
@@ -76,11 +88,12 @@ fn detail_views_usage_evidence_and_workspace_round_trip() {
     }
     page["entries"][0]["documentKey"] = json!("a".repeat(64));
     page["entries"][0]["resourceEvidence"] = json!({"rules":[],"resources":[]});
-    let page = detail(&page.to_string()).unwrap().remove(0);
-    assert_eq!(page.document_key, Some("a".repeat(64)));
+    let page = detail(&page.to_string()).unwrap();
+    let page = page.entries().next().unwrap();
+    assert_eq!(page.document_key(), Some("a".repeat(64).as_str()));
     assert_eq!(
-        page.resource_evidence,
-        Some(ViewEvidence {
+        page.resource_evidence(),
+        Some(&ViewEvidence {
             rules: vec![],
             resources: vec![],
         })
@@ -106,10 +119,10 @@ fn view_states_and_the_base_address_travel_with_ready_evidence() {
     let mut before = value.clone();
     before["entries"][0]["before"] =
         json!({"path":"Home","title":"Home","props":{"value":["number","1"]}});
-    let decoded = detail(&before.to_string()).unwrap().remove(0);
+    let decoded = detail(&before.to_string()).unwrap();
     assert_eq!(
-        decoded.before,
-        Some(ReviewEntryAddress {
+        decoded.entries().next().unwrap().before(),
+        Some(&ReviewEntryAddress {
             path: "Home".into(),
             title: "Home".into(),
             props: Some(
@@ -158,8 +171,8 @@ fn view_states_and_the_base_address_travel_with_ready_evidence() {
 fn usage_props_must_decode_as_canonical_plain_data() {
     let mut value = screen_detail();
     value["entries"][0]["views"][0]["usage"]["instances"] = json!([0]);
-    value["records"]["instances"] = json!([{"key":"a".repeat(64),"id":"button", "componentId":"button",
-        "owner":{"kind":"entry"},"order":0,"props":{"value":["number","1.0"]},"propsKey":"b".repeat(64)}]);
+    value["records"]["instances"] = json!([{"id":"button", "componentId":"button",
+        "owner":{"kind":"entry"},"props":{"value":["number","1.0"]}}]);
     expect_contract(detail(&value.to_string()), ContractViolation::UsageProps);
     value["records"]["instances"][0]["props"]["value"] = json!(["number", "1"]);
     assert!(detail(&value.to_string()).is_ok());

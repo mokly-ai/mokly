@@ -66,7 +66,7 @@
     files, so neither waits for the other.
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     file. Its option D rewords the position sentence at
-    `packages/viewer/src/shell/README.md:306-308`, and each option here can
+    `packages/viewer/src/shell/README.md:302-304`, and each option here can
     move that sentence. The change that lands second moves or rewords it.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.

@@ -201,9 +201,9 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
             let text =
                 std::str::from_utf8(files[format!("mokly-viewer/entries/{path}.json").as_str()])
                     .unwrap();
-            let detail = readers::detail(text).unwrap().remove(0);
+            let detail = readers::detail(text).unwrap();
             let wire: Value = serde_json::from_str(text).unwrap();
-            assert_eq!(detail.detail_id, canonical::detail_id(&wire).unwrap());
+            assert_eq!(detail.detail_id(), canonical::detail_id(&wire).unwrap());
             assert_eq!(
                 index
                     .pages
@@ -211,7 +211,7 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
                     .find(|entry| entry.entry.path == path)
                     .unwrap()
                     .detail_id,
-                detail.detail_id
+                detail.detail_id()
             );
         }
     }

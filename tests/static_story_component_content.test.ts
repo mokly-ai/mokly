@@ -114,20 +114,10 @@ for (const vite of [false, true]) {
     const column = sourceLine.lastIndexOf("<Badge") + 1;
     const usage = (await detail("consumer")).views[0]?.usage;
     assert.equal(usage?.status, "ready");
-    assert.deepEqual(
-      usage.instances.map(({ id, source }) => [id, source]).toSorted(),
-      [
-        [
-          "Badge-saved",
-          {
-            path: sourcePath,
-            line: 3,
-            column: sourceLine.indexOf("<Badge") + 1,
-          },
-        ],
-        ["Badge-saved-2", { path: sourcePath, line: 3, column }],
-      ],
-    );
+    assert.deepEqual(usage.instances.map(({ id }) => id).toSorted(), [
+      "Badge-saved",
+      "Badge-saved-2",
+    ]);
     assert.deepEqual(
       usage.slots.map(({ name }) => name),
       ["children-0", "children-0"],

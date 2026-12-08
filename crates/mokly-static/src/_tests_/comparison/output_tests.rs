@@ -79,15 +79,11 @@ fn removed_detail_keeps_id_and_bytes_when_generation_context_changes() {
         .find(|file| file.path.ends_with("/entries/old.json"))
         .unwrap();
     assert_eq!(first.bytes, second.bytes);
-    let first_detail = readers::detail(std::str::from_utf8(&first.bytes).unwrap())
-        .unwrap()
-        .remove(0);
-    let second_detail = readers::detail(std::str::from_utf8(&second.bytes).unwrap())
-        .unwrap()
-        .remove(0);
-    assert_eq!(first_detail.detail_id, second_detail.detail_id);
+    let first_detail = readers::detail(std::str::from_utf8(&first.bytes).unwrap()).unwrap();
+    let second_detail = readers::detail(std::str::from_utf8(&second.bytes).unwrap()).unwrap();
+    assert_eq!(first_detail.detail_id(), second_detail.detail_id());
     assert_eq!(
-        first_detail.detail_id,
+        first_detail.detail_id(),
         canonical::detail_id(&serde_json::from_slice::<serde_json::Value>(&first.bytes).unwrap())
             .unwrap()
     );
@@ -109,10 +105,11 @@ fn a_small_generation_has_stable_files_and_no_public_private_snapshot() {
         .iter()
         .find(|file| file.path.ends_with("/entries/old.json"))
         .unwrap();
-    let detail = readers::detail(std::str::from_utf8(&historical.bytes).unwrap())
-        .unwrap()
-        .remove(0);
-    assert_eq!(detail.reasons, Some(vec![EntryChangeReason::Removed]));
+    let detail = readers::detail(std::str::from_utf8(&historical.bytes).unwrap()).unwrap();
+    assert_eq!(
+        detail.entries().next().unwrap().reasons(),
+        Some(&[EntryChangeReason::Removed][..])
+    );
     assert!(
         !files
             .iter()

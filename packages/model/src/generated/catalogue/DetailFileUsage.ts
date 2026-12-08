@@ -3,7 +3,7 @@
 // prettier-ignore
 export type DetailFileUsage = { "status": "pending" } | { "status": "unavailable" } | { "status": "ready",
 /**
- * Instance positions in key order.
+ * Instance positions by ascending order in their scope, then by key.
  */
 instances: Array<number>,
 /**
