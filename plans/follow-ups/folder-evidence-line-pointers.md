@@ -15,7 +15,11 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 6 more stale pointers in 4 items.
+  records listed 6 more stale pointers in 4 items. Widened on 2026-12-08 by
+  the head-only view pass branch
+  `calummoore/build-head-only-builds-in-the-view-pass-a4qm`, whose code
+  changes moved 89 more pointers in 39 items, because a fix in that branch
+  reaches 39 items outside its diff.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -33,7 +37,8 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  and `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`.
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`, and the 39 items
+  of 2026-12-08: `plans/follow-ups/base-read-cause-unknown.md:85`, `plans/follow-ups/capture-batch-test-ignores-workers.md:17`, `plans/follow-ups/cold-start-base-overlap-memory.md:6`, `plans/follow-ups/compare-readme-copies-lead-read-rules.md:10`, `plans/follow-ups/configured-sidecar-storybook-term-unused.md:53`, `plans/follow-ups/css-bundling-global-pool.md:37`, `plans/follow-ups/css-root-route-diagnostic.md:49`, `plans/follow-ups/eager-base-competes-with-head-usage.md:201`, `plans/follow-ups/eager-base-warm-readiness-cost.md:75`, `plans/follow-ups/early-base-capture-evicted-results.md:19`, `plans/follow-ups/embedded-document-closures.md:79`, `plans/follow-ups/entry-changes-move-every-javascript-key.md:61`, `plans/follow-ups/equal-key-reads-decode-second-copy.md:7`, `plans/follow-ups/finalized-artifact-mutation.md:26`, `plans/follow-ups/follow-up-checks-miss-claim-conditions.md:56`, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:53`, `plans/follow-ups/indexed-results-helper.md:9`, `plans/follow-ups/installed-module-watch-paths.md:154`, `plans/follow-ups/kept-head-view-trace-count.md:10`, `plans/follow-ups/native-html-head-usage-overhead.md:6`, `plans/follow-ups/pass-writer-repeats-equality-check.md:8`, `plans/follow-ups/postcss-request-order-varies.md:7`, `plans/follow-ups/projection-hint-forwarding-untested.md:6`, `plans/follow-ups/rebuild-rehashes-unchanged-resources.md:204`, `plans/follow-ups/removed-detail-usage-restore.md:94`, `plans/follow-ups/render-document-span-counts-cache-hits.md:11`, `plans/follow-ups/scripts-off-flag-record.md:9`, `plans/follow-ups/serve-head-reads-base-renders.md:9`, `plans/follow-ups/serve-keeps-stale-dependency-usage.md:127`, `plans/follow-ups/sidecar-heap-growth-startup-untested.md:36`, `plans/follow-ups/sidecar-watchdog-rejects-v8-flags.md:45`, `plans/follow-ups/signal-fault-plain-mode-parameter.md:6`, `plans/follow-ups/static-evidence-callback-boundary.md:101`, `plans/follow-ups/timing-reason-names-shared-list.md:6`, `plans/follow-ups/unread-comparison-snapshots.md:74`, `plans/follow-ups/validation-identity-holds-input-lock.md:23`, `plans/follow-ups/vite-items-stale-facts.md:100`, `plans/follow-ups/vite-static-build-input-evidence.md:14`, `plans/follow-ups/warning-codes-need-store-entries.md:20`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -205,6 +210,53 @@
     pointers into that file. `macos-stop-mid-walk-orphans.md:14` and line 77
     now cite line 73 to line 77 for the subreaper call.
     `large-benchmark-sampling-cleanup.md:36` now cites line 70 for `setsid`.
+  - On 2026-12-08, the head-only view pass branch
+    `calummoore/build-head-only-builds-in-the-view-pass-a4qm` moved lines in
+    25 source files of `mokly-cli`, `mokly-compare`, `mokly-graph`, and
+    `mokly-static`, and in `tests/static_recovery_signals.test.ts`. The
+    pointers below cite those files at their lines on `main` at `c9e86a6cb`.
+    Each new value is the line at commit `3a0266b27` that holds the same
+    code. Four pointers name a line whose code the branch changed, so the
+    fixing branch finds their target by content.
+    - `base-read-cause-unknown.md`: line 85, `crates/mokly-cli/src/build_changes.rs:59` names a line whose code changed; find it by content.
+    - `capture-batch-test-ignores-workers.md`: line 17, `crates/mokly-compare/src/comparison_capture.rs:109` is now `:81`.
+    - `cold-start-base-overlap-memory.md`: line 28, `crates/mokly-cli/src/render_runtime.rs:133` is now `:129`; line 6, `crates/mokly-cli/src/render_runtime.rs:133` is now `:129`.
+    - `compare-readme-copies-lead-read-rules.md`: line 10, `crates/mokly-compare/src/pass_lead_buffer.rs:18` is now `:22`; line 36, `pass_lead_buffer.rs:18` is now `:22`.
+    - `configured-sidecar-storybook-term-unused.md`: line 53, `crates/mokly-cli/src/serve_services.rs:232` is now `:231`.
+    - `css-bundling-global-pool.md`: line 37, `crates/mokly-cli/src/render_runtime.rs:137` is now `:133`; line 79, `crates/mokly-graph/src/workers.rs:184` is now `:179`.
+    - `css-root-route-diagnostic.md`: line 49, `crates/mokly-cli/src/build_changes.rs:59-70` names a line whose code changed; find it by content.
+    - `eager-base-competes-with-head-usage.md`: line 201, `crates/mokly-cli/src/render_runtime.rs:134` is now `:130`.
+    - `eager-base-warm-readiness-cost.md`: line 75, `crates/mokly-cli/src/serve_services.rs:236-238` is now `:235-237`.
+    - `early-base-capture-evicted-results.md`: line 19, `crates/mokly-graph/src/workers.rs:125` is now `:120`; line 225, `crates/mokly-graph/src/collection.rs:24-28` is now `:18-22`; line 58, `evaluation.rs:79` is now `:81`; line 62, `evaluation.rs:85` is now `:87`; line 66, `evaluation.rs:119` is now `:121`; line 69, `crates/mokly-cli/src/render_runtime.rs:38-42` is now `:36-40`; line 89, `crates/mokly-cli/src/capture_workers.rs:53` is now `:50`; line 94, `crates/mokly-graph/src/collection_jobs.rs:105-110` is now `:101-106`; line 96, `crates/mokly-graph/src/collection_jobs.rs:155` is now `:151`; line 98, `crates/mokly-graph/src/collection_jobs.rs:191` is now `:187`.
+    - `embedded-document-closures.md`: line 79, `crates/mokly-static/src/assembly_pass.rs:85-87` is now `:97-99`.
+    - `entry-changes-move-every-javascript-key.md`: line 61, `crates/mokly-graph/src/cache_handle.rs:58-80` is now `:71-93`.
+    - `equal-key-reads-decode-second-copy.md`: line 10, `crates/mokly-graph/src/cache_handle.rs:58-80` is now `:71-93`; line 27, `crates/mokly-graph/src/cache_handle.rs:63-78` is now `:76-91`; line 27, `crates/mokly-graph/src/view_validation.rs:104-112` is now `:111-119`; line 29, `view_validation.rs:113-115` is now `:120-122`; line 34, `crates/mokly-graph/src/cache_handle.rs:58-80` is now `:71-93`; line 39, `crates/mokly-graph/src/cache_handle.rs:63-78` is now `:76-91`; line 39, `crates/mokly-graph/src/cache_handle.rs:82-86` is now `:95-99`; line 7, `crates/mokly-graph/src/view_validation.rs:95-117` is now `:102-124`; line 8, `crates/mokly-graph/src/evaluation.rs:78-102` is now `:80-104`.
+    - `finalized-artifact-mutation.md`: line 26, `crates/mokly-cli/src/_tests_/static_build/support.rs:64` is now `:58`.
+    - `follow-up-checks-miss-claim-conditions.md`: line 56, `crates/mokly-cli/src/cancelled_work.rs:186-189` is now `:182-185`.
+    - `follow-up-text-errors-2026-12-03.md`: line 195, `crates/mokly-compare/src/comparison.rs:60` is now `:65`; line 53, `crates/mokly-cli/src/render_runtime.rs:138-140` is now `:134-136`.
+    - `indexed-results-helper.md`: line 34, `crates/mokly-graph/src/workers.rs:239-264` is now `:234-259`; line 37, `crates/mokly-cli/src/cancelled_work.rs:198-210` is now `:194-206`; line 9, `crates/mokly-graph/src/workers.rs:239` is now `:234`.
+    - `installed-module-watch-paths.md`: line 154, `crates/mokly-cli/src/serve_services.rs:152` is now `:151`.
+    - `kept-head-view-trace-count.md`: line 10, `crates/mokly-cli/src/serve_trace_fields.rs:116` is now `:126`.
+    - `native-html-head-usage-overhead.md`: line 6, `crates/mokly-graph/src/workers.rs:202` is now `:197`.
+    - `pass-writer-repeats-equality-check.md`: line 10, `crates/mokly-cli/src/build_changes.rs:143-152` is now `:207-216`; line 10, `crates/mokly-static/src/assembly_pass.rs:94` is now `:106`; line 11, `crates/mokly-static/src/assembly_pass.rs:85-87` is now `:97-99`; line 29, `crates/mokly-static/src/assembly_pass.rs:85-87` is now `:97-99`; line 34, `crates/mokly-compare/src/comparison_pipeline.rs:115` is now `:123`; line 57, `crates/mokly-compare/src/comparison_pipeline.rs:118-127` is now `:126-135`; line 8, `crates/mokly-compare/src/comparison_pipeline.rs:29-37` is now `:31-45`.
+    - `postcss-request-order-varies.md`: line 7, `crates/mokly-graph/src/workers.rs:239` is now `:234`.
+    - `projection-hint-forwarding-untested.md`: line 6, `crates/mokly-cli/src/cancelled_work.rs:86` is now `:85`.
+    - `rebuild-rehashes-unchanged-resources.md`: line 204, `crates/mokly-graph/src/cache_handle.rs:97-103` is now `:110-116`.
+    - `removed-detail-usage-restore.md`: line 94, `crates/mokly-graph/src/session_collection.rs:78-92` is now `:78-91`; line 96, `crates/mokly-graph/src/collection_jobs.rs:89-91` is now `:88-90`.
+    - `render-document-span-counts-cache-hits.md`: line 11, `crates/mokly-cli/src/serve_trace_fields.rs:146` is now `:160`; line 24, `crates/mokly-cli/src/render_runtime.rs:44-50` is now `:42-48`; line 38, `serve_trace_fields.rs:146` is now `:160`; line 40, `serve_trace.rs:183-189` is now `:193-199`.
+    - `scripts-off-flag-record.md`: line 10, `crates/mokly-compare/src/base_render.rs:118-134` is now `:119-135`; line 11, `crates/mokly-compare/src/base_render.rs:155` is now `:156`; line 9, `crates/mokly-compare/src/base_render.rs:50` is now `:51`.
+    - `serve-head-reads-base-renders.md`: line 10, `crates/mokly-graph/src/evaluation.rs:136` is now `:138`; line 12, `crates/mokly-graph/src/session_collection.rs:98-100` is now `:97-99`; line 32, `crates/mokly-graph/src/evaluation.rs:123-125` is now `:125-127`; line 9, `crates/mokly-graph/src/cache_handle.rs:37-95` is now `:50-108`.
+    - `serve-keeps-stale-dependency-usage.md`: line 127, `crates/mokly-cli/src/serve_services.rs:199` is now `:198`; line 139, `crates/mokly-compare/src/base_render.rs:123` is now `:124`.
+    - `sidecar-heap-growth-startup-untested.md`: line 36, `crates/mokly-cli/src/render_runtime.rs:109` is now `:105`.
+    - `sidecar-watchdog-rejects-v8-flags.md`: line 45, `crates/mokly-cli/src/render_runtime.rs:114-117` is now `:110-113`.
+    - `signal-fault-plain-mode-parameter.md`: line 6, `tests/static_recovery_signals.test.ts:51` is now `:52`.
+    - `static-evidence-callback-boundary.md`: line 101, `crates/mokly-cli/src/static_build.rs:229` names a line whose code changed; find it by content; line 151, `crates/mokly-compare/src/base_render.rs:55` is now `:56`; line 192, `crates/mokly-cli/src/build_changes.rs:118-128` is now `:165-175`; line 199, `crates/mokly-cli/src/static_build.rs:229` names a line whose code changed; find it by content.
+    - `timing-reason-names-shared-list.md`: line 22, `crates/mokly-cli/src/serve_trace.rs:75` names a line whose code changed; find it by content; line 6, `crates/mokly-cli/src/serve_trace.rs:75` names a line whose code changed; find it by content.
+    - `unread-comparison-snapshots.md`: line 153, `crates/mokly-static/src/assembly.rs:238-243` is now `:210-215`; line 74, `crates/mokly-static/src/assembly_pass.rs:85-87` is now `:97-99`; line 96, `crates/mokly-static/src/assembly.rs:238-243` is now `:210-215`; line 97, `assembly.rs:244-252` is now `:216-224`.
+    - `validation-identity-holds-input-lock.md`: line 23, `crates/mokly-graph/src/workers.rs:265-273` is now `:260-268`; line 47, `crates/mokly-graph/src/workers.rs:265-273` is now `:260-268`; line 53, `crates/mokly-compare/src/comparison.rs:60` is now `:65`.
+    - `vite-items-stale-facts.md`: line 100, `crates/mokly-cli/src/static_build.rs:207` is now `:205`.
+    - `vite-static-build-input-evidence.md`: line 14, `crates/mokly-cli/src/static_build.rs:215` is now `:213`; line 150, `crates/mokly-cli/src/static_build.rs:215` is now `:213`; line 55, `crates/mokly-cli/src/static_build.rs:215` is now `:213`.
+    - `warning-codes-need-store-entries.md`: line 20, `crates/mokly-cli/src/build.rs:128` is now `:168`.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -223,14 +275,15 @@
   repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
   `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
   head-only view pass deleted `capture-totals-use-extra-handoff.md`, which
-  leaves 49 pointers in 16 items.
+  leaves 49 pointers in 16 items. The head-only view pass branch moved 89
+  more pointers in 39 items, which gives 138 pointers in 55 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 16 items get true source pointers again
+- **Root question:** How do these 55 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 49 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 138 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -271,7 +324,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 49 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 138 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the
