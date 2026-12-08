@@ -33,20 +33,38 @@ where
     .and_then(|result| result)
 }
 
-/// Run one transaction on Tokio's blocking pool.
+/// Run one transaction on Tokio's blocking pool and return its value.
 ///
-/// The store can run `work` again after a serialization conflict.
-/// `operation` names the transaction in the error of a failed join.
-pub(super) async fn transaction<F>(
+/// The store can run `work` again after a serialization conflict; the value
+/// is that of the attempt that committed. `operation` names the transaction
+/// in the error of a failed join.
+pub(super) async fn transaction<T, F>(
     store: Arc<dyn Store>,
     operation: &'static str,
-    mut work: F,
-) -> Result<()>
+    work: F,
+) -> Result<T>
 where
-    F: FnMut(&mut dyn Queries) -> Result<()> + Send + 'static,
+    T: Send + 'static,
+    F: FnMut(&mut dyn Queries) -> Result<T> + Send + 'static,
 {
-    tokio::task::spawn_blocking(move || store.transaction(&mut Callback(&mut work)))
+    tokio::task::spawn_blocking(move || transact(store.as_ref(), work))
         .await
         .context(operation)
         .and_then(|result| result)
+}
+
+/// Run one transaction on the calling thread and return its value.
+///
+/// Call it only where blocking is allowed: on the blocking pool, or outside
+/// any runtime.
+pub(super) fn transact<T, F>(store: &dyn Store, mut work: F) -> Result<T>
+where
+    F: FnMut(&mut dyn Queries) -> Result<T>,
+{
+    let mut output = None;
+    store.transaction(&mut Callback(&mut |queries| {
+        output = Some(work(queries)?);
+        Ok(())
+    }))?;
+    output.ok_or_else(|| Error::internal(MissingResult))
 }

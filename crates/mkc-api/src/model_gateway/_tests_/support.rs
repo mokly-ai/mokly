@@ -31,10 +31,10 @@ use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
 
 /// The API origin of the fixture's settings.
-const API_ORIGIN: &str = "https://api.mokly.example";
+pub(super) const API_ORIGIN: &str = "https://api.mokly.example";
 
 /// The keys of `MKC_SECRET_KEYS` of the serving API, in their order.
-fn materials() -> Vec<(String, [u8; 32])> {
+pub(super) fn materials() -> Vec<(String, [u8; 32])> {
     vec![
         ("first".into(), [1; 32]),
         ("second".into(), [2; 32]),
@@ -42,7 +42,7 @@ fn materials() -> Vec<(String, [u8; 32])> {
     ]
 }
 
-fn key_ring() -> Arc<KeyRing> {
+pub(super) fn key_ring() -> Arc<KeyRing> {
     Arc::new(KeyRing::new(materials()).unwrap().unwrap())
 }
 
@@ -67,6 +67,7 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
         fixture.store.clone(),
         runtime,
         API_ORIGIN,
+        None,
     )
     .unwrap()
 }
@@ -74,7 +75,7 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
 /// A replica whose provider is the local upstream, for logins with no upstream.
 pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
     let runtime = Arc::new(SystemRuntime);
-    let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone());
+    let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone(), None);
     let provider = Url::parse(upstream).unwrap();
     let logins = Arc::new(LocalProvider { logins, provider });
     assemble(
@@ -142,10 +143,22 @@ pub(super) async fn connect(fixture: &Fixture, body: &Value) -> AgentLogin {
     login.unwrap()
 }
 
-/// Start a turn on `login` now in a new session, with the issuer's credential.
+/// Start a turn of the owner on `login` now in a new session, with the
+/// issuer's credential.
 pub(super) fn start_turn(
     fixture: &Fixture,
     issuer: &dyn TurnCredentialIssuer,
+    login: AgentLogin,
+) -> (Uuid, TurnCredential) {
+    start_turn_by(fixture, issuer, Reader::Owner, login)
+}
+
+/// Start a turn of `starter` on `login` now in a new session, with the
+/// issuer's credential.
+pub(super) fn start_turn_by(
+    fixture: &Fixture,
+    issuer: &dyn TurnCredentialIssuer,
+    starter: Reader,
     login: AgentLogin,
 ) -> (Uuid, TurnCredential) {
     let session = Uuid::now_v7();
@@ -153,8 +166,8 @@ pub(super) fn start_turn(
     let turn = Uuid::now_v7();
     let started_at = Utc::now();
     let actor = SessionActor {
-        id: Reader::Owner.id(),
-        name: Reader::Owner.name().into(),
+        id: starter.id(),
+        name: starter.name().into(),
     };
     let mut credential = None;
     fixture
@@ -176,7 +189,8 @@ pub(super) fn start_turn(
                 starter: actor.clone(),
                 created_at: started_at,
             })?;
-            credential = Some(issuer.issue(queries, session, turn, login, started_at)?);
+            credential =
+                Some(issuer.issue(queries, session, turn, starter.id(), login, started_at)?);
             Ok(())
         }))
         .unwrap();

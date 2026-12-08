@@ -69,7 +69,12 @@ fn reading(login: StoredAgentLogin) -> PostgresLoginStore {
                 work.run(&mut queries.clone()).map(|_| ())
             })),
     );
-    PostgresLoginStore::new(Arc::new(store), key_ring(), Arc::new(Unimock::new(())))
+    PostgresLoginStore::new(
+        Arc::new(store),
+        key_ring(),
+        Arc::new(Unimock::new(())),
+        None,
+    )
 }
 
 fn credential(credential: &ModelCredential) -> (&'static str, &str) {
@@ -159,7 +164,8 @@ async fn a_failed_store_call_is_unavailable() {
             .some_call(matching!(_))
             .answers(&|_, _| Err(Error::internal_message("test store read failure"))),
     );
-    let logins = PostgresLoginStore::new(Arc::new(read), key_ring(), Arc::new(Unimock::new(())));
+    let logins =
+        PostgresLoginStore::new(Arc::new(read), key_ring(), Arc::new(Unimock::new(())), None);
 
     let login = logins.model_login(&LOGIN.to_string()).await;
 
@@ -174,7 +180,7 @@ async fn a_failed_store_call_is_unavailable() {
             .some_call(matching!())
             .returns(DateTime::UNIX_EPOCH),
     );
-    let logins = PostgresLoginStore::new(Arc::new(write), key_ring(), Arc::new(runtime));
+    let logins = PostgresLoginStore::new(Arc::new(write), key_ring(), Arc::new(runtime), None);
     let id = LoginId::Model(LOGIN.to_string());
 
     let marked = logins.login_refused(&id, LoginRefusal::Unauthorized).await;
@@ -215,7 +221,7 @@ async fn each_lasting_refusal_marks_the_model_login_at_the_runtime_time() {
             }),
         ));
         let runtime = Unimock::new(RuntimeMock::now.some_call(matching!()).returns(at));
-        let logins = PostgresLoginStore::new(Arc::new(store), key_ring(), Arc::new(runtime));
+        let logins = PostgresLoginStore::new(Arc::new(store), key_ring(), Arc::new(runtime), None);
 
         let id = LoginId::Model(LOGIN.to_string());
         let result = logins.login_refused(&id, refusal).await;
@@ -230,15 +236,22 @@ async fn each_lasting_refusal_marks_the_model_login_at_the_runtime_time() {
 }
 
 #[tokio::test]
-async fn a_refusal_of_a_github_login_or_an_unknown_id_marks_nothing() {
+async fn a_refusal_of_an_unknown_id_marks_nothing() {
     let logins = PostgresLoginStore::new(
         Arc::new(Unimock::new(())),
         key_ring(),
         Arc::new(Unimock::new(())),
+        None,
     );
     let cases = [
-        ("a GitHub login", LoginId::GitHub(LOGIN.to_string())),
-        ("an unknown ID", LoginId::Model("not-a-login-id".into())),
+        (
+            "an unknown model ID",
+            LoginId::Model("not-a-login-id".into()),
+        ),
+        (
+            "an unknown GitHub ID",
+            LoginId::GitHub("not-a-grant-id".into()),
+        ),
     ];
     for (case, id) in cases {
         let result = logins.login_refused(&id, LoginRefusal::Unauthorized).await;

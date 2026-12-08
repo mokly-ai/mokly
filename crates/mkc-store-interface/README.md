@@ -51,6 +51,25 @@ is true only while the record has the given digest, no revocation and no
 end. `revoke_agent_turn` sets the revocation time once, for a matching digest
 only, and `end_agent_turn` sets the end time once.
 
+[`GitHubTokens`](./src/github_token.rs) keeps each member's GitHub grant:
+the user token, its refresh token and its expiry, sealed for the row. A member
+keeps at most one grant; `save_github_token` replaces the older one under a
+new ID, and deleting the member's GitHub identity deletes the grant.
+`usable_github_token` reads only a grant with no refusal mark, and
+`renewable_github_tokens` lists the unmarked grants whose newest tokens are
+older than a time. The rotation lease is one holder ID and an end time on the
+row: `take_github_token_lease` is one conditional update that succeeds only
+for an unmarked grant with no lease or a lease past its end, and
+`release_github_token_lease` clears only its own holder's lease.
+`lock_github_token` locks the row for a compare-and-write save, and
+`github_token` reads the row without waiting for a lease or a row lock.
+
+[`StartBranches`](./src/start_branch.rs) reads the branches from which an
+agent branch starts: the default branch of the project's linked repository
+first, also when the API never observed it, then the observed branches that
+GitHub did not delete, newest observation first, then by name, after a
+complete `StartBranch` key, with an optional case-insensitive name search.
+
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or
 historical slug claims, reporting whether the requested spelling is retired;
@@ -62,7 +81,8 @@ the sessions and the admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`.
 
 The GitHub traits own installation and repository bindings, one-use OAuth
-flow hashes, stable user identities, current branch and pull request
+flow hashes, stable user identities with their login and optional display
+name, current branch and pull request
 observations, check identities and the durable webhook delivery queue with
 its atomic claims, lease recovery and fenced completion. Check recording
 preserves marked rerequests and rejects identity conflicts. Both Re-run
@@ -217,6 +237,8 @@ service.
 - [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, and the queries for starts and event writes.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns` and `NewAgentTurn`, the turn records that the model gateway writes, checks and revokes.
+- [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
+- [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.
 
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 

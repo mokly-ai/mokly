@@ -13,6 +13,7 @@ export const project: Project = {
   canAdmin: true,
   publishingAllowed: false,
   automaticBuilds: false,
+  repositoryConnected: false,
   buildsAvailable: false,
   canRequestBuilds: false,
   version: 1,
@@ -21,6 +22,7 @@ export const project: Project = {
 export const building: Project = {
   ...project,
   publishingAllowed: true,
+  repositoryConnected: true,
   buildsAvailable: true,
   canRequestBuilds: true,
 };

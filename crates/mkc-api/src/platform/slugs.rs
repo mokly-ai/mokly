@@ -75,11 +75,9 @@ impl Execution<'_> {
                     .context("project slug query")?
                     .ok_or(Error::NotFound)?;
                 let (project, role) = self.project_access(queries, lookup.value.id)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("slug project build availability")?
-                    .is_some();
-                let view = projection::project(project, &workspace, role, available);
+                let connected = self.repository_connected(queries, project.id)?;
+                let view =
+                    projection::project(project, &workspace, role, connected, self.configured());
                 Ok(Reply::ok(Payload::ProjectSlugLookup(
                     projection::project_slug_lookup(view),
                 )))

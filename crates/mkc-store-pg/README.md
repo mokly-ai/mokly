@@ -32,7 +32,8 @@ the subject: reusing the same subject's historical claim succeeds and another
 subject receives `SlugTaken`, and lookups resolve through the registry and
 report whether the requested spelling is retired. The GitHub modules persist
 installation and repository bindings, one-use OAuth flow hashes, stable
-identities, current branch and pull request observations and check
+identities with their login and display name, current branch and pull request
+observations and check
 identities, and give the delivery worker atomic claims, expired-lease
 recovery and fenced completion. Check recording preserves marked rerequests
 and rejects identity conflicts. Both Re-run workers use one parent-first
@@ -56,6 +57,23 @@ The agent turn queries insert one row for each turn. The permit check matches
 the turn ID and the token digest, and needs no revocation and no end. A
 revocation sets its time once and only for a matching digest. An end sets its
 time once.
+
+The GitHub grant queries keep one sealed grant for each member. A new grant
+deletes the member's older grant and inserts its row in the caller's
+transaction, and the identity's foreign key deletes the grant with the GitHub
+identity. A lease take is one conditional update of an unmarked row with no
+holder or a lease end at or before the caller's time; a release clears the
+holder and the end only where the holder matches. The save locks the row with
+`FOR UPDATE` before the service compares and writes, and the plain read takes
+no row lock, so a read never waits for a save or a lease. The renewal list
+reads unmarked grants saved strictly before the cutoff through a partial
+index.
+
+The start branch query lists the default branch of the project's linked
+repository first, with the time of its observation when it has a head, then
+the repository's other branches with a head, newest observation first, then
+bytewise name, in one statement. Its search compares the lowercased name with
+the lowercased text by position, so `%`, `_` and `\` match only themselves.
 
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
@@ -223,6 +241,8 @@ and provider calls stay in the service.
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
+- [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
+- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest observation first, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
 - [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store and both model gateway stores use it.

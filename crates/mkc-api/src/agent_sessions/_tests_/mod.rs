@@ -8,4 +8,5 @@ mod branch_tests;
 mod log_tests;
 mod runtime;
 pub(crate) mod seed;
+mod start_branch_tests;
 pub(crate) mod support;

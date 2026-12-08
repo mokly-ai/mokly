@@ -1,7 +1,7 @@
 //! Provider reads carry the observation time captured before network work.
 
 use mkc_github_interface::pull_requests::State;
-use mkc_publications::build_eligibility::BuildAccess;
+use mkc_publications::build_eligibility::RepositoryAccess;
 use mkc_publications::build_scheduler::BuildReference;
 use mkc_store_interface::github_refs::{Branch, PullRequest};
 
@@ -14,7 +14,7 @@ use super::service::BuildsService;
 impl BuildsService {
     pub(super) fn reference(
         &self,
-        access: &BuildAccess,
+        access: &RepositoryAccess,
         reference: &Reference,
     ) -> Result<BuildReference> {
         let updated_at = self.runtime.now();

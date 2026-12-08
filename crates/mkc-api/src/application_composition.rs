@@ -150,6 +150,7 @@ impl ConfiguredApplicationFactory {
             builds: self.builds.clone(),
             store: store.clone(),
             runtime: runtime.clone(),
+            keys: key_ring.clone(),
         };
         let integration = composer.create(&settings, &publishing)?;
         let builds: Arc<dyn BuildsApi> = integration.build_api.unwrap_or_else(|| {
@@ -193,6 +194,7 @@ impl ConfiguredApplicationFactory {
                 store.clone(),
                 runtime.clone(),
                 &settings.api_origin,
+                settings.github.as_ref(),
             )?)),
             None => None,
         };

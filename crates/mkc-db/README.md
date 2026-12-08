@@ -60,6 +60,16 @@ Nullable times record the token's revocation and the turn's end. The expiry
 follows the start, and neither the login ID nor the digest is empty.
 Deleting a session deletes its turns.
 
+The GitHub grant table holds at most one sealed grant for each user: the
+user token, its refresh token and its expiry, sealed with the key ring of
+`MKC_SECRET_KEYS`, with the time of the newest tokens. It references the
+user's GitHub identity, so deleting the identity or the user deletes the
+grant. A refusal time marks a grant that GitHub refused to refresh. The
+rotation lease is a holder ID and an end time, set together or both null. A
+partial index on the time of the newest tokens serves the renewal list of the
+unmarked grants. The GitHub identity keeps the account's optional display
+name beside its login.
+
 The agent branch migration clears development session and runner records in
 both directions. Its rollback restores the session schema. These records
 have no production data.
@@ -134,6 +144,7 @@ the existing rows are preserved.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
+- The [GitHub grant migration](./migrations/202612081300_github_user_tokens/) adds the `github_user_tokens` grants with their lease pair constraint, identity index and renewal index, and the nullable display `name` of `github_user_identities`; its rollback drops both. Their schema is in the [GitHub identity schema](./src/schema/github_identity.rs) group.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

@@ -46,7 +46,7 @@ expected_tables = {
         "github_repositories",
         "github_project_repositories",
     },
-    "github_identity": {"github_user_identities", "github_oauth_flows"},
+    "github_identity": {"github_user_identities", "github_oauth_flows", "github_user_tokens"},
     "github_delivery": {"github_webhook_deliveries"},
     "github_refs": {"github_pull_requests", "github_branches", "github_check_runs"},
 }

@@ -27,6 +27,7 @@ use crate::github_providers::GitHubProviderFactory;
 use crate::github_worker::handlers::GitHubHandlers;
 use crate::github_worker::worker::{DeliveryWorker, GitHubWorker};
 use crate::publishing::Publishing;
+use crate::secret_sealing::KeyRing;
 
 #[derive(Default)]
 pub(crate) struct GitHubServices {
@@ -47,6 +48,8 @@ pub(crate) struct GitHubComposition {
     pub(crate) builds: Arc<dyn BuildProviderFactory>,
     pub(crate) store: Arc<dyn Store>,
     pub(crate) runtime: Arc<dyn Runtime>,
+    /// The key ring that seals the members' grants, when `MKC_SECRET_KEYS` is set.
+    pub(crate) keys: Option<Arc<KeyRing>>,
 }
 
 impl GitHubComposer for GitHubComposition {
@@ -136,6 +139,7 @@ impl GitHubComposer for GitHubComposition {
                 app_slug: config.app_slug.clone(),
                 app_id: config.app_id,
             },
+            keys: self.keys.clone(),
         }));
         result.worker = Some(Arc::new(GitHubWorker {
             store: self.store.clone(),

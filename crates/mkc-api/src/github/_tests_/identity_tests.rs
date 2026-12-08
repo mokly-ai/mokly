@@ -33,6 +33,7 @@ fn link() -> GitHubIdentity {
         github_user_id: 1,
         user_id: USER,
         login: "previous-login".into(),
+        name: None,
         created_at: now(),
     }
 }

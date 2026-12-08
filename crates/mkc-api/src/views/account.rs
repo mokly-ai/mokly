@@ -16,6 +16,8 @@ pub(crate) struct UserView {
     #[schema(format = "email")]
     pub(crate) email: String,
     pub(crate) github_connected: bool,
+    /// True while the API holds a GitHub grant of the user that GitHub has not refused.
+    pub(crate) github_token_usable: bool,
 }
 
 #[derive(Clone, Debug, Serialize, ToSchema)]

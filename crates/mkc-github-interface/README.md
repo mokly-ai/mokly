@@ -47,6 +47,11 @@ client responses from timeouts, transport failures, 5xx, HTTP 408 and 429 and
 provider-confirmed rate limits; only permanent errors consume the worker's
 dead-letter budget.
 
+`Identities::exchange` returns a `UserGrant`: the user access token and,
+when the App issues expiring user tokens, the refresh token and the lifetimes
+of both tokens; its `Debug` output redacts each token. An `Account` carries the
+optional display `name` that GitHub gives as null when the account has none.
+
 Pull request metadata includes the merged state and the nullable author login
 from both detail and list responses; a missing provider user stays null, and
 callers never invent an author. Head and base refs also carry nullable
@@ -81,9 +86,9 @@ live GitHub.
 - [credentials.rs](./src/credentials.rs) — `Secret`, `InstallationToken` and the `Clock`, `Sleeper`, `AppJwt`, `TokenIssuer`, `TokenCache` and `Tokens` seams, including the uncached single-repository `Tokens::repository_read` a build attempt uses.
 - [check.rs](./src/check.rs) — `CheckRuns::upsert`, the idempotent check-run boundary of the publication and build check workers, with its `CheckRun`, `Conclusion` and `Error::is_permanent`.
 - [checks.rs](./src/checks.rs) — `Checks`, the provider list, create, update and rerequest contract, and its `Create`, `Update`, `Output`, `Status` and `Conclusion` values.
-- [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` and `AccountKind` values.
+- [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` (with its optional display name) and `AccountKind` values.
 - [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author.
-- [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and the user, email, installation and membership evidence read during a callback.
+- [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and its `UserGrant`, and the user, email, installation and membership evidence read during a callback.
 - [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest.
 - [webhooks.rs](./src/webhooks.rs) — `WebhookVerifier`, the raw-body signature check.
 - [error.rs](./src/error.rs) — `Error`, the shared provider outcomes, and `Result`.

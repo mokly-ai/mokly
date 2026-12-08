@@ -131,6 +131,7 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
                             email: value.user.email.clone(),
                             name: value.user.name.clone(),
                             github_connected: false,
+                            github_token_usable: false,
                         },
                         csrf_token: value.session.csrf_token.clone(),
                         workspace_ids: Vec::new(),

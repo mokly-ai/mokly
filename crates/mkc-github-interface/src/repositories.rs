@@ -23,8 +23,11 @@ pub enum AccountKind {
 pub struct Account {
     /// Stable GitHub integer ID.
     pub id: i64,
-    /// Current display/login name.
+    /// Current login.
     pub login: String,
+    /// Display name, which GitHub gives as null or leaves out when unset.
+    #[serde(default)]
+    pub name: Option<String>,
     /// Account category.
     #[serde(rename = "type")]
     pub kind: AccountKind,

@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_domain::values::{Plan, Role, Visibility};
+use mkc_store_interface::github_repository::GitHubRepositoriesMock;
 use mkc_store_interface::grant::GrantsMock;
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
@@ -127,6 +128,7 @@ fn update_queries(visibility: Visibility, saves: bool) -> Unimock {
             ProjectsMock::save_project
                 .next_call(matching!((project,) if saved(project)))
                 .returns(Ok(())),
+            repository_rule(),
         ))
     } else {
         Unimock::new(base)
@@ -150,6 +152,7 @@ fn update_queries_with_plan(visibility: Visibility, saves: bool, plan: Plan) -> 
             ProjectsMock::save_project
                 .next_call(matching!((project,) if saved(project)))
                 .returns(Ok(())),
+            repository_rule(),
         ))
     } else {
         Unimock::new(base)
@@ -169,6 +172,18 @@ fn update_base(visibility: Visibility) -> impl Clause {
         GrantsMock::grants
             .next_call(matching!(&PROJECT))
             .returns(Ok(vec![])),
+    )
+}
+
+/// The reads of the repository access rule for the project view, after the save.
+fn repository_rule() -> impl Clause {
+    (
+        ProjectsMock::project
+            .next_call(matching!(&PROJECT))
+            .returns(Ok(Some(project()))),
+        GitHubRepositoriesMock::github_project_repository
+            .next_call(matching!(&PROJECT))
+            .returns(Ok(None)),
     )
 }
 

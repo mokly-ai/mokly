@@ -25,11 +25,14 @@ impl Execution<'_> {
                 let mut projects = Vec::new();
                 for project in queries.projects(*workspace_id).context("projects query")? {
                     let (project, role) = self.project_access(queries, project.id)?;
-                    let available = self
-                        .access(queries, project.id)
-                        .context("project build availability")?
-                        .is_some();
-                    projects.push(projection::project(project, &workspace, role, available));
+                    let connected = self.repository_connected(queries, project.id)?;
+                    projects.push(projection::project(
+                        project,
+                        &workspace,
+                        role,
+                        connected,
+                        self.configured(),
+                    ));
                 }
                 Ok(Reply::ok(Payload::Projects(
                     self.page.page(projects, |p| p.id.0),
@@ -47,12 +50,13 @@ impl Execution<'_> {
                     .organization(project.organization_id)
                     .context("workspace query")?
                     .ok_or(Error::NotFound)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("project build availability")?
-                    .is_some();
+                let connected = self.repository_connected(queries, project.id)?;
                 Ok(Reply::ok(Payload::Project(projection::project(
-                    project, &workspace, role, available,
+                    project,
+                    &workspace,
+                    role,
+                    connected,
+                    self.configured(),
                 ))))
             }
             Action::UpdateProject(id, input) => {
@@ -101,15 +105,13 @@ impl Execution<'_> {
                     .organization(project.organization_id)
                     .context("workspace query")?
                     .ok_or(Error::NotFound)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("project build availability")?
-                    .is_some();
+                let connected = self.repository_connected(queries, project.id)?;
                 Ok(Reply::ok(Payload::Project(projection::project(
                     project,
                     &workspace,
                     Some(Role::Admin),
-                    available,
+                    connected,
+                    self.configured(),
                 ))))
             }
             Action::DeleteProject(id, input) => {

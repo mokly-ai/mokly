@@ -70,6 +70,7 @@ fn seed_reader(queries: &mut dyn Queries, reader: Reader, now: DateTime<Utc>) ->
             github_user_id: reader as i64 + 1,
             user_id: reader.id(),
             login: format!("Editor-{}", reader as u128 + 1),
+            name: None,
             created_at: now,
         })?;
     }

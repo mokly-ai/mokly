@@ -194,6 +194,7 @@ fn router(admitted: Arc<AtomicUsize>, issue_session: bool) -> (Router, Arc<Semap
                                 email: identity.user.email.clone(),
                                 name: identity.user.name.clone(),
                                 github_connected: false,
+                                github_token_usable: false,
                             },
                             csrf_token: identity.session.csrf_token.clone(),
                             workspace_ids: Vec::new(),

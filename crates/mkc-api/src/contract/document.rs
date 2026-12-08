@@ -7,8 +7,8 @@ use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
     account, agent_logins, agent_sessions, approvals, billing, builds, catalogue_access, comments,
-    configuration, github, grants, health, live, members, projects, publications, tokens, uploads,
-    workspaces,
+    configuration, github, grants, health, live, members, projects, publications, start_branches,
+    tokens, uploads, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -48,6 +48,7 @@ impl OpenApi for ApiDoc {
             grants::Doc::openapi(),
             builds::Doc::openapi(),
             agent_sessions::Doc::openapi(),
+            start_branches::Doc::openapi(),
             live::Doc::openapi(),
             publications::Doc::openapi(),
             uploads::Doc::openapi(),

@@ -29,6 +29,7 @@ const user: User = {
   name: "Cal",
   email: "cal@example.com",
   githubConnected: false,
+  githubTokenUsable: false,
 };
 
 function workspace(role: Role): Workspace {

@@ -59,6 +59,7 @@ pub(super) fn project() -> Reply {
             can_admin: true,
             publishing_allowed: true,
             automatic_builds: false,
+            repository_connected: false,
             builds_available: false,
             can_request_builds: false,
             version: 1,

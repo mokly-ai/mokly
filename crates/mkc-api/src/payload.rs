@@ -7,6 +7,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::agent_logins::views::AgentLoginView;
+use crate::agent_sessions::start_branches::StartBranchView;
 use crate::agent_sessions::views::{
     AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
 };
@@ -57,6 +58,7 @@ pub(crate) enum Payload {
     AgentSessions(Page<AgentSessionView>),
     AgentSessionEvent(AgentSessionEvent),
     AgentSessionEvents(Page<AgentSessionEvent>),
+    StartBranches(Page<StartBranchView>),
     AgentLogin(AgentLoginView),
     AgentLogins(Page<AgentLoginView>),
     History(Page<HistoryEntry>),

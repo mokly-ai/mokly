@@ -23,6 +23,7 @@ use crate::github_installation::GitHubInstallations;
 use crate::github_refs::GitHubRefs;
 use crate::github_repository::GitHubRepositories;
 use crate::github_retention::GitHubRetention;
+use crate::github_token::GitHubTokens;
 use crate::grant::Grants;
 use crate::integration::Integrations;
 use crate::magic_link::MagicLinks;
@@ -34,6 +35,7 @@ use crate::publication_event::PublicationEvents;
 use crate::publication_screens::PublicationScreens;
 use crate::rate_limit::RateLimits;
 use crate::session::Sessions;
+use crate::start_branch::StartBranches;
 use crate::token::Tokens;
 use crate::user::Users;
 use crate::viewer::ViewerReads;
@@ -66,6 +68,7 @@ pub trait Queries:
     + GitHubRefs
     + GitHubRepositories
     + GitHubRetention
+    + GitHubTokens
     + Publications
     + Blobs
     + Builds
@@ -79,6 +82,7 @@ pub trait Queries:
     + AgentSessions
     + AgentTurns
     + AgentLogins
+    + StartBranches
 {
 }
 

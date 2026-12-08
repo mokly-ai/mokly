@@ -169,6 +169,8 @@ pub(crate) enum Operation {
     SendAgentSessionMessage,
     #[serde(rename = "stopAgentSessionTurn")]
     StopAgentSessionTurn,
+    #[serde(rename = "listStartBranches")]
+    ListStartBranches,
     #[serde(rename = "listAccountAgentLogins")]
     ListAccountAgentLogins,
     #[serde(rename = "setAccountAgentLogin")]

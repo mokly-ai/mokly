@@ -121,6 +121,7 @@ pub(super) fn router(
                             name: value.user.name.clone(),
                             email: value.user.email.clone(),
                             github_connected: false,
+                            github_token_usable: false,
                         },
                         csrf_token: value.session.csrf_token.clone(),
                         workspace_ids: Vec::new(),

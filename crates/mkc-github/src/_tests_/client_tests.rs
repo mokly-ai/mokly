@@ -1,5 +1,7 @@
 //! Provider DTOs, request methods, payload encoding and pagination contracts.
 
+use std::time::Duration;
+
 use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::error::Error;
 use mkc_github_interface::http::{Endpoint, HttpMock, Method};
@@ -53,7 +55,7 @@ fn oauth_exchange_sends_pkce_and_does_not_request_scopes() {
         assert_eq!(body, json!({"client_id":"Iv1.fixture","client_secret":"client-secret","code":"code","code_verifier":"verifier","redirect_uri":"https://app.example.com/auth/github/callback"}));
         Ok(response("oauth-token"))
     })));
-    let token = Identities::exchange(
+    let grant = Identities::exchange(
         &github,
         &OAuthCode {
             code: "code".into(),
@@ -61,8 +63,44 @@ fn oauth_exchange_sends_pkce_and_does_not_request_scopes() {
         },
     )
     .unwrap();
-    assert_eq!(token.expose(), "ghu_sanitized_user_fixture");
-    assert!(!format!("{token:?}").contains("ghu_"));
+    assert_eq!(grant.access_token.expose(), "ghu_sanitized_user_fixture");
+    assert_eq!(
+        grant.refresh_token.as_ref().map(Secret::expose),
+        Some("ghr_sanitized_refresh_fixture")
+    );
+    assert_eq!(grant.expires_in, Some(Duration::from_secs(28_800)));
+    assert_eq!(
+        grant.refresh_token_expires_in,
+        Some(Duration::from_secs(15_897_600))
+    );
+    let debug = format!("{grant:?}");
+    assert!(
+        !debug.contains("ghu_") && !debug.contains("ghr_"),
+        "{debug}"
+    );
+}
+
+#[test]
+fn an_exchange_without_expiring_tokens_gives_only_the_access_token() {
+    let mut answer = response("oauth-token");
+    let mut body: Value = serde_json::from_slice(&answer.body).unwrap();
+    for field in ["expires_in", "refresh_token", "refresh_token_expires_in"] {
+        body.as_object_mut().unwrap().remove(field);
+    }
+    answer.body = serde_json::to_vec(&body).unwrap();
+    let github = client(recorded(vec![(Method::Post, Endpoint::OAuthToken, answer)]));
+    let grant = Identities::exchange(
+        &github,
+        &OAuthCode {
+            code: "code".into(),
+            verifier: "verifier".into(),
+        },
+    )
+    .unwrap();
+    assert_eq!(grant.access_token.expose(), "ghu_sanitized_user_fixture");
+    assert!(grant.refresh_token.is_none());
+    assert_eq!(grant.expires_in, None);
+    assert_eq!(grant.refresh_token_expires_in, None);
 }
 
 #[test]
@@ -86,7 +124,9 @@ fn identity_evidence_comes_from_user_authenticated_endpoints() {
         ),
     ]));
     let token = Secret::new("user-token".into());
-    assert_eq!(Identities::user(&github, &token).unwrap().id, 1);
+    let user = Identities::user(&github, &token).unwrap();
+    assert_eq!(user.id, 1);
+    assert_eq!(user.name.as_deref(), Some("monalisa octocat"));
     let emails = Identities::emails(&github, &token).unwrap();
     assert!(emails[0].primary && emails[0].verified);
     assert_eq!(Identities::installations(&github, &token).unwrap()[0].id, 1);
