@@ -2310,7 +2310,7 @@ My calls of 2026-12-07 in the workspace of the live proof:
   Cloud SQL mode, so `main-preview` is the first environment that has it,
   after the merge. The `plans` skill puts a smoke test that needs the merged
   change in the post-merge section.
-  [The follow-up item](./follow-ups/pr-preview-runs-main-chart.md) records
+  [The follow-up item](https://github.com/mokly-ai/mokly/blob/4273820ccdb729a8ad76265bbfece12ab6ea5ecc/plans/follow-ups/pr-preview-runs-main-chart.md) records
   the gap, and the wrong assumption of two earlier items.
 - One more short run with a third code measured the exit status after
   `SIGTERM`. Reason: the wrapper of the E2B script recorded 143, the status
@@ -2339,11 +2339,12 @@ Depends on: every other milestone
       Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 - [x] Record each item of "Later work" as a follow-up item.
       Branch: `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- [ ] Build decision 217 D before the pull request into `main`: the two
+- [x] Build decision 217 D before the pull request into `main`: the two
       connect requests of the smoke check, the probe of port 8090 after the
       `main-preview` smoke, the ops pages and
       `docs/protocol/cloud/deployment-smoke-checks.md`, and delete
       `plans/follow-ups/pr-preview-runs-main-chart.md`.
+      Branch: `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [x] Before the pull request into `main`, take the three High follow-up
@@ -2432,6 +2433,66 @@ Evidence of 2026-12-07: `.context/mokly-connect/flaky/` holds the
 reproduction of the flaky test, and `.context/mokly-connect/part2/` holds the
 counts before and after each fix and the `ldd` lists.
 
+My calls of 2026-12-08, under agents-panel decision 181 C, made when this
+milestone built decision 217 D:
+
+- The smoke adds `connect-exchange` and `connect-link-upgrade` after the
+  billing checks. Every environment that runs the smoke runs them: PR
+  previews, main-preview and production. Reason: one smoke runs after every
+  rollout, and no production switch disables a check.
+- The exchange body passes the grammar of the link, and the upgrade is an
+  HTTP/1.1 WebSocket upgrade. The code and the link token have lengths that
+  the API never issues. Reason: each request reaches the code check or the
+  token check, and it creates no link and closes none.
+- The upgrade goes through `http.client`. Reason: urllib replaces the
+  `Connection` header with `close`, so the API would answer 400
+  `validation-failed`.
+- A 503 `unavailable` fails the attempt, and the smoke retries it within its
+  budget. A 503 for the whole budget fails the smoke. Reason: only 401 proves
+  the token check, and decision 203 D puts the admission step before it. The
+  retry loop stays, because a run makes at most 12 exchanges a minute, under
+  the window of 20.
+- An error text names the API reason only when the reason has the reason
+  grammar. Reason: the smoke report records no response body.
+- The probe is `infra/scripts/connect-probe.py`, a new step of the job
+  `release-main-preview` after the rollout and its smoke. It uses the deploy
+  identity of that job. Reason: its `roles/container.developer` already holds
+  `container.pods.exec`, so the probe needs no new credential or permission.
+- The probe selects the cluster in a private kubeconfig, and each `kubectl`
+  call names the context and the namespace. Reason: the probe needs no earlier
+  step, and it can reach no other cluster or namespace.
+- The probe counts only running, ready API, catalogue and app pods that are
+  not being deleted. It reads the port named `connect` of each API pod.
+  Reason: old pods still stop after a rollout, and the named port follows
+  `api.connectPort`.
+- The probe makes three attempts, 5 seconds apart, and lists the pods again
+  for each. Reason: a pod can stop during an attempt, and a real defect fails
+  every attempt.
+- A failed probe fails the job and keeps the new main-preview release. Reason:
+  the public smoke passed, only production waits for the internal route, and a
+  rollback of the first release with the connect objects would restore a
+  release without them.
+- The probe also accepts `production`, for a run by hand. The workflow runs it
+  for main-preview only, as decision 217 D says.
+- The operator steps of both checks are on the new page
+  `docs/ops/connect-checks.md`. Reason: `docs/ops/deploy.md` already has 926
+  lines, so it gains only a few lines and a link.
+- A PR preview whose API image has no connect routes fails its smoke until its
+  branch merges `main`. Reason: the trusted smoke of `main` checks the images
+  of the pull request, as for every other check.
+- The six follow-up items that named the closed item, or the moved lines of
+  the smoke page, now carry those facts themselves.
+- The gap for HTTP parse errors in the smoke is a follow-up item with "fix
+  after merge", not an item for Cal:
+  [`smoke-http-parse-errors-skip-retry.md`](./follow-ups/smoke-http-parse-errors-skip-retry.md).
+  Reason: it is a Rare product bug of Medium severity that predates this
+  branch, and its fix removes no check.
+
+Evidence of 2026-12-08: `.context/mokly-connect/217-d/` holds the design, the
+prompts and reports of the delegates, the failure of each new test before its
+code, the 10-run counts, the actionlint output, the IAM role excerpt and the
+review reports.
+
 ## Later work
 
 Each item moved here on 2026-12-04, because decision 180 limits v1 to
@@ -2483,6 +2544,11 @@ them up.
       port 8090, 4409 on a second exchange, and 1001 on a replica stop. It
       needs a cluster identity with access to `main-preview` and its Cloud
       SQL database.
+- [ ] The first `main-preview` run of `.github/workflows/deploy.yml` after the
+      merge into `main` passes the two connect smoke requests and the connect
+      probe, before the production promotion. It is the first run of the
+      connect objects of Cloud SQL mode, and the first `kubectl exec` of the
+      deploy identity into the catalogue and app pods.
 
 ## Milestone 14: Serve admits a host origin
 

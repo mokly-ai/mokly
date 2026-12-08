@@ -38,9 +38,10 @@ records which state owns each host's DNS record and certificate.
 
 ## Stable Promotion
 
-Every configured stable release deploys and smokes main-preview. Production
-promotion starts only when the repository variable `MKC_PRODUCTION_ENABLED`
-is exactly `true` and main-preview reports a completed rollout. An unset or
+Every configured stable release deploys and smokes main-preview, then runs its
+[connect probe](#connect-probe). Production promotion starts only when the
+repository variable `MKC_PRODUCTION_ENABLED` is exactly `true`, main-preview
+reports a completed rollout and its connect probe passed. An unset or
 `false` value leaves both production jobs skipped; the required deployment
 check reports that production promotion is disabled. Any other value fails
 before image builds or deployment start, and fails the required check. Skipping
@@ -106,11 +107,25 @@ a local stack, never in a PR namespace.
 | Catalogue CORS           | `GET` and `OPTIONS` on the reserved catalogue URL with app, desktop and untrusted Origins; exact admission policy below                                                                                                                | Catalogue admission differs from the Helm flag or the credentialed browser contract    |
 | Billing webhook unsigned | `POST <api>/v1/billing/webhooks` with a small JSON body and no `Stripe-Signature`; a configured environment returns 400 JSON with `error.reason: "validation-failed"`; an unconfigured environment returns 503 `operation-unavailable` | Missing-signature validation or the configured/unconfigured billing boundary regressed |
 | Billing webhook forged   | Same POST with current `t` and 64 zero hex characters as `v1`; a configured environment returns 401 JSON with `error.reason: "webhook-signature-invalid"`; an unconfigured environment returns 503 `operation-unavailable`             | Signature verification or the configured/unconfigured billing boundary regressed       |
+| Connect exchange         | `POST <api>/v1/connect/exchange` with a JSON body that passes the exchange grammar and holds an unknown code. Only 400 JSON with `error.reason: "connect-code-invalid"` passes                                                         | The connect ingress path, its Service or the exchange route is broken                  |
+| Connect link upgrade     | `GET <api>/v1/connect/link` as an HTTP/1.1 WebSocket upgrade with an unknown bearer token. Only 401 JSON with `error.reason: "connect-token-invalid"` passes                                                                           | The connect ingress path, its Service or the link upgrade route is broken              |
 
 The preview-root check is selected by the derived preview origin; it is not a
 caller-controlled skip. Production runs the site check instead. Both requests
 traverse the origin router that the [architecture doc](../../architecture/cloud.md)
 places in front of the public origin.
+
+The connect checks use a code and a link token that the API never issues, so
+they create no link and close none. The exchange body follows the grammar of
+the [exchange](./connected-machines.md#exchange), so it reaches the code check.
+The upgrade asks for a WebSocket over HTTP/1.1, so it reaches the token check
+of the [link upgrade](./connected-machines.md#link-upgrade). A replica at its
+link cap or in shutdown answers 503 `unavailable` before the token check. So
+only 401 passes, and the runner retries a 503 within its budget. Each attempt
+uses at most one admission of the exchange rate window of the runner's
+address. The retry interval keeps one run below that window. In a stable
+environment, both requests pass the `/v1/connect/` path of the ingress and its
+Service. In a PR preview, they pass the connect Ingress of the preview.
 
 The reserved `smoke-` label is not a publication ID and is never allocated to
 one. Checking an unknown publication exercises wildcard routing
@@ -171,6 +186,37 @@ wrapper restores the previous Helm revision if one exists; no automatic
 database downgrade is attempted. First deployment failure remains failed with
 diagnostic resources available. Operator recovery is in the deployment runbook.
 
+## Connect Probe
+
+After the main-preview smoke passes, and before production planning starts,
+the main-preview release probes the internal connect route of each API pod.
+PR previews and production releases do not run it. Each attempt lists the API,
+catalogue and app pods of the environment. Only a pod that runs, is ready and
+is not being deleted counts. An attempt fails when a workload has no such pod.
+
+From the first ready catalogue pod and the first ready app pod, the probe sends
+one HTTP/1.1 screen request for an unknown link to the pod address and the
+connect port of each ready API pod. The catalogue pod must get the status line
+`HTTP/1.1 421 Misdirected Request`. This proves that the API serves the
+[internal route](./connected-machines.md#replicas) on its pod address and that
+both connect network policies admit the catalogue server. The app pod must get
+no answer within 5 seconds. This proves that the policies refuse a pod that
+they do not name.
+
+The probe passes on the first attempt in which every request gets its required
+outcome. It makes at most three attempts, 5 seconds apart, and lists the pods
+again for each, because a pod can stop during an attempt. After the third
+failed attempt, the probe fails the release job and the required deployment
+check, and production planning does not start. The workflow log names each
+request, with its source workload, its API pod and its result. It records no
+pod address and no credential. The probe needs no credential beyond the deploy
+identity of the main-preview release.
+
+Decision: a failed probe keeps the new main-preview release and does not roll
+back, because the public smoke passed and only production waits for the
+internal route. A rollback was rejected, because a rollback of the first
+release with the connect objects would restore a release without them.
+
 ## Cloud Build Readiness
 
 Build-enabled stable releases require at least two ready API replicas and an
@@ -199,5 +245,6 @@ Helm and renderer tests prove PR enablement fails before deployment.
 Local verification exercises the real HTTP client against local servers and
 runs the Terraform and Helm checks without cloud credentials; it does not claim
 to exercise public DNS, Cloudflare, GKE or TLS issuance. Only a rollout's smoke
-proves them. PR preview environments run with billing disabled; only the
-workspaces that the preview account creates start on Team.
+proves them. Only the main-preview connect probe proves the internal connect
+route and its network policies. PR preview environments run with billing
+disabled; only the workspaces that the preview account creates start on Team.

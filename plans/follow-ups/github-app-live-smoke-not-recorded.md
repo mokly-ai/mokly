@@ -10,7 +10,7 @@
 - **Terms:**
   - **Connect situation:** The install step at `/install?installationId=N` for an installation that arrived from GitHub without a live flow.
   - **Recorded GitHub:** `crates/mkc-github-double`, the replayed GitHub that the test suites use instead of the real one.
-- **Background:** The test suites run every GitHub flow against the recorded GitHub. `docs/ops/github-app-smoke.md` says to keep this follow-up open until an operator records live results. The plans below each left a live walk for after their merge. The repository holds no complete current result for them. That absence does not prove that nobody ran them. The dated walk of September in `docs/ops/deploy.md:683-701` covers only part of the initial scope.
+- **Background:** The test suites run every GitHub flow against the recorded GitHub. `docs/ops/github-app-smoke.md` says to keep this follow-up open until an operator records live results. The plans below each left a live walk for after their merge. The repository holds no complete current result for them. That absence does not prove that nobody ran them. The dated walk of September in `docs/ops/deploy.md:688-706` covers only part of the initial scope.
   - The initial scope, merged 2026-09-21: installation, OAuth, permissions, webhook and uninstall observations, first through a tunnel.
   - PR #69, merged 2026-10-28: a fresh account walks Workspace, Install and Repository with a real installation.
   - In that walk, the account pane reports GitHub as connected without the reader pressing Connect GitHub.
