@@ -101,6 +101,13 @@
     That item covers a reused setup whose entry list changes, which these
     tests would catch only when they send the core's setup. Neither item
     waits for the other.
+  - [bundle-file-parts-completed-per-reader.md](./bundle-file-parts-completed-per-reader.md):
+    the same leftover `fileParts`. The Vite fixtures that copy the params of
+    `viteFixture`, `reviewFixture` included, send an entry module that the
+    leftover map leaves out, so the sidecar gives it the first part by its
+    fallback. That item moves the fallback to the places where a `bundle`
+    request enters the sidecar. The helper of B here changes the same test
+    requests. Neither item waits for the other.
 - **Recommendation:** B. It fixes these tests and keeps later tests from the
   same mistake. It costs more than A, because each other call must be
   checked, but A leaves the 20 other calls free to repeat the mistake.
