@@ -1,7 +1,7 @@
 //! Run native stylesheet transforms with the render side's selected installation.
 
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -44,11 +44,8 @@ impl ViteStylesheets {
     pub(crate) fn new(runtime: &Runtime, config: &ResolvedConfig, side: &SideInputs) -> Self {
         let setup = bundle_inputs::params(config, &[], side);
         let mut standalone_roots = Vec::new();
-        if setup
-            .vite_inputs
-            .as_ref()
-            .is_some_and(|inputs| inputs.storybook_folders.len() > 1)
-        {
+        let folders: BTreeSet<_> = setup.parts.iter().map(|part| &part.storybook).collect();
+        if setup.vite_inputs.is_some() && folders.len() > 1 {
             standalone_roots.extend(
                 config
                     .roots

@@ -123,9 +123,8 @@ test("Next.js fonts follow the rendered classes and inline family through recipe
     sourceRoot: root,
     vite: true,
     entryFiles: [screen],
-    parts: [{}],
+    parts: [{ storybook: folder }],
     storiesFiles: [story],
-    storybookFolders: { [story]: folder },
   });
   await sidecar.call("hello");
   const bundle = await sidecar.call<BundleResult>("bundle", params);

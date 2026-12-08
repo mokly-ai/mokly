@@ -88,6 +88,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
                     storybook: None,
+                    dir: String::new(),
                 }],
                 stories_files: vec!["button.stories.tsx".into()],
                 file_parts: BTreeMap::from([
@@ -97,7 +98,6 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                     ("button.stories.tsx".into(), 0),
                 ]),
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![
                         PathBuf::from(env!("CARGO_MANIFEST_DIR"))

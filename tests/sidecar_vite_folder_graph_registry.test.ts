@@ -18,6 +18,7 @@ import {
   appStory,
   central,
   folderGraphSidecar,
+  folderParts,
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
@@ -70,15 +71,14 @@ test("a wrapper, metadata and links use the other graph's registration through a
   const params = {
     ...fixture.params,
     entryFiles: [appEntry, uiEntry, uiPage, uiFlow],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: {
-        [appEntry]: app,
-        [uiEntry]: central,
-        [uiPage]: central,
-        [uiFlow]: central,
-      },
-    },
+    ...folderParts([central, app], {
+      [appEntry]: app,
+      [uiEntry]: central,
+      [uiPage]: central,
+      [uiFlow]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   };
   const compiler = new ViteCompiler((line) => context.diagnostic(line));
   context.after(() => compiler.dispose());
@@ -158,15 +158,14 @@ test("a shared declaring path leaves the wrapper and link split diagnostics inta
   const { generation } = await fixture.compile({
     ...fixture.params,
     entryFiles: [appEntry, link, uiEntry, uiPage],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: {
-        [appEntry]: app,
-        [link]: app,
-        [uiEntry]: central,
-        [uiPage]: central,
-      },
-    },
+    ...folderParts([central, app], {
+      [appEntry]: app,
+      [link]: app,
+      [uiEntry]: central,
+      [uiPage]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   });
   const sidecar = fixture.worker.sidecar;
   await sidecar.call("cssModules", { generation, classMaps: {} });
@@ -244,21 +243,18 @@ test("each graph renders with its own provider and the first graph's React", asy
   await fs.cp(path.resolve("node_modules/react"), selected, {
     recursive: true,
   });
+  const folders = folderParts([central, app], {
+    [appEntry]: app,
+    [uiEntry]: central,
+    [styledEntry]: app,
+    [appStory]: app,
+    [uiStory]: central,
+  });
   const { generation, compiled } = await fixture.compile({
     ...fixture.params,
-    parts: [{ renderer }],
     entryFiles: [appEntry, uiEntry, styledEntry],
-    fileParts: {
-      [appEntry]: 0,
-      [uiEntry]: 0,
-      [styledEntry]: 0,
-      [appStory]: 0,
-      [uiStory]: 0,
-    },
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [appEntry]: app, [uiEntry]: central, [styledEntry]: app },
-    },
+    parts: folders.parts.map((part) => ({ ...part, renderer })),
+    fileParts: folders.fileParts,
     moduleResolution: {
       ...fixture.params.moduleResolution,
       packageRoots: [path.dirname(path.dirname(selected)), path.resolve(".")],

@@ -8,6 +8,7 @@ use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
 use mokly_graph::delivery_inputs::{RendererCopy, RendererLinks};
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_sidecar::vite_folder_graph::ViteFolderGraph;
 
 /// The renderer copies that are module stylesheet roots, and the renderers whose
 /// closures the entry module, stories file, and preview roots drop.
@@ -115,8 +116,9 @@ pub(crate) fn linked_parts(config: &ResolvedConfig, entries: &[ModelEntry]) -> B
 }
 
 /// The copy of the renderer stylesheet of a part: under folder graphs, the copy in the
-/// graph of the part's Storybook folder, or in the first graph when that folder has no
-/// graph, as the entries of the part compile.
+/// graph of the part's setup, where the entries and the renderer of the part compile.
+/// That is the graph of the part's Storybook folder, or, when that folder does not
+/// exist, the graph of the app setup of the part's base folder.
 fn copy(
     config: &ResolvedConfig,
     part: usize,
@@ -124,10 +126,15 @@ fn copy(
 ) -> Option<RendererCopy> {
     let module = config.part_renderer(part)?.to_owned();
     let storybook = config.storybook_folder(part);
+    let app = ViteFolderGraph::app_setup(&config.part_folder(part));
     let folder = graphs
         .iter()
         .find(|graph| graph.folder == storybook)
-        .or(graphs.first())
+        .or_else(|| graphs.iter().find(|graph| graph.folder == app))
         .map(|graph| graph.folder.clone());
     Some(RendererCopy { module, folder })
 }
+
+#[cfg(test)]
+#[path = "_tests_/renderer_copies_tests.rs"]
+mod renderer_copies_tests;

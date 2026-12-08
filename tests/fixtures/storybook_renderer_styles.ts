@@ -151,15 +151,11 @@ export async function replayRendererClasses(
   const params = bundleParams({
     vite: true,
     sourceRoot: root,
-    parts: [{ renderer }],
+    parts: folders.map((storybook) => ({ renderer, storybook })),
     entryFiles: [webScreen, uiScreen],
     storiesFiles: [webStory, uiStory],
-    storybookFolders: { [webStory]: folders[0]!, [uiStory]: folders[1]! },
-    viteInputs: {
-      storybookFolders: folders,
-      entryFolders: { [webScreen]: folders[0]!, [uiScreen]: folders[1]! },
-      rebuildFiles: [],
-    },
+    fileParts: { [webScreen]: 0, [webStory]: 0, [uiScreen]: 1, [uiStory]: 1 },
+    viteInputs: { rebuildFiles: [] },
   });
   const worker = await viteFixtureWorker(context, root);
   const { generation, compiled, modules } =

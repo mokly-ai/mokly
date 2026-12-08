@@ -60,6 +60,7 @@ fn total_retention_evicts_the_oldest_record_and_equal_settings_replace_the_previ
     replacement.parts = vec![BundlePart {
         renderer: Some("renderer.tsx".into()),
         storybook: None,
+        dir: String::new(),
     }];
     let _ = request(&runtime, &replacement, None).unwrap();
     runtime.bundle_capture = BundleCapture::ServeEdit;

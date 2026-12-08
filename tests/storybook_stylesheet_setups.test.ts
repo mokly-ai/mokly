@@ -143,11 +143,10 @@ test("a stylesheet request falls back when the deepest Storybook folders share a
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: [],
-      parts: [{}],
-      viteInputs: {
-        rebuildFiles: [],
-        storybookFolders: [webFolder, uiFolder, alternate],
-      },
+      parts: [webFolder, uiFolder, alternate].map((storybook) => ({
+        storybook,
+      })),
+      viteInputs: { rebuildFiles: [] },
     }),
     stylesheet: uiStylesheet,
     file: path.join(root, uiStylesheet),
@@ -169,12 +168,8 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
     sourceRoot: root,
     entryFiles: [],
     storiesFiles: [],
-    parts: [{}],
-    viteInputs: {
-      rebuildFiles: [],
-      storybookFolders: [webFolder, uiFolder],
-      config: optional,
-    },
+    parts: [{ storybook: webFolder }, { storybook: uiFolder }],
+    viteInputs: { rebuildFiles: [], config: optional },
   });
   const worker = await viteFixtureWorker(context, root);
   const transform = () =>

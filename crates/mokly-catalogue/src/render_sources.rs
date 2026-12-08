@@ -72,10 +72,13 @@ pub struct StoryRegistration {
     pub modules: BTreeMap<String, Vec<String>>,
 }
 
-/// Private render inputs of the Vite folder that owns a set of entries.
+/// Private render inputs of the graph of the Vite setup that compiles a set of
+/// entries, when the parts of a side have two or more setups.
 #[derive(Clone, Debug)]
 pub struct JavaScriptFolderGraph {
-    /// Repository-relative Storybook folder.
+    /// The setup of the graph, which names the graph: the repository-relative
+    /// Storybook folder of a Storybook setup, or `./` and the repository-relative
+    /// base folder of an app setup.
     pub folder: String,
     /// Discovered JavaScript entry and stories modules of this graph.
     pub roots: BTreeSet<String>,

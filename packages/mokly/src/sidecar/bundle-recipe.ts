@@ -190,7 +190,6 @@ export async function bundleRecipe(
       paths.dependencyRoots,
       params.entryFiles,
       params.storiesFiles,
-      params.storybookFolders,
       Object.entries(previews),
       storybook?.peers,
       params.parts,

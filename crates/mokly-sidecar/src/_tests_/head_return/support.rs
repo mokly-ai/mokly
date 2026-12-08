@@ -158,7 +158,6 @@ pub(super) fn bundle(root: &str, generation: &str) -> Call {
             file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             repository_roots: vec![],
             module_resolution: Default::default(),
             vite: false,

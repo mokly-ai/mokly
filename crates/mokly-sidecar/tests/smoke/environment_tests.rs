@@ -68,11 +68,11 @@ fn child_checks_environment() {
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
                     storybook: None,
+                    dir: String::new(),
                 }],
                 stories_files: Vec::new(),
                 file_parts: BTreeMap::from([("component.mockup.tsx".into(), 0)]),
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![repository.display().to_string()],
                     ..ModuleResolution::default()

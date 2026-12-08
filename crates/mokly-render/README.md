@@ -44,11 +44,13 @@ Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
 one location before the diagnostic code. Bundle requests list the parts, each
 with the renderer that `ResolvedModules::renderers` gives it, the resolved
-repository-relative path under which the module graph names it, and with the
-effective Storybook folder of the part. They give each entry module and
-stories file its part. The render environment leaves out the folder of a
-part, which reaches the keys through the folder graph and the selected
-preview of each entry. Render input keys and stylesheet
+repository-relative path under which the module graph names it, with the
+effective Storybook folder of the part, and with its base folder. They give
+each entry module and stories file its part, from which the sidecar takes
+the Storybook folder of each stories file and, under the Vite adapter, the
+setup of each file. The render environment leaves out the folders of a part,
+which reach the keys through the folder graph, its setup digest, and the
+selected preview of each entry. Render input keys and stylesheet
 roots use the same form of the renderer of each part, which
 `ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.
@@ -436,7 +438,8 @@ view after the edit and counts real process starts and hello calls.
   JavaScript part of a render store identity: the toolchain identity and the
   metadata identity of a compilation with captured and durable reuse evidence,
   or none.
-- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request
+- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request,
+  with the renderer, the Storybook folder, and the base folder of each part,
   and uses the resolved render settings and the roots of every part for the
   bundle settings key.
   It also supplies the identity of preloaded Storybook main data for
@@ -553,15 +556,16 @@ view after the edit and counts real process starts and hello calls.
   out the closures of that graph. Each renderer copy that the stylesheet list
   selects is a root of its graph, and a selected copy that did not compile
   fails with `RenderError::Renderer`. Each copy of a renderer module after the
-  first gets `ViteStylesheetFolder::PrefixedRenderer` with the source path of
-  its Storybook folder, and `mokly-css` writes the route that names that
-  folder.
+  first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
+  graph: the source path of its Storybook folder, or `./` and the base folder
+  of an app setup. `mokly-css` writes the route that names it.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
   the renderers whose closures the other roots leave out: each renderer once
   with one graph, and under folder graphs the copy of each part whose
-  renderer stylesheet a document links, in the graph of the part's Storybook
-  folder or the first graph. `links` gives `mokly-graph` the `RendererLinks`
+  renderer stylesheet a document links, in the graph of the part's setup: the
+  graph of its Storybook folder, or else the graph of the app setup of its
+  base folder. `links` gives `mokly-graph` the `RendererLinks`
   that select the renderer stylesheets of each document, and `linked_parts`
   gives the parts with a screen, a component, or a story.
   [`src/module_styles.rs`](./src/module_styles.rs) prepares the module roots of

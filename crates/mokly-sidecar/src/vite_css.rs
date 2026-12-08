@@ -14,7 +14,8 @@ use crate::methods::Bundle;
 pub struct TransformViteCss {
     /// Side source and installation settings, without JavaScript entries.
     pub setup: Bundle,
-    /// Folder graph of a stylesheet imported by JavaScript.
+    /// The graph of a stylesheet imported by JavaScript, as the `folder` of a
+    /// folder graph names it: a Storybook folder, or an app setup.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub storybook_folder: Option<String>,

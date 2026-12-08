@@ -24,32 +24,40 @@ import { loadVite, withVitePeers } from "./vite-peers.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
-  stylesheetFolder,
+  stylesheetSetup,
 } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
+import { graphSetups, partSetups, reactSetup } from "./vite-setups.js";
 import { viteToolchain } from "./vite-toolchain.js";
 
-/** Each Storybook folder has its own server. Recipes outlive those servers. */
+/** Each setup has its own server. Recipes outlive those servers. */
 export class ViteCompiler {
   private readonly contexts: ViteContexts;
-  private selectedFolders: string | undefined;
+  private selectedSetups: string | undefined;
 
   /** Send sidecar diagnostics, such as a skipped plugin report. */
   constructor(diagnostic: (line: string) => void) {
     this.contexts = new ViteContexts(diagnostic);
   }
 
-  private async folders(params: BundleParams) {
+  /**
+   * The setup of each part, from the Storybook folders that exist. A worker
+   * keeps the setups of its first request, and another selection needs a
+   * fresh worker.
+   */
+  private async setups(params: BundleParams) {
     const { folders, probes } = await probeStorybookSetups(params);
-    const selected = JSON.stringify(
+    const setups = partSetups(params, new Set(folders));
+    const selected = JSON.stringify([
+      setups.map(({ key }) => key),
       folders.map((folder) => [folder, probes[folder]]),
-    );
-    if (this.selectedFolders !== undefined && selected !== this.selectedFolders)
+    ]);
+    if (this.selectedSetups !== undefined && selected !== this.selectedSetups)
       throw new FreshViteWorker();
-    this.selectedFolders = selected;
-    return { folders, probes };
+    this.selectedSetups = selected;
+    return { setups, probes };
   }
 
   async bundle(
@@ -65,16 +73,14 @@ export class ViteCompiler {
       return await withVitePeers(peerParams, compile, async (require) => {
         const vite = await loadVite(require);
         version = vite.api.version;
-        const { folders, probes } = await this.folders(params);
-        const { graphs, probe } = await viteEntries(params, folders);
+        const { setups, probes } = await this.setups(params);
+        const { graphs, probe } = await viteEntries(params, setups);
         const opened = await this.contexts.open(
           vite.api,
           require,
           params,
-          graphs.map(({ folder, entry }) => ({
-            folder,
-            entry: entry.contents,
-          })),
+          graphs.map(({ setup, entry }) => ({ setup, entry: entry.contents })),
+          reactSetup(params, setups),
         );
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
@@ -82,7 +88,7 @@ export class ViteCompiler {
         await require.loadStorybook(main, params);
         const compiledGraphs: CompiledViteGraph[] = [];
         for (const plan of graphs) {
-          const open = opened.get(plan.folder)!;
+          const open = opened.get(plan.setup.key)!;
           const compile = await compileViteGraph(
             open,
             plan.entry,
@@ -131,30 +137,31 @@ export class ViteCompiler {
         const vite = await loadVite(require);
         if (!vite.api.isCSSRequest(request.stylesheet))
           throw new Error("Vite reads only a lowercase stylesheet suffix");
-        const { folders, probes } = await this.folders(params);
-        const folder = stylesheetFolder(request, folders);
+        const { setups, probes } = await this.setups(params);
+        const distinct = graphSetups(setups);
+        const graphSetup = stylesheetSetup(request, distinct);
         const storybookSetups =
           request.storybookFolder === undefined &&
           Object.keys(probes).length > 1
             ? probes
             : undefined;
-        const graphFolders =
-          folders.length > 1 ? [...new Set([...folders, folder])] : [folder];
+        const requested =
+          distinct.length > 1 ? [...distinct, graphSetup] : [graphSetup];
         const opened = await this.contexts.open(
           vite.api,
           require,
           params,
-          graphFolders.map((folder) => ({ folder })),
+          requested.map((setup) => ({ setup })),
         );
-        const { setup, input } = opened.get(folder)!;
-        const { css } = this.contexts.context(folder);
+        const { setup, input } = opened.get(graphSetup.key)!;
+        const { css } = this.contexts.context(graphSetup);
         const { result, snapshot } = await withViteConfigResolution(
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file),
         );
         for (const [candidate, graph] of opened) {
           await verifySetup(graph.setup, graph.directory, graph.input.paths);
-          if (candidate === folder) continue;
+          if (candidate === graphSetup.key) continue;
           for (const { name, digest } of graph.setup.state.inputs)
             if (!Object.hasOwn(result.metadataInputs, name))
               result.metadataInputs[name] = digest;

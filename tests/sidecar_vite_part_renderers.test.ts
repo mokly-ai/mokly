@@ -37,24 +37,28 @@ test("two parts in one Storybook folder graph wrap their own screens and compone
     "first/renderer.tsx": renderer("first"),
     "second/renderer.tsx": renderer("second"),
   });
-  // One setup gives one graph, and a second folder gives a graph for each folder.
+  // One setup gives one graph, and a part with a second folder gives a graph
+  // for each folder.
   for (const folders of [[app], [central, app]]) {
     await fixture.worker.replaceWorker();
+    const others = folders
+      .filter((folder) => folder !== app)
+      .map((storybook) => ({ storybook }));
     const params: BundleParams = {
       ...fixture.params,
       entryFiles: [home, away, badge],
       storiesFiles: [],
-      storybookFolders: {},
       parts: [
-        { renderer: "first/renderer.tsx" },
-        { renderer: "second/renderer.tsx" },
+        ...others,
+        { renderer: "first/renderer.tsx", storybook: app },
+        { renderer: "second/renderer.tsx", storybook: app },
       ],
-      fileParts: { [home]: 0, [away]: 1, [badge]: 1 },
-      viteInputs: {
-        rebuildFiles: [],
-        storybookFolders: folders,
-        entryFolders: { [home]: app, [away]: app, [badge]: app },
+      fileParts: {
+        [home]: others.length,
+        [away]: others.length + 1,
+        [badge]: others.length + 1,
       },
+      viteInputs: { rebuildFiles: [] },
     };
     const { generation } = await fixture.compile(params);
     const sidecar = fixture.worker.sidecar;
@@ -91,7 +95,7 @@ test("two parts in one Storybook folder graph wrap their own screens and compone
   }
 });
 
-test("the graph of the Storybook folder of a part without JavaScript files compiles its renderer, or the first graph when that folder does not exist", async (context) => {
+test("the graph of the setup of a part without JavaScript files compiles its renderer, also the app setup of its base folder when its Storybook folder does not exist", async (context) => {
   const first = "first/renderer.tsx";
   const second = "second/renderer.tsx";
   const ready = { status: "ready" } as const;
@@ -104,8 +108,8 @@ test("the graph of the Storybook folder of a part without JavaScript files compi
   for (const [storybook, expected] of [
     [app, { [central]: { [first]: ready }, [app]: { [second]: ready } }],
     [
-      "packages/ui/.storybook",
-      { [central]: { [first]: ready, [second]: ready }, [app]: {} },
+      "second/.storybook",
+      { [central]: { [first]: ready }, "./second": { [second]: ready } },
     ],
   ] as const) {
     await fixture.worker.replaceWorker();
@@ -113,17 +117,12 @@ test("the graph of the Storybook folder of a part without JavaScript files compi
       ...fixture.params,
       entryFiles: [home],
       storiesFiles: [],
-      storybookFolders: {},
       parts: [
         { renderer: first, storybook: central },
-        { renderer: second, storybook },
+        { renderer: second, storybook, dir: "second" },
       ],
       fileParts: { [home]: 0 },
-      viteInputs: {
-        rebuildFiles: [],
-        storybookFolders: [central, app],
-        entryFolders: { [home]: central },
-      },
+      viteInputs: { rebuildFiles: [] },
     });
     assert.deepEqual(
       Object.fromEntries(

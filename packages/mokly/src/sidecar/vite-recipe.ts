@@ -55,7 +55,7 @@ export function viteRecipe(
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1
       ? graphs.map(({ plan, compile }) => ({
-          folder: plan.folder!,
+          folder: plan.setup.key,
           roots: plan.roots,
           renderers: compile.renderers,
           fetches: compile.recipe.modules,

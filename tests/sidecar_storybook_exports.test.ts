@@ -27,7 +27,7 @@ async function describeStoryFile(
     bundleParams({
       sourceRoot: path.resolve(sidecarFixture, directory),
       entryFiles: [],
-      parts: [{}],
+      parts: [{ storybook: ".storybook" }],
       storiesFiles: [file],
     }),
   );

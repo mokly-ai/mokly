@@ -90,9 +90,9 @@ pub(crate) fn describe(
     let attempt = stylesheets::attempt(runtime, config, &side);
     let compiler = attempt.compiler;
     let context = attempt.context;
-    let story_previews = |selected, modules| {
-        bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
-    };
+    let story_folders = config.storybook_folders(files);
+    let story_previews =
+        |selected, modules| bundle_attempt::story_previews(selected, modules, &story_folders);
     let renderers =
         |selected, graphs| RendererRoots::new(config, files, selected, graphs, &BTreeSet::new());
     let owners = |selected| PostcssOwners::new(config, files, selected);

@@ -45,7 +45,8 @@ owns the accepted fields, the path rules, and the stylesheet matcher warnings.
 `ResolvedConfig::repository_path` returns the repository-relative POSIX path
 that a config-relative value names, without `.`, `..`, or empty segments. The
 repository root is empty. `ResolvedConfig::part_repository_path` gives the
-same form for a value relative to the base folder of a part, and
+same form for a value relative to the base folder of a part,
+`ResolvedConfig::part_folder` gives the base folder of a part itself, and
 `ResolvedConfig::package_roots` gives that form for its field. The file policy, the static output boundary, the sidecar settings,
 and base dependency selection read package roots in this form, so a working
 tree and a Git tree name the same package root. A symbolic link before `..`

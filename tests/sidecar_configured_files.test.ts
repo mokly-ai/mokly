@@ -39,7 +39,7 @@ test("a catch-all paths key cannot redirect generated entries, stories, renderer
   );
   const params = nativeParams(root, {
     storiesFiles: ["story.stories.mjs"],
-    parts: [{ renderer: "renderer.mjs" }],
+    parts: [{ renderer: "renderer.mjs", storybook: ".storybook" }],
   });
   for (const mode of ["native", "planned", "full"] as const) {
     const result =

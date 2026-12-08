@@ -89,7 +89,6 @@ fn eager_base_first_bundle_cache_reports_only_after_adoption() {
         file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         source_root: "/base".into(),
         configuration_directory: ".".into(),
         repository_roots: Vec::new(),

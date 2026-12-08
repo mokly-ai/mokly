@@ -25,7 +25,7 @@ async function describeFixture(
       sourceRoot: new URL(`./fixtures/sidecar/${directory}`, import.meta.url)
         .pathname,
       entryFiles: [],
-      parts: [{}],
+      parts: [{ storybook: ".storybook" }],
       storiesFiles,
     }),
   );

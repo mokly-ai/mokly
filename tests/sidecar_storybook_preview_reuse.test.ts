@@ -36,7 +36,7 @@ async function project(context: TestContext, vite: boolean) {
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: [story],
-      parts: [{}],
+      parts: [{ storybook: ".storybook" }],
     }),
   };
 }

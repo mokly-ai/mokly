@@ -9,7 +9,8 @@ export type TransformViteCssParams = {
  */
 setup: BundleParams,
 /**
- * Folder graph of a stylesheet imported by JavaScript.
+ * The graph of a stylesheet imported by JavaScript, as the `folder` of a
+ * folder graph names it: a Storybook folder, or an app setup.
  */
 storybookFolder?: string,
 /**

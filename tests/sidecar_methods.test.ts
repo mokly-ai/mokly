@@ -245,7 +245,7 @@ test("preview decorators apply once and stay isolated between interleaved genera
           import.meta.url,
         ).pathname,
         entryFiles: [],
-        parts: [{}],
+        parts: [{ storybook: ".storybook" }],
         storiesFiles: ["entry.stories.tsx"],
       }),
     );

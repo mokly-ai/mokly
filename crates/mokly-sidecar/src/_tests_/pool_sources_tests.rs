@@ -199,7 +199,6 @@ fn reloaded_generations_select_the_original_base_root() {
             file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             module_resolution: Default::default(),
             repository_roots: vec![],
             vite: false,

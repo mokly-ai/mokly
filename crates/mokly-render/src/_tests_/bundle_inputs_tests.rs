@@ -30,30 +30,34 @@ fn side() -> SideInputs {
 
 #[test]
 fn the_bundle_request_uses_the_resolved_renderer_identity() {
-    for (file, renderer, expected, folder) in [
+    for (file, renderer, expected, folder, dir) in [
         (
             "/repo/app/mokly.config.json",
             "../renderer.tsx",
             "renderer.tsx",
             "app/.storybook",
+            "app",
         ),
         (
             "/repo/mokly.config.json",
             "app/../renderer.tsx",
             "renderer.tsx",
             ".storybook",
+            "",
         ),
         (
             "/repo/mokly.config.json",
             "lib/./renderer.tsx",
             "lib/renderer.tsx",
             ".storybook",
+            "",
         ),
         (
             "/repo/mokly.config.json",
             "lib//renderer.tsx",
             "lib/renderer.tsx",
             ".storybook",
+            "",
         ),
     ] {
         let config = ResolvedConfig {
@@ -75,6 +79,7 @@ fn the_bundle_request_uses_the_resolved_renderer_identity() {
             [BundlePart {
                 renderer: Some(expected.into()),
                 storybook: Some(folder.into()),
+                dir: dir.into(),
             }],
             "{renderer}"
         );
@@ -82,7 +87,7 @@ fn the_bundle_request_uses_the_resolved_renderer_identity() {
 }
 
 #[test]
-fn the_bundle_request_names_the_storybook_folder_of_each_part() {
+fn the_bundle_request_names_the_base_folder_and_storybook_folder_of_each_part() {
     let config = ResolvedConfig {
         input: Config {
             parts: Some(vec![
@@ -113,10 +118,12 @@ fn the_bundle_request_names_the_storybook_folder_of_each_part() {
             BundlePart {
                 renderer: Some("first/renderer.tsx".into()),
                 storybook: Some("first/.storybook".into()),
+                dir: "first".into(),
             },
             BundlePart {
                 renderer: None,
                 storybook: Some("shared/.storybook".into()),
+                dir: "second".into(),
             },
         ]
     );
@@ -176,10 +183,9 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
     storybook_roots::expand(&mut config, &tree, &reader).unwrap();
     let bundle = params(&config, &files, &side);
     assert_eq!(cache_key(&config, &bundle, &side, &tree).unwrap(), before);
-    assert_eq!(
-        to_value(bundle).unwrap()["storybookFolders"],
-        json!({"specs/button.stories.ts": ".storybook"}),
-    );
+    let bundle = to_value(bundle).unwrap();
+    assert_eq!(bundle["parts"], json!([{"storybook": ".storybook"}]));
+    assert_eq!(bundle["fileParts"], json!({"specs/button.stories.ts": 0}));
 }
 
 #[test]

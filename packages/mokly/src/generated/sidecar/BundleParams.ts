@@ -39,10 +39,6 @@ fileParts?: { [key in string]: number },
  */
 instanceNameProps?: Array<string>,
 /**
- * Repository-relative Storybook folder of each stories file.
- */
-storybookFolders?: { [key in string]: string },
-/**
  * Consumer resolution policy.
  */
 moduleResolution: ModuleResolution,

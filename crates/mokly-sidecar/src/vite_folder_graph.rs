@@ -1,4 +1,4 @@
-//! Replay and dependency records of one Storybook folder's Vite graph.
+//! Replay and dependency records of the Vite graph of one setup.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +12,9 @@ use crate::results::Module;
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ViteFolderGraph {
-    /// Repository-relative Storybook folder.
+    /// The setup of the graph, which names the graph: the repository-relative
+    /// Storybook folder of a Storybook setup, or `./` and the repository-relative
+    /// base folder of an app setup, as [`ViteFolderGraph::app_setup`] gives it.
     pub folder: String,
     /// Entries and stories that this graph evaluates.
     pub roots: Vec<String>,
@@ -34,6 +36,16 @@ pub struct ViteFolderGraph {
     pub setup_digest: String,
     /// Logical extra inputs of this graph.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+}
+
+impl ViteFolderGraph {
+    /// The `folder` of the graph of the app setup of the repository-relative base
+    /// folder `base`: `./` and the base folder, so `./` for the repository root. No
+    /// Storybook folder has this form, because a repository-relative path has no
+    /// `.` segment.
+    pub fn app_setup(base: &str) -> String {
+        format!("./{base}")
+    }
 }
 
 /// Evidence for a split between two Vite setups.

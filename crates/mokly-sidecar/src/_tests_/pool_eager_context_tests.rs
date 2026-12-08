@@ -94,7 +94,6 @@ fn prepared_bundle(context: &str) -> Call {
             file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             source_root: "/base".into(),
             configuration_directory: ".".into(),
             repository_roots: vec![],

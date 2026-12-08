@@ -101,7 +101,6 @@ fn plan_records_match_resolution_settings_and_require_current_evidence() {
             Bundle {
                 stories_files: vec!["story.ts".into()],
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 ..original.clone()
             },
             true,
@@ -112,6 +111,7 @@ fn plan_records_match_resolution_settings_and_require_current_evidence() {
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
                     storybook: None,
+                    dir: String::new(),
                 }],
                 file_parts: BTreeMap::from([("entry.ts".into(), 0)]),
                 ..original.clone()

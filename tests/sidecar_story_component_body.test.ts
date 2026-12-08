@@ -8,6 +8,7 @@ import {
   appStory,
   central,
   folderGraphSidecar,
+  folderParts,
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
@@ -181,10 +182,12 @@ test("Vite folder graphs record local story uses, refs, slots, and body style ow
   const { generation } = await fixture.compile({
     ...fixture.params,
     entryFiles: [first, second],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [first]: app, [second]: central },
-    },
+    ...folderParts([central, app], {
+      [first]: app,
+      [second]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   });
   const { sidecar } = fixture.worker;
   await sidecar.call("cssModules", { generation, classMaps: {} });

@@ -41,10 +41,6 @@ pub struct Bundle {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub instance_name_props: Option<Vec<String>>,
-    /// Repository-relative Storybook folder of each stories file.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(optional, as = "Option<_>")]
-    pub storybook_folders: BTreeMap<String, String>,
     /// Consumer resolution policy.
     pub module_resolution: ModuleResolution,
     /// Source checkout or extracted base root.
@@ -67,10 +63,18 @@ pub struct BundlePart {
     pub renderer: Option<String>,
     /// The effective Storybook folder of the part, as a repository-relative
     /// path: the folder that its `storybook` field names, or `.storybook` in its
-    /// base folder. The sidecar checks whether the folder exists.
+    /// base folder. The sidecar checks whether the folder exists. The stories
+    /// files of the part get the preview of this folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub storybook: Option<String>,
+    /// The base folder of the part, as a repository-relative path without `.`
+    /// or `..` segments, and empty for the repository root. Under the Vite
+    /// adapter, a part whose Storybook folder does not exist compiles with the
+    /// app setup of this folder.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(optional, as = "Option<String>")]
+    pub dir: String,
 }
 
 /// Setup inputs needed by both JavaScript and stylesheet compilation.
@@ -79,14 +83,6 @@ pub struct BundlePart {
 pub struct ViteSetupInputs {
     /// Repository files named by rebuild rules, in path order.
     pub rebuild_files: Vec<String>,
-    /// Repository-relative Storybook folders in root configuration order.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(optional, as = "Option<Vec<String>>")]
-    pub storybook_folders: Vec<String>,
-    /// JavaScript entry files and the Storybook folders of their discovered roots.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
-    pub entry_folders: BTreeMap<String, String>,
     /// Optional setup file relative to this side's source root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

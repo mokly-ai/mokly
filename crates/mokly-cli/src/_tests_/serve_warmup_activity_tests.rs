@@ -148,7 +148,6 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
             file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             module_resolution: Default::default(),
             repository_roots: vec![],
             evaluation: None,

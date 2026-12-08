@@ -8,27 +8,25 @@ import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 import { missingFile } from "./file-digests.js";
 import type { MainResult } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
-import { storybookFolders } from "./storybook-folders.js";
 import { loadStorybookVite } from "./storybook-vite.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { ConfigReads } from "./vite-setup-input.js";
+import { namedSetup, partStorybookFolders } from "./vite-setups.js";
+import type { ViteGraphSetup } from "./vite-setups.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
 type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
 
-/** Select folders in configuration order and retain absent candidates. */
+/**
+ * Select the Storybook folders of the parts that exist, in configuration
+ * order, and retain the absent ones.
+ */
 export async function probeStorybookSetups(params: BundleParams) {
-  const names = params.viteInputs?.storybookFolders ?? storybookFolders(params);
-  const candidates = new Set(
-    (names.length ? names : [".storybook"]).map((name) =>
-      logical(params.sourceRoot, path.resolve(params.sourceRoot, name)),
-    ),
-  );
   const folders: string[] = [];
   const probes = new Map<string, string | null>();
-  for (const name of candidates) {
+  for (const name of partStorybookFolders(params)) {
     const folder = await storybookSetupDirectory(params.sourceRoot, name);
     probes.set(name, folder);
     if (folder !== null) folders.push(name);
@@ -36,28 +34,32 @@ export async function probeStorybookSetups(params: BundleParams) {
   return { folders, probes: Object.fromEntries(probes) };
 }
 
-/** Select an imported stylesheet's graph or the setup of a standalone stylesheet. */
-export function stylesheetFolder(
+/**
+ * Select an imported stylesheet's graph, or the setup of a stylesheet that no
+ * graph imports among `setups`, the setups of the graphs: the Storybook folder
+ * of the deepest root that holds it, then the deepest Storybook folder whose
+ * parent holds it, then the first setup.
+ */
+export function stylesheetSetup(
   request: TransformViteCssParams,
-  folders: readonly string[],
-): string | undefined {
-  if (request.storybookFolder !== undefined) return request.storybookFolder;
-  const first = folders[0];
-  if (folders.length < 2) return first;
-  if (
-    request.rootStorybookFolder !== undefined &&
-    folders.includes(request.rootStorybookFolder)
-  )
-    return request.rootStorybookFolder;
+  setups: readonly ViteGraphSetup[],
+): ViteGraphSetup {
+  if (request.storybookFolder !== undefined)
+    return namedSetup(request.storybookFolder);
+  const first = setups[0]!;
+  if (setups.length < 2) return first;
+  const folders = setups.filter(({ storybook }) => storybook !== undefined);
+  const root = folders.find(({ key }) => key === request.rootStorybookFolder);
+  if (root) return root;
 
-  let owner: string | undefined;
+  let owner: ViteGraphSetup | undefined;
   let deepest = -1;
-  for (const folder of folders) {
-    const parent = path.posix.dirname(`/${folder}`).slice(1);
+  for (const setup of folders) {
+    const parent = setup.folder;
     if (parent && !request.stylesheet.startsWith(`${parent}/`)) continue;
     if (parent.length > deepest) {
       deepest = parent.length;
-      owner = folder;
+      owner = setup;
     } else if (parent.length === deepest) {
       owner = undefined;
     }
@@ -91,16 +93,26 @@ async function storybookSetupDirectory(
   }
 }
 
+/** The absolute folders of a setup: its Storybook folder and its setup folder. */
+export interface SetupFolders {
+  storybook: string | undefined;
+  root: string;
+}
+
+/**
+ * Load the setup of `folders`: the optional file, called with the folders of
+ * the setup, or else Storybook's merged setup of a Storybook folder, or the
+ * app setup of the setup folder. `directory` is the configuration directory.
+ */
 export async function loadViteProjectConfig(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
-  folder: string | undefined,
+  { storybook: folder, root }: SetupFolders,
   optional: string | undefined,
   lookup: ViteLookup,
   reads: ConfigReads,
   env: ViteEnv,
 ) {
-  const root = folder === undefined ? directory : path.dirname(folder);
   const main = new Map<string, Promise<MainResult>>();
   const app = async () =>
     (await loadViteConfig(vite, root, lookup, reads)) ?? {};
@@ -121,6 +133,7 @@ export async function loadViteProjectConfig(
           reads,
           {
             storybookFolder: folder,
+            setupFolder: root,
             app,
             storybook,
           },

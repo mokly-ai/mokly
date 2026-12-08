@@ -79,7 +79,12 @@ export async function storyUseFixture(
       const settings = {
         ...params,
         vite,
-        parts: [renderer === undefined ? {} : { renderer }],
+        parts: [
+          {
+            storybook: ".storybook",
+            ...(renderer === undefined ? {} : { renderer }),
+          },
+        ],
         ...files,
         fileParts: firstPart(files),
       };

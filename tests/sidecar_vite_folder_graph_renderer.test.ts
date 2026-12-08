@@ -43,17 +43,18 @@ test("a React graph uses its configured renderer despite an absolute alias and o
         '#renderer-only': file('shared/renderer-label.ts'),
       } } };`,
   });
-  // The stories belong to a part without a renderer, so the page is the only
-  // file of the renderer's part in the central graph.
+  // The stories belong to parts without a renderer, so the page is the only
+  // file of a part with the renderer in the central graph.
   const params = {
     ...fixture.params,
     entryFiles: [screen, page],
-    parts: [{ renderer }, {}],
-    fileParts: { [screen]: 0, [page]: 0, [appStory]: 1, [uiStory]: 1 },
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: app, [page]: central },
-    },
+    parts: [
+      { storybook: central },
+      { renderer, storybook: central },
+      { renderer, storybook: app },
+      { storybook: app },
+    ],
+    fileParts: { [uiStory]: 0, [page]: 1, [screen]: 2, [appStory]: 3 },
   };
   const { generation, compiled, modules } = await fixture.compile(params);
   const pageGraph = compiled.vite?.folderGraphs?.find(
@@ -138,18 +139,14 @@ test("a React graph uses its configured renderer despite an absolute alias and o
   await rejectsRendererFailure({
     ...params,
     entryFiles: [screen, required],
-    fileParts: { ...params.fileParts, [required]: 0 },
-    viteInputs: {
-      ...params.viteInputs,
-      entryFolders: { [screen]: app, [required]: central },
-    },
+    fileParts: { ...params.fileParts, [required]: 1 },
   });
   // A part with only stories in the central graph needs its renderer for its CSS.
   await rejectsRendererFailure({
     ...params,
     entryFiles: [],
     storiesFiles: [uiStory],
-    parts: [{ renderer }],
+    parts: [{ renderer, storybook: central }, { storybook: app }],
     fileParts: { [uiStory]: 0 },
   });
 });
@@ -171,12 +168,11 @@ test("the folder recipe replays a renderer and its shared provider with one reco
   const params = {
     ...fixture.params,
     entryFiles: [screen],
-    parts: [{ renderer }],
-    fileParts: { [screen]: 0, [appStory]: 0, [uiStory]: 0 },
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: app },
-    },
+    parts: [
+      { renderer, storybook: central },
+      { renderer, storybook: app },
+    ],
+    fileParts: { [uiStory]: 0, [screen]: 1, [appStory]: 1 },
   };
   const { generation, compiled, modules } = await fixture.compile(params);
   const graphs = compiled.vite?.folderGraphs;

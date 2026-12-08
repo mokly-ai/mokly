@@ -10,6 +10,7 @@ import {
   appStory,
   central,
   folderGraphSidecar,
+  folderParts,
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { reactViteMain } from "./fixtures/storybook_vite.js";
@@ -59,11 +60,12 @@ test("a Vite screen records another folder's story components by their declaring
     ...fixture.params,
     entryFiles: [screen],
     storiesFiles: [appStory, tagStory, uiStory],
-    storybookFolders: { [appStory]: app, [tagStory]: app, [uiStory]: central },
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: central },
-    },
+    ...folderParts([central, app], {
+      [screen]: central,
+      [appStory]: app,
+      [tagStory]: app,
+      [uiStory]: central,
+    }),
   });
   const { sidecar } = fixture.worker;
   await sidecar.call("cssModules", { generation, classMaps: {} });

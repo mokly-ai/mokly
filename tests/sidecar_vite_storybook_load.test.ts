@@ -37,9 +37,8 @@ const paramsFor = (sourceRoot: string) =>
     sourceRoot,
     vite: true,
     entryFiles: [],
-    parts: [{}],
+    parts: [{ storybook: folder }],
     storiesFiles: [story],
-    storybookFolders: { [story]: folder },
   });
 
 test("import, require and createRequire use the same disabled Storybook telemetry module", async (context) => {
@@ -206,7 +205,6 @@ test("Vite keeps the Node environment through transforms, evaluation and renderi
       vite: false,
       entryFiles: [page],
       storiesFiles: [],
-      storybookFolders: {},
     });
     await installBindings(restored, esbuild.generation);
     const plain = await restored.call<PageResult>("renderPage", {

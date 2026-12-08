@@ -95,7 +95,7 @@ async function bundleStories(
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [defaultStory],
-    parts: [{}],
+    parts: [{ storybook: ".storybook" }],
     sourceRoot: root,
     ...overrides,
   });
@@ -173,7 +173,8 @@ test("Storybook setup cleans up and runs the next hook when stories alternate fo
   );
   const { sidecar, generation, params } = await bundleStories(context, root, {
     storiesFiles: [uiStory, defaultStory],
-    storybookFolders: { [uiStory]: folder },
+    parts: [{ storybook: folder }, { storybook: ".storybook" }],
+    fileParts: { [uiStory]: 0, [defaultStory]: 1 },
   });
   for (const [file, html] of [
     [uiStory, "<output>package</output>"],
@@ -217,7 +218,8 @@ export const beforeAll = () => {
   );
   const { sidecar, generation } = await bundleStories(context, root, {
     storiesFiles: [uiStory, defaultStory],
-    storybookFolders: { [uiStory]: folder },
+    parts: [{ storybook: folder }, { storybook: ".storybook" }],
+    fileParts: { [uiStory]: 0, [defaultStory]: 1 },
   });
   const failure = {
     storyId: `${uiStory}#Primary`,
@@ -250,9 +252,8 @@ test("native and planned resolution keep the preview's require-call edge", async
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [uiStory],
-    parts: [{}],
+    parts: [{ storybook: folder }],
     sourceRoot: root,
-    storybookFolders: { [uiStory]: folder },
   });
   const paths = await ModulePaths.create(params);
   paths.addConfigured(file);

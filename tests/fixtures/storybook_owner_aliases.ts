@@ -12,6 +12,7 @@ import type { startSidecar } from "../helpers/sidecar.js";
 import {
   app,
   appStory,
+  folderParts,
   renderGraphStory,
   uiStory,
 } from "./storybook_folder_graphs.js";
@@ -128,13 +129,12 @@ export async function ownerAliasSidecar(
     sourceRoot: root,
     vite: true,
     entryFiles: [],
-    parts: [{}],
     storiesFiles: [appStory, uiStory],
-    storybookFolders: { [appStory]: app, [uiStory]: ui },
-    viteInputs: {
-      rebuildFiles: [],
-      storybookFolders: [app, ui, ...additionalOwners],
-    },
+    ...folderParts([app, ui, ...additionalOwners], {
+      [appStory]: app,
+      [uiStory]: ui,
+    }),
+    viteInputs: { rebuildFiles: [] },
   });
   return {
     root,

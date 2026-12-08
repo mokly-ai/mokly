@@ -23,15 +23,27 @@ const extensions = [
   "ctsx",
 ];
 
-/** The repository-relative folder of one compiled stories file. */
-export function storybookFolder(params: BundleParams, story: string): string {
-  return params.storybookFolders?.[story] ?? ".storybook";
+/**
+ * The repository-relative Storybook folder of the part of one compiled stories
+ * file, or undefined when its part names none. A stories file that the request
+ * gives no part, which only a hand-built request does, takes the first part.
+ */
+export function storybookFolder(
+  params: BundleParams,
+  story: string,
+): string | undefined {
+  return params.parts?.[params.fileParts?.[story] ?? 0]?.storybook;
 }
 
 /** The Storybook React entry already selected for this folder by the compile. */
-export function storybookPeer(generation: Generation, folder: string): string {
+export function storybookPeer(
+  generation: Generation,
+  folder: string | undefined,
+): string {
   return (
-    generation.compiled.storybookReact?.[folder] ??
+    (folder === undefined
+      ? undefined
+      : generation.compiled.storybookReact?.[folder]) ??
     generation.require.resolve("@storybook/react")
   );
 }
@@ -40,7 +52,9 @@ export function storybookPeer(generation: Generation, folder: string): string {
 export function storybookFolders(params: BundleParams): string[] {
   return [
     ...new Set(
-      params.storiesFiles.map((file) => storybookFolder(params, file)),
+      params.storiesFiles.flatMap(
+        (file) => storybookFolder(params, file) ?? [],
+      ),
     ),
   ].sort();
 }

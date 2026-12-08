@@ -168,6 +168,12 @@ impl ResolvedConfig {
         part_setting(self.input.parts.is_some(), part, field)
     }
 
+    /// The base folder of a part as a repository-relative POSIX path, empty for
+    /// the repository root. Loading checks that it lies inside the repository.
+    pub fn part_folder(&self, part: usize) -> String {
+        relative(&self.part_directory(part), &self.repo_root)
+    }
+
     /// The lexical base folder of a part in the source tree.
     pub(crate) fn part_directory(&self, part: usize) -> PathBuf {
         let folder = self

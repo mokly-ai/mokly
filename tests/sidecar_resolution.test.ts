@@ -92,7 +92,7 @@ test("missing Storybook reports bundle-failed with the missing package", async (
           ...bundleParams().moduleResolution,
           packageRoots: [],
         },
-        parts: [{}],
+        parts: [{ storybook: ".storybook" }],
       }),
     ),
     { code: "bundle-failed", message: /@storybook\/react/ },
