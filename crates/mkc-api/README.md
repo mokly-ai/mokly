@@ -141,8 +141,14 @@ change time of the row are the version of the claim. The socket saves the
 serve and branch lines of its status channel to the row only under its claim.
 A save that finds the claim gone closes the socket with 1001. The socket keeps
 the latest unsaved value of each type and retries a failed save until it
-saves or the listener stops. When the socket ends, its status task releases
-the claim in one statement that also writes the latest unsaved serve and
+saves or the listener stops. It saves each type at most once each second. So
+a machine that changes its status in a loop causes at most two saves each
+second, and a stored value can lag the machine by one second. The status task
+counts the lines that `mokly-link` reports as unusable, and each
+`retryInSeconds` that the row stores at its limit, across all status channels
+of the socket. It logs one warning with the link ID and the first reason, and
+one line with the count when it ends. When the socket ends, its status task
+releases the claim in one statement that also writes the latest unsaved serve and
 branch values, so the link goes offline with the last values that the host
 received. It saves the goodbye on the link alone, also after the release. If
 the status task fails, the socket still releases its claim. The runner
@@ -570,7 +576,7 @@ setting or test detection that selects the fake runner. The
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
 - [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap until the stop and closes the earlier socket of a link, and the periodic check that chooses the close code.
-- [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the writer that keeps the latest unsaved value of each type and saves it under the socket's claim with retries, and the runner channel, with the backoff that both channels use before they open again.
+- [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_queue.rs](./src/connect/link/status_queue.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs), [connect/link/status_unusable.rs](./src/connect/link/status_unusable.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the queue that keeps the latest unsaved value of each type, the writer that saves each type at most once each second under the socket's claim with retries, the count of the unusable status values of a socket with its two log lines, and the runner channel, with the backoff that both channels use before they open again.
 - [connect/link/maintenance.rs](./src/connect/link/maintenance.rs) — `maintain`, the heartbeat with the internal address, the stale sweep and the end step every 30 seconds, and `shut_down`, which refuses each new upgrade, stops the internal route, closes every socket and waits within a time bound for the admitted upgrades and sockets to end.
 - [connect/link/screen_request.rs](./src/connect/link/screen_request.rs) — `ScreenRequest` and `ScreenField`, the typed screen request that holds only the method, the origin-form path and query, the allowed request fields and the data of the body.
 - [connect/link/screen.rs](./src/connect/link/screen.rs) — `screen`, which sends a screen request on the socket that this replica holds, or else to the internal route of the replica that the link record names.

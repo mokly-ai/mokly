@@ -38,6 +38,9 @@ client use `Ownership::bytes` to serialize the marker. Both
 each other. The marker parser checks persisted ownership before an existing
 output directory can be replaced. The publication client reuses the finalized
 inventory and checks upload file-count and file-size limits.
+`output::semver::mokly_version` checks one `moklyVersion`: an exact SemVer of at
+most 255 UTF-8 bytes, with no bound on a numeric identifier. Upload metadata
+and the CLI version of the link both check with it.
 
 `Paths::insert_file` checks the portable path and the 64 MiB regular-file
 limit. It also rejects exact, case, and directory-prefix collisions with
@@ -271,6 +274,8 @@ with the `test-support` feature in their dev-dependencies.
   the shared ownership marker.
 - [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
   portable-path, collision, and file-size check.
+- [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
+  the `moklyVersion` rule of the upload manifest and the link.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate` and
   `catalogue_modules`, which return the declarations that
   `cargo xtask generate-types` writes.

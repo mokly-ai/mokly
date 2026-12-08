@@ -29,6 +29,8 @@ mod screen;
 mod screen_failure;
 mod screen_request;
 mod status;
+mod status_queue;
+mod status_unusable;
 mod status_writes;
 mod task;
 

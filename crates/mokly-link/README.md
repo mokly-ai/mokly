@@ -47,13 +47,26 @@ socket cannot flush the close, the link ends with
 this side attempted.
 
 Use `wire::CliVersion::new` to construct the CLI version of an exchange
-request or a ready status line. The version serializes as a string.
+request or a ready status line. It checks the `moklyVersion` rule of
+`mokly-model`, which the upload manifest also uses. The version serializes as
+a string.
 Use `wire::Branch::new` to check a Git branch for the exchange and status
 lines. The connect command must warn and send `null` when this check fails.
 
+The host reads a status channel through `StatusLines`. As a stream, it gives
+the usable lines. `StatusLines::read` also gives a `wire::status::UnusableLine`
+for each line that the host ignores: `TooLarge` above 4 KiB, `Malformed` when
+the line is not one JSON object, and `InvalidField` when a field breaks its
+rule. A line of an unknown type passes in silence. The crate writes no log for
+an unusable line, because a machine controls how many it sends. The host
+decides how to report them.
+
 The dial has no timeout. The caller sets its deadline. A runner channel can
 reopen when its response ends. After a reset, an immediate reopen can return
-409 while the machine processes the reset.
+409 while the machine processes the reset. A refused upgrade gives
+`DialError::Unavailable` with the wait of `machine::retry_after`. That
+function reads `Retry-After` of a 429 or 503 answer only, and the exchange
+client of the connect command uses it too.
 
 ## Quick Start
 
@@ -84,10 +97,10 @@ async fn run_machine(
 ```
 
 Pass an accepted WebSocket to the host role. Keep `ended` for the life of
-the link. Drop it to end the link.
+the link. Drop it to end the link. Count the unusable status lines, and do
+not log each one.
 
 ```rust
-use futures_util::StreamExt;
 use mokly_link::host::{Host, LinkHost};
 use mokly_link::socket::{LinkEnd, Socket};
 
@@ -97,9 +110,14 @@ async fn run_host(
     let host: &dyn Host = &LinkHost;
     let connection = host.connect(socket).await?;
     let mut lines = connection.link.open_status().await?;
-    while let Some(line) = lines.next().await {
-        tracing::debug!(?line, "machine status");
+    let mut unusable = 0_u64;
+    while let Some(read) = lines.read().await {
+        match read {
+            Ok(line) => tracing::debug!(?line, "machine status"),
+            Err(_) => unusable += 1,
+        }
     }
+    tracing::debug!(unusable, "machine status channel ended");
     Ok(connection.ended.await)
 }
 ```
@@ -124,7 +142,9 @@ platform certificate and hostname checks as a normal dial.
 - [Status lines](./src/wire/status.rs) define the NDJSON messages.
 - [Socket boundary](./src/socket/mod.rs) defines the adapter contract and close results.
 - [Machine interface](./src/machine/mod.rs) starts the socket and serves the channels.
+- [Retry-After rule](./src/machine/retry.rs) gives the wait of a 429 or 503 answer to the machine.
 - [Host interface](./src/host/mod.rs) opens channels on an accepted socket.
+- [Status reader](./src/host/status.rs) reads status lines and gives the reason for each unusable line.
 - [Channel types](./src/channel.rs) carry streaming HTTP bodies and runner bytes.
 
 ### Related Docs
