@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { detailKey } from "../src/catalogue/detail_fences.js";
 import { holdDetail } from "../src/catalogue/held_details.js";
 import { dataSnapshot } from "../src/shell/data_commit.js";
 import { documentKeyOf } from "../src/shell/document_stage_frame.js";
@@ -60,8 +61,8 @@ test("a publication reloads exactly the frames whose document key changed", () =
   const index = indexFixture();
   const details = heldDetails();
   const before = dataSnapshot(index, details);
-  const path = index.screens[1]!.path;
-  const changed = detailFileFixture({ path });
+  const request = { path: index.screens[1]!.path };
+  const changed = detailFileFixture(request);
   changed.entries[0]!.views[0]!.documentKey = NEXT;
   changed.detailId = NEXT;
   const after = dataSnapshot(
@@ -70,7 +71,7 @@ test("a publication reloads exactly the frames whose document key changed", () =
       assert.ok(screen && "detailId" in screen);
       screen.detailId = changed.detailId;
     }),
-    new Map(details).set(`current:${path}`, holdDetail({ path }, changed)),
+    new Map(details).set(detailKey(request), holdDetail(request, changed)),
   );
   const frames = (snapshot: typeof before) =>
     snapshot.catalogue.publicModel.screens.flatMap((screen) =>

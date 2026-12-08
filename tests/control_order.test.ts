@@ -3,11 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { controlEntries } from "../packages/viewer/src/shell/control_values.js";
 
-import { detailJson } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 test(
@@ -64,15 +65,14 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       );
       assert.ok(entry, name);
       assert.equal(Object.hasOwn(entry, "controls"), false, name);
-      const family = "variantOf" in entry ? entry.variantOf : entry.path;
-      const file = `entries/${family}.json`;
-      const detail = await detailJson(output, file, name);
+      const family = entryDetailRequest(entry, true).path;
+      const detail = await builtDetail(root, name, family);
       assert.ok(detail.props, name);
       const parent =
         entry.kind === "component" && "variantOf" in entry
           ? entry.variantOf
           : undefined;
-      const owner = parent ? await detailJson(output, file, parent) : detail;
+      const owner = parent ? await builtDetail(root, parent, family) : detail;
       assert.equal(
         Object.hasOwn(detail, "controls"),
         parent === undefined,
