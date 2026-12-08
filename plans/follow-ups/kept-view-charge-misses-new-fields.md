@@ -128,7 +128,9 @@
     carries changed caller props in a record for publication only, so that
     they stay out of the kept types that this item charges. Neither item
     waits for the other.
-  - `plans/follow-ups/frame-fact-defaults-to-skip.md`: its options B and C
+  - [`plans/follow-ups/frame-fact-defaults-to-skip.md`](https://github.com/mokly-ai/mokly/blob/ac82da15f7eb9d74fc464f12f39d95536855a5ab/plans/follow-ups/frame-fact-defaults-to-skip.md):
+    #734 deleted the item on 2026-12-06, because its view pass fixed it. Its
+    options B and C
     replace the `DocumentComparison` fields at
     `crates/mokly-compare/src/comparison_types.rs:44-48`. Under B here, the
     destructure changes with that work. Under D here, its new enum needs the

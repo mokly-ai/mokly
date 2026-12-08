@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. A head read can still take a document that the base stored under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) keeps the stored documents of the base apart from those of the head.
 
 The render store keeps the complete documents that `mokly serve` renders, so
 that a later Serve process reuses them instead of rendering them again. It is
@@ -54,8 +54,12 @@ is unknown when the compilation lacks the complete and stable reuse evidence
 that the [bundle cache](./mokly-base-cache.md#stable-capture) needs. Serve then
 neither reads nor writes the documents that need that part. When Serve cannot
 read the native build identity, the store is off for the process, as after a
-store fault. The head side and the base side share a stored document when both
-keys are equal.
+store fault. The sides share stored documents one way, from the head to the
+base, under the
+[runtime sharing decision](./mokly-runtime.md#render-graph-and-cache). A head
+read never takes a document that the base stored. A base read of an equal key
+takes the stored head document first. The base keeps its stored documents
+apart from those of the head.
 Decision: the build identity reuses the toolchain identity and the compilation
 evidence of the recipe rules, and adds the native core build. A short list of
 the Node version, the Mokly version, and the `jsconfig.json` chain was

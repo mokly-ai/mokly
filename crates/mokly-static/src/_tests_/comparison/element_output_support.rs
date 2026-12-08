@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mokly_compare::comparison_types::ComparisonResult;
+use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
@@ -15,33 +15,16 @@ use mokly_model::output::artifact::File;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::{INDEX, MARKER};
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
 use mokly_model::{canonical, routes, versions};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly::Assembler;
+use crate::assembly_pass::{PassChanges, ViewOutput};
 use crate::assembly_support::{assembler, config, request};
-use crate::changes::ChangeState;
 use crate::stage_support::{active, writer};
 
 use super::support::{artifact, catalogue, comparison};
-
-struct Ready(ComparisonResult);
-
-impl ChangeState for Ready {
-    fn status(&self) -> ChangesStatus {
-        ChangesStatus::Ready
-    }
-
-    fn base(&self) -> Option<&str> {
-        Some(&self.0.snapshot.base_ref)
-    }
-
-    fn ready(&self) -> Option<&ComparisonResult> {
-        Some(&self.0)
-    }
-}
 
 pub(super) fn map(line: usize) -> Vec<u8> {
     canonical::to_string(&ElementMapV1 {
@@ -128,6 +111,10 @@ fn generation(
 }
 
 pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
+    build_through_view_pass(line)
+}
+
+pub(super) fn build_through_view_pass(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
     let visual = VisualEntry {
         color_schemes: vec![ColorScheme::Light],
         prop_schema: serde_json::from_str(
@@ -196,12 +183,40 @@ pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
         use_case_paths: vec![],
     };
 
-    let changes = Ready(result);
     let config = config();
-    let mut input = request(&config, current.as_ref());
-    input.changes = &changes;
+    let input = request(&config, current.as_ref());
     let (stage, writes) = writer(active());
-    let artifact = assembler().assemble(input, stage).unwrap();
+    let before = result.before.clone();
+    let output = ViewOutput::new(stage, current.clone(), before.clone()).unwrap();
+    for plan in before.plans().values() {
+        let rendered = before.render(&plan.route).unwrap();
+        output
+            .view(
+                ViewKey {
+                    viewport: plan.viewport,
+                    color_scheme: plan.color_scheme,
+                },
+                Some((&plan.route, rendered.as_ref())),
+                None,
+            )
+            .unwrap();
+    }
+    for plan in current.plans().values() {
+        let rendered = current.render(&plan.route).unwrap();
+        output
+            .view(
+                ViewKey {
+                    viewport: plan.viewport,
+                    color_scheme: plan.color_scheme,
+                },
+                None,
+                Some((&plan.route, rendered.as_ref())),
+            )
+            .unwrap();
+    }
+    let artifact = assembler()
+        .assemble_pass(input, output, PassChanges::Ready(&result))
+        .unwrap();
     let mut writes = writes.lock().unwrap();
     let files = writes.sorted();
     let index = serde_json::from_slice(files[INDEX]).unwrap();

@@ -116,7 +116,9 @@
     B removes the serial default bodies of the same schedulers, `stylesheets`
     included. It also changes the `Serial` double of
     `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`, which the
-    stylesheet failure test uses.
+    stylesheet failure test uses. Its option A tests the indexed task
+    forwards that `comparison_details::project` uses, and option C here
+    moves that projection onto the helper, a weak link.
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: the projection
     overlap test that C moves is a recorded case of that class.
   - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the overlap test

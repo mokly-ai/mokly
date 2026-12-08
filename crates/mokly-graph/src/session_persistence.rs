@@ -5,8 +5,19 @@ use mokly_model::catalogue::EntryContent;
 use crate::document_store::StoreKey;
 use crate::planning;
 use crate::session::Session;
+use crate::workers::ValidatedView;
 
 impl Session {
+    /// Record a successful view's closure and offer its fresh document after complete validation.
+    pub fn retain_validated_view(&self, view: ValidatedView) {
+        if let Some(plan) = self.state.plans.get(&view.route) {
+            for path in view.closure {
+                self.state.inputs.closures.record(&plan.key.0, &path);
+            }
+            self.offer_document(&view.route);
+        }
+    }
+
     /// Probe the complete persistent identity without restoring the indexed document.
     pub(crate) fn has_stored_document(&self, route: &str) -> bool {
         self.state

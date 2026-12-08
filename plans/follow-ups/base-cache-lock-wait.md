@@ -160,6 +160,12 @@
     under the real clock and the 120-second budget, and it failed once on a
     slow runner. Under B here, a lock wait in that test would count against
     its deadline too. Neither answer depends on the other.
+  - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md):
+    the same lines. Its work moves the base steps of a build with Changes
+    under a new phase, `Preparing catalogues`, under the progress lines that
+    Cal chose on 2026-12-04. The line that the Background here quotes then
+    changes, and the line of option A shows under that phase. Neither item
+    waits for the other.
 - **Recommendation:** B. It ends every wait with a result that the protocol
   already describes, at Medium effort. Its dependency half reuses the
   existing 120-second budget and fallback. D best avoids a fallback for a

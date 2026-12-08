@@ -15,6 +15,7 @@ use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache, RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::key::NodeKey;
 use crate::workers::RenderWorkersMock;
 
@@ -162,7 +163,7 @@ fn unprepared_views_use_ordinary_workers_without_completion_or_early_fragment() 
             state.composer = Arc::new(custom.clone());
         }
         if kind == "custom-cache" {
-            state.cache = Arc::new(custom_cache.clone());
+            state.cache = RenderCacheHandle::new(Arc::new(custom_cache.clone()));
         }
         state.workers = Arc::new(workers.clone());
         let trace = Trace::default();

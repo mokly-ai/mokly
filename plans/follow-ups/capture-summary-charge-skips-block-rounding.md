@@ -2,19 +2,19 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its second review round listed outside the scope. Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`, after a call on the compile-time checks of internal code.
+- **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its second review round listed outside the scope.
 - **Location:** `crates/mokly-compare/src/capture_weight.rs:41-66`, `summary` and `warnings`. Their callers: `crates/mokly-compare/src/capture_collection.rs:67`, `Collector::summary`, which charges the summary while the capture window runs, and `crates/mokly-compare/src/comparison_capture.rs:117`, which reserves the same charge in the finished capture's budget.
 - **Reason:** The branch that found it changed only the charge of kept views, and `capture_weight.rs` is outside its diff.
 
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Capture:** the bounded in-memory store of one side's rendered views, validation summary, generated stylesheets, and asset digests, 256 MiB for each side, as `docs/protocol/mokly-comparison-capture.md` says.
-  - **Validation summary:** `RenderSummary` in `crates/mokly-graph/src/types.rs:62-69`: the document count, the sorted warnings (`Vec<Warning>`), and the authored resource closure (`BTreeSet<String>`). The capture keeps it, and it comes before the views in the same bound.
+  - **Capture:** the bounded in-memory store of one side's rendered views, validation summary, generated stylesheets, and asset digests, 256 MiB for each, as `docs/protocol/mokly-comparison-capture.md` says. Only the head capture of a `build` or `publish` without Changes and the base capture of Serve reach this charge. Since 2026-12-03, a build with Changes captures no side.
+  - **Validation summary:** `RenderSummary` in `crates/mokly-graph/src/validation_summary.rs:15-22`: the document count, the sorted warnings (`Vec<Warning>`), and the authored resource closure (`BTreeSet<String>`). The capture keeps it, and it comes before the views in the same bound.
   - **Allocator block:** the block that the allocator holds for one allocation. The `mokly` binary uses mimalloc v3.3.2, which `libmimalloc-sys` 0.1.49 builds. `mokly_graph::allocation::block_bytes` in `crates/mokly-graph/src/allocation.rs` gives the block for one request: requests through 64 bytes round up to 8, 16, 32, 48, or 64 bytes, and larger requests round up by at most 25%. The test `crates/mokly-cli/src/_tests_/allocator_tests.rs` compares it with `mi_usable_size`.
 - **Background:**
   - `capture_weight::summary` charges `size_of::<RenderSummary>()`, the warnings, and `256 + path.capacity()` for each path of the closure.
-  - `capture_weight::warnings` charges `warnings.capacity() * size_of::<Warning>()` for the vector, and for each warning `message.capacity()` plus the capacity of its subject path. `Warning` (`crates/mokly-catalogue/src/diagnostic.rs:216-225`) holds a `&'static str` code, a `WarningSubject` with one `String` path, and a `String` message.
+  - `capture_weight::warnings` charges `warnings.capacity() * size_of::<Warning>()` for the vector, and for each warning `message.capacity()` plus the capacity of its subject path. `Warning` (`crates/mokly-catalogue/src/diagnostic.rs:195-204`) holds a `&'static str` code, a `WarningSubject` with one `String` path, and a `String` message.
   - Since commit `406de1f5f` (#681), each kept view is charged by its allocator blocks through `mokly_graph::collection_input::charge`. The same commit added `packed_records::warning_bytes` (`crates/mokly-graph/src/packed_records.rs:37-59`, crate-visible), which charges a warning slice and each message and subject path by `block_bytes`. It charges the slice length, not the spare capacity of a vector.
   - The capture has one more hand-written charge: each kept stylesheet costs `256 + route.capacity() + retained_bytes()` at `crates/mokly-compare/src/capture_styles.rs:156`.
 - **Problem:** The warnings part of the summary charge counts capacities, not allocator blocks. A 17-byte message takes a 32-byte block, and a large message or the warnings vector takes a block up to 25% above its capacity. The 256 bytes for each closure path cover its tree node share and its rounding only while the path stays short, and nobody measured the gap on a real catalogue.
@@ -27,7 +27,7 @@
   - A fixed allowance for each warning string, like the 256 bytes for each closure path: it still misses the 25% rounding of a long message.
   - Reuse `packed_records::warning_bytes` as it is: it charges the slice length, so a vector with spare capacity stays uncharged. B builds on its form instead.
   - A measurement before the fix: the code and the allocator rule show the gap, and each option is Small.
-  - A derived heap-size trait for the kept types: `plans/follow-ups/kept-view-charge-misses-new-fields.md` holds that choice. Since 2026-12-04 its outcome is `fix after merge, apply D`, which derives the charge of the kept types of Serve's reuse bound and needs no user decision. A call of that day made such a derive a contract of the code, because the compiler enforces it on internal code and no input of a Mokly user meets it.
+  - A derived heap-size trait for the kept types: `plans/follow-ups/kept-view-charge-misses-new-fields.md` holds that choice, and it needs a user decision.
 - **Wider fix:** B. One helper charges each owned buffer by its block, whatever buffer a later charge adds.
 - **Previous examples:** The document payloads of the capture, which commit `406de1f5f` (#681) moved from lengths to allocator blocks. `plans/follow-ups/capture-style-buffers-charge-length.md`, the style buffers of the same capture.
 - **Related:**
@@ -37,6 +37,7 @@
   - `plans/follow-ups/exact-bytes-unused-is-empty.md`: it changes `ExactBytes` in the same `allocation.rs` where B adds its helper.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge in Serve's reuse bound, whose option D derives each charge from the kept types. Neither item waits for the other.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: `block_bytes` mirrors the size classes of mimalloc v3.3.2. Check it again after the upgrade.
-  - `plans/follow-ups/capture-restores-skip-cancel-check.md`, `head-capture-overflow-renders-twice.md`, `input-changes-from-view-comparison.md`, `parallel-snapshot-renders.md`, and `sidecar-loaded-state-selection.md` cite the two bounds at `capture_weight.rs:9` and `:12`. A new import moves those lines, so update their line numbers in the same change.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`, `sidecar-loaded-state-selection.md`, `capture-own-stylesheet-charge-untested.md`, and `unchanged-uncaptured-views-render-base.md` cite the two bounds at `capture_weight.rs:9` and `:12`. A new import moves those lines, so update their line numbers in the same change.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same file. Its work deletes the head capture and keeps the 256 MiB value of `DEFAULT_HEAD_CAPTURE_BYTES` in `crates/mokly-compare/src/capture_weight.rs` for the lead buffer of the view pass. Cal chose that work on 2026-12-05. Until then, it cites that bound at `capture_weight.rs:12`, so a new import moves that line too. Update its line number in the same change.
 - **Recommendation:** B. It makes the block charge the easy way to charge an owned buffer in every capture charge.
 - **Action:** fix after merge, apply B, because the branch that found the gap does not change `capture_weight.rs`.

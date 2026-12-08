@@ -173,6 +173,16 @@
     options that interact. It corrects line pointers into protocol pages in
     `vite-renderer-pruning-css-modules.md`, and its option C gives them
     section links in the form of D here.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class and the same rule. On 2026-12-05 Cal answered there, in his
+    words "should always just use the latest rules on main". So an item links
+    to the protocol section on `main` and does not copy its rule. That answer
+    bears on the open decision here and on the rule of D. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-07.md](./follow-up-text-errors-2026-12-07.md):
+    options that interact. Its option B writes the protocol pointers of
+    fifteen build items again. If the user answers this item first, that pass
+    uses the form of the answer.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

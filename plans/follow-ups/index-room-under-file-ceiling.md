@@ -62,5 +62,6 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: that task publishes a newer conductive commit, which this ceiling can stop.
   - `plans/follow-ups/canonical-json-builds-a-value-tree.md`: the same shape. Each canonical encode of the index builds a full `serde_json::Value` tree many times the size of its bytes. That item bounds the memory of the encode, and option C here makes the index smaller.
+  - `plans/follow-ups/view-pass-cloud-build-time.md`: a task that publishes a newer Conductive commit, which this ceiling can stop.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

@@ -52,5 +52,6 @@
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: both edit the Steps section of `cloud-build-runner.md`. A here rewords line 81, and options B and E there change the publish environment at lines 84 to 86. Merge the two edits.
   - `plans/follow-ups/build-deny-rules-e2b-rejects.md`: it quotes the dated `0.0.0.0/8` decision at line 24 of `cloud-build-sandbox.md`, which stays, and names `policy::denied_destinations`, which A moves from line 32 to the README. Point that item to the README after the move.
   - `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`: it names the Publish part of the Steps section, where `MIN_MOKLY_VERSION` stands at lines 133 and 134. A moves that name to the README.
+  - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: options that conflict. That open item asks Cal whether a decision in force on a protocol page gives its date and its decider. The step of A here that keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24` waits for that answer. The other steps of A do not wait.
 - **Recommendation:** A. The `documentation` skill settles the move, and the READMEs already hold most of the names.
 - **Action:** fix after merge, apply A, because the move reaches crate READMEs outside this branch and does not serve its purpose, so the branch defers it.

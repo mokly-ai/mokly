@@ -54,6 +54,10 @@ impl GeneratedResources for CompleteGeneration {
 }
 
 impl RenderGeneration for CompleteGeneration {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn check_cancelled(&self) -> Result<()> {
         self.0.check_cancelled()
     }

@@ -9,4 +9,5 @@ mod marker_support;
 mod marker_tests;
 mod marker_views;
 mod output_tests;
+mod pass_files_tests;
 mod support;
