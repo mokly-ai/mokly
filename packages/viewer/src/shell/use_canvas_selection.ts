@@ -3,7 +3,9 @@
  * Inspect, a click on a frame selects the innermost instance under the
  * pointer, unless the click follows a link, and a host pick takes the click
  * in either tab. The empty canvas clears the selection, and Escape steps it
- * up one level. Each new instance selection takes the first copy of its key.
+ * up one level. Each new instance selection keeps a chosen copy of its key:
+ * the copy that a click, a label, or Escape gives, else the first copy, and
+ * a route's copy follows the frame's next boundary list.
  * A route's instance and a variant set's routed saved variant select on
  * arrival. Each frame's session tells the selection when the frame's
  * document is replaced or the instance leaves its ready usage. The workspace
