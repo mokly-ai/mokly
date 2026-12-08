@@ -29,7 +29,7 @@ name no user reads.
 | Table                       | Query owner  | Behavior owner                                             |
 | --------------------------- | ------------ | ---------------------------------------------------------- |
 | users                       | mkc-store-pg | mkc-auth, account service in mkc-api                       |
-| organizations               | mkc-store-pg | platform service in mkc-api                                |
+| organizations               | mkc-store-pg | platform and billing services in mkc-api                   |
 | organization_slugs          | mkc-store-pg | platform service in mkc-api                                |
 | memberships                 | mkc-store-pg | platform service in mkc-api                                |
 | projects                    | mkc-store-pg | platform service in mkc-api                                |
@@ -57,6 +57,10 @@ name no user reads.
 | billing_subscription_items  | mkc-store-pg | billing service in mkc-billing                             |
 | billing_seat_commands       | mkc-store-pg | seat worker in mkc-billing                                 |
 | billing_deliveries          | mkc-store-pg | billing worker in mkc-billing                              |
+| agent_usage_entries         | mkc-store-pg | agent usage policy in mkc-billing                          |
+| agent_pool_periods          | mkc-store-pg | agent usage policy in mkc-billing                          |
+| agent_trial_credits         | mkc-store-pg | agent usage policy in mkc-billing                          |
+| agent_overage_reports       | mkc-store-pg | agent usage policy in mkc-billing                          |
 | publications                | mkc-store-pg | mkc-publications                                           |
 | publication_files           | mkc-store-pg | mkc-publications                                           |
 | blobs                       | mkc-store-pg | mkc-publications                                           |
@@ -145,6 +149,10 @@ Billing rows live as long as their workspace. Billing delivery rows have no
 age-based retention and need their own retention decision.
 `organizations.plan` holds one of the catalogue's plan values and is written
 only by the billing webhook worker; see [Billing](./billing.md).
+The billing service owns the workspace's agent overage limit. Each
+[agent trial credit](./agent-usage.md#pools) belongs to the user and survives
+deletion of a workspace. Deleting the workspace removes its ledger, pool
+periods and overage reports.
 
 Deleting a workspace or a project cascades to its subordinate records,
 including every current and retired slug claim. Slug claims follow

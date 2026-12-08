@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::Role;
 use mkc_store_interface::agent_sessions::{SessionActor, SessionEventKind};
@@ -25,14 +26,16 @@ pub(crate) trait AgentSessionsApi: Send + Sync {
 pub(crate) struct AgentSessionsService {
     pub(crate) store: Arc<dyn Store>,
     pub(crate) runtime: Arc<dyn Runtime>,
+    pub(crate) entitlements: Arc<dyn Entitlements>,
 }
 
-pub(super) struct ProjectMember {
+pub(super) struct ProjectMember<'a> {
     project: Project,
     role: Role,
+    pub(super) entitlements: &'a dyn Entitlements,
 }
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn project(&self) -> &Project {
         &self.project
     }
@@ -48,9 +51,9 @@ impl AgentSessionsApi for AgentSessionsService {
         let run =
             |read_only,
              context,
-             apply: &mut dyn FnMut(&mut dyn Queries, &ProjectMember) -> Result<Reply>| {
+             apply: &mut dyn FnMut(&mut dyn Queries, &ProjectMember<'_>) -> Result<Reply>| {
                 api_transaction::run(self.store.as_ref(), read_only, context, |queries| {
-                    let member = member_access(queries, project, user)?;
+                    let member = member_access(queries, project, user, self.entitlements.as_ref())?;
                     apply(queries, &member)
                 })
             };
@@ -123,15 +126,17 @@ impl AgentSessionsApi for AgentSessionsService {
     }
 }
 
-fn member_access(
+fn member_access<'a>(
     queries: &mut dyn Queries,
     project: ProjectId,
     actor: UserId,
-) -> Result<ProjectMember> {
+    entitlements: &'a dyn Entitlements,
+) -> Result<ProjectMember<'a>> {
     let access: &dyn ProjectAccess = &ProjectReader { actor: Some(actor) };
     let (project, role) = access.read(queries, project)?;
     Ok(ProjectMember {
         project,
         role: role.ok_or(ApiError::NotFound)?,
+        entitlements,
     })
 }

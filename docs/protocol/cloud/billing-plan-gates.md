@@ -43,19 +43,20 @@ A live subscription is one whose status is `trialing`, `active` or
 period ends. `subscription-active` is `failed-precondition` 400 with no data
 and is returned only by Checkout.
 
-Deleting a workspace with a live subscription first cancels that
-subscription at Stripe immediately, with an idempotency key; a subscription
-Stripe already reports as canceled counts as done. The remaining days are not
-refunded, and the confirmation names that consequence. A failed provider call
-returns `unavailable` and deletes nothing; with billing unconfigured the
-deletion returns `operation-unavailable`. A subscription that becomes live
-after that cancellation and before the deletion commits also returns
-`unavailable`, and nothing is deleted. Refusing the deletion until a Portal
-cancellation ends was rejected, because the Portal cancels at period end and
-would hold the owner for up to a billing period. The customer record stays at Stripe
-and carries no subscription; the deliveries Stripe then sends for it are
-marked ignored, as the [worker contract](./billing-workers.md#webhooks)
-defines.
+When an owner deletes a workspace with a live subscription, Mokly stops new
+overage and gives each due report one attempt. Stripe cancels the subscription
+immediately and creates a final invoice without proration. The invoice bills
+the period's overage that Stripe holds. Mokly absorbs the reports still unsent.
+The remaining days carry no refund.
+
+A subscription that Stripe already canceled counts as done. A failed provider
+call or an overage attempt still in progress returns `unavailable`. The
+workspace stays available for a deletion retry, with overage closed.
+Unconfigured billing returns `operation-unavailable`. A subscription that
+becomes live after cancellation and before deletion commits also returns
+`unavailable`. The Stripe customer record stays in place. The
+[worker contract](./billing-workers.md#webhooks) defines how later deliveries
+settle.
 
 ## Downgrade
 

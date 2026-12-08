@@ -135,9 +135,9 @@ the session and its first message in one transaction. Session log writes lock
 the session and give each message or stop its sequence.
 
 The billing traits persist one customer, one current Checkout session and one
-subscription per organization, the confirmed seat items and leased seat
-commands, and the Stripe delivery queue; typed state values reject corrupt
-persisted rows. The maintenance queries take explicit cutoffs and return
+subscription per organization. They retain confirmed seat and metered item
+identities, leased seat commands, webhooks and whole-cent overage deliveries.
+The maintenance queries take explicit cutoffs and return
 counts without owning the retention policy.
 
 Those cutoffs cover magic links, sessions, rate-limit counters, GitHub OAuth
@@ -259,6 +259,8 @@ service.
 - [viewer.rs](./src/viewer.rs) — `ViewerReads` and its `ViewerBranch`, `ViewerPullRequest`, `ViewerPublication`, `PublicationSummary` and `PublicationPullRequest` rows, with the `BranchKey`, `PullRequestKey` and `PublicationKey` cursor keys and `HistoryFilter`.
 - [build.rs](./src/build.rs), [build_log.rs](./src/build_log.rs) and [build_check.rs](./src/build_check.rs) — `Builds`, `BuildLogs` and `BuildChecks`: the build scheduling, lease and outcome queries, the bounded log chunks and the versioned build check outbox; [build_history.rs](./src/build_history.rs) and [build_grant.rs](./src/build_grant.rs) hold `BuildReads` and `BuildUploadGrants`.
 - [billing_subscription.rs](./src/billing_subscription.rs) — `BillingSubscriptions`, `BillingSubscription` and `BillingSubscriptionItem`, the subscription and seat-item rows with their separate lifecycle and payment clocks.
+- [agent_usage.rs](./src/agent_usage.rs) — `AgentUsageQueries` locks the workspace, finds Stripe periods and saved sandbox slices, and records usage, trial credit, limits and billable overage.
+- [agent_overage_delivery.rs](./src/agent_overage_delivery.rs) — `AgentOverageDelivery` claims due reports and records outcomes under the same lease.
 - [billing_delivery.rs](./src/billing_delivery.rs) — `BillingDeliveries` and `BillingDelivery`, the Stripe webhook queue with its leases and retry state.
 - [billing_customer.rs](./src/billing_customer.rs), [billing_checkout.rs](./src/billing_checkout.rs), [billing_seat_command.rs](./src/billing_seat_command.rs) and [billing_state.rs](./src/billing_state.rs) — `BillingCustomers`, `BillingCheckoutSessions`, `BillingSeatCommands` and the finite subscription and failure states.
 

@@ -89,7 +89,7 @@ impl StartBranchQuery {
     }
 }
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     /// Read one page of the project's start branches.
     pub(super) fn start_branches(
         &self,

@@ -16,19 +16,19 @@ fn free_plan_defaults_public_and_refuses_private_projects() {
     let organization = organization_id();
     let mut queries = plan_queries(Plan::Free);
     assert_eq!(
-        DatabaseEntitlements
+        DatabaseEntitlements::default()
             .plan(&mut queries, organization)
             .unwrap(),
         Plan::Free
     );
     assert_eq!(
-        DatabaseEntitlements
+        DatabaseEntitlements::default()
             .default_visibility(&mut queries, organization)
             .unwrap(),
         Visibility::Public
     );
     assert!(matches!(
-        DatabaseEntitlements.require_private_projects(&mut queries, organization),
+        DatabaseEntitlements::default().require_private_projects(&mut queries, organization),
         Err(Error::PlanRequired {
             required: Plan::Team,
             feature: Feature::PrivateProjects,
@@ -41,18 +41,18 @@ fn team_plan_defaults_private_and_allows_private_projects() {
     let organization = organization_id();
     let mut queries = plan_queries(Plan::Team);
     assert_eq!(
-        DatabaseEntitlements
+        DatabaseEntitlements::default()
             .plan(&mut queries, organization)
             .unwrap(),
         Plan::Team
     );
     assert_eq!(
-        DatabaseEntitlements
+        DatabaseEntitlements::default()
             .default_visibility(&mut queries, organization)
             .unwrap(),
         Visibility::Private
     );
-    DatabaseEntitlements
+    DatabaseEntitlements::default()
         .require_private_projects(&mut queries, organization)
         .unwrap();
 }
@@ -66,7 +66,7 @@ fn a_missing_organization_is_not_an_implicit_free_plan() {
             .returns(Ok(None)),
     );
     assert!(matches!(
-        DatabaseEntitlements.plan(&mut queries, organization),
+        DatabaseEntitlements::default().plan(&mut queries, organization),
         Err(Error::NotFound)
     ));
 }

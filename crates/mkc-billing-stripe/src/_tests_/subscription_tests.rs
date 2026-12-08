@@ -23,7 +23,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
                 Method::Delete,
                 "/v1/subscriptions/sub_fixture",
                 Some("cancel:sub_fixture"),
-                Vec::new(),
+                vec![("invoice_now", "true"), ("prorate", "false")],
             ),
             response("canceled-subscription"),
         ),
@@ -64,6 +64,10 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
     assert_eq!(subscription.status, SubscriptionStatus::Trialing);
     assert_eq!(subscription.items.data.len(), 2);
     assert_eq!(subscription.items.data[0].current_period_end, 1_790_596_800);
+    assert_eq!(
+        subscription.items.data[0].current_period_start,
+        Some(1_789_992_000)
+    );
     assert_eq!(subscription.items.data[1].current_period_end, 1_790_596_800);
     assert_eq!(
         subscription.items.data[0].price.lookup_key.as_deref(),
@@ -98,7 +102,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
             "seats:create:fixture",
         )
         .unwrap();
-    assert_eq!(created.quantity, 2);
+    assert_eq!(created.quantity, Some(2));
     assert_eq!(
         created.price.lookup_key.as_deref(),
         Some("mokly_team_collaborator_usd_month")
@@ -107,7 +111,7 @@ fn subscription_and_item_operations_use_exact_paths_forms_and_idempotency_keys()
     let updated = stripe
         .update_subscription_item("si_collaborator_fixture", 4, "seats:update:fixture")
         .unwrap();
-    assert_eq!(updated.quantity, 4);
+    assert_eq!(updated.quantity, Some(4));
     assert_eq!(
         updated.price.lookup_key.as_deref(),
         Some("mokly_team_collaborator_usd_month")

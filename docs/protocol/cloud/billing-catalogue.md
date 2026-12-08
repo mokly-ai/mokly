@@ -1,7 +1,5 @@
 # Stripe Billing Catalogue
 
-Status: The catalogue has no agent overage price and no meter yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds them, with their reconciliation and their runtime check.
-
 This contract owns the Stripe identity of Mokly's plan catalogue, its reconciliation,
 and runtime lookup-key resolution. [Billing](./billing.md) owns plans, prices,
 the trial, and the pinned Stripe API version; [Billing workers](./billing-workers.md)
@@ -45,8 +43,10 @@ For a product, the sync owns `name`, `active=true`, and
 `lookup_key`, `nickname`, and `metadata[mokly_seat_kind]`. Every price create
 also sends `transfer_lookup_key=true`, so an existing holder cannot block the
 key. Creates and product updates send the complete applicable list; price
-updates send both `nickname` and `metadata[mokly_seat_kind]`. Unrelated metadata
-remains intact.
+updates of a seat price send both `nickname` and `metadata[mokly_seat_kind]`.
+An update of the overage price sends `nickname`, and an empty
+`metadata[mokly_seat_kind]` only to remove a seat tag that the price holds.
+Unrelated metadata remains intact.
 
 A replacement create writes every owned price field and also
 `metadata[mokly_replaces]=<old-price-id>`. That link is written only when a
@@ -99,8 +99,8 @@ Apply reports `price <key> updated OLD` immediately followed by
 `price <key> would replace OLD -> pending`. An immutable difference whose
 nickname and seat tag already match still reports only the replacement.
 
-Order is product, then lookup-key prices in identity-table order. A failure
-stops the run; earlier writes remain and a rerun converges.
+Order is product, seat prices in identity-table order, meter, then overage
+price. A failure stops the run. Earlier writes remain and a rerun converges.
 
 ### Archive
 
@@ -116,8 +116,8 @@ continue billing on a superseded price whether it is active or archived.
 `archive` validates the catalogue identity, then lists products and applies the
 same candidate rules as `sync` without writing. No active candidate fails with
 `error missing-product lookup_key=<product-key>`; multiple active candidates
-fail with `duplicate-active-products` as `sync` does. It makes the same single
-lookup-key price listing as `sync`. In identity-table order, the listed price
+fail with `duplicate-active-products` as `sync` does. It lists both seat prices
+by lookup key as `sync` does. In identity-table order, the listed price
 holding a seat's lookup key is its current price; absence fails with
 `error missing-current-price lookup_key=<price-key>` and the operator must run
 `sync` first.
@@ -165,7 +165,8 @@ Idempotency-Key: mokly-catalogue:<run>:<operation>:<target>:<digest>
 `product-update:<product-id>` for an edit or reactivation;
 `price-create:<lookup-key>` or, when the create names a price it replaces,
 `price-replace:<replaced-id>`; and `price-archive:<price-id>` when an update's
-only field is `active=false`, otherwise `price-update:<price-id>`.
+only field is `active=false`, otherwise `price-update:<price-id>`. Meter
+writes use `meter-create:<event-name>` or `meter-update:<meter-id>`.
 
 The request body is the UTF-8 form pairs sorted by key bytes then value bytes,
 each component encoded with the WHATWG `application/x-www-form-urlencoded`
@@ -204,9 +205,12 @@ trustworthy seat tag, which the webhook worker's metadata mapping step relies
 on for historical prices.
 
 A missing key or mismatched field leaves that price unverified until restart,
-makes Checkout unavailable, and prevents the seat worker from starting. The
-log names the lookup key and field without a secret. Item mapping and use of
-historical prices are defined by [Price Integrity](./billing-workers.md#price-integrity).
+makes Checkout unavailable, and prevents the seat worker from starting. An
+unanswered overage read leaves overage unavailable while a background pass
+retries. A field mismatch keeps overage unavailable until restart. The log
+names the lookup key and field without a secret. Item mapping and use of
+historical prices are defined by
+[Price Integrity](./billing-workers.md#price-integrity).
 
 Commands, deployment, failures, and credentials are defined in
 [Stripe billing catalogue operations](./billing-catalogue-operations.md); the
@@ -217,27 +221,23 @@ operator procedure is in [Billing smoke](../../ops/billing-smoke.md).
 Agent overage bills through one metered price of the `mokly_team` product,
 priced per US cent, and one Stripe meter that the sync owns.
 
-| Object | Identity                                          | Owned fields                                                                                                                                  |
-| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Meter  | `event_name` `mokly_agent_overage`                | `display_name` `Agent overage`, `default_aggregation[formula]=sum`                                                                            |
-| Price  | `lookup_key` `mokly_team_agent_overage_usd_month` | `currency=usd`, `unit_amount=1`, `recurring[interval]=month`, `recurring[usage_type]=metered`, `recurring[meter]`, `nickname` `Agent overage` |
+| Object | Identity                                          | Owned fields                                                                                                                                                                                                                                    |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meter  | `event_name` `mokly_agent_overage`                | `display_name` `Agent overage`, `default_aggregation[formula]=sum`, `event_time_window` present and `null`, `customer_mapping[type]=by_id`, `customer_mapping[event_payload_key]=stripe_customer_id`, `value_settings[event_payload_key]=value` |
+| Price  | `lookup_key` `mokly_team_agent_overage_usd_month` | `currency=usd`, `unit_amount=1`, `recurring[interval]=month`, `recurring[interval_count]=1`, `recurring[usage_type]=metered`, `recurring[meter]`, no `transform_quantity`, `nickname` `Agent overage`                                           |
 
-- The sync creates the meter when no active meter has its event name, adopts
-  the one that has it, and fails with both identifiers when two have it. It
-  never deactivates the meter.
-- The sync and the runtime resolution treat the price as they treat a seat
-  price, with `recurring[usage_type]` and `recurring[meter]` among its
-  immutable fields and with no seat-kind metadata.
-- The API reports a workspace's overage to the meter as a count of US cents,
-  so the next invoice bills one cent for each unit.
-- The API keeps each workspace's exact overage. It reports each whole cent to
-  the meter when the exact overage reaches that cent. At the end of the
-  period, it drops the rest below one cent.
-- When the price or the meter fails its check at startup, overage stops, and
-  each Team workspace stops at its pool. Checkout and the seat worker do not
-  depend on it.
+- Sync lists active meters with the same cursor bound as products. It adopts
+  a match by event name, creates a meter when none matches, and fails with all
+  matching identifiers if there is more than one. It repairs `display_name`,
+  fails when any other owned field of the meter differs from the table, and
+  never deactivates a meter. An absent `event_time_window` differs from `null`.
+- Sync and startup look up the overage price separately from the seat prices.
+  The overage price follows the same rules with no seat-kind metadata. Each
+  owned field of its table row except `nickname` is also immutable. Startup
+  checks the referenced active meter against the table.
+- [Overage reports](./billing-workers.md#overage-reports) defines how the API
+  reports overage to the meter.
 
-Decision: one price per US cent with one meter that the sync owns, rather
-than a price for minutes beside a price for credits, or a meter that an
-operator makes by hand, because the Billing pane shows one overage amount and
-the owner's limit is one amount in US dollars.
+Decision: one price per US cent with one meter that the sync owns, rather than
+a price for minutes beside a price for credits, or a meter that an operator
+makes by hand, because Billing shows one overage amount and one owner limit.

@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: No agent branch has a sandbox yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox, its start, its pause, the limit of two with its `agent-sandbox-limit` refusal, a lost sandbox, and its minutes, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) its link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: No agent branch has a sandbox yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox, its start, its pause, also when the workspace's sandbox time ends, the limit of two with its `agent-sandbox-limit` refusal, a lost sandbox, and its minutes, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) its link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -75,6 +75,11 @@ the cloud.
 - Decision: only a message resumes the sandbox, rather than the opening of
   the branch too, so that a reader who only looks never pauses another
   member's sandbox at the limit of two.
+- When the workspace gets no new sandbox time, each of its running sandboxes
+  pauses at once, also while a turn runs or a reader shows the branch, as
+  [Agent usage](./agent-usage.md#spent-pools) says. Until sandbox time comes
+  back, a message resumes or starts no sandbox, and it gets the
+  [minutes refusal](./agent-usage.md#the-minutes-refusal).
 - Paused time uses no session minutes, as
   [Agent usage](./agent-usage.md#the-meter) says.
 

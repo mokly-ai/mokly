@@ -432,7 +432,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a workspace after name confirmation.
-         * @description A live subscription is canceled before deletion. Unconfigured billing returns `operation-unavailable`; a provider outage returns `unavailable` and leaves the workspace unchanged.
+         * @description Mokly closes overage before canceling a live subscription with a final invoice. Unconfigured billing returns `operation-unavailable`. An active overage delivery attempt or provider outage returns `unavailable` so deletion can be retried.
          */
         delete: operations["deleteWorkspace"];
         options?: never;
@@ -1062,11 +1062,31 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the workspace's plan, seats and subscription.
+         * Read the workspace's plan, seats, subscription and agent pool.
          * @description Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.
          */
         get: operations["getBilling"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/billing/agent-overage-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the workspace's agent overage limit.
+         * @description Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.
+         */
+        put: operations["setAgentOverageLimit"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1338,6 +1358,50 @@ export interface components {
         AgentLoginKind: "subscription" | "api-key" | "endpoint";
         /** @enum {string} */
         AgentLoginState: "ready" | "refused";
+        /** @description The session allowance of a workspace that cannot start more sandbox time. */
+        AgentMinutesSpent: {
+            /** @description Plan whose session minutes are spent. */
+            plan: components["schemas"]["Plan"];
+            /**
+             * Format: date-time
+             * @description Time when the allowance resets.
+             */
+            resetsAt: string;
+            /**
+             * Format: int64
+             * @description Included session minutes in the spent allowance.
+             */
+            minutes: number;
+        };
+        /** @description Included agent use and overage of the current pool period. */
+        AgentPool: {
+            plan: components["schemas"]["Plan"];
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            resetsAt: string;
+            /** Format: int64 */
+            secondsIncluded: number;
+            /** Format: int64 */
+            secondsUsed: number;
+            /** Format: int64 */
+            minutesIncluded: number;
+            /** Format: int64 */
+            minutesUsed: number;
+            /** Format: int64 */
+            creditsIncludedCents: number | null;
+            /** Format: int64 */
+            creditsUsedCents: number | null;
+            /** Format: int64 */
+            creditsLeftCents: number | null;
+            /** Format: int64 */
+            overageSpentCents: number | null;
+            /** Format: int64 */
+            overageLimitCents: number | null;
+            minutesSpent: boolean;
+            creditsLow: boolean;
+            creditsSpent: boolean;
+        };
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -1453,7 +1517,8 @@ export interface components {
             /** @description Exactly one entry per seat kind, editor then collaborator. */
             seats: components["schemas"]["SeatUsage"][];
             subscription: components["schemas"]["Subscription"] | null;
-            /** @description Whether the caller may start Checkout or open the Portal. */
+            agentPool: components["schemas"]["AgentPool"];
+            /** @description Whether the caller may start Checkout, open the Portal, or set the overage limit. */
             manageable: boolean;
             /** @description As defined in the billing protocol: both prices verified and no live subscription. */
             checkoutAvailable: boolean;
@@ -1742,6 +1807,18 @@ export interface components {
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
                 data: components["schemas"]["PlanRequired"];
+            } | {
+                /** @enum {string} */
+                code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
+                /**
+                 * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
+                 * @enum {string}
+                 */
+                reason: "agent-minutes-spent";
+                message: string;
+                /** @description Incoming x-request-id text, otherwise a generated UUID. */
+                request_id: string;
+                data: components["schemas"]["AgentMinutesSpent"];
             } | {
                 /** @enum {string} */
                 code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
@@ -2062,6 +2139,7 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;
         };
@@ -2121,6 +2199,7 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;
             canonicalSlug: components["schemas"]["ProjectSlug"];
@@ -2373,6 +2452,11 @@ export interface components {
             /** @enum {string} */
             kind: "subscription";
             token: string;
+        };
+        /** @description The new limit in whole US dollars. */
+        SetAgentOverageLimit: {
+            /** Format: int32 */
+            limitUsd: number;
         };
         SetWorkspaceAgentLogin: {
             apiKey: string;
@@ -5142,6 +5226,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Billing"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    setAgentOverageLimit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAgentOverageLimit"];
+            };
+        };
+        responses: {
+            /** @description Updated agent pool. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentPool"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

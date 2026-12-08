@@ -6,13 +6,12 @@ use mkc_domain::ids::ProjectId;
 use mkc_domain::validation;
 use mkc_store_interface::agent_sessions::SessionKey;
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::endpoints::{body, query_values};
+use crate::endpoints::{object, query_values};
 use crate::error::{ApiError, Result};
 use crate::operation::Operation;
 use crate::pagination::parse_limit;
@@ -117,13 +116,6 @@ impl Action {
         };
         Ok((project, action))
     }
-}
-
-fn object<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
-    if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
-        return Err(ApiError::ValidationFailed);
-    }
-    Ok(body(bytes)?)
 }
 
 pub(crate) struct ListQuery {

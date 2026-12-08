@@ -5,6 +5,7 @@
 mod action;
 mod agent_logins;
 mod agent_logins_dispatch;
+mod agent_session_error;
 mod agent_sessions;
 mod agent_sessions_dispatch;
 mod api_transaction;
@@ -16,6 +17,7 @@ mod billing;
 mod billing_dispatch;
 pub mod billing_providers;
 mod billing_runtime;
+mod billing_services;
 pub mod build_error;
 pub mod build_providers;
 mod build_runtime;

@@ -20,12 +20,12 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
-- Both starts check, in this order: a signed-in reader, CSRF, the body,
-  member access, the role, the Free rule, and the reader's GitHub account. A
-  start needs an effective project role of `admin` or `member`, so a reviewer
-  gets `permission-denied`. A private project on Free gets `plan-required`,
-  as builds do. A reader with no connected GitHub account gets
-  `permission-denied`.
+- Both starts check, in this order: a signed-in reader, CSRF, the body, member
+  access, the role, the Free rule, the reader's GitHub account, and the
+  [pool](./agent-usage.md#the-minutes-refusal). A start needs an effective
+  project role of `admin` or `member`, so a reviewer gets `permission-denied`.
+  A private project on Free gets `plan-required`, as builds do. A reader with
+  no connected GitHub account gets `permission-denied`.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
@@ -62,7 +62,7 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `POST .../agent-sessions/{sessionId}/messages` sends a message, and
   `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
   need the signed-in starter and CSRF. Another reader gets
-  `permission-denied`.
+  `permission-denied`. A message also checks the pool after the starter.
 - The text of every message, the first message of a start included, must not
   be blank. Text that is empty or only white space gets `validation-failed`.
   The 16 KiB body limit of REST transport is the only size rule.

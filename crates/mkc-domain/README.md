@@ -25,10 +25,10 @@ instead of storing them on users. `Plan::allows_publication` is the shared
 public/private gate for project capabilities, uploads, builds and agent
 session starts.
 `billing::CATALOGUE` is the typed plan catalogue with the Stripe product and
-lookup-key identity, prices, nicknames, tax behavior, trial, recurrence and
-API version that the billing services consume, and
-`Catalogue::identity_violations` performs the same offline identity check as
-the catalogue tooling.
+lookup keys, prices, nicknames, tax behavior, trial, recurrence and API
+version. It supplies the included agent usage and the overage price and
+meter identities. The catalogue tooling uses
+`Catalogue::identity_violations` to check these identities offline.
 
 `pull_request::PullRequestRepositories::is_fork` compares retained head and
 base GitHub IDs with the project's bound repository. A foreign or missing ID

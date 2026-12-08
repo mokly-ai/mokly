@@ -66,6 +66,8 @@ capabilities:
 {{- if .Values.billing.enabled }}
 - name: MKC_BILLING
   value: stripe
+- name: MKC_STRIPE_FINALIZATION_GRACE_SECONDS
+  value: {{ printf "%d" (int64 .Values.billing.finalizationGraceSeconds) | quote }}
 {{- end }}
 {{ include "mkc.publicationEnv" . }}
 - name: MKC_MAILER

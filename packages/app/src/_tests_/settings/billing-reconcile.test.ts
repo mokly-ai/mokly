@@ -13,6 +13,7 @@ import {
   workspaceResourceScope,
 } from "../../data/resource-invalidation";
 import { useReconcilePlan } from "../../settings/panes/billing-reconcile";
+import { emptyAgentPool } from "../agent-pool-fixture";
 import { tabAt, withWindow } from "../page-window";
 
 const workspaceId = "01994f10-0000-7000-8000-000000000077";
@@ -23,6 +24,7 @@ function read(plan: Billing["plan"]): Billing {
     plan,
     seats: [],
     subscription: null,
+    agentPool: emptyAgentPool(plan, 0),
     manageable: true,
     checkoutAvailable: plan === "free",
   };

@@ -8,6 +8,7 @@ mod client_tests;
 mod fixtures;
 mod form_tests;
 mod lookup_price_tests;
+mod meter_tests;
 mod pagination_tests;
 mod rate_limit_tests;
 mod response_tests;

@@ -12,3 +12,4 @@ mod fixtures;
 mod inputs_tests;
 mod report_tests;
 mod sync_tests;
+mod terms_tests;

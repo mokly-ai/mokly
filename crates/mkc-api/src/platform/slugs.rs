@@ -7,7 +7,6 @@ use mkc_domain::slug::{
     slugify, with_numeric_suffix,
 };
 use mkc_domain::validation;
-use mkc_publications::build_eligibility::BuildEligibility;
 use mkc_store_interface::store::Queries;
 
 use crate::action::Action;
@@ -75,9 +74,7 @@ impl Execution<'_> {
                     .context("project slug query")?
                     .ok_or(Error::NotFound)?;
                 let (project, role) = self.project_access(queries, lookup.value.id)?;
-                let connected = self.repository_connected(queries, project.id)?;
-                let view =
-                    projection::project(project, &workspace, role, connected, self.configured());
+                let view = self.project_detail(queries, project, &workspace, role)?;
                 Ok(Reply::ok(Payload::ProjectSlugLookup(
                     projection::project_slug_lookup(view),
                 )))

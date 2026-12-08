@@ -3,8 +3,10 @@
 #![warn(unreachable_pub)]
 
 mod agent_logins;
+mod agent_overage_delivery;
 mod agent_sessions;
 mod agent_turns;
+mod agent_usage;
 mod auth_prune;
 mod billing_checkout;
 mod billing_customer;

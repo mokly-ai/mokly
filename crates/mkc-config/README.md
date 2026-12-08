@@ -65,7 +65,9 @@ HTTP-loopback capability: both must be set together, and either alone or
 outside development fails startup naming the key.
 `BillingConfigProvider` treats an absent or empty `MKC_BILLING` as disabled;
 `stripe` requires the API key and the webhook secret, and an HTTP Stripe
-origin is accepted only in development.
+origin is accepted only in development. Set
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS` to Stripe's invoice finalization
+grace. It defaults to `3600`.
 
 `MKC_SECRET_KEYS` is an optional comma-separated list of `keyId:base64url`
 pairs with 32-byte keys. Each key ID occurs once. The first key seals new

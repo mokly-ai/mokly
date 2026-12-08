@@ -1,0 +1,39 @@
+# Seat price checks can disagree across replicas
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 2 review, a problem outside the scope that the check of finding 600 found.
+- **Location:** `crates/mkc-api/src/billing_services.rs:55-60` (the seat price check of `BillingServices::create`) and `:105-115` (the seat worker), `crates/mkc-api/src/application_composition.rs:81`, `crates/mkc-billing/src/prices.rs:69-116` (`ProviderPriceVerifier::verify`) and `:24-26` (`VerifiedPrices::checkout_available`), `crates/mkc-api/src/billing/read.rs:27`, `crates/mkc-api/src/billing/checkout.rs:54-57`, `crates/mkc-billing/src/overage_price.rs:42-93` (`OverageVerification`), `crates/mkc-billing/src/overage_verification.rs:21-73` (`DatabaseOverageVerifier`), `crates/mkc-api/src/billing_runtime.rs:45-69` (`OverageVerificationLoop`), `infra/terraform/environment/alerts.tf:89-96`, `docs/protocol/cloud/billing-workers.md` ("Price Integrity"), `docs/protocol/cloud/billing-catalogue.md` ("Runtime Resolution").
+- **Reason:** The one-shot seat price check comes from the base branch, and a fix changes the protocol rule that keeps an unverified seat price until restart.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Seat price check:** the startup read that verifies the Editor and Collaborator Stripe prices, `ProviderPriceVerifier::verify` in `crates/mkc-billing/src/prices.rs:69-116`.
+  - **Overage check:** the read that verifies the Stripe overage price and its meter, `check_overage` in `crates/mkc-billing/src/overage_price.rs:132-160`.
+  - **Replica:** one API process of an environment. Several replicas serve the same database at the same time.
+- **Background:**
+  - `BillingServices::create` runs the seat price check once, at `billing_services.rs:55-60`. The composition of each replica calls it, at `application_composition.rs:81`.
+  - The check makes one Stripe listing, bounded to five seconds, with no retry, as "Runtime Resolution" in `docs/protocol/cloud/billing-catalogue.md` says. A failed listing leaves both seat prices unverified, at `prices.rs:76-88`.
+  - The billing read offers Checkout only when both prices pass, through `VerifiedPrices::checkout_available` at `crates/mkc-api/src/billing/read.rs:27`. Otherwise a Checkout request gets `operation-unavailable`, at `crates/mkc-api/src/billing/checkout.rs:54-57`.
+  - The seat worker exists only when both prices pass, at `billing_services.rs:105-115`.
+  - "Price Integrity" in `docs/protocol/cloud/billing-workers.md` says: "an unverified seat price stays unverified until restart."
+  - A design call of 2026-12-05 gave the overage check a retry. `OverageVerification`, at `overage_price.rs:42-93`, holds one result for the billing parts of one process.
+  - After an unanswered overage read, `OverageVerificationLoop`, at `billing_runtime.rs:45-69`, runs `DatabaseOverageVerifier`, at `overage_verification.rs:21-73`, until Stripe answers. Its pause starts at 1 second and doubles up to 300 seconds. A field mismatch stays until restart.
+  - The overage result does not agree across replicas either. Each replica runs `check_overage` at `billing_services.rs:61` and keeps its own `OverageVerification`. Only the retry differs: an unanswered overage read gets retried, and an unanswered seat read does not.
+  - An alert fires on the log of a failed overage check, at `infra/terraform/environment/alerts.tf:89-96`. No alert fires on `billing price verification failed`, the log of a failed seat price check.
+- **Problem:** One failed seat price read at startup leaves that replica without Checkout and without the seat worker until it restarts. Other replicas can pass the same read. So the billing read can answer `checkoutAvailable` true on one request and false on the next.
+- **Impact if no action:** During a Stripe outage at a deploy, an owner can see Checkout come and go between requests. If every replica fails, no workspace can start Team and no seat worker runs, until a restart that no alert prompts. Each new billing part that copies the startup result adds a place that the fix must change.
+- **Root question:** When a seat price read fails at startup, how and when do all replicas offer Checkout again?
+- **Options:**
+  - **A.** Give the seat price check the retry of the overage check. Keep the seat result in a shared state like `OverageVerification`, and retry an unanswered read with a loop like `OverageVerificationLoop`. Checkout, the billing read, the webhook delivery worker and the seat worker read that state. The seat worker then exists in every replica, and it waits until both prices pass. Replicas agree once Stripe answers each of them. After Stripe recovers, they can still differ for up to 300 seconds. Cost: it changes the rules of "Price Integrity" and "Runtime Resolution". Effort: Medium.
+  - **B.** Change nothing. A replica keeps an unverified seat price until it restarts, as the protocol says. Checkout then stays off in that replica until the next deploy or a manual restart, and no alert prompts the restart. Effort: Small.
+  - **C.** Share one seat price result across all replicas. The first replica whose read passes writes the verified price IDs to the database, or the catalogue sync of each deploy writes them. Every replica reads that row, so all replicas agree at all times. The overage check can use the same row. Cost: a migration, a rule for which writer wins, and a rule that drops the row when the catalogue changes. Effort: Large.
+  - **D.** Keep a replica out of service until its seat price check passes, through its readiness check. The replicas that serve then agree. Cost: it adds a gate to the startup of the API. A Stripe outage then keeps a starting replica from serving every route, not only Checkout. Effort: Medium.
+- **Left out:** None. The four options cover the distinct places of a fix. They are no change, a retry in each replica, a result that all replicas share, and a gate in front of each replica.
+- **Wider fix:** C. One shared result replaces the decision of each replica for the seat check and the overage check. So no later catalogue check can differ between replicas. A gives each replica the same recovery, but replicas can still differ for one retry pause.
+- **Previous examples:** The overage check had the same gap until commit `fa493f605` of 2026-12-07. That commit added `DatabaseOverageVerifier` and `OverageVerificationLoop`, which A reuses.
+- **Related:**
+  - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`: the same code. That item adds checks to `mismatch` in `crates/mkc-billing/src/prices.rs`, inside the read that A retries. Neither item waits for the other.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: the same code. Under A, `BillingServices::create` builds the seat worker in every replica, and the worker waits for the seat result. The serving test of that item then covers that wait too. Neither item waits for the other.
+- **Recommendation:** A. It brings back Checkout and the seat worker without a restart, with the retry that the overage check already has. C best protects the codebase, because all replicas then read one result for both checks.
+- **Action:** ask the user, because A changes the protocol rule that a failed seat price read stays until restart, and no recorded decision covers that change.

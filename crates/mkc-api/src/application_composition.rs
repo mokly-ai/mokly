@@ -4,11 +4,6 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
-use mkc_billing::entitlements::DatabaseEntitlements;
-use mkc_billing::lifecycle::{BillingLifecycle, SubscriptionLifecycle};
-use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier};
-use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
-use mkc_billing::worker::worker::{BillingDeliveryWorker, DatabaseBillingDeliveryWorker};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
 use mkc_db::migration::{
@@ -26,7 +21,7 @@ use mkc_store_pg::runtime;
 use crate::agent_logins;
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
-use crate::billing::service::{BillingService, BillingServiceConfig, DatabaseBillingService};
+use crate::billing_services::BillingServices;
 use crate::builds::service::{BuildsApi, BuildsService};
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
@@ -94,48 +89,12 @@ impl ConfiguredApplicationFactory {
             store.clone(),
             runtime.clone(),
         )?;
-        let mut billing = None;
-        let mut billing_worker = None;
-        let mut seat_worker = None;
-        let mut billing_provider = None;
-        if let Some(config) = &settings.billing {
-            let providers = self.billing.create(config)?;
-            let prices = Arc::new(
-                ProviderPriceVerifier {
-                    provider: providers.price_provider,
-                }
-                .verify(),
-            );
-            billing_provider = Some(providers.provider.clone());
-            billing = Some(Arc::new(DatabaseBillingService::new(
-                store.clone(),
-                runtime.clone(),
-                providers.provider.clone(),
-                providers.verifier,
-                prices.clone(),
-                BillingServiceConfig {
-                    app_origin: settings.app_origin.clone(),
-                },
-            )) as Arc<dyn BillingService>);
-            billing_worker = Some(Arc::new(DatabaseBillingDeliveryWorker::new(
-                store.clone(),
-                runtime.clone(),
-                providers.provider.clone(),
-                prices.identities(),
-            )) as Arc<dyn BillingDeliveryWorker>);
-            if let Some(price_ids) = prices.identities() {
-                seat_worker = Some(Arc::new(DatabaseSeatReconciler::new(
-                    store.clone(),
-                    runtime.clone(),
-                    providers.provider,
-                    price_ids,
-                )) as Arc<dyn SeatReconciler>);
-            }
-        }
-        let billing_lifecycle: Arc<dyn BillingLifecycle> = Arc::new(SubscriptionLifecycle {
-            store: store.clone(),
-            provider: billing_provider,
-        });
+        let billing = BillingServices::create(
+            self.billing.as_ref(),
+            &settings,
+            store.clone(),
+            runtime.clone(),
+        )?;
         let readiness: &dyn MigrationStatusFactory = &PooledMigrationStatusFactory;
         let health: Arc<dyn HealthCheck> = Arc::new(DatabaseHealth {
             migrations: readiness
@@ -170,8 +129,8 @@ impl ConfiguredApplicationFactory {
             store: store.clone(),
             runtime: runtime.clone(),
             mailer,
-            entitlements: Arc::new(DatabaseEntitlements),
-            billing: billing_lifecycle,
+            entitlements: billing.entitlements.clone(),
+            billing: billing.lifecycle,
             preview_workspace: settings.preview_sign_in.as_ref().map(|config| {
                 PreviewWorkspacePlan {
                     email: config.email.clone(),
@@ -214,12 +173,13 @@ impl ConfiguredApplicationFactory {
                 agent_sessions: Arc::new(AgentSessionsService {
                     store: store.clone(),
                     runtime: runtime.clone(),
+                    entitlements: billing.entitlements,
                 }),
                 auth: auth.clone(),
                 platform,
                 health,
                 github: integration.service,
-                billing,
+                billing: billing.service,
                 access: publishing.access,
                 viewer: publishing.viewer,
                 preview_hash_slots: Default::default(),
@@ -228,8 +188,10 @@ impl ConfiguredApplicationFactory {
             check_worker: integration.checks,
             build_worker: integration.build_worker,
             build_reconciler: integration.reconciler,
-            billing_worker,
-            seat_worker,
+            billing_worker: billing.delivery_worker,
+            overage_worker: billing.overage_worker,
+            overage_verifier: billing.overage_verifier,
+            seat_worker: billing.seat_worker,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

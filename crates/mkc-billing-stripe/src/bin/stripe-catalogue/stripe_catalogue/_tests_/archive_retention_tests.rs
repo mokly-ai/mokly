@@ -11,7 +11,7 @@ use unimock::{MockFn, Unimock, matching};
 use super::archive_support::{archiver, current_prices, linked_price, run_id};
 use super::fixtures::{catalogue, price, product};
 use crate::stripe_catalogue::archive::CatalogueArchive;
-use crate::stripe_catalogue::decision::REPLACED_PRICE_METADATA;
+use crate::stripe_catalogue::price_fields::REPLACED_PRICE_METADATA;
 use crate::stripe_catalogue::report::ReportLine;
 
 const CREATED: i64 = 1_000;

@@ -10,9 +10,11 @@ use mkc_store_interface::github_state::DeliveryStatus;
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{ErrorResultExt, Result};
+use crate::overage_price::OverageVerification;
 use crate::prices::VerifiedPriceIds;
+use crate::retry::{ATTEMPT_LIMIT, billing_due_at};
 
-use super::retry::{AttemptError, due_at};
+use super::retry::AttemptError;
 
 /// One-step durable billing delivery worker.
 #[unimock::unimock(api = BillingDeliveryWorkerMock)]
@@ -27,6 +29,7 @@ pub struct DatabaseBillingDeliveryWorker {
     pub(super) runtime: Arc<dyn Runtime>,
     pub(super) provider: Arc<dyn BillingProvider>,
     pub(super) prices: Option<VerifiedPriceIds>,
+    pub(super) overage: OverageVerification,
 }
 
 impl DatabaseBillingDeliveryWorker {
@@ -42,7 +45,14 @@ impl DatabaseBillingDeliveryWorker {
             runtime,
             provider,
             prices,
+            overage: OverageVerification::disabled(),
         }
+    }
+
+    /// Use the shared overage verification state for webhook normalization.
+    pub fn with_overage_verification(mut self, overage: OverageVerification) -> Self {
+        self.overage = overage;
+        self
     }
 
     fn failed(&self, delivery: &BillingDelivery, error: &AttemptError) -> Result<()> {
@@ -56,12 +66,12 @@ impl DatabaseBillingDeliveryWorker {
                 if current.lease != delivery.lease || current.status != DeliveryStatus::Processing {
                     return Ok(());
                 }
-                current.status = if policy.terminal || current.attempts >= 8 {
+                current.status = if policy.terminal || current.attempts >= ATTEMPT_LIMIT {
                     DeliveryStatus::Failed
                 } else {
                     DeliveryStatus::Pending
                 };
-                current.due_at = due_at(now, current.attempts, policy.retry_after);
+                current.due_at = billing_due_at(now, current.attempts, policy.retry_after);
                 current.lease = None;
                 current.lease_until = None;
                 current.last_failure = Some(policy.category);

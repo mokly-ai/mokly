@@ -1,5 +1,6 @@
 //! Authenticated billing reads, hosted sessions, and durable webhook acceptance.
 
+pub(crate) mod agent_pool;
 mod checkout;
 mod checkout_input;
 pub(crate) mod error;

@@ -2094,7 +2094,7 @@
           "Workspace"
         ],
         "summary": "Delete a workspace after name confirmation.",
-        "description": "A live subscription is canceled before deletion. Unconfigured billing returns `operation-unavailable`; a provider outage returns `unavailable` and leaves the workspace unchanged.",
+        "description": "Mokly closes overage before canceling a live subscription with a final invoice. Unconfigured billing returns `operation-unavailable`. An active overage delivery attempt or provider outage returns `unavailable` so deletion can be retried.",
         "operationId": "deleteWorkspace",
         "parameters": [
           {
@@ -4069,6 +4069,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -4156,6 +4157,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -4505,6 +4507,7 @@
           }
         },
         "x-reasons": [
+          "agent-minutes-spent",
           "csrf-rejected",
           "internal-error",
           "not-found",
@@ -5505,7 +5508,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read the workspace's plan, seats and subscription.",
+        "summary": "Read the workspace's plan, seats, subscription and agent pool.",
         "description": "Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.",
         "operationId": "getBilling",
         "parameters": [
@@ -5538,6 +5541,85 @@
           }
         },
         "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/billing/agent-overage-limit": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Set the workspace's agent overage limit.",
+        "description": "Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.",
+        "operationId": "setAgentOverageLimit",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentOverageLimit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated agent pool.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPool"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
           "internal-error",
           "not-found",
           "operation-unavailable",
@@ -6588,6 +6670,137 @@
           "refused"
         ]
       },
+      "AgentMinutesSpent": {
+        "type": "object",
+        "description": "The session allowance of a workspace that cannot start more sandbox time.",
+        "required": [
+          "plan",
+          "resetsAt",
+          "minutes"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "Plan whose session minutes are spent."
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time when the allowance resets."
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Included session minutes in the spent allowance.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentPool": {
+        "type": "object",
+        "description": "Included agent use and overage of the current pool period.",
+        "required": [
+          "plan",
+          "periodStart",
+          "resetsAt",
+          "secondsIncluded",
+          "secondsUsed",
+          "minutesIncluded",
+          "minutesUsed",
+          "creditsIncludedCents",
+          "creditsUsedCents",
+          "creditsLeftCents",
+          "overageSpentCents",
+          "overageLimitCents",
+          "minutesSpent",
+          "creditsLow",
+          "creditsSpent"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "secondsUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsIncludedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsUsedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsLeftCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageSpentCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageLimitCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesSpent": {
+            "type": "boolean"
+          },
+          "creditsLow": {
+            "type": "boolean"
+          },
+          "creditsSpent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentSession": {
         "type": "object",
         "required": [
@@ -6916,6 +7129,7 @@
           "plan",
           "seats",
           "subscription",
+          "agentPool",
           "manageable",
           "checkoutAvailable"
         ],
@@ -6943,9 +7157,12 @@
               }
             ]
           },
+          "agentPool": {
+            "$ref": "#/components/schemas/AgentPool"
+          },
           "manageable": {
             "type": "boolean",
-            "description": "Whether the caller may start Checkout or open the Portal."
+            "description": "Whether the caller may start Checkout, open the Portal, or set the overage limit."
           },
           "checkoutAvailable": {
             "type": "boolean",
@@ -7977,6 +8194,57 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-minutes-spent"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentMinutesSpent"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
                       "slug-taken",
                       "slug-reserved"
                     ],
@@ -8243,6 +8511,7 @@
         },
         "additionalProperties": false,
         "x-reasons": [
+          "agent-minutes-spent",
           "already-member",
           "build-already-active",
           "build-already-published",
@@ -9073,6 +9342,7 @@
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "agentMinutesSpent",
           "version"
         ],
         "properties": {
@@ -9133,6 +9403,17 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -9245,6 +9526,7 @@
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "agentMinutesSpent",
           "version",
           "canonicalSlug",
           "canonicalWorkspaceSlug"
@@ -9307,6 +9589,17 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -10118,6 +10411,22 @@
           }
         ],
         "description": "A new personal credential, with subscription support."
+      },
+      "SetAgentOverageLimit": {
+        "type": "object",
+        "description": "The new limit in whole US dollars.",
+        "required": [
+          "limitUsd"
+        ],
+        "properties": {
+          "limitUsd": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
       },
       "SetWorkspaceAgentLogin": {
         "oneOf": [

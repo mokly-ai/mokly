@@ -844,6 +844,12 @@ active attempts first.
 
 ## Billing Activation
 
+Set the Stripe Dashboard invoice finalization grace for subscription invoices
+to **1 hour** in test mode for main-preview. The API's
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS` uses the billing release value
+`finalizationGraceSeconds`, which defaults to `3600`. Keep the value the
+same in the Dashboard and API.
+
 On 2026-10-30 the operator enabled billing in main-preview, in the Stripe test
 mode of `acct_1UI7K0POK3tj6dqE`:
 

@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import type { Billing, Build, Installation, Workspace } from "../api/types";
 import type { SettingsContextValue } from "../settings/context";
 
+import { emptyAgentPool } from "./agent-pool-fixture";
 import { answers } from "./resource-doubles";
 
 /**
@@ -32,6 +33,7 @@ const free: Billing = {
   plan: "free",
   seats,
   subscription: null,
+  agentPool: emptyAgentPool("free", 3),
   manageable: true,
   checkoutAvailable: true,
 };
@@ -46,6 +48,7 @@ const team: Billing = {
     cancelAtPeriodEnd: false,
     paymentFailedAt: null,
   },
+  agentPool: emptyAgentPool("team", 3),
   manageable: true,
   checkoutAvailable: false,
 };

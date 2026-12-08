@@ -10,7 +10,7 @@ use crate::stripe_catalogue::archive_decision::{
     ArchiveProductDecision, RetentionDecision, assemble_replacement_chain, decide_archive_product,
     decide_retention,
 };
-use crate::stripe_catalogue::decision::REPLACED_PRICE_METADATA;
+use crate::stripe_catalogue::price_fields::REPLACED_PRICE_METADATA;
 
 #[test]
 fn archive_requires_exactly_one_active_product() {
