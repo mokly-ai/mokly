@@ -46,6 +46,19 @@ async fn locked(fixture: &Fixture) -> (Uuid, Box<dyn TokenLock>) {
     (grant, lock)
 }
 
+/// The sealed tokens of the grant `id`, with their key ID and save time.
+fn sealed(fixture: &Fixture, grant: Uuid) -> (String, Vec<u8>, DateTime<Utc>) {
+    github_user_tokens::table
+        .find(grant)
+        .select((
+            github_user_tokens::secret_key_id,
+            github_user_tokens::secret,
+            github_user_tokens::saved_at,
+        ))
+        .first(&mut fixture.connection())
+        .unwrap()
+}
+
 fn row(fixture: &Fixture, grant: Uuid) -> (DateTime<Utc>, Option<Uuid>) {
     github_user_tokens::table
         .find(grant)
@@ -138,5 +151,22 @@ async fn a_save_is_superseded_and_writes_nothing_when_the_grant_changed() {
     assert_eq!(
         exposed(&stored_tokens(&fixture, grant).unwrap()),
         exposed(&old())
+    );
+
+    let (grant, mut lock) = locked(&fixture).await;
+    diesel::update(github_user_tokens::table.find(grant))
+        .set(github_user_tokens::secret_key_id.eq("dropped-key"))
+        .execute(&mut fixture.connection())
+        .unwrap();
+    let unopened = sealed(&fixture, grant);
+    let saved = lock.save(&old(), &new()).await;
+    assert!(
+        matches!(saved, Err(LoginStoreError::Superseded)),
+        "a seal that no key opens"
+    );
+    assert_eq!(
+        sealed(&fixture, grant),
+        unopened,
+        "a seal that no key opens"
     );
 }

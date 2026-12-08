@@ -1,10 +1,11 @@
 //! Deterministic GitHub service collaborators implemented through unimock.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use mkc_auth::runtime::{RuntimeMock, hash};
+use mkc_auth::runtime::{Runtime, RuntimeMock, hash};
 use mkc_auth::service::Identity;
 use mkc_auth::session_policy;
 use mkc_domain::ids::{InstallationId, OrganizationId, RepositoryId, UserId};
@@ -118,26 +119,37 @@ pub(super) fn read_service(queries: Unimock) -> GitHubService {
     service
 }
 
+/// A runtime whose clock reads `now()` until `moved` is set, and one minute
+/// later after that.
+pub(super) fn moving_runtime(moved: Arc<AtomicBool>) -> Arc<dyn Runtime> {
+    Arc::new(
+        Unimock::new((
+            RuntimeMock::now
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| {
+                    if moved.load(Ordering::SeqCst) {
+                        now() + TimeDelta::minutes(1)
+                    } else {
+                        now()
+                    }
+                })),
+            RuntimeMock::id
+                .some_call(matching!())
+                .returns(Uuid::from_u128(20))
+                .at_least_times(0),
+            RuntimeMock::secret
+                .some_call(matching!())
+                .answers(&|_| Ok("c".repeat(64)))
+                .at_least_times(0),
+        ))
+        .no_verify_in_drop(),
+    )
+}
+
 pub(super) fn pure() -> GitHubService {
     GitHubService {
         store: Arc::new(Unimock::new(())),
-        runtime: Arc::new(
-            Unimock::new((
-                RuntimeMock::now
-                    .some_call(matching!())
-                    .returns(now())
-                    .at_least_times(0),
-                RuntimeMock::id
-                    .some_call(matching!())
-                    .returns(Uuid::from_u128(20))
-                    .at_least_times(0),
-                RuntimeMock::secret
-                    .some_call(matching!())
-                    .answers(&|_| Ok("c".repeat(64)))
-                    .at_least_times(0),
-            ))
-            .no_verify_in_drop(),
-        ),
+        runtime: moving_runtime(Arc::new(AtomicBool::new(false))),
         identities: Arc::new(Unimock::new(())),
         repositories: Arc::new(Unimock::new(())),
         tokens: Arc::new(Unimock::new(())),

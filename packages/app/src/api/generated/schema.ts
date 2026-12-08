@@ -4855,7 +4855,7 @@ export interface operations {
     listStartBranches: {
         parameters: {
             query?: {
-                /** @description Keep the names that contain this text, ignoring case. */
+                /** @description Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters. */
                 search?: string;
                 cursor?: string;
                 limit?: number;

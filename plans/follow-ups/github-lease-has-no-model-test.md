@@ -1,0 +1,40 @@
+# GitHub lease has no model test
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from finding 1201 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`. It is the blocked wider fix D of its check.
+- **Location:** `crates/mkc-api/src/model_gateway/token_lease.rs`, `crates/mkc-store-pg/src/github_token.rs:82-121`, `crates/mkc-api/src/model_gateway/_tests_/lease_tests.rs`, `crates/mkc-api/src/model_gateway/_tests_/save_tests.rs`.
+- **Reason:** A test for a class of behaviour, here every order of takes, saves and releases, needs the user's approval.
+
+- **Terms:**
+  - **Grant:** a member's kept GitHub App user token with its refresh token and expiry. Mokly keeps it sealed in the table `github_user_tokens`.
+  - **Lease:** the rotation right of a grant. It is a random holder ID and an end five minutes after the take, kept on the grant's row.
+  - **Model test:** a test that runs many seeded random orders of operations against the real store and a simple model. It compares the two after each step.
+- **Background:**
+  - The page `docs/sidecar-stores.md` of `Firna-AI/agent-runner`, at the commit `d0ea2631781f811a6d53f8d9af26a89a3a73d5b9` that `Cargo.toml:40-42` pins, lists the guarantees of a login store. Each login has one refresh at a time across every gateway. A wait for the right of a gone login reports the login as superseded.
+  - The lease code takes, releases and saves under conditions on the row: the holder, the end of the lease, and the refusal mark.
+  - The review of 2026-12-08 found two of these conditions with no test. It added an example for each in `lease_tests.rs`.
+  - The test at `lease_tests.rs:86` now also lets the older holder release after a take-over. It asserts that the newer holder keeps the lease.
+  - The test at `lease_tests.rs:119` waits for a gone grant in four cases:
+    - an absent grant,
+    - a marked grant,
+    - a store with no GitHub settings,
+    - an ID that is not a UUID.
+- **Problem:** Example tests cover only the orders that someone wrote down. A later change to a condition can break an order that no example covers, and the suite still passes.
+- **Impact if no action:** A lost holder condition lets two replicas refresh one grant. GitHub refuses the second use of the spent refresh token, the store marks the grant, and the member must sign in again.
+- **Root question:** Should the suite prove the lease guarantees over every order of operations, or only over the orders that the example tests name?
+- **Options:**
+  - **A.** Keep the example tests only. Add a new example when a review finds a new order. Effort: Small.
+  - **B.** Add one seeded model test of the lease against Postgres. It runs random sequences of take, release, save, mark and clock moves for two or three holders. After each step it compares the row with a model. It prints the seed of a failing run. Effort: Medium.
+- **Left out:**
+  - A mutation-test run in the gate, because `cargo-mutants` cannot drop a Diesel `.filter`, and a new gate needs the user.
+  - A shared suite of agent-runner for every backend store, because the agent-runner repository does not offer one.
+  - A mock-store test, because a mock cannot run the SQL conditions.
+- **Wider fix:** B. It covers each condition of the lease, also one that a later change adds.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: a change of the same take. When its option C lands, the model must follow the grace of the take-over.
+  - `plans/follow-ups/store-rows-lack-round-trip-tests.md`: the same class of question, a test for a class that needs the user's approval.
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
+- **Recommendation:** B. The lease is the one guard against a spent refresh token, and the model test is small next to the cost of a lost grant.
+- **Action:** ask the user, because B is a test for a class of behaviour, and such a test needs the user's approval.

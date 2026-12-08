@@ -94,9 +94,12 @@ rotation right is a lease on the grant's row: a random holder ID and an end
 five minutes after the take. A wait reads again after a delay that grows to
 at most one second, and a stopped wait gives back any lease that it took. The
 save locks the row, compares the stored tokens and the holder, and writes the
-new tokens in one transaction; a failed save keeps the right. The renewal list
-names each unmarked grant whose newest tokens are older than 30 days. A
-refusal report for a GitHub login marks its grant.
+new tokens in one transaction. A failed save keeps the right only until the
+lease ends, five minutes after the take. When a database outage lasts past
+that end, another replica can take the lease. Its refresh with the spent
+refresh token is refused, the grant is marked, and the member signs in again.
+The renewal list names each unmarked grant whose newest tokens are older than
+30 days. A refusal report for a GitHub login marks its grant.
 
 The revocation store lets a token start a request only while its
 `agent_turns` row has the token's digest, no revocation and no end. A

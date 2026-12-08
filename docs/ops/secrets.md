@@ -392,14 +392,22 @@ initial provisioning, imports, overlap, rollout and the real build proof.
 
 ## Agent Login Encryption Keys
 
-The API uses `MKC_SECRET_KEYS` to encrypt stored agent logins. The value is a
-comma-separated list of `keyId:base64url` pairs. Each key contains 32 random
-bytes encoded as base64url without padding. Use a unique ID for each key.
-The first key seals new values. All listed keys can open values that they sealed.
+The API uses the key list `MKC_SECRET_KEYS` in these ways:
 
-The API also derives the keys that sign and check the turn tokens of the
-model gateway from this list. The first key signs new turn tokens, and the
-first two keys check them. Without the list, the API serves no model gateway.
+- It seals the stored agent logins. Without the list, every
+  [login route](../protocol/cloud/agent-logins.md#routes) answers
+  `operation-unavailable`.
+- It seals the GitHub user token that GitHub sign-in and the GitHub connection
+  keep. Without the list, a sign-in or a connection keeps no token, as
+  [GitHub sign-in](../protocol/cloud/github-sign-in.md#web-flow) says.
+- It gives the keys that sign and check the turn tokens of the model gateway.
+  The first key signs new turn tokens, and the first two keys check them.
+  Without the list, the API serves no model gateway.
+
+The value is a comma-separated list of `keyId:base64url` pairs. Each key
+contains 32 random bytes encoded as base64url without padding. Use a unique ID
+for each key. The first key seals new values. All listed keys can open values
+that they sealed.
 
 Let [Foundation](./foundation.md) create the stable secret IDs and grant each
 environment's API service account access to its own ID.

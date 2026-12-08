@@ -1,12 +1,18 @@
 //! The rotation lease of a grant: one holder at a time across every replica.
 //!
 //! A lease is a random holder ID and an end five minutes after the take, kept
-//! on the grant's row, so it outlives a short database outage. A take is one
-//! conditional update that succeeds when no lease holds the unmarked grant or
-//! the lease has passed its end. A wait reads again after a delay that grows
-//! to at most one second, until it takes the lease; the gateway stops it at
-//! its own limit. A taken lease gives itself back when it is dropped, also
-//! when the wait that took it was stopped before it could hand it over.
+//! on the grant's row, so it outlives a short database outage. The right
+//! holds only until that end: when an outage lasts past it, another replica
+//! can take the lease while a failed save still waits. Its refresh with the
+//! spent refresh token is refused, the grant is marked, and the member signs
+//! in again.
+//!
+//! A take is one conditional update that succeeds when no lease holds the
+//! unmarked grant or the lease has passed its end. A wait reads again after a
+//! delay that grows to at most one second, until it takes the lease; the
+//! gateway stops it at its own limit. A taken lease gives itself back when it
+//! is dropped, also when the wait that took it was stopped before it could
+//! hand it over.
 
 use std::sync::Arc;
 use std::time::Duration;

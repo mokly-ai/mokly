@@ -39,17 +39,19 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - A route proposes a free branch name for the New branch dialog, and the
   start of an agent branch takes that name back, as
   [Agent branches](./agent-sessions.md#agent-branches) says.
-- `GET /v1/projects/{projectId}/start-branches` lists the branches that a
-  start can take, for the Start from list of the
-  [New branch dialog](./viewer-chrome-agent.md#new-branch).
+- `GET /v1/projects/{projectId}/start-branches` lists the branches that the
+  Start from list of the
+  [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
 - The list gives the default branch of the project's linked repository first.
-  Then come the other branches of that repository that GitHub holds, newest
-  change first, then by name.
+  Then come the other branches of that repository that the API observed and
+  that GitHub did not delete, newest change first, then by name.
 - Each row gives the branch's `name`, and `default`, which says whether it is
   the default branch. Its `updatedAt` gives the time at which the API last
   saw a change of the branch.
 - `updatedAt` is null for a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
+  `search` holds 1 to 2048 UTF-8 bytes after one URL decode, with no control
+  characters. Another value gets `validation-failed`.
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.

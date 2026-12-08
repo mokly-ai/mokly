@@ -47,10 +47,9 @@ owns what the panel shows and does.
 - When the bar names no branch of the repository, such as on a pull request
   from a fork, on "This build" or on "This project", the start branch is the
   default branch, and the list has no "This branch" row.
-- The Start from list holds the repository's default branch and each other
-  branch of the bar's branch selector that is on GitHub, as the
-  [start branches route](./agent-sessions-routes.md) gives them. The search
-  field searches through that route.
+- The Start from list takes its branches from the
+  [start branches route](./agent-sessions-routes.md). The search field
+  searches through that route.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.

@@ -4,7 +4,11 @@
 //! grant exists with no refusal mark, this right holds its lease, and the
 //! stored tokens are the ones that the save replaces. Otherwise it writes
 //! nothing and reports the save as superseded. It returns after the commit,
-//! and keeps the lease; a failed save keeps the right for another attempt.
+//! and keeps the lease. A failed save keeps the right for another attempt,
+//! but only until the lease ends, five minutes after the take. When a
+//! database outage lasts past that end, another replica can take the lease.
+//! Its refresh with the spent refresh token is refused, the grant is marked,
+//! and the member signs in again.
 
 use std::sync::Arc;
 

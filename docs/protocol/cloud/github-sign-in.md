@@ -73,7 +73,8 @@ turn's starter.
 
 The stable numeric GitHub user ID is unique, and each Mokly user may link one
 GitHub identity. For a returning identity, keep its existing Mokly user even
-if GitHub email or login changes; update the displayed GitHub login only.
+if GitHub email or login changes. Update only the displayed GitHub login and
+the GitHub display name.
 For an unlinked identity signing in without an authenticated actor, match the
 verified primary normalized email to the existing magic-link user or create
 that user. Email uniqueness, identity insert and session issue commit

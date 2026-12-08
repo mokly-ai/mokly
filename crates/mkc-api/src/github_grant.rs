@@ -37,11 +37,15 @@ impl GrantBinding {
         }
     }
 
+    /// The associated data of the seal. It names every field, so a field
+    /// left out of the text is an unused binding.
     fn associated_data(self) -> String {
-        format!(
-            "mokly/github-user-token/v1/{}/{}/{}",
-            self.id, self.user.0, self.github_user
-        )
+        let Self {
+            id,
+            user,
+            github_user,
+        } = self;
+        format!("mokly/github-user-token/v1/{id}/{}/{github_user}", user.0)
     }
 }
 

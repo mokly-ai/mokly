@@ -107,15 +107,16 @@ of any role. Public visibility alone never grants it.
   API can use the reader's token. When it cannot, the Agent tab and the New
   branch dialog ask the reader to sign in with GitHub again. Reason: such a
   reader then finds the way back to the panel.
-- The project read's `repositoryConnected` tells the app whether Mokly can
-  use the project's repository. It is true for a linked repository that an
-  installation still selects, on an installation that is connected, not
-  suspended and bound to the project's workspace.
-- A project whose `repositoryConnected` is false, such as a project with no
-  linked repository or with no installation of the GitHub App on its
-  repository, shows no + and no Agent tab, as for a reader without GitHub.
-  Decision: the same as for a reader without GitHub, rather than a dialog
+- The project read's `repositoryConnected` reports the
+  [repository access rule](./github-app.md#repository-access). A project whose
+  `repositoryConnected` is false shows no + and no Agent tab, as for a reader
+  without GitHub. Decision: the same as for a reader without GitHub, rather than a dialog
   that names what is missing, or a refusal with a code of its own.
+- In a deployment without the key that seals agent logins, the app shows no +
+  and no Agent tab. The
+  [configuration answer](./rest-api-surface.md#configuration-answer) of such a
+  deployment says `agentLogins: false`. Reason: no turn can run there, and a
+  sign-in keeps no token, so the sign-in notice would never clear.
 
 ## Limits
 
@@ -203,8 +204,3 @@ reader of the session sees the new name on its next read, as the
 The panel reads the branch, the session and its events through the
 [routes](./agent-sessions-routes.md) after each notice. A notice that the
 panel missed loses nothing, because the events read in sequence order.
-
-## Routes
-
-[Agent sessions: routes](./agent-sessions-routes.md) defines the REST routes
-of agent branches, their sessions and their start branches.

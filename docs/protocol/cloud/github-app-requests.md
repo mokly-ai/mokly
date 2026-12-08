@@ -56,8 +56,8 @@ with `git` and `gh` in its branch sandbox.
 - A turn whose starter has no token that Mokly can use gets no GitHub token.
   So `git` and `gh` get no GitHub access in that turn.
 - Outside a turn, `git` and `gh` get no GitHub access.
-- [GitHub sign-in](./github-sign-in.md#web-flow) keeps the user token of each
-  member, encrypted.
+- [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a
+  member's user token.
 - A user token reaches each repository where the App is installed and the
   member has access. It can push only where both the App and the member can
   write.

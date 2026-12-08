@@ -1,9 +1,10 @@
 //! The grant that a GitHub sign-in keeps, with mocked collaborators.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use chrono::TimeDelta;
-use mkc_github_interface::identity::{Email, IdentitiesMock, UserGrant};
+use mkc_github_interface::identity::{Email, IdentitiesMock, OAuthCode, UserGrant};
 use mkc_store_interface::github_identity::GitHubIdentitiesMock;
 use mkc_store_interface::github_token::{GitHubTokenWrite, GitHubTokensMock, StoredGitHubToken};
 use mkc_store_interface::integration::IntegrationsMock;
@@ -19,7 +20,7 @@ use crate::github::service::{GitHubIntegration, GitHubService};
 use crate::github_grant;
 use crate::secret_sealing::KeyRing;
 
-use super::support::{USER, flow, github_user, now, service, user, user_grant};
+use super::support::{USER, flow, github_user, moving_runtime, now, service, user, user_grant};
 
 /// The ID that the runtime gives the kept grant.
 const KEPT: Uuid = Uuid::from_u128(20);
@@ -41,6 +42,8 @@ fn key_ring() -> Arc<KeyRing> {
 }
 
 /// A sign-in service of a returning member whose grant writes go to `writes`.
+///
+/// Its clock moves one minute when GitHub answers the code exchange.
 fn signing_in(
     grant: UserGrant,
     writes: Option<Arc<Mutex<Vec<StoredGitHubToken>>>>,
@@ -93,10 +96,15 @@ fn signing_in(
         None => Unimock::new(sign_in),
     };
     let mut service = service(queries);
+    let moved = Arc::new(AtomicBool::new(false));
+    service.runtime = moving_runtime(moved.clone());
     service.identities = Arc::new(Unimock::new((
         IdentitiesMock::exchange
             .some_call(matching!(_))
-            .returns(Ok(grant)),
+            .answers_arc(Arc::new(move |_, _: &OAuthCode| {
+                moved.store(true, Ordering::SeqCst);
+                Ok(grant.clone())
+            })),
         IdentitiesMock::user
             .some_call(matching!(_))
             .returns(Ok(github_user())),

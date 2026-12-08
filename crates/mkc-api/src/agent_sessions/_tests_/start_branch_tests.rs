@@ -146,6 +146,13 @@ async fn pages_follow_the_order_and_a_search_keeps_the_names_that_contain_its_te
         (names(&third), &third["nextCursor"]),
         (vec!["release"], &Value::Null)
     );
+    let default_only = fixture.response(member("?limit=1"), 200).await;
+    assert_eq!(names(&default_only), ["main"]);
+    let cursor = default_only["nextCursor"].as_str().unwrap();
+    let after_default = fixture
+        .response(member(&format!("?limit=1&cursor={cursor}")), 200)
+        .await;
+    assert_eq!(names(&after_default), ["Feature/Upper"]);
 
     let searched = fixture
         .response(member("?search=FEATURE&limit=1"), 200)

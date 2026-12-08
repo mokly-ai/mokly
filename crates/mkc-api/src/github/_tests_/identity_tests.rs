@@ -20,6 +20,8 @@ fn writes() -> impl Clause {
             .answers(&|_, link| {
                 assert_eq!(link.github_user_id, 1);
                 assert_eq!(link.user_id, USER);
+                assert_eq!(link.login, "octocat");
+                assert_eq!(link.name.as_deref(), Some("monalisa octocat"));
                 Ok(())
             }),
         IntegrationsMock::save_integration
