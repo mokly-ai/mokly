@@ -109,7 +109,7 @@ pub enum DependencyFailure {
 /// Infrastructure errors retain their original type.
 #[derive(Debug, Error)]
 pub enum InternalError {
-    /// A projected filesystem path cannot be encoded in a bundle cache key.
+    /// A request cannot be encoded in a bundle cache key or a PostCSS result key.
     #[error("JSON conversion failed: {source}")]
     Json {
         /// Original JSON failure.

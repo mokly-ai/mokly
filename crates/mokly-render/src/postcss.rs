@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
-use mokly_model::material::digest;
 use mokly_sidecar::error::Error;
 use mokly_sidecar::methods::{Call, ProcessCss};
 use mokly_sidecar::pool::SidecarPool;
@@ -19,7 +18,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::dependency_usage::DependencyUsage;
 use crate::error::{RenderError, Result};
 use crate::leases::ContextLease;
-use crate::postcss_cache::{CssCache, CssRecord};
+use crate::postcss_cache::{CssCache, CssRecord, result_key};
 use crate::postcss_read_inventory::ModuleDigests;
 use crate::postcss_turns::Turns;
 use crate::side::SideInputs;
@@ -103,8 +102,8 @@ impl PostCss {
             },
         }
     }
-    /// The effective input is the source path, its pruned text, and the module, so the
-    /// same file under another module is a distinct input of the context.
+    /// The effective input is the whole sidecar request, so the same file under another
+    /// module is a distinct input of the context.
     fn process_input(
         &self,
         module: &str,
@@ -114,14 +113,11 @@ impl PostCss {
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> Result<ProcessedCss> {
-        let key = format!(
-            "{}:{module}:{path}:{}",
-            self.side.context,
-            digest(source.as_bytes())
-        );
+        let request = self.process_request(module, path, source);
+        let key = result_key(&request)?;
         let mut record = match self.cached(&key) {
             Some(record) => record,
-            None => self.request(&key, module, path, source)?,
+            None => self.request(&key, request)?,
         };
         postcss_nested::validate(&postcss_nested::Input {
             tree,
@@ -180,7 +176,7 @@ impl PostCss {
     }
 
     /// Wait for this context's turn, then reuse a result or a failure that arrived meanwhile.
-    fn request(&self, key: &str, module: &str, path: &str, source: &str) -> Result<CssRecord> {
+    fn request(&self, key: &str, request: ProcessCss) -> Result<CssRecord> {
         let mut turn = self.turns.take();
         if let Some(record) = self.cached(key) {
             return Ok(record);
@@ -190,7 +186,7 @@ impl PostCss {
                 source: CssError::Runtime { source },
             });
         }
-        let result = match self.process_css(module, path, source) {
+        let result = match self.process_css(request) {
             Ok(result) => result,
             Err(error) => {
                 if let Some(diagnostic) = error.diagnostic() {
@@ -211,11 +207,10 @@ impl PostCss {
         Ok(record)
     }
 
-    /// A load failure of the module names the `postcss` setting of its part.
-    #[tracing::instrument(name = "css.postcss", skip_all, err)]
-    fn process_css(&self, module: &str, path: &str, source: &str) -> Result<Css> {
-        self.lease.begin_use();
-        let call = Call::ProcessCss(ProcessCss {
+    /// The sidecar request that transforms `source` at `path` with the PostCSS module
+    /// `module` in the context of this side.
+    fn process_request(&self, module: &str, path: &str, source: &str) -> ProcessCss {
+        ProcessCss {
             repository_roots: self
                 .side
                 .repository_roots
@@ -228,11 +223,20 @@ impl PostCss {
             postcss: module.into(),
             source_path: path.into(),
             text: source.into(),
-        });
-        let result = match self.pool.request(call) {
+        }
+    }
+
+    /// A load failure of the module names the `postcss` setting of its part.
+    #[tracing::instrument(name = "css.postcss", skip_all, err)]
+    fn process_css(&self, request: ProcessCss) -> Result<Css> {
+        self.lease.begin_use();
+        let setting = self
+            .modules
+            .get(&request.postcss)
+            .map_or("postcss", String::as_str);
+        let result = match self.pool.request(Call::ProcessCss(request)) {
             Ok(result) => result.into_css(),
             Err(Error::Postcss { source }) => {
-                let setting = self.modules.get(module).map_or("postcss", String::as_str);
                 return Err(RenderError::Css {
                     source: CssError::Runtime {
                         source: source.diagnostic_for(setting),
@@ -270,3 +274,7 @@ mod postcss_lock_tests;
 #[cfg(test)]
 #[path = "_tests_/postcss_failure_tests.rs"]
 mod postcss_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/postcss_key_tests.rs"]
+mod postcss_key_tests;
