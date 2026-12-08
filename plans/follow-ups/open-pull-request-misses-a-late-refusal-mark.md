@@ -8,7 +8,7 @@
   - `crates/mkc-api/src/agent_sessions/pull_request/service.rs:99`, the first read of the reader's usable grant.
   - `crates/mkc-api/src/github_token_source.rs:17`, `GitHubTokenError`, which has one internal variant.
   - `crates/mkc-api/src/model_gateway/token_source.rs:25`, `GatewayTokenSource`.
-  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:126`, the token source double, and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:27`, the test of the answers after a token failure.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:126`, the token source double, and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, the test of the answers after a token failure.
   - `Firna-AI/agent-runner` at `30e0f6be998e4d3e049f0318bc14d904916dfee2`: `crates/runner-sidecar/src/oauth/rotation.rs:76-89` (`OAuth::github`, which turns every select error into `LoginUnavailable`) and `:186-193` (a refused refresh starts the report and returns), `crates/runner-sidecar/src/oauth/report.rs:9-16` (the report runs in the background), `crates/runner-sidecar/src/error.rs:32-35` (the `LoginUnavailable` doc), `docs/credential-sidecar.md:254-256` and `docs/sidecar-stores.md:164-165`.
   - `Cargo.toml:40-42`, which pins `runner-receiver`, `runner-sidecar` and `runner-protocol` together at that commit.
 - **Reason:** The fix needs a change of `Firna-AI/agent-runner` and a new pin, and normal use rarely meets the case.
@@ -37,6 +37,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same reads of the grant. A grant that no listed key opens reads as usable, so Open pull request answers `unavailable` at every press. That item's option A writes the mark that `grant_refusal` reads.
+  - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: its option C deletes the token source double and runs the answer tests against the gateway. Option B here drops the route's second read of the grant, which two hook cases of that option test. Do B first, or both in one branch.
   - `plans/follow-ups/own-endpoint-destination-rule.md`: its option E changes the same agent-runner file, `crates/runner-sidecar/src/gateway.rs`, and moves the same pin. One agent-runner change and one pin move can serve both.
 - **Recommendation:** B. Only the gateway knows that GitHub refused the grant, so its answer should say so.
 - **Action:** fix after merge, apply B, because it needs an agent-runner change and a new pin, and the case is rare. The owner's approval of 2026-12-01 lets a separate workspace on `Firna-AI/agent-runner` make and merge the change that Mokly needs.

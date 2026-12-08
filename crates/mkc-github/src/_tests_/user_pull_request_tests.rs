@@ -20,7 +20,7 @@ fn a_user_pull_request_posts_the_members_token_and_the_body_and_decodes_the_answ
     let sent = Arc::new(Mutex::new(Vec::<Sent>::new()));
     let record = sent.clone();
     let github = client(Unimock::new(
-        HttpMock::send.next_call(matching!(_)).answers_arc(Arc::new(
+        HttpMock::send.some_call(matching!(_)).answers_arc(Arc::new(
             move |_, request: &Request| {
                 record.lock().unwrap().push((
                     request.method,
