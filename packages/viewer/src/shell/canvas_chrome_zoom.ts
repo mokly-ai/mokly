@@ -7,8 +7,10 @@
  * canvas instead. The canvas's own gestures take the input over the canvas,
  * and a frame's document forwards its own, so this listener leaves both. A
  * touch pinch keeps the page's zoom: Safari sends it as the same gesture
- * events, so the listener leaves each gesture while two fingers touch the
- * screen.
+ * events, and a trackpad sends no touch events, so the listener leaves each
+ * gesture that starts while a finger touches the screen. The first finger's
+ * `touchstart` comes before the gesture, whichever order the second finger's
+ * `touchstart` and the `gesturestart` take.
  */
 
 import {
@@ -35,9 +37,11 @@ function touchCount(event: Event): number {
 
 /**
  * Bind the zoom input of the chrome on `target`, such as the document of a
- * standalone shell or the root of an embedded one. Input over the canvas,
- * input that another listener took, a touch pinch, and input while the
- * canvas does not show keep their default. The returned function removes
+ * standalone shell or the root of an embedded one. The touches count on the
+ * target's whole document, also for an embedded root, so a finger that lands
+ * on the host page still counts; those listeners only read. Input over the
+ * canvas, input that another listener took, a touch pinch, and input while
+ * the canvas does not show keep their default. The returned function removes
  * every listener.
  */
 export function bindChromeZoom(
@@ -63,18 +67,20 @@ export function bindChromeZoom(
     if (pixels !== 0) zoom.zoomBy(wheelZoom(1, pixels));
   };
 
+  const touches: EventTarget =
+    target instanceof Node ? (target.ownerDocument ?? target) : target;
   const touch = { capture: true, passive: true };
   for (const type of ["touchstart", "touchend", "touchcancel"])
-    target.addEventListener(type, touched, touch);
+    touches.addEventListener(type, touched, touch);
   target.addEventListener("wheel", wheel, { passive: false });
   const unbindPinch = bindGestureScale(target, {
-    accepts: (event) => fingers < 2 && takes(event),
+    accepts: (event) => fingers === 0 && takes(event),
     zoom: (factor) => zoom.zoomBy(factor),
   });
   return () => {
     unbindPinch();
     target.removeEventListener("wheel", wheel);
     for (const type of ["touchstart", "touchend", "touchcancel"])
-      target.removeEventListener(type, touched, touch);
+      touches.removeEventListener(type, touched, touch);
   };
 }

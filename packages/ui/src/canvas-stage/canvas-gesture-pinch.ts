@@ -27,8 +27,9 @@ function scaleOf(event: Event): number | undefined {
 /** What one target does with Safari's pinch. */
 export interface GestureScaleHandlers {
   /**
-   * Whether the target takes a gesture event. One that it takes cancels the
-   * page's own zoom; one that it leaves keeps its default and zooms nothing.
+   * Whether the target takes a gesture, asked at its `gesturestart`. Each
+   * event of a gesture that it takes cancels the page's own zoom; each event
+   * of one that it leaves keeps its default and zooms nothing.
    */
   accepts(event: Event): boolean;
   /** Zoom by a factor, the scale of `event` over the scale before it. */
@@ -36,21 +37,27 @@ export interface GestureScaleHandlers {
 }
 
 /**
- * Bind Safari's pinch on one target. The returned function removes the
- * listeners.
+ * Bind Safari's pinch on one target. The answer of `accepts` at a gesture's
+ * start holds until its end, so a gesture never changes hands halfway, and
+ * a gesture without a start asks at each event. The returned function
+ * removes the listeners.
  */
 export function bindGestureScale(
   target: EventTarget,
   handlers: GestureScaleHandlers,
 ): () => void {
   let previous = 1;
+  let taken: boolean | undefined;
   const start = (event: Event) => {
-    if (!handlers.accepts(event)) return;
+    taken = handlers.accepts(event);
+    if (!taken) return;
     event.preventDefault();
     previous = scaleOf(event) ?? 1;
   };
   const step = (event: Event) => {
-    if (!handlers.accepts(event)) return;
+    const takes = taken ?? handlers.accepts(event);
+    if (event.type === "gestureend") taken = undefined;
+    if (!takes) return;
     event.preventDefault();
     const scale = scaleOf(event);
     if (scale === undefined) return;

@@ -88,7 +88,6 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
     control: {
       canvas: { current: null },
       handle: { current: handle },
-      zoom: { current: 1 },
     },
   };
 }

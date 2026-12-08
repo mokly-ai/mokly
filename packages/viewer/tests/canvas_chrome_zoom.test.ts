@@ -132,22 +132,36 @@ function touch(on: Element, type: string, fingers: number): void {
   on.dispatchEvent(event);
 }
 
-test("a touch pinch over a panel keeps the page's zoom, and a trackpad pinch after it zooms the canvas", (t) => {
-  const { factors, panel, release } = shell();
-  t.after(release);
+/**
+ * A two-finger touch pinch over a panel, with WebKit's touch and gesture
+ * events in one of two orders: Apple's documented order, where the
+ * `gesturestart` comes before the second finger's `touchstart`, or the
+ * second `touchstart` first. Returns the gesture events.
+ */
+function touchPinch(panel: Element, gestureFirst: boolean): Event[] {
   touch(panel, "touchstart", 1);
-  touch(panel, "touchstart", 2);
-  const touched = [
-    gesture(panel, "gesturestart", 1),
-    gesture(panel, "gesturechange", 2),
-  ];
-  assert.deepEqual(factors, []);
-  assert.deepEqual(
-    touched.map((event) => event.defaultPrevented),
-    [false, false],
-  );
+  if (!gestureFirst) touch(panel, "touchstart", 2);
+  const events = [gesture(panel, "gesturestart", 1)];
+  if (gestureFirst) touch(panel, "touchstart", 2);
+  events.push(gesture(panel, "gesturechange", 2));
+  events.push(gesture(panel, "gestureend", 2));
+  touch(panel, "touchend", 1);
   touch(panel, "touchend", 0);
-  gesture(panel, "gesturestart", 1);
-  gesture(panel, "gesturechange", 2);
-  assert.deepEqual(factors, [2]);
-});
+  return events;
+}
+
+for (const gestureFirst of [true, false])
+  test(`a touch pinch over a panel keeps the page's zoom, and a trackpad pinch after it zooms the canvas (gesture ${gestureFirst ? "before" : "after"} the second touch)`, (t) => {
+    const { factors, panel, release } = shell();
+    t.after(release);
+    const touched = touchPinch(panel, gestureFirst);
+    assert.deepEqual(factors, []);
+    assert.deepEqual(
+      touched.map((event) => event.defaultPrevented),
+      [false, false, false],
+    );
+    gesture(panel, "gesturestart", 1);
+    gesture(panel, "gesturechange", 2);
+    gesture(panel, "gestureend", 2);
+    assert.deepEqual(factors, [2]);
+  });

@@ -4,7 +4,8 @@
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
  * after each pan and zoom, which fire no scroll or resize event. The zoom
- * wheel and the pinch over the shell's chrome zoom the canvas, not the page.
+ * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
+ * the page.
  * The canvas clips each frame and its highlights, and the stage, the canvas
  * between the floating panels and above the zoom pill, clips its markers. A
  * frame that forwards the canvas input of its own document reaches the
@@ -54,13 +55,12 @@ import { useShellStore } from "./store_context.js";
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
- * the canvas input of its own document to it: the canvas, the handle with
- * Fit and the zoom steps, and the zoom of the latest view.
+ * the canvas input of its own document to it: the canvas, and the handle
+ * with Fit and the zoom steps.
  */
 export interface CanvasControl {
   canvas: RefObject<HTMLDivElement | null>;
   handle: RefObject<CanvasStageHandle | null>;
-  zoom: RefObject<number>;
 }
 
 /** The canvas of the section that holds a frame, if any. */
@@ -106,11 +106,10 @@ function useCanvasKeys(
 }
 
 /**
- * Zoom the canvas for the zoom wheel and the pinch over the shell's chrome,
- * such as the panels and the top bar, about the stage's centre, in place of
- * the browser's zoom of the page, while a touch pinch keeps the page's zoom: on the whole document of a standalone
- * shell, and only on an embedded root, so the host page keeps its own input.
- * The input acts while the canvas shows.
+ * Zoom the canvas about the stage's centre for the zoom input over the
+ * shell's chrome, such as the panels and the top bar, which `bindChromeZoom`
+ * reads. The listener binds on the whole document of a standalone shell,
+ * and only on an embedded root, so the host page keeps its own input.
  */
 function useChromeZoom(
   canvas: RefObject<HTMLDivElement | null>,
@@ -195,8 +194,7 @@ export function CanvasEntryStage({
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<CanvasStageHandle>(null);
-  const zoom = useRef(1);
-  const control = useMemo(() => ({ canvas, handle, zoom }), []);
+  const control = useMemo(() => ({ canvas, handle }), []);
   const embedded = store.context.embedded ?? false;
   useCanvasKeys(canvas, handle, embedded);
   useChromeZoom(canvas, handle, embedded);
@@ -205,7 +203,6 @@ export function CanvasEntryStage({
   const last = shownCanvas?.last;
   const viewChange = useCallback(
     (view: CanvasView, extent: CanvasExtent) => {
-      zoom.current = view.zoom;
       if (last) last.current = { extent, path, view };
       refresh();
     },
