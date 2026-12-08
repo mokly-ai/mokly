@@ -1,6 +1,6 @@
 # GitHub App Requests
 
-Status: No turn runs yet, so no turn gets a GitHub token or a commit author, and Mokly opens no pull request of an agent branch yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) adds the pull request.
+Status: No turn runs yet, so no turn gets a GitHub token or a commit author. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns.
 
 This is the provider request sub-contract of [GitHub App](./github-app.md): the
 requests to GitHub, the installation token cache, and the GitHub access of
@@ -44,7 +44,7 @@ with `git` and `gh` in its branch sandbox.
   starter. The runner's Git credential helper asks the Git credential route
   of the [model gateway](./model-gateway.md#github-logins) for it with the
   turn token, as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
   say.
 - The route answers the starter's user token only while the turn runs. It
   refuses an ended or an unknown turn.
@@ -62,7 +62,7 @@ with `git` and `gh` in its branch sandbox.
   member has access. It can push only where both the App and the member can
   write.
 - The agent-runner
-  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/credential-sidecar.md#accepted-risks)
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#accepted-risks)
   apply: each process of the agent user in the sandbox can get the GitHub
   token of a running turn, and a copy works until GitHub expires it.
 - Decision: Claude pushes with `git`, `gh` and the starter's own token,
@@ -87,7 +87,22 @@ with `git` and `gh` in its branch sandbox.
 
 - **Open pull request** opens a pull request from the agent branch into its
   start branch, with the GitHub App user token of the member who presses it.
-- The pull request is ready for review, not a draft. Its title is the title
-  of the branch's first session.
-- The read of the agent branch carries the number and the state of the
-  branch's open pull request, also of one that Claude opened with `gh`.
+  [Agent sessions: routes](./agent-sessions-routes.md) gives its route.
+- The pull request is ready for review, not a draft. It has no body.
+- Its title is the title of the branch's first session. Until that session
+  has a title, the title is the first line of text in the session's first
+  message. Mokly cuts the title to 256 characters, GitHub's limit of a title.
+- Mokly gets the member's user token from the
+  [model gateway](./model-gateway.md#github-logins), as the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  say for a request of the backend outside a turn. The gateway refreshes the
+  token under the same rotation as the Git requests of a turn.
+- Decision: the token comes through the gateway, rather than through a
+  refresh of Mokly's own. Reason: GitHub spends a refresh token at its first
+  use, so a second refresh path can lose the member's kept token.
+- Mokly stores the new pull request from GitHub's answer, so the branch read
+  shows it at once. GitHub's later `pull_request` event refreshes the same
+  record.
+- The branch read gives the branch's pull request, also one that Claude
+  opened with `gh`, as [Open pull request](./agent-sessions.md#open-pull-request)
+  says.

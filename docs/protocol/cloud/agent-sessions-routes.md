@@ -59,6 +59,29 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.
+- The branch read gives `onGitHub`, which says whether the branch is
+  [on GitHub](./agent-sessions.md#open-pull-request).
+- The branch read gives the branch's pull request as `pullRequest`, or null.
+  [Open pull request](./agent-sessions.md#open-pull-request) says which pull
+  request it gives.
+- `pullRequest` holds `number`, `state` and `url`. `state` is `open`, `closed`
+  or `merged`. `url` links to the pull request on GitHub.
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
+  the branch's pull request, as
+  [GitHub App requests](./github-app-requests.md#open-pull-request) says. It
+  takes no body. It answers 201 with the pull request, in the shape of
+  `pullRequest`.
+- The pull request route checks, in this order: a signed-in reader, CSRF, the
+  empty body, member access, the role that a start needs, the branch, the
+  [repository access rule](./github-app.md#repository-access), and a GitHub
+  token of the reader that Mokly can use. Then GitHub decides.
+- The pull request route does not check the Free rule or the pool, because a
+  pull request uses no sandbox time and no credits.
+- Without the GitHub configuration or the key that seals
+  [agent logins](./agent-logins.md#where-logins-live), the pull request route
+  answers `operation-unavailable`, as
+  [REST API surface](./rest-api-surface.md#implemented-surface) says for every
+  GitHub operation.
 - `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists the
   sessions of the agent branch of that name, newest first. Any other branch
   name gets an empty page.

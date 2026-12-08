@@ -142,6 +142,7 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        pull_requests: None,
         agent_logins: None,
         auth,
         platform: Arc::new(platform),

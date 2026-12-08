@@ -32,10 +32,15 @@ Mokly credits, from the secret store of its environment.
 
 ## GitHub Access
 
-The API keeps each member's GitHub user token, encrypted, and renews it. In a
+The API keeps each member's GitHub user token, encrypted. The model gateway is
+the one place that refreshes a kept token, and it renews each kept token. In a
 turn, the runner's Git credential helper gets the turn starter's token from
 the gateway. So the agent commits and pushes with `git` and `gh`. Outside a
 turn, the sandbox has no GitHub access.
+
+When a member opens the pull request of an agent branch, the REST API asks the
+model gateway, which it serves, for a fresh user token of the member.
+The REST API then opens the pull request on GitHub with that token.
 
 ## The Panel And The Live Screens
 

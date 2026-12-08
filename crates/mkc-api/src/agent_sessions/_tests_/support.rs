@@ -10,6 +10,7 @@ use axum::http::request::Builder;
 use axum::http::{Method, Request, header};
 use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::Runtime;
+use mkc_config::github::GitHubSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
@@ -100,61 +101,59 @@ impl Fixture {
     }
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
-        Self::build(Arc::new(test_runtime(collide)), Vec::new(), false)
+        let runtime = Arc::new(test_runtime(collide));
+        Self::build(factory(runtime), None, Vec::new(), false)
     }
 
     pub(crate) fn with_agent_logins(
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
     ) -> Option<Self> {
-        Self::build(
-            Arc::new(test_runtime(false).no_verify_in_drop()),
-            secret_keys,
-            http_loopback,
-        )
+        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
+        Self::build(factory(runtime), None, secret_keys, http_loopback)
     }
 
-    fn build(
-        runtime: Arc<dyn Runtime>,
+    /// The API that `factory` composes over a seeded scratch schema, with
+    /// `github` as its GitHub settings.
+    pub(super) fn build(
+        factory: ConfiguredApplicationFactory,
+        github: Option<GitHubSettings>,
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
     ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
         let address = "127.0.0.1:0".parse().unwrap();
-        let app = ConfiguredApplicationFactory {
-            runtime,
-            ..Default::default()
-        }
-        .compose(Settings {
-            bind: address,
-            database_url: schema.scoped_url().into(),
-            trusted_proxies: Default::default(),
-            app_origin: ORIGIN.into(),
-            api_origin: "https://api.mokly.example".into(),
-            desktop_client: false,
-            mail: Mail::Log,
-            preview_sign_in: None,
-            github: None,
-            billing: None,
-            builds: None,
-            secret_keys,
-            mokly_claude_key: None,
-            http_loopback,
-            publications: PublicationSettings {
-                upload_memory_bytes: 536_870_912,
-                upload_blob_gzip: false,
-                ingest_workers: 1,
-                domain: "catalogues.example.net".into(),
-                scheme: "https".into(),
-                port: None,
+        let app = factory
+            .compose(Settings {
                 bind: address,
-                signing_key: "a".repeat(64),
-                storage: FileStorage::Local(files.path().to_owned()),
-                hot_cache_bytes: 0,
-            },
-        })
-        .unwrap();
+                database_url: schema.scoped_url().into(),
+                trusted_proxies: Default::default(),
+                app_origin: ORIGIN.into(),
+                api_origin: "https://api.mokly.example".into(),
+                desktop_client: false,
+                mail: Mail::Log,
+                preview_sign_in: None,
+                github,
+                billing: None,
+                builds: None,
+                secret_keys,
+                mokly_claude_key: None,
+                http_loopback,
+                publications: PublicationSettings {
+                    upload_memory_bytes: 536_870_912,
+                    upload_blob_gzip: false,
+                    ingest_workers: 1,
+                    domain: "catalogues.example.net".into(),
+                    scheme: "https".into(),
+                    port: None,
+                    bind: address,
+                    signing_key: "a".repeat(64),
+                    storage: FileStorage::Local(files.path().to_owned()),
+                    hot_cache_bytes: 0,
+                },
+            })
+            .unwrap();
         let store = PgStoreFactory {
             runtime: Arc::new(SystemRuntime),
         }
@@ -195,46 +194,13 @@ impl Fixture {
         };
         (actual, body)
     }
+}
 
-    pub(super) async fn start(&self, reader: Reader) -> Value {
-        self.create_branch(PROJECT, reader, "feat/review", "First message")
-            .await["session"]
-            .clone()
-    }
-
-    pub(super) async fn create_branch(
-        &self,
-        project: ProjectId,
-        reader: Reader,
-        start_branch: &str,
-        message: &str,
-    ) -> Value {
-        self.response(
-            post(
-                reader,
-                &branches(project),
-                json!({"startBranch": start_branch, "message": message}),
-            ),
-            201,
-        )
-        .await
-    }
-
-    pub(super) async fn add_session(
-        &self,
-        reader: Reader,
-        session: &Value,
-        message: &str,
-    ) -> Value {
-        self.response(
-            post(
-                reader,
-                &format!("{}/sessions", branch(PROJECT, &session["agentBranchId"])),
-                json!({"message": message}),
-            ),
-            201,
-        )
-        .await
+/// The application factory of the fixture, with `runtime`.
+pub(super) fn factory(runtime: Arc<dyn Runtime>) -> ConfiguredApplicationFactory {
+    ConfiguredApplicationFactory {
+        runtime,
+        ..Default::default()
     }
 }
 

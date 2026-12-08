@@ -19,6 +19,7 @@ mod renewal_tests;
 mod save_tests;
 mod support;
 mod token_endpoint;
+mod token_source_tests;
 mod token_state_tests;
 mod upstream;
 mod usage_sink_tests;

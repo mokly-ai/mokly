@@ -1,0 +1,8 @@
+DROP TRIGGER github_pull_requests_agent_notice_update ON github_pull_requests;
+DROP TRIGGER github_pull_requests_agent_notice_insert ON github_pull_requests;
+DROP TRIGGER github_branches_agent_notice_update ON github_branches;
+DROP TRIGGER github_branches_agent_notice_insert ON github_branches;
+DROP FUNCTION mkc_github_pull_request_agent_notice();
+DROP FUNCTION mkc_github_branch_agent_notice();
+DROP FUNCTION mkc_agent_branch_github_notice(uuid, text);
+DROP INDEX github_pull_requests_head_ref;

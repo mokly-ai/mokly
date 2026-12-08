@@ -21,6 +21,7 @@ use mkc_store_pg::runtime;
 use runner_protocol::sensitive::SensitiveString;
 
 use crate::agent_logins;
+use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
@@ -169,6 +170,19 @@ impl ConfiguredApplicationFactory {
             )?)),
             None => None,
         };
+        let pull_requests: Option<Arc<dyn AgentPullRequests>> =
+            match (integration.user_pull_requests, &model_gateway) {
+                (Some(github), Some(model_gateway)) => Some(Arc::new(AgentPullRequestService {
+                    store: store.clone(),
+                    runtime: runtime.clone(),
+                    tokens: self
+                        .github_tokens
+                        .clone()
+                        .unwrap_or_else(|| model_gateway.github_tokens.clone()),
+                    github,
+                })),
+                _ => None,
+            };
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -187,6 +201,7 @@ impl ConfiguredApplicationFactory {
                     runtime: runtime.clone(),
                     entitlements: billing.entitlements,
                 }),
+                pull_requests,
                 auth: auth.clone(),
                 platform,
                 health,

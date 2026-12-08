@@ -21,23 +21,12 @@ use super::grants::{
 use super::support::{
     assert_invalid_turn, connect, endpoint, gateway_fixture, start_turn, start_turn_by,
 };
-use super::token_endpoint::{Refresh, TokenEndpoint};
+use super::token_endpoint::{Refresh, TokenEndpoint, refreshed};
 
 /// A model login whose upstream no test request reaches.
 const UNUSED_UPSTREAM: &str = "http://127.0.0.1:1";
 /// The session read of the signed-in member.
 const SESSION: &str = "/v1/session";
-
-fn refreshed() -> Value {
-    json!({
-        "access_token": "ghu_refreshed",
-        "expires_in": 28800,
-        "refresh_token": "ghr_refreshed",
-        "refresh_token_expires_in": 15897600,
-        "scope": "",
-        "token_type": "bearer"
-    })
-}
 
 fn login_unavailable() -> Value {
     json!({"type": "error", "error": {

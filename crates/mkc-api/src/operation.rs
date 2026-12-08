@@ -172,6 +172,9 @@ pub(crate) enum Operation {
     SendAgentSessionMessage,
     #[serde(rename = "stopAgentSessionTurn")]
     StopAgentSessionTurn,
+    /// Open an agent branch's pull request into its start branch.
+    #[serde(rename = "openAgentBranchPullRequest")]
+    OpenAgentBranchPullRequest,
     /// Hide a session's tab for the reader.
     #[serde(rename = "hideAgentSessionTab")]
     HideAgentSessionTab,

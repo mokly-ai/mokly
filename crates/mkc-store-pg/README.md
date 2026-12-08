@@ -124,6 +124,10 @@ session row locks protect sequence allocation. A name check reads whether a
 project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
 hidden tabs of a reader among given sessions.
+The branch read is one statement, `branch_read.sql`. It joins the project's
+linked repository, the stored tip of the branch's name and the branch's pull
+request by head ref. The first session read gives the title and the first
+message of a branch's oldest session.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and
@@ -231,8 +235,9 @@ The integration tests need Postgres 16 and `psql`, read
 `MKC_TEST_DATABASE_URL` (default
 `postgres://postgres:postgres@localhost/mkc_test`) and run each test in its
 own `mkc-test-pg` scratch schema, so a test never reads another test's rows.
-The agent session notice test also starts an `mkc-live-pg` relay and reads the
-live notices that its committed writes send.
+The agent session notice tests, also those of the GitHub branch and pull
+request writes, start an `mkc-live-pg` relay and read the live notices that
+their committed writes send.
 An unreachable database fails when `MKC_TEST_DATABASE_URL` or `CI` is set;
 only an unconfigured developer machine skips, with a printed reason.
 Developers with Docker can start the root Compose file. Add a query to the
@@ -241,7 +246,7 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, and [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid.
+- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, and [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
