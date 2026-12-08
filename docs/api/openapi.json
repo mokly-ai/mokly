@@ -7525,7 +7525,7 @@
           },
           "configPath": {
             "type": "string",
-            "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+            "description": "Repository-relative config path ending in .json.\nRequired by the API, which applies no default."
           }
         },
         "additionalProperties": false
@@ -8710,7 +8710,7 @@
           },
           "configPath": {
             "type": "string",
-            "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+            "description": "Repository-relative config path ending in .json.\nRequired by the API, which applies no default."
           }
         },
         "additionalProperties": false

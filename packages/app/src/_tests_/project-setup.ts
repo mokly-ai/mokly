@@ -23,9 +23,10 @@ export function repositoryField(page: Page) {
 }
 
 /**
- * The configurations the recorded tree holds for every repository, as the API
- * lists them: fewest segments first, then in byte order. The tree's copy under
- * `node_modules` is left out.
+ * The configurations the recorded tree of the installed repository holds, as
+ * the API lists them: fewest segments first, then in byte order. The tree's
+ * copy under `node_modules` is left out. The recorded GitHub serves the
+ * default branch and its tree for that repository only.
  */
 export const recordedConfigPaths = [
   "apps/web/mokly.config.json",
@@ -43,15 +44,13 @@ export async function pickRepository(
 }
 
 /**
- * Choose one installed repository and wait until its detected config path
+ * Choose the installed repository and wait until its detected config path
  * fills the field, so what the test types or sends next comes after the read
- * that could fill the field. Every recorded repository holds the same tree.
+ * that could fill the field. Only the installed repository has a recorded
+ * tree, so another repository is picked with `pickRepository`.
  */
-export async function chooseRepository(
-  page: Page,
-  repository = installedRepository,
-): Promise<void> {
-  await pickRepository(page, repository);
+export async function chooseRepository(page: Page): Promise<void> {
+  await pickRepository(page, installedRepository);
   await expect(page.getByLabel("Config path")).toHaveValue(
     recordedConfigPaths[0],
   );

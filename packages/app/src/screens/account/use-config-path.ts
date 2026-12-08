@@ -14,15 +14,21 @@ import {
 } from "./config-path";
 
 /**
- * The repository step's Config path: what the field holds, the detected paths
- * it offers, and the three things that change it. `choose` takes each
- * repository the reader chooses and reads that repository's config paths. The
+ * The repository step's Config path for the chosen repository: what the field
+ * holds, the detected paths it offers, and the two things the reader does to
+ * it. Each repository the screen passes is read for its config paths. The
  * field stays editable while the read runs, and the read fills it under the
  * rule of `config-path.ts`. The read has no invalidation scope: a settings
  * write that reads the workspace again must not fill the field a second time.
  */
-export function useConfigPath() {
+export function useConfigPath(chosen: string) {
   const [state, setState] = useState(initialConfigPath);
+  // A new choice adjusts the state during this render, so an unedited field
+  // goes back to the default before the screen can send it with the new
+  // repository. React renders again at once with the adjusted state; the
+  // guard ends the loop, because the adjusted state holds `chosen`.
+  if (state.repositoryId !== chosen)
+    setState(chooseConfigRepository(state, chosen));
   const { repositoryId } = state;
   const read = useResource(
     () => listConfigPaths(repositoryId),
@@ -38,11 +44,6 @@ export function useConfigPath() {
       setState((current) => settleConfigPaths(current, repositoryId, paths));
   }, [settled, repositoryId]);
 
-  const choose = useCallback(
-    (chosen: string) =>
-      setState((current) => chooseConfigRepository(current, chosen)),
-    [],
-  );
   const edit = useCallback(
     (value: string) => setState((current) => editConfigPath(current, value)),
     [],
@@ -54,7 +55,6 @@ export function useConfigPath() {
   return {
     value: state.value,
     offered: offeredConfigPaths(state),
-    choose,
     edit,
     pick,
   };

@@ -1671,7 +1671,7 @@ export interface components {
             slug: components["schemas"]["ProjectSlug"];
             /**
              * @description Repository-relative config path ending in .json.
-             *     Required by the API; the app supplies mokly.config.json as its default.
+             *     Required by the API, which applies no default.
              */
             configPath: string;
         };
@@ -2044,7 +2044,7 @@ export interface components {
             slug: components["schemas"]["ProjectSlug"];
             /**
              * @description Repository-relative config path ending in .json.
-             *     Required by the API; the app supplies mokly.config.json as its default.
+             *     Required by the API, which applies no default.
              */
             configPath: string;
         };

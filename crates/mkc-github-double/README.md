@@ -80,10 +80,13 @@ Pass `--second-installation` to also serve provider installation 2 on
 The flag is off by default. The app browser suite enables it for walks that
 connect more than one account.
 
-Pass `--exact-branch-reads` to answer each branch read for the branch it
-names, as the `exact_branch_reads` scenario field does. The flag is off by
-default. The app browser suite enables it, so the repository step reads the
-tree of the default branch's head.
+Pass `--exact-branch-reads` to answer a branch read of the scenario's
+repository, `octocat/Hello-World` by default, for the branch it names, as the
+`exact_branch_reads` scenario field does. A branch read of any other
+repository, such as the second installation's, still answers a redirect to
+the scenario repository's branch, and only the scenario repository has a
+recorded tree. The flag is off by default. The app browser suite enables it,
+so the repository step reads the tree of the default branch's head.
 
 In Rust, start it in-process and drive the scenario through `mode`:
 

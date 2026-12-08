@@ -126,7 +126,7 @@ export function ChooseRepositoryScreen({
   const [repositoryId, setRepositoryId] = useState("");
   // The config path follows the chosen repository: choosing one reads its
   // detected paths, which fill the field until the reader types in it.
-  const configPath = useConfigPath();
+  const configPath = useConfigPath(repositoryId);
   const state = choices.state;
   // A settings write can change the accounts while the reader answers, so the
   // list is read again with the answers kept, and nothing is sent until it
@@ -215,10 +215,7 @@ export function ChooseRepositoryScreen({
             <RepositoryField
               choices={state.value}
               value={repositoryId}
-              onChange={(chosen) => {
-                setRepositoryId(chosen);
-                configPath.choose(chosen);
-              }}
+              onChange={setRepositoryId}
               readOnly={write.working}
             />
           }
