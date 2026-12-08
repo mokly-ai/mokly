@@ -19,7 +19,7 @@
   of the test
   `nonempty_stores_live_heads_postcss_duplicate_keys_and_one_worker_stay_serial`
   at `crates/mokly-render/src/_tests_/class_maps/fallback_tests.rs:15`. The
-  class-map paragraph at `crates/mokly-render/README.md:181` and the
+  class-map paragraph at `crates/mokly-render/README.md:183` and the
   `stylesheet_class_maps.rs` entry at `:651`.
 - **Reason:** The output is correct and nobody measured the cost, so the
   work needs a timed build before any change of the batch path.
@@ -33,7 +33,7 @@
     entry module or a stories file root takes its own part, and a renderer,
     preview, or linked stylesheet takes the owner of the parts that link it
     (`crates/mokly-render/src/postcss_owners.rs:19-24`).
-    `StylesheetRoot::postcss` in `crates/mokly-css/src/types.rs:29` holds
+    `StylesheetRoot::postcss` in `crates/mokly-css/src/types.rs:30` holds
     the module of the owner part, or `None` when that part names no module.
   - **PostCSS context:** the one `PostCss` value that `stylesheets::attempt`
     builds for a stylesheet attempt when any part names a module. It sends

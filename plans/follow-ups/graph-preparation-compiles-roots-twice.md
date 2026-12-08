@@ -102,7 +102,7 @@
     adapter, at `stylesheets.rs:54` and `:59-63`. Only a preparation on that
     root can reuse such a record, as the rule that starts "A PostCSS record
     comes from a configuration with a PostCSS module" says, at
-    `crates/mokly-render/README.md:264-268`.
+    `crates/mokly-render/README.md:276-280`.
   - Measurement: a `mokly build --config mokly.config.json --base 9d94cdcc` of
     the catalogue of pull request #709 of `Firna-AI/conductive`, at its head
     `fa86dd8b1`, on 2026-12-03, on a computer with 4 vCPU, with
@@ -265,7 +265,9 @@
     validation makes and when a broken stylesheet fails.
   - A disk tier for evicted records. A tier for a later process breaks the
     decision in force that stylesheet processing results stay inside their
-    process, at `docs/protocol/mokly-sidecar-postcss-preparation.md:108-115`.
+    process, at `docs/protocol/mokly-sidecar-postcss-preparation.md:106-113`
+    ([Prepared Contexts](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts):
+    "No process keeps a stylesheet bundle or ...").
     A tier inside
     one process writes and reads every evicted record of about 762 KB and needs
     its own byte bound and cleanup, for the reuse that F gives in memory.
@@ -278,7 +280,9 @@
     wipe. The kept stylesheet text removed them.
   - Commit `ee7d8ea73` (#242) shared the PostCSS context evidence after copies
     in each record filled the same store, as
-    `docs/protocol/mokly-imported-styles-postcss.md:151-155` records.
+    `docs/protocol/mokly-imported-styles-postcss.md:149-153`
+    ([Dependency Retention](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-retention):
+    "Decision: the private evidence of one PostCSS ...") records.
   - The compact tier of evicted documents in the render cache,
     `docs/protocol/mokly-runtime.md:52-61`.
 - **Related:**

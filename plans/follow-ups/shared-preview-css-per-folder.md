@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 203, with the two new problems of its check.
-- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:184-191`, in the `scan` function, where each preview root gets its folder. `crates/mokly-css/src/types.rs:20`, the `vite_folder` field of a stylesheet root, `:62-67`, the `route_prefix` method, and `:120`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:87-102`, the `roots` function, which keeps the first root of each key at `:97-99`. `crates/mokly-graph/src/stylesheet_routes.rs:79-94`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-182`, the `scan_roots` function. `crates/mokly-graph/src/graph.rs:126-131`, where the stylesheet bundles give the watch inputs, and `:174-195`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the form that names the setup of a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:55-62`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:72`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:46` and `:67-68`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. `tests/storybook_folder_graph_renderer_links.test.ts`. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:184-191`, in the `scan` function, where each preview root gets its folder. `crates/mokly-css/src/types.rs:21`, the `vite_folder` field of a stylesheet root, `:63-68`, the `route_prefix` method, and `:121`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:87-102`, the `roots` function, which keeps the first root of each key at `:97-99`. `crates/mokly-graph/src/stylesheet_routes.rs:79-94`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:145-182`, the `scan_roots` function. `crates/mokly-graph/src/graph.rs:126-131`, where the stylesheet bundles give the watch inputs, and `:174-195`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the form that names the setup of a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:55-62`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:72`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:46` and `:67-68`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. `tests/storybook_folder_graph_renderer_links.test.ts`. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`, and it merged as #664 on 2026-12-03. The protocol requires each folder graph to transform the CSS of its own preview, but it gives no delivery route for two sheets from one preview file, so each option adds a requirement.
 
 - **Source:** Review.
@@ -22,7 +22,7 @@
   - **Stylesheet root:** one delivered stylesheet bundle, such as the
     renderer, a preview file, or an entry module, with its CSS closure.
   - **Route prefix:** the setup that the route of a later graph's renderer
-    sheet names. `route_prefix`, at `crates/mokly-css/src/types.rs:62-67`,
+    sheet names. `route_prefix`, at `crates/mokly-css/src/types.rs:63-68`,
     gives a `ViteRouteSetup`, at `:72-78`: the Storybook folder of a
     Storybook setup, or the base folder of an app setup. The route of a
     Storybook folder, such as `packages/ui/.storybook`, is
@@ -50,7 +50,9 @@
     The first graph delivers its CSS at the route of the renderer module.
     Each later graph delivers it at a route that starts with `styles/` and
     the path of its Storybook folder, or of the base folder of its app setup,
-    under `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. Each
+    under `docs/protocol/mokly-imported-styles-graph-routes.md:10-58`
+    ([Routes Of Later Graphs](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs):
+    "Under the Vite adapter, a renderer module ..."). Each
     part has its own renderer, and each story document links the renderer
     sheet of its own part from the graph of that part. The user chose that
     link on 2026-12-06, answer B of the decision on the renderer stylesheet
@@ -58,9 +60,9 @@
     part since 2026-12-08, when each renderer module became a stylesheet
     delivery root, once for each graph whose documents link its copy.
   - Each stylesheet root holds the owner of its setup in its `vite_folder`
-    field, at `types.rs:20`. `scan` at `bundle_style_roots.rs:184-191` gives
+    field, at `types.rs:21`. `scan` at `bundle_style_roots.rs:184-191` gives
     each preview root the form `Standard`, which has no route prefix, at
-    `types.rs:62-67`. Only the renderer root of a later graph gets the form
+    `types.rs:63-68`. Only the renderer root of a later graph gets the form
     `PrefixedRenderer`.
   - `roots` in `styles.rs:87-102` keys each root by its module path and its
     route prefix, and it keeps the first root of each key. So the preview
@@ -131,7 +133,7 @@
   delivery, and links for every module stylesheet that varies by folder.
 - **Previous examples:** The renderer CSS already takes a setup-named
   route when the same renderer compiles in several graphs, under
-  `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. This item is the same
+  `docs/protocol/mokly-imported-styles-graph-routes.md:10-58` ([Routes Of Later Graphs](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs): "Under the Vite adapter, a renderer module ..."). This item is the same
   class for preview files and other modules.
 - **Related:**
   - [vite-standalone-stylesheet-evidence-by-setup.md](./vite-standalone-stylesheet-evidence-by-setup.md):
@@ -139,8 +141,8 @@
     carry the owner of the setup that made it. Each root already holds that
     owner in its `vite_folder`: a module root names its graph, and a
     standalone root names its owner part, as `ViteStylesheetFolder::Part`
-    at `crates/mokly-css/src/types.rs:46-48`, not a folder. A `Bundle`, at
-    `types.rs:120`, holds neither. C here can carry the owner of each root
+    at `crates/mokly-css/src/types.rs:47-49`, not a folder. A `Bundle`, at
+    `types.rs:121`, holds neither. C here can carry the owner of each root
     into its bundle, and that item can read the same field. Neither waits
     for the other.
   - [stylesheet-delivery-record.md](./stylesheet-delivery-record.md): it

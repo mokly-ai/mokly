@@ -21,7 +21,7 @@
   - `prepare-only-describe.md:10`.
   - `postcss-source-handoff.md:9-13`, `:30`, `:34`, `:38`, and `:71`.
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
-  - `vite-replaced-settings-act-as-inputs.md:246-247`.
+  - `vite-replaced-settings-act-as-inputs.md:250-251`.
   - `validation-identity-holds-input-lock.md:10-23`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
@@ -132,7 +132,7 @@
       `Response::decode_result` at `crates/mokly-sidecar/src/wire.rs:168`.
     - `postcss-source-handoff.md:9` and line 30:
       `crates/mokly-css/src/types.rs:92` → `CssProcessor` at
-      `crates/mokly-css/src/types.rs:140`.
+      `crates/mokly-css/src/types.rs:169`.
     - `postcss-source-handoff.md:10` and line 34:
       `crates/mokly-css/src/compiler.rs:146` → the `process` call at
       `crates/mokly-css/src/compiler.rs:159-162`.
@@ -173,7 +173,7 @@
     - The **Problem**, at line 27, and option F, at line 32, still name the
       whole authored configuration and `config.input`. The fields `review`,
       `watch`, and `schema` still enter the key.
-  - `vite-replaced-settings-act-as-inputs.md:246-247` names four sites that
+  - `vite-replaced-settings-act-as-inputs.md:250-251` names four sites that
     "read `config.input` directly". The code pointers of this group hold on
     2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.

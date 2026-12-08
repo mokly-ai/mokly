@@ -31,7 +31,7 @@
     which throws at lines 131 to 133, and `:155`, `ModulePaths.location`, the
     repository mapping.
   - `packages/mokly/src/sidecar/paths.ts:147`, the error of `confinedFile`.
-  - `crates/mokly-catalogue/src/config_inputs.rs:99-111`, the core's check of
+  - `crates/mokly-catalogue/src/config_inputs.rs:101-113`, the core's check of
     the `compiler.config` field, with its message at line 229, and
     `tests/sidecar_vite_storybook_cli.test.ts:90-107`, its escape tests.
 - **Reason:** The early run changes no output, and the build still fails with
@@ -85,7 +85,7 @@
     no location check, and the bundle then runs.
   - The optional file gets two checks before it runs. The core checks the
     `compiler.config` field before the sidecar starts, at
-    `crates/mokly-catalogue/src/config_inputs.rs:99-111`. Its message is
+    `crates/mokly-catalogue/src/config_inputs.rs:101-113`. Its message is
     `compiler.config: {value} is outside repoRoot`.
   - The tests at `tests/sidecar_vite_storybook_cli.test.ts:90-107` cover that
     core check, with a lexical escape and a symbolic link escape.
@@ -164,7 +164,7 @@
   an input, and Vite does not load it. The section "Inputs And Serve" of
   `docs/protocol/mokly-vite-adapter-inputs.md` states that rule. The core's
   check of the optional file at
-  `crates/mokly-catalogue/src/config_inputs.rs:99-111` also runs before the
+  `crates/mokly-catalogue/src/config_inputs.rs:101-113` also runs before the
   file runs.
 - **Related:**
   - `plans/follow-ups/vite-config-modules-own-url.md`: the same code. Its

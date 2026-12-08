@@ -5,7 +5,9 @@
 - **Added:** 2026-11-22, from round 5 of the review of the branch
   `calummoore/mokly-earlier-postcss-start-bdhv`, whose finding check listed
   it outside the scope.
-- **Location:** `docs/protocol/mokly-sidecar-postcss-preparation.md:96`, the
+- **Location:** `docs/protocol/mokly-sidecar-postcss-preparation.md:94`
+  ([Prepared Contexts](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts):
+  "Each attempt prepares a new context."), the
   first sentence of the paragraph about fresh module contexts in "Prepared
   Contexts".
 - **Reason:** The sentence is unchanged since #459 (commit `793d0c77d`), so it

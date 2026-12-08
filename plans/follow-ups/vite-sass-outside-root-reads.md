@@ -8,7 +8,9 @@
   `packages/mokly/src/sidecar/vite-css-hooks.ts:89`,
   `packages/mokly/src/sidecar/vite-plugin-inputs.ts:20`,
   `packages/mokly/src/sidecar/vite-css-transform.ts:92`, and
-  `docs/protocol/mokly-vite-adapter-inputs.md:94-96`, the plugin report
+  `docs/protocol/mokly-vite-adapter-inputs.md:100-102`
+  ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+  "A plugin's report of a file outside ..."), the plugin report
   rule in the section "Inputs And Serve".
 - **Reason:** Every option makes a build fail that passes today, and a new
   build failure needs the user's answer, although the protocol already
@@ -27,10 +29,12 @@
   - **Plugin report:** A file that a Vite plugin reports with
     `this.addWatchFile`. Mokly skips a report outside the selected roots.
 - **Background:**
-  - `docs/protocol/mokly-sidecar-modules.md:69` to line 75 says that a file
+  - `docs/protocol/mokly-sidecar-modules.md:70` to line 76
+    ([Source And Dependency Files](../../docs/protocol/mokly-sidecar-modules.md#source-and-dependency-files):
+    "A workspace or local `file:` package can ...") says that a file
     outside the source, the repository mapping, and the selected dependencies
     fails closed, for JavaScript and CSS alike.
-  - `docs/protocol/mokly-vite-adapter-inputs.md:94-96`, in the section
+  - `docs/protocol/mokly-vite-adapter-inputs.md:100-102`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     says that a plugin's report of a file outside the source root and the
     selected dependency roots is skipped with a sidecar `diagnostic` event.
@@ -103,7 +107,7 @@
     - Use the existing confinement error with the file's base name. Keep the
       skip and its diagnostic for each other report.
     - Change the plugin report sentence at
-      `docs/protocol/mokly-vite-adapter-inputs.md:94-96`, in the section
+      `docs/protocol/mokly-vite-adapter-inputs.md:100-102`, in the section
       [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
       Say in
       `docs/guides/authoring/vite.md:92` that preprocessor load paths must
@@ -115,7 +119,9 @@
     - Risk: it uses the suffix and the hook, not the actual read. An outside
       stylesheet that a plugin of the PostCSS config reports also fails. The
       esbuild path ignores such a report, as
-      `docs/protocol/mokly-imported-styles-postcss.md:81` says.
+      `docs/protocol/mokly-imported-styles-postcss.md:88`
+      ([Dependency Inventory](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-inventory):
+      "Reports outside the repository's physical root or ...") says.
     - Effort: Small.
 - **Left out:**
   - Reject a load directory up front. It also rejects configurations that

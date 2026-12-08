@@ -143,7 +143,9 @@
     after a skipped dispose here. The fixes do not conflict.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
     message of C here follows the rule of
-    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    `docs/protocol/mokly-vite-adapter.md:139-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "No
+    Vite diagnostic or `diagnostic` event shows ...") that no Vite diagnostic
     shows a virtual module, and option C of that item changes that rule.
 - **Recommendation:** C. One close that cannot reject fixes every caller at
   once, at Small effort. It follows the rule to warn and continue, and it

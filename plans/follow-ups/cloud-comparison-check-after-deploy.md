@@ -42,7 +42,10 @@
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
     stylesheet address names the repository path of the stylesheet, not its
-    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
+    bytes, under `docs/protocol/mokly-imported-styles.md:33-41`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "The routes are relative to the `static/mokly-generated/` ..."). So the
+    setup
     below also changes the markup of one screen.
   - A stylesheet change counts only on the views whose elements the changed
     rule matches, under `docs/guides/catalogue/changes.md:25-33`.

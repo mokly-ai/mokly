@@ -23,7 +23,7 @@
   - Three more writers of stylesheet reads to the same set:
     `crates/mokly-render/src/sources.rs:129-137`, `SideTree::record`,
     `crates/mokly-render/src/vite_stylesheets.rs:159-161`, and
-    `crates/mokly-render/src/postcss.rs:217-225`.
+    `crates/mokly-render/src/postcss.rs:248-256`.
   - The five reads of the set, when Changes selects the base dependencies or
     checks a base for reuse:
     - `crates/mokly-cli/src/changes_base.rs:124`

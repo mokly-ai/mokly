@@ -61,7 +61,9 @@
     `docs/protocol/mokly-sidecar-postcss.md:75-98`.
   - [prepared-context-attempt-wording.md](./prepared-context-attempt-wording.md):
     it cites the "Prepared Contexts" rules by line, now at
-    `docs/protocol/mokly-sidecar-postcss-preparation.md:96`, after they moved
+    `docs/protocol/mokly-sidecar-postcss-preparation.md:94`
+    ([Prepared Contexts](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts):
+    "Each attempt prepares a new context."), after they moved
     from `docs/protocol/mokly-sidecar-postcss.md`. A section link, as in
     option B here, would keep that citation correct when an edit moves the
     lines.

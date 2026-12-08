@@ -6,7 +6,9 @@
   `calummoore/storybook-track-g-storybook-links-gkdf`, review round 3. The
   finding check of finding 95 found it outside the scope.
 - **Location:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:20` to line 24, the inputs
+  - `docs/protocol/mokly-vite-adapter-inputs.md:25` to line 29
+    ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+    "for each Storybook folder whose Storybook setup ..."), the inputs
     of a Storybook setup in the section "Inputs And Serve".
   - The same page, line 87 to line 92 of the same section, the decision on
     the other reads of a setup.

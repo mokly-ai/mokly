@@ -303,7 +303,9 @@
   5. Evaluate whether each ancestor witness of an absent lookup is necessary
      for coherence. Coherence means that a kept plan or a stored compilation
      never keeps a module selection that a fresh compile would change. The
-     decision at `docs/protocol/mokly-sidecar-plans.md:123` to line 126 states
+     decision at `docs/protocol/mokly-sidecar-plans.md:124` to line 127
+     ([Edit Requests](../../docs/protocol/mokly-sidecar-plans.md#edit-requests):
+     "Decision: a record needs complete and durable ...") states
      this need. Record the evidence for each kind of witness.
   6. Make no product change. Give the results to the performance
      orchestrator. Ask it before any change to a durability requirement in

@@ -58,7 +58,7 @@
     at other text, and the rule was at lines 157 to 158. Ten pointers of
     `plans/follow-ups/strict-warning-summaries.md` had drifted on `main`.
   - Other items still point at wrong lines of that page:
-    `vite-replay-computed-imports.md:58` cites line 161 for a rule at lines
+    `vite-replay-computed-imports.md:63` cites line 161 for a rule at lines
     155 to 156, `vite-setup-error-location.md:32` cites line 161 for a rule
     at lines 156 to 158, and `worker-native-load-versions.md:34` cites line
     156 for a rule at lines 149 to 151.

@@ -56,7 +56,9 @@
     when the module graph does not name its folder's selected preview. It also
     skips other entry modules when the graph does not name the configured
     renderer. These modules use the fallback key, as
-    `docs/protocol/mokly-watch.md:123-127` requires.
+    `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ...") requires.
   - `preview_candidates` at `render_inputs.rs:18` derives the ten candidates
     of each folder in Storybook's extension order. `bundle-recipe.ts:120-125`
     records the present and absent candidates. `resolution` at
@@ -135,7 +137,7 @@
     adapter, also keep the bundle environment digest. Keep the
     generation ids for worker isolation. Extend the checkout-equality test
     with the linked-preview setup of `key_fallback_tests.rs:58`. Align the
-    fallback sentence of `crates/mokly-render/README.md:87-89`.
+    fallback sentence of `crates/mokly-render/README.md:99-101`.
     Narrow the status line of `docs/protocol/mokly-shell-delivery.md:3`.
     Remove its link to this item, and keep its clause about
     `plans/follow-ups/receiver-read-model-validation.md`.
@@ -152,7 +154,9 @@
       - A link-only read loads `main.*` for a part with `url` whose roots
         all set their directory with `dir`, only because the part gives
         `url`. The read gives the titles of the Storybook ids, under
-        `docs/protocol/mokly-storybook-main.md:33-37`.
+        `docs/protocol/mokly-storybook-main.md:33-38`
+        ([Reads Before Discovery](../../docs/protocol/mokly-storybook-main.md#reads-before-discovery):
+        "For a part with `url`, the `stories` ...").
       - `describe` is the sidecar request that lists the definitions of a
         generation. Only its parameters carry the entries, as
         `storybookEntries`.
@@ -176,7 +180,9 @@
     the selected preview from `packages/mokly/src/sidecar/bundle-entry.ts`.
     `RenderKeys::build` keys their closures under those names. This needs a
     new bundle result field on both sides of the sidecar boundary, new text
-    for `docs/protocol/mokly-watch.md:123-127`, and new fallback tests. The
+    for `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ..."), and new fallback tests. The
     fallback key stays folder-dependent for any later unnamed case.
     Configuration load already names a linked renderer by its resolved path,
     so only the preview still needs this name. Effort: Medium.
@@ -187,7 +193,9 @@
     2026-11-01. Effort: Small.
 - **Left out:**
   - Remove the fallback. It breaks the rule of
-    `docs/protocol/mokly-watch.md:123-127`, and the keys would miss inputs
+    `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ..."), and the keys would miss inputs
     that can change the render.
   - Narrow the folder rule of `docs/protocol/mokly-shell-delivery.md`. It
     fails the goal of item 133. The rule stays as the intended behaviour,

@@ -36,7 +36,7 @@
       `GraphError::Internal` at line 73. Lines 157-158 call
       `local_input_digest`. Line 214 calls `module_styles::prepare`, which
       calls `prepare_roots` at `crates/mokly-render/src/module_styles.rs:65`.
-    - `crates/mokly-render/src/postcss.rs:87-91`, in the PostCSS step.
+    - `crates/mokly-render/src/postcss.rs:97-101`, in the PostCSS step.
   - `crates/mokly-catalogue/src/error.rs:38` and `:46`, the wrapper texts, and
     `crates/mokly-cli/src/build_output.rs:204-206`, which prints the wrapped
     text.
@@ -50,11 +50,19 @@
     - `crates/mokly-cli/src/changes_diagnostics.rs:99` then returns `None`,
       and `crates/mokly-cli/src/build_changes.rs:59-70` fails the build with
       `BuildError::Comparison`.
-  - `docs/protocol/mokly-imported-styles-errors.md:93`, the catalogued row
-    "Root stylesheet route not portable", and `:118-119`, the rows of a
+  - `docs/protocol/mokly-imported-styles-errors.md:91`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid)),
+    the catalogued row
+    "Root stylesheet route not portable", and `:116-117`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+    the row "Missing or invalid local CSS `@import`"), the rows of a
     missing CSS `@import`.
-  - `docs/protocol/mokly-imported-styles.md:97-103`, the portable segment
-    rule, and `docs/protocol/mokly-base-preparation.md:95-109`, the Changes
+  - `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ..."), the portable segment
+    rule, and `docs/protocol/mokly-base-preparation.md:94-108`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Historical runtime failures keep typed diagnostic codes ..."), the Changes
     outcome of a base failure.
   - Test homes: `tests/static_imported_assets.test.ts:210-221` checks the
     terminal text of a similar route failure for a file name with a space.
@@ -81,13 +89,17 @@
   - **Changes:** the comparison of the head catalogue with the catalogue of a
     base commit, which a build and Serve show.
 - **Background:**
-  - `docs/protocol/mokly-imported-styles.md:97-103` says that each route
+  - `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ...") says that each route
     segment starts with a letter, a digit, `_`, or `-`. Later characters can
     also be `.` or `~`. A Windows device name and a trailing dot are invalid.
     The code also accepts an `@` scope segment after `node_modules`.
   - The same lines say that a root module whose file or directory name
     cannot form a route fails with the catalogued message. The row at
-    `docs/protocol/mokly-imported-styles-errors.md:93` gives its exact text:
+    `docs/protocol/mokly-imported-styles-errors.md:91`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+    the row "Root stylesheet route not portable") gives its exact text:
     `cannot deliver imported CSS for {module}: the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)`.
   - `Compiler::prepare` checks the route of each root and returns
     `CssError::RootRoute` with the root path.
@@ -130,13 +142,15 @@
     `runtime adapter failed: [mokly-render] [mokly-css/build-invalid]`.
   - In Changes, an internal error gets no outcome, so a base commit with such
     a root fails the whole build with a comparison error.
-    `docs/protocol/mokly-base-preparation.md:99-101` requires
+    `docs/protocol/mokly-base-preparation.md:98-100`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    the row "Configuration, build, bundle, render") requires
     "Changes unavailable: base validation failed" for a base build failure.
     Lines 108-109 say that internal failures remain comparison failures.
   - `CssError::Import` and `CssError::WorkspaceImport` also have no arm. A
     read of the code shows that a missing `@import` in the CSS of a root
     module takes the same path. In the PostCSS step,
-    `crates/mokly-render/src/postcss.rs:87-91` turns it into
+    `crates/mokly-render/src/postcss.rs:97-101` turns it into
     `CssError::Internal`. No run reproduced these cases.
   - `main` has the same gap. Check it with
     `git show origin/main:crates/mokly-render/src/failures.rs`. On `main`,
@@ -193,7 +207,9 @@
       `tests/static_imported_assets.test.ts:210-221` does.
     - Effort: Small.
 - **Left out:**
-  - Change nothing: `docs/protocol/mokly-imported-styles.md:97-103` requires
+  - Change nothing: `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ...") requires
     the catalogued message, so this fails the goal.
   - A new `CatalogueError` variant that carries the `CssError`:
     `mokly-catalogue` would then depend on `mokly-css`, the graph step still
