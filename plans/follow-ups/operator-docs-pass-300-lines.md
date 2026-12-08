@@ -34,6 +34,7 @@
   - `plans/follow-ups/foundation-old-commit-reruns-not-refused.md` links `docs/ops/deploy.md#stable-environment-apply`, which A can move.
   - `plans/follow-ups/desktop-release-environment.md` links `docs/ops/secrets.md#desktop-release-secrets`, which A can move.
   - `plans/follow-ups/browser-integrity-check-unmanaged.md` links `infra/terraform/README.md#shared-foundation`, which A can move.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: its leak rule adds anchors to `docs/ops/secrets.md` that A's split must move.
 - **Recommendation:** A. Only A brings all four docs under the shared split rule, and B and C leave docs past it. The first recommendation was B, which rested on the claim that no rule caps a runbook.
 - **Action:** fix after merge, apply A, because the split reaches four operator docs and their inbound anchors, outside the work of the branches that found it.
 

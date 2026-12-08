@@ -30,5 +30,7 @@
 - **Related:**
   - `plans/follow-ups/unusable-preview-verifier-stops-the-api.md`: the same file and the same class, a bad mounted secret value at start. Its entrypoint check has the shape of option C.
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same key list and the same kind of cause, a wrong key list version that the API does not report. Its option C edits the same runbook as option D here.
+  - `plans/follow-ups/key-settings-read-non-unicode-by-name.md`: the same reader `read_secret_keys` and the same class, a key list value that is set but reads as no key list with no warning.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: its leak rule edits the same rotation steps of the key list that option D here edits.
 - **Recommendation:** A. It tells the operator at start and keeps a developer's empty value.
 - **Action:** fix after merge, apply A, because the key list came with an earlier change, and the fix is one log line in the API's composition.

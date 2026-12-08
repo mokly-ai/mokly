@@ -30,5 +30,6 @@
   - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: the same file, `crates/mkc-store-pg/src/github_token.rs`. Option A here writes the refusal mark that the take condition at `github_token.rs:92` reads.
   - `plans/follow-ups/github-lease-has-no-model-test.md`: the same file and the same mark. A model of the lease must include a mark that option A writes.
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: a shared cause. A dropped key of the key list leaves grants that read as usable, so its leak rule for the key list names this effect.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

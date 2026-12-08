@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::secret_keys::{SecretKey, read_secret_keys};
 use mkc_config::settings::EnvironmentMock;
 use mkc_store_interface::github_token::GitHubTokenWrite;
@@ -50,7 +51,14 @@ pub(super) fn fixture(doubles: &Arc<Doubles>, parts: Parts) -> Option<Fixture> {
         Vec::new()
     };
     let github = parts.github.then(settings);
-    Fixture::build(factory, github, keys, false, TitleSetup::off())
+    Fixture::build(
+        factory,
+        github,
+        keys,
+        false,
+        TitleSetup::off(),
+        MoklyKey::Off,
+    )
 }
 
 /// Keep a grant of `reader` with placeholder tokens, as a sign-in does.

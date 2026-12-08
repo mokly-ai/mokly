@@ -22,8 +22,12 @@ and trial credit. `mokly_credits_available` says whether an account can make a
 model request on Mokly credits. `charge_model_usage` charges one answer on Mokly
 credits and takes an entry ID and occurrence time; a repeated entry ID charges
 nothing again. A sandbox charge takes an interval ID and its inclusive start and
-exclusive end. It splits the elapsed time at pool resets. Run each charge or
-pool read inside a serializable transaction. A charge applies the included
+exclusive end. It splits the elapsed time at pool resets. Run each charge, and
+`agent_pool`, which saves the current period, inside a serializable
+transaction. `read_agent_pool`, `mokly_credits_available` and
+`sandbox_time_available` neither lock nor write, so they can run in a read-only
+transaction, and their answer can lag a charge that runs at the same time.
+A charge applies the included
 amounts, the trial credit, and any billable overage. Both charges take the
 overage price of the shared overage verification at the time of the charge, else
 the price verified at startup. So overage past the pool bills, and the overage

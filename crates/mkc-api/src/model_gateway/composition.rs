@@ -83,10 +83,9 @@ pub(crate) fn compose(
         .transpose()
         .context("read the GitHub token URL")?;
     let MoklyCredits { key, entitlements } = credits;
-    let key = served_key(key);
-    let mokly_credits = key.is_some();
     let logins = PostgresLoginStore::new(store.clone(), key_ring, runtime.clone(), github)
-        .with_mokly_key(key);
+        .with_mokly_key(served_key(key));
+    let mokly_credits = logins.holds_mokly_key();
     assemble(
         key_parts,
         Arc::new(logins),

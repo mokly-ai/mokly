@@ -11,6 +11,7 @@ use axum::http::{Method, Request, header};
 use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::Runtime;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::secret_keys::SecretKey;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
@@ -103,12 +104,26 @@ impl Fixture {
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
         let runtime = Arc::new(test_runtime(collide));
-        Self::build(factory(runtime), None, Vec::new(), false, TitleSetup::off())
+        Self::build(
+            factory(runtime),
+            None,
+            Vec::new(),
+            false,
+            TitleSetup::off(),
+            MoklyKey::Off,
+        )
     }
 
     pub(super) fn with_titles(titles: TitleSetup) -> Option<Self> {
         let runtime = Arc::new(test_runtime(false));
-        Self::build(factory(runtime), None, Vec::new(), false, titles)
+        Self::build(
+            factory(runtime),
+            None,
+            Vec::new(),
+            false,
+            titles,
+            MoklyKey::Off,
+        )
     }
 
     pub(crate) fn with_agent_logins(
@@ -122,18 +137,34 @@ impl Fixture {
             secret_keys,
             http_loopback,
             TitleSetup::off(),
+            MoklyKey::Off,
+        )
+    }
+
+    /// An API with the login keys `secret_keys` and `mokly_key` as its
+    /// `MKC_ANTHROPIC_API_KEY` setting.
+    pub(crate) fn with_mokly_key(secret_keys: Vec<SecretKey>, mokly_key: MoklyKey) -> Option<Self> {
+        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
+        Self::build(
+            factory(runtime),
+            None,
+            secret_keys,
+            false,
+            TitleSetup::off(),
+            mokly_key,
         )
     }
 
     /// The API that `factory` composes over a seeded scratch schema, with
-    /// `github` as its GitHub settings and the title key and title model
-    /// factory of `titles`.
+    /// `github` as its GitHub settings, the title key and title model factory
+    /// of `titles`, and `mokly_key` as its Mokly key setting.
     pub(super) fn build(
         factory: ConfiguredApplicationFactory,
         github: Option<GitHubSettings>,
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
         titles: TitleSetup,
+        mokly_key: MoklyKey,
     ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
@@ -148,6 +179,7 @@ impl Fixture {
             secret_keys,
             http_loopback,
             titles.key,
+            mokly_key,
         ))
         .unwrap();
         let store = PgStoreFactory {

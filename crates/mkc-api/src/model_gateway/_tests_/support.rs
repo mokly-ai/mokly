@@ -33,6 +33,8 @@ use crate::model_gateway::issuer::TurnCredentialIssuer;
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
 
+use super::grants::login_store;
+
 /// The API origin of the fixture's settings.
 pub(super) const API_ORIGIN: &str = "https://api.mokly.example";
 /// Mokly's Anthropic API key of the replica with a local provider.
@@ -82,12 +84,13 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
     .unwrap()
 }
 
-/// A replica with the Mokly key whose provider is the local upstream, for
-/// logins with no upstream.
+/// A replica with the Mokly key and GitHub's own App settings whose provider
+/// is the local upstream, for logins with no upstream.
 pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
     let runtime = Arc::new(SystemRuntime);
-    let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone(), None)
+    let logins = login_store(fixture.store.clone(), runtime.clone())
         .with_mokly_key(Some(SensitiveString::new(MOKLY_KEY)));
+    let mokly_credits = logins.holds_mokly_key();
     let provider = Url::parse(upstream).unwrap();
     let logins = Arc::new(LocalProvider { logins, provider });
     assemble(
@@ -96,7 +99,7 @@ pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway 
         fixture.store.clone(),
         runtime,
         API_ORIGIN,
-        true,
+        mokly_credits,
         Arc::new(DatabaseEntitlements::default()),
     )
     .unwrap()

@@ -3107,7 +3107,9 @@ My calls of 2026-12-08, from the last TODO of this milestone, under decision
 - The check of a new build sandbox template also refuses the variables
   `MKC_ANTHROPIC_API_KEY` and `MKC_SECRET_KEYS`, as it refuses the API's
   other secrets. Reason: user build code runs in that sandbox. Neither
-  variable is on `origin/main`, so rule 185 makes this a design call.
+  variable is on `origin/main`, so rule 185 makes this a design call. After
+  the merge of Milestone 35, review round 2 found the title key missing from
+  the same list, so the check refuses `MKC_TITLE_KEY` too.
 
 **Calls from GitHub access (Milestone 32)**
 
@@ -4615,8 +4617,11 @@ overlays keep `moklyCredits.enabled` false.
       ends the hold of a lost record. The Git route and `count_tokens` take
       no hold.
 - [ ] Charge each answer to the payer that its hold names, so that a
-      project delete during the answer still charges it. The revocation
-      store then needs no credits check of its own.
+      project delete during the answer still charges it. Keep the refusal
+      of each request of a turn whose Mokly credits are spent, its Git
+      requests and `count_tokens` included, as `model-gateway.md`
+      "Metering" states (review 1606). Whether the start hook or the
+      revocation store refuses them is a design call of this milestone.
 - [ ] Tests: parallel requests of one payer never pass the credits that are
       left by more than one request, a failed answer ends its hold, and an
       answer that ends after its project was deleted is charged.

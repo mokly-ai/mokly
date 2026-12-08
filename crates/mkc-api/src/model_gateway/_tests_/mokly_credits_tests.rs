@@ -1,18 +1,20 @@
 //! Turns on Mokly credits over Postgres: the Mokly key at the provider, the
-//! charge of each answer, the refusal of spent credits, and the alert line of
-//! a refused key.
+//! charge of each answer, the refusal of spent credits on the model and Git
+//! routes, and the alert line of a refused key.
 
 #![allow(clippy::unwrap_used)]
 
 use axum::body::to_bytes;
 use axum::http::StatusCode;
-use chrono::Utc;
+use axum::response::Response;
+use chrono::{TimeDelta, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
 use mkc_db::schema::agent_usage::agent_usage_entries;
 use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
 use mokly_test_support::capture::Trace;
+use runner_protocol::credentials::TurnCredential;
 use serde_json::{Value, json};
 use tokio::runtime::Builder;
 use tower::ServiceExt;
@@ -20,8 +22,10 @@ use uuid::Uuid;
 
 use crate::agent_sessions::tests::seed::WORKSPACE;
 use crate::agent_sessions::tests::support::{Fixture, Reader};
+use crate::model_gateway::composition::ModelGateway;
 
 use super::capture::{error_events, fields, logged};
+use super::grants::{answer, git_request, keep_grant, tokens};
 use super::support::{
     MOKLY_KEY, assert_invalid_turn, connect, gateway_fixture, local_provider, model_request,
     revoke_request, start_turn, start_turn_by,
@@ -96,6 +100,8 @@ async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_cha
     assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
 }
 
+/// Spent credits refuse their turn on the model and Git routes, while a turn
+/// on credits that are left and a turn on a personal login go on.
 #[tokio::test]
 async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going() {
     let Some(fixture) = gateway_fixture() else {
@@ -105,11 +111,22 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
     let gateway = local_provider(&fixture, &upstream.origin);
     let personal = connect(&fixture, &own_key()).await;
     spend_trial_credit(&fixture, Reader::Owner);
+    keep_fresh_grant(&fixture, Reader::Owner, "ghu_owner");
+    keep_fresh_grant(&fixture, Reader::Admin, "ghu_admin");
     let issuer = gateway.issuer.as_ref();
     let (_, spent) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
     let (_, left) = start_turn_by(&fixture, issuer, Reader::Admin, TurnLogin::MoklyCredits);
     let (_, own) = start_turn(&fixture, issuer, personal);
 
+    assert_invalid_turn(git_credential(&gateway, &spent).await).await;
+    assert_eq!(
+        answer(git_credential(&gateway, &left).await).await,
+        (
+            StatusCode::OK,
+            Some("no-store".into()),
+            json!({"token": "ghu_admin"})
+        )
+    );
     let refused = gateway.router().oneshot(model_request(&spent)).await;
     assert_invalid_turn(refused.unwrap()).await;
     for credential in [&left, &own] {
@@ -202,6 +219,19 @@ fn trial_spent(fixture: &Fixture, reader: Reader) -> i64 {
         }))
         .unwrap();
     spent.unwrap()
+}
+
+/// Keep a grant of `reader` whose token `access` stays fresh for 8 hours.
+fn keep_fresh_grant(fixture: &Fixture, reader: Reader, access: &str) {
+    let fresh = tokens(access, "ghr_fresh", Utc::now() + TimeDelta::hours(8));
+    keep_grant(fixture, reader, &fresh, Utc::now());
+}
+
+/// The answer of the Git credential route to the turn of `credential`.
+async fn git_credential(gateway: &ModelGateway, credential: &TurnCredential) -> Response {
+    let url = credential.git_credential_url.as_deref().unwrap();
+    let request = git_request(url, credential);
+    gateway.router().oneshot(request).await.unwrap()
 }
 
 fn end_turn(fixture: &Fixture, turn: Uuid) {

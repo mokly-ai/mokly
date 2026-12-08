@@ -18,6 +18,12 @@ use super::model_logins::stored_refusal;
 pub(super) const MOKLY_CLAUDE_LOGIN_ID: &str = "mokly-claude";
 
 impl PostgresLoginStore {
+    /// Whether the store holds a Mokly key, so that turns can run on Mokly
+    /// credits.
+    pub(super) fn holds_mokly_key(&self) -> bool {
+        self.mokly_key.is_some()
+    }
+
     /// The Mokly key as a Claude API key at the provider's own address, or
     /// `None` while the API holds no key.
     pub(super) fn mokly_login(&self) -> Option<ModelLogin> {

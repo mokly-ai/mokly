@@ -69,6 +69,15 @@ version holds the key and not only line ends.
 Use these steps when Anthropic refuses the key, when the key leaks, or when
 you replace an old key.
 
+When the key leaks, first delete the leaked key in the Anthropic Console. Then
+do steps 1 to 4. Step 4 still disables the old Secret Manager version. For a
+leak, ignore the instruction of step 1 and of the paragraph after the steps to
+keep the old key valid. Each turn on Mokly credits fails until step 3 ends. Until each pod
+runs the new version, the alert fires with the class `unauthorized`, so expect
+it. Anthropic also turns off a key that GitHub finds in a public repository.
+So a key that [When The Alert Fires](#when-the-alert-fires) finds inactive can
+be a leak.
+
 1. In the Anthropic Console, create a new API key in the organization that
    pays for Mokly credits. Keep the old key valid for now.
 2. Save the new key to a private file. Add it as a new version of the same ID,
