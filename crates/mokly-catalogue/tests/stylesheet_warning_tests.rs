@@ -50,6 +50,32 @@ fn each_extglob_operator_warns_once_with_exact_code_subject_and_text() {
 }
 
 #[test]
+fn an_extglob_in_a_rule_of_a_part_warns_once() {
+    let directory = fixture("**");
+    support::write(
+        directory.path(),
+        "tools/mokly.json",
+        &json!({
+            "repoRoot": "..",
+            "parts": [{
+                "roots": [{"dir": "../specs"}],
+                "stylesheets": [{"match": "@(home|other)/**", "stylesheets": ["../theme.css"]}]
+            }]
+        })
+        .to_string(),
+    );
+    let prepared = support::prepare(directory.path(), Some("tools/mokly.json")).unwrap();
+    assert_eq!(
+        prepared.warnings,
+        [Warning {
+            code: "stylesheet-extglob",
+            subject: WarningSubject::Configuration("tools/mokly.json".into()),
+            message: "stylesheet match \"@(home|other)/**\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead.".into(),
+        }]
+    );
+}
+
+#[test]
 fn brace_alternatives_and_literal_character_classes_do_not_warn() {
     for pattern in [
         "{home,other}/**",

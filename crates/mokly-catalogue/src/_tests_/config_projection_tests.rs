@@ -235,6 +235,7 @@ fn a_part_resolves_its_paths_from_its_base_folder() {
     assert_eq!(resolved.package_roots(), ["packages"]);
     let resolved =
         load(br#"{"parts":[{"dir":"docs"}],"compiler":{"name":"vite","config":"vite.config.ts"}}"#);
+    assert_eq!(resolved.roots[0].directory, Path::new("/repo/docs/specs"));
     assert_eq!(
         resolved.modules.compiler_config.as_deref(),
         Some("vite.config.ts")
