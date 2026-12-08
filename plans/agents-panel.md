@@ -1626,7 +1626,9 @@ options F to I, and changed the recommendation from A to F. Its report is in
   a decision, and it adds behaviour at a boundary that no requirement
   covers.
 
-### 1200. The refusal of a start on a project that Mokly cannot push to
+### 1200. The refusal of a start on a project that Mokly cannot push to: E
+
+Decided 2026-12-08, Cal: **E**. Both start routes answer `permission-denied` on a project that fails the shared repository access rule, as they do for a caller without GitHub, and the clone of Milestone 9 checks the same rule and logs the cause. Not chosen: A alone, B, C and D, as below. The item as it was asked follows.
 
 Asked 2026-12-08 by Milestone 32, whose TODO asks for this choice as a
 decision. The options check of that day rewrote the root question and named
@@ -1736,7 +1738,9 @@ recommendation from A to E. Its report is in
 - **Action:** ask the user, because it adds a rejection at the start routes,
   and the plan's TODO asks for this choice as a decision.
 
-### 1300. Who pays for a session title
+### 1300. Who pays for a session title: I
+
+Decided 2026-12-08, Cal: **I**. Mokly pays for each title with a title key of its own, outside the pools and outside the login order of decision 14 A: the API calls Claude Haiku 5.5, with thinking off, when it stores the first message. After the last failed try, a refusal, or with no key, the title is the first line of the first message, cut to 60 characters. Not chosen: A, B, C, D, E, F, G and H, as below. The item as it was asked follows.
 
 Asked 2026-12-08 by Milestone 35, whose title TODO needs a model login. The
 options check of that day rewrote the root question, corrected the facts of
