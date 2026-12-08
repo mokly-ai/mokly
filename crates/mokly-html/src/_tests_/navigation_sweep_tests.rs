@@ -69,6 +69,9 @@ fn rewritten(body: &str, scheme: ColorScheme) -> Result<String> {
 fn native_anchors_areas_svg_and_dual_attributes_keep_exact_logical_ownership() {
     let html = rewritten("<a href='mock:details'>Anchor</a><map name='links'><area href='mock:details' shape='default'></map><svg><a href='mock:details'><text>SVG</text></a></svg><span data-nav-href='mock:details'>Metadata</span><a href='mock:details' data-nav-href='mock:details'>Dual</a>", ColorScheme::Light).unwrap();
     assert_eq!(html.matches("data-mokly-link=\"details\"").count(), 4);
+    assert!(html.contains(
+        "<a href=\"../details/index.mobile.html\" data-mokly-link=\"details\">Anchor</a>"
+    ));
     assert!(html.contains("<span data-nav-href=\"../details/index.mobile.html\">Metadata</span>"));
     for body in [
         "<div href='mock:details'></div>",
