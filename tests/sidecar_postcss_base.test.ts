@@ -40,7 +40,7 @@ test("base Tailwind automatic scans use the base source root and never head sour
     parts: [{}],
     storiesFiles: [],
   });
-  const preparation = { context: "head", postcss: "postcss.mjs" };
+  const preparation = { context: "head", modules: ["postcss.mjs"] };
   await sidecar.call("prepareContext", contextParams(headParams, preparation));
   await sidecar.call("bundle", { ...headParams, preparation });
   const render = (root: string, context: string) =>

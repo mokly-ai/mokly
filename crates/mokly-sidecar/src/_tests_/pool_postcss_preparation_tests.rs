@@ -31,7 +31,7 @@ fn prepared(context: &str) -> Call {
     Call::Bundle(BundleRequest {
         preparation: Some(PostcssPreparation {
             context: context.into(),
-            postcss: "postcss.mjs".into(),
+            modules: vec!["postcss.mjs".into()],
         }),
         params: Bundle {
             evaluation: None,

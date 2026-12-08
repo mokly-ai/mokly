@@ -161,13 +161,19 @@ export async function installBindings(
   return table;
 }
 
-/** Build the `prepareContext` params that the pool sends before a prepared `bundle`. */
+/**
+ * Build the `prepareContext` params that the pool sends before a prepared `bundle`,
+ * for a preparation of one module.
+ */
 export function contextParams(
   params: BundleParams,
   preparation: PostcssPreparation,
 ): PrepareContextParams {
+  const [postcss, ...others] = preparation.modules;
+  assert.ok(postcss !== undefined && others.length === 0);
   return {
-    ...preparation,
+    context: preparation.context,
+    postcss,
     sourceRoot: params.sourceRoot,
     repositoryRoots: params.repositoryRoots,
     moduleResolution: params.moduleResolution,

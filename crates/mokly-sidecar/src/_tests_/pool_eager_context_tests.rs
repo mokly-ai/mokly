@@ -106,7 +106,7 @@ fn prepared_bundle(context: &str) -> Call {
         plan: None,
         preparation: Some(PostcssPreparation {
             context: context.into(),
-            postcss: "postcss.mjs".into(),
+            modules: vec!["postcss.mjs".into()],
         }),
     })
 }

@@ -107,12 +107,12 @@ fn a_base_graph_preparation_of_a_serve_head_prepares_its_base_context() {
             preparation.as_ref().map(|preparation| {
                 (
                     preparation.context.starts_with(&base_context),
-                    preparation.postcss.clone(),
+                    preparation.modules.clone(),
                 )
             })
         })
         .collect();
-    assert_eq!(prepared, [Some((true, "postcss.mjs".to_string()))]);
+    assert_eq!(prepared, [Some((true, vec!["postcss.mjs".to_string()]))]);
 }
 
 #[test]

@@ -1299,11 +1299,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   an index, which gives its own output or error. The index gives the same
   bytes as `registryStyles`.
 - [`src/sidecar/postcss.ts`](./postcss.ts) holds `PostcssWorkers`,
-  which owns the PostCSS child processes. Its `prepare` starts the child of a
+  which owns the PostCSS child processes. Its `prepare` starts the child of one
+  module of a
   [prepared context](../../../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts)
-  with the roots and resolution settings of the `prepareContext` request. That
-  child processes no stylesheet before the first `process` call
-  of its context, and that call takes the child, also after the child failed.
+  with the roots and resolution settings of the `prepareContext` request. A
+  context keeps one prepared child for each module. That child processes no
+  stylesheet before the first `process` call of its context and module, and
+  that call takes the child, also after the child failed.
   `dispose` also stops a start whose path lookup still runs, so that start
   forks no child.
 - [`src/sidecar/postcss-module.ts`](./postcss-module.ts) holds

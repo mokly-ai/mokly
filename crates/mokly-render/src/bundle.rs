@@ -284,7 +284,7 @@ fn attempt_preparation(
     } else {
         None
     };
-    lease.and_then(|lease| config.postcss().and_then(|postcss| lease.prepare(postcss)))
+    lease.and_then(|lease| lease.prepare(config.postcss().iter()))
 }
 
 fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {

@@ -8,7 +8,7 @@ import type { CssResult } from "../packages/mokly/src/generated/sidecar/CssResul
 import { cssParams, startSidecar } from "./helpers/sidecar.js";
 import { editSource } from "./helpers/sidecar_edit.js";
 
-const preparation = { context: "attempt", postcss: "postcss.mjs" };
+const preparation = { context: "attempt", modules: ["postcss.mjs"] };
 
 async function preparedSource(context: TestContext) {
   const source = await editSource(context);
