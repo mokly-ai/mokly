@@ -49,7 +49,8 @@ request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
 
 ## Where Logins Live
 
-- Mokly stores each login encrypted in its database.
+- Mokly stores each personal and each workspace login encrypted in its
+  database.
 - Every turn runs in a Mokly sandbox, and every turn reaches its model
   through the model gateway, whichever login it uses.
 - No login reaches a Mokly sandbox. The gateway adds the login to each model

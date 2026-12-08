@@ -3556,14 +3556,15 @@ Depends on: 3, 4, 6
       Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Refuse a request whose turn no longer runs in Postgres. Milestone 11
       records the end of each turn. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
-- [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
+- [x] Plug in the usage sink of Milestone 18, and refuse a request when the
       pool and its overage limit are spent. Add Mokly's own keys, the hidden
       logins of Mokly credits, in the same change, with the operator's step
       that puts a new Mokly key in place, and decision 1100 A: the login
       store logs an error with a fixed text for each refusal report of a
       Mokly key, and a log-based alert policy in Terraform notifies the
       operators. The runbook says that Anthropic's billing emails cover a
-      billing failure.
+      billing failure. Branch:
+      `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`.
 - [x] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
       use one copy of `runner-protocol`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Propose, as a decision, how an operator learns that Anthropic refused
@@ -3575,7 +3576,8 @@ Depends on: 3, 4, 6
       marks `refresh-rejected`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 
 The briefs, the reports, the test evidence and the check logs are in
-`.context/agents-panel/m8/`.
+`.context/agents-panel/m8/`. Those of the last TODO are in
+`.context/agents-panel/m8-usage-sink/`.
 
 ## Milestone 9: Session sandbox
 

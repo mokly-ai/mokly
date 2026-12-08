@@ -75,6 +75,13 @@ credentials. Every configured key can open matching rows. An absent or
 empty value gives an empty key list. A malformed value fails startup
 with `Error::Invalid("MKC_SECRET_KEYS")`.
 
+`MKC_ANTHROPIC_API_KEY` is Mokly's own optional Anthropic API key, which pays
+for each turn on Mokly credits. `Settings.mokly_claude_key` holds it as a
+`MoklyKey`, which has no debug, display, clone or serialization output. An
+absent or empty value configures no key. Any other value must hold 1 to 4096
+visible ASCII characters, or startup fails with
+`Error::Invalid("MKC_ANTHROPIC_API_KEY")`.
+
 `BuildConfigProvider` reads the all-or-none `MKC_E2B_API_KEY`,
 `MKC_E2B_BUILD_TEMPLATE` and `MKC_E2B_DEPLOYMENT_ID` group. It requires GitHub
 configuration. The deployment ID accepts 1–63 lowercase letters, digits and
@@ -149,6 +156,7 @@ check compares the documented and the rendered settings in both directions.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
+- [mokly_keys.rs](./src/mokly_keys.rs) — `MoklyKey` and `read_mokly_claude_key`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.

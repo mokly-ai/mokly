@@ -101,7 +101,10 @@ says.
 `moklyCredits.enabled` defaults to `false`. When it is true, the chart mounts
 `anthropic-api-key`, the Mokly key that pays for Mokly credits, into the API
 alone through CSI. Both stable overlays keep it false until an operator
-provisions the key. PR previews have no Mokly key. See
+provisions the key. PR previews have no Mokly key. The render fails with
+"Mokly credits are not enabled in PR environments" when a PR release sets the
+value, and with "Mokly credits require agentLogins.enabled" when a release
+sets it without `agentLogins.enabled`. See
 [Mokly keys](../../../docs/ops/mokly-keys.md).
 
 ## Preview Values And Origins
@@ -276,7 +279,7 @@ template change, review every generated diff, then rerun the checks.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
-- `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases.
+- `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases, and the two refused `moklyCredits.enabled` renders: in a PR release and without `agentLogins.enabled`.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
 
 ### Related Docs

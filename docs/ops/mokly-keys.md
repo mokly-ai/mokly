@@ -47,7 +47,8 @@ from the table.
    ```
 
 4. Make sure that `agentLogins.enabled` is already `true` in the environment's
-   overlay under `infra/helm/mokly-cloud/environments/`.
+   overlay under `infra/helm/mokly-cloud/environments/`. The chart refuses
+   `moklyCredits.enabled` without `agentLogins.enabled`.
 5. Set `moklyCredits.enabled` to `true` in the same overlay.
 6. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
    to start the API pods with the mounted key.
@@ -88,9 +89,11 @@ you replace an old key.
 
 5. Delete the old key in the Anthropic Console.
 
-Running turns go on with the new key, because the gateway reads the key at
-each model request. Keep the old key valid until each API pod runs the new
-version, because a pod that has not restarted still sends the old key.
+A running turn sends its next model request with the new key, because the
+gateway reads the key at each model request. The restart can cut an answer
+that streams through a restarting pod at that moment, as each API rollout can.
+Keep the old key valid until each API pod runs the new version, because a pod
+that has not restarted still sends the old key.
 
 ## When The Alert Fires
 

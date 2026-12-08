@@ -18,12 +18,17 @@ seat counts and verified overage. Send whole-cent reports to Stripe.
 
 `Entitlements` answers plan questions with the caller's own `Queries`, so a plan
 gate and the write it protects share one transaction. It also reads agent pools
-and trial credit. A model charge takes an entry ID and occurrence time. A
-sandbox charge takes an interval ID and its inclusive start and exclusive end.
-It splits the elapsed time at pool resets. Run each charge or pool read inside
-a serializable transaction. A charge applies
-the included amounts, the trial credit, and any billable overage. The same
-transaction records each whole cent in the meter outbox.
+and trial credit. `mokly_credits_available` says whether an account can make a
+model request on Mokly credits. `charge_model_usage` charges one answer on Mokly
+credits and takes an entry ID and occurrence time; a repeated entry ID charges
+nothing again. A sandbox charge takes an interval ID and its inclusive start and
+exclusive end. It splits the elapsed time at pool resets. Run each charge or
+pool read inside a serializable transaction. A charge applies the included
+amounts, the trial credit, and any billable overage. Both charges take the
+overage price of the shared overage verification at the time of the charge, else
+the price verified at startup. So overage past the pool bills, and the overage
+room shrinks, while a verified overage price exists. The same transaction
+records each whole cent in the meter outbox.
 
 `PriceVerifier` lists both seat prices in one request. `check_overage` checks
 the metered price and its meter separately and classifies a stable mismatch
@@ -117,8 +122,8 @@ queries they call are tested in `mkc-store-pg`.
 
 ### Key Code
 
-- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction.
-- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. `DatabaseEntitlements` reads the shared overage verification state.
+- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, and charge each answer on Mokly credits with `charge_model_usage`.
+- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.
