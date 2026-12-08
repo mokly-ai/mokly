@@ -1,0 +1,35 @@
+# Gateway streams unchecked through Cloudflare
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** Low. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-model-gateway-hf2i`, a problem outside the scope of review round 1.
+- **Location:** `infra/terraform/modules/dns/main.tf:39-46` (`cloudflare_dns_record`, `proxied = true`), `infra/helm/mokly-cloud/templates/ingress.yaml:42-47` (the GCE path `/gateway/*` to `api-gateway`) and `:85-106` (the ingress-nginx path of branch previews), and `infra/helm/mokly-cloud/templates/services.yaml:37` (`timeoutSec: 3600`).
+- **Reason:** The check needs turns that run through the deployed gateway, and no production code starts a turn yet.
+
+- **Terms:**
+  - **Model gateway:** the `runner-sidecar` gateway of `Firna-AI/agent-runner` that the API serves under `/gateway` on the API host, which streams each model answer from the provider to Claude in a sandbox.
+  - **E2B:** the hosted service that runs the sandboxes in which Claude works.
+  - **GCE ingress:** the Google Cloud HTTP(S) load balancer in front of the API pods of production and `main-preview`.
+  - **BackendConfig:** the GKE resource that sets the request timeout of the GCE ingress for one Service.
+- **Background:**
+  - Cloudflare proxies each API host: the DNS records of `infra/terraform/modules/dns/main.tf` set `proxied = true`.
+  - On production and `main-preview`, a sandbox on E2B reaches the gateway through Cloudflare, the GCE ingress, and the `api-gateway` Service, whose BackendConfig lets a request run for 3,600 seconds.
+  - On a branch preview, the path is Cloudflare (`infra/terraform/foundation/preview.tf:53-60`), a TCP load balancer and ingress-nginx, with read and send timeouts of 3,600 seconds and a body limit of 100m (`ingress.yaml:85-106`). No BackendConfig exists there.
+  - By Cloudflare's documentation, its proxy answers HTTP 524 when the origin sends nothing for 100 seconds, and only an Enterprise plan can raise that. It refuses a request body above 100 MB on Free and Pro, 200 MB on Business and 500 MB on Enterprise, with HTTP 413. The repository does not record the plan of the zone.
+  - The gateway takes request bodies of up to 100,000,000 bytes (`crates/runner-sidecar/src/upload.rs:13` at agent-runner `d0ea263`), and a model answer can stream for many minutes.
+  - The Browser Integrity Check of Cloudflare answers 403 to requests that look like a bot, and a sandbox's model requests are not from a browser. The operators keep it off, as `docs/ops/environment.md:110-111` requires, but only the dashboard holds that setting.
+  - No test or check sends a long model answer or a large request body through Cloudflare to the gateway.
+- **Problem:** No check shows that a long streamed model answer, or a large model request, passes Cloudflare and the GCE ingress to and from the gateway.
+- **Impact if no action:** A limit of Cloudflare can cut long answers or refuse large requests on the stable environments, and the first members meet it as failed turns.
+- **Root question:** How does Mokly know that the deployed path to the gateway carries the longest answer and the largest request that a turn sends?
+- **Options:**
+  - **A.** On `main-preview`, once a turn runs through the deployed gateway, run one turn whose model answer streams for more than 100 seconds, and send one model request with a body of about 30 MB. The check passes when the answer reaches its final event with no HTTP 524 and the request gets no HTTP 413. Effort: Small.
+  - **B.** Make the record of the API host DNS-only, so that Cloudflare does not proxy the gateway. The API ingress serves a Cloudflare Origin CA certificate (`infra/helm/mokly-cloud/values.yaml:128`), which only Cloudflare trusts, so B also needs a publicly trusted certificate, and the REST API and the live channel lose Cloudflare's protection. Effort: Medium.
+  - **C.** Serve the gateway on a host of its own with a DNS-only record and a publicly trusted certificate. It adds a host, a certificate and a Helm route. Effort: Medium.
+  - **D.** A probe after each deploy that streams one long answer through `/gateway`. It also catches a later change of a Cloudflare setting, but it is a new deploy check and needs a credential, so it waits for the user. Effort: Medium.
+- **Left out:** Change nothing, because the first failure would reach members.
+- **Wider fix:** D, a detection fix, because a later change of the Cloudflare zone, such as the Browser Integrity Check of 2026-09-19, breaks the path with no repository change. It waits for the user.
+- **Previous examples:** `plans/follow-ups/live-builds-unchecked-on-main-preview.md` and `plans/follow-ups/browser-integrity-check-unmanaged.md`.
+- **Related:** `plans/follow-ups/live-builds-unchecked-on-main-preview.md`, the same path through Cloudflare for a long-lived connection: both checks can run in one session on `main-preview`. `plans/follow-ups/api-pod-stop-cuts-model-answers.md`, the same BackendConfig and the same long answers. `plans/follow-ups/browser-integrity-check-unmanaged.md`, a Cloudflare setting that would answer 403 to a sandbox's model requests: A catches it, and C avoids it. `plans/follow-ups/cloud-gzip-listing-rollout.md`, which records that no probe covered the GCE load balancer between Cloudflare and the API.
+- **Recommendation:** A. One run on `main-preview` answers the question before members meet it, and B or C waits for a failure that A shows.
+- **Action:** fix after merge, apply A, because the run needs turns on a deployed `main-preview`, which the code of the change does not start.

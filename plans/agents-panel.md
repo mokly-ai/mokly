@@ -3253,6 +3253,11 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - `notice-trigger-column-coverage.md` (900), the blocked wider fix of the
   review of Milestone 5: a completeness check for the change lists of every
   notice trigger.
+- `api-worker-loops-have-no-stop-step.md` (1106 E), the split wider fix of
+  the review of Milestone 8, and three problems outside its scope:
+  `api-pod-stop-cuts-model-answers.md`,
+  `gateway-streams-unchecked-through-cloudflare.md` and
+  `comments-name-plan-milestones.md`.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 

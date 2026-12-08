@@ -18,6 +18,6 @@
 - **Left out:** A longer grace period. The first signal stays the same.
 - **Wider fix:** C. The default stop of any supervisor then reaches the drain.
 - **Previous examples:** Both cloud images set `STOPSIGNAL SIGINT` for these binaries.
-- **Related:** None.
+- **Related:** `plans/follow-ups/api-worker-loops-have-no-stop-step.md` and `plans/follow-ups/api-pod-stop-cuts-model-answers.md` cover the same stop of `crates/mkc-api/src/application_server.rs`. Option C here asks for one shared stop function, as the first item's stop step does. The API handles SIGTERM as it handles SIGINT (`crates/mkc-api/src/application_shutdown.rs`).
 - **Recommendation:** A. It matches the manual terminal steps for all three services in a one-line change.
 - **Action:** fix after merge, apply A, because the fix rule defers a Low Rare product bug.
