@@ -132,6 +132,7 @@ pub(super) fn run(
         link_pause: &TokioPause,
         serve_pause: &TokioPause,
         runner_pause: &TokioPause,
+        branch_pause: &TokioPause,
         jitter: &RandomJitter,
         warnings: warnings.clone(),
     };

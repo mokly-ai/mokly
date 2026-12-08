@@ -158,6 +158,7 @@ impl RunningLifecycle {
                 link_pause: &TokioPause,
                 serve_pause: &TokioPause,
                 runner_pause: &TokioPause,
+                branch_pause: &TokioPause,
                 jitter: &LowJitter,
                 warnings: warnings.clone(),
             };

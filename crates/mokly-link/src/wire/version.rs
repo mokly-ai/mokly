@@ -1,11 +1,8 @@
 //! The CLI version shared by exchange requests and ready status lines.
 
+use mokly_model::output::semver::mokly_version;
 use serde::Serialize;
 use thiserror::Error;
-
-use super::semver;
-
-const VERSION_BYTES: usize = 255;
 
 /// An exact CLI SemVer of at most 255 UTF-8 bytes.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -16,7 +13,7 @@ impl CliVersion {
     /// Check the length and grammar of the CLI version.
     pub fn new(value: impl Into<String>) -> Result<Self, CliVersionError> {
         let value = value.into();
-        if value.len() > VERSION_BYTES || !semver::valid(&value) {
+        if !mokly_version(&value) {
             return Err(CliVersionError::Invalid);
         }
         Ok(Self(value))

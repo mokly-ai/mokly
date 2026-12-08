@@ -94,7 +94,21 @@ async fn classifies_upgrade_refusals_and_unavailable_connections() {
             },
         ),
         (
+            "429 Too Many Requests\r\nRetry-After: 3\r\nContent-Length: 0",
+            DialError::Unavailable {
+                status: Some(429),
+                retry_after: Some(Duration::from_secs(3)),
+            },
+        ),
+        (
             "500 Internal Server Error\r\nContent-Length: 0",
+            DialError::Unavailable {
+                status: Some(500),
+                retry_after: None,
+            },
+        ),
+        (
+            "500 Internal Server Error\r\nRetry-After: 7\r\nContent-Length: 0",
             DialError::Unavailable {
                 status: Some(500),
                 retry_after: None,

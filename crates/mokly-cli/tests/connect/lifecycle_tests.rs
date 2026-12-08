@@ -15,7 +15,7 @@ use super::host::{ExchangeReply, TestHost, UpgradeReply};
 use super::http::guarded;
 use super::lifecycle_fixture::{AgentDrop, HeldRunner, RunningLifecycle, run_folder};
 use super::run_tests::next_serve;
-use super::signal_fixture::ControlledSignals;
+use super::signal_fixture::{ControlledSignals, UnavailableSignals};
 
 #[tokio::test]
 async fn connect_second_signal_waits_for_force_stopped_agents_before_deleting_run_folder() {
@@ -134,6 +134,41 @@ async fn connect_warns_with_the_cause_when_it_cannot_delete_the_run_folder() {
                 ),
             ]
         );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn connect_fails_with_server_failed_before_the_exchange_when_signals_cannot_open() {
+    guarded(async {
+        let mut host = TestHost::start(Vec::new(), Vec::new()).await;
+        let inputs = prepared(&host.endpoint);
+        let run_folder = run_folder(&inputs).to_owned();
+
+        let mut run = RunningLifecycle::start(
+            inputs,
+            Arc::new(IdleRunner),
+            Box::new(UnavailableSignals),
+            Arc::new(AgentDrop::default()),
+        );
+        let finished = (&mut run.finished).await.unwrap();
+        run.thread.join().unwrap();
+
+        assert_eq!(finished.status, 1);
+        assert_eq!(
+            run.output.lines(true),
+            ["[mokly/server-failed] Connect could not handle terminal signals.\n"]
+        );
+        assert!(run.output.lines(false).is_empty());
+        assert!(matches!(
+            run.starts.try_recv(),
+            Err(mpsc::error::TryRecvError::Disconnected)
+        ));
+        assert!(matches!(
+            host.requests.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+        assert!(!run_folder.try_exists().unwrap());
     })
     .await;
 }

@@ -55,6 +55,20 @@ pub enum ServeSource {
     Bundled,
 }
 
+/// Why the host cannot use a status line. The host ignores such a line.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum UnusableLine {
+    /// The line, LF included, passes the byte limit.
+    #[error("[mokly-link/status] status line exceeds {STATUS_LINE_BYTES} bytes")]
+    TooLarge,
+    /// The line is not one JSON object.
+    #[error("[mokly-link/status] status line is not one JSON object")]
+    Malformed,
+    /// A field of a known line is missing, repeated or breaks its rule.
+    #[error("[mokly-link/status] status line breaks a field rule")]
+    InvalidField,
+}
+
 /// A status line could not be encoded.
 #[derive(Debug, Error)]
 pub enum StatusError {
@@ -97,17 +111,16 @@ impl StatusLine {
         Ok(Bytes::from(bytes))
     }
 
-    pub(crate) fn decode(line: &[u8]) -> Option<Self> {
+    /// Decode one line without its LF, and write no log. A line of an unknown
+    /// type, or a serve line of an unknown state, gives `None`, because a newer
+    /// machine can send it.
+    pub(crate) fn decode(line: &[u8]) -> Result<Option<Self>, UnusableLine> {
         let Ok(fields) = serde_json::from_slice::<Fields<'_>>(line) else {
-            tracing::warn!("invalid JSON status line");
-            return None;
+            return Err(UnusableLine::Malformed);
         };
         match decode_line(&fields) {
-            Ok(line) => line,
-            Err(_) => {
-                tracing::warn!("invalid status line");
-                None
-            }
+            Ok(line) => Ok(line),
+            Err(_) => Err(UnusableLine::InvalidField),
         }
     }
 }

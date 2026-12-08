@@ -2,6 +2,7 @@
 
 mod body;
 mod dial;
+mod retry;
 mod router;
 mod runner;
 mod serve;
@@ -11,6 +12,7 @@ mod status;
 mod test_roots;
 
 pub use dial::DialError;
+pub use retry::retry_after;
 pub use serve::{LinkCloser, LinkMachine, Machine, MachineHandler};
 pub use status::StatusBoard;
 

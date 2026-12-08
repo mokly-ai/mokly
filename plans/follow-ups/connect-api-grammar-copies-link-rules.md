@@ -1,0 +1,52 @@
+# The connect API grammar copies the link rules
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, option D of finding 541.
+- **Location:**
+  - The private rules: `crates/mkc-api/src/connect/grammar.rs`, whose `mokly_version` is at `:12-14`, and their callers in `ExchangeRequest::valid` at `crates/mkc-api/src/connect/input.rs:123-136`.
+  - The schema: the OpenAPI pattern of `moklyVersion` at `crates/mkc-api/src/connect/input.rs:26-31`, and `docs/api/openapi.json`.
+  - The manifest: `crates/mkc-api/Cargo.toml`, whose `semver` dependency at `:70` only `grammar.rs` uses.
+  - The tests: `crates/mkc-api/src/connect/_tests_/input_tests.rs`.
+  - The public rules: `ConnectCode::new` in `crates/mokly-link/src/wire/exchange/secrets.rs`, `CliVersion::new` in `crates/mokly-link/src/wire/version.rs`, `Branch::new` in `crates/mokly-link/src/wire/branch.rs`, `text`, `hexadecimal` and `portable_path` in `crates/mokly-model/src/output/validation.rs`, `Repository::validate` in `crates/mokly-model/src/output/repository.rs`, and `mokly_version` in `crates/mokly-model/src/output/semver.rs`.
+- **Reason:** No real CLI release reaches the `u64` bound, so the bug is Rare, and the fix costs the same after the merge.
+
+The letters are those of the finding and its check.
+
+- **Terms:**
+  - **Connect exchange:** the first request of a link, `POST` with a JSON body, in which a machine that runs `mokly connect` sends a one-use code and its checkout, and gets a link token.
+  - **`moklyVersion`:** the field of the exchange body and of the upload manifest that holds the exact SemVer of the CLI, at most 255 bytes.
+  - **`mokly-link`:** the MIT crate in `crates/mokly-link` with the wire types of the link. Its exchange parser checks the same fields as the API.
+- **Background:**
+  - `mkc-api` checks the exchange body with its own private rules in `grammar.rs`: `code`, `mokly_version`, `label`, `lower_hex`, `repository` and `config_path`. `mkc-api` already depends on `mokly-link`, and `mokly-link` depends on `mokly-model`.
+  - The machine checks the same fields with the public rules of `mokly-link` and `mokly-model` that the **Location** names.
+  - Fix commit `f93468c10` of the same branch made `mokly_version` of `mokly-model` the one rule of `moklyVersion` for the CLI. It sets no numeric bound, as `docs/protocol/mokly-connect-link.md:35` and `docs/protocol/mokly-upload.md:182` ask only for an exact SemVer.
+  - The API rule `grammar::mokly_version` calls `semver::Version::parse` of the `semver` crate 1.0.28, which holds each core number in a `u64`.
+  - Commit `5042e406e` added the `semver` dependency to `mkc-api` only for `grammar.rs`.
+- **Problem:** The API refuses `18446744073709551616.0.9` with 400 `validation-failed`. `CliVersion::new`, the OpenAPI pattern and the protocol accept it. The test at `crates/mokly-link/src/wire/exchange/_tests_/request_tests.rs:48` shows that the machine side accepts such a value. No test of the API covers a value above the `u64` range.
+- **Impact if no action:** No real machine meets the refusal today. The other private rules can drift from the link in the same way, with no test that compares them.
+- **Root question:** How does each Rust crate accept and refuse the same exchange field values as the protocol rule?
+- **Options:**
+  - **B.** Make `grammar::mokly_version` call `CliVersion::new` of `mokly-link`. Remove the `semver` dependency of `mkc-api`, which B leaves unused. Add `18446744073709551616.0.9` to the valid cases of `input_tests.rs`. Cost: the other private rules stay copies. Effort: Small.
+  - **D.** Replace each private rule of `grammar.rs` with a call of the public rule that the link uses.
+    - These are `ConnectCode::new`, `CliVersion::new` and `Branch::new` of `mokly-link`, and `text`, `hexadecimal`, `portable_path` and `Repository::validate` of `mokly-model`.
+    - Add `mokly-model` as a direct dependency of `mkc-api`. Remove the `semver` dependency of `mkc-api`.
+    - Keep the order of the checks, so the answers stay 400 `validation-failed`, and only the answer for `moklyVersion` changes. A comparison of each pair at the code on 2026-12-08 found the same answers: `code` and `ConnectCode::new`, `label` and `text`, `lower_hex` and `hexadecimal`, `repository` and `Repository::validate`, `config_path` and `portable_path`, and the branch check and `Branch::new`.
+    - Add `18446744073709551616.0.9` to the valid cases of `input_tests.rs`.
+    - Update the cost of option C of `plans/follow-ups/connect-exchange-checks-body-before-version.md`: no field rule then differs, apart from `linkVersion`.
+    - Cost: if the user chooses option C of that item, this code goes away with `valid`. Effort: Small.
+  - **C.** B, and move the manifest check of the cloud receiver at `crates/mkc-mokly-contract/src/manifest.rs:81-82` to the shared rule through a `mokly-model` dependency, as `plans/follow-ups/cloud-contract-types-use-mokly-model.md` plans. Add a receiver test for the same value. Cost: the receiver check is not new on the branch, and that item owns its change. Effort: Medium.
+  - **E.** Add a bound to the protocol rule: each core number of `moklyVersion` fits in an unsigned 64-bit integer. State it in `docs/protocol/mokly-connect-link.md:35`, `docs/protocol/mokly-upload.md:182` and `docs/protocol/cloud/publication-upload.md:30`. Make the shared rule refuse a larger number. Change the test `semver_does_not_add_a_numeric_component_limit` in `crates/mokly-publish/src/_tests_/metadata_tests.rs` and the case at `request_tests.rs:48`. Cost: it changes a requirement, adds a stricter validation, and changes a test of live code, so it needs the user. No host needs the `u64` bound today, because no cloud code parses or compares a stored version. Effort: Medium.
+- **Left out:**
+  - A bounded OpenAPI pattern alone. It fails the goal. The API would match its schema, but not the protocol pages or the machine.
+  - A test that sends each exchange case through the request schema and through the parser. D is better on every point. D leaves no second copy of a rule in the API, and the test compares the API with the pattern, which is another copy.
+  - One parser of the whole exchange in `mokly-link`. It is option C of `plans/follow-ups/connect-exchange-checks-body-before-version.md`, which waits for the user, and this item must not settle it.
+- **Wider fix:** D. C must know the `moklyVersion` detail, so it is a direct fix at two places. D still prevents the drift when the next copy that drifts is another field. For new copies in any crate, the class fix waits in `plans/follow-ups/crates-copy-private-rules-of-dependencies.md`.
+- **Previous examples:** The copy of the SemVer grammar in `crates/mokly-link/src/wire/semver.rs`, which `f93468c10` deleted. The host origin rule, which `16ca2a292` moved into `mokly-model`.
+- **Related:**
+  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: the same code. It waits for the user. D keeps the order of the checks, so it settles nothing there. D changes the cost of its option C, which deletes `grammar.rs`.
+  - `plans/follow-ups/crates-copy-private-rules-of-dependencies.md`: the same class. It waits for the user. It lists the API grammar and the receiver check as cases. D removes the API case, and it does not wait for that answer.
+  - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the receiver check of option C, which that item owns.
+  - `plans/follow-ups/connect-shared-machine-subscription.md`: a weak link. Its option C adds an exchange field, which needs a rule in the same `valid`. After D, that rule calls a public rule too.
+- **Recommendation:** D. It is Small like B, it changes only the answer that the protocol requires, and it removes every private copy of a link rule from the API.
+- **Action:** fix after merge, apply D, because the bug is Rare and the fix costs the same after the merge.

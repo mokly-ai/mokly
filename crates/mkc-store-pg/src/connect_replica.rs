@@ -21,6 +21,10 @@ pub(crate) const HEARTBEAT_UPSERT: &str = "INSERT INTO connect_replicas (id, hea
     SET heartbeat_at = GREATEST(connect_replicas.heartbeat_at, EXCLUDED.heartbeat_at),
         address = EXCLUDED.address";
 
+/// Whether an online link names the replica row of the enclosing query.
+const ONLINE_LINK_OF_REPLICA: &str = "EXISTS (SELECT 1 FROM connect_links AS online_link
+    WHERE online_link.replica_id = connect_replicas.id AND online_link.online)";
+
 impl ConnectReplicas for PgQueries<'_> {
     fn heartbeat_connect_replica(
         &mut self,
@@ -37,8 +41,10 @@ impl ConnectReplicas for PgQueries<'_> {
         Ok(())
     }
 
-    /// Lock stale heartbeat rows before clearing links. A concurrent heartbeat
-    /// can refresh the row before the sweep decides whether it is stale.
+    /// Lock the stale heartbeat rows that an online link names before clearing
+    /// links. A concurrent heartbeat can refresh the row before the sweep
+    /// decides whether it is stale. A stale row that no online link names stays
+    /// unlocked, so the rows of stopped replicas cost the sweep no lock.
     fn sweep_stale_connect_links(
         &mut self,
         stale_at_or_before: DateTime<Utc>,
@@ -46,6 +52,7 @@ impl ConnectReplicas for PgQueries<'_> {
     ) -> Result<Vec<Uuid>> {
         let stale_replicas = connect_replicas::table
             .filter(connect_replicas::heartbeat_at.le(stale_at_or_before))
+            .filter(sql::<Bool>(ONLINE_LINK_OF_REPLICA))
             .order(connect_replicas::id)
             .select(connect_replicas::id.nullable())
             .for_share();

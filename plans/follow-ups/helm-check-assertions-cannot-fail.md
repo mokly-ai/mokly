@@ -22,6 +22,7 @@
 - **Left out:** None. A and B are the two outcomes.
 - **Wider fix:** None found.
 - **Previous examples:** A review of 2026-09-22 found that the certificate arm of `infra/tests/test_domain_layout.py` compared a value with itself. The current test compares independent sources.
+- **Related:** `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same file. Its split moves each check of `check.py` into a topic module.
 - **Recommendation:** A. The user accepted the finding, so only evidence that names the assertions, or the user, should close it. If no evidence exists, B is the outcome, and it drops accepted work.
 - **Action:** fix after merge, apply A, because the user accepted the finding as follow-up work.
 

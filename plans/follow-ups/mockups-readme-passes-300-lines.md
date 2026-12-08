@@ -73,6 +73,7 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix. It names this item as a current case of its class.
   - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`, a weak link, the same class. `crates/mokly-cli/tests/README.md` copies the steps of tests, whose home is the tests. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`, the same cause. Under Prettier's default `proseWrap: "preserve"`, one-line prose there keeps 15 protocol pages under their cap.
 - **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 215 lines against about 245 for B. The recommendation was B before the options check of 2026-11-03.
 - **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.
 

@@ -15,4 +15,5 @@
 - **Task:** For a week after the deploy, watch the production Cloud SQL instance: the number of connections at its peak, including during rollouts, and the rate of notifying commits and their lock waits.
 - **Impact if no action:** A limit that is too low, or a notify rate that slows commits, shows only as failed requests or slow builds.
 - **Needs:** The merged change deployed to production, and access to the Cloud SQL metrics and Query Insights of the production project.
+- **Related:** `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same load. Connect links are a second source of notifying commits beside builds, and that item bounds them.
 - **Done when:** The peak connection count and the notify rate of one week are recorded in `plans/follow-ups/database-connection-budget.md`, with a note whether the limit of 178 keeps its reserve.

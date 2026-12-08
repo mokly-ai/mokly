@@ -30,7 +30,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item that names a
-    place in a file, such as `docs/protocol/mokly-export.md:168`.
+    place in a file, such as `docs/protocol/mokly-export.md:166`.
   - **Section link:** a Markdown link to a heading anchor of a page, such as
     `[Assembly And Installation](../../docs/protocol/mokly-export.md#assembly-and-installation)`.
   - **Status line:** one line directly below the title of a protocol page that

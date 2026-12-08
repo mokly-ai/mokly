@@ -57,5 +57,7 @@
   - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: a weak link. Each of its options changes the runner protocol of agent-runner and moves its pin at `Cargo.toml:36-40`, which can make the notices file stale. Under option D here, that change updates the file by hand.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the same crate. It changes the mimalloc C code that `libmimalloc-sys` 0.1.49 bundles, which has no notice in any package. Its options C and D add a new source of that C code. Under option G here, that change must update the reviewed list of bundled C code and regenerate the notices file.
   - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: the same files. Its option C moves the agent-runner pin, so under option D here it edits the source commit of agent-runner in the four notices files by hand.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the same crates. Its option G removes `serde_yaml_ng` and `unsafe-libyaml` from the binary, so their notices go too.
+  - `plans/follow-ups/no-check-flags-new-unmaintained-crate.md`: the same crates of the binary. Each crate that it lets in also needs its notice here.
 - **Recommendation:** G. It keeps the notices of every target complete as dependencies change, and no release can fail on it.
 - **Action:** ask the user, because option G adds a drift check to the repository suite, which is a new gate.

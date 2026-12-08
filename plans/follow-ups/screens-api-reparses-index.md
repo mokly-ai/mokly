@@ -59,5 +59,6 @@
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. Option B here must fit its cache in the headroom of about 140 MiB that that task measures under real traffic.
   - `plans/follow-ups/screens-read-fails-on-old-index.md`: the same code, the Screens arm at `crates/mkc-api/src/viewer/service.rs:92-99` and `crates/mkc-publications/src/stored_index.rs`. Option C here keeps the stored-index read for each publication that became ready before its migration, so it does not remove the failing read of an old publication there.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: the same sizing, because option B here puts a cache in the headroom of about 140 MiB that the links of that item also need.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: a weak link. Its option D makes `followPages` keep one row for each key, so `listScreens` at `publications.ts:177-189` then names its row key. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.
