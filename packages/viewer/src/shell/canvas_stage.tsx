@@ -3,10 +3,12 @@
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
- * after each pan and zoom, which fire no scroll or resize event. The canvas
- * clips each frame and its highlights, and the stage, the canvas between the
- * floating panels and above the zoom pill, clips its markers. A frame that forwards the canvas input of its own
- * document reaches the canvas through `CanvasControlContext`, and the active
+ * after each pan and zoom, which fire no scroll or resize event. The zoom
+ * wheel and the pinch over the shell's chrome zoom the canvas, not the page.
+ * The canvas clips each frame and its highlights, and the stage, the canvas
+ * between the floating panels and above the zoom pill, clips its markers. A
+ * frame that forwards the canvas input of its own document reaches the
+ * canvas through `CanvasControlContext`, and the active
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
  * compact form.
@@ -39,6 +41,7 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
+import { bindChromeZoom } from "./canvas_chrome_zoom.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -100,6 +103,40 @@ function useCanvasKeys(
     target.addEventListener("keydown", keydown);
     return () => target.removeEventListener("keydown", keydown);
   }, [canvas, embedded, handle, root]);
+}
+
+/**
+ * Zoom the canvas for the zoom wheel and the pinch over the shell's chrome,
+ * such as the panels and the top bar, about the stage's centre, in place of
+ * the browser's zoom of the page: on the whole document of a standalone
+ * shell, and only on an embedded root, so the host page keeps its own input.
+ * The input acts while the canvas shows.
+ */
+function useChromeZoom(
+  canvas: RefObject<HTMLDivElement | null>,
+  stage: RefObject<HTMLDivElement | null>,
+  handle: RefObject<CanvasStageHandle | null>,
+  embedded: boolean,
+): void {
+  const root = useShellRoot()?.elements.root;
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const target: EventTarget | null | undefined = embedded
+      ? root?.current
+      : element.ownerDocument;
+    if (!target) return;
+    return bindChromeZoom(target, {
+      canvas: element,
+      shown: () => shown(element),
+      zoomBy: (factor) => {
+        const box = stage.current?.getBoundingClientRect();
+        if (!box) return;
+        const x = box.left + box.width / 2;
+        handle.current?.zoomAt(factor, x, box.top + box.height / 2);
+      },
+    });
+  }, [canvas, embedded, handle, root, stage]);
 }
 
 /**
@@ -166,7 +203,9 @@ export function CanvasEntryStage({
   const handle = useRef<CanvasStageHandle>(null);
   const zoom = useRef(1);
   const control = useMemo(() => ({ canvas, handle, zoom }), []);
-  useCanvasKeys(canvas, handle, store.context.embedded ?? false);
+  const embedded = store.context.embedded ?? false;
+  useCanvasKeys(canvas, handle, embedded);
+  useChromeZoom(canvas, stage, handle, embedded);
   const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;

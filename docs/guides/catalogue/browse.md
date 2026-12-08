@@ -85,7 +85,8 @@ Tab. The click also reaches the page. The frame then scrolls its own document
 until you click the empty canvas, press Escape, or click in another frame. In
 Inspect, the frame that holds the selection scrolls its document. On a narrow
 screen, the one frame always scrolls its document. Hold ⌘ or Ctrl while you
-scroll, or pinch, to zoom about the pointer, over a frame too.
+scroll, or pinch, to zoom about the pointer, over a frame too. Over a panel or
+the top bar, the same input zooms the canvas about its centre, not the page.
 
 The zoom pill at the bottom of the canvas holds Zoom out, the zoom, Zoom in
 and Fit. Outside a text field, `+` and `-` step the zoom, Shift+0 shows 100%
