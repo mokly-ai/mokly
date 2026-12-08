@@ -271,6 +271,8 @@
     weaker link of the same class. Its option B adds a rule that keeps the
     fields of an item true when a change adds facts to it. Neither item waits
     for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, for other items, and neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

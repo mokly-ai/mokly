@@ -247,6 +247,9 @@
     weaker links of the same class. They correct by hand stale facts and
     pointers that later changes left in other items, which option B here
     prevents in part. Neither side waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same cause, and that item edits `viewer-credential-rule.md` and
+    `mokly-production-expect-rule.md`, which this item cites.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

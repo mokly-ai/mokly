@@ -283,6 +283,9 @@
     Its option C lets each code pointer name its function or test, with a line
     only in **Location**, so that fewer pointers go stale when lines move.
     Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, stale line pointers in other items, and neither item waits
+    for the other.
 - **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

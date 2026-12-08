@@ -282,6 +282,10 @@
     `related-docs-viewer-compatibility.md` as a pair. Since 2026-12-08 the
     two items link each other as the same format change. Neither item waits
     for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class and the same files, `react-lazy-first-render-fallback.md`
+    and `suspense-hides-mokly-render-errors.md`, and that item leaves out the
+    facts of the first that this item records.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

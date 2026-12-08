@@ -106,5 +106,6 @@
   - [compare-readme-copies-lead-read-rules.md](./compare-readme-copies-lead-read-rules.md): the same class in a crate README, a copied lead-read rule that went stale when its condition changed. Neither item waits for the other.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a shared wider fix. Its option C reports the code pointers whose line a change moved, and option D here lists the items whose **Location** names a file that a change edits. One report mode can give both lists.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same prompt of the item check. Its option B adds one line to the item check for each of four upkeep rules, and the options here extend the same check. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, because that item lists stale facts and claims in many items that C and D here would catch earlier.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

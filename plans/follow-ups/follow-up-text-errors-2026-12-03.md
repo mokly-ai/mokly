@@ -278,6 +278,10 @@
     weaker link of the same class. Its option B adds a rule that keeps the
     fields of an item true when a change adds facts to it. Neither item waits
     for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class and fix for other items, and both items edit
+    `follow-up-list-approval-state.md` and
+    `follow-up-list-hides-item-choices.md`, so one branch can fix both.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

@@ -260,6 +260,11 @@
     That item checks those reads on Mokly Cloud after a deploy, and this item
     handles a static host that replaces its files between them. Neither item
     waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    that item holds the user question about the conflicting fixes of
+    `static-stage-frame-deployment-mix.md` and
+    `static-tabs-mix-held-details.md`, so a branch asks the user before it
+    applies either fix.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

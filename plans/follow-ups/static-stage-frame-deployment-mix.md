@@ -253,6 +253,11 @@
     of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`,
     whose deployment check option A here changes. The options do not
     conflict. The change that lands second adapts.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    that item holds the user question about the conflicting fixes of
+    `static-stage-frame-deployment-mix.md` and
+    `static-tabs-mix-held-details.md`, so a branch asks the user before it
+    applies either fix.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it
