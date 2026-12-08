@@ -171,6 +171,11 @@
     A route that keeps its extension changes the resources that it treats as
     stylesheets, and so the pairs that options B and D of that item count.
     Neither item waits for the other.
+  - `plans/follow-ups/shared-preview-css-per-folder.md`: the same route
+    form. Its options B and C deliver the preview sheet of a later Storybook
+    folder at a route that names that folder, such as `dot-storybook`. C
+    here changes those segments to `dot.storybook`. Neither item waits for
+    the other.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

@@ -26,6 +26,7 @@
 - **Previous examples:** Findings 2 and 9 of the same review: the setup key missed `moduleResolution` and the renderer, and reused setups kept stale imports.
 - **Related:**
   - [vite-config-request-kind.md](./vite-config-request-kind.md): same code. It covers the Vite config's values. This item covers catalogue imports. Its options do not fix this item.
+  - [vite-incremental-test-sends-full-params.md](./vite-incremental-test-sends-full-params.md): same setup key in `vite-context.ts`. That item makes two tests send the stylesheet setup that the core sends, with empty entry lists. Only then can those tests see a setup whose entry list changes, as here. Neither item waits for the other.
   - [workspace-import-resolution-record.md](./workspace-import-resolution-record.md): shared wider fix. Its record must carry the exact-path decision of each import.
 - **Recommendation:** A. It keeps warm reuse and fixes the reproduced case at the module graph. C best protects the codebase.
 - **Action:** fix after merge, apply A, because the branch used its two fix rounds and the case is rare.

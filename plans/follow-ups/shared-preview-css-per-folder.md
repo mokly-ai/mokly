@@ -107,7 +107,9 @@
       preview stylesheet, and a nested `@import` behind that alias, beside
       `tests/storybook_folder_graph_renderer_links.test.ts`.
     - Write the route rule in `docs/protocol/mokly-imported-styles.md`, which
-      is at its cap of 250 lines, and in the folder-graphs page.
+      has 246 lines under the protocol cap of 250, and in the folder-graphs
+      page. The rule may need its own page, as the later-graph routes have
+      in `docs/protocol/mokly-imported-styles-graph-routes.md`.
     - Cost: a new route form for the later sheets of every module, and the
       widest change of the three options.
     - Effort: Large.
@@ -133,14 +135,23 @@
 - **Related:**
   - [vite-standalone-stylesheet-evidence-by-setup.md](./vite-standalone-stylesheet-evidence-by-setup.md):
     the same code and a shared wider fix. Both need each stylesheet build to
-    carry the folder whose setup made it. Each root already holds its folder,
-    but a `Bundle`, at `types.rs:92`, does not. C here can carry the folder
-    of each root into its bundle, and that item can read the same field.
-    Neither waits for the other.
+    carry the owner of the setup that made it. Each root already holds that
+    owner in its `vite_folder`: a module root names its graph, and a
+    standalone root names its owner part, as `ViteStylesheetFolder::Part`
+    at `crates/mokly-css/src/types.rs:46-48`, not a folder. A `Bundle`, at
+    `types.rs:120`, holds neither. C here can carry the owner of each root
+    into its bundle, and that item can read the same field. Neither waits
+    for the other.
   - [stylesheet-delivery-record.md](./stylesheet-delivery-record.md): it
-    changes the same preview drop sets in `prepare_roots`.
+    changes the same preview drop sets in `prepare_roots`, at
+    `crates/mokly-render/src/bundle_style_roots.rs:31`.
   - [route-naming-strategy-review.md](./route-naming-strategy-review.md): its
     open answer can change the route text of B and C.
+  - [dot-route-loses-extension.md](./dot-route-loses-extension.md): the
+    same route form. B and C here deliver a later sheet at a route that
+    names the Storybook folder, such as `dot-storybook`. Option C of that
+    item writes such a segment as `dot.storybook`, so it changes the routes
+    of B and C here. Neither item waits for the other.
   - [preparation-passes-skip-cancel-check.md](./preparation-passes-skip-cancel-check.md):
     a weak link, the same registration loop. C here gives each folder graph
     its own roots, so the loop takes more passes, and that item adds a

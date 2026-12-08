@@ -273,7 +273,9 @@
     happens.
   - Gate runs on 2026-12-08, on the branch
     `calummoore/mokly-config-parts-jx9q`, failed once each on three Rust
-    tests whose captures were not durable under the full parallel run. Each
+    tests under the full parallel run. Only the first of them showed
+    `durable: false` in its output. For the other two, "not durable" is an
+    inference from their symptoms, a missed save and an extra compile. Each
     one passed alone and in the next full run:
     `plan_invalidation_tests::serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
     (`durable: false, plan: false`),

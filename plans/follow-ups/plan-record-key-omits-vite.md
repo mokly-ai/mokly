@@ -64,10 +64,7 @@
     `packages/mokly/src/sidecar/session.ts:131-132`. Only the esbuild path gets
     the plan, at `:144`. A Vite result carries no plan, at
     `packages/mokly/src/sidecar/vite-compiler.ts:119`, so Serve stores no
-    record from a Vite compile. The items
-    `plans/follow-ups/plan-names-first-at-every-bound.md` and
-    `plans/follow-ups/vite-recipe-shared-module-copies.md` record the same
-    fact.
+    record from a Vite compile.
   - `viteInputs` is absent without the Vite adapter, at
     `crates/mokly-render/src/bundle_inputs.rs:22-25`. Its fields are
     `rebuildFiles`, `config`, and `baseEnv`, at
@@ -152,11 +149,18 @@
   - `plans/follow-ups/plan-names-first-at-every-bound.md`: the same code.
     `Records::insert` counts the resolution settings with each record against
     the 8 MiB bound, at `crates/mokly-render/src/edit_plans.rs:74` to line 76,
-    so a larger key leaves less room for plans.
+    so a larger key leaves less room for plans. That item also records that
+    a Vite result carries no plan.
   - `plans/follow-ups/serve-plan-record-start-cost.md`: the same code.
     `Records::insert` serializes the resolution settings with the plan and the
     evidence, at `crates/mokly-render/src/edit_plans.rs:60`, so a larger key
     adds to that start cost.
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the
+    same fact. That item also records that a Vite result carries no plan,
+    at `packages/mokly/src/sidecar/vite-compiler.ts:119`. If a later change
+    gives Vite results a plan, the three Vite settings here can then change
+    a planned import target, and the answer here must be checked again.
+    Neither item waits for the other.
 - **Recommendation:** D. The code shows that none of the three settings can
   change a planned import target today, and the destructuring keeps the page
   and the key aligned when a later change adds a bundle setting, as the

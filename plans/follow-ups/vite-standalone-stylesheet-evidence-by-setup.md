@@ -23,6 +23,13 @@
     module imports.
   - **Render input key:** a digest that lets Mokly reuse a render while its
     inputs stay equal. Serve reloads each open frame whose key moved.
+  - **Fallback key:** the whole-bundle render input key that Mokly gives
+    to each module that has no key of its own, the `fallback` of
+    `RenderKeys` in `crates/mokly-graph/src/render_inputs.rs:51-64`.
+  - **Folder probe:** the record of one candidate Storybook folder of the
+    parts, with the directory that it selects or its absence. A stylesheet
+    record that holds the probes in its stamp stops matching when such a
+    folder appears or goes.
   - **Evidence:** the files that a plugin of a setup loads or reports with
     `this.addWatchFile` during a transform, with their digests, and the
     metadata inputs of that setup.
@@ -72,7 +79,7 @@
     `packages/mokly/src/sidecar/vite-recipe.ts:75-80`.
 - **Problem:**
   - `local_input_digest` merges the evidence of all standalone stylesheets
-    into one digest. `graph.rs:157-168` adds it to the environment of the
+    into one digest. `graph.rs:155-166` adds it to the environment of the
     side, and `build_folders` copies that environment into the key of every
     folder graph.
   - So when only the `ui` setup reports a file during a stylesheet
@@ -139,9 +146,9 @@
   - Transform each standalone stylesheet once in each folder graph. B, D,
     and E are better on every point.
   - Write one digest for the side into the protocol. It fails the goal.
-- **Wider fix:** E. The transform gives its setup identity and its own
-  evidence to the key calculation, also when the default setup supplies the
-  stylesheet.
+- **Wider fix:** E. The transform of each standalone stylesheet gives its
+  setup identity and its own evidence to the key calculation, so no input
+  of one setup reaches the keys of another.
 - **Previous examples:** Commit `6c203b915` kept the keys of unaffected Serve
   renders. [render-key-input-roles.md](./render-key-input-roles.md) records
   the same class for files that plugins report during JavaScript

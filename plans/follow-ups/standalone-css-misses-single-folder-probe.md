@@ -3,10 +3,10 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the follow-up item update of Milestone 11 of `plans/config-parts.md` on the branch `calummoore/mokly-config-parts-jx9q`. The Milestone 11 implementor saw the rule, and a Serve run of 2026-12-08 confirmed the problem.
-- **Location:** `packages/mokly/src/sidecar/vite-compiler.ts:147-150`, where the `stylesheet` method keeps the folder probes only for two or more candidates, and `:176-182`, where it checks and returns them. `crates/mokly-render/src/vite_stylesheets.rs:80-86`, where `record_inputs` adds the returned probes to the stamp of the stylesheet record. `crates/mokly-render/src/input_stamp.rs:169-170`, where the stamp checks the probes. `crates/mokly-render/src/stylesheet_cache.rs:99`, where `CachedStylesheets::lookup` reuses a record whose stamp matches. `crates/mokly-sidecar/src/results.rs:165`, the `storybook_setups` field of the `ViteCss` result. `crates/mokly-sidecar/README.md:729-732` and `packages/mokly/src/sidecar/README.md:1186-1188`, which describe the rule of two or more candidates. `tests/storybook_stylesheet_setups.test.ts:184-218`, the Serve test with three candidates. `docs/protocol/mokly-vite-adapter-inputs.md:22-24`, the rule that each candidate Storybook folder is an input. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
+- **Location:** `packages/mokly/src/sidecar/vite-compiler.ts:147-150`, where the `stylesheet` method keeps the folder probes only for two or more candidates, and `:176-182`, where it checks and returns them. `crates/mokly-render/src/vite_stylesheets.rs:80-86`, where `record_inputs` adds the returned probes to the stamp of the stylesheet record. `crates/mokly-render/src/input_stamp.rs:169-170`, where the stamp checks the probes. `crates/mokly-render/src/stylesheet_cache.rs:99`, where `CachedStylesheets::lookup` reuses a record whose stamp matches. `crates/mokly-sidecar/src/results.rs:165`, the `storybook_setups` field of the `ViteCss` result. `crates/mokly-sidecar/README.md:728-731` and `packages/mokly/src/sidecar/README.md:1186-1188`, which describe the rule of two or more candidates. `tests/storybook_stylesheet_setups.test.ts:184-221`, the Serve test with three candidates, which asserts `navy` at line 219. `docs/protocol/mokly-vite-adapter-inputs.md:22-24`, the rule that each candidate Storybook folder is an input. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** The rule came with the Storybook support of #664 on 2026-12-03, before the configuration parts branch, and that branch only kept it while it moved the owner of each stylesheet setup.
 
-- **Source:** Follow-up item update.
+- **Source:** Implementation. The Milestone 11 implementor found the rule.
 - **Category:** Product bug.
 - **Terms:**
   - **Part:** one product of a catalogue, with its own base folder, roots,
@@ -15,8 +15,13 @@
     of setup".
   - **Candidate Storybook folder:** the Storybook folder of a part: the
     folder that its `storybook` field names, or else `.storybook` in its
-    base folder, which counts only when it exists. Parts that name the same
-    folder share one candidate.
+    base folder. The core gives each part its folder, at
+    `crates/mokly-render/src/bundle_inputs.rs:76`. `partStorybookFolders`, at
+    `packages/mokly/src/sidecar/vite-setups.ts:49-57`, lists the folder of
+    each part once, and `probeStorybookSetups`, at
+    `packages/mokly/src/sidecar/vite-project-config.ts:24-33`, probes each of
+    them, present or absent. Parts that name the same folder share one
+    candidate. So one part always gives exactly one candidate.
   - **Standalone stylesheet:** a configured or declared stylesheet that no
     module imports.
   - **Folder probe:** the record of one candidate folder and the directory
@@ -46,8 +51,15 @@
   - The bundle path keeps the probes for any number of candidates, at
     `vite-compiler.ts:105` and in `viteRecipe`, so the JavaScript of the
     side sees the new folder.
-  - The Serve test at `tests/storybook_stylesheet_setups.test.ts:184-218`
-    has three parts, so three candidates. It passes.
+  - The Serve test at `tests/storybook_stylesheet_setups.test.ts:184-221`
+    has three parts, so three candidates. It renames
+    `.context/new-storybook` to the `.storybook` folder of the third part,
+    `loose`, and asserts `color: navy` at line 219. It passes. Its files come
+    from the helpers of `tests/fixtures/storybook_stylesheet_setups.ts`:
+    `folderStylesheets` writes the folders of the first two parts,
+    `postcss(color)` writes a `postcss.config.cjs` that sets the color, and
+    `postcssMain(color)` writes a Storybook `main.ts` whose `viteFinal` sets
+    the color.
 - **Problem:**
   - With one candidate, the record of a standalone stylesheet holds no
     probe, so Serve keeps the old transform when the folder appears.
@@ -63,6 +75,8 @@
   - Nobody checked the removal of the folder, or a stylesheet that a module
     of a single setup imports. The same rule covers both, because such a
     request names no graph either.
+- **Screenshot:** None, because the Serve run read the CSS over HTTP and
+  took no picture.
 - **Impact if no action:** A user who adds a Storybook folder to a one-part
   catalogue while Serve runs sees the old CSS of each configured stylesheet
   until Serve restarts. The JavaScript of the same screens uses the new
@@ -75,8 +89,9 @@
     `Object.keys(probes).length > 0`, or drop the length test. Update the
     two README sentences. Add a Serve test to
     `tests/storybook_stylesheet_setups.test.ts` with one part and a default
-    folder that appears. Break: the old test of two or more candidates.
-    Cost: one directory check for each record check of a standalone
+    folder that appears, modelled on the three-part test. Break: the new
+    test fails when the `> 1` length test comes back, so it guards the
+    change. Cost: one directory check for each record check of a standalone
     stylesheet. Effort: Small.
   - **B.** Keep the sidecar rule, and let the core add the probes of the
     bundle recipe, from the `storybook_setups` of the bundle stamp, to the
@@ -93,6 +108,9 @@
 - **Previous examples:** Commit `e7631becf` of #664 added the rule.
   Commit `2d23325a1` of 2026-12-08 kept it when the request got its `owner`
   field.
+  [vite-stylesheet-keys-copy-lookups.md](./vite-stylesheet-keys-copy-lookups.md),
+  added on 2026-11-25, is an earlier case of the class: a Vite stylesheet
+  record lacks an input.
 - **Related:**
   - [vite-standalone-stylesheet-evidence-by-setup.md](./vite-standalone-stylesheet-evidence-by-setup.md):
     the same `stylesheet` method and the same `ViteCssResult` type. Its
@@ -101,7 +119,18 @@
     the same class. There, the directories that the package lookup of a
     stylesheet transform probes are not inputs of its record. Neither item
     waits for the other.
+  - [vite-tailwind-scan-scopes.md](./vite-tailwind-scan-scopes.md): the same
+    class. There, a file that joins a Tailwind scan scope is not an input of
+    the stylesheet record. Both records fail at the same stamp check, in
+    `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`. Neither item waits for
+    the other.
 - **Recommendation:** A. It is the smallest change, and it makes the record
   follow the rule that the protocol already states.
 - **Action:** fix after merge, apply A, because the protocol already
   requires the behaviour and A changes no type.
+- **Done when:** The record of a standalone stylesheet follows the candidate
+  folder also with one candidate, and the status line at
+  `docs/protocol/mokly-vite-adapter-inputs.md:3` no longer names this item.
+  Remove the sentences of the status line that describe this gap, and keep
+  the sentences about the Next.js env files.

@@ -20,11 +20,11 @@
     returns `CssError::RootRoute`. `portable` and `portable_segment` in
     `crates/mokly-css/src/paths.rs` hold the segment check.
   - The places that wrap the error in `RenderError::Css`:
-    - `crates/mokly-render/src/bundle_styles.rs:131-200`, `prepare`, in the
+    - `crates/mokly-render/src/bundle_styles.rs:137-209`, `prepare`, in the
       describe step.
-    - `crates/mokly-render/src/bundle_style_roots.rs:79-87`,
+    - `crates/mokly-render/src/bundle_style_roots.rs:122-130`,
       `stylesheet_closure`, which the describe step and the graph step call.
-    - `crates/mokly-render/src/bundle_styles.rs:116-129`,
+    - `crates/mokly-render/src/bundle_styles.rs:119-132`,
       `local_input_digest`, in the graph step.
     - `crates/mokly-render/src/postcss_nested.rs:96-98`, in the PostCSS
       step, for a missing `@import`.
@@ -32,9 +32,10 @@
     error:
     - `crates/mokly-render/src/runtime_factories.rs:31-35`, in the describe
       step.
-    - `crates/mokly-render/src/graph.rs:69-78`, in the graph step, with
-      `GraphError::Internal` at line 75. Lines 158-160 call
-      `local_input_digest`, and lines 235-247 call `prepare_roots`.
+    - `crates/mokly-render/src/graph.rs:69-79`, in the graph step, with
+      `GraphError::Internal` at line 73. Lines 157-158 call
+      `local_input_digest`. Line 214 calls `module_styles::prepare`, which
+      calls `prepare_roots` at `crates/mokly-render/src/module_styles.rs:65`.
     - `crates/mokly-render/src/postcss.rs:87-91`, in the PostCSS step.
   - `crates/mokly-catalogue/src/error.rs:38` and `:46`, the wrapper texts, and
     `crates/mokly-cli/src/build_output.rs:204-206`, which prints the wrapped
@@ -93,15 +94,16 @@
   - The describe step bundles the CSS root of each entry module, each stories
     module, and each Storybook preview. It also bundles one renderer
     root for each part that names a renderer, except under folder graphs
-    (`RendererRoots` in `crates/mokly-render/src/bundle_styles.rs:134-165`,
+    (`RendererRoots` in `crates/mokly-render/src/renderer_copies.rs:13-74`,
     since Milestone 8 of the configuration parts change on 2026-12-08). A folder graph is the Vite module graph of
     one setup, when the parts of the catalogue have several setups under the
     Vite adapter. A part is one product of a catalogue, with its own
     renderer, and the user chose parts on 2026-12-03, option E. A part's
     setup is the merged setup of its Storybook folder, or else the app setup
     of its base folder. Under folder graphs, the graph step bundles the
-    renderer roots in `prepare_roots`, at
-    `crates/mokly-render/src/graph.rs:235-247`.
+    renderer roots in `prepare_roots`, which `graph.rs:214` reaches through
+    `module_styles::prepare` and its call at
+    `crates/mokly-render/src/module_styles.rs:65`.
   - `RenderError::diagnostic` turns an expected failure into a runtime
     diagnostic. The callers report an error with a diagnostic as
     `CatalogueError::Runtime`, `GraphError::Runtime`, or `CssError::Runtime`,
@@ -121,7 +123,7 @@
   - The graph step has the same gap. Under the Vite adapter, a configured or
     component-declared local stylesheet fails in `local_input_digest`. Under
     folder graphs, a renderer root fails in `stylesheet_closure`. Both become
-    `GraphError::Internal` at `crates/mokly-render/src/graph.rs:75`, and
+    `GraphError::Internal` at `crates/mokly-render/src/graph.rs:73`, and
     the terminal shows the catalogued text after
     `runtime adapter failed: [mokly-render] [mokly-css/build-invalid]`.
   - In Changes, an internal error gets no outcome, so a base commit with such

@@ -233,6 +233,12 @@
   - `plans/follow-ups/stylesheet-cache-across-restarts.md`: if a stylesheet
     store across restarts lands, `build` also reuses records, so its stamp
     also needs the scope. B, D, and E give it.
+  - [standalone-css-misses-single-folder-probe.md](./standalone-css-misses-single-folder-probe.md):
+    the same class. There, the candidate Storybook folder of a one-part
+    catalogue is not an input of a standalone stylesheet record. Both records
+    fail at the same stamp check, in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`. Neither item waits for
+    the other.
 - **Recommendation:** D. It fixes both Tailwind forms that the adapter
   supports, through the record that already gives the esbuild path this
   behaviour. B misses `@tailwindcss/postcss` under the adapter. If the user
