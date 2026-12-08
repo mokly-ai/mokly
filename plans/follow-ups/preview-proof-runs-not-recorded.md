@@ -8,7 +8,7 @@
 - **Checked:** 2026-10-31, at commit `f568853e`. The audit could not verify a complete live proof. The preview run 41195009519 of PR #84 was still in progress, and no current result is recorded.
 
 - **Terms:**
-  - **Labelled preview:** A same-repository pull request with the `preview` label, which deploys the namespace `preview-pr-N`.
+  - **Labelled preview:** A same-repository pull request with the `preview` label, which deploys the namespace `mkc-preview-pr-N`.
   - **Preview required:** The required check that the preview workflow sets on a labelled pull request.
   - **Sample project:** The **Mokly Cloud** project that the preview seed creates, without a repository link, from this repository's own mockups.
   - **Seed Job:** The Kubernetes Job `preview-seed-<run>` that runs `mkc-api preview-seed --run <run>` from the pull request's own API image in its preview namespace.
@@ -42,7 +42,7 @@
 - **Impact if no action:** A defect in the merged preview workflow stays hidden until a reviewer meets it on a real pull request. An example is a missing permission for `kubectl create job --from`.
 - **Needs:** A same-repository pull request that contains the current `main` and may carry the `preview` label.
 - **Done when:** `docs/ops/preview-verification.md` holds every result above with its run IDs and date. The first run and the rerun both pass, and the sample project opens.
-- **Related:** `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: its option A sends dated checks of manual settings to `docs/ops/preview-verification.md`, the file of this task. This task cannot pass while GitHub blocks every `pull_request_target` run of `Preview`. `plans/follow-ups/preview-runs-cancel-privileged-deploy.md`: a later push can cancel the privileged run that this task records, so fix that item first, or rerun a cancelled run.
+- **Related:** `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: its option A sends dated checks of manual settings to `docs/ops/preview-verification.md`, the file of this task. This task cannot pass while GitHub blocks every `pull_request_target` run of `Preview`. `plans/follow-ups/preview-runs-cancel-privileged-deploy.md`: a later push can cancel the privileged run that this task records, so fix that item first, or rerun a cancelled run. `plans/follow-ups/pr-preview-runs-main-chart.md`: a PR preview installs the chart of `main`, so this proof covers the chart of `main` only.
 
 The seed and the capture may change before this proof. Prove the workflow that is on `main` at the time.
 

@@ -17,3 +17,4 @@
 - **Impact if no action:** A problem that only the stable setup shows, such as the GCE `api-live` backend, Cloudflare in front of the API, or the 3,600-second socket timeout, stays unknown until users meet it.
 - **Needs:** The merged change deployed to `main-preview`, and a member account of a project there with a branch that builds.
 - **Done when:** The steps and output of a build show without a 3-second wait while the socket is open, the WebSocket upgrade returns 101, and a blocked socket falls back to the 3-second poll.
+- **Related:** `plans/follow-ups/pr-preview-runs-main-chart.md`: the same class. Only main-preview, after the merge, can show a change of the chart or of two API replicas, and the smoke check there does not reach the live or the connect path.
