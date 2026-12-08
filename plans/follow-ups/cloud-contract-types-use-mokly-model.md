@@ -24,3 +24,4 @@
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
   - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.
   - `plans/follow-ups/crates-copy-private-rules-of-dependencies.md`: the same class. That item asks for one home for each rule that two workspace crates need.
+  - `plans/follow-ups/connect-api-grammar-copies-link-rules.md`: the same class. Its option C moves the `moklyVersion` check of the receiver at `crates/mkc-mokly-contract/src/manifest.rs:81-82` to the shared rule, which this task owns.
