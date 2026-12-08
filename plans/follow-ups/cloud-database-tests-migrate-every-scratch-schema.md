@@ -25,5 +25,8 @@
 - **Left out:** One shared migrated schema with a rolled-back transaction for each test, because many tests check real concurrent transactions and need committed rows.
 - **Wider fix:** B.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/replica-claims-test-migrates-four-schemas.md`: the same cause. That build test migrates four schemas behind the migration lock, and on 2026-12-08 a loaded parallel run stopped it at the 300-second limit. Option B here also ends its four waits.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause. Each API start of those tests waits for the migration lock behind every other test's migration, and a loaded run makes the start miss its 15-second wait.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
 - **Action:** ask the user, because the change is a speed-up of a shared test fixture with no effect on the CI wall time today. The user chose A on 2026-11-26.
