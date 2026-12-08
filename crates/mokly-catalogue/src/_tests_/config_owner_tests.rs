@@ -56,7 +56,7 @@ fn config() -> ResolvedConfig {
                 input: root("specs"),
                 directory: format!("/repo/{dir}/specs").into(),
                 identity: format!("/repo/{dir}/specs").into(),
-                storybook: "".into(),
+                storybook: Default::default(),
             })
             .collect(),
     }

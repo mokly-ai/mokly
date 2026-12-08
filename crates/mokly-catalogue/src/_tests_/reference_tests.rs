@@ -108,7 +108,7 @@ fn captured_markdown_entries_match_kind_path_title_and_tags() {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
             directory: "/repo/examples/basic/specs".into(),
             identity: "/repo/examples/basic/specs".into(),
         }],

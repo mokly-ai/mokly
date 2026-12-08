@@ -51,7 +51,7 @@ fn root(name: &str) -> ResolvedRoot {
             path: None,
             transparent: None,
         },
-        storybook: ".storybook".into(),
+        storybook: Default::default(),
     }
 }
 fn event(path: &str, kind: Kind) -> Event {

@@ -89,7 +89,7 @@ fn unreadable_excluded_files_pass_while_required_files_keep_catalogue_diagnostic
                     path: None,
                     transparent: None,
                 },
-                storybook: ".storybook".into(),
+                storybook: Default::default(),
                 directory: "/repo/specs".into(),
                 identity: "/repo/specs".into(),
             }],

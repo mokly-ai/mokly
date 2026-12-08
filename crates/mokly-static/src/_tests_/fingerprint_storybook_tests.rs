@@ -91,9 +91,7 @@ fn conflicting_storybook_folder_reads_stop_static_capture() {
         ..PartConfig::from_flat(&Config::default())
     };
     config.input.parts = Some(vec![part("first"), part("second")]);
-    config.roots[0].storybook = "first".into();
-    let mut second = config.roots[0].clone();
-    second.storybook = "second".into();
+    let second = config.roots[0].clone();
     config.roots.push(second);
     let stories = |folder: &str, digest: &str| StorybookStories {
         main: format!("{folder}/main.ts"),

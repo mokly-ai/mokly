@@ -31,7 +31,7 @@ fn config() -> ResolvedConfig {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
         }],

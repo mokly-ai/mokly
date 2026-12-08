@@ -138,13 +138,13 @@ fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
                 input: stories,
                 directory: "/repo/ui/.storybook".into(),
                 identity: "/repo/ui/.storybook".into(),
-                storybook: "ui/.storybook".into(),
+                storybook: Default::default(),
             },
             ResolvedRoot {
                 input: specs,
                 directory: "/repo/docs/specs".into(),
                 identity: "/repo/docs/specs".into(),
-                storybook: "docs/.storybook".into(),
+                storybook: Default::default(),
             },
         ],
     };

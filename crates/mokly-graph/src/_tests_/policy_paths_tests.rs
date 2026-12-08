@@ -107,7 +107,7 @@ fn case_aliases_of_private_source_files_keep_their_classification() {
                     path: None,
                     transparent: None,
                 },
-                storybook: ".storybook".into(),
+                storybook: Default::default(),
                 directory: "/repo/specs".into(),
                 identity: "/repo/specs".into(),
             }],

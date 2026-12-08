@@ -41,7 +41,7 @@ fn config(dir: &str) -> ResolvedConfig {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
         }],
     }
 }

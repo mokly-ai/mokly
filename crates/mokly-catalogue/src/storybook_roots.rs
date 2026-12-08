@@ -16,10 +16,11 @@ mod inputs;
 pub use self::inputs::StorybookInputs;
 pub use mokly_model::storybook::StorybookEntry;
 
-/// Repository-relative Storybook folder and the provenance of an expanded root.
-#[derive(Clone, Debug, PartialEq)]
+/// The provenance of a root that the main file of the Storybook folder of its part
+/// reads or selects: the index of its configured root, the main file, and the entry
+/// of that file's `stories` that gives an expanded root.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ResolvedStorybook {
-    folder: String,
     configured_index: Option<usize>,
     main: Option<Arc<MainFile>>,
     entry: Option<usize>,
@@ -31,30 +32,6 @@ struct MainFile {
     entries: Arc<Vec<StorybookEntry>>,
     inputs: StorybookInputs,
     dependency_directories: Vec<String>,
-}
-
-impl ResolvedStorybook {
-    /// Repository-relative POSIX folder, empty for the repository itself.
-    pub fn as_str(&self) -> &str {
-        &self.folder
-    }
-}
-
-impl From<&str> for ResolvedStorybook {
-    fn from(folder: &str) -> Self {
-        folder.to_owned().into()
-    }
-}
-
-impl From<String> for ResolvedStorybook {
-    fn from(folder: String) -> Self {
-        Self {
-            folder,
-            configured_index: None,
-            main: None,
-            entry: None,
-        }
-    }
 }
 
 impl ResolvedRoot {

@@ -28,7 +28,7 @@ fn fixture() -> (TempDir, ResolvedConfig) {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
             directory: root.join("specs"),
             identity: root.join("specs"),
         }],

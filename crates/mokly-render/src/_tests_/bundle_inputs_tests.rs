@@ -151,7 +151,7 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
             input,
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
         }],
     };
     let files = [SourceFile {

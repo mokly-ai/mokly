@@ -115,8 +115,8 @@ fn checked(tree: &dyn SourceTree, repo_root: &Path, projected: Projected) -> Res
 }
 
 impl Checked {
-    /// Give the root a copy of the Storybook folder of its part. A root without
-    /// `dir` takes that folder as its directory until its `main.*` expands it.
+    /// Resolve the root. A root without `dir` takes `folder`, the Storybook folder
+    /// of its part, as its directory until its `main.*` expands it.
     fn resolved(self, folder: &str, repo_root: &Path) -> ResolvedRoot {
         let (directory, identity) = self.directory.unwrap_or_else(|| {
             let path = repo_root.join(folder);
@@ -126,7 +126,7 @@ impl Checked {
             input: self.root,
             directory,
             identity,
-            storybook: folder.into(),
+            storybook: Default::default(),
         }
     }
 }

@@ -20,7 +20,7 @@ fn source_cause_precedence_applies_to_lexical_and_physical_names() {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
             directory: "/repo/specs".into(),
             identity: "/repo/actual".into(),
         }],
@@ -66,7 +66,7 @@ fn an_unsafe_root_glob_names_the_root_with_its_part() {
             path: None,
             transparent: None,
         },
-        storybook: ".storybook".into(),
+        storybook: Default::default(),
         directory: format!("/repo/{dir}").into(),
         identity: format!("/repo/{dir}").into(),
     };

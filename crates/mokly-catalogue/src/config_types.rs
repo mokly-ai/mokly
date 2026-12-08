@@ -265,7 +265,7 @@ pub struct ResolvedRoot {
     pub directory: PathBuf,
     /// Canonical root identity.
     pub identity: PathBuf,
-    /// A copy of the Storybook folder of its part, and the origin of roots
-    /// selected by the main file of that folder.
+    /// The provenance of the root when the main file of the Storybook folder of
+    /// its part reads or selects it.
     pub storybook: ResolvedStorybook,
 }

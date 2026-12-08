@@ -42,7 +42,7 @@ pub(super) fn config() -> ResolvedConfig {
                 path: None,
                 transparent: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
         }],
     }
 }

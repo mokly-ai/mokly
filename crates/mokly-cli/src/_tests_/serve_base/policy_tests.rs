@@ -75,7 +75,7 @@ fn equal_keys_reuse_and_each_adopted_key_change_releases_the_old_base() {
                     path: None,
                     transparent: None,
                 },
-                storybook: ".storybook".into(),
+                storybook: Default::default(),
                 directory: "/repo/specs".into(),
                 identity: "/physical/specs".into(),
             }),
