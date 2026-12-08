@@ -149,7 +149,7 @@ export async function replayRendererClasses(
 ) {
   const folders = [`${web}/.storybook`, `${ui}/.storybook`];
   const params = bundleParams({
-    compiler: "vite",
+    vite: true,
     sourceRoot: root,
     renderer,
     entryFiles: [webScreen, uiScreen],

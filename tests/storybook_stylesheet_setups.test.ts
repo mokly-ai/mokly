@@ -129,7 +129,7 @@ test("a stylesheet request falls back when the deepest Storybook folders share a
   const { sidecar } = await viteFixtureWorker(context, root);
   const result = await sidecar.call<ViteCssResult>("transformViteCss", {
     setup: bundleParams({
-      compiler: "vite",
+      vite: true,
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: [],
@@ -155,7 +155,7 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
       });`,
   });
   const params = bundleParams({
-    compiler: "vite",
+    vite: true,
     sourceRoot: root,
     entryFiles: [],
     storiesFiles: [],

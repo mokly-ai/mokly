@@ -33,7 +33,7 @@ for (const vite of [false, true]) {
   test(`${adapter} links each folder's preview CSS in story order and delivers a dot-folder CSS asset`, async (context) => {
     const root = await consumer(context, {
       "mokly.config.json": JSON.stringify({
-        vite,
+        compiler: vite ? "vite" : "mokly",
         renderer: "renderer.tsx",
         roots: [
           { dir: "packages/ui/specs", storybook: "packages/ui/.storybook" },

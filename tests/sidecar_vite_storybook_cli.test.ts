@@ -92,14 +92,14 @@ for (const [name, setup, message] of [
   [
     "a lexical escape",
     "../outside.ts",
-    /vite\.config: \.\.\/outside\.ts is outside repoRoot/,
+    /compiler\.config: \.\.\/outside\.ts is outside repoRoot/,
   ],
   [
     "a symlink escape",
     "linked.ts",
-    /vite\.config: linked\.ts is outside repoRoot/,
+    /compiler\.config: linked\.ts is outside repoRoot/,
   ],
-  ["a missing file", "missing.ts", /vite\.config: missing\.ts does not exist/],
+  ["a missing file", "missing.ts", /compiler\.config: missing\.ts does not exist/],
 ] as const) {
   test(`the CLI rejects ${name} in vite.config`, async (context) => {
     const root = await consumer(context, {

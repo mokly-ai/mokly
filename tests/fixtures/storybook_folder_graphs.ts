@@ -117,7 +117,7 @@ export async function folderGraphSidecar(
   const worker = await viteFixtureWorker(context, root);
   const params = bundleParams({
     sourceRoot: root,
-    compiler: "vite",
+    vite: true,
     renderer: null,
     entryFiles: [loose],
     storiesFiles: [appStory, uiStory],

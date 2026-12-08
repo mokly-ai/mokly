@@ -26,7 +26,7 @@ const calls = mockPreview(
   `export const unused = () => sb.mock('../session.ts');`,
 );
 
-for (const { scenario, vite, source, strict, code, warning } of [
+for (const { scenario, compiler, source, strict, code, warning } of [
   {
     scenario: "reports one configuration warning for multiple calls",
     compiler: "mokly",
@@ -64,7 +64,7 @@ for (const { scenario, vite, source, strict, code, warning } of [
     const root = await storyProject(context, {
       [config]: JSON.stringify({
         repoRoot: "..",
-        vite,
+        compiler,
         roots: [
           { dir: `../${path.posix.dirname(story)}`, storybook: `../${folder}` },
         ],

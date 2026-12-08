@@ -89,7 +89,7 @@ export async function storySidecar(
   const worker = await viteFixtureWorker(context, root);
   const params = bundleParams({
     sourceRoot: root,
-    compiler: "vite",
+    vite: true,
     entryFiles: [],
     renderer: null,
     storiesFiles: [story],
