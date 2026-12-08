@@ -1,0 +1,40 @@
+# Switcher docs promise new tabs on desktop
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 23 of its fifth review round.
+- **Location:**
+  - The search and switcher entries: `packages/app/README.md:272` and `:273`.
+  - The `SwitcherPanel` doc comment at `packages/app/src/viewer/panels/switcher.tsx:99-101`, and the `rowKeyAction` doc comment at `packages/app/src/viewer/panels/active-row.ts:115-117`.
+  - The rule: `docs/protocol/cloud/viewer-chrome.md:196-199`.
+  - The desktop popup rule: `packages/desktop/src/navigation.ts:25-26` and `:81-84`, and `docs/protocol/cloud/desktop-app.md:129-134`.
+- **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Modified Enter:** Enter pressed with Command or Control in the switcher's search, which opens the active row.
+  - **Desktop app:** the Electron shell under `packages/desktop`, whose one window loads the app.
+- **Background:**
+  - The switcher paragraph of `viewer-chrome.md` owns the rule and names both hosts at lines 196-199: in a browser, Command or Control with Enter opens the active row in a new tab and keeps the panel open, and in the desktop app it acts as a Command-click on the row's link, under the desktop navigation rule.
+  - The desktop shell loads a popup to one of its own addresses in its one window. `setWindowOpenHandler` at `navigation.ts:81-84` passes the popup to `navigationTarget`, which loads a desktop address at `:25-26`, and `desktop-app.md:129-134` states that rule. So in the desktop app the row's address replaces the viewer in the same window, and the switcher closes.
+  - The comment in the switcher's `open` at `switcher.tsx:161-164` already names both hosts.
+  - `packages/app/README.md:272` says that Meta or Control with Enter opens the active row in a new tab. `:273` says that it opens the active row's address in a new tab and keeps the panel as it is. Neither names a host.
+  - The `SwitcherPanel` doc comment at `switcher.tsx:99-101` and the `rowKeyAction` doc comment at `active-row.ts:115-117` also promise a new tab, with no host. The `SwitcherPanel` comment adds that the press "leaves the panel as it is" (`switcher.tsx:101`).
+  - The `documentation` skill gives each behaviour rule one owning page, and a README holds entry points that link it.
+- **Problem:** Two README entries and two code comments promise a new tab for a modified Enter. The entry at `README.md:273` and the `SwitcherPanel` comment also say that the switcher stays as it is. In the desktop app the press loads the row in the same window, and the switcher closes.
+- **Impact if no action:** A developer who reads the README or the comments can treat the desktop app's navigation as a bug, or change it.
+- **Root question:** How do the app README and the code comments stay true to what a modified Enter does on each host?
+- **Options:**
+  - **A.** Link both README entries to the switcher rules of `viewer-chrome.md`. The wrong sentences stay in `README.md:272-273` and in both comments, so A does not make them true. It only sends a reader of the README to the rule. Effort: Small.
+  - **B.** State the browser and the desktop outcomes in both entries. Each entry then stands alone, and both copies must change with the rule. The two comments keep their promise of a new tab. Effort: Small.
+  - **C.** Apply A, and give the two doc comments both hosts, as the comment at `switcher.tsx:161-164` does. In the `SwitcherPanel` comment, "leaves the panel as it is" then holds for a browser only. The two README entries still promise a new tab with no host, beside the link. Effort: Small.
+  - **D.** Apply C, and cut both README entries to their entry points, with one link to the switcher paragraph of `viewer-chrome.md`. The README then no longer says what the switcher's keys do, so a reader opens the protocol page to learn them. Effort: Small.
+- **Left out:** Changing the desktop navigation so that a modified Enter opens a new window there: it changes the recorded behaviour of `desktop-app.md:129-134`.
+- **Wider fix:** D. With no copy of the rule in the README, no copy can drift from the protocol.
+- **Previous examples:** Commit `203677b00` gave the switcher paragraph of `viewer-chrome.md` both hosts.
+- **Related:**
+  - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: it lists `README.md:272` and `:273` as lines that its shared rule rewrites. After D they hold entry points only, so that rewrite adds the new helper's entry and no copy of the rule.
+  - `plans/follow-ups/switcher-options-in-tab-order.md`: the same README entries describe the switcher's keys. The Tab rule that its answer chooses then goes to `viewer-chrome.md` only.
+  - `plans/follow-ups/switcher-search-opens-touch-keyboard.md`: its options A and C update the search sentence of `README.md:272`, which D cuts to an entry point.
+- **Recommendation:** D. The protocol already names both hosts, so entries that name entry points and link it cannot drift from it, and the comments then agree with the code.
+- **Action:** fix after merge, apply D, because a review found it after the branch had used both of its fix rounds, and a Low docs finding is not critical.

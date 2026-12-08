@@ -148,8 +148,18 @@
     stored record would digest again at each restart.
   - [timings-table-omits-capture-stages.md](./timings-table-omits-capture-stages.md):
     it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
-    The page has four lines left before its cap, so the two items share that
+    The page has three lines left before its cap, so the two items share that
     room.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    its option D adds one row to the core span table of
+    `docs/protocol/mokly-timings.md`, so it shares the same room.
+  - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md):
+    the same cache line. Its row for the new `output.views` span is in the
+    core span table of `docs/protocol/mokly-timings.md` since 2026-12-07, so
+    it needs no more room on that page. It also
+    changes the cache directory rule of
+    `docs/protocol/mokly-terminal-cache.md` for builds with Changes, which
+    the parked store proposal here uses. Neither item waits for the other.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
     the same store and record files. Its option F makes the records compact,
     and a stored record format must follow it. Neither item waits for the

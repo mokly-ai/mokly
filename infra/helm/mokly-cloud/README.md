@@ -70,6 +70,17 @@ user and group 999 with `fsGroup: 999`; `PGDATA` is a child of the PVC mount,
 and the socket and temporary directories are writable `emptyDir`s, so the
 entrypoint needs neither root nor a recursive chown.
 
+## Live Channel Routing
+
+In stable environments, the GCE Ingress sends `/v1/live/*` on the API host to
+the `api-live` Service. This Service targets the API pods on their `http`
+port. Its BackendConfig sets a 3,600-second timeout. The `api` Service uses
+a 30-second timeout for REST requests.
+
+In PR previews, the `mokly-cloud-live` Ingress sends `/v1/live/` requests on
+the API host to the `api` Service. It uses the `mkc-preview` ingress class and
+sets the read and send timeouts to 3,600 seconds.
+
 ## Preview Values And Origins
 
 `render-values.py preview-pr-N` supplies `environment: preview-pr`, integer
@@ -157,6 +168,28 @@ MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)
 for the complete sizing contract.
 
+Autopilot bills the CPU and memory that each pod requests, not what it uses.
+Set requests from measured usage, and keep the memory limits as burst room.
+The pods set no CPU limit, so they can use more CPU than they request.
+The HPA scales at 70% of the CPU request, so a lower request scales earlier.
+The table gives the requests that six weeks of Cloud Monitoring data
+support, from 21 October to 2 December 2026.
+
+| Container                     | CPU / memory request | Highest measured CPU / memory |
+| ----------------------------- | -------------------- | ----------------------------- |
+| `api`                         | 100m / 512Mi         | 125m / 99 MiB                 |
+| `catalogue`                   | 50m / 256Mi          | 5m / 69 MiB                   |
+| `app` and `wait-for-api`      | 50m / 128Mi          | 7m / 81 MiB                   |
+| `cloud-sql-proxy`             | 25m / 64Mi           | 87m / 31 MiB                  |
+| `api.jobResources` containers | 50m / 128Mi          | 2m / 5 MiB                    |
+| PR `postgres` and its users   | 100m / 256Mi         | 62m / 104 MiB                 |
+
+The API keeps a 512 MiB request, because one upload can buffer 512 MiB.
+The catalogue request covers its 128 MiB hot cache. CPU values are
+5-minute averages. Before you change a request, query the
+`kubernetes.io/container/cpu/core_usage_time` and
+`kubernetes.io/container/memory/used_bytes` metrics for the namespace.
+
 The shared defaults live in `values.yaml`. Put an intentional environment
 override in the matching checked-in `environments/*.yaml` file.
 `render-values.py` does not accept these operational settings: it derives
@@ -176,6 +209,13 @@ bash infra/scripts/preview-destroy.sh preview-pr-123
 Set the required inputs in [Script interfaces](../../../docs/protocol/cloud/preview-scripts.md)
 first. Stable rollout continues through `rollout.sh ENVIRONMENT`. Direct Helm
 calls do not substitute for readiness, credential creation, DNS/IAM and smoke.
+
+Stable API and catalogue Deployments count a new pod as available after
+35 seconds of continuous readiness. This gives the previous outgoing pod
+time to finish its 30-second termination grace period before the next rollout
+step. Evictions and autoscaler changes can add outgoing pods during this
+wait.
+
 For a stable release, `RESET_RELEASE=true` deletes the current `mokly` database
 contents through the dedicated reset identity, reapplies migrations and
 catalogue grants, then starts and smokes fresh workloads. The Cloud SQL instance,
@@ -207,9 +247,10 @@ template change, review every generated diff, then rerun the checks.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
-- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE Ingress for stable environments, the ingress-nginx hosts for PRs and `Certificate/catalogue-tls`.
+- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular and live requests, and `Certificate/catalogue-tls`.
 - `templates/network-policy.yaml`, `templates/network-preview.yaml` and `templates/_network.tpl` — the default-deny policies and their preview egress rules.
-- `templates/services.yaml`, `templates/scaling.yaml` and `templates/maintenance.yaml` — the Services and BackendConfigs, the stable autoscalers and disruption budgets, and the maintenance CronJobs.
+- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` in stable environments.
+- `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.

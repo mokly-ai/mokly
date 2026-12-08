@@ -57,7 +57,7 @@ function Page({
 export const canvasEvidencePageScreen = defineScreen({
   ...evidenceMetadata,
   description:
-    "The Getting started page on a branch that changed one .action rule and the page's own stylesheet, so Changes lists the page, the Action, and its three saved variants. The page's Changes tab holds no compare modes, and its comparison details name each stylesheet once with the page's outcomes: the styles that also apply outside the changed components, the styles that apply to the page, and a change that can apply anywhere on it.",
+    "The Getting started page on a branch that changed one .action rule and the page's own stylesheet, so Changes lists the page, the Action, and its three saved variants. The page's Changes tab holds no compare modes. Its comparison details name each stylesheet once, in a closed card with the number of its changed styles. Each card opens to the page's outcomes: the styles that also apply outside the changed components, the styles that apply to the page, and a change that can apply anywhere on it.",
   ...artboardStates(
     {
       state: "changes",

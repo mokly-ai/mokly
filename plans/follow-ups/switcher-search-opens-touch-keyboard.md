@@ -1,0 +1,46 @@
+# The switcher's search can open a touch keyboard
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707). A finding check of its second review round named this problem in the **Left out** of `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`, after the change's last fix round. The fresh check of the branch's follow-up items asked for its own item.
+- **Location:** `takesFocus` and the focus effect of `SwitcherSearch` at `packages/app/src/viewer/panels/switcher-search.tsx:58-63`, its comment at `:35-38`, `useCompact` at `packages/app/src/layout/viewport.ts:12-15`, the desktop focus sentence at `docs/protocol/cloud/viewer-chrome.md:191-192`, the search sentence of `packages/app/README.md:272`, and the switcher's browser tests in `packages/app/src/_tests_/viewer/switcher-keys.spec.ts`.
+- **Reason:** The recommended fix changes the requirement that the desktop search takes the focus once it can be searched, so the product owner decides it; a finding check found it after the branch's last fix round, so it waits until after the merge.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Desktop panel:** the centered modal that a viewer panel opens as in a window 768px wide or wider. In a narrower window it opens as the compact bottom sheet.
+  - **On-screen keyboard:** the keyboard that a touch device draws over the page when an editable field takes the focus.
+- **Background:**
+  - `useCompact()` at `viewport.ts:12-15` says whether the window is narrower than 768px, the shared `breakpoint` of `docs/protocol/cloud/design-tokens.md:119`. It reads the width alone.
+  - `SwitcherSearch` sets `takesFocus = !compact && !disabled` at `switcher-search.tsx:60`. Its effect at `:61-63` then focuses the field. So the search takes the focus once it can be searched in every desktop panel, on a touch screen too.
+  - That effect runs after the panel renders or after its read lands, not inside the tap that opened the panel.
+  - The comment at `switcher-search.tsx:35-38` gives the intent: on a pointer surface the field takes the focus, and on a touch surface it waits for the reader, so the panel opens without the on-screen keyboard. The code uses the width in place of touch.
+  - The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` requires the focus at lines 191-192: "On desktop the search takes the focus once it can be searched." The cloud docs choose the desktop composition by width alone.
+  - On the compact sheet, the search waits for the reader, and the panel's Close keeps the focus as the panel opens.
+  - An iPad is 768px wide or wider in landscape, and also in portrait except the iPad mini, at 744px. So an iPad gets the desktop panel and the search's focus on open.
+  - iOS Safari shows the on-screen keyboard for a programmatic focus only in some gesture contexts. Nobody has opened the switcher on a real tablet, in iOS Safari or in an Android browser.
+  - No browser test of the app emulates touch. Both projects at `packages/app/playwright.config.ts:68-87` run desktop Chromium, the mobile one at 390 by 844, and no spec under `packages/app/src/_tests_/` sets `hasTouch`. `switcher-keys.spec.ts` checks the search's focus at 1440 by 900 only.
+  - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md` names the touch option of a Playwright context, `hasTouch: true`. Whether it makes `(any-hover: none)` match in the suite's Chromium needs a check in a browser run.
+  - The grades: normal tablet use meets the focus on open, so the likelihood is Common. Nobody reproduced the keyboard, so the confidence is Medium.
+- **Problem:** On a touch screen 768px wide or wider, the switcher opens as the desktop panel, and its search takes the focus once it can be searched, at `switcher-search.tsx:60-63`. A browser that shows the on-screen keyboard for that focus covers part of the panel before the reader asked to type, which the compact sheet avoids. This is read from the code, and nobody has reproduced it on a real tablet.
+- **Screenshot:** None, because nobody has opened the switcher on a real touch screen 768px wide or wider.
+- **Impact if no action:** A tablet reader can get the on-screen keyboard over the switcher each time it opens, and must close the keyboard to read the rows.
+- **Root question:** How does the switcher open on a touch screen without the on-screen keyboard, while a keyboard reader on a desktop still starts in the search?
+- **Options:**
+  - **A.** In `SwitcherSearch`, also require an input that can hover before the field takes the focus, from `window.matchMedia("(any-hover: hover)").matches`. A touch-only screen then opens the panel as the compact sheet does, with the focus on Close. A tablet with a keyboard but no trackpad or mouse also loses the focus on open. Update the comment of `SwitcherSearch`, the desktop focus sentence of `viewer-chrome.md` and the search sentence of `packages/app/README.md:272`. Add a browser step at 1024px wide, in a context with `hasTouch: true`, that checks that `(any-hover: none)` matches and that the search does not have the focus. Effort: Small.
+  - **B.** Keep the focus on open, and keep the on-screen keyboard closed until the reader asks for it: where no input can hover, give the field `inputMode="none"` until the reader's first tap on it. The desktop focus sentence stays as it is. Risk: `InputFrame` takes React Native's `TextInputProps`, which include `inputMode`, but nobody checked that the web field gets the attribute, or that a tap on the focused field then shows the keyboard in iOS Safari and Android Chrome. Effort: Medium.
+  - **C.** Apply A through one input hook beside `useCompact` in `packages/app/src/layout/viewport.ts`, from `matchMedia("(any-hover: hover)")` with a change listener, as option C of `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md` describes. The key strip and More's rows can read the same hook. Effort: Small.
+  - **D.** Change nothing until someone reproduces the keyboard on a real tablet. Risk: a browser that shows the keyboard for this focus keeps doing so. Effort: Small.
+- **Left out:**
+  - No browser API says whether a hardware keyboard is attached, so no option can give the focus to a keyboard reader alone.
+  - A user-agent test is brittle, because an iPad sends a desktop user agent.
+  - A CSS media rule cannot decide which element takes the focus, so the media rule of the key strip's option A cannot serve this item.
+- **Wider fix:** C. One hook says whether an input can hover for the whole application, as `useCompact` says whether the window is narrow, so the focus, the key strip and More's rows cannot disagree.
+- **Previous examples:** The compact sheet's search waits for the reader for the same reason, as the comment at `switcher-search.tsx:35-38` says. `docs/mockups/styles/product/viewer-controls.css:56` draws the pill's hover only under `@media (hover: hover)`.
+- **Related:**
+  - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`: the same cause on the same screens. Its option C is the input hook of option C here, so one branch can apply both.
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same cause, a width test that stands in for touch. The hook of option C can serve it too, but neither fix depends on the other.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same cause. The width test that this item changes also decides which switcher drawing marks a row, so the drawings follow this item's answer.
+  - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: its D cuts the search entry of `packages/app/README.md:272` to an entry point, so the README update of A and C here then has no rule sentence to change.
+- **Recommendation:** C. It keeps the desktop focus for a reader with a pointer, opens a touch screen without the keyboard, and gives the key strip and More's rows the same answer.
+- **Action:** ask the user, because options A and C change the requirement of `docs/protocol/cloud/viewer-chrome.md:191-192` that the desktop search takes the focus once it can be searched, and no recorded decision of the product owner covers that change.

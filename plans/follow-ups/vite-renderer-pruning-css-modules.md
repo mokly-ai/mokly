@@ -73,7 +73,7 @@
     JavaScript imports its class map.
   - The fallback builds the scoped map for the entry without its stylesheet.
     The delivery roots come from `prepare_roots` at
-    `crates/mokly-render/src/graph.rs:226`.
+    `crates/mokly-render/src/graph.rs:227`.
   - The same cause has two more cases. A renderer `.less` stylesheet can use
     `@import (reference)` on a file that an entry imports from JavaScript.
     Vite reports such an import as a dependency, at `node.js:31188`, but Less

@@ -101,7 +101,8 @@
     advice of the warning creates that state on the branch that removes the
     field.
   - A fragment key holds the render input key and is shared across
-    generations and sides (`crates/mokly-graph/src/fragments.rs:18`), and the
+    generations and, in Serve, across sides
+    (`crates/mokly-graph/src/fragments.rs:16-18`), and the
     render cache lives for the whole command
     (`crates/mokly-cli/src/entry_serve.rs:42`). So an edit of a replaced
     field renders every JavaScript fragment again. The bundle reuse key

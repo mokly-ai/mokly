@@ -32,17 +32,7 @@ fn a_nonmatching_declaration_blocks_every_later_signal() {
     let before = catalogue(&["old"]);
     let mut after = catalogue(&["new"]);
     after.entries[0].metadata.moved_from = Some("absent".into());
-    let evidence: &dyn MoveEvidence = &Unimock::new(
-        MoveEvidenceMock::signature
-            .each_call(matching!(_, _, _))
-            .answers(&|_, _, _, _| {
-                Ok(MoveSignature {
-                    hash: "same".into(),
-                    unignored_hash: "same".into(),
-                    ignores: Vec::new(),
-                })
-            }),
-    );
+    let evidence: &dyn MoveEvidence = &Unimock::new(());
     let result = Detector.pair(&before, &after, evidence).unwrap();
     assert!(result.moves.is_empty());
     assert_eq!(
@@ -173,7 +163,8 @@ fn similarity_ties_report_ambiguity_once_and_do_not_accept_a_mutual_subset() {
     );
 }
 
-fn catalogue(paths: &[&str]) -> CatalogueModel {
+/// Page entries at the given paths, shared with the signature guard tests.
+pub(super) fn catalogue(paths: &[&str]) -> CatalogueModel {
     CatalogueModel {
         entries: paths
             .iter()

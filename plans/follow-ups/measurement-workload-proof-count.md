@@ -19,6 +19,8 @@
     performance checks and merges for Cal.
   - **Changed path:** the code that a performance change alters, such as the
     reads that it skips or the data that it keeps.
+  - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
+    catalogue that the team uses to measure build time.
 - **Background:**
   - Cal's rule of 2026-12-03 for every performance change measures
     interleaved pairs of untimed builds against `main`. Cal gave it in the
@@ -73,16 +75,29 @@
 - **Previous examples:**
   - `plans/follow-ups/native-html-head-usage-overhead.md`, a cost that only
     one workload showed.
-  - `plans/follow-ups/parallel-snapshot-renders.md`, whose gain shows only on
-    pull requests whose views change, so a measurement on Conductive pull
-    request #709 runs none of its changed code.
+  - The former item on parallel before snapshot renders, deleted on
+    2026-12-03 when the view pass began to write each before document at its
+    view's turn. Its gain showed only on pull requests whose views change, so
+    a measurement on Conductive pull request #709 ran none of its changed
+    code.
 - **Related:**
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
     records the number of carried changes before it reads the memory
     results, the direct form of B here. Neither item waits for the other.
-  - `plans/follow-ups/parallel-snapshot-renders.md`: its measurement needs a
-    workload whose views change, which B here would require it to prove.
-    Neither item waits for the other.
+  - `plans/follow-ups/timings-table-omits-capture-stages.md`: its option A
+    adds a row to the core span table of `docs/protocol/mokly-timings.md`,
+    which moves line 183 that option C here cites. Update the line in the same
+    change. Neither item waits for the other.
+  - `plans/follow-ups/heap-growth-gains-missed-template.md`: the same
+    measurement rule. That item applies Cal's memory bars of 2026-12-03 to
+    the heap growth factor of the sidecars, and the factor 1.75 fails both
+    bars. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same page lines.
+    Its work adds a row for the new `output.views` span to the core span
+    table of `docs/protocol/mokly-timings.md`, which moves line 183 that
+    option C here cites. It can also change the `review.capture-side` row at
+    line 65, which **Left out** here cites. Update the lines in the same
+    change. Neither item waits for the other.
 - **Recommendation:** B. A count costs little, and it voids a result that
   measured nothing.
 - **Action:** ask the user, because B changes Cal's rule for performance

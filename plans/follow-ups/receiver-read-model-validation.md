@@ -265,3 +265,9 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
+  - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
+    changes the decode of tagged props in `mokly-model`, which the readers
+    of this task run on every upload.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
+    removes a second encode from `usage_context::validate_with`, which step 3
+    of this task runs on every uploaded detail.

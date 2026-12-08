@@ -22,3 +22,4 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B builds a new type on `ViewAxes`, `Viewport` and `ColorScheme`, which this task replaces, so one branch should do both or the later one adapts.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.

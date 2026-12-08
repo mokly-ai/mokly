@@ -13,7 +13,7 @@
   - `packages/mokly/src/sidecar/vite-metadata.ts:55-56`, in `viteMetadata`,
     where each file that a plugin reports during a JavaScript transform
     becomes only a reuse and watch input.
-  - `crates/mokly-graph/src/graph.rs:176-194`, where each file that a plugin
+  - `crates/mokly-graph/src/graph.rs:177-195`, where each file that a plugin
     reports for a stylesheet joins the sources of the catalogue.
   - `packages/mokly/src/sidecar/storybook-vite-mocks.ts:177-188`, the load
     step of the `storybook:mock-loader` plugin, which reads the bytes of a
@@ -61,7 +61,7 @@
     diagnostic event. So Mokly watches and confines each plugin read.
   - For a stylesheet, a file that the transform reports also joins the
     source inventory as a protected input. The core adds it to the sources at
-    `crates/mokly-graph/src/graph.rs:176-194`. The decision in the section
+    `crates/mokly-graph/src/graph.rs:177-195`. The decision in the section
     "Stylesheet Transforms" of `docs/protocol/mokly-vite-adapter-styles.md`
     rejected inputs that are only watched, because a document could then
     publish a file that the esbuild path protects.

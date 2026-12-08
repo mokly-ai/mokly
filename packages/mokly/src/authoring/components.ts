@@ -4,7 +4,7 @@ import { validatePropValues } from "@mokly/viewer/data";
 
 import { SidecarError, detail } from "../sidecar/errors.js";
 
-import { copyData } from "./data.js";
+import { clonePlainData, copyData } from "./data.js";
 import { withAuthoringErrors } from "./errors.js";
 import { resolveWrapperInstanceId } from "./instance-names.js";
 import { validateDestination } from "./links.js";
@@ -96,7 +96,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       ) => ReactNode;
       function Adapter() {
         return render(
-          { ...(copyData(normalized) as object), ...slotProps },
+          { ...(clonePlainData(normalized) as object), ...slotProps },
           session.context,
         );
       }

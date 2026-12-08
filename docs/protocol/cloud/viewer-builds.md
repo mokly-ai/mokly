@@ -157,20 +157,20 @@ about twenty lines and opens on its newest line; it follows the newest line
 while the reader is at the end and stops following when they scroll up. The
 output box is a labelled region a keyboard reader can focus and scroll. Its keyboard
 outline follows the [shared focus rule](./design-tokens.md#radius-elevation-and-focus).
-While the build is `queued` or `running`, or the log is not yet `complete`, and
-the tab is visible, the card reads the build and the log after its last sequence
-every three seconds, the redraw interval of [CLI progress](../mokly-terminal-progress.md#redraw-mode),
-reading further windows at once, up to eight, while a window
-comes back full; a hidden tab pauses, and a tab that becomes visible reads at
-once. A window is full when it holds 100 chunks or more than 192 KiB of text,
-the most a window holds before its next chunk might not fit. A poll of the build
-or the log that fails keeps the build's state and output and tries again at the
-next interval; they change only when a read succeeds. A first read
-that failed is not polled; only its Try again reads again. A chunk from a newer
-attempt replaces the output shown for the older one, and a late chunk of an
-older attempt is not shown. The reader keeps what Mokly keeps: once `elision`
-reports dropped output, it holds the head and at most 768 KiB of the newest
-output after it, dropping its own oldest output after the head first.
+While a visible tab shows a `queued` or `running` build or an incomplete log,
+the card reads the build and the log after its last sequence on each
+[build notice](./cloud-build-api.md#live-notices). It also polls every 30
+seconds with an open live socket and every three seconds without one.
+Three seconds is the [CLI redraw interval](../mokly-terminal-progress.md#redraw-mode).
+A hidden tab pauses reads. The card reads at once when the tab becomes visible.
+The card reads up to eight windows in one cycle while each window is full.
+A window is full at 100 chunks or above 192 KiB of text, where the next
+chunk might exceed the window limit. A failed read keeps its part of the
+card unchanged. The card retries it at the next poll. Only Try again repeats
+a failed first read. Chunks from a newer attempt replace older output.
+The card ignores late chunks from older attempts. Once `elision` reports
+dropped output, the card keeps the head and at most 768 KiB of the newest
+output after it. It drops the oldest output after the head first.
 
 The card applies a build read only if it started after the last write response
 the card applied: Cancel's answer or the build returned by a build request.

@@ -58,6 +58,13 @@ impl ContainmentPath {
         self.0.is_none()
     }
 
+    /// The address of the shared innermost link, and none for the empty path. Two live paths
+    /// with one identity share that link, so they visit the same regions. A freed link can
+    /// give its address to a new link, so compare only the identities of live paths.
+    pub(crate) fn identity(&self) -> Option<usize> {
+        self.0.as_ref().map(|link| Arc::as_ptr(link) as usize)
+    }
+
     /// Visit physical regions from innermost to outermost.
     pub fn iter(&self) -> impl Iterator<Item = &Containment> {
         std::iter::successors(self.0.as_deref(), |link| link.parent.0.as_deref())

@@ -1,0 +1,60 @@
+# Docs copy the CI shard totals by hand
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-26, from pull request #547, review round 1, for the report count of the Testbox doc only. Widened on 2026-12-03 by pull request #700, review rounds 1 and 2, to every copy of the totals.
+- **Location:** `docs/protocol/ci-workflow.md:44` and `:54`, `docs/protocol/remote-verification-testbox.md:86` and `:238-239`, `xtask/remote/README.md:78-79`.
+- **Reason:** The task of pull request #700 allowed only the changes that its new viewer total needs, so it updated copies but removed none.
+
+- **Terms:**
+  - **Shard totals:** the number of viewer shards and the number of browser shards in `scripts/verification/ci-shards.json`.
+  - **Remote verification:** the complete gate, `cargo xtask check`, with the remote executor, which runs each command on its own Blacksmith Testbox box.
+  - **Aggregate:** `scripts/verification/aggregate.mjs`, which checks the viewer and browser reports of one run against the shard totals.
+  - **Delivery modes:** `static-http` and `file`, the two modes of the static-delivery job at `.github/workflows/ci.yml:474`.
+  - **Release profile:** the CI profile of Release Please runs, in which every viewer shard also runs on Node 24, as `docs/protocol/ci-workflow.md:49-54` says.
+- **Background:**
+  - `docs/protocol/ci-suite-evidence.md`, section Shard Totals, says that the aggregate and remote verification "read the same file, so a shard count change is one edit". The CI runtime profile job reads it too.
+  - Pull request #700, commit `1f97d89d6`, raised the viewer total from 3 to 5. On 2026-12-03 the shard file holds 5 viewer shards and 9 browser shards.
+  - A complete remote run has one repository command, one command for each viewer and browser shard, one static-delivery command, and seven cloud commands.
+  - `xtask/src/remote/plan.rs:194-201` gives the seven cloud commands: the four cloud app shards of `CLOUD_APP_SHARDS` at line 22, and three unsharded cloud groups. The shard file does not hold them.
+  - So a complete remote run has 23 commands and 14 reports now.
+  - Five places, on six lines, copy the totals or a count that comes from them:
+    - `docs/protocol/ci-workflow.md:44`, section Runtime Profiles: "five viewer shards, nine browser shards". The same list gives the repository and native shard counts, which `.github/workflows/ci.yml` sets as matrix values. Line 47 links the section Shard Totals. Correct on 2026-12-03.
+    - `docs/protocol/ci-workflow.md:54`, section Runtime Profiles: "Rejected: 16 more browser and delivery jobs." This release job count is the number of jobs that the release profile would add if Node 24 also ran every browser shard and every static-delivery job. It depends on the browser total and the delivery modes, not on the viewer total. Wrong on 2026-12-03: 9 browser shards and 2 delivery modes give 11 jobs.
+    - `docs/protocol/remote-verification-testbox.md:86`, section Remote Commands: "Its 5 viewer and 9 browser shards give 23 commands." The count also depends on the cloud commands. Lines 84 and 85 name the shard file but link nothing. Correct on 2026-12-03.
+    - `docs/protocol/remote-verification-testbox.md:238-239`, section Report Download And Aggregation: "exactly one report for each viewer and browser shard, 14 now". Correct on 2026-12-03.
+    - `xtask/remote/README.md:78-79`: "5 viewer and 9 browser shards now, so a complete run has 23 commands and 14 reports." Line 77 links the shard file. Correct on 2026-12-03.
+  - Four other places copy the count of seven cloud commands: `docs/protocol/ci-verification.md:100`, `docs/protocol/remote-verification-testbox.md:104`, `docs/protocol/ci-workflow-cloud.md:64`, and `xtask/remote/README.md:50`, with its `INDEX/4` row at line 56. They do not depend on the shard totals, so this item does not cover them.
+  - Both protocol docs that hold the five places have exactly 250 lines. The repository gate fails a changed protocol doc above 250 lines, and `xtask/protocol-document-caps.json` holds no exception. So an edit of these two docs must not add a line. Run `git fetch origin main` and then `cargo xtask source-file-length-lint` to check the cap. Run `npm test -- tests/markdown_links.test.ts` to check new links.
+  - Four example commands show old totals: `docs/protocol/ci-verification.md:22` and `:25`, and `xtask/README.md:259` and `:260`. They show the form of the `--shard` flag, not the CI totals, so they stay.
+- **Problem:** Each change of a shard total needs hand edits at four or five places in three files, and no check finds a missed place. The release job count at `docs/protocol/ci-workflow.md:54` is wrong now: it says 16 jobs, and 9 browser shards and 2 delivery modes give 11. The README line kept "3 viewer and 14 browser shards" from pull request #537 to #700, through two changes of the browser total.
+- **Impact if no action:** The next change of a total can leave a wrong count in a protocol doc or in the README again. A reader then trusts a count that differs from CI and from remote verification.
+- **Root question:** How does each doc count that comes from the shard totals stay correct?
+- **Options:**
+  - **A.** Keep the copies, and edit the places with each change of a total, of the delivery modes, or of the cloud commands. Correct the release job count from 16 to 11 now. Each later change must find the places by hand, and the previous examples show that changes miss places. Effort: Small.
+  - **B.** Remove only the count at `docs/protocol/remote-verification-testbox.md:239`. Keep the rule of one report for each viewer and browser shard, and link the section Shard Totals on the same lines. The other four copies stay, and the release job count stays wrong. Effort: Small.
+  - **C.** Remove the copied totals and the counts that come from them at all five places. Effort: Small.
+    - Each place keeps its rule: one command for each shard, and one report for each viewer and browser shard.
+    - The decision at `docs/protocol/ci-workflow.md:54` keeps its rejected alternative in words, for example "Rejected: repeating the browser and static-delivery jobs on Node 24."
+    - The protocol docs link the section Shard Totals, as `docs/protocol/ci-workflow.md:47` does. The README keeps its link to the shard file at line 77.
+    - Then a change of a shard total, of the delivery modes, or of the cloud commands needs no edit at these five places. The four copies of the cloud command count stay.
+    - The docs then give no number of boxes, reports, or release jobs. A remote run prints its number of boxes only after every warmup and readiness probe passes, at `xtask/src/remote/preparation.rs:71-73`.
+    - Its summary line, `summary: commands=X/N reports=Y/M` at `xtask/src/remote/verdict.rs:108-115`, gives both totals after the commands end, unless an interrupt stops the run.
+    - A run that stops before every warmup and probe passes prints neither line. Under the default executor of `cargo xtask check`, such a run continues with local verification when no interrupt arrives and the cleanup of its boxes succeeds. Otherwise it ends with an error, at `xtask/src/remote/runner.rs:58-73` and `xtask/src/application.rs:119-134`. No command prints the counts before a run.
+    - The aggregate error names the expected number of reports, at `scripts/verification/aggregate.mjs:67-69`.
+    - The fan-out list at `docs/protocol/ci-workflow.md:43-45` keeps numbers only for the repository and native shards.
+  - **D.** Generate the counts at the five places from the shard file, the delivery modes of `.github/workflows/ci.yml`, and `xtask/src/remote/plan.rs`, and add a drift check of the generated text to the gate. The docs keep the numbers. This adds a generator and a new check, and a new check needs the user. Effort: Medium.
+- **Left out:**
+  - Deleting the item alone. The copies would stay with no record.
+  - A test that compares the doc words with the shard file. The repository rules let no test assert the words of a protocol page, and D is the drift check that the `testing` skill allows.
+- **Wider fix:** None. The `documentation` skill already says that each fact lives in one place and that other docs link to it. C applies that rule here.
+- **Previous examples:**
+  - The review of pull request #547 found "12 now" in the Testbox doc while the totals gave 17.
+  - The README line kept a browser total of 14 from pull request #578 to pull request #700.
+  - The release job count "16" was right at pull request #547, with 14 browser shards. Pull requests #578 and #594 edited the fan-out list of the same section and left it. Pull request #621 rewrote its line and kept 16.
+- **Related:**
+  - [flaky-example-serve-stop-git-revision.md](./flaky-example-serve-stop-git-revision.md): both items copy the browser total of `scripts/verification/ci-shards.json`. Its option A, at line 79, says that CI has run nine browser shards since pull request #594. A change of the browser total makes that sentence wrong, and C does not reach it. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class in follow-up items. The earlier text of this item went wrong when the totals changed. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`: the same lines. It lists `docs/protocol/remote-verification-testbox.md` and `docs/protocol/ci-verification.md` among the pages that pass their 250-line cap only through long lines, and line 86 of the Testbox page is its longest prose line.
+- **Recommendation:** C. It keeps one source for the totals with a Small edit and no new tool, and it also removes the wrong release job count. D also keeps the numbers right, but it needs a generator and a new check.
+- **Action:** fix after merge, apply C, because the task of pull request #700 allowed only the changes that its new viewer total needs.

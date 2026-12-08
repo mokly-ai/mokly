@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { readReports } from "./aggregate.mjs";
 import { fetchRunJobs, githubJson } from "./ci-timing-jobs.mjs";
 import { jobLog, refreshTestSeconds } from "./rust-test-weights.mjs";
 import { writeShardWeights } from "./shard-weights.mjs";
@@ -55,24 +56,104 @@ export async function completeAppRun(request, runIds) {
   return null;
 }
 
-async function refreshReportWeights(repository, runIds) {
-  const reports = path.join(SCRATCH, "reports");
+/**
+ * Download each run's reports into its own directory under `reports`.
+ * Resolve to the IDs of runs whose downloads passed and whose report sets
+ * are complete. Remove the directory of each excluded run.
+ */
+export async function downloadReports(runIds, reports, download) {
   const used = [];
   for (const runId of runIds) {
-    const download = spawnSync(
-      "gh",
-      [
-        ...["run", "download", runId, "--repo", repository],
-        ...["--pattern", "verification-*", "--dir", path.join(reports, runId)],
-      ],
-      { stdio: "inherit" },
+    const directory = path.join(reports, runId);
+    const downloaded = await download(runId, directory);
+    if (downloaded && (await hasCompleteReportSet(directory))) {
+      used.push(runId);
+      continue;
+    }
+    await fs.rm(directory, { recursive: true, force: true });
+    const reason = downloaded
+      ? "its reports are incomplete."
+      : "its reports could not be downloaded.";
+    process.stderr.write(
+      `Run ${runId} is left out of the browser and viewer weights: ${reason}\n`,
     );
-    if (download.status === 0) used.push(runId);
-    else
-      process.stderr.write(
-        `Run ${runId} is left out of the browser and viewer weights: its reports could not be downloaded.\n`,
-      );
   }
+  return used;
+}
+
+async function hasCompleteReportSet(directory) {
+  let reports;
+  try {
+    reports = await readReports(directory);
+  } catch {
+    return false;
+  }
+
+  const suites = new Map();
+  for (const report of reports) {
+    if (typeof report?.suite !== "string" || typeof report.runtime !== "string")
+      return false;
+    const runtimes = suites.get(report.suite) ?? new Map();
+    const shards = runtimes.get(report.runtime) ?? [];
+    shards.push(report.shard);
+    runtimes.set(report.runtime, shards);
+    suites.set(report.suite, runtimes);
+  }
+  return (
+    suites.has("viewer") &&
+    suites.has("browser") &&
+    [...suites.values()].every((runtimes) =>
+      [...runtimes.values()].every(hasCompleteShardGroup),
+    )
+  );
+}
+
+function hasCompleteShardGroup(shards) {
+  const total = shards.length;
+  if (total === 1 && shards[0] === null) return true;
+  const indices = new Set();
+  for (const shard of shards) {
+    if (
+      shard?.total !== total ||
+      !Number.isInteger(shard.index) ||
+      shard.index < 1 ||
+      shard.index > total
+    )
+      return false;
+    indices.add(shard.index);
+  }
+  return indices.size === total;
+}
+
+function downloadRunReports(repository, runId, directory) {
+  const download = spawnSync(
+    "gh",
+    [
+      ...["run", "download", runId, "--repo", repository],
+      ...["--pattern", "verification-*", "--dir", directory],
+    ],
+    { stdio: "inherit" },
+  );
+  return download.status === 0;
+}
+
+/**
+ * Refresh the browser and viewer weight files from the runs whose report
+ * sets are complete, and resolve to one summary line. When no run is left,
+ * keep the weight files, so that the Rust and app refreshes still run.
+ */
+export async function refreshReportWeights(
+  repository,
+  runIds,
+  {
+    reports = path.join(SCRATCH, "reports"),
+    download = (runId, directory) =>
+      downloadRunReports(repository, runId, directory),
+  } = {},
+) {
+  const used = await downloadReports(runIds, reports, download);
+  if (used.length === 0)
+    return "Browser and viewer: no run gave a complete report set; kept the weights.";
   const counts = await writeShardWeights(reports);
   return `Browser and viewer: ${counts.browser} specs and ${counts.viewer} files from ${used.length} runs.`;
 }

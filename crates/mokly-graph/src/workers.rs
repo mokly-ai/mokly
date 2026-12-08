@@ -121,18 +121,10 @@ pub trait RenderWorkers: Send + Sync {
     fn capture_parallelism(&self) -> usize {
         self.comparison_parallelism()
     }
-    /// Choose workers for one early-render batch. `None` uses the capture workers.
-    fn early_render_workers(&self, _limit: usize) -> Option<ThreadWorkers> {
-        None
-    }
     /// Run a bounded batch of early document jobs and release each completed slot.
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        let limit = self.capture_parallelism();
         let mut consumer = capture_window::All { count };
-        match self.early_render_workers(limit) {
-            Some(workers) => workers.capture_window(limit, task, &mut consumer),
-            None => self.capture_window(limit, task, &mut consumer),
-        }
+        self.capture_window(self.capture_parallelism(), task, &mut consumer);
     }
     /// Run one background lookup on an existing worker and retain its typed outcome.
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
@@ -181,7 +173,7 @@ pub trait RenderWorkers: Send + Sync {
 
 /// Machine-sized dedicated render pool, independent of global Rayon settings.
 pub struct ThreadWorkers {
-    pool: rayon::ThreadPool,
+    pub(crate) pool: rayon::ThreadPool,
 }
 
 impl ThreadWorkers {
@@ -213,7 +205,8 @@ impl RenderWorkers for ThreadWorkers {
             .install(|| context.in_scope(|| worker.read(route)))
     }
     fn comparison_stream(&self, task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
-        comparison_stream::parallel(&self.pool, task, consumer);
+        let limit = self.comparison_parallelism().max(1).saturating_mul(2);
+        comparison_stream::parallel(&self.pool, limit, task, consumer);
     }
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         let context = WorkerContext::current();

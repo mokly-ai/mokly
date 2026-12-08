@@ -7,6 +7,7 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_html::tree::Node;
 use mokly_model::evidence::ResourceEvidence;
 use mokly_source_interface::tree::SourceTree;
+use serde::Serialize;
 
 use crate::asset_delivery::AssetRead;
 use crate::closure_walk;
@@ -35,9 +36,10 @@ pub trait GeneratedResources: Send + Sync {
 }
 
 /// Sorted authored closure with traversal and ownership evidence.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Closure {
     /// Base resources excluded after checkout conversion, and stylesheet seeds.
+    #[serde(serialize_with = "crate::document_metadata::warnings")]
     pub warnings: Vec<Warning>,
     /// Repository-relative authored files, never generated route names.
     pub files: BTreeSet<String>,
