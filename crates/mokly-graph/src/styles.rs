@@ -137,7 +137,10 @@ pub fn local_roots(
                 .insert(declared.part);
         }
     }
-    let vite = matches!(config.compiler(), CompilerName::Vite);
+    let vite = match config.compiler() {
+        CompilerName::Mokly => false,
+        CompilerName::Vite => true,
+    };
     linking
         .into_iter()
         .map(|(path, parts)| {
