@@ -55,13 +55,13 @@ impl CatalogueBuild {
             Classified::Settled(prepared) => return Ok(*prepared),
             Classified::Unavailable(unavailable) => *unavailable,
         };
-        let (generation, mut rendered, views) = self.write_head(&head, stage)?;
+        let (mut rendered, views) = self.write_head(&head, stage)?;
         self.checkpoint()?;
         rendered.warnings.extend(warnings);
         let changes =
             self.settle_changes(&head.config, options, Err(source), &mut rendered.warnings)?;
         self.checkpoint()?;
-        Ok(head.complete(generation, rendered, changes, views))
+        Ok(head.complete(rendered, changes, views))
     }
 
     /// Prepare the base and run the comparison pass. A base failure that the policy accepts
@@ -86,7 +86,7 @@ impl CatalogueBuild {
             &mut warnings,
         );
         self.checkpoint()?;
-        let (generation, mut rendered, comparison, views) = match selection {
+        let (mut rendered, comparison, views) = match selection {
             Ok(base) => {
                 let unsupported = || GraphError::Internal(InternalError::ViewPassUnsupported);
                 let after = head
@@ -118,7 +118,7 @@ impl CatalogueBuild {
                 let (rendered, compared) = base
                     .compare(&before, &after, sink)
                     .map_err(|source| head.error(source))?;
-                (head.generation.clone(), rendered, compared, views)
+                (rendered, compared, views)
             }
             Err(source) => {
                 let base = selected_base(&head.config, options.common.base.as_deref());
@@ -134,7 +134,7 @@ impl CatalogueBuild {
                     .generation
                     .render_all()
                     .map_err(|source| head.error(source))?;
-                (head.generation.clone(), rendered, Err(source), None)
+                (rendered, Err(source), None)
             }
         };
         self.checkpoint()?;
@@ -144,7 +144,7 @@ impl CatalogueBuild {
         self.checkpoint()?;
         tracing::Span::current().record("status", "ok");
         Ok(Classified::Settled(Box::new(
-            head.complete(generation, rendered, changes, views),
+            head.complete(rendered, changes, views),
         )))
     }
 

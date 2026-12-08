@@ -95,10 +95,10 @@ impl CatalogueBuild {
     ) -> Result<PreparedBuild, BuildError> {
         let head = self.prepare_head(cwd, options)?;
         let prepared = if options.no_changes {
-            let (generation, rendered, views) = self.write_head(&head, stage)?;
+            let (rendered, views) = self.write_head(&head, stage)?;
             self.checkpoint()?;
             tracing::info_span!("changes.classify", status = "ok")
-                .in_scope(|| head.complete(generation, rendered, BuildChanges::Disabled, views))
+                .in_scope(|| head.complete(rendered, BuildChanges::Disabled, views))
         } else {
             self.compare_head(head, options, stage)?
         };
@@ -117,7 +117,6 @@ impl PreparedHead {
 
     pub(crate) fn complete(
         self,
-        generation: Arc<dyn RenderGeneration>,
         mut summary: RenderSummary,
         changes: BuildChanges,
         views: Option<PassViews>,
@@ -125,7 +124,7 @@ impl PreparedHead {
         mokly_catalogue::diagnostic::normalize_warnings(&mut summary.warnings);
         PreparedBuild {
             config: self.config,
-            generation,
+            generation: self.generation,
             summary: BuildSummary {
                 changes,
                 documents: summary.documents,
