@@ -171,6 +171,9 @@ of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
   (`crates/mokly-compare/src/projection_detail.rs:30-37`), and no step of
   `build` reads `ReviewView.rules`. The review result stays in memory and no
   host writes it, under `mokly-comparison.md`, so the output does not change.
+  The evidence schema of `mokly-css-attribution-membership.md` places each
+  record in the `rules` list of a review view. `finish_comparison` still
+  fills that list, and only the build drops it after the closing.
 
 ### Observations keep only what the closing reads
 
@@ -280,17 +283,20 @@ Evidence: `.context/added-views-build-memory/red/milestone-2-before.txt` and
 
 Depends on: 2
 
-- [ ] Red test in `crates/mokly-compare/tests/build_pass_tests.rs`:
+- [x] Red test in `crates/mokly-compare/tests/build_pass_tests.rs`:
       `a_build_pass_keeps_rule_records_only_in_the_classification`. A
       fixture whose stylesheet change gives a view rule records. After
       `compare_pass`, a classification document holds the records, and every
       review view, also under a parent, holds none.
-- [ ] Clear the review's per-view records after `finish_comparison` in
+- [x] Clear the review's per-view records after `finish_comparison` in
       `Engine::run_view_pass`.
-- [ ] Break the change on purpose, see the test fail, and restore it.
-- [ ] Run `cargo nextest run -p mokly-compare` and `cargo nextest run -p mokly-cli`.
+- [x] Break the change on purpose, see the test fail, and restore it.
+- [x] Run `cargo nextest run -p mokly-compare` and `cargo nextest run -p mokly-cli`.
       The CSS engine tests, which read the review of `compare_prepared`, keep
       their records.
+
+Evidence: `.context/added-views-build-memory/red/milestone-3-before.txt` and
+`.context/added-views-build-memory/red/milestone-3-break.txt`.
 
 ## Milestone 4: Observations keep only matched or unresolved selectors
 
