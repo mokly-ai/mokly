@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch `calummoore/preview-password-sign-in-jofl`, round 1 review, finding 1, "Password waits occupy shared API workers": the wider fix that the branch split off, option E of its check.
-- **Location:** `crates/mkc-api/src/router.rs` (`RouterFactory::build_document`, the `tokio::task::spawn_blocking` call around `dispatcher.dispatch`), `crates/mkc-api/src/operation_policy.rs:123` and `:134` (`body_limit` and `required_single_headers`), `crates/mkc-api/src/cli.rs:133`, `crates/mkc-auth/src/links.rs:43-54`, `crates/mkc-email-postmark/src/transport.rs:66`, `crates/mkc-api/src/github/callback.rs:53-68`, `crates/mkc-github/src/transport.rs:36` and `:125-126`, `crates/mkc-api/src/billing/checkout.rs:67`, `crates/mkc-api/src/billing/portal.rs:48`, `crates/mkc-billing-stripe/src/transport.rs:21` and `:167-168`, and `docs/protocol/cloud/preview-sign-in.md`, section "Password Exchange".
+- **Location:** `crates/mkc-api/src/router.rs:228-236` (`dispatch_request`, whose `tokio::task::spawn_blocking` call at `:232` runs `dispatcher.dispatch`, and which `RouterFactory::build_document` calls at `:167` for each JSON operation), `crates/mkc-api/src/operation_policy.rs:160` and `:171` (`body_limit` and `required_single_headers`), `crates/mkc-api/src/cli.rs:136`, `crates/mkc-auth/src/links.rs:43-54`, `crates/mkc-email-postmark/src/transport.rs:66`, `crates/mkc-api/src/github/callback.rs:53-71`, `crates/mkc-github/src/transport.rs:36` and `:129-130`, `crates/mkc-api/src/billing/checkout.rs:67`, `crates/mkc-api/src/billing/portal.rs:48`, `crates/mkc-billing-stripe/src/transport.rs:21` and `:167-168`, `crates/mkc-api/src/agent_sessions/pull_request/open.rs:39-49`, `crates/mkc-api/src/preview_dispatch.rs:55-89`, `crates/mkc-api/src/session_titles/runtime.rs:31`, `crates/mkc-api/src/model_gateway/blocking.rs`, and `docs/protocol/cloud/preview-sign-in.md`, section "Password Exchange".
 - **Reason:** The fix changes the request path of every JSON operation, while the branch that found the problem only needed the password wait off the pool.
 - **Category:** Performance.
 
@@ -13,13 +13,14 @@
   - **Check slot:** one of the two places in which one API process checks a preview password at a time.
 - **Background:**
   - The router in `crates/mkc-api/src/router.rs` runs `dispatcher.dispatch(request)` for every JSON operation with `tokio::task::spawn_blocking`. `GET /v1/health` and the public configuration answer, `GET /v1/configuration`, run there too.
-  - Uploads and the API's background workers for GitHub, builds, billing and checks use `spawn_blocking` on the same pool.
-  - `crates/mkc-api/src/cli.rs:133` builds the runtime without `max_blocking_threads`. So the pool has at most 512 threads, the default of the locked Tokio 1.53.3.
+  - Uploads and the API's background workers for GitHub, builds, billing and checks use `spawn_blocking` on the same pool. The session title worker, at `crates/mkc-api/src/session_titles/runtime.rs:31`, does too. So do the store reads and writes of the model gateway, through `crates/mkc-api/src/model_gateway/blocking.rs`.
+  - `crates/mkc-api/src/cli.rs:136` builds the runtime without `max_blocking_threads`. So the pool has at most 512 threads, the default of the locked Tokio 1.54.1.
   - The Kubernetes readiness probe of the API reads `/v1/health` every 10 seconds, with a 5-second timeout. The `readinessProbe` in `infra/helm/mokly-cloud/templates/workloads.yaml` sets it.
   - Some operations wait for a provider while they hold a worker:
     - Email sign-in sends its Postmark message inside the request, in `crates/mkc-auth/src/links.rs:43-54`. The Postmark client has a 10-second timeout, in `crates/mkc-email-postmark/src/transport.rs:66`.
-    - The GitHub sign-in callback makes three or four GitHub calls in one request, in `crates/mkc-api/src/github/callback.rs:53-68`. Each call has a 30-second timeout, in `crates/mkc-github/src/transport.rs:36`.
+    - The GitHub sign-in callback makes three or four GitHub calls in one request, in `crates/mkc-api/src/github/callback.rs:53-71`. Each call has a 30-second timeout, in `crates/mkc-github/src/transport.rs:36`.
     - After a rate-limited answer, the GitHub client sleeps up to 60 seconds and tries once more, in `crates/mkc-github/src/transport.rs:129-130`. So one call can hold its worker for about 120 seconds.
+    - Open pull request, `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`, runs up to five GitHub calls on one blocking task, in `crates/mkc-api/src/agent_sessions/pull_request/open.rs:39-49`. The calls are two creates, two pull request lists and one compare. This task starts after the router's `spawn_blocking` returns, in the operation's async continuation.
     - Checkout and the billing portal call Stripe inside the request, in `crates/mkc-api/src/billing/checkout.rs:67` and `crates/mkc-api/src/billing/portal.rs:48`. The Stripe client has the same 30-second deadline and retry rule, in `crates/mkc-billing-stripe/src/transport.rs:21` and `:167-168`.
   - The preview password exchange admits 20 attempts per client address per 60 seconds. Any client can send them without the password. Each admitted attempt waited for a check slot while it held a worker.
   - On 2026-11-25 the branch `calummoore/preview-password-sign-in-jofl` moved that wait off the pool. An admitted attempt now waits for a check slot without a worker, and only the check runs on one.
@@ -27,7 +28,7 @@
 - **Problem:** Each request that waits for Postmark, GitHub or Stripe still holds a blocking worker until the provider answers or times out. Enough such requests fill the pool. Then health, sign-in and every other JSON request wait for a worker, because nothing reserves workers for any kind of operation.
 - **Impact if no action:** A slow provider can stop the API from answering its health check. Kubernetes then stops sending requests to that pod, so every kind of request fails there, not only the slow kind.
 - **Root question:** How can each kind of API operation use only a bounded share of the blocking workers, so that one slow kind never stops the others?
-- **Options:**
+- **Options:** The letters start at B because the item has used B and C since it was added on 2026-11-25, and its Wider fix, Recommendation and Action name B. No option A exists.
   - **B.** Declare a share of the blocking pool for each operation in `crates/mkc-api/src/operation_policy.rs`, beside `body_limit` and `required_single_headers`. The router awaits a permit of the operation's share, without a worker, before `spawn_blocking`. Health and the configuration answer get their own share, so they always find a worker. Keep the sum of the shares below the pool size. Limit the waiting and running requests in each share. Keep the preview exchange's two check slots, eight waiting places and 503 `unavailable` refusal before admission. A typed overload refusal for other operations needs the user. Test with event order that health completes while every other share is full. Bound the waits with an expected-state timeout of at least 10 seconds that releases the held shares and names the pending signal. Effort: Medium.
   - **C.** Make the Postmark, GitHub and Stripe calls asynchronous, so that no request holds a worker while a provider answers. The auth, GitHub and billing services are synchronous and call their providers between database steps, so the change reaches each service. Effort: Large.
 - **Left out:**
@@ -39,9 +40,15 @@
   - The password wait above, which held a worker until the fix of 2026-11-25.
   - In the Mokly server, authored-file requests held a render worker while they waited for the same route. `plans/follow-ups/same-route-waits-hold-workers.md` records that class.
 - **Related:**
+  - `plans/follow-ups/preview-password-capacity-test-gaps.md`: the same code. It adds tests of the ten preview places at `crates/mkc-api/src/preview_dispatch.rs:55-89`, which option B must keep. Its tests then also check that B keeps them.
   - `plans/follow-ups/auth-admission-keys-full-ipv6-address.md` covers per-address admission. The ten-place limit applies across all client addresses.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause of waiting. A screens request waits for one of the two stored-index read slots of its API process while it holds a blocking worker.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same cause of waiting. Its option D awaits a stored-index read slot before the blocking work starts, so the wait holds no worker.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same pool. Its option B awaits a memory reservation for each screen page off the blocking pool.
 - **Recommendation:** B. It bounds every kind of operation in one place and keeps a worker free for health.
 - **Action:** fix after merge, apply B, because it changes the request path of every operation, and the branch already moved the password wait off the pool.
+  - After the merge, the agent applies these parts of B: the share of each operation in `operation_policy.rs`, the permit before `spawn_blocking`, and the share of health and the configuration answer. It also keeps the sum of the shares below the pool size, limits the running requests of each share, and adds the tests.
+  - The permit of an operation also covers the blocking tasks of its async continuation, such as the GitHub calls of Open pull request.
+  - The preview exchange keeps its two check slots, its eight waiting places and its 503 `unavailable` refusal before admission. Cal chose them on 2026-11-26.
+  - The limit of the waiting requests of each other operation waits for the user. B says that its typed overload refusal needs the user. An answer of the existing 503 `unavailable` is also a new refusal for these operations.
+  - Until the user decides, a request whose share is full waits for a permit without a worker. It then runs as it does today, so no operation gets a new refusal. Health still finds a worker, because the sum of the shares leaves workers free for its own share.

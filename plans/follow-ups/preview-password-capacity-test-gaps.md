@@ -22,5 +22,8 @@
 - **Left out:** A property test over every await point, because two direct cases cover the two named regressions.
 - **Wider fix:** None, because these are direct coverage gaps of one exchange.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`, a weak link: the same check, the password length at `crates/mkc-api/src/preview_dispatch.rs:55`. Its option B makes the check read a named constant. Neither item waits for the other.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same code. Its option B moves every operation onto a share of the blocking pool and must keep the ten places at `crates/mkc-api/src/preview_dispatch.rs:55-89`. The tests here then also check that B keeps them.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the branch used its two review fix rounds.

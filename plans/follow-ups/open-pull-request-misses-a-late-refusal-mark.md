@@ -8,11 +8,11 @@
   - `crates/mkc-api/src/agent_sessions/pull_request/refusal.rs:30` and `:61`, `Refusal::TokenUnavailable`, whose doc says that the grant stays usable, and its answer `unavailable`.
   - `crates/mkc-api/src/agent_sessions/pull_request/service.rs:110-113`, the first read of the reader's usable grant.
   - `crates/mkc-api/src/github_token_source.rs:17`, `GitHubTokenError`, which has one internal variant.
-  - `crates/mkc-api/src/model_gateway/token_source.rs:25`, `GatewayTokenSource`.
+  - `crates/mkc-api/src/model_gateway/token_source.rs:19`, `GatewayTokenSource`.
   - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:207`, the token source double, and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, the test of the answers after a token failure.
-  - `Firna-AI/agent-runner` at `30e0f6be998e4d3e049f0318bc14d904916dfee2`: `crates/runner-sidecar/src/oauth/rotation.rs:76-89` (`OAuth::github`, which turns every select error into `LoginUnavailable`) and `:186-193` (a refused refresh starts the report and returns), `crates/runner-sidecar/src/oauth/report.rs:9-16` (the report runs in the background), `crates/runner-sidecar/src/error.rs:31-35` (the `LoginUnavailable` doc), `crates/runner-sidecar/src/gateway.rs:128` (`Gateway::github_token`), `docs/credential-sidecar.md:254-256` and `docs/sidecar-stores.md:164-165`.
+  - `Firna-AI/agent-runner` at `30e0f6be998e4d3e049f0318bc14d904916dfee2`: `crates/runner-sidecar/src/oauth/rotation.rs:76-89` (`OAuth::github`, which turns every select error into `LoginUnavailable`) and `:190-193` (a refused refresh starts the report and returns), `crates/runner-sidecar/src/oauth/report.rs:9-16` (the report runs in the background), `crates/runner-sidecar/src/error.rs:31-35` (the `LoginUnavailable` doc), `crates/runner-sidecar/src/gateway.rs:128` (`Gateway::github_token`), `docs/credential-sidecar.md:254-256` and `docs/sidecar-stores.md:164-165`.
   - `Cargo.toml:40-42`, which pins `runner-receiver`, `runner-sidecar` and `runner-protocol` together at that commit.
-  - `crates/mkc-api/README.md:268-269`, which says that a failed token source for a usable grant gives `unavailable`.
+  - `crates/mkc-api/README.md:269-270`, which says that a failed token source for a usable grant gives `unavailable`.
 - **Reason:** The fix needs a change of `Firna-AI/agent-runner` and a new pin, and normal use rarely meets the case.
 
 - **Terms:**
@@ -25,7 +25,7 @@
   - After a token failure, the route reads the grant again. A grant that is gone or marked refused gives `github-sign-in-required`. A usable grant gives `unavailable`, HTTP 503, so the member can try again.
   - A refusal during the gateway's renewal or in a turn marks the grant before a later press, so that press gets `github-sign-in-required` at the first read.
   - The design call of 2026-12-08 on the refusals of Open pull request gives the sign-in answer this reason of its own. The route also answers `github-sign-in-required` when GitHub refuses the member's token.
-- **Problem:** When GitHub refuses the refresh that a press starts, the gateway starts its refusal report in the background and returns `LoginUnavailable` at once (`rotation.rs:186-193`, `report.rs:9-16`). Agent-runner's `docs/sidecar-stores.md` says: "The answer does not wait for the report." The route's second read can then see the grant before the mark, and it answers `unavailable`.
+- **Problem:** When GitHub refuses the refresh that a press starts, the gateway starts its refusal report in the background and returns `LoginUnavailable` at once (`rotation.rs:190-193`, `report.rs:9-16`). Agent-runner's `docs/sidecar-stores.md` says: "The answer does not wait for the report." The route's second read can then see the grant before the mark, and it answers `unavailable`.
 - **Impact if no action:** That press tells the member to try again, when only a new GitHub sign-in helps. A later press gets `github-sign-in-required` once the report has written the mark. A report that fails writes no mark, so a later press refreshes again with the spent token and can answer `unavailable` again.
 - **Root question:** How does Open pull request know at once that only a new GitHub sign-in helps?
 - **Options:**
@@ -40,6 +40,7 @@
 - **Related:**
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same reads of the grant. A grant that no listed key opens reads as usable, so Open pull request answers `unavailable` at every press. That item's option A writes the mark that `grant_refusal` reads.
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: its option C deletes the token source double and runs the answer tests against the gateway. Option B here drops the route's second read of the grant, which two hook cases of that option test. Do B first, or both in one branch.
+  - `plans/follow-ups/api-pod-stop-cuts-model-answers.md`, a weak link: the same missing mark. A deploy that stops the API pod before the gateway drain can lose a background refusal report, so the grant keeps no mark. Option B here does not depend on the report, and option C does.
   - `plans/follow-ups/own-endpoint-destination-rule.md`: its option E changes the same agent-runner file, `crates/runner-sidecar/src/gateway.rs`, and moves the same pin. One agent-runner change and one pin move can serve both.
 - **Recommendation:** B. Only the gateway knows that GitHub refused the grant, so its answer should say so.
 - **Action:** fix after merge, apply B, because it needs an agent-runner change and a new pin, and the case is rare. The owner's approval of 2026-12-01 lets a separate workspace on `Firna-AI/agent-runner` make and merge the change that Mokly needs.

@@ -14,7 +14,7 @@
   - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn token.
   - The gateway opens the sealed tokens at each Git request. When no listed key opens them, it logs an error and answers `login_unavailable`.
   - `docs/ops/secrets.md` says: "Keep every key that still opens a stored value."
-  - `docs/protocol/cloud/agent-sessions.md:103-108`, in "Roles", says that `githubTokenUsable` "tells the app whether the API can use the reader's token".
+  - `docs/protocol/cloud/agent-sessions.md:93-99`, in "Roles", says that `githubTokenUsable` "tells the app whether the API can use the reader's token".
   - The field doc at `crates/mkc-api/src/views/account.rs:19` says: "True while the API holds a GitHub grant of the user that GitHub has not refused."
 - **Problem:** When an operator drops a key that still seals a grant, the grant reads as usable. `githubTokenUsable` stays true, each Git request of the member's turns fails, and each press of Open pull request answers 503 `unavailable`.
 - **Impact if no action:** The member sees no sign-in notice. `git` and `gh` fail in each turn with no cause that the member can act on. A new sign-in would fix it, but nothing asks for one.
@@ -31,5 +31,6 @@
   - `plans/follow-ups/github-lease-has-no-model-test.md`: the same file and the same mark. A model of the lease must include a mark that option A writes.
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: option B here gives `AgentPullRequestService` the key ring in the composition arm that its option C changes, and the route tests then need sealed grants, as its option C does.
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
+  - `plans/follow-ups/store-rows-lack-round-trip-tests.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, where the save of the kept grant writes its columns. Neither item waits for the other.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

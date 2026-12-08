@@ -4,14 +4,15 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from finding 1501 of the review of `calummoore/agents-panel-m34-open-pull-request-nler`, the split-off wider fix.
 - **Location:**
-  - `crates/mkc-api/src/application.rs:80-84`, the field `ConfiguredApplicationFactory::github_tokens`.
-  - `crates/mkc-api/src/application_composition.rs:166-169`, the `unwrap_or_else` arm that takes the gateway's source when no test double is set.
+  - `crates/mkc-api/src/application.rs:84-88`, the field `ConfiguredApplicationFactory::github_tokens`.
+  - `crates/mkc-api/src/application_composition.rs:174-177`, the `unwrap_or_else` arm that takes the gateway's source when no test double is set.
   - `crates/mkc-api/src/github_token_source.rs:24`, the `unimock` attribute that makes `GitHubTokenSourceMock`.
-  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:207` (`token_source`, the double) and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:42` (`fixture`, which puts the double in place) and `:61` (`keep_grant_in`, which keeps grants that no key opens).
-  - The route tests that use the double: `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, `pull_request_refusal_tests.rs`, `pull_request_tests.rs:43`, `pull_request_found_tests.rs:15` and `:36`, and `pull_request_github_tests.rs:34`, with the helper `pressed` at `pull_request_press.rs:33`, which puts the double in place for the last three.
-  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:71`, `keep_sealed_grant`, which keeps a grant that the API's keys seal.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:207` (`token_source`, the double) and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:43` (`fixture`, which puts the double in place) and `:63` (`keep_grant_in`, which keeps grants that no key opens).
+  - The route tests that use the double: `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, `pull_request_refusal_tests.rs:42`, `pull_request_tests.rs:43`, `pull_request_found_tests.rs:15` and `:36`, and `pull_request_github_tests.rs:34`, with the helper `pressed` at `pull_request_press.rs:33`, which puts the double in place for the last three.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_tests.rs:126`, a test of the start and the branch read that does not press. Its fixture at `:128` uses `ALL`, so it also gets the double, and the removal of `token_double` reaches it.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:73`, `keep_sealed_grant`, which keeps a grant that the API's keys seal.
   - `crates/mkc-api/src/model_gateway/_tests_/token_endpoint.rs:42-57` and `:66-77`, the token endpoint double, and `crates/mkc-api/src/model_gateway/_tests_/mod.rs:19`, which keeps it private to the gateway tests.
-  - `crates/mkc-api/README.md:511`, which describes the field.
+  - `crates/mkc-api/README.md:535`, which describes the field.
 - **Reason:** The fix rewrites every route test of Open pull request, and the branch already closed the gap with one route case that runs the production source.
 
 - **Terms:**
@@ -27,7 +28,9 @@
   - **A.** Keep the seam and the one case that runs the gateway source. It costs nothing now, and the test-only path stays in the composition. Effort: Small.
   - **B.** Move the seam below the source: remove `github_tokens` and the double, and give the gateway a test login store in the route tests. The cases that change the grant during the token request keep their hook in that store. It adds a seam to the composition. Effort: Medium.
   - **C.** Remove the seam, and double GitHub's token endpoint instead.
-    - Delete `github_tokens`, its `unwrap_or_else` arm, the token source double and the unused `GitHubTokenSourceMock`, and change the README line.
+    - Delete `github_tokens`, its `unwrap_or_else` arm and the token source double, and change the README line.
+    - The double uses `GitHubTokenSourceMock` today, at `pull_request_doubles.rs:19` and `:210`. With the double gone, nothing uses it, so delete its `unimock` attribute too.
+    - Remove the field `token_double` of `Parts` in `pull_request_support.rs`. Each fixture that uses `ALL` then runs the gateway source, `pull_request_tests.rs:128` included.
     - Make the token endpoint double usable from the route tests. Today it answers every request with HTTP 200 and one fixed body, it has no handler for each request and no outage status, and it is private to the gateway tests.
     - Point the route fixture's `web_origin` at it, and keep grants that the fixture's keys seal, with `keep_sealed_grant`.
     - Give the endpoint one handler for each case: an outage answer for a usable grant, and a handler that marks or replaces the grant before it answers for the two hook cases. The lease is a row value (`crates/mkc-api/src/model_gateway/token_lease.rs:1-15`), so a store write in a handler does not wait for the gateway.
