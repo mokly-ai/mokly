@@ -45,6 +45,8 @@ interface LoadedPanelRow extends PanelRowBase {
    * entry the stage shows when the list's page does not hold it.
    */
   pinned?: boolean;
+  /** Whether a search's keys are on this row, which draws the row focus. */
+  active?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
   /** Where the row leads: the whole row is the link, or the button of a choice. */
@@ -62,6 +64,7 @@ interface WaitingPanelRow extends PanelRowBase {
   waiting: true;
   current?: never;
   pinned?: never;
+  active?: never;
   mark?: never;
   to?: never;
   choose?: never;
@@ -134,6 +137,18 @@ function RowContent({
 }
 
 /**
+ * The classes of a loaded row's frame: the row the reader is on, and the row
+ * that a search's keys are on.
+ */
+function frameClass(row: LoadedPanelRow): string {
+  let name = "content-list-row";
+  if (row.current) name += " fo-canvas-row-current";
+  if (row.active) name += " fo-canvas-row-active";
+  if (row.pinned) name += " fo-canvas-row-pinned";
+  return name;
+}
+
+/**
  * One loaded row: the package's list row, the link as a whole when the row
  * leads somewhere or the button as a whole when it chooses, with the row's
  * end beside it.
@@ -157,15 +172,7 @@ function Row({ row, size }: { row: LoadedPanelRow; size: Size }) {
     />
   );
   return (
-    <div
-      className={[
-        "content-list-row",
-        row.current && "fo-canvas-row-current",
-        row.pinned && "fo-canvas-row-pinned",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
+    <div className={frameClass(row)}>
       <RowContent row={row}>{item}</RowContent>
       <End row={row} />
     </div>

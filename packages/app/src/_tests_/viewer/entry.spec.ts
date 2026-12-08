@@ -19,6 +19,7 @@ import {
   publishedViewerReady,
   savedVariant,
 } from "./support";
+import { row } from "./switcher-active-row";
 
 /** A signed-in reader with a project whose publications this test writes. */
 async function project(page: Page, label: string): Promise<string> {
@@ -75,6 +76,7 @@ test("a branch alias resolves that branch's newest ready publication, and a rout
   const main = await publish(token, projectId, { branch: "main" });
   const older = await publish(token, projectId, { branch: "topic" });
   const newer = await publish(token, projectId, { branch: "topic" });
+  const switcher = page.getByTestId("viewer-panel-switcher");
 
   await test.step("a branch alias resolves that branch's newest ready publication", async () => {
     await open(page, await branchPathFor(page, projectId, "topic"));
@@ -85,12 +87,10 @@ test("a branch alias resolves that branch's newest ready publication, and a rout
 
     // Switching from the chrome resolves the other branch the same way.
     await page.getByTestId("viewer-publication").click();
-    await expect(page.getByTestId("viewer-panel-switcher")).toBeVisible();
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: "main" })
-      .getByRole("link")
-      .click();
+    await expect(switcher).toBeVisible();
+    const mainOption = row(switcher, /^main(?:\s|$)/);
+    await expect(mainOption).toBeVisible();
+    await mainOption.click();
     await expect(publicationReference(page)).toHaveText("main");
   });
 
@@ -103,11 +103,9 @@ test("a branch alias resolves that branch's newest ready publication, and a rout
     // A router navigation out of that address: the switcher follows a
     // reference, which is a push rather than a query write.
     await page.getByTestId("viewer-publication").click();
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: "topic" })
-      .getByRole("link")
-      .click();
+    const topicOption = row(switcher, /^topic(?:\s|$)/);
+    await expect(topicOption).toBeVisible();
+    await topicOption.click();
     await expect(publicationReference(page)).toHaveText("topic");
     // The path names the page, with nothing of the reserved key's value in it.
     const path = new URL(page.url()).pathname;
@@ -265,17 +263,17 @@ test("every reference row reads its own newest attempt, not the project's", asyn
   await expect(panel).toBeVisible();
   // The newest attempt on that reference failed, and the row says so rather
   // than reporting whatever the project published most recently.
-  await expect(
-    panel.getByRole("listitem").filter({ hasText: "feature" }).first(),
-  ).toContainText("Unable to publish");
+  await expect(row(panel, /^feature(?:\s|$)/)).toContainText(
+    "Unable to publish",
+  );
   // The pull request is its own reference, with its own newest attempt: it
   // reads a state, not merely "ready" or "none".
-  await expect(
-    panel.locator(".fo-group-label", { hasText: "Pull requests" }),
-  ).toBeVisible();
-  const pull = panel
-    .getByRole("listitem")
-    .filter({ hasText: "#3 Publish the viewer" });
+  const pulls = panel.getByRole("group", {
+    name: "Pull requests",
+    exact: true,
+  });
+  await expect(pulls).toBeVisible();
+  const pull = row(pulls, "#3 Publish the viewer");
   await expect(pull).toHaveCount(1);
   await expect(pull).toContainText("octocat");
   await expect(pull).toContainText("Unable to publish");

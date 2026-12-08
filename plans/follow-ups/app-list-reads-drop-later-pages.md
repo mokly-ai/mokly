@@ -24,6 +24,7 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
   - History's first-page read, `readHistory` in `packages/app/src/data/builds.ts`: since the user's decision of 2026-12-08, History lists the publication or build that the stage shows first when its first page does not hold it. A change of that read here keeps that rule.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
 - **Recommendation:** B. The review recommended the envelope as the wider fix of finding 10.
 - **Action:** ask the user, because condition 3 holds: B is Large.
 

@@ -54,8 +54,9 @@ state's phrase gives way, then the reference, down to the pill's floor, and the
 controls keep their width. With the widest centre, a pull request's publication in
 Changes beside GitHub and View latest, the pill keeps only its glyph and the start
 of its reference from 1022px to about 1069px with the Mac window's buttons. As the
-full bar narrows, it gives up parts in the order of the
-[slot inventory](./viewer-chrome.md#slot-inventory). A narrower bar, as on
+full bar narrows, the pill drops its short SHA, then History becomes a square quiet
+Button that draws its clock alone and keeps its accessible name and tooltip, then
+the pill drops its phrase and divider and keeps its mark. A narrower bar, as on
 mobile, cannot fit those five cloud targets, so `topBarStart` stays empty,
 `topBarCenter` keeps only the pill, which starts right after the mark and takes the
 free room, and `topBarEnd` carries one quiet **More** trigger with a chevron. Its
@@ -134,8 +135,7 @@ target.
 
 **Panel**. The registered `panel` frame, which the switchers, history and share
 open over the stage. Desktop is a centered modal at most 480px wide and 76vh
-tall on a `surface` card with the 12px radius, a hairline and the deep
-shadow, over the scrim. Mobile is a bottom sheet: full width, flush to the
+tall. Mobile is a bottom sheet: full width, flush to the
 bottom edge, 16px radius on its top corners only, at most 84vh, with a 36 by
 4px grab handle centered above its bar. Both take a sticky bar at least 52px
 tall, padded 8px above and below, 20px at the start and 12px at the end,
@@ -144,15 +144,16 @@ left, with History's branch beside it in mono, and a compact quiet Close on the
 right. The switcher draws its search field in the bar in place of the visible
 title, up to Close, and the title stays the document's heading for assistive
 technology; the field is disabled, and fades, until there is something to
-search. The body scrolls, padded 16px above and 20px at the sides and below,
+search. On desktop only, a key strip on `surfaceMuted` under a hairline ends the
+switcher below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
+set each key in an 18px mono cap before the action in muted `uiSmall` text.
+The body scrolls, padded 16px above and 20px at the sides and below,
 or 32px below on a phone, with 20px between its groups. A group's label is
 uppercase mono in muted ink. A state inside a panel sits in a well on
 `surfaceMuted` with the 12px radius and no border, because the panel is
 already its frame. Share sets its link and Copy link in one row, level with
 each other, and a phone sets Copy link at the panel's width under the link.
-The frame owns no landmark; the screen supplies the `main` and the heading,
-and the viewer beneath is `aria-hidden` with no landmark of its own. A panel
-never nests a second panel or a dialog.
+A panel never nests a second panel or a dialog.
 
 **Publication row**. The rows a switcher, projects, history or share panel
 lists, built from the shared list rows at panel density with no hairline
