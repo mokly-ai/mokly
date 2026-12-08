@@ -9,7 +9,7 @@ import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.j
 import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { viteAssetFile } from "./vite-assets.js";
-import type { ViteFetch, ViteImports } from "./vite-fetch.js";
+import type { DeferredRenderer, ViteFetch, ViteImports } from "./vite-fetch.js";
 import { fetchKey, viteFile, viteImporter } from "./vite-urls.js";
 
 function recordsAndEdges() {
@@ -17,6 +17,40 @@ function recordsAndEdges() {
     records: new Map<string, ViteModuleFetch>(),
     children: new Map<string, string[]>(),
   };
+}
+
+type RecordsAndEdges = ReturnType<typeof recordsAndEdges>;
+
+/** Walk `url` from `importer`, and keep each new fetch and edge in `staged`. */
+type Walk = (
+  url: string,
+  importer: string,
+  staged: RecordsAndEdges,
+) => Promise<string>;
+
+/** A walked deferred renderer: its module and its branch, or its failure. */
+type RendererWalk =
+  | { status: "ready"; id: string; branch: RecordsAndEdges }
+  | { status: "failed"; message: string };
+
+/**
+ * Walk one deferred renderer import with its own staged fetches and edges,
+ * which share the completed records of the graph. Return them only when the
+ * renderer compiles, so no fetch of a failed renderer reaches the graph or the
+ * walk of another renderer.
+ */
+async function walkRenderer(
+  walk: Walk,
+  { url, importer }: DeferredRenderer,
+): Promise<RendererWalk> {
+  const branch = recordsAndEdges();
+  try {
+    return { status: "ready", id: await walk(url, importer, branch), branch };
+  } catch (error) {
+    if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
+      throw error;
+    return { status: "failed", message: error.message };
+  }
 }
 
 /**
@@ -57,21 +91,17 @@ export async function walkVite(
   const root = await walk(entry);
   const renderers: Record<string, ViteRendererState> = {};
   for (const deferred of imports.get(root)?.renderers ?? []) {
-    // Share completed records with the renderer. Keep new records and edges only on success.
-    const staged = recordsAndEdges();
-    try {
-      const id = await walk(deferred.url, deferred.importer, staged);
-      for (const [key, record] of staged.records)
-        graph.records.set(key, record);
-      for (const [module, edges] of staged.children)
-        graph.children.set(module, edges);
-      graph.children.get(root)!.push(id);
-      renderers[deferred.name] = { status: "ready" };
-    } catch (error) {
-      if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
-        throw error;
-      renderers[deferred.name] = { status: "failed", message: error.message };
+    const walked = await walkRenderer(walk, deferred);
+    if (walked.status === "failed") {
+      renderers[deferred.name] = { status: "failed", message: walked.message };
+      continue;
     }
+    for (const [key, record] of walked.branch.records)
+      graph.records.set(key, record);
+    for (const [module, edges] of walked.branch.children)
+      graph.children.set(module, edges);
+    graph.children.get(root)!.push(walked.id);
+    renderers[deferred.name] = { status: "ready" };
   }
   return {
     recipe: { version, entry, modules: [...graph.records.values()] },

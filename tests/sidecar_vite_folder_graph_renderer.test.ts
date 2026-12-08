@@ -22,6 +22,7 @@ test("a React graph uses its configured renderer despite an absolute alias and o
   const required = "packages/ui/specs/required.mockup.tsx";
   const renderer = "shared/renderer.tsx";
   const dependency = "shared/renderer-suffix.ts";
+  const ready = "shared/ready-renderer.tsx";
   const missingLabel = /shared\/renderer\.tsx.*#renderer-only/s;
   const screenCode = `import React from 'react'; import { defineScreen } from '@mokly/mokly';
     export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <p>Screen</p> });`;
@@ -33,6 +34,8 @@ test("a React graph uses its configured renderer despite an absolute alias and o
     [renderer]: `import React from 'react'; import suffix from './renderer-suffix'; import label from '#renderer-only';
       export default ({ node }) => <section data-renderer={label + suffix}>{node}</section>;`,
     [dependency]: `export default '';`,
+    [ready]: `import React from 'react';
+      export default ({ node }) => <section data-renderer="ready">{node}</section>;`,
     "shared/alternate-renderer.tsx": `import React from 'react';
       export default ({ node }) => <section data-renderer="alias">{node}</section>;`,
     "shared/renderer-label.ts": `export default 'app';`,
@@ -44,7 +47,9 @@ test("a React graph uses its configured renderer despite an absolute alias and o
       } } };`,
   });
   // The stories belong to parts without a renderer, so the page is the only
-  // file of a part with the renderer in the central graph.
+  // file of a part with the renderer in the central graph. The fifth part has
+  // no file, so the central graph also defers its renderer, after the failing
+  // one, and that renderer compiles.
   const params = {
     ...fixture.params,
     entryFiles: [screen, page],
@@ -53,6 +58,7 @@ test("a React graph uses its configured renderer despite an absolute alias and o
       { renderer, storybook: central },
       { renderer, storybook: app },
       { storybook: app },
+      { renderer: ready, storybook: central },
     ],
     fileParts: { [uiStory]: 0, [page]: 1, [screen]: 2, [appStory]: 3 },
   };
@@ -64,6 +70,7 @@ test("a React graph uses its configured renderer despite an absolute alias and o
   const pageRenderer = pageGraph.renderers[renderer];
   assert.ok(pageRenderer?.status === "failed");
   assert.match(pageRenderer.message, missingLabel);
+  assert.deepEqual(pageGraph.renderers[ready], { status: "ready" });
   for (const file of [renderer, dependency]) {
     assert.equal(
       pageGraph.fetches.some(
