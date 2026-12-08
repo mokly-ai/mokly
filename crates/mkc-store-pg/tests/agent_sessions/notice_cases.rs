@@ -16,6 +16,7 @@ use mkc_store_interface::error;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Decision, Queries, Transaction};
+use mkc_store_interface::user::User;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
@@ -149,6 +150,16 @@ pub(super) fn records(
         created_at: time(0),
     };
     (organization, project_row, branch, session, actor)
+}
+
+/// The account of the actor, which a hidden tab row references.
+pub(super) fn user_row(actor: &SessionActor) -> User {
+    User {
+        id: actor.id,
+        email: "starter@example.com".into(),
+        name: actor.name.clone(),
+        created_at: time(0),
+    }
 }
 
 pub(super) fn record_case(

@@ -20,7 +20,7 @@ use uuid::Uuid;
 
 use super::notice_cases::{
     Case, RollbackSession, agent_branch_notice, agent_event_notice, agent_session_notice,
-    assert_cases, collect_notices, record_case, records, send_fence, time,
+    assert_cases, collect_notices, record_case, records, send_fence, time, user_row,
 };
 
 #[test]
@@ -47,6 +47,7 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
         .connect(schema.scoped_url())
         .unwrap();
         let (organization, project_row, branch, session, actor) = records(project);
+        let reader = user_row(&actor);
         let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
         let mut cases = Vec::<Case>::new();
         let message = SessionEventKind::Message {
@@ -56,6 +57,7 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
         };
         store
             .transaction(&mut Callback(&mut |queries| {
+                queries.insert_user(&reader)?;
                 queries.insert_organization(&organization)?;
                 queries.insert_project(&project_row)?;
                 queries.insert_agent_branch(&branch)?;
@@ -120,6 +122,24 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             .execute(&mut connection)
             .unwrap();
         record_case(&mut connection, project, "runner_id", vec![], &mut cases);
+
+        store
+            .transaction(&mut Callback(&mut |queries| {
+                queries.hide_agent_session_tab(reader.id, session.id, time(3))
+            }))
+            .unwrap();
+        store
+            .transaction(&mut Callback(&mut |queries| {
+                queries.show_agent_session_tab(reader.id, session.id)
+            }))
+            .unwrap();
+        record_case(
+            &mut connection,
+            project,
+            "hide and show",
+            vec![],
+            &mut cases,
+        );
 
         diesel::update(agent_sessions::table.find(session.id))
             .set(agent_sessions::title.eq(Some("Named session".to_owned())))

@@ -226,16 +226,15 @@ Change a doc only when a requirement or a decision changes.
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — agent branches, sessions, roles,
-  turns, Open pull request and the notices;
-  [routes](./agent-sessions-routes.md) owns the REST routes of agent branches,
-  their sessions and their start branches,
-  [branch sandboxes](./agent-sessions-sandbox.md) owns the sandbox of each
-  branch, the runner and its link, its limit, its live screens and `git` and
-  `gh` in a turn,
-  [agent logins](./agent-logins.md) the stored logins and the login
-  order, the [model gateway](./model-gateway.md) the gateway that adds a
-  login to each model request, and [agent usage](./agent-usage.md) the pools,
-  the meter and the overage.
+  turns, Open pull request and the notices; its
+  [routes](./agent-sessions-routes.md) of branches, sessions and start
+  branches, its [branch sandboxes](./agent-sessions-sandbox.md) with the
+  runner, the link, the limit, the live screens and `git` and `gh`, and its
+  [names and tabs](./agent-sessions-names-and-tabs.md) of branches and
+  sessions; [agent logins](./agent-logins.md) the stored logins and the login
+  order, the [model gateway](./model-gateway.md) the gateway that adds a login
+  to each model request, and [agent usage](./agent-usage.md) the pools, the
+  meter and the overage.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

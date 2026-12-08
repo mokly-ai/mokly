@@ -50,5 +50,7 @@
   - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. Both items change `PreviewCredential` and `MagicLink` in `crates/mkc-api/src/input.rs`.
   - `plans/follow-ups/start-from-list-time-and-order.md`: the same contract file, `crates/mkc-api/src/contract/start_branches.rs`. One regeneration of the OpenAPI document can serve both.
   - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the same 1-to-1024-byte preview password limit and check, `crates/mkc-api/src/preview_dispatch.rs:55`.
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md`, the same file and the same class in reverse: both items change `crates/mkc-api/src/builds/input.rs`.
+  - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, the same struct: its options change `name` of `CreateAgentBranch`, beside the `startBranch` of option B here.
 - **Recommendation:** B. It makes the schema and the validator read one constant, which A cannot do.
 - **Action:** fix after merge, apply B, because it changes many fields outside the branch that found the problem, and the field of that branch already states its limit.

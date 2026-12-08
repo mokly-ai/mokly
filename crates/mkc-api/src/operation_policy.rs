@@ -23,6 +23,7 @@ impl Operation {
         matches!(
             self,
             Self::CreateAgentBranch
+                | Self::SuggestAgentBranchName
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
                 | Self::ListAgentSessions
@@ -30,6 +31,8 @@ impl Operation {
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
                 | Self::StopAgentSessionTurn
+                | Self::HideAgentSessionTab
+                | Self::ShowAgentSessionTab
                 | Self::ListStartBranches
         )
     }

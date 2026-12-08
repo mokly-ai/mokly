@@ -1,7 +1,5 @@
 # Agent Sessions: Routes
 
-Status: No route proposes a free branch name yet. The [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) adds that route.
-
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions, the roles and the turns. This
 page owns the REST routes of agent branches, their sessions and their start
@@ -14,9 +12,9 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
   takes the start branch and the first message, as `startBranch` and
-  `message`. In one transaction, it makes the agent branch, its first session
-  with the agent `claude`, and the message. It answers 201 with the branch
-  and the session, as `branch` and `session`.
+  `message`, and an optional proposed name. In one transaction, it makes the
+  agent branch, its first session with the agent `claude`, and the message.
+  It answers 201 with the branch and the session, as `branch` and `session`.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
@@ -33,12 +31,12 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   `@{`, spaces, ASCII control characters, and the characters `~`, `^`, `:`,
   `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
   character. They cannot start with `.` or end with `.lock`. The whole name
-  cannot end with `.`. The start route returns `validation-failed` for names
-  outside this rule. The API does not check that the start branch exists, as
+  cannot end with `.`. The start route returns `validation-failed` for a start
+  branch outside this rule. The API does not check that the start branch exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
-- A route proposes a free branch name for the New branch dialog, and the
-  start of an agent branch takes that name back, as
-  [Agent branches](./agent-sessions.md#agent-branches) says.
+- [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
+  owns the route of the proposed name, the routes that hide and show a tab,
+  the proposed name of a start, and the `hidden` field of each session.
 - `GET /v1/projects/{projectId}/start-branches` lists the branches that the
   Start from list of the
   [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.

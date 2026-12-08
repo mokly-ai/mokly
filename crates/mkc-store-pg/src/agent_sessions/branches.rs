@@ -56,6 +56,20 @@ pub(super) fn insert(queries: &mut PgQueries<'_>, branch: &AgentBranch) -> Resul
     Ok(inserted == 1)
 }
 
+pub(super) fn name_exists(
+    queries: &mut PgQueries<'_>,
+    project: ProjectId,
+    name: &str,
+) -> Result<bool> {
+    diesel::select(diesel::dsl::exists(
+        agent_branches::table
+            .filter(agent_branches::project_id.eq(project.0))
+            .filter(agent_branches::name.eq(name)),
+    ))
+    .get_result::<bool>(queries.connection)
+    .context("check project agent branch name")
+}
+
 pub(super) fn get(
     queries: &mut PgQueries<'_>,
     project: ProjectId,

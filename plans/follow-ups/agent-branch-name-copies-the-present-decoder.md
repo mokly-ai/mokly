@@ -1,0 +1,39 @@
+# Agent branch name copies the present decoder
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp`, round 1 review, finding 2.
+- **Location:** `crates/mkc-api/src/agent_sessions/input.rs:38-48` (`proposed_name`), `crates/mkc-api/src/input.rs:84` and `:152-154` (`present_boolean`), `crates/mkc-api/src/github/input.rs:21` and `:56-60` (`candidate_installation`).
+- **Reason:** The open branch `calummoore/public-private-choice-95pl` adds the shared decoder to `crates/mkc-api/src/input.rs` and deletes the two older copies, so a fix now would conflict with it.
+
+- **Terms:**
+  - **Present decoder:** a serde `deserialize_with` function for an optional request field. A present value must decode, so JSON `null` fails, while `#[serde(default)]` still turns an omitted field into `None`.
+- **Background:**
+  - The OpenAPI document declares optional request fields as not nullable. Three fields of `mkc-api` keep that rule with a present decoder: `automaticBuilds` of the project update through `present_boolean`, `installationId` of the GitHub App install through `candidate_installation`, and `name` of the agent branch start, `POST /v1/projects/{projectId}/agent-branches`, through `proposed_name`.
+  - The three functions have the same body, `Ok(Some(T::deserialize(deserializer)?))`, and differ only in the type. `crates/mkc-api/src/agent_sessions/input.rs` also needs `use std::result;` for `proposed_name`, because it imports the crate's own `Result` alias.
+  - The crate `mkc-mokly-contract` has a generic decoder with the same body, `optional`, at `crates/mkc-mokly-contract/src/json.rs:116-120`. `mkc-api` depends on that crate.
+  - The open branch `calummoore/public-private-choice-95pl`, last commit `15bb9e070` of 2026-12-04 with no pull request, adds the generic `deserialize_present` at `crates/mkc-api/src/input.rs:153`. It moves `automaticBuilds` and `installationId` to it, imports it with `use crate::input::deserialize_present;`, and deletes `present_boolean` and `candidate_installation`.
+  - Tests that protect the decoders: `starts_require_strict_bodies_valid_branches_and_nonblank_messages` in `crates/mkc-api/src/agent_sessions/_tests_/admission_tests.rs` expects `validation-failed` for `"name": 7` and `"name": null`. `only_administrators_change_automatic_builds_and_an_absent_field_preserves_it` in `crates/mkc-api/tests/github/build_api/project_tests.rs:132` sends `"automaticBuilds": null` and expects `validation-failed`. No test sends null to `installationId`.
+  - The JSON request bodies of the API decode through `body` of `crates/mkc-api/src/endpoints.rs:39`: `name` through `object` (`crates/mkc-api/src/agent_sessions/input.rs:96`, which calls `endpoints.rs:51`), and the project update directly (`endpoints.rs:209`). The GitHub routes use `body` of `crates/mkc-api/src/github_dispatch.rs:145`. The webhook bodies, the only request schemas that allow null, decode elsewhere (`crates/mkc-api/src/github_worker/prepare.rs:227`, `crates/mkc-api/src/billing/webhook.rs:30`). No request property of `docs/api/openapi.json` is nullable.
+- **Problem:** The agent branch start adds a third copy of the same decoder inside `mkc-api`, so each new optional request field adds another copy or skips the rule.
+- **Impact if no action:** The copies grow with each optional request field, and a field that skips the decoder accepts a null that the contract refuses.
+- **Root question:** How does `mkc-api` keep one present decoder for every optional request field that refuses null?
+- **Options:**
+  - **A.** Add one generic decoder in `crates/mkc-api/src/input.rs` and use it for `name`. The two older copies stay, and the new decoder conflicts with the open branch, which adds `deserialize_present` at line 153 of the same file. Effort: Small.
+  - **B.** A, and move `automaticBuilds` and `installationId` to it, then delete the three single-type functions. It conflicts with the open branch in the same way. Effort: Small.
+  - **D.** After `calummoore/public-private-choice-95pl` merges, set `deserialize_with = "deserialize_present"` on `name`, import it with `use crate::input::deserialize_present;`, and delete `proposed_name`, `use std::result;` and the `Deserializer` import of `crates/mkc-api/src/agent_sessions/input.rs`. If that branch closes without a merge, apply B under the name `deserialize_present`. Effort: Small.
+  - **E.** Refuse every explicit JSON null in the two `body` helpers, before typed decoding, and delete the present decoders, so a new field needs no code. The five `returnTo` fields then refuse null, which the API accepts today, so E waits for the user's answer to `plans/follow-ups/optional-request-fields-accept-null.md`, where it is option G. Effort: Medium.
+- **Left out:**
+  - C, a wrapper type `Omittable<T>`, because D gives the same protection and changes no field type.
+  - The reuse of `optional` of `crates/mkc-mokly-contract/src/json.rs`, because that crate owns the Mokly contract fixtures, not the API's request input, and the open branch already puts the API's decoder in `crates/mkc-api/src/input.rs`.
+  - A runtime test that sends null to each optional request property, because it is a test for the class, and `plans/follow-ups/optional-request-fields-accept-null.md` already holds it as its option C, for the user.
+  - Three copies left as they are, because the next field adds a fourth.
+- **Wider fix:** E. It needs no code on any field. It is option G of `plans/follow-ups/optional-request-fields-accept-null.md`, which keeps it when this item goes, and it waits for the user's answer there.
+- **Previous examples:** `present_boolean` and `candidate_installation`, which came into this repository with commit `5cba4dc4b` of 2026-11-20, and `optional` of `crates/mkc-mokly-contract/src/json.rs:116-120`, a generic copy in another crate.
+- **Related:**
+  - `plans/follow-ups/optional-request-fields-accept-null.md`: options that conflict, and work that waits for the answer. E here is option G there. E deletes every present decoder, while its options A and C keep them, so E waits for the user's answer there.
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md`: a shared wider fix. Its option B merges the two `body` helpers where E puts the null rule.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`: the same struct. Its option B changes `startBranch` of `CreateAgentBranch`, beside `name`.
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`: the same class for query strings, and E changes `crates/mkc-api/src/endpoints.rs`, which that item also changes.
+- **Recommendation:** D. It reaches the end state of B with one attribute and no conflict with the open branch. E best protects the codebase after the user answers the other item.
+- **Action:** fix after merge, apply D, because the open branch adds the shared decoder to the same file, so a copy in this branch now would conflict with it.

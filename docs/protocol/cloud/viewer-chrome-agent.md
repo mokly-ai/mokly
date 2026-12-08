@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the proposed name in the dialog.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -28,7 +28,7 @@ owns what the panel shows and does.
 - The dialog's top row holds the branch control, then "→ new branch {name}"
   with the proposed name of the new branch, then the project's name at the
   row's end. The app reads the proposed name when the dialog opens, as
-  [Agent branches](./agent-sessions.md#agent-branches) says.
+  [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
 - The dialog's field takes the first message. It says "Message Claude", as
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which

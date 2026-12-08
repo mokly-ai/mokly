@@ -1,9 +1,11 @@
-//! Postgres queries for agent branches, sessions, and their log.
+//! Postgres queries for agent branches, sessions, their log, and hidden tabs.
+
+use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
-use mkc_domain::ids::{OrganizationId, ProjectId};
+use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::Plan;
 use mkc_store_interface::agent_sessions::{
     AgentBranch, AgentSession, AgentSessions, SessionEvent, SessionEventKind, SessionKey,
@@ -21,6 +23,7 @@ mod admission;
 mod branches;
 mod events;
 mod row;
+mod tabs;
 
 impl AgentSessions for PgQueries<'_> {
     fn lock_agent_session_plan(&mut self, workspace: OrganizationId) -> Result<Option<Plan>> {
@@ -29,6 +32,10 @@ impl AgentSessions for PgQueries<'_> {
 
     fn insert_agent_branch(&mut self, branch: &AgentBranch) -> Result<bool> {
         branches::insert(self, branch)
+    }
+
+    fn agent_branch_name_exists(&mut self, project: ProjectId, name: &str) -> Result<bool> {
+        branches::name_exists(self, project, name)
     }
 
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>> {
@@ -124,6 +131,27 @@ impl AgentSessions for PgQueries<'_> {
         kind: &SessionEventKind,
     ) -> Result<SessionEvent> {
         events::append(self, id, at, kind)
+    }
+
+    fn hide_agent_session_tab(
+        &mut self,
+        reader: UserId,
+        session: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<()> {
+        tabs::hide(self, reader, session, at)
+    }
+
+    fn show_agent_session_tab(&mut self, reader: UserId, session: Uuid) -> Result<()> {
+        tabs::show(self, reader, session)
+    }
+
+    fn hidden_agent_session_tabs(
+        &mut self,
+        reader: UserId,
+        sessions: &[Uuid],
+    ) -> Result<HashSet<Uuid>> {
+        tabs::hidden(self, reader, sessions)
     }
 }
 
