@@ -34,27 +34,27 @@ program and the code is the credential. The API checks an exchange in the
 order below. The first check that fails answers with the `rpc-error`
 envelope of [REST transport](./rest-transport.md), and no link opens.
 
-| Check                                                                      | Refusal                           |
-| -------------------------------------------------------------------------- | --------------------------------- |
-| The body is a JSON object with the fields and grammar of the link exchange | 400 `validation-failed`           |
-| The rate window of the peer IP has room                                    | 429 `rate-limited`                |
-| `linkVersion` is 1                                                         | 426 `connect-unsupported-version` |
-| The code is known, unused and unexpired, and its sandbox record runs       | 400 `connect-code-invalid`        |
-| `repository` and `configPath` resolve to the project of the code           | 403 `permission-denied`           |
-| `branch` equals the branch of the sandbox record                           | 403 `permission-denied`           |
+| Check                                                                  | Refusal                           |
+| ---------------------------------------------------------------------- | --------------------------------- |
+| The body is a JSON object, and its `linkVersion` is a positive integer | 400 `validation-failed`           |
+| A body of version 1 has the fields and grammar of the link exchange    | 400 `validation-failed`           |
+| The rate window of the peer IP has room                                | 429 `rate-limited`                |
+| `linkVersion` is 1                                                     | 426 `connect-unsupported-version` |
+| The code is known, unused and unexpired, and its sandbox record runs   | 400 `connect-code-invalid`        |
+| `repository` and `configPath` resolve to the project of the code       | 403 `permission-denied`           |
+| `branch` equals the branch of the sandbox record                       | 403 `permission-denied`           |
 
-The version check comes before the code check, so that an earlier CLI
-learns that it must update, also when its code is bad.
+The API reads `linkVersion` before the fields and the code, so that an earlier
+CLI learns that it must update, also when its fields differ or its code is bad.
 
 The rate window admits at most 20 attempts for each selected peer IP in 60
 seconds, in a persistent fixed window, as for
-[desktop grants](./auth-sessions.md#desktop-grants). An attempt uses
-admission once it passes the body check. The 429 answer carries a positive
-`Retry-After` in seconds. [REST trusted proxies](./rest-proxies.md) select
-the peer IP. Decision: the exchange gets a rate window, because the route is
-public and a loop of exchanges stays under every count cap. Accepted risk:
-when E2B sends many sandboxes through one address, sandbox starts wait for
-the window.
+[desktop grants](./auth-sessions.md#desktop-grants). An attempt uses admission
+once it passes the body checks. The 429 answer carries a positive `Retry-After`
+in seconds. [REST trusted proxies](./rest-proxies.md) select the peer IP.
+Decision: the exchange gets a rate window, because the route is public and a
+loop of exchanges stays under every count cap. Accepted risk: when E2B sends
+many sandboxes through one address, sandbox starts wait for the window.
 
 When every check passes, the API closes the earlier link of the sandbox with
 close code 4409 and marks the code as used. It then answers 200 with a new

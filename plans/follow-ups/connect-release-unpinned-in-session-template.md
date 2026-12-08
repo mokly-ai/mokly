@@ -9,7 +9,7 @@
   - The pin of agent-runner: `Cargo.toml:36-40`.
   - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:129-141`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:383-395`.
   - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
-  - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:45` and `:63`.
+  - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:43` and `:61`.
   - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.
   - The session template is not in this repository yet. `infra/e2b/build` holds only the template of the cloud builds.
 - **Reason:** The npm release that holds `connect` exists only after the merge, when the Release Please pull request of the npm packages merges, and the session template and the session host are open work of the agents panel.

@@ -5,11 +5,11 @@
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
 - **Location:**
   - The rule: the section "Limits" at `docs/protocol/cloud/connected-machines.md:222-246`, whose decision at `:241-246` applies no cap for each user account to branch sandboxes.
-  - The count: `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:28-114`.
+  - The count: `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:29-120`.
   - The end of a link: `end_sandbox_connect_links` at `crates/mkc-store-pg/src/connect_replica.rs:74-84`.
   - The refusal on the machine: the refusal line at `crates/mokly-cli/src/connect/exchange.rs:49-52`, the answer classes at `:154-162`, and the answers of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:76-92`.
   - A new reason: `crates/mkc-api/src/connect_error.rs`, `crates/mkc-api/src/contract/reasons.rs:8-10`, `packages/app/src/api/reasons.ts:64-66`, the section "Connect Routes" at `docs/protocol/cloud/rest-api.md:54-77`, its row in the section "Reason Catalogue" at `:93-157`, which `cargo xtask openapi-lint` checks as `:179-184` of that section says, the data rule of that section at `:186-190`, and `docs/api/openapi.json`.
-  - The rule for the message on the machine: `docs/protocol/mokly-connect-link.md`, which is near its cap of 250 lines.
+  - The rule for the message on the machine: `docs/protocol/mokly-connect-link.md`, which has 250 lines, its cap.
   - A new setting, beside the cap of each process: `crates/mkc-config/src/connect.rs:7-47`, `crates/mkc-config/README.md:83`, `infra/helm/mokly-cloud/values.yaml:63`, `infra/helm/mokly-cloud/templates/_runtime.tpl:43-44`, `infra/helm/mokly-cloud/values.schema.json:249` and `:260`, the section "Connect Routing" of `infra/helm/mokly-cloud/README.md:109-111`, and `docs/ops/environment.md:211`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so the cap for members' machines waits.
 
@@ -35,7 +35,7 @@
   - Design call D17 of 2026-12-02 ends the session of a member's machine when `connect` stops. The API builds no such end yet. Today only the end of a sandbox ends a link record, and a goodbye only records its time.
   - `plans/follow-ups/connect-member-link.md` builds the end of a member's link on its goodbye. A machine that crashes or is lost sends no goodbye. Its link stays offline until a new exchange of the same checkout replaces it.
   - `connect` reads no text from a refused exchange. It prints only "The host refused the exchange with status {status}." So a message that names the open sessions needs a new rule in `docs/protocol/mokly-connect-link.md`.
-  - That page is near its cap of 250 lines. So the new rule needs other text of the page to move.
+  - That page has 250 lines, its cap. So the new rule needs other text of the page to move.
   - `connect` retries after 429 with `Retry-After`, after 503, and after 500, 502 or 504. So the refusal of the cap must use another answer.
   - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:74-77` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
   - No reason of the catalogue means a full account cap. So the refusal gets a new reason, which the later work names. The design of 2026-12-03 planned to ask the user for this reason, before decision 201 D set the pattern.
@@ -64,7 +64,7 @@
   - `plans/follow-ups/connect-a-machine.md`: its rate window on code creation is the other part of decision 19 E that waits. Both items change the exchange.
   - `plans/follow-ups/connect-machine-states-in-panel.md`: the panel lists the open links that the refusal names. It also shows the end that options C and D add.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: it holds the cap of each process of decision 19 E, in the same section "Limits" of `docs/protocol/cloud/connected-machines.md`.
-  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same page and code. Its options change the section "Versions" of `docs/protocol/mokly-connect-link.md`, the page that needs the new rule for the refusal message here. Its Background relies on the answer classes at `crates/mokly-cli/src/connect/exchange.rs:154-162`, which this work changes: 426 prints the update hint, and each other refusal prints its status.
+  - Cal's answer of 2026-12-08 to the deleted item `connect-exchange-checks-body-before-version.md`, option C, applied in PR #750: a weak link, the same page and code. It changed the section "Versions" of `docs/protocol/mokly-connect-link.md`, the page that needs the new rule for the refusal message here. Its 426 answer relies on the answer classes at `crates/mokly-cli/src/connect/exchange.rs:154-162`, which this work changes: 426 prints the update hint, and each other refusal prints its status.
   - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same code. Its option E changes `Registry::admit`, and option B here adds a rule to the link upgrade, so one change of the admission can carry both.
   - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same rule. Its option B reopens the limits decision of 2026-12-03, whose account cap this item holds.
 - **Recommendation:** A. It frees a slot only when the member needs one, and it never ends an online link.

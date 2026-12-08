@@ -12,10 +12,8 @@ use uuid::Uuid;
 use super::credentials;
 use super::error::{Error, ErrorResultExt, Result};
 use super::exchange::Exchange;
-use super::input::ExchangeRequest;
+use super::input::Body;
 use super::views::LinkGrant;
-
-pub(super) const LINK_VERSION: u16 = 1;
 
 /// Identity of the branch sandbox that receives a code.
 pub struct SandboxStart {
@@ -92,12 +90,12 @@ impl ConnectApi for ConnectService {
     }
 
     fn exchange(&self, body: &[u8], peer: &str) -> Result<LinkGrant> {
-        let request = ExchangeRequest::parse(body)?;
+        let body = Body::read(body)?;
         let now = self.runtime.now();
         self.admit(peer, now)?;
-        if request.link_version != u64::from(LINK_VERSION) {
+        let Body::Current(request) = body else {
             return Err(Error::UnsupportedLinkVersion);
-        }
+        };
 
         let secret = self
             .runtime
@@ -105,9 +103,9 @@ impl ConnectApi for ConnectService {
             .context("generate link token secret")?;
         let link_token = credentials::token(&secret)?;
         let exchange = Exchange {
-            code_hash: hash(&request.code),
+            code_hash: hash(request.code.expose()),
             token_hash: hash(&link_token),
-            request,
+            request: *request,
             link_token,
             link_id: self.runtime.id(),
         };

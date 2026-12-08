@@ -240,8 +240,10 @@ window was rejected for its memory on a host that holds many links.
 
 ## Versions
 
-This page is `linkVersion` 1. A host that does not accept the version of an
-exchange answers 426, and no link opens. The machine then prints the command
+This page is `linkVersion` 1. A host reads `linkVersion` before the other
+fields of an exchange. A `linkVersion` that is not a positive integer is an
+invalid field. A host that does not accept the version answers 426, whatever
+the other fields hold, and no link opens. The machine then prints the command
 that installs the newest CLI. A change that an earlier machine or host cannot
 read takes a new `linkVersion`. A new status line type needs no new version,
 because the reader ignores it. A new answer field needs no new version only

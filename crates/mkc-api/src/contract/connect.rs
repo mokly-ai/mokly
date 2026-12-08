@@ -7,9 +7,9 @@
 
 use utoipa::OpenApi;
 
-use crate::connect::input::ExchangeRequest;
 use crate::connect::views::LinkGrant;
 
+use super::connect_request::ExchangeRequest;
 use super::error::Error;
 use super::parameter_schemas::PositiveInteger;
 use super::reasons;

@@ -56,6 +56,15 @@ async fn exchange_requests_an_update_for_an_unsupported_version() {
         "connect-unsupported-version",
     )
     .await;
+    let fields = request.as_object_mut().unwrap();
+    fields.remove("platform");
+    fields.insert("machineKind".into(), "sandbox".into());
+    assert_failure(
+        api.exchange(&request).await,
+        StatusCode::UPGRADE_REQUIRED,
+        "connect-unsupported-version",
+    )
+    .await;
     api.stop().await;
 }
 

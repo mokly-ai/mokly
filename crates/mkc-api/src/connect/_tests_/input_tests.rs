@@ -1,11 +1,11 @@
-//! Literal JSON cases for the public exchange grammar.
+//! Literal JSON cases for the exchange body checks that come before admission.
 
 #![allow(clippy::unwrap_used)]
 
 use serde_json::{Value, json};
 
 use super::error::Error;
-use super::input::ExchangeRequest;
+use super::input::Body;
 
 const BODY: &str = r#"{
     "code":"A_bc-123",
@@ -24,12 +24,14 @@ const BODY: &str = r#"{
 enum Expected {
     Accepted,
     InvalidInput,
+    OtherVersion,
     OtherFailure,
 }
 
 fn outcome(body: &str) -> Expected {
-    match ExchangeRequest::parse(body.as_bytes()) {
-        Ok(_) => Expected::Accepted,
+    match Body::read(body.as_bytes()) {
+        Ok(Body::Current(_)) => Expected::Accepted,
+        Ok(Body::OtherVersion) => Expected::OtherVersion,
         Err(Error::InvalidInput) => Expected::InvalidInput,
         Err(_) => Expected::OtherFailure,
     }
@@ -47,6 +49,11 @@ fn exchange_body_matches_the_object_and_field_grammar() {
         ("duplicate repository key", BODY.replace(r#"{"host":"#, r#"{"host":"github.com","host":"#), Expected::InvalidInput),
         ("positional body", r#"["A_bc-123",1,"1.2.3","linux","Machine","0123456789abcdef",{"host":"git.example.com","owner":"acme","name":"widgets"},"app/config","topic/work","0123456789abcdef0123456789abcdef01234567"]"#.into(), Expected::InvalidInput),
         ("second JSON value", format!("{BODY} null"), Expected::InvalidInput),
+        (
+            "link version above the u64 range",
+            BODY.replace(r#""linkVersion":1"#, r#""linkVersion":18446744073709551616"#),
+            Expected::OtherVersion,
+        ),
     ];
     for (name, body, expected) in shapes {
         assert_eq!(outcome(&body), expected, "{name}");
@@ -56,6 +63,7 @@ fn exchange_body_matches_the_object_and_field_grammar() {
         ("empty code", "/code", json!("")),
         ("padded code", "/code", json!("A_bc=")),
         ("257-character code", "/code", json!("a".repeat(257))),
+        ("zero link version", "/linkVersion", json!(0)),
         ("negative link version", "/linkVersion", json!(-1)),
         ("fractional link version", "/linkVersion", json!(1.5)),
         ("string link version", "/linkVersion", json!("1")),
@@ -67,6 +75,7 @@ fn exchange_body_matches_the_object_and_field_grammar() {
             json!(format!("1.2.3+{}", "a".repeat(250))),
         ),
         ("unknown platform", "/platform", json!("windows")),
+        ("map platform", "/platform", json!({"linux": null})),
         ("empty label", "/machineLabel", json!("")),
         ("102-byte label", "/machineLabel", json!("é".repeat(51))),
         ("label control", "/machineLabel", json!("machine\u{0085}")),
@@ -159,12 +168,10 @@ fn exchange_body_matches_the_object_and_field_grammar() {
     ];
     let valid = [
         ("256-character code", "/code", json!("a".repeat(256))),
-        ("zero link version", "/linkVersion", json!(0)),
-        ("future link version", "/linkVersion", json!(2)),
         (
-            "largest link version",
-            "/linkVersion",
-            json!(18446744073709551615_u64),
+            "SemVer above the u64 range",
+            "/moklyVersion",
+            json!("18446744073709551616.0.9"),
         ),
         ("macOS platform", "/platform", json!("macos")),
         ("100-byte label", "/machineLabel", json!("é".repeat(50))),
@@ -180,9 +187,18 @@ fn exchange_body_matches_the_object_and_field_grammar() {
             json!("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
         ),
     ];
+    let other_version = [
+        ("future link version", "/linkVersion", json!(2)),
+        (
+            "largest link version",
+            "/linkVersion",
+            json!(18446744073709551615_u64),
+        ),
+    ];
     for (fields, expected) in [
         (invalid.as_slice(), Expected::InvalidInput),
         (valid.as_slice(), Expected::Accepted),
+        (other_version.as_slice(), Expected::OtherVersion),
     ] {
         for (name, pointer, value) in fields {
             let mut body: Value = serde_json::from_str(BODY).unwrap();

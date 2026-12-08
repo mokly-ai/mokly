@@ -3,12 +3,13 @@
 use mkc_domain::repository::RepositoryIdentity;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::store::Queries;
+use mokly_link::wire::Branch;
+use mokly_link::wire::exchange::{ExchangeRequest, Platform};
 use uuid::Uuid;
 
 use super::error::{Error, ErrorResultExt, Result};
-use super::input::{ExchangeRequest, Platform};
 use super::locations::{link_url, viewer_url};
-use super::service::{ConnectService, LINK_VERSION};
+use super::service::ConnectService;
 use super::views::LinkGrant;
 
 #[derive(Debug, thiserror::Error)]
@@ -61,7 +62,7 @@ impl Exchange {
         {
             return Err(Error::ProjectMismatch);
         }
-        if self.request.branch.as_deref() != Some(code.branch.as_str()) {
+        if self.request.branch.as_ref().map(Branch::as_str) != Some(code.branch.as_str()) {
             return Err(Error::BranchMismatch);
         }
 
@@ -91,8 +92,9 @@ impl Exchange {
                 project_id: code.project_id,
                 branch: code.branch,
                 token_hash: self.token_hash.clone(),
-                link_version: i32::from(LINK_VERSION),
-                mokly_version: self.request.mokly_version.clone(),
+                link_version: i32::try_from(self.request.link_version)
+                    .context("convert link version")?,
+                mokly_version: self.request.mokly_version.as_str().to_owned(),
                 platform: match self.request.platform {
                     Platform::Linux => ConnectPlatform::Linux,
                     Platform::Macos => ConnectPlatform::Macos,
@@ -100,7 +102,11 @@ impl Exchange {
                 machine_label: self.request.machine_label.clone(),
                 checkout_id: self.request.checkout_id.clone(),
                 head_sha: self.request.head_sha.clone(),
-                checkout_branch: self.request.branch.clone(),
+                checkout_branch: self
+                    .request
+                    .branch
+                    .as_ref()
+                    .map(|branch| branch.as_str().to_owned()),
                 created_at: now,
             })
             .context("store new sandbox link")?;
