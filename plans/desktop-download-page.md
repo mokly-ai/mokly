@@ -61,6 +61,22 @@ workspace. Its notes are in `.context/download-page/brainstorm.md`.
    - Rejected: **B**, Cal merges #486 later, because an early run of the new
      release path leaves time to fix it before the page depends on it.
 
+4. **How the page stops looking bare.** Cal asked on 2026-12-01 for "logos
+   or something", because the page looked bare. He chose **A**, study 1, on
+   2026-12-08 from six drawn studies. Each box tag shows a one-colour system
+   mark before its name: Apple in `Mac` and Tux in `Linux`. The marks come
+   from Simple Icons 16.40.0, which is CC0, and paint in the tag's ink.
+   - Rejected: **B**, design-file marks over the title, because they add
+     little recognition. **C**, the Mokly app icon beside the title. **D**, a
+     drawn Mokly window in each frame, because it makes the phone page about
+     860px longer. **E**, large system marks in each frame. **F**, the app
+     icon with the tag marks.
+   - Left out: a large app window, because screens do not load in the
+     desktop app yet. Generic computer icons, because they do not name a
+     system. A lead sentence, because Cal asked for visuals.
+   - Risk that Cal accepted: Apple's trademark rules forbid its logo without
+     a written licence. Nobody has read Apple's current rules directly.
+
 ## Design calls
 
 My calls of 2026-11-24, each with its reason:
@@ -104,6 +120,7 @@ Add the download screen to the site mockups and link it from the home.
 - [x] Run the mockup check that `docs/mockups/README.md` gives. Save
       screenshots under `.context/download-page/`.
 - [ ] Get Cal's approval of the screen and its copy.
+- [x] Add the system marks to the box tags, as decision 4 chose.
 - [x] Update the design and the TODOs of this plan for each problem that the
       mockups show. The mockups README changed with the screen. The other
       docs that count the site's pages joined Milestone 2. The check of the
@@ -116,7 +133,8 @@ Depends on: 1
 - [ ] `site.md`: add the `/download` route, point **Download for Mac** at it,
       and replace the desktop exception of Ahead-Of-Release Pages.
 - [ ] `site-copy.md`: add the approved download copy.
-- [ ] `site-design-pages.md`: add the Download page layout.
+- [ ] `site-design-pages.md`: add the Download page layout, with the system
+      marks in the box tags of decision 4.
 - [ ] `site-mockups.md`: add the download entry and the tour step.
 - [ ] The site README: add `/download/` to its responsibilities.
 - [ ] `marketing-site.md` and `site-design.md`: add the download page where

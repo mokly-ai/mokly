@@ -17,6 +17,7 @@ import {
 import { SiteFrameLabel } from "./frame-label.js";
 import { SiteIcon } from "./icons.js";
 import { SiteSectionBox } from "./labels.js";
+import { type DownloadSystem, SystemMark } from "./system-marks.js";
 
 /** One installer: its file and the computer that it runs on. */
 interface Installer {
@@ -27,7 +28,7 @@ interface Installer {
 
 /** One system's section box: its name and its installers. */
 interface InstallerGroup {
-  readonly id: string;
+  readonly id: DownloadSystem;
   readonly installers: readonly Installer[];
   readonly name: string;
 }
@@ -100,14 +101,22 @@ function InstallerFrame({
   );
 }
 
-/** The installers: the Mac box and the Linux box, each with two frames. */
+/**
+ * The installers: the Mac box and the Linux box, each with two frames. Each
+ * box's tag shows the system's mark before its name.
+ */
 export function DownloadInstallers() {
   return (
     <div className="site-download-installers">
       {GROUPS.map((group) => (
         <SiteSectionBox
           key={group.id}
-          tag={group.name}
+          tag={
+            <>
+              <SystemMark system={group.id} />
+              {group.name}
+            </>
+          }
           tagId={`download-box-${group.id}`}
         >
           {group.installers.map((installer) => (

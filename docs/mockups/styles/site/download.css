@@ -67,6 +67,20 @@
   margin-bottom: 38px;
 }
 
+/* Each box tag shows its system's mark in the tag's ink before the name */
+
+.site-download-installers .site-section-box-tag {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.site-download-system-mark {
+  display: block;
+  flex: none;
+}
+
 /* An installer frame: the computer's name over its Download action. A
    hover draws the signal ring, as it does on a plan frame. */
 

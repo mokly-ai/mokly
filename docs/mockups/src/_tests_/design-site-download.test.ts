@@ -85,6 +85,18 @@ for (const viewport of ["mobile", "desktop"] as const) {
     );
   });
 
+  test(`${viewport}: each box tag draws its system's hidden mark before the name`, () => {
+    for (const tag of byClass(downloadMain(viewport), "site-section-box-tag")) {
+      const mark = only(tag, "svg");
+      assert.equal(
+        tag.childNodes[0],
+        mark,
+        `${label(tag)}: the mark comes first`,
+      );
+      assert.equal(attribute(mark, "aria-hidden"), "true", label(tag));
+    }
+  });
+
   test(`${viewport}: the download page names no version and no release status`, () => {
     const text = label(downloadMain(viewport));
     assert.doesNotMatch(text, /\d+\.\d+/, "a version");
