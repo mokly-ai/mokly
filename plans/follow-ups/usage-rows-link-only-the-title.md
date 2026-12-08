@@ -1,0 +1,43 @@
+# Usage rows link only their title
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch calummoore/smaller-json-milestone-10-large-inu5, the large catalogue check of the smaller catalogue JSON change: outside its scope.
+- **Location:** `packages/ui/src/usage-list/usage-list.tsx:59-70`, `packages/ui/src/usage-list/usage-list.css` and `packages/ui/tests/usage-list.test.tsx:49-50`.
+- **Reason:** The large catalogue check found the row markup in `@mokly/ui`, which the smaller catalogue JSON change does not touch.
+
+- **Terms:**
+  - **Usage row:** one row of the Used by or the Affected list in the Usage section of a component's Inspect panel. It names one consumer, a screen or a component, and opens it.
+- **Background:**
+  - `UsageSection` in `packages/ui/src/usage-list/usage-list.tsx:59-70` draws each usage row as a list item. The item holds a link around the title and the Removed suffix, then a `small` line outside the link with the use and the counts, such as "Nested use · 24 instances · 4 views".
+  - `packages/ui/src/usage-list/usage-list.css` gives the row padding and a bottom rule, and no hover or focus state for the row.
+  - The `product-ui` skill says: "A list row or a card that leads to one place is a link or a button as a whole. The title, the description, and the empty space are all part of the click target." It also asks for a hover state and a focus state on the whole row.
+  - The Mokly Cloud record rows follow the same rule: `docs/protocol/cloud/folio-chrome.md:35-45` says that "A row that leads somewhere is one link over its whole frame". `docs/mockups/styles/controls.css:33-71` builds it with a `.row-link` anchor whose `::after` covers the list item, with the hover fill and the focus outline on the item.
+  - No Mokly protocol page says what the usage row link covers. `docs/protocol/mokly-component-inspector-design.md:60-61` names the Used by and Affected lists, and the section "Usage Rows" of `docs/protocol/mokly-live-evidence.md` defines the rows. Neither says what the row link covers.
+  - The design mockups under `examples/basic/specs/design`, such as `canvas/parts/inspect_folds.tsx`, draw the shipped `UsageList`, so they follow a change of the package.
+  - The test `packages/ui/tests/usage-list.test.tsx:49-50` asserts the exact markup of two rows, with the link around the title only.
+- **Problem:**
+  - Only the title of a usage row is a link. The use, the counts and the empty space of the row do not open the consumer.
+  - Evidence from 2026-12-08: in publications of conductive, a large Mokly catalogue, the Used by and Affected lists of `components/common/icon-button` showed rows such as "App, Nested use · 24 instances · 4 views" and "Agent blocks, Direct use · 3 instances · 2 views". In the row "App", the link was 23 × 17 px of a 284 × 55 px row.
+- **Screenshot:** The picture showed the Inspect panel of `components/common/icon-button` with the heading "Usage 2019" and its Used by rows, such as "App" over "Nested use · 24 instances · 4 views", where only each underlined title is a link.
+- **Impact if no action:** A reader who clicks the counts or the space of a row gets nothing, and a short title gives a small target. The rows break the `product-ui` rule for rows that lead to one place.
+- **Root question:** How does a reader open a consumer from anywhere on its usage row?
+- **Options:**
+  - **A.** Put the use and the counts inside the link, so the anchor holds the whole row content as a block. Cost: the link's accessible name grows to the title plus the counts, such as "App Nested use · 24 instances · 4 views". Effort: Small.
+  - **B.** Keep the title as the link text, and stretch the link over the row with an `::after` box on a positioned list item, as `.row-link` does in the cloud. Add the hover fill and the focus state on the item with the package tokens, such as `--chrome-hover` of `packages/ui/src/inspect-panel/inspect-panel.css:168` and the focus glow of `packages/ui/src/reset/reset.css`, not the cloud tokens of `.row-link`, because Mokly never depends on the cloud. The counts stay outside the accessible name. Update the markup test. Cost: the `::after` box covers the counts, so a reader cannot select their text. Effort: Small.
+  - **C.** Add a shared row link part to `@mokly/ui` that draws a whole-row link with its hover and focus states, and use it in the usage list and in each other package row that leads to one place. Cost: a new package part with its tests, and a check of the other package rows. Effort: Medium.
+- **Left out:** Change nothing: the rows keep a title-only target, against the `product-ui` rule. A trailing Open link: the `product-ui` rule forbids trailing text that repeats what the row does.
+- **Wider fix:** C. A shared part gives each package row the whole-row link, so a new row cannot link only its title. A search of the list items under `packages/ui/src` on 2026-12-08 found no other row that links only part of its text: the link of each instance tree row in `instance-tree/instance-tree.tsx:77-85` holds its whole text. So C has one user today.
+- **Previous examples:**
+  - `plans/follow-ups/member-rows-end-in-manage-control.md`: a cloud member row ends in a trailing Manage control instead of being the link as a whole.
+  - The cloud navigation list rows, whose small trailing Open or Details word was the only link until the user decided on 2026-11-26 that each such row is one link over the whole row, as `plans/follow-ups/row-link-press-sweep.md` records.
+- **Related:**
+  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same file. That item names the usage list at `usage-list.tsx:58` and `.mbk-usage-list`, which lose their list role. A fix of either touches the same markup and the same test.
+  - `plans/follow-ups/affected-component-artboards.md`: the same part. Its new design artboards draw the shipped `UsageList`, so they show the row link of this fix.
+  - `plans/follow-ups/member-rows-end-in-manage-control.md`: the same `product-ui` rule, on a cloud row.
+  - `plans/follow-ups/row-link-press-sweep.md`: the same rule. That item asks how tests prove that a press anywhere on a cloud row link follows its link, with the `.row-link` pattern that option B copies. It records the user's decision of 2026-11-26 that each navigation list row is one link over the whole row.
+  - `plans/follow-ups/recovery-label-owned-by-ui.md`: a weak link, the same file. Its recommended option C changes `UsageStatus` in `usage-list.tsx`.
+  - `plans/follow-ups/usage-heading-count-rule-unspecified.md`: the same file. Its option C adds a Usage fold to `usage-list.tsx` and a test to `packages/ui/tests/usage-list.test.tsx`.
+  - `plans/follow-ups/waiting-lines-copied-per-status.md` and `plans/follow-ups/retry-focus-repeated-failure.md`: the same file. Each changes `UsageStatus` in `usage-list.tsx`, beside the rows that this item changes.
+- **Recommendation:** B. It makes the whole row the target with a short link name, in the pattern that the cloud rows already use. C protects the package better, but today it would serve only this row.
+- **Action:** fix after merge, apply B, because the row is outside the smaller catalogue JSON change. No protocol page says that only the title is the link, so B keeps every requirement. B comes before the wider fix C because the usage list is the only package row with this problem.

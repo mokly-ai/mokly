@@ -36,5 +36,6 @@
 - **Related:**
   - `plans/follow-ups/hover-fill-stylesheet-check.md`: the same review round and the same row hover rule, `controls.css:65-67`. Its option D checks each hover fill in the stylesheets, and option C here checks the same row fill in each drawing, so the two wider fixes overlap.
   - `plans/follow-ups/settings-skip-link-outside-open-modal.md`: its option A changes the link check of the same responsive sweep, `responsive.spec.ts:61-76`, which options B and C here extend.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same rule. That item makes each usage row of `@mokly/ui` one link over the whole row, with the `.row-link` pattern that this item tests, as the user decided on 2026-11-26 for navigation rows.
 - **Recommendation:** C. It checks the press and the hover on every drawn list, so a list with its own frame cannot lose either without notice.
 - **Action:** ask the user, because C adds a test for a whole class of defect, and the user approves each such test.

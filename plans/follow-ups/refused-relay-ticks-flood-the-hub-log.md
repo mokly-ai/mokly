@@ -31,6 +31,8 @@
 - **Left out:** A larger tick queue changes how many ticks wait, not the rate of the warnings when the queue is full. A silent drop leaves the operator without a sign of the stall.
 - **Wider fix:** B. One owner of tick loss reports each run of refusals once, and the hub has nothing to log for each tick. C prevents the class for every repeated warning, but it needs a new shared home.
 - **Previous examples:** Before commit `e7c798589`, the sender logged one warning for each tick that it dropped. `run_sender` still logs one warning for each tick that holds an oversized client event.
-- **Related:** `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md`: the same driver difference. A sender connect that hangs past `connect_timeout` keeps the queue full, so the hub refuses each tick until the connect ends.
+- **Related:**
+  - `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md`: the same driver difference. A sender connect that hangs past `connect_timeout` keeps the queue full, so the hub refuses each tick until the connect ends.
+  - `plans/follow-ups/hot-cache-logs-each-eviction.md`: the same class. The catalogue hot cache writes one info line for each eviction, so its log rate follows the eviction rate.
 - **Recommendation:** B. It takes the warning for each tick out of the hub for every relay. It puts the count in the relay, which already counts the ticks that its sender drops and records the projects of each refused tick.
 - **Action:** fix after merge, apply B, because no client event kind exists yet, so no tick can be refused before the presence work adds the first kind.

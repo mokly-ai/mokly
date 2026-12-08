@@ -310,11 +310,13 @@ With Changes enabled, `mokly build` and `mokly publish` omit after snapshots
 from `mokly-viewer/diffs/generations/{generation}/`. The after pane fetches the
 current page under `static/mokly-generated/`.
 
-The generation stores before snapshots for documents that other before
-documents or public files embed. It also stores them for moved, renamed, and
-removed entries. For other views, pages, and Markdown documents, Mokly omits
-the before snapshot when both sides render the same document bytes. The
-generation holds all before stylesheets, assets, and public files.
+A generation that holds files stores before snapshots for documents that
+other before documents or public files embed. It also stores them for moved,
+renamed, and removed entries. For other views, pages, and Markdown documents,
+Mokly omits the before snapshot when both sides render the same document
+bytes. Such a generation holds all before stylesheets, assets, and public
+files. The section on index version 11 and entry detail version 5 says when a
+generation holds no file.
 
 This layout first shipped with index version 10 and entry detail version 4. A view with
 `sameDocument: true` has matching document bytes.
@@ -329,11 +331,9 @@ says.
 
 - When you upgrade the CLI, upgrade `@mokly/viewer` in each embedding
   application to the same release.
-- If the catalogue and the embedding application use different origins, check
-  the headers on HTML under `static/mokly-generated/**`. Send the same CORS
-  headers as for comparison HTML under `mokly-viewer/diffs/generations/**`.
-  Use `X-Content-Type-Options: nosniff` and `Content-Type: text/html`.
-  See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- If the catalogue and the embedding application use different origins,
+  follow the cross-origin rule in the section on index version 11 and entry
+  detail version 5. That rule covers the HTML under `static/mokly-generated/`.
 - If your integration shows comparisons from entry details, read each view's
   optional `sameDocument` field. When it is `true`, load the current page for
   the before pane. Use the before snapshot path as the base for its resources.
@@ -342,18 +342,74 @@ says.
 
 ## Upgrade to index version 11 and entry detail version 5
 
+This release makes the catalogue index and the entry details smaller. A family
+is a parent entry and its variants. An entry without variants is a family of
+one.
+
+- Use a CLI that writes index version 11 and entry detail version 5. Upgrade
+  your viewer to read both. Republish catalogues that an earlier release built
+  to open them in this viewer. Update receivers that check the index version
+  before you upload.
+- A current family has one file at `mokly-viewer/entries/{parent path}.json`.
+  The index record of a current variant carries no `detailId`. A removed entry
+  keeps its own file in its comparison generation.
+- If you read the index, read the moved fields from the detail file of the
+  entry: the file of its family, or the historical file of a removed entry.
+  Index records no longer carry `propSchema`, `props`, `controls`,
+  `details.description`, `details.rationale`, or `details.relatedDocs`. Views,
+  pages, and documents in the index no longer carry a document key.
+- Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
+  family file, `FamilyDetailFile`, or a historical file, `HistoricalDetailFile`.
+  Use `EntryDetail` for one decoded entry.
+  Use `decodeEntryDetail` from `@mokly/viewer` to expand a file into its
+  entries.
+- The viewer calls the `detail` source with the path of the family parent. For
+  a removed entry, it calls the source with the path of the entry and its
+  `snapshotId`. Return the file of that family or of that removed entry.
 - Replace `UsageLink` with `UsageRow` in imports from `@mokly/model` or
   `@mokly/viewer`. In entry details, `usedBy` and `affected` hold one row per
   consumer group. Each row counts distinct instances and views and opens the
   view and instance of the first use.
-
-- Use a CLI that writes index version 11 and entry detail version 5. Upgrade your viewer to read both.
-  Republish catalogues that an earlier release built to open them in this
-  viewer. Update receivers that check the index version before you upload.
-- Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
-  family file or a historical file. Use `EntryDetail` for one decoded entry.
-- A current family has one file at `mokly-viewer/entries/{parent path}.json`.
-  The index record of a current variant carries no `detailId`. Pass the family
-  parent's path to the viewer's `detail` source. For a removed entry, pass its
-  path and `snapshotId`. Use `decodeEntryDetail` from `@mokly/viewer` to
-  expand a file into its entries.
+- In a detail file, the records of `records.instances`, `records.slots`, and
+  `records.ranges` name an instance or a slot by its zero-based position in
+  `records.instances` or `records.slots`. Each view names its records by their
+  positions. The records hold no `key`, `propsKey`, `order`, or `source`.
+  `decodeEntryDetail` computes each key, each `propsKey`, and each `order`. A
+  decoded instance record carries no `source`.
+- `@mokly/model` exports the encoded record types `DetailInstanceRecord`,
+  `DetailSlotRecord`, `DetailRangeRecord`, `DetailInputOwner`, and
+  `DetailRangeTarget`. `@mokly/viewer` does not re-export them.
+- A detail file can name a position outside its table, or records can name
+  each other in a cycle. Then `decodeEntryDetail` throws. The viewer shows
+  that entry as unavailable, as it does when the fetch of the file fails. The
+  rest of the catalogue stays open.
+- `@mokly/model` exports the record types `CatalogueScreenParent`,
+  `CatalogueScreenVariant`, `CatalogueComponentParent`,
+  `CatalogueComponentVariant`, `RemovedCatalogueScreen`,
+  `RemovedCatalogueComponent`, and `RemovedCatalogueRecord`. `@mokly/viewer`
+  re-exports them. `CatalogueScreen`, `CatalogueComponent`, and
+  `CatalogueRecord` name only current records. The `entry` of a `RemovedEntry`
+  is a `RemovedCatalogueRecord`.
+- `CatalogueComponentVariant` from `@mokly/viewer` is now the generated type.
+  The viewer type `CatalogueEntry` has no `detailId`.
+- A family file must fit in 64 MiB. `mokly build` and `mokly publish` fail
+  with `export-invalid` when a family file is larger. The error names the
+  family. Move variants to another entry, or pass less nested data. The upload
+  and the receiver apply the same 64 MiB limit to each file. `mokly serve`
+  warns and still delivers a larger file. `build`, `publish`, and `serve` give
+  the `detail-size` warning when a family file is larger than 32 MiB.
+- With Changes enabled, the Changes row of a current screen or component
+  compares when its entry detail has `workspace.comparisonEligible: true`. It
+  also compares when the index gives its component record, or one of its
+  views, a ready `comparison` with `eligible: true`. When no row compares and
+  no entry is removed, `mokly build` and `mokly publish` write no file into the
+  comparison generation. The index still names the generation in
+  `comparisonUrl`.
+- If the catalogue and the embedding application use different origins, serve
+  the catalogue from its own origin. Send these headers on every response of
+  that origin, GET, HEAD, and error responses included: the correct
+  `Content-Type`, `Access-Control-Allow-Origin` with the exact application
+  origin, `Vary: Origin`, and `X-Content-Type-Options: nosniff`. The rule
+  names no list of paths, so a later public file needs no host change. Do not
+  use wildcard CORS, cookies, authorization headers, or credentials. See
+  [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).

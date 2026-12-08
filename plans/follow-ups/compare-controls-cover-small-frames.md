@@ -1,0 +1,39 @@
+# Compare controls cover small frames
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch calummoore/smaller-json-milestone-10-large-inu5, the large catalogue check of the smaller catalogue JSON change: outside its scope.
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:35-36` and `:117-119`, `docs/protocol/mokly-shell-device-chrome.md:18-35` and `:47-52`, `docs/protocol/mokly-comparison-panes.md:136-145`, `packages/ui/src/canvas-frame/canvas-frame.css:36-73`, `packages/ui/src/canvas-frame/frame-label.tsx`, `packages/ui/src/swipe-divider/swipe-divider.css:33-70`, `packages/ui/src/canvas-stage/canvas-view.ts:13-14` and `:135-161` (`fitView`), and the design library copies under `examples/basic/specs/design/library/canvas/` and `examples/basic/design-library/canvas/`.
+- **Reason:** The large catalogue check found the canvas behaviour, which the smaller catalogue JSON change does not touch.
+
+- **Terms:**
+  - **Frame:** one drawn document of an entry on the canvas, such as `Default · Light` of a component, with its label above it.
+  - **Frame label:** the line above a frame: the glyph of its kind and its name, and in Side by side a Before or a Current tag before the name.
+  - **Swipe:** the compare mode that splits each compared frame at one vertical divider, with a round grip on the line and a Before tag and a Current tag at the top.
+  - **Fit:** the zoom that the canvas chooses when an entry opens, and when the reader presses Fit.
+- **Background:**
+  - `docs/protocol/mokly-shell-canvas-stage.md:117-119` says that Fit "chooses the largest zoom, up to 100%, at which every shown frame and its label fit the stage". `fitView` at `packages/ui/src/canvas-stage/canvas-view.ts:135-161` caps the fitted zoom with `Math.min(1, …)`. The largest zoom of the canvas is 400 %, `ZOOM_MAX` at `:13-14`.
+  - `docs/protocol/mokly-shell-canvas-stage.md:35-36` says that "the frames' labels and size tags keep their size at every zoom". `docs/protocol/mokly-comparison-panes.md:142-143` says that the Swipe grip and tags "keep their size at every zoom".
+  - `docs/protocol/mokly-shell-device-chrome.md:33-35` says that a frame too narrow for its label and its size tag keeps the label and drops the size tag. No page says what a label wider than its frame does.
+  - In the code, the label holds one line as wide as its frame, and a name too long ends in an ellipsis: `packages/ui/src/canvas-frame/canvas-frame.css:36-73`. The Side by side tag, which `packages/ui/src/canvas-frame/frame-label.tsx` draws, sits in the same line, so it is cut with the name.
+  - The Swipe grip is 28 × 28 px and each Swipe tag is 18 px high with 6 px of side padding, at `packages/ui/src/swipe-divider/swipe-divider.css:33-70`.
+- **Problem:**
+  - A frame smaller than its labels and its compare controls does not show them whole, and the controls cover it.
+  - Evidence from 2026-12-08: the icon button `components/common/icon-button` of conductive, a large Mokly catalogue, renders 26 × 26 px frames. At 100 %, its frame labels showed one letter, the Side by side tags read "B" and "C", and in Swipe the round grip covered each frame. At 400 %, the largest zoom, Swipe split each frame, but the Current tag was cut to "Curren".
+- **Screenshot:** The pictures showed the ten 26 × 26 px frames of the icon button at 100 %, with one-letter labels such as "I" and "Q", the Side by side tags cut to "B" and "C", and the Swipe grip over each frame, and at 400 % each Current tag cut to "Curren".
+- **Impact if no action:** A reader of an icon-sized component cannot read which frame is which at the opening zoom, and cannot see a Swipe comparison until they zoom in by hand. At every zoom a tag can stay cut.
+- **Root question:** How does a reader read the labels of a very small frame and compare its two versions?
+- **Options:**
+  - **A.** Change nothing. The reader zooms in by hand, and the labels and the tags stay cut on narrow frames. Effort: Small.
+  - **B.** Let Fit choose a zoom above 100 %, up to 400 %, so a small frame opens larger. This changes the Fit decision of `docs/protocol/mokly-shell-canvas-stage.md:117-119`. Cost: each component smaller than the stage then opens above its real size, and the 26 px frame still cuts the Current tag at 400 %. Effort: Small.
+  - **C.** Let a frame label and its tags run past the right edge of a narrow frame instead of an ellipsis, and give each canvas column at least the width of its label, so labels do not overlap. Draw the Swipe tags above a frame that is narrower than both tags. State the rule in `docs/protocol/mokly-shell-device-chrome.md` and `docs/protocol/mokly-comparison-panes.md`. Cost: a new layout rule for each narrow frame, its tests, and changes of the design library's own copies of the frame label and the Swipe divider: `examples/basic/specs/design/library/canvas/canvas-frame.tsx`, `swipe-divider.tsx` and their `.view.tsx` files, and `examples/basic/design-library/canvas/canvas-frame.css` and `swipe-divider.css`. The grip still covers a frame smaller than 28 px until the reader zooms. Effort: Medium.
+  - **D.** B and C together. Small frames open larger and every label and tag reads whole. Cost: the costs of both, and two decisions change. Effort: Medium.
+- **Left out:** Marks that shrink with the zoom on a small frame: they break the rule that the labels, the grip and the tags keep their size, and text at frame scale is too small to read. A minimum drawn size for each frame: frames of one entry then show at different scales, so a reader cannot compare their sizes, and for frames of one size it equals B.
+- **Wider fix:** C. A label and a tag that never clip remove the class for every narrow frame, whatever the zoom.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/canvas-fitted-zooms-ignore-stage-width.md`: the same section. That item works on the fitted zooms of the Canvas design artboards and the Fit rule of the section "Pan, Zoom And Fit" of `docs/protocol/mokly-shell-canvas-stage.md`, which option B changes.
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same files. That item changes the clipping of hidden labels in `canvas-frame.css` and `frame-label.tsx`, which option C also changes.
+  - `plans/follow-ups/design-copies-of-package-parts.md`: the same mockup copies. That item replaces the design library's copies of `canvas-frame` and `swipe-divider` with the package parts. Option C here changes those parts, so it changes the copies too until that item lands.
+- **Recommendation:** C. It makes every label and tag readable at every zoom and keeps the Fit decision, and a reader can still zoom in to compare in Swipe.
+- **Action:** ask the user, because C adds a rule for a label wider than its frame that no protocol page states, and it changes how every narrow frame looks.
