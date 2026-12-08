@@ -7,11 +7,30 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 
 from support import ROOT
 
+HELM_TESTS = ROOT / "infra/helm/tests"
+if str(HELM_TESTS) not in sys.path:
+    sys.path.insert(0, str(HELM_TESTS))
+
+from chart_support import parse_yaml
+
 
 FIXTURES = ROOT / "infra/tests/fixtures/preview-platform"
+
+
+def deployment_resources(*renders):
+    """Map each rendered Deployment name to the resources of its one container."""
+    resources = {}
+    for render in renders:
+        for document in parse_yaml(render):
+            if document.get("kind") == "Deployment":
+                containers = document["spec"]["template"]["spec"]["containers"]
+                assert len(containers) == 1, document["metadata"]["name"]
+                resources[document["metadata"]["name"]] = containers[0]["resources"]
+    return resources
 
 
 class PlatformDouble:
