@@ -32,6 +32,7 @@ mod interrupts;
 mod one_shot;
 mod one_shot_runtime;
 mod one_shot_summary;
+mod pool_drain;
 mod publication_runtime;
 mod render_runtime;
 mod render_store_runtime;

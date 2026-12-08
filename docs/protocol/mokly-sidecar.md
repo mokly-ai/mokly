@@ -1,5 +1,7 @@
 # Render Sidecar
 
+Status: In Serve, a head read can still take a render that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share renders one way.
+
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and
@@ -94,15 +96,15 @@ registers definitions or starts a render.
 `bundle` compiles an unevaluated in-memory generation with esbuild or the [Vite adapter](./mokly-vite-adapter.md) and returns its id. A
 change to any input that can change the compiled code or its evaluation gives
 a new id. Equal head and base sources have separate generations, class maps, and
-bindings. Render input keys never contain a generation id. Render cache keys use
-the [render input keys](./mokly-watch.md#invalidation-through-the-render-graph),
-so equal head and base inputs share cache entries under the
-[runtime contract](./mokly-runtime.md#render-graph-and-cache), and a cache miss
-renders with its own side's generation. The whole-bundle key of the watch
-contract contains the generation id, so it never matches across sides. A selected dependency installation is
-part of the key, so a base with its own installation shares no JavaScript render.
-Decision: equal inputs share entries across sides. A side marker in every key
-was rejected, because the base would render every unchanged view again.
+bindings. The [render input keys](./mokly-watch.md#invalidation-through-the-render-graph)
+exclude the generation id. The whole-bundle key includes it and differs on each side.
+The selected dependency installation is part of the render input key, so a
+base with its own installation shares no JavaScript render. Under the
+[one-way sharing rule and its decision](./mokly-runtime.md#render-graph-and-cache),
+the base may reuse a head render under an equal key in every command. The
+head reads only head renders. If the base renders first, the head renders
+when it needs that key. On a cache miss, each side renders with its own
+generation.
 [Compiled recipes](./mokly-sidecar-recipes.md) define replay and release.
 
 The module graph reports the digest of each module's consumed bytes, sources,
@@ -159,33 +161,11 @@ applies the shared [style ownership](./mokly-comparison.md#style-ownership)
 rules to those owners and emits the shared per-rule evidence, including one
 excluded record when no changed rule is kept.
 
-## Markers In Fragments
+## Fragment Markers And Slots
 
-A fragment carries the comment markers of the
-[comparison contract](./mokly-comparison.md) for the component instances, slots, ignore regions, and `MockLink asChild`
-controls it contains. `ReviewIgnore` writes an ignore pair; a
-disabled `ReviewIgnoreScope` suppresses the pairs inside it, so no scope marker
-exists. The `ignoreScope` state of the request is `enabled` or `disabled`; the
-binary sends `enabled` for a component element outside every scope. The state
-seeds the React scope context, so nesting across the boundary follows the
-innermost scope, and the binary applies no outer scope to the fragment. A
-fragment never emits `mokly-root`; the core attaches the root region of a
-component page itself. Private `mokly-output` pairs locate adapter output
-inside renderer wrappers and are consumed before serialization. The binary
-reads markers into tree ownership, consumes the ignore and
-`mokly-link` pairs, and writes the instance and slot pairs around the composed
-regions under the [comparison contract](./mokly-comparison.md#markers).
-
-## Slots For JavaScript Components
-
-When an HTML screen passes slot content to a JavaScript component, the sidecar
-renders each slot as the placeholder element
-`<mokly-slot name="<slot>" token="<token>" ignore-scope="<state>"></mokly-slot>`
-at the position the component renders its children, with the scope state at
-that position, `enabled` or `disabled`. The binary replaces the placeholder
-with the slot's HTML after the fragment returns, with the placeholder's state as
-the innermost scope of that content. A placeholder that the component did not
-render fails the screen with `html-slot`.
+The [fragment markers and slots rules](./mokly-sidecar-fragments.md) define
+the comment markers that a fragment carries and the slot placeholders that
+the sidecar renders for HTML screens.
 
 ## Storybook
 

@@ -151,7 +151,8 @@ published catalogue. The spec routes no build operation.
 ### Key Code
 
 - `src/data/builds.ts` — the five build operations: `listHistory`, `getBuild`, `listBuildLog`, `requestBuild` and `cancelBuild`.
-- `src/data/live-client.ts` shares one socket per project with active subscribers. It delivers notices, connection state and resync. A subscriber can set `background: true` to keep the connection in a hidden tab.
+- `src/data/live-client.ts` shares one socket per project with active subscribers. It delivers notices, connection state and resync. It uses `src/data/live-reconnect.ts` to track when the socket can reopen. A subscriber can set `background: true` to keep the connection in a hidden tab.
+- `src/data/project-reads.ts` reports successful project reads from the shared API client. The live client uses these reads to resume retries after a refusal.
 - `src/viewer/build-log.ts` keeps the log windows. `src/viewer/build-follow.ts` orders reads and writes. `src/viewer/build-watch.ts` attaches the card to the project live client. `src/viewer/build-poll.ts` owns the poll intervals and schedules reads from timers, tab visibility, notices and resync.
 - `src/viewer/build-card.tsx`, `src/viewer/build-stage.tsx` and `src/viewer/publish-card.tsx` — the build card and its one action, the owner's action as a placeholder while a plan refusal's workspace read runs (`awaitsOwnerAction`), the build address's read, unknown and unreadable states, and the publishing card; `build-copy.ts` holds every sentence they say.
 - `src/viewer/build-action.ts` and `src/viewer/build-state.ts` — the pure choice of the build card's one action, and the pure step and row rules.

@@ -37,6 +37,7 @@ pub(crate) fn sequential(task: &dyn ComparisonTask, consumer: &mut dyn Compariso
 /// Only the calling thread waits; admitted jobs never wait for consumption.
 pub(crate) fn parallel(
     pool: &rayon::ThreadPool,
+    limit: usize,
     task: &dyn ComparisonTask,
     consumer: &mut dyn ComparisonConsumer,
 ) {
@@ -45,7 +46,6 @@ pub(crate) fn parallel(
         return;
     }
     let context = WorkerContext::current();
-    let limit = pool.current_num_threads().max(1).saturating_mul(2);
     pool.in_place_scope(|scope| {
         let mut pending = VecDeque::new();
         let mut next = 0;

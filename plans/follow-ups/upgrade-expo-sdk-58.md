@@ -12,7 +12,7 @@
 - **Background:** The cloud app uses Expo 56.0.21 and Expo Router 56.2.20.
   Expo's dependency chains have these advisory records:
   - `decode-uri-component`: GHSA-vcc3-ghjq-m6fr and GHSA-qr28-fpjm-wq7f, through Expo Router and `query-string`.
-  - `glob`: GHSA-qxr8-q827-836c, through Expo configuration, fingerprinting, Metro configuration, and CLI packages.
+  - `glob`: GHSA-qxr8-q827-836c and GHSA-c6wh-w8c3-cv3g, through Expo configuration, fingerprinting, Metro configuration, and CLI packages.
   - `minimatch`: GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4, through Expo fingerprinting and the shared hoisted install. That install also serves `app-builder-lib` and `eslint-plugin-import-x`.
   - `picomatch`: GitHub withdrew GHSA-fc5q-39xc-vjpf on 2026-11-18. Its ten exceptions are gone.
   - `zod`: GHSA-mrhx-c7xc-m3w5, through Expo CLI.

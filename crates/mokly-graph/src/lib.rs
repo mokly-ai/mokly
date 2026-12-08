@@ -5,6 +5,7 @@ pub mod allocation;
 pub mod background;
 pub mod cache;
 pub mod cache_export;
+pub mod cache_handle;
 
 mod cache_encoder_pool;
 mod cache_encoding;
@@ -92,7 +93,7 @@ pub mod resource_inputs;
 mod resource_keys;
 mod routing_inputs;
 mod routing_records;
-mod session;
+pub mod session;
 mod session_build;
 mod session_head;
 mod session_lookup;
@@ -154,7 +155,10 @@ mod session_collection;
 mod session_persistence;
 mod session_prefetch;
 pub mod store_memory;
-mod validation_summary;
+pub mod validation_summary;
+mod view_lead;
+mod view_pass;
+pub mod view_validation;
 pub mod write_activity;
 
 #[cfg(test)]
