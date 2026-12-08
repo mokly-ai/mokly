@@ -32,7 +32,7 @@ import {
 } from "./frame_elements_fixture.js";
 import { instanceKey } from "./frame_inspection_fixture.js";
 
-const screenPath = "product/browse/home";
+export const screenPath = "product/browse/home";
 const component = {
   componentId: "components/action",
   id: "action",
@@ -42,7 +42,8 @@ const component = {
   props: {},
   propsKey: "props",
 } as const;
-const usage = {
+/** The home screen's ready usage: one Action instance with one range. */
+export const usage = {
   ...readyUsage,
   instances: [component],
   ranges: [
@@ -54,7 +55,8 @@ type MountedUsage = Extract<
   { status: "ready" }
 >;
 
-const fixtureMap: ElementMapV1 = {
+/** The element map that matches `usage`: `main`, and its Action region. */
+export const fixtureMap: ElementMapV1 = {
   ...map,
   strings: ["main", "  action secondary"],
   regions: [["instance", component.key, null]],

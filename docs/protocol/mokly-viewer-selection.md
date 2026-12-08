@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A host highlight and Highlight components do not end an active instance pick yet. [Milestone 33 of the element inspection plan](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) ends it with `cancelled`. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -143,13 +143,19 @@ instance click emits `onInstanceClick`, ends pick, then emits
 source replacement, evidence invalidation, another inspection owner and errors
 end an active pick exactly once with their reason; `cancelPick` is idempotent,
 and pick emits no selection callback unless selection actually changes. A host
-highlight of either target, or
+highlight of either target, a call that clears included, or
 [Highlight components](./mokly-component-explorer.md#highlight-components), is
-another inspection owner: it ends an active pick of either target with
-`cancelled`. The viewer's own restore of a pick after an evidence change is
-not another inspection owner. No pick button exists in the standalone shell. Concurrent `startPick` calls share one activation
-and one start event; cancelling a pending activation rejects its promise, and
-only an activated pick emits an end event. Starting pick focuses the viewer so
+another inspection owner: it ends an active pick of either target once with
+`cancelled` when it takes over, during its call and before its promise
+settles, also when that call rejects later. A host highlight that rejects
+before it takes over keeps the pick. Decision: the end comes when the other
+owner takes over, not when its promise settles, because the host would
+otherwise see its highlight while its pick is still active. The viewer's own
+restore of a pick after a usage update is not another inspection owner. No
+pick button exists in the standalone shell. Concurrent `startPick` calls share
+one activation and one start event; cancelling a pending activation, also by
+another inspection owner, rejects its promise with `disposed`, and only an
+activated pick emits an end event. Starting pick focuses the viewer so
 keyboard cancellation stays scoped. Any actual frame replacement, including
 viewport, effective scheme, entry or fragment changes, ends active picking
 exactly once with `navigation`, cancels pending activation and clears

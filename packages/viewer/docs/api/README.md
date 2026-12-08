@@ -101,6 +101,17 @@ previous highlight. An empty instance or element list clears every highlight.
 An element highlight draws masks and labels with the element names. Hover and
 click keep their usual event rules.
 
+A host highlight ends an active pick. Each call of `highlightInstance`,
+`highlightInstances`, or `highlightElements` ends an active pick of either
+target once with `onPickEnd({ reason: "cancelled" })`. A call that clears with
+`null` or an empty list ends it too. The end comes during the call, before its
+promise settles. A call that rejects before it takes over, such as one whose
+reference matches no mounted frame, keeps the pick. The Highlight components
+switch of the Frames filter, which the reader can turn on, ends an active pick
+in the same way. When one of these owners takes over before `onPickStart`, it
+cancels the activation. The `startPick` promise then rejects with the
+`disposed` code, and no start or end event fires.
+
 `highlightElements` and `scrollToElement` can reject with these frame adapter
 error codes.
 
@@ -113,7 +124,8 @@ error codes.
 Call `startPick("element")` to pick an element.
 `onPickStart` runs after activation. Concurrent calls with the same target
 share one activation. A call with a different target cancels the pending or
-active pick before it starts the new pick.
+active pick before it starts the new pick. The viewer's own restore of a pick
+after a usage update does not end the pick.
 
 For an element pick, the viewer reads and checks the maps of the shown Current
 frames before activation. A frame without element details offers no element to
@@ -123,7 +135,15 @@ default action. If the click also names an instance, `onInstanceClick` runs
 first.
 
 If a runtime check fails during an active element pick, the viewer ends it
-once with `{ reason: "evidence" }`. See the
+once with `{ reason: "evidence" }`.
+
+When a frame of an active element pick adopts new usage data, for example after
+you supply newer catalogue data, the viewer waits for the new runtime check of
+that frame. When the new usage is ready and valid and the check passes, the
+element pick goes on in that frame, and the host gets no event. When the new
+usage is not ready or not valid, or the new check fails, the pick ends once
+with `{ reason: "evidence" }`. A click in that frame between the update and the
+restart picks nothing. See the
 [element pick contract](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick).
 
 ## Package entry points

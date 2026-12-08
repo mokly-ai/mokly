@@ -40,7 +40,7 @@
     `tests/browser/comparison_evidence_wrap.spec.ts:33`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:229-231`, the sentence of `MetadataPath`, and
+  - `packages/ui/README.md:227-229`, the sentence of `MetadataPath`, and
     `:722-724`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
@@ -145,7 +145,7 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:229-231`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:227-229`.
       Add the entry of the new component to the file entries of the evidence
       at lines 712-727.
     - Import the new component sheet in each sheet that loads the parts:

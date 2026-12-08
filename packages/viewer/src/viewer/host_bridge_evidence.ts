@@ -8,13 +8,18 @@ import { FrameError } from "@mokly/frame/internal";
 import type { InstanceRef, PickEnd } from "../host/types.js";
 import { measureElementHighlight } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import { matchesFrameInstance } from "../shell/frame_instances.js";
+import {
+  matchesFrameInstance,
+  validFrameUsage,
+} from "../shell/frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+import type { ViewerElementPick } from "./host_bridge_element_pick.js";
+import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -23,11 +28,13 @@ interface EvidenceRestorationHookInput {
   active: MutableRefObject<boolean>;
   cancellation: MutableRefObject<AbortController | undefined>;
   clearInspection(reason?: PickEnd): void;
+  elementPick: ViewerElementPick;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
   operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
@@ -39,6 +46,7 @@ interface EvidenceRestorationInput {
   current(): boolean;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController;
+  pickClaim: ViewerPickClaim;
   presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
   registry: ShellFrameRegistry;
 }
@@ -48,11 +56,13 @@ export function useViewerEvidenceRestoration({
   active,
   cancellation,
   clearInspection,
+  elementPick,
   geometry,
   inspection,
   operation,
   pendingOperation,
   pendingSessions,
+  pickClaim,
   picking,
   pickSessions,
   presentation,
@@ -63,11 +73,19 @@ export function useViewerEvidenceRestoration({
 ) => void {
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
-      if (
-        picking.target === "element" &&
-        changedSessions.some((session) => pickSessions.current?.has(session))
-      ) {
-        clearInspection({ reason: "evidence" });
+      const changedPick = changedSessions.filter((session) =>
+        pickSessions.current?.has(session),
+      );
+      if (picking.target === "element" && changedPick.length) {
+        // An active element pick starts its frames again after their new
+        // runtime check. A pending activation, and new usage that is not
+        // ready or valid, end it now, in the run of the update.
+        if (
+          picking.active &&
+          changedPick.every((session) => validFrameUsage(session))
+        )
+          elementPick.restart(changedPick);
+        else clearInspection({ reason: "evidence" });
         return;
       }
       if (cancellation.current && pendingOperation.current !== 0) {
@@ -118,6 +136,7 @@ export function useViewerEvidenceRestoration({
         current,
         geometry,
         inspection,
+        pickClaim,
         presentation: currentPresentation,
         registry,
       })
@@ -138,11 +157,13 @@ export function useViewerEvidenceRestoration({
       active,
       cancellation,
       clearInspection,
+      elementPick,
       geometry,
       inspection,
       operation,
       pendingOperation,
       pendingSessions,
+      pickClaim,
       picking,
       pickSessions,
       presentation,
@@ -169,14 +190,18 @@ async function restoreViewerEvidence({
   current,
   geometry,
   inspection,
+  pickClaim,
   presentation,
   registry,
 }: EvidenceRestorationInput): Promise<readonly ShellFrameSession[]> {
   checkCurrent(current);
   if (presentation.kind === "pick") {
-    inspection.cancelPick();
     const sessions = inspection.visibleSessions();
-    await inspection.startPick(sessions);
+    // The restore takes the pick's claim again; it is not another owner.
+    await pickClaim.replace(() => {
+      inspection.cancelPick();
+      return inspection.startPick(sessions);
+    });
     checkCurrent(current);
     const claim = inspection.getSnapshot().active;
     if (!claim || claim.kind !== "pick") throw new FrameError("unavailable");

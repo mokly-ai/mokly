@@ -12,7 +12,7 @@
   - **Value check:** the rule in `useMountedShellFrame` that sends a usage update to the frame only when the new usage differs by value. It compares with `sameJsonValue`.
 - **Background:**
   - Since 2026-11-22, the frame hook ignores a usage update of equal value. So an equal update restarts no frame probe and clears no highlight. The user approved this behaviour inside the refresh identity change of that day.
-  - The evidence browser specs test the changed-usage rules of `docs/protocol/mokly-frame-usage.md`, section "Viewer Coordination", which `docs/protocol/mokly-frame-adapter.md` links. Examples are the restoration of an active pick after an evidence update, and the cancellation of a pending activation with `disposed`.
+  - The evidence browser specs test the changed-usage rules of `docs/protocol/mokly-frame-usage.md`, section "Viewer Coordination", which `docs/protocol/mokly-frame-adapter.md` links. Examples are the restoration of an active pick after an evidence update, and the cancellation of a pending activation with `disposed`. On 2026-12-08 the element inspection branch added the case "same-origin ready evidence starts an active element pick again on its retained frame" to `tests/browser/viewer_evidence.spec.ts`, which calls `update` of this harness too.
   - Each scenario calls `window.evidence.update(viewport, status)`. Then it waits up to 10 seconds for the update counter or the `disposed` outcome.
   - Before 2026-11-22, the harness's ready update was a copy of the original usage. One spec also sent a pending status to a frame that was already pending. With the value check, 14 of the 28 evidence browser tests timed out.
   - The fix of 2026-11-22 makes each ready update a new revision of the view's usage. It adds a `revision` prop and changes the `propsKey` of the `action` instance. The spec now sends `unavailable` to the pending sibling.
@@ -23,11 +23,10 @@
   - **A.** Change nothing. The doc comment of `evidenceUsage` says that a status update must differ from the frame's current status. Effort: Small.
   - **B.** The harness's `update` throws a named error when the new usage equals the viewport's current usage. It compares with its own code, not with `sameJsonValue`, which is the code under test. It fails at the call, not after a 10-second poll. Effort: Small.
 - **Left out:** A structural fix, because a status-only usage has no field that can change without a change to the frame's ranges. A change of the value check, because the user approved it.
-- **Wider fix:** B. It is a detection fix for the class.
+- **Wider fix:** B, applied to each harness that sends usage updates: `packages/viewer/tests/evidence_harness.tsx` and the Node harness `packages/viewer/tests/usage_update_harness.tsx`, whose `update` goes through the same value check (`packages/viewer/src/shell/frame_mount_hook.ts:276`). It is a detection fix for the class.
 - **Previous examples:** None found.
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same frame hook. The identity reuse of that item keeps the probe of an unchanged frame through the equal-update rule.
-  - [element-features-lack-usage-update-tests.md](./element-features-lack-usage-update-tests.md): the same harness file. Its option D copies `packages/viewer/tests/evidence_harness.tsx` into a Node harness. Neither item waits for the other.
-  - [element-pick-ends-at-ready-usage-update.md](./element-pick-ends-at-ready-usage-update.md): the same spec and harness call. Cal chose its option B on 2026-12-08, and Milestone 33 of `plans/element-inspection.md` adds an element pick case to `tests/browser/viewer_evidence.spec.ts` that calls `update` of this harness. Neither item waits for the other.
+  - [element-features-lack-usage-update-tests.md](./element-features-lack-usage-update-tests.md): the same kind of harness. Its option D extends the Node harness `packages/viewer/tests/usage_update_harness.tsx`, whose `update` goes through the same value check of the frame hook (`packages/viewer/src/shell/frame_mount_hook.ts:276`), so an equal update there is ignored too. Neither item waits for the other.
 - **Recommendation:** B. It turns a slow, unclear timeout into an immediate named error at Small cost.
 - **Action:** ask the user, because B adds a check that catches every case of the class, and the rules reserve such a check for the user.

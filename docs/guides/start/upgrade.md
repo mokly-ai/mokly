@@ -174,6 +174,31 @@ Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
 
+## Update host picks and canvas views
+
+A host highlight now ends an active pick, and `CanvasView` of
+`@mokly/ui/canvas-stage` names who placed the view in one field.
+
+- Expect `onPickEnd({ reason: "cancelled" })` when you highlight during an
+  active instance pick. Before, an instance pick stayed active under a host
+  highlight. Each call of `highlightInstance`, `highlightInstances`, or
+  `highlightElements` ends an active pick of either target once, also a call
+  that clears with `null` or an empty list.
+- Expect the same end when the reader turns on the Highlight components switch
+  of the Frames filter.
+- Do not wait for the highlight promise to see the end. The end comes during
+  the highlight call, before its promise settles. A highlight call that rejects
+  before it takes over, such as one whose reference matches no mounted frame,
+  keeps the pick.
+- Replace each read of `view.fitted` with `view.placedBy === "fit"`.
+  `CanvasView`, which `onViewChange` of `CanvasStage` gives and
+  `CanvasKeptView` holds, no longer has `fitted`.
+- Write the required field `placedBy` in each `CanvasView` that you create. It
+  is `"fit"` when Fit placed the view, and `"reader"` after a pan or a zoom of
+  the reader. It is `"host"` after your own move, such as
+  `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
+- Keep `placedBy` when you keep a view and give it back.
+
 ## Upgrade to frame wire version 6
 
 Frame wire version 6 lets Mokly inspect individual HTML elements in previews

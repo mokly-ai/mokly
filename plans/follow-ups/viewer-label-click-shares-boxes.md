@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 1.
-- **Location:** `packages/viewer/src/viewer/inspection_layer.tsx:192`, `packages/viewer/src/viewer/inspection_layer.tsx:236`, `packages/viewer/src/viewer/host_bridge_events.ts:84`
+- **Location:** `packages/viewer/src/viewer/inspection_layer.tsx:192`, `packages/viewer/src/viewer/inspection_layer.tsx:236`, `packages/viewer/src/viewer/host_bridge_events.ts:87`
 - **Reason:** `origin/main` already does this, and that branch fixed only the frame adapter output.
 
 - **Terms:**
@@ -11,13 +11,13 @@
   - **Boundary list:** the boxes of each component instance in one frame, which the viewer gets from the frame adapter and stores to draw masks and labels.
   - **Highlight label:** the name tag that the viewer draws above a highlighted instance. A click on it selects the instance.
   - **`Box`:** the type `{ x, y, width, height }` in `packages/frame/src/frame_adapter.ts:5-10`. Its fields are not read-only.
-- **Background:** `inspection_layer.tsx:236` takes the label boxes from the stored boundary list. A label click calls `onSelect` at line 192. `host_bridge.tsx:267-269` passes it to `receiveInstance` in `host_bridge_events.ts`, which calls `onInstanceClick` at line 89. Hover boxes reach `onInstanceHover` at line 84.
+- **Background:** `inspection_layer.tsx:236` takes the label boxes from the stored boundary list. A label click calls `onSelect` at line 192. `host_bridge.tsx:277-279` passes it to `receiveInstance` in `host_bridge_events.ts`, which calls `onInstanceClick` at line 92. Hover boxes reach `onInstanceHover` at line 87.
 - **Problem:** The label click passes the box objects of the stored list (`inspection_layer.tsx:236` to `:192`). A host that edits them moves the viewer's masks and labels until the next refresh.
 - **Impact if no action:** A host that adjusts boxes for its own overlay can misplace the viewer's highlight.
 - **Root question:** How does the viewer give hosts boxes that they own?
 - **Options:**
   - **A.** Copy the boxes in the label click path before `onSelect`. It covers only label clicks. Effort: Small.
-  - **B.** Copy the boxes in `receiveInstance` before `onInstanceClick` and `onInstanceHover` (`host_bridge_events.ts:84` and `:89`). It copies hover boxes up to 60 times per second, which costs little for at most 64 boxes. Effort: Small.
+  - **B.** Copy the boxes in `receiveInstance` before `onInstanceClick` and `onInstanceHover` (`host_bridge_events.ts:87` and `:92`). It copies hover boxes up to 60 times per second, which costs little for at most 64 boxes. Effort: Small.
   - **C.** Copy them in `hostEvents` (`packages/viewer/src/shell/catalogue_boundary.tsx:120-137`), which wraps every host callback. It must know which callbacks carry boxes. Effort: Small.
   - **D.** Make `Box` read-only in the public types and freeze the boxes. This is a breaking type change and a stricter check, so it needs the user. Effort: Medium.
 - **Left out:** None.
@@ -30,6 +30,6 @@
   - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. Its option A adds a failed-list path through `inspection_layer.tsx` and `host_bridge_events.ts`, the files that the options here edit.
   - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same code. Its option A takes the label's box from the box list of `inspection_layer.tsx:236` at line 237, the list that a label click passes here. Neither answer depends on the other.
   - [element-highlight-labels-take-the-pointer.md](./element-highlight-labels-take-the-pointer.md): the same package label, `HighlightLabel`. Its option B lets a label that only draws pass the pointer by default, so the buttons of a host's instance highlight here must keep `pointerEvents="auto"`. Neither answer depends on the other.
-  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same click handler. Option A of that item deletes the guard `owned !== pickSessions.current` at `packages/viewer/src/viewer/host_bridge_events.ts:92`, next to lines 84 and 89 that B here edits. Neither answer depends on the other.
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same click handler. Option A of that item deletes the guard `owned !== pickSessions.current` at `packages/viewer/src/viewer/host_bridge_events.ts:97`, next to lines 87 and 92 that B here edits. Neither answer depends on the other.
 - **Recommendation:** B. One place covers both instance callbacks, where A misses hover and C must know each callback's shape.
 - **Action:** fix after merge, apply B, because it is outside that branch's diff.

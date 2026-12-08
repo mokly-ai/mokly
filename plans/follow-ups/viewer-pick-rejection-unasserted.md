@@ -11,7 +11,7 @@
 - **Terms:**
   - **`startPick`:** the public viewer method that starts instance selection, or element selection with the target `"element"`, and returns a promise for its activation.
 - **Background:**
-  - `docs/protocol/mokly-viewer-selection.md:163-164` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
+  - `docs/protocol/mokly-viewer-selection.md:169-170` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
   - The test makes the frame adapter's `mount` throw, calls `startPick`, and drops the outcome in an empty `catch`. It then asserts only the error event: `{ code: "frame", message: "This instance is unavailable in the current view." }`.
   - `packages/viewer/src/viewer/picking.ts:52`, in `Picking.start`, rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:206` check the internal controllers only.
 - **Problem:** No test checks that the public `startPick` rejects when the mount fails, although the test title says so.

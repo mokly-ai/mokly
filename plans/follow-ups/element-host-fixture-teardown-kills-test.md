@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the second new problem of the check of finding 154 of review round 2.
-- **Location:** `packages/viewer/tests/frame_element_host_fixture.tsx:87-90` (`elementHost` registers `t.after(() => unmount())`, then `registerDom(t)` and `fakeLayout(t)`) and line 161 (`unmount = rendered.unmount`). `packages/viewer/tests/canvas_frame_fixture.tsx:38-54` (`registerDom` and its teardown).
+- **Location:** `packages/viewer/tests/frame_element_host_fixture.tsx:89-92` (`elementHost` registers `t.after(() => unmount())`, then `registerDom(t)` and `fakeLayout(t)`) and line 163 (`unmount = rendered.unmount`). `packages/viewer/tests/canvas_frame_fixture.tsx:38-54` (`registerDom` and its teardown).
 - **Reason:** The failure showed once, in a scratch test of an open product bug, and its cause is not known.
 
 - **Source:** Review.

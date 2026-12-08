@@ -28,7 +28,7 @@
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
-  - `packages/ui/README.md:223-224`, the sentence of `InspectPanel`, in the
+  - `packages/ui/README.md:221-222`, the sentence of `InspectPanel`, in the
     paragraph at lines 217-242.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story

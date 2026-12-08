@@ -36,19 +36,18 @@ export type CanvasMover = "host" | "reader";
 
 /**
  * Where the section stands: its zoom, the canvas position of its top left,
- * whether Fit placed it, so that the stage refits while it changes size, and
- * who moved a view that Fit no longer places when the host did, such as to
- * show a selection above a sheet. Without `movedBy`, the reader moved it.
- * Only a view that the reader moved carries to the next section of the same
- * layout.
+ * and who placed it. The stage refits a view that Fit placed while it
+ * changes size, and only a view that the reader placed carries to the next
+ * section of the same layout.
  */
 export interface CanvasView {
-  fitted: boolean;
   /**
-   * `"host"` where the host's move ended the fit. A view that the reader
-   * moved has no `movedBy`, so the reader has one spelling.
+   * `"fit"` for Fit, `"reader"` for a pan or a zoom of the reader, and
+   * `"host"` where the host's move ended the fit, such as to show a
+   * selection above a sheet. A host's move of the reader's view keeps it
+   * the reader's.
    */
-  movedBy?: "host";
+  placedBy: "fit" | "reader" | "host";
   x: number;
   y: number;
   zoom: number;
@@ -162,7 +161,7 @@ export function fitView(
     ),
   );
   return {
-    fitted: true,
+    placedBy: "fit",
     x: centredStart(stage.left, stage.width, axisLength(extent.columns, zoom)),
     y:
       align === "start"
@@ -223,7 +222,7 @@ export function zoomAbout(
   const next = clampZoom(zoom);
   const drawn = drawnPosition(view);
   return {
-    fitted: false,
+    placedBy: "reader",
     x: anchoredStart(extent.columns, drawn.x, view.zoom, next, point.x),
     y: anchoredStart(extent.rows, drawn.y, view.zoom, next, point.y),
     zoom: next,
@@ -251,15 +250,10 @@ export function wheelZoom(zoom: number, deltaY: number): number {
   return zoom * Math.exp(-deltaY * WHEEL_ZOOM_RATE);
 }
 
-/** Who placed a view: Fit, the reader with a pan or a zoom, or the host. */
-export function viewPlacer(view: CanvasView): "fit" | CanvasMover {
-  return view.fitted ? "fit" : (view.movedBy ?? "reader");
-}
-
 /**
  * The view moved by a distance. A move of the reader, a drag or a scroll,
  * leaves Fit and makes the view the reader's. A move of the host leaves Fit
- * too, and keeps a view that the reader moved as the reader's.
+ * too, and keeps a view that the reader placed as the reader's.
  */
 export function panView(
   view: CanvasView,
@@ -267,13 +261,10 @@ export function panView(
   dy: number,
   by: CanvasMover,
 ): CanvasView {
-  const moved = {
-    fitted: false,
+  return {
+    placedBy: view.placedBy === "reader" ? "reader" : by,
     x: view.x + dx,
     y: view.y + dy,
     zoom: view.zoom,
   };
-  return by === "host" && viewPlacer(view) !== "reader"
-    ? { ...moved, movedBy: "host" }
-    : moved;
 }

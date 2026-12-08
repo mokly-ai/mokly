@@ -38,7 +38,6 @@ import {
   type CanvasRect,
   type CanvasView,
   type FitAlign,
-  viewPlacer,
 } from "./canvas-view.js";
 
 /** What the host can ask of the canvas, such as from its keys or a dock. */
@@ -91,7 +90,7 @@ export interface CanvasKeptView {
 }
 
 /** The view before the stage is measured; the first measurement fits it. */
-export const UNMEASURED: CanvasView = { fitted: true, x: 0, y: 0, zoom: 1 };
+export const UNMEASURED: CanvasView = { placedBy: "fit", x: 0, y: 0, zoom: 1 };
 
 /**
  * The view that a section opens in: the kept view when the reader moved it
@@ -106,7 +105,7 @@ function openedView(
 ): CanvasView {
   // A copy is a new view, so the host hears of it with the new section.
   return kept &&
-    viewPlacer(kept.view) === "reader" &&
+    kept.view.placedBy === "reader" &&
     sameExtent(kept.extent, extent)
     ? { ...kept.view }
     : fitView(extent, stage, align);
@@ -274,7 +273,7 @@ export function useCanvasView(
     setView((current) =>
       opened
         ? openedView(left, extent, stage, align)
-        : current.fitted
+        : current.placedBy === "fit"
           ? fitView(extent, stage, align)
           : current,
     );
