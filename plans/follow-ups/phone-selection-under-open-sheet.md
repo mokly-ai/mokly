@@ -357,13 +357,19 @@
     there, of 2026-12-04, sets which copy of an instance the page scroll of
     the section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md`
     targets.
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same rules. Its option C checks the phone sheet rules of the mockups
-    over every artboard, and those rules follow C here, which Cal chose on
-    2026-12-04. Milestone 30 of `plans/element-inspection.md` redrew the
-    artboards under C here, and on 2026-12-05 it drew the two failed story
-    states under Cal's answer A to `selection-taller-than-sheet-strip.md`.
-    That item stays open.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same rules. Its option C was a check of the
+    phone sheet rules of the mockups over every artboard, and those rules
+    follow C here, which Cal chose on 2026-12-04. Cal chose its option B on
+    2026-12-06, one check of the Layers mark over every Inspect copy, and did
+    not take C. So no check covers the phone sheet rules over every artboard.
+    The phone artboards were redrawn under C here on 2026-12-04, in commit
+    `bd1864499`, and the two failed story states on 2026-12-05, in commit
+    `cc947dc3c`, under Cal's answer A to
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`. The browser case
+    `tests/browser/design_sheet_pan_cases.ts` checks only the states that its
+    table names, so a new phone artboard can draw a selection under the sheet
+    while every check passes.
   - [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md):
     the same links. The saved state
     `design/canvas/layers/default/highlight-nested-closed` of this item

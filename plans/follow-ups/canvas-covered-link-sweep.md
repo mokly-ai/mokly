@@ -57,11 +57,13 @@
   - [row-link-press-sweep.md](row-link-press-sweep.md): the same kind of
     sweep, with `document.elementFromPoint`, for the row links of the cloud
     drawings. One answer can settle both.
-  - [design-catalogue-rule-checks.md](design-catalogue-rule-checks.md): the
-    same kind of fix. That item asks which rules of the design mockups get
-    one check over every artboard, and B here is such a check for the live
-    page links of Browse. Both wait for the user's approval of a test for
-    the class, and neither answer depends on the other.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same kind of fix. That item asked which rules
+    of the design mockups get one check over every artboard, and B here is
+    such a check for the live page links of Browse. Cal chose its option B on
+    2026-12-06, one check of the Layers mark over every Inspect copy, and his
+    approval covers only that check. So B here still waits for the user's
+    approval of a test for the class. Neither answer depends on the other.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same label places. B here checks each visible page link that no
     highlight label covers, and the label places of Cal's answer C of

@@ -12,7 +12,7 @@
     counts an `a` element as a focus stop only when it has an `href`.
   - `tests/helpers/design_rules.ts:87` and `:90`, where `linkViolations` uses
     `focusStop`.
-  - `tests/design_catalogue.test.ts:236`, the test "no design keyboard stop
+  - `tests/design_catalogue.test.ts:239`, the test "no design keyboard stop
     opens nothing".
   - `tests/design_link_rule.test.ts:16`, the test "design views reject
     unmarked external hrefs", which builds its catalogue from a parsed
@@ -50,7 +50,7 @@
     `docs/protocol/mokly-design-component-library.md:128-131` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
   - `keyboardStopViolations` checks each served design screen. The test at
-    `tests/design_catalogue.test.ts:236` runs it over one Serve of the example.
+    `tests/design_catalogue.test.ts:239` runs it over one Serve of the example.
   - It reports each enabled `button`. Its second branch reports each element with a
     `tabindex` other than `-1`, but only when the element is not an `a`. So it
     skips each `a` element, also one without `href`.
@@ -70,7 +70,7 @@
     `ServedCatalogue` from a parsed snippet, with no Serve, so a regression
     case can do the same. That file has 57 lines, so a second hand-made
     catalogue fits beside it, and it needs no shared builder or file of its
-    own. `tests/design_catalogue.test.ts` has 296 lines, and the repository
+    own. `tests/design_catalogue.test.ts` has 299 lines, and the repository
     gate caps a changed TypeScript file at 300 lines.
 - **Problem:** The keyboard-stop check skips each `a` element. An anchor
   without `href` that `tabindex="0"` makes focusable is a keyboard stop that
@@ -125,6 +125,18 @@
     `docs/protocol/mokly-design-links.md`. Its option D draws the controls of
     the dock as pictures in a desktop render. B here then checks that such a
     picture takes no keyboard stop. They do not conflict.
+  - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same files.
+    Its option C moves `withAncestors` out of
+    `tests/helpers/design_accessibility.ts` into `tests/helpers/html.ts`, and
+    the private `hasClass` of `tests/helpers/design_rules.ts` to a shared
+    one. B here adds a function for a link to the accessibility helper and
+    changes `keyboardStopViolations`. The changes touch different functions
+    and do not conflict.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: the same test
+    file. `tests/design_catalogue.test.ts` has 299 of its 300 lines. B here
+    changes an existing check, and its regression case goes in
+    `tests/design_link_rule.test.ts`, so it needs no room there. The two
+    items do not conflict.
 - **Recommendation:** B. It closes the gap in both checks at the effort of A,
   and it keeps the native controls that the contract allows.
 - **Action:** fix after merge, apply B, because the check is outside the diff

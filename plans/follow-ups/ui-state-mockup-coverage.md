@@ -24,6 +24,8 @@
 - **Left out:** None.
 - **Wider fix:** B. It detects the class; no structural fix stops a deletion.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/design-catalogue-rule-checks.md`: the same test file. Its options add checks over the whole catalogue in `tests/design_catalogue.test.ts`, which has 296 lines of its 300-line cap, so a new check of either item goes into a helper or a new file.
+- **Related:**
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), deleted on 2026-12-07: the same test file. Its options proposed checks over the whole catalogue. It said that `tests/design_catalogue.test.ts` is near its 300-line cap, so a new check goes into a helper under `tests/helpers/` or into a new file. Cal chose its option B on 2026-12-06, one check of the Layers mark over every Inspect copy of the design mockups. That check, `layersMarkViolations`, is in the helper `tests/helpers/design_layers_marks.ts`, and the test file runs it over its one served build of the example. A new check of this item goes into a helper or a new file too. Cal approved only the Layers mark check, so B here still needs the user's approval.
+  - [design-catalogue-test-at-line-cap.md](design-catalogue-test-at-line-cap.md): room in the same test file. `tests/design_catalogue.test.ts` has 299 of its 300 lines, so a new test for B here fails the file-length gate. Under option D of that item, the check of B adds a row to a table of design checks and no line to the test file. Neither answer depends on the other.
 - **Recommendation:** C. It also stops copy drift, and it needs no new gate.
 - **Action:** ask the user, because B adds a new gate and C changes how every state mockup is built.
