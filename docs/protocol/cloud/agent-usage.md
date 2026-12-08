@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No caller charges the pools yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds the rules of billing the overage, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [spent minutes mockups milestone](../../../plans/agents-panel.md#milestone-39-mockups-of-spent-session-minutes) draws the Team spent notice and the spent notice before a send, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
+Status: No caller charges the pools yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [spent minutes mockups milestone](../../../plans/agents-panel.md#milestone-39-mockups-of-spent-session-minutes) draws the Team spent notice and the spent notice before a send, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -109,6 +109,10 @@ login pays for a turn.
   left out, because the cost of a turn varies about 100 times between models.
   Unlimited use under fair-use rules was left out, because nothing then
   bounds the cost.
+- A turn that Mokly stops when the workspace's sandbox time ends ends in the
+  log with "This turn stopped when the session minutes ran out.". A turn that
+  Mokly stops at spent Mokly credits ends with "This turn stopped when the
+  Mokly credits ran out.".
 
 ## The Minutes Refusal
 
@@ -119,9 +123,10 @@ login pays for a turn.
 - Its data gives the plan whose pool is spent, the time at which that pool
   resets, and the session minutes that the pool includes.
 - It comes after the permission check and, on a start, the `plan-required`
-  check, and before every
-  later refusal, as [Routes](./agent-sessions.md#routes) says. So a spent
-  pool refuses before the limit of two and before a missing login.
+  check of [Routes](./agent-sessions.md#routes). It comes before every later
+  refusal, such as the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) and the
+  refusal of a message that no login can run. A stop never gets it.
 - While a workspace gets no new sandbox time, the read of one of its projects
   gives these three facts as its spent fact, `agentMinutesSpent`, to each
   reader who can start agent branches there. The spent fact is null for every
