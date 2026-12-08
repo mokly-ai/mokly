@@ -6,7 +6,7 @@
   branch `calummoore/storybook-track-e-storybook-folders-87sk`.
 - **Location:** `crates/mokly-render/src/edit_plans.rs:25-43`,
   `ResolutionSettings` and its `From<&Bundle>` conversion, the key of a kept
-  plan record. `docs/protocol/mokly-sidecar-plans.md:84-94`, the rule for that
+  plan record. `docs/protocol/mokly-sidecar-plans.md:82-92`, the rule for that
   key and its decision. `crates/mokly-sidecar/src/bundle_params.rs:19`, `:23`,
   and `:43`, the `vite`, `vite_inputs`, and `instance_name_props` fields of the
   bundle settings. The line numbers of this item are those of the working
@@ -49,43 +49,48 @@
     cannot change the target of a planned import. It rejects a key of every
     bundle setting except the evaluation digest, because an added catalogue
     entry then finds no record while every recorded input stays unchanged
-    (`docs/protocol/mokly-sidecar-plans.md:92-94`).
+    (`docs/protocol/mokly-sidecar-plans.md:88-92`).
   - The code keys a record only by `moduleResolution`, `sourceRoot`,
     `configurationDirectory`, and `repositoryRoots`.
   - Serve stores a record only from a compile in `Full` capture, at
-    `crates/mokly-render/src/bundle_attempt.rs:46-54`. So it stores records
+    `crates/mokly-render/src/bundle_attempt.rs:47-56`. So it stores records
     only before it publishes its head
     (`crates/mokly-cli/src/serve_services.rs:227-231`,
     `crates/mokly-cli/src/entry_serve.rs:237`). Each later edit compile looks
-    up the record of its resolution settings, at `bundle_attempt.rs:64-79`.
+    up the record of its resolution settings, at `bundle_attempt.rs:65-80`.
     The serialized settings of each record count against the 8 MiB bound of
     the kept records, at `edit_plans.rs:74`.
   - A Vite request goes to `ViteCompiler.bundle` without the plan, at
     `packages/mokly/src/sidecar/session.ts:131-132`. Only the esbuild path gets
     the plan, at `:144`. A Vite result carries no plan, at
-    `packages/mokly/src/sidecar/vite-compiler.ts:109`, so Serve stores no
+    `packages/mokly/src/sidecar/vite-compiler.ts:115`, so Serve stores no
     record from a Vite compile. The items
     `plans/follow-ups/plan-names-first-at-every-bound.md` and
     `plans/follow-ups/vite-recipe-shared-module-copies.md` record the same
     fact.
   - `viteInputs` is absent without the Vite adapter, at
     `crates/mokly-render/src/bundle_inputs.rs:22-25`. Its fields are
-    `rebuildFiles`, `storybookFolders`, `entryFolders`, `config`, and
-    `baseEnv`, at `crates/mokly-sidecar/src/bundle_params.rs:70-92`.
-    `config` holds the optional file that `compiler.config` names.
-    `entryFolders` holds one row for each entry module, at
-    `bundle_inputs.rs:70-82`, and `storybookFolders` holds each distinct
-    Storybook folder of the roots once, in root order, at `:36-42`. The Vite
-    setup key keeps only `config` and `baseEnv` of these fields, at
-    `packages/mokly/src/sidecar/vite-context.ts:129-134`.
+    `rebuildFiles`, `config`, and `baseEnv`, at
+    `crates/mokly-sidecar/src/bundle_params.rs:80-94`. `rebuildFiles` lists
+    the repository files that a `rebuild` watch rule of the configuration
+    matches, without the configuration file, its authored inputs, and the
+    catalogue sources of the last Vite generation, at
+    `crates/mokly-graph/src/watch_rules.rs:43-60` and `:146-157`. So it
+    changes when such a file is added or removed. `config` holds the optional
+    file that `compiler.config` names. `baseEnv` selects the dotenv sources of
+    a setup against a base extraction. The Vite setup key keeps `config` and
+    `baseEnv` and leaves out `rebuildFiles`, at
+    `packages/mokly/src/sidecar/vite-context.ts:132-140`.
   - `instanceNameProps` reaches only `resolveInstanceId`, at
     `packages/mokly/src/sidecar/story-use-instance.ts:70`, so it cannot change
     an import target.
-  - The configuration parts work of 2026-12-03 replaces the `renderer` and
+  - On 2026-12-08 the configuration parts work deleted the `renderer` and
     `storybookFolders` bundle settings, and the `entryFolders` and
     `storybookFolders` fields of `viteInputs`. In their place, the `bundle`
-    request lists the parts, each with its base folder, renderer, and
-    Storybook folder, and maps each entry module and stories file to its part.
+    request lists the parts in `parts`, each a `BundlePart` with its renderer,
+    its Storybook folder, and its base folder `dir`, and maps each entry
+    module and stories file to its part in `fileParts`, at
+    `crates/mokly-sidecar/src/bundle_params.rs:30-39` and `:54-78`.
     The `vite` bundle setting stays one setting for the whole catalogue,
     because the `compiler` field is catalogue-wide. The page already counts
     the parts and the part of each file among the settings that the key leaves
@@ -112,20 +117,22 @@
     `instanceNameProps`, and it changes no output today, because a Vite compile
     ignores a plan. The added key bytes count against the 8 MiB bound of the
     kept records. The whole `viteInputs` must not enter the key, because its
-    `entryFolders` changes with each added entry module. Effort: Small.
+    `rebuildFiles` changes with each added or removed file that a `rebuild`
+    watch rule matches, and that list cannot change an import target, so the
+    Vite setup key leaves it out too. Effort: Small.
   - **C.** Key the record by every bundle setting except the ones that the page
     lists, as the page says, so also by `instanceNameProps` and the whole
     `viteInputs`. Cost: after an edit of `instanceNameProps`, every later edit
     of that Serve session finds no record, because Serve stores records only
-    before it publishes its head. Under the Vite adapter, an added entry module
-    also changes the key, which the decision in force rejects, but a Vite
-    compile ignores a plan anyway. Effort: Small.
+    before it publishes its head. Under the Vite adapter, an added or removed
+    file that a `rebuild` watch rule matches also changes the key through
+    `rebuildFiles`, but a Vite compile ignores a plan anyway. Effort: Small.
   - **D.** Apply A, and build the key in `From<&Bundle>` with an exhaustive
     destructuring of `Bundle`, which names each field as a key field or a
     left-out field. A new bundle setting then fails to compile until someone
     places it, as `setupFields` places each bundle setting for the Vite setup
     key with `satisfies Record<keyof BundleParams, boolean>`, at
-    `packages/mokly/src/sidecar/vite-context.ts:114-128`. Cost: as A. Effort:
+    `packages/mokly/src/sidecar/vite-context.ts:118-131`. Cost: as A. Effort:
     Small.
 - **Left out:** A key of every bundle setting except the evaluation digest,
   because the decision in force rejected it: an added catalogue entry then
@@ -137,8 +144,10 @@
   the four key fields were every bundle setting that the page did not leave
   out. #664, commit `e7631becf`, added `vite`, `viteInputs`, and
   `instanceNameProps` to the bundle settings, but not to the key or to the
-  left-out list. `packages/mokly/src/sidecar/vite-context.ts:114-128` already
-  classifies each bundle setting for the Vite setup key.
+  left-out list. On 2026-12-08 the configuration parts work added `parts` and
+  `fileParts`, which the page leaves out and the code key does not hold, so
+  they changed neither side. `packages/mokly/src/sidecar/vite-context.ts:118-131`
+  already classifies each bundle setting for the Vite setup key.
 - **Related:**
   - `plans/follow-ups/plan-names-first-at-every-bound.md`: the same code.
     `Records::insert` counts the resolution settings with each record against
@@ -150,8 +159,8 @@
     adds to that start cost.
 - **Recommendation:** D. The code shows that none of the three settings can
   change a planned import target today, and the destructuring keeps the page
-  and the key aligned when the configuration parts work adds its bundle
-  settings.
+  and the key aligned when a later change adds a bundle setting, as the
+  configuration parts work added `parts` and `fileParts`.
 - **Action:** ask the user, because A, B, and D change the key rule in force on
-  `docs/protocol/mokly-sidecar-plans.md:84-89`, and no user decision covers
+  `docs/protocol/mokly-sidecar-plans.md:82-87`, and no user decision covers
   that change.
