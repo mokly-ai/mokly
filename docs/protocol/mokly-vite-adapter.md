@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: Each graph still runs one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the graph of its setup. A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests the supported range `^8.1.6` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests the supported range `^8.1.6` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite

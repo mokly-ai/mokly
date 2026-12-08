@@ -1,7 +1,5 @@
 # HTML Components
 
-Status: Under the Vite adapter, one renderer still wraps the components of every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) renders each JavaScript component with the renderer of its own part in the Vite graphs.
-
 ## Purpose And Boundary
 
 An HTML component is one `.component.html` file: front matter that declares

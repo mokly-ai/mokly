@@ -1,6 +1,6 @@
 # Sidecar Module Sources
 
-Status: The virtual entry of a Vite graph still imports one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) defers the renderer of each part in the Vite graphs. A context still prepares one PostCSS module. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) prepares the module of each part.
+Status: A context still prepares one PostCSS module. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) prepares the module of each part.
 
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots

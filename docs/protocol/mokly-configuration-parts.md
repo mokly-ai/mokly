@@ -1,6 +1,6 @@
 # Configuration Parts
 
-Status: The renderer of a part wraps the renders of the part only on the esbuild path, and the render keys and the renderer stylesheets still use one renderer for every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) and [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) build the renderer of each part. The parts do not have their own PostCSS module yet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
+Status: The render keys and the renderer stylesheets still use one renderer for every part. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) gives them the renderer of each part. The parts do not have their own PostCSS module yet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
 
 This page continues the [configuration contract](./mokly-configuration.md). A
 part is one product of a catalogue, such as a site, an app, or a component

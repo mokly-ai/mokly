@@ -1,6 +1,6 @@
 # @mokly/mokly
 
-Status: Under the Vite adapter, one renderer still wraps the renders of every part, and the parts do not have their own PostCSS module and Vite setup yet. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) builds the renderer of each part in the Vite graphs, [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part, and [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own Vite setup, selects React with the setup of the first part, and calls the optional setup file with `setupFolder`.
+Status: The parts do not have their own PostCSS module and Vite setup yet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part, and [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own Vite setup, selects React with the setup of the first part, and calls the optional setup file with `setupFolder`.
 
 `@mokly/mokly` is the Mokly command-line tool and authoring API. Mokly turns
 product screens into a searchable static catalogue. A screen is an HTML file

@@ -1,7 +1,5 @@
 # Rendering And Document Assembly
 
-Status: Under the Vite adapter, one renderer still wraps the renders of every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) wraps each render with the renderer of its part in the Vite graphs.
-
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer modules,
 and document assembly. The

@@ -2413,31 +2413,68 @@ Files: `packages/mokly/src/sidecar/{vite-entries,bundle-entry,vite-fetch,vite-gr
 
 A graph runs the renderer of each part whose entries it compiles.
 
-- [ ] Defer the renderer of each such part in the graph's virtual entry. Record
+- [x] Defer the renderer of each such part in the graph's virtual entry. Record
       one renderer state for each renderer in each graph. A replay loads a
       renderer only when an entry of its part in that graph exports a screen or
       a component.
-  - [ ] Under answer B of Decision 3, a graph whose part names a renderer
+  - [x] My call of 2026-12-08: "each such part" is each part whose entry
+        modules or stories files compile in the graph, as the virtual entry
+        rule of `mokly-vite-adapter.md` says. A state belongs to a renderer
+        module, so two parts that name one module share one deferred import
+        and one state. A renderer that a graph does not defer has no state, so
+        the state `absent` goes.
+  - [x] My call of 2026-12-08: the one graph of a single setup imports the
+        renderer of each part and defers none, as the esbuild path does,
+        because `mokly-vite-adapter-setups.md` says that the one graph
+        compiles every renderer, and `mokly-vite-adapter.md` defers renderers
+        only in a folder graph. A renderer that does not compile then fails
+        the bundle, as before.
+  - [x] Under answer B of Decision 3, a graph whose part names a renderer
         also compiles that renderer for its CSS when the graph renders only
         stories of the part (`vite-entries.ts:47`).
+    - [x] My call of 2026-12-08: the replay of a graph also fails with the
+          `bundle-failed` message of a failed renderer when the graph renders
+          a story of the renderer's part, because under answer B the story
+          documents of the part need the CSS of that renderer. A graph that
+          compiles only the pages of the part ignores the failure.
   - [ ] Under answer E of Decision 6, the graph of a part also compiles the
         part's renderer for its CSS when a screen or component document of the
         part without React content links the copy of that graph, also when no
         screen or component of the part renders in that graph
         (`vite-entries.ts:47`).
-- [ ] Render each screen and component with its part's renderer in its graph.
-- [ ] Read the state of each renderer in the core. Keep the first part's
+    - [x] A part with an entry module or a stories file: the graph of its
+          files compiles its renderer, also when the graph renders no screen
+          and no component of the part, such as a graph with only its pages.
+    - [ ] A part without an entry module and without a stories file, such as
+          a part with only HTML entries. Open: no file of the part compiles,
+          and the `bundle` request does not name the Storybook folder of a
+          part, so the sidecar cannot find the graph of such a part. The
+          first TODO of Milestone 10 adds that folder to the request.
+- [x] Render each screen and component with its part's renderer in its graph.
+- [x] Read the state of each renderer in the core. Keep the first part's
       renderer for routes until Milestone 8.
-- [ ] Delete the renderer state of C32 for Vite graphs.
-- [ ] Test: under the Vite adapter, two parts that name one Storybook folder
+  - [x] My call of 2026-12-08: a core folder graph has the renderer of
+        `ResolvedConfig::renderer` when the state of that module in the graph
+        is ready. A graph without it gets no renderer route and no renderer
+        closure in its keys, as a graph without a renderer did before. So the
+        keys of a screen of another part hold no renderer closure until
+        Milestone 8.
+- [x] Delete the renderer state of C32 for Vite graphs.
+- [x] Test: under the Vite adapter, two parts that name one Storybook folder
       and two renderers each wrap their own screens. Break: the graph runs one
       renderer for both parts.
-- [ ] Test: under the Vite adapter with two setups, a part with only stories
+  - [x] In `tests/sidecar_vite_part_renderers.test.ts`, with one setup and
+        with two setups, also for a component of the second part.
+- [x] Test: under the Vite adapter with two setups, a part with only stories
       has a renderer that its own setup cannot compile, and the build fails
       with `bundle-failed`. Break: the build passes, because the story-only
       graph does not compile the renderer.
-- [ ] Update the README of `packages/mokly/src/sidecar`.
-- [ ] Remove or narrow each status line that links this milestone.
+  - [x] In `tests/sidecar_vite_folder_graph_renderer.test.ts`, as a case of
+        the test of renderer failures in folder graphs.
+- [x] Update the README of `packages/mokly/src/sidecar`.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/config-parts/m7/`.
 
 ## Milestone 8: Renderer of each part in keys and renderer stylesheets
 

@@ -1,7 +1,5 @@
 # Mokly Public Authoring Contract
 
-Status: Under the Vite adapter, one renderer module still wraps the React screens of every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) wraps each screen with the renderer of its own part in the Vite graphs.
-
 ## Public Authoring API
 
 Mokly has two authoring forms. HTML screens, HTML components, HTML pages, and
