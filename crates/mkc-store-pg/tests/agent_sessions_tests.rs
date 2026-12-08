@@ -17,6 +17,15 @@ mod notices;
 #[path = "agent_sessions/notice_cases.rs"]
 mod notice_cases;
 
+#[path = "agent_sessions/branch_read_tests.rs"]
+mod branch_read_tests;
+
+#[path = "agent_sessions/github_notices.rs"]
+mod github_notices;
+
+#[path = "agent_sessions/github_notice_cases.rs"]
+mod github_notice_cases;
+
 use self::support::{run, time};
 
 #[test]

@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_config::settings::Settings;
+use mkc_github_interface::pull_requests::UserPullRequests;
 use mkc_publications::build_check_rerequests::BuildCheckRerequests;
 use mkc_publications::build_check_worker::BuildCheckDelivery;
 use mkc_publications::build_head::DatabaseBuildHeadRecorder;
@@ -37,6 +38,8 @@ pub(crate) struct GitHubServices {
     pub(crate) build_api: Option<Arc<dyn BuildsApi>>,
     pub(crate) build_worker: Option<Arc<dyn BuildWorker>>,
     pub(crate) reconciler: Option<Arc<dyn BuildReconciler>>,
+    /// The members' pull request create, present with the GitHub settings.
+    pub(crate) user_pull_requests: Option<Arc<dyn UserPullRequests>>,
 }
 
 pub(crate) trait GitHubComposer {
@@ -85,6 +88,7 @@ impl GitHubComposer for GitHubComposition {
                 locations: publishing.locations.clone(),
                 configured: settings.builds.is_some(),
             })),
+            user_pull_requests: Some(providers.user_pull_requests),
             ..GitHubServices::default()
         };
         if let Some(builds) = &settings.builds {

@@ -22,6 +22,7 @@ use crate::check_runtime::CheckDelivery;
 use crate::dispatch::Dispatcher;
 use crate::error::Result;
 use crate::github_providers::{GitHubProviderFactory, SystemGitHubProviderFactory};
+use crate::github_token_source::GitHubTokenSource;
 use crate::github_worker::worker::DeliveryWorker;
 use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
@@ -76,6 +77,11 @@ pub struct ConfiguredApplicationFactory {
     pub live_clock: Arc<dyn LiveClock>,
     /// Worker loop pauses; production uses the defaults.
     pub intervals: WorkerIntervals,
+    /// The source of a fresh token of a member's kept GitHub grant, for Open
+    /// pull request. Open pull request also needs the GitHub settings and the
+    /// gateway. Production has no source yet, so the route answers
+    /// `operation-unavailable` until the gateway gives one.
+    pub github_tokens: Option<Arc<dyn GitHubTokenSource>>,
 }
 
 pub(crate) struct ApiApplication {
@@ -114,6 +120,7 @@ impl Default for ConfiguredApplicationFactory {
             live_event_kinds: &[],
             live_clock: Arc::new(TokioLiveClock),
             intervals: WorkerIntervals::default(),
+            github_tokens: None,
         }
     }
 }

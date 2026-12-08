@@ -5,8 +5,14 @@
 mod access_tests;
 mod admission_tests;
 mod branch_tests;
+mod fixture_starts;
 mod log_tests;
 mod minutes_tests;
+mod pull_request_doubles;
+mod pull_request_interim_tests;
+mod pull_request_refusal_tests;
+mod pull_request_support;
+mod pull_request_tests;
 mod runtime;
 pub(crate) mod seed;
 mod start_branch_tests;

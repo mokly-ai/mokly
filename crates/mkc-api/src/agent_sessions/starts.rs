@@ -15,7 +15,7 @@ use crate::payload::{Payload, Reply};
 use super::admission::can_start;
 use super::input::CreateAgentBranch;
 use super::names::branch_name;
-use super::reads::session;
+use super::reads::{branch_read, session};
 use super::service::ProjectMember;
 use super::views::AgentBranchCreated;
 
@@ -63,6 +63,7 @@ impl ProjectMember<'_> {
             }
         };
         let session = self.first_message(queries, actor, branch.id, &input.message, creation)?;
+        let branch = branch_read(queries, self.project().id, branch.id)?;
         Ok(Reply::created(Payload::AgentBranchCreated(
             AgentBranchCreated {
                 branch: branch.into(),

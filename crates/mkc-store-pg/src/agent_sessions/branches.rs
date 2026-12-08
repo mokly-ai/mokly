@@ -1,16 +1,27 @@
 //! Project-scoped agent branch insertion and reads.
+//!
+//! The branch read joins the project's linked repository in one statement:
+//! the stored tip of the branch's name, and the chosen pull request whose
+//! head is the branch and whose head and base repositories are the linked
+//! repository. `github_pull_requests_head_ref` serves the pull request
+//! lookup, and the primary key of `github_branches` serves the tip.
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use diesel::sql_types::{self, BigInt, Bool, Bytea, Nullable, Text};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
-use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor};
-use mkc_store_interface::error::{ErrorResultExt, Result};
+use mkc_store_interface::agent_sessions::{
+    AgentBranch, AgentBranchRead, BranchPullRequest, FirstSession, SessionActor,
+};
+use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
-#[derive(Queryable, Selectable)]
+use super::row::InvalidRecord;
+
+#[derive(Queryable, QueryableByName, Selectable)]
 #[diesel(table_name = agent_branches)]
 struct Row {
     id: Uuid,
@@ -36,6 +47,57 @@ impl From<Row> for AgentBranch {
             created_at: row.created_at,
         }
     }
+}
+
+/// A branch row with the GitHub columns of its read.
+#[derive(QueryableByName)]
+struct ReadRow {
+    #[diesel(embed)]
+    branch: Row,
+    #[diesel(sql_type = Bool)]
+    on_github: bool,
+    #[diesel(sql_type = Nullable<BigInt>)]
+    pull_number: Option<i64>,
+    #[diesel(sql_type = Nullable<Bool>)]
+    pull_open: Option<bool>,
+    #[diesel(sql_type = Nullable<Bool>)]
+    pull_merged: Option<bool>,
+    #[diesel(sql_type = Nullable<Text>)]
+    repository: Option<String>,
+}
+
+impl ReadRow {
+    fn dto(self) -> Result<AgentBranchRead> {
+        let pull_request = match (
+            self.pull_number,
+            self.pull_open,
+            self.pull_merged,
+            self.repository,
+        ) {
+            (None, _, _, _) => None,
+            (Some(number), Some(open), Some(merged), Some(repository)) => Some(BranchPullRequest {
+                number,
+                open,
+                merged,
+                repository,
+            }),
+            _ => return Err(Error::internal(InvalidRecord)),
+        };
+        Ok(AgentBranchRead {
+            branch: self.branch.into(),
+            on_github: self.on_github,
+            pull_request,
+        })
+    }
+}
+
+/// The title and the first message body of a branch's oldest session.
+#[derive(QueryableByName)]
+struct FirstSessionRow {
+    #[diesel(sql_type = Nullable<Text>)]
+    title: Option<String>,
+    #[diesel(sql_type = Nullable<Bytea>)]
+    body: Option<Vec<u8>>,
 }
 
 pub(super) fn insert(queries: &mut PgQueries<'_>, branch: &AgentBranch) -> Result<bool> {
@@ -69,4 +131,52 @@ pub(super) fn get(
         .optional()
         .context("read project agent branch")?
         .map(Into::into))
+}
+
+pub(super) fn read(
+    queries: &mut PgQueries<'_>,
+    project: ProjectId,
+    id: Uuid,
+) -> Result<Option<AgentBranchRead>> {
+    diesel::sql_query(include_str!("branch_read.sql"))
+        .bind::<sql_types::Uuid, _>(project.0)
+        .bind::<sql_types::Uuid, _>(id)
+        .get_result::<ReadRow>(queries.connection)
+        .optional()
+        .context("read project agent branch with its GitHub facts")?
+        .map(ReadRow::dto)
+        .transpose()
+}
+
+pub(super) fn first_session(
+    queries: &mut PgQueries<'_>,
+    branch: Uuid,
+) -> Result<Option<FirstSession>> {
+    let row = diesel::sql_query(
+        "SELECT s.title, m.body FROM agent_sessions s
+         LEFT JOIN LATERAL (
+             SELECT messages.body FROM agent_session_events e
+             JOIN agent_session_messages messages
+               ON messages.session_id = e.session_id AND messages.id = e.message_id
+             WHERE e.session_id = s.id AND e.kind = 'message'
+             ORDER BY e.sequence LIMIT 1
+         ) m ON true
+         WHERE s.agent_branch_id = $1
+         ORDER BY s.created_at, s.id LIMIT 1",
+    )
+    .bind::<sql_types::Uuid, _>(branch)
+    .get_result::<FirstSessionRow>(queries.connection)
+    .optional()
+    .context("read the first session of an agent branch")?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let message = match row.body {
+        Some(body) => Some(String::from_utf8(body).context("decode first agent session message")?),
+        None => None,
+    };
+    Ok(Some(FirstSession {
+        title: row.title,
+        message,
+    }))
 }

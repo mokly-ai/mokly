@@ -101,6 +101,7 @@ fn router(
     factory.dispatcher = Arc::new(ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        pull_requests: None,
         agent_logins: None,
         auth: Arc::new(AuthService {
             store: Arc::new(Unimock::new(())),

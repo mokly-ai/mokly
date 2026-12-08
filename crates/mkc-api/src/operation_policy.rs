@@ -30,6 +30,7 @@ impl Operation {
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
                 | Self::StopAgentSessionTurn
+                | Self::OpenAgentBranchPullRequest
                 | Self::ListStartBranches
         )
     }

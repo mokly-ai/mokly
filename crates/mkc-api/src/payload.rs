@@ -9,7 +9,8 @@ use utoipa::ToSchema;
 use crate::agent_logins::views::AgentLoginView;
 use crate::agent_sessions::start_branches::StartBranchView;
 use crate::agent_sessions::views::{
-    AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
+    AgentBranchCreated, AgentBranchPullRequestView, AgentBranchView, AgentSessionEvent,
+    AgentSessionView,
 };
 use crate::billing::agent_pool::AgentPool;
 use crate::billing::views::{Billing, HostedSession};
@@ -56,6 +57,8 @@ pub(crate) enum Payload {
     BuildLog(Log),
     AgentBranch(AgentBranchView),
     AgentBranchCreated(AgentBranchCreated),
+    /// The pull request that Open pull request opened.
+    AgentBranchPullRequest(AgentBranchPullRequestView),
     AgentSession(AgentSessionView),
     AgentSessions(Page<AgentSessionView>),
     AgentSessionEvent(AgentSessionEvent),

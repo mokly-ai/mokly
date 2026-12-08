@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The start makes each branch name, because no route proposes one yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start, the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) Open pull request, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the hidden tabs, the session titles and the proposed branch name.
+Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The start makes each branch name, because no route proposes one yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the hidden tabs, the session titles and the proposed branch name.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -160,20 +160,30 @@ A turn is one message of a session's starter and Claude's work on it.
 
 ## Open Pull Request
 
+- An agent branch is on GitHub while the newest push that Mokly stored for its
+  name left a commit on the branch. Only the pushes to the project's linked
+  repository count. A push that deletes the branch ends this state.
 - Once the agent branch is on GitHub, the branch line of the Agent tab offers
   **Open pull request**. Each member who can add a session to the branch can
   press it.
 - Open pull request opens the agent branch's pull request into its start
   branch, as [GitHub App requests](./github-app-requests.md#open-pull-request)
   says.
-- The branch line links to any open pull request of the agent branch, also
-  one that Claude opens with `gh`.
 - The start branch is the base, because the New branch dialog offers no other
   target.
 - The pull request carries only the commits that Claude pushed.
 - Decision: a control in the branch line, rather than a pull request that
   Claude opens when asked, or a draft pull request after the first push, so
   that a member opens the pull request with one press and no turn.
+- The branch read gives one pull request of the agent branch, or none. Its
+  head is the agent branch in the project's linked repository, never in a
+  fork. It can be a pull request that Claude opened with `gh`.
+- The read gives an open pull request into the start branch first. Else it
+  gives the newest open pull request. Without an open pull request, it gives
+  the newest pull request of the branch.
+- The branch line links to the branch's pull request only while it is open,
+  as [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-agent-tab)
+  says.
 
 ## Notices
 
@@ -181,11 +191,11 @@ Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
 to the live sockets of their project. Only members hold a live socket, so these
 notices reach only the readers that the reads admit.
 
-| Kind            | Sent on                                                                                                          | `id`           | `sequence`                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
-| `agent-branch`  | A new agent branch, or a change to a column of the branch row that the branch read shows                         | The branch ID  | Always 0                     |
-| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence` | The session ID | The session's `lastSequence` |
-| `agent-event`   | A new event of a session                                                                                         | The session ID | The event's `sequence`       |
+| Kind            | Sent on                                                                                                                                              | `id`           | `sequence`                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
+| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
+| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                     | The session ID | The session's `lastSequence` |
+| `agent-event`   | A new event of a session                                                                                                                             | The session ID | The event's `sequence`       |
 
 A new event raises the session's `lastSequence` to the event's `sequence`. The
 `agent-event` notice carries that value, so the new event sends no
@@ -195,6 +205,18 @@ A new event raises the session's `lastSequence` to the event's `sequence`. The
 A `message` event takes its `body` from the stored message. The write that
 adds the event also stores the message. No write changes a stored message. So
 the `agent-event` notice covers the `body`.
+
+Mokly stores the pushes and the pull requests of GitHub, as
+[GitHub App](./github-app.md#event-handlers) says. A stored push or pull
+request sends an `agent-branch` notice for each agent branch whose read it
+changes. The pull request that
+[Open pull request](./github-app-requests.md#open-pull-request) stores also
+sends one.
+
+The branch read takes the link of the branch's pull request from the name of
+the project's repository. A rename of the repository sends no `agent-branch`
+notice. A reader of the branch sees the new link on its next read, as the
+[live channel](./live-channel.md#notices) says.
 
 The session read takes `branch` from the name of its agent branch. A change
 to that name sends an `agent-branch` notice but no `agent-session` notice. A

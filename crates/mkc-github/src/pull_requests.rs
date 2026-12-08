@@ -1,9 +1,10 @@
-//! PR read, review and diff-comment provider adapter.
+//! PR read, review, diff-comment and user-token create provider adapters.
 
+use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::error::{Error, Result};
 use mkc_github_interface::http::Method;
 use mkc_github_interface::pull_requests::{
-    Comment, Created, PullRequest, PullRequests, Review, State,
+    Comment, Created, NewPullRequest, PullRequest, PullRequests, Review, State, UserPullRequests,
 };
 
 use crate::client::{GitHub, json, repository_path};
@@ -71,6 +72,18 @@ impl PullRequests for GitHub {
             format!("{root}/comments"),
             json(comment)?,
         )?)
+    }
+}
+
+impl UserPullRequests for GitHub {
+    fn create(
+        &self,
+        token: &Secret,
+        repository: &str,
+        pull: &NewPullRequest,
+    ) -> Result<PullRequest> {
+        let path = format!("{}/pulls", repository_path(repository)?);
+        response::decode(self.user_send(token, Method::Post, path, json(pull)?)?)
     }
 }
 

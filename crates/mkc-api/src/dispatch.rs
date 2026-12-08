@@ -1,4 +1,5 @@
-//! Authentication and command dispatch, with an async handoff for preview sign-in.
+//! Authentication and command dispatch, with async handoffs for preview
+//! sign-in and Open pull request.
 
 use std::sync::Arc;
 
@@ -10,10 +11,12 @@ use thiserror::Error;
 
 use crate::action::Action;
 use crate::agent_logins::service::AgentLoginsApi;
+use crate::agent_sessions::pull_request::service::AgentPullRequests;
 use crate::agent_sessions::service::AgentSessionsApi;
 use crate::billing::service::BillingService;
 use crate::builds::service::BuildsApi;
 use crate::configuration::DispatchTarget;
+use crate::dispatch_outcome::DispatchOutcome;
 pub(crate) use crate::dispatch_request::{Request, WebhookHeaders};
 use crate::endpoints::{self, Endpoint};
 use crate::error::{ApiError, Result};
@@ -23,7 +26,7 @@ use crate::operation::Operation;
 use crate::pagination::Pagination;
 use crate::payload::{Payload, Reply};
 use crate::platform::service::Platform;
-use crate::preview_dispatch::{AdmittedPreview, PreviewHashSlots};
+use crate::preview_dispatch::PreviewHashSlots;
 use crate::publication_views::AccessGrantView;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
@@ -39,32 +42,14 @@ pub(crate) trait Dispatcher: Send + Sync {
     fn dispatch(&self, request: Request) -> Result<DispatchOutcome>;
 }
 
-/// The result of the first blocking phase of API dispatch.
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Ordinary requests usually return a reply, which fits inline without a new allocation."
-)]
-pub(crate) enum DispatchOutcome {
-    /// A response ready to send.
-    Reply(Reply),
-    /// An admitted password exchange that needs a hash permit.
-    Preview(AdmittedPreview),
-}
-
-impl DispatchOutcome {
-    pub(crate) async fn finish(self) -> Result<Reply> {
-        match self {
-            Self::Reply(reply) => Ok(reply),
-            Self::Preview(preview) => preview.finish().await,
-        }
-    }
-}
-
 pub(crate) struct ApiDispatcher {
     pub(crate) health: Arc<dyn HealthCheck>,
     pub(crate) builds: Arc<dyn BuildsApi>,
     pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
     pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
+    /// Open pull request, composed only with the GitHub settings, the gateway
+    /// and a GitHub token source.
+    pub(crate) pull_requests: Option<Arc<dyn AgentPullRequests>>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,
     pub(crate) platform: Arc<dyn Platform>,
@@ -83,6 +68,11 @@ impl Dispatcher for ApiDispatcher {
             return self
                 .dispatch_desktop_grant(request)
                 .map(DispatchOutcome::Reply);
+        }
+        if request.operation == Operation::OpenAgentBranchPullRequest {
+            return self
+                .admit_pull_request(request)
+                .map(DispatchOutcome::PullRequest);
         }
         match self.dispatch_target(request.operation.optional_configuration())? {
             DispatchTarget::GitHub(github) => {

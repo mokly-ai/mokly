@@ -34,6 +34,45 @@ pub struct AgentBranch {
     pub created_at: DateTime<Utc>,
 }
 
+/// An agent branch with the GitHub facts that its read shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentBranchRead {
+    /// The stored branch.
+    pub branch: AgentBranch,
+    /// Whether the newest tip that GitHub reported for the branch's name, in
+    /// the project's linked repository, names a commit.
+    pub on_github: bool,
+    /// The branch's pull request in the linked repository, if it has one.
+    pub pull_request: Option<BranchPullRequest>,
+}
+
+/// The pull request that an agent branch's read shows.
+///
+/// Its head is the branch, and both its head and its base repository are the
+/// project's linked repository. An open pull request comes first: the one
+/// into the start branch, then the highest number. Without an open one, the
+/// highest number comes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BranchPullRequest {
+    /// Repository-local pull request number.
+    pub number: i64,
+    /// Whether the pull request is open.
+    pub open: bool,
+    /// Whether the pull request was merged.
+    pub merged: bool,
+    /// The linked repository's current `owner/name`.
+    pub repository: String,
+}
+
+/// The title and the first message of an agent branch's first session.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FirstSession {
+    /// Model-generated session title, absent until the first turn names it.
+    pub title: Option<String>,
+    /// The text of the session's first message.
+    pub message: Option<String>,
+}
+
 /// Session facts captured when a member starts it.
 #[derive(Clone, Debug)]
 pub struct SessionStart {
@@ -123,6 +162,14 @@ pub trait AgentSessions {
     fn insert_agent_branch(&mut self, branch: &AgentBranch) -> Result<bool>;
     /// Read a branch by project and ID.
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>>;
+    /// Read a branch by project and ID, with the GitHub facts of its read.
+    fn agent_branch_read(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+    ) -> Result<Option<AgentBranchRead>>;
+    /// Read the oldest session of a branch, with its title and first message.
+    fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>>;
     /// Insert a session with an empty event log. The caller adds its first message atomically.
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()>;
     /// Read a session by project and ID.

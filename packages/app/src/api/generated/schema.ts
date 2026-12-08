@@ -857,6 +857,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-branches/{branchId}/pull-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the agent branch's pull request into its start branch with the reader's GitHub token. */
+        post: operations["openAgentBranchPullRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/start-branches": {
         parameters: {
             query?: never;
@@ -1343,10 +1360,28 @@ export interface components {
             creator: components["schemas"]["AgentSessionActor"];
             /** Format: date-time */
             createdAt: string;
+            /**
+             * @description Whether the newest tip that GitHub reported for the branch's name, in
+             *     the project's linked repository, names a commit.
+             */
+            onGitHub: boolean;
+            pullRequest: components["schemas"]["AgentBranchPullRequest"] | null;
         };
         AgentBranchCreated: {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
+        };
+        /** @description The pull request of an agent branch. */
+        AgentBranchPullRequest: {
+            /** Format: int64 */
+            number: number;
+            /** @enum {string} */
+            state: "open" | "closed" | "merged";
+            /**
+             * Format: uri
+             * @description The pull request on GitHub, with the repository's current name.
+             */
+            url: string;
         };
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
@@ -4847,6 +4882,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    openAgentBranchPullRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The opened pull request. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBranchPullRequest"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

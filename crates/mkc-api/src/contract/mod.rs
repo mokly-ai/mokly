@@ -2,6 +2,7 @@
 
 mod account;
 mod agent_logins;
+mod agent_pull_requests;
 mod agent_sessions;
 pub(crate) mod aliases;
 mod approvals;

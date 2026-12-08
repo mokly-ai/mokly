@@ -68,12 +68,7 @@ impl Action {
         bytes: &[u8],
         query: &str,
     ) -> Result<(ProjectId, Self)> {
-        let id = |name: &str| -> Result<Uuid> {
-            params
-                .get(name)
-                .and_then(|value| value.parse().ok())
-                .ok_or(ApiError::ValidationFailed)
-        };
+        let id = |name: &str| path_id(params, name);
         let project = id("projectId")?.into();
         let action = match operation {
             Operation::CreateAgentBranch if query.is_empty() => {
@@ -116,6 +111,29 @@ impl Action {
         };
         Ok((project, action))
     }
+}
+
+/// Read the project and the agent branch of Open pull request, which takes
+/// no body and no query.
+pub(crate) fn pull_request_target(
+    params: &HashMap<String, String>,
+    bytes: &[u8],
+    query: &str,
+) -> Result<(ProjectId, Uuid)> {
+    if !bytes.is_empty() || !query.is_empty() {
+        return Err(ApiError::ValidationFailed);
+    }
+    Ok((
+        path_id(params, "projectId")?.into(),
+        path_id(params, "branchId")?,
+    ))
+}
+
+fn path_id(params: &HashMap<String, String>, name: &str) -> Result<Uuid> {
+    params
+        .get(name)
+        .and_then(|value| value.parse().ok())
+        .ok_or(ApiError::ValidationFailed)
 }
 
 pub(crate) struct ListQuery {

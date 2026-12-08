@@ -6,8 +6,8 @@ use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
 use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::Plan;
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentSession, AgentSessions, SessionEvent, SessionEventKind, SessionKey,
-    SessionStart,
+    AgentBranch, AgentBranchRead, AgentSession, AgentSessions, FirstSession, SessionEvent,
+    SessionEventKind, SessionKey, SessionStart,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -33,6 +33,18 @@ impl AgentSessions for PgQueries<'_> {
 
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>> {
         branches::get(self, project, id)
+    }
+
+    fn agent_branch_read(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+    ) -> Result<Option<AgentBranchRead>> {
+        branches::read(self, project, id)
+    }
+
+    fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>> {
+        branches::first_session(self, branch)
     }
 
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()> {

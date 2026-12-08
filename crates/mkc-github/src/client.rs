@@ -60,11 +60,23 @@ impl GitHub {
     }
 
     pub(crate) fn user_request(&self, token: &Secret, path: String) -> Result<Response> {
+        self.user_send(token, Method::Get, path, None)
+    }
+
+    /// Send one request with a member's user token. A 401 is final, because
+    /// only the token's owner can renew a user token.
+    pub(crate) fn user_send(
+        &self,
+        token: &Secret,
+        method: Method,
+        path: String,
+        body: Option<String>,
+    ) -> Result<Response> {
         response::checked(self.http.send(&Request {
-            method: Method::Get,
+            method,
             endpoint: Endpoint::Api(path),
             bearer: Some(token.clone()),
-            body: None,
+            body,
         })?)
     }
 }

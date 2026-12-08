@@ -1,6 +1,6 @@
 # GitHub App
 
-Status: The deployed App registrations may still request only Contents read, and the `push` handler marks no agent branch as on GitHub yet. An operator changes each registration to Contents write before the first push of an agent branch in its deployment: the [live proof milestone](../../../plans/agents-panel.md#milestone-17-live-proof) for the deployment that it uses, and the [post-merge follow-up](../../../plans/agents-panel.md#post-merge-follow-up-non-blocking) for production. The [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) marks each agent branch that reaches GitHub.
+Status: The deployed App registrations may still request only Contents read. An operator changes each registration to Contents write before the first push of an agent branch in its deployment: the [live proof milestone](../../../plans/agents-panel.md#milestone-17-live-proof) for the deployment that it uses, and the [post-merge follow-up](../../../plans/agents-panel.md#post-merge-follow-up-non-blocking) for production.
 
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
 repository state, webhooks, check runs, and the GitHub access of agent
@@ -197,9 +197,9 @@ check name and `filter=all` to recover uncertain creates.
 [Cloud builds](./cloud-builds.md#triggers) schedule in the `push` and
 `pull_request` durable-effect transaction after reconciliation. The scheduler
 reads the reference stored by that transaction, never payload head data. A
-`push` that names an [agent branch](./agent-sessions.md#agent-branches) also
-marks that branch as on GitHub, so that the branch offers
-[Open pull request](./agent-sessions.md#open-pull-request).
+stored `push` or `pull_request` can change the read of an
+[agent branch](./agent-sessions.md#open-pull-request): whether the branch is
+on GitHub, and its pull request.
 `repository` `edited` reconciles the current installation snapshot, including
 a changed default branch. PR reads retain nullable head and base repository
 IDs; a deleted head repository stays null and fails the fork rule.
