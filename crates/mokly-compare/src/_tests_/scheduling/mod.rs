@@ -4,6 +4,7 @@ mod base_reader_tests;
 mod bound_tests;
 mod control;
 mod order_tests;
+mod pass_tests;
 mod policy_support;
 mod support;
 

@@ -121,6 +121,10 @@ impl GeneratedResources for BaseReader {
 }
 
 impl RenderGeneration for BaseReader {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn retained_document_evidence(&self, route: &str) -> Option<RetainedDocumentEvidence> {
         self.state.check_cancelled().ok()?;
         self.state

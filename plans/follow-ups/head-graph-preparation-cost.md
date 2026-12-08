@@ -6,7 +6,7 @@
   `calummoore/mokly-comparison-proof-cost-mcnn`. The options check of its plan
   for cheaper proofs of reused Serve comparisons put this cost outside its
   scope.
-- **Location:** `crates/mokly-graph/src/graph.rs:51` and line 68,
+- **Location:** `crates/mokly-graph/src/graph.rs:52` and line 69,
   `crates/mokly-graph/src/planning.rs:22-23`, line 36, line 64, and line 104,
   `crates/mokly-graph/src/planning_resources.rs:23`,
   `crates/mokly-graph/src/routing_records.rs:50`,

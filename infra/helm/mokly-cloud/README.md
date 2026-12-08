@@ -185,6 +185,28 @@ MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)
 for the complete sizing contract.
 
+Autopilot bills the CPU and memory that each pod requests, not what it uses.
+Set requests from measured usage, and keep the memory limits as burst room.
+The pods set no CPU limit, so they can use more CPU than they request.
+The HPA scales at 70% of the CPU request, so a lower request scales earlier.
+The table gives the requests that six weeks of Cloud Monitoring data
+support, from 21 October to 2 December 2026.
+
+| Container                     | CPU / memory request | Highest measured CPU / memory |
+| ----------------------------- | -------------------- | ----------------------------- |
+| `api`                         | 100m / 512Mi         | 125m / 99 MiB                 |
+| `catalogue`                   | 50m / 256Mi          | 5m / 69 MiB                   |
+| `app` and `wait-for-api`      | 50m / 128Mi          | 7m / 81 MiB                   |
+| `cloud-sql-proxy`             | 25m / 64Mi           | 87m / 31 MiB                  |
+| `api.jobResources` containers | 50m / 128Mi          | 2m / 5 MiB                    |
+| PR `postgres` and its users   | 100m / 256Mi         | 62m / 104 MiB                 |
+
+The API keeps a 512 MiB request, because one upload can buffer 512 MiB.
+The catalogue request covers its 128 MiB hot cache. CPU values are
+5-minute averages. Before you change a request, query the
+`kubernetes.io/container/cpu/core_usage_time` and
+`kubernetes.io/container/memory/used_bytes` metrics for the namespace.
+
 The shared defaults live in `values.yaml`. Put an intentional environment
 override in the matching checked-in `environments/*.yaml` file.
 `render-values.py` does not accept these operational settings: it derives

@@ -24,6 +24,10 @@ pub trait InputTree: SourceTree {
     /// Select configured root members and authored configuration inputs before callbacks.
     fn begin(&self, config: &ResolvedConfig, excluded: &[PathBuf]) -> Result<()>;
     /// Capture inventoried sources and require the sidecar's consumed module digests.
+    ///
+    /// Stylesheet bytes belong to stylesheet processing, so a reused bundle can
+    /// hold an older stylesheet digest. A stylesheet keeps the digest of the
+    /// build's own read instead.
     fn capture(
         &self,
         root: &Path,
@@ -206,7 +210,9 @@ impl InputTree for CapturedTree {
                 return Err(Error::InputsChanged { path: absolute });
             }
             let captured = Observation::from(&self.digest(&node.identity));
-            if let Some(Some(expected)) = module_digests.get(path) {
+            if let Some(Some(expected)) = module_digests.get(path)
+                && !path.ends_with(".css")
+            {
                 let baseline = Observation::Value(expected.clone());
                 let previous = self
                     .reads

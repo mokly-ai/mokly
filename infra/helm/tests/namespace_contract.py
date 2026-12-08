@@ -99,7 +99,7 @@ def check_postgres(documents, image):
         "PGDATA": {"value": "/var/lib/postgresql/data/pgdata"},
         "POSTGRES_PASSWORD": {"valueFrom": {"secretKeyRef": {
             "name": "postgres-credentials", "key": "password"}}}}
-    assert postgres["resources"] == {"requests": {"cpu": "250m", "memory": "512Mi"},
+    assert postgres["resources"] == {"requests": {"cpu": "100m", "memory": "256Mi"},
                                       "limits": {"memory": "1Gi"}}
     assert postgres["volumeMounts"] == [
         {"name": "data", "mountPath": "/var/lib/postgresql/data"},
