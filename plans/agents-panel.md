@@ -1999,7 +1999,7 @@ My calls of 2026-12-05, from the docs of decisions 500 and 501:
   Team line never names a calendar month (item 142 A).
 - A reader who can start sees the spent notice before a send in the Agent
   tab, in a draft tab of the tab row's +, and in the New branch dialog.
-  Milestone 39 draws where it stands in each. Reason: the spent fact of
+  Milestone 43 draws where it stands in each. Reason: the spent fact of
   decision 500 E serves each place where a message would start sandbox time.
 - The spent notice comes before the no-login notice of Agent logins. Reason:
   decision 501 E puts the minutes refusal first, and a login brings back no
@@ -2885,7 +2885,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -2908,7 +2908,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39
 - [ ] Add the credit notices.
 - [ ] Show the Free and the Team spent notices from the spent fact of the
       project read and from the `agent-minutes-spent` refusal, in the Agent
-      tab, a draft tab and the New branch dialog, as Milestone 39 draws them
+      tab, a draft tab and the New branch dialog, as Milestone 43 draws them
       (decisions 500 E and 501 E).
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
@@ -3494,7 +3494,7 @@ what to draw.
 The report and the screenshots are in `.context/agents-panel/m7/`, with the
 names `m42-*`.
 
-## Milestone 39: Mockups of spent session minutes
+## Milestone 43: Mockups of spent session minutes
 
 Tags: mockup
 
