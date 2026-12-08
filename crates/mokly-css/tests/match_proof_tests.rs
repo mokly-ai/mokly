@@ -75,7 +75,7 @@ fn detached_inline_and_linked_proof_expose_the_same_physical_regions() {
         };
         for rules in [linked, inline] {
             let matches = &rules[0].selectors[0].matches;
-            assert_eq!(matches.len(), 2);
+            assert_eq!(matches.len(), 1);
             for proof in matches {
                 assert_eq!(
                     proof

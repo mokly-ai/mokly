@@ -78,6 +78,7 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
     panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
+    zoomBy: (factor) => calls.push(["zoomBy", factor]),
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
@@ -87,7 +88,6 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
     control: {
       canvas: { current: null },
       handle: { current: handle },
-      zoom: { current: 1 },
     },
   };
 }

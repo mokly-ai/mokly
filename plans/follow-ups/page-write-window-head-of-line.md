@@ -153,6 +153,7 @@
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same ordered stream. That item moves the CSS analysis off the consumer, so a slow consumer holds the window less.
   - `plans/follow-ups/ordered-results-helper.md`: it keeps index order in a
     shared stream helper, which conflicts with B's completion-order writes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: it changes
