@@ -1,6 +1,6 @@
 # Imported CSS Configuration
 
-Status: One PostCSS module still transforms every stylesheet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each delivery root with the module of its owner part. A stylesheet that a PostCSS plugin inlines through its own package lookup bypasses the layout order. See the [PostCSS package import follow-up](../../plans/follow-ups/postcss-inlined-package-imports.md).
+Status: A stylesheet that a PostCSS plugin inlines through its own package lookup bypasses the layout order. See the [PostCSS package import follow-up](../../plans/follow-ups/postcss-inlined-package-imports.md).
 
 Continuation of [Mokly Configuration](./mokly-configuration.md). The
 [imported stylesheet contract](./mokly-imported-styles.md) owns delivery and

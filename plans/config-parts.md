@@ -2669,33 +2669,78 @@ owner part,
 Each stylesheet root transforms with the module of its owner part (C13, C14,
 C28).
 
-- [ ] Add one helper for the owner part of C14. Milestone 11 uses it too.
-  - [ ] The steps of answer A of Decision 4 for a configured or declared
+- [x] Add one helper for the owner part of C14. Milestone 11 uses it too.
+  - [x] The steps of answer A of Decision 4 for a configured or declared
         stylesheet, a renderer, and a preview file: its linking parts, then
         the deepest root, the deepest setup folder, and the first linking
         part, with the tie rule of C48.
-- [ ] Transform each root with its owner part's module. Key each transformed
+    - [x] My call of 2026-12-08: `ResolvedConfig::owner_part` takes the
+          repository path of the file and its linking parts.
+          `ResolvedConfig::setup_folder` gives the parent of the Storybook
+          folder of a part. The default `.storybook` lies in the base folder,
+          so its parent is the base folder also when the folder does not
+          exist. The deepest root is the root of a linking part with the most
+          path segments that holds the file, also a root that `main.*` of a
+          Storybook folder gives.
+- [x] Transform each root with its owner part's module. Key each transformed
       file by its module too.
-- [ ] Prepare each distinct module of the parts in the one context. Keep a
+  - [x] My call of 2026-12-08: each stylesheet root carries the module of its
+        owner part. An entry module or a stories file root takes the module
+        of its part, a renderer root the module of the owner part of the
+        parts that name it, and a preview root the module of the owner part
+        of the parts whose Storybook folder selects it. A renderer root, then
+        a preview root, wins over an entry root at the same path, as the
+        preparation of the roots treats such a path.
+  - [x] My call of 2026-12-08: a CSS Module that no root reaches, which the
+        core compiles only for its class map, takes the owner part rule with
+        every part as a linking part. So the location of the file decides,
+        and the first part owns a file that no folder of a part holds.
+        Reason: such a file has no linking part, and a configuration with one
+        part keeps its one module.
+  - [x] My call of 2026-12-08: the result key and the failure memo of a
+        PostCSS context, the record key of the stylesheet cache, and the
+        recipe of the stylesheet node key hold the module of the root. The
+        recipe holds it only when the root has a module, so the keys of the
+        roots without a module stay.
+- [x] Prepare each distinct module of the parts in the one context. Keep a
       prepared child for each pair of context and module in
       `packages/mokly/src/sidecar/postcss.ts:46-90`.
-- [ ] Delete `ResolvedConfig::postcss()` and `ResolvedModules.postcss`. Move
+  - [x] My call of 2026-12-08: the `modules` list of the generated
+        `PostcssPreparation` names each distinct module once, in
+        configuration order, and the pool sends the `prepareContext` request
+        of each module in that order.
+- [x] Delete `ResolvedConfig::postcss()` and `ResolvedModules.postcss`. Move
       every consumer that the replaced ways list.
-- [ ] Name `parts[{p}].postcss` in the parts shape in the messages that a
+  - [x] `ResolvedModules::postcss_modules` holds the module of each part, and
+        `ResolvedConfig::part_postcss` gives the module of one part. The
+        declared stylesheets of each component carry the part of the
+        component, so that the parts of its components link a declared
+        stylesheet.
+- [x] Name `parts[{p}].postcss` in the parts shape in the messages that a
       PostCSS module gives when it loads, under the Configuration table of
       `docs/protocol/mokly-imported-styles-errors.md` (the extension of C29).
-- [ ] Tests, in `crates/mokly-render/tests/integration/postcss_contract_tests.rs`:
-  - [ ] Two parts with two PostCSS modules transform their own entry and
+  - [x] My call of 2026-12-08: a module that several parts name gives the
+        setting of the first of these parts in configuration order. Reason: a
+        load failure belongs to the module and not to a root, so one module
+        gives one message.
+- [x] Tests, in `crates/mokly-render/tests/integration/postcss_contract_tests.rs`:
+  - [x] Two parts with two PostCSS modules transform their own entry and
         configured stylesheets. Break: one module transforms every stylesheet.
-  - [ ] A configured stylesheet that both parts name, inside the second part's
+    - [x] The test also covers the renderer, stories file, and preview roots
+          of each part.
+  - [x] A configured stylesheet that both parts name, inside the second part's
         setup folder only, transforms with the second part's module, under
         answer A of Decision 4. Break: the first part's module wins.
-  - [ ] A configured stylesheet that only the second part names, inside a
+  - [x] A configured stylesheet that only the second part names, inside a
         root of the first part, transforms with the second part's module,
         under answer A of Decision 4. Break: the location of the file decides.
-- [ ] Update the READMEs of `crates/mokly-render` and
+  - [x] A module of the second part that fails to load names
+        `parts[1].postcss`. Break: the message names `postcss`.
+- [x] Update the READMEs of `crates/mokly-render` and
       `packages/mokly/src/sidecar`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/config-parts/m9/`.
 
 ## Milestone 10: Each part's own Vite setup
 

@@ -1,7 +1,5 @@
 # Sidecar Module Sources
 
-Status: A context still prepares one PostCSS module. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) prepares the module of each part.
-
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
 are resolved to real filesystem paths before identity and confinement checks.

@@ -1,6 +1,6 @@
 # Mokly Configuration Contract
 
-Status: The parts do not have their own PostCSS module yet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part. The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
+Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
 
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md). The

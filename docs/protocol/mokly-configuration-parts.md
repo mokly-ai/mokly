@@ -1,7 +1,5 @@
 # Configuration Parts
 
-Status: The parts do not have their own PostCSS module yet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) builds the PostCSS module of each part.
-
 This page continues the [configuration contract](./mokly-configuration.md). A
 part is one product of a catalogue, such as a site, an app, or a component
 library, with its own setup. This page defines the two shapes of a

@@ -1,7 +1,5 @@
 # Consumer PostCSS Prepared Contexts
 
-Status: A preparation still starts the child of one PostCSS module. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) prepares a child for each PostCSS module of the parts.
-
 This page continues the
 [consumer PostCSS context contract](./mokly-sidecar-postcss.md). It defines
 when the core prepares a PostCSS context, how the sidecar starts it, and when

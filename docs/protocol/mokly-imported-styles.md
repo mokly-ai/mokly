@@ -1,7 +1,5 @@
 # Imported Stylesheet Delivery
 
-Status: One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
-
 ## Delivery
 
 A configured or component-declared local stylesheet, and CSS that an entry module, a stories file,

@@ -1,7 +1,5 @@
 # Imported Stylesheet PostCSS And Dependency Inventory
 
-Status: One PostCSS module still transforms every stylesheet. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the module of its owner part.
-
 This is the PostCSS and inventory companion to the
 [imported stylesheet contract](./mokly-imported-styles.md).
 [Exact diagnostics](./mokly-imported-styles-errors.md) apply throughout. Under

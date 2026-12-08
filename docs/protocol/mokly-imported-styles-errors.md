@@ -1,7 +1,5 @@
 # Imported Stylesheet Diagnostics
 
-Status: One PostCSS module still loads for every part, so no load message of a module names a part. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) loads the module of each part and names its part in the load messages.
-
 Every failure in this catalogue names the authored file, delivery root, or
 module. A message never shows a virtual module, a sidecar path, or a working
 directory. `{stylesheet}`, `{root}`, `{module}`, `{file}`, `{directory}`, and

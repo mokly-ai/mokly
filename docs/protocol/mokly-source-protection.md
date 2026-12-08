@@ -1,7 +1,5 @@
 # Catalogue Source Protection
 
-Status: On both paths, the source inventory holds the PostCSS module of one part only. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) adds the PostCSS module of each part.
-
 ## Protected Inputs
 
 Serve's resource reads, closure validation, the static output, the base
