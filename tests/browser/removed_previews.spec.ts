@@ -201,7 +201,7 @@ test("a preview that cannot be loaded offers another attempt", async ({
   // The failure stands in place of the section, so the canvas has no pill.
   await expect(page.getByRole("group", { name: "Zoom" })).toHaveCount(0);
   const retry = page.locator("[data-mokly-preview-retry]");
-  await expect(retry).toHaveText("Retry");
+  await expect(retry).toHaveText("Try again");
   await chooseFilter(page, "changed");
   await expect(navRow(page, comparisonPaths.removedScreen)).toBeVisible();
   fail = false;

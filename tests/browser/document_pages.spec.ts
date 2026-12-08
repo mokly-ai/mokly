@@ -53,7 +53,8 @@ test("1280px: a document page keeps its title, location, and path in both scheme
       .toBe(true);
   }
 
-  // The head shows the description and the Details rows at once.
+  // The head shows the Details rows at once, and the description once the
+  // document's detail arrives.
   await expect(head.locator(".mbk-inspect-description")).toHaveText(
     "Find your way around the workspace.",
   );

@@ -221,9 +221,16 @@ fields keep their state. `InspectPanel` holds Inspect's sections in their
 order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
-and its description above the rows that the host gives, `InspectRationale`
-the rationale, and `InspectVariants` the list of an entry's variants, whose
-rows are links, or buttons where the host handles the choice. `MetadataPath`
+and its description above the rows that the host gives. While the host says
+that the entry's detail is `pending`, one line stands where the description
+goes: `Loading description…` as a status that `focusRef` receives, or after a
+failed load `Description couldn’t be loaded.` as an alert, with Try again,
+which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
+text shows, `contentRef` receives the description, or the title of an entry
+without one, so that the host can focus it after Try again.
+`InspectRationale` draws the rationale, and `InspectVariants` the list of an
+entry's variants, whose rows are links, or buttons where the host handles the
+choice. `MetadataPath`
 draws a path in a code chip whose folder segments are breadcrumbs: a link to
 a folder's own page, or a button that reveals the folder. `FramesFilter` draws
 the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
@@ -636,8 +643,11 @@ override the desktop layout rules.
   — `InspectPanel`, `InspectSection`, and `InspectFold`: Inspect's sections
   and its folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
-  — `InspectHead`, `InspectRationale`, and `InspectVariants`: the head with
-  the title, the tag, and the status, the rationale, and the variants
+  — `InspectHead` and `InspectRationale`: the head with the title, the tag,
+  and the status, and the rationale, with the description or its waiting or
+  failed line of `inspect-head-description.tsx`
+- [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
+  — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
   change marks, and the Highlight components switch

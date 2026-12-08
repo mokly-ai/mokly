@@ -4,17 +4,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import {
   InspectHead,
   InspectRationale,
-  InspectVariants,
 } from "../src/inspect-panel/inspect-head.js";
 import {
   InspectFold,
   InspectPanel,
   InspectSection,
 } from "../src/inspect-panel/inspect-panel.js";
+import { InspectVariants } from "../src/inspect-panel/inspect-variants.js";
 import { MetadataPath } from "../src/metadata-row/metadata-row.js";
 
 test("the head names the entry, its kind and its status, then its description and rows", () => {
@@ -36,6 +37,102 @@ test("the head names the entry, its kind and its status, then its description an
   assert.equal(
     head.textContent,
     "ActionComponentChangedA shared action.Path row",
+  );
+});
+
+test("while the detail loads, Loading description… stands where the description goes, as a status that the host can focus", () => {
+  const status: (HTMLElement | null)[] = [];
+  const content: (HTMLElement | null)[] = [];
+  render(
+    <InspectHead
+      component
+      contentRef={(element) => {
+        content.push(element);
+      }}
+      description="A shared action."
+      focusRef={(element) => {
+        status.push(element);
+      }}
+      pending="loading"
+      status={<span>Changed</span>}
+      title="Action"
+    >
+      <p>Path row</p>
+    </InspectHead>,
+  );
+  const head = screen.getByRole("region", { name: "Details" });
+  assert.equal(
+    head.textContent,
+    "ActionComponentChangedLoading description…Path row",
+  );
+  const line = within(head).getByRole("status");
+  assert.equal(line.textContent, "Loading description…");
+  assert.equal(status.length === 1 && status[0] === line, true);
+  assert.equal(line.tabIndex, -1);
+  // The text has not arrived, so nothing stands for it yet.
+  assert.deepEqual(
+    content.map((element) => element?.tagName),
+    [],
+  );
+});
+
+test("after the detail failed, the head says so where the description goes, and Try again loads it again", () => {
+  let retries = 0;
+  render(
+    <InspectHead onRetry={() => (retries += 1)} pending="failed" title="Action">
+      <p>Path row</p>
+    </InspectHead>,
+  );
+  const head = screen.getByRole("region", { name: "Details" });
+  assert.equal(
+    within(head).getByRole("alert").textContent,
+    "Description couldn’t be loaded.",
+  );
+  assert.equal(
+    head.textContent,
+    "ActionDescription couldn’t be loaded.Try againPath row",
+  );
+  fireEvent.click(within(head).getByRole("button", { name: "Try again" }));
+  assert.equal(retries, 1);
+  assert.match(
+    renderToStaticMarkup(
+      <InspectHead pending="failed" retryHref="../loading/" title="Action" />,
+    ),
+    /<p class="mbk-reset" role="alert">Description couldn’t be loaded\.<\/p><a class="mbk-text-button mbk-reset" href="\.\.\/loading\/">Try again<\/a>/u,
+  );
+});
+
+test("once the text arrives, the description takes the content ref, or the title of an entry without one", () => {
+  const described: (HTMLElement | null)[] = [];
+  render(
+    <InspectHead
+      contentRef={(element) => {
+        described.push(element);
+      }}
+      description="A shared action."
+      title="Action"
+    />,
+  );
+  const untitled: (HTMLElement | null)[] = [];
+  render(
+    <InspectHead
+      contentRef={(element) => {
+        untitled.push(element);
+      }}
+      description=""
+      title="Guide"
+    />,
+  );
+  assert.deepEqual(
+    [...described, ...untitled].map((element) => [
+      element?.tagName,
+      element?.textContent,
+      element?.tabIndex,
+    ]),
+    [
+      ["P", "A shared action.", -1],
+      ["H2", "Guide", -1],
+    ],
   );
 });
 

@@ -12,9 +12,9 @@
   - **Removed preview:** the previous version of a removed screen, page or document, which the stage loads after a pull request deletes the entry. A removed component, variant or flow shows `RemovedState` instead.
   - **Comparison generation:** the fixed directory `mokly-viewer/diffs/generations/{generation}/` of a Changes build, which holds the details, the preview metadata and the snapshot documents of removed entries.
 - **Background:**
-  - When a removed preview fails to load, the stage shows the title "Previous version unavailable", the body "The previous version could not be loaded." and an action that loads it again. The action's label is Retry today. On 2026-12-05 the user chose Try again for it, and Milestone 4 of `plans/smaller-catalogue-json.md` applies that label.
+  - When a removed preview fails to load, the stage shows the title "Previous version unavailable", the body "The previous version could not be loaded." and an action that loads it again. The action's label is Try again, which the user chose on 2026-12-05 and Milestone 4 of `plans/smaller-catalogue-json.md` applied.
   - `PREVIEW_UNAVAILABLE` in `packages/viewer/src/previews/copy.ts:2-9` holds the texts, `packages/viewer/src/shell/preview_unavailable.tsx:24` passes the body, and `docs/protocol/mokly-removed-previews.md:68-71` requires the texts.
-  - When the viewer is not interactive, the same state shows with no action, in `packages/viewer/src/shell/use_removed_preview.ts:254-256` and `packages/viewer/src/shell/canvas_removed.tsx:126-130`.
+  - When the viewer is not interactive, the same state shows with no action, in `packages/viewer/src/shell/use_removed_preview.ts:254-256` and `packages/viewer/src/shell/canvas_removed.tsx:136-141`.
   - The copy rules of the `product-ui` skill say: "Remove any sentence whose absence would not change what the user understands, decides, or does next."
 - **Problem:** The body says again what the title says, and it gives the reader no fact or step that the title and the action do not give.
 - **Screenshot:** None taken. The stage shows the texts that the Background quotes.
@@ -29,7 +29,7 @@
 - **Wider fix:** None. The copy rules of the `product-ui` skill already hold the class.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/removed-preview-retry-focus.md`: it changes the action of the same failure state, in `packages/viewer/src/shell/canvas_removed.tsx`. Milestone 4 of `plans/smaller-catalogue-json.md` applies it and deletes it. When that item is gone, its change has landed.
+  - Milestone 4 of `plans/smaller-catalogue-json.md` changed the action of the same failure state, in `packages/viewer/src/shell/canvas_removed.tsx`: its label and its focus.
   - `plans/follow-ups/recovery-label-owned-by-ui.md`: the same failure state. It changes the recovery of `PreviewUnavailable`, and this item changes its body. When both apply, make the two edits in one pass.
   - `plans/follow-ups/ui-state-mockup-coverage.md`: its option C would let the mockups render the shipped state, which removes the copied text that A edits by hand in `removed_stage.tsx`.
 - **Recommendation:** A. The title and the action already say everything that the reader needs.

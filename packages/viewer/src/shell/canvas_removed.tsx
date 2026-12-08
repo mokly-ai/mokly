@@ -6,7 +6,9 @@
  * request runs, or after it failed, the canvas holds that state in place of
  * the section, so it shows no zoom pill. A removed screen's section, from
  * `canvas_removed_screen.tsx`, holds one canvas frame for each historical
- * view. A removed page or document opens as one reading frame.
+ * view. A removed page or document opens as one reading frame. After Try
+ * again, focus moves to the loading state, then to the first frame of the
+ * section.
  */
 
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
@@ -29,6 +31,7 @@ import {
 } from "./canvas_removed_section.js";
 import { SnapshotFrame } from "./preview_frame.js";
 import type { RemovedPreviewData } from "./previews.js";
+import { RetryContent, useRetryFocus } from "./retry_focus.js";
 import type { RemovedPreviewState } from "./use_removed_preview.js";
 
 /** The reading frame of a historical document, which forwards its input. */
@@ -119,16 +122,21 @@ export function CanvasRemovedStage({
   state: RemovedPreviewState;
   viewport: ViewerSelection["viewport"];
 }) {
+  const focus = useRetryFocus();
   if (state.status === "loading")
     return (
       <RemovedHolding>
-        <EmptyState body={PREVIOUS_VERSION.loading} busy />
+        <EmptyState
+          body={PREVIOUS_VERSION.loading}
+          busy
+          focusRef={focus.status}
+        />
       </RemovedHolding>
     );
   if (state.status !== "ready")
     return (
       <RemovedUnavailable
-        retry={state.status === "failed" ? retry : undefined}
+        retry={state.status === "failed" ? focus.retry(retry) : undefined}
       />
     );
   const content = state.loaded.content;
@@ -136,16 +144,21 @@ export function CanvasRemovedStage({
     colorScheme,
     data,
     presentations: state.presentations,
-    retry,
+    retry: focus.retry(retry),
   };
-  return content.kind === "screen" ? (
-    <RemovedScreenSection
-      {...section}
-      schemes={schemes}
-      viewport={viewport}
-      views={content.views}
-    />
-  ) : (
-    <RemovedReadingSection {...section} content={content} />
+  // Each frame's document offers itself, and the first one takes focus.
+  return (
+    <RetryContent value={focus}>
+      {content.kind === "screen" ? (
+        <RemovedScreenSection
+          {...section}
+          schemes={schemes}
+          viewport={viewport}
+          views={content.views}
+        />
+      ) : (
+        <RemovedReadingSection {...section} content={content} />
+      )}
+    </RetryContent>
   );
 }

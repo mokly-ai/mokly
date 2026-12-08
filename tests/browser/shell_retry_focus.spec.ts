@@ -8,6 +8,8 @@
 
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
+import { readEntryDetail } from "@mokly/viewer";
+
 import { test } from "./browser_test.js";
 import { showProps } from "./live_props.js";
 import { networkFailure } from "./shell_error_allowances.js";
@@ -15,6 +17,7 @@ import { openInspectFold } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
 const DETAIL = `/mokly-viewer/entries/${ENTRY}.json`;
+const DESCRIPTION = "A shared action with an optional destination and hint.";
 
 /** Fail the first read of the entry's detail and hold the next one. */
 async function failThenHold(page: Page): Promise<Route[]> {
@@ -112,5 +115,35 @@ test("Try again in Usage focuses Loading usage, then the first section heading",
   await retry(held, usage, usage.getByRole("status"));
   await expect(
     usage.getByRole("heading", { name: "Used by", exact: true }),
+  ).toBeFocused();
+});
+
+test("Try again in Inspect's head focuses Loading description, then the description", async ({
+  page,
+}) => {
+  const held = await openFailed(page);
+  const head = page.getByRole("region", { name: "Details" });
+  await expect(head.getByRole("alert")).toHaveText(
+    "Description couldn’t be loaded.",
+  );
+  await retry(held, head, head.getByRole("status"));
+  await expect(head.getByText(DESCRIPTION, { exact: true })).toBeFocused();
+});
+
+test("Try again in the head of an entry without a description focuses its title", async ({
+  page,
+}) => {
+  const held = await openFailed(page);
+  const head = page.getByRole("region", { name: "Details" });
+  await head.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await expect(head.getByRole("status")).toBeFocused();
+  // The retried read answers with the family file without a description.
+  const response = await held[0]!.fetch();
+  const file = readEntryDetail(await response.json());
+  for (const entry of file.entries) entry.details.description = "";
+  await held[0]!.fulfill({ response, json: file });
+  await expect(
+    head.getByRole("heading", { level: 2, name: "Action", exact: true }),
   ).toBeFocused();
 });

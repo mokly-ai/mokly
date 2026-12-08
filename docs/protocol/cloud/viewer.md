@@ -1,7 +1,5 @@
 # Publication Viewer
 
-Status: The Try again of a previous version that fails to load, which the package still labels Retry, waits for [Milestone 4](../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
-
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
