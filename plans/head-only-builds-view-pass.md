@@ -369,24 +369,24 @@ items by a second-pass agent. It also renamed the capture page and section to
 
 Depends on: 5, 6
 
-- [ ] Run the targeted tests and `cargo xtask check --suite repository`.
-- [ ] Prove the same output bytes as `main`, as the measurement below says:
+- [x] Run the targeted tests and `cargo xtask check --suite repository`.
+- [x] Prove the same output bytes as `main`, as the measurement below says:
       Conductive #709 at `fa86dd8b1` with `--no-changes`, with
       `--base 9d94cdcc`, and with a base that makes Changes unavailable, and
       `examples/basic`.
-- [ ] Measure the peak memory, the lowest MemAvailable, and the render counts
+- [x] Measure the peak memory, the lowest MemAvailable, and the render counts
       against the bars that the performance orchestrator fixes.
-- [ ] Run the complete gate, `cargo xtask check`.
+- [x] Run the complete gate, `cargo xtask check`.
 
 The measurement. The performance orchestrator chose option A of this plan's
 item 1 on 2026-12-07, with the changes below, and fixed the bars before any
 data. The other options were E2B pairs run by this branch, and a local check
 of the output alone with the memory checks on E2B.
 
-- Arms: `main` at `dd92c9bca` and the final source of this branch, each in its
-  own worktree and Cargo target directory, with a release core and the built
-  `packages/mokly/dist` installed over `node_modules/@mokly` of one Conductive
-  checkout at `fa86dd8b1`.
+- Arms: `main` at `678f5c307`, the merge base of the measured source, and the
+  final source of this branch, each in its own worktree and Cargo target
+  directory, with a release core and the built `packages/mokly/dist` installed
+  over `node_modules/@mokly` of one Conductive checkout at `fa86dd8b1`.
 - The unavailable base, which the performance orchestrator accepted on
   2026-12-07 for both arms: the base `U`, `db01732b0`, is `9d94cdcc` with
   `mokly.config.json` replaced by `{invalid`. The head `H′`, `b2599e0dd`, has
@@ -425,6 +425,9 @@ of the output alone with the memory checks on E2B.
   six alternating untimed pairs, each pair in one sandbox:
   - O1: `mokly build --config mokly.config.json --no-changes`.
   - O2: `mokly build --config mokly.config.json --base 9d94cdcc`.
+  - O3: the build at `H′` with `--base` naming `U`, as above. The performance
+    orchestrator added it on 2026-12-08, before any O3 data, because the local
+    times of that scenario were too noisy to read.
   - The bar for each: an equal output digest in six of six pairs, a mean time
     at most 1.0% slower than `main`, a mean peak at most 2% higher, and a
     lowest MemAvailable at most 200 MiB lower than `main` in each pair. The
