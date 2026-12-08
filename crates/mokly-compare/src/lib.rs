@@ -175,6 +175,7 @@ mod resource_comparison;
 pub mod resource_memo;
 mod resource_memo_state;
 
+mod identity_interning;
 mod inline_styles;
 mod instance_proof;
 

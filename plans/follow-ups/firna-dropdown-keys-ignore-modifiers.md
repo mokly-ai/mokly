@@ -1,0 +1,43 @@
+# Firna's dropdown keys ignore modifiers
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 4 found.
+- **Location:**
+  - The installed 4.0.0, under `node_modules/@firna/ui/dist/dropdown/`: `dropdownKeyAction` at `dropdownNavigation.js:2`, and its callers at `useDropdownSelectorNavigation.js:22`, `useComboboxNavigation.js:14` and `DropdownList.js:61`.
+  - The source repository `futex-ai/ui` at 5.3.0, its `main`: `src/dropdown/dropdownNavigation.ts:22`, `src/dropdown/useDropdownSelectorNavigation.ts:71`, `src/dropdown/useComboboxNavigation.ts:53`, `src/dropdown/dropdownListKeyboard.ts:77` and `tests/unit/dropdown.test.ts:164`.
+  - The same source at v4.0.0: `src/dropdown/dropdownNavigation.ts:22`, `src/dropdown/useDropdownSelectorNavigation.ts:69`, `src/dropdown/useComboboxNavigation.ts:51`, the list's key handler at `src/dropdown/DropdownList.tsx:218` and `tests/unit/dropdown.test.ts:159`. `dropdownListKeyboard.ts` does not exist there.
+  - The searchable `DropdownSelector` at `packages/app/src/screens/account/repository-field.tsx:100` and `packages/app/src/screens/account/connect-screen.tsx:139`.
+  - The four `@firna/ui` pins at `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`, and the documented version at `docs/protocol/cloud/shared-controls.md:10`.
+- **Reason:** `dropdownKeyAction` lives in `@firna/ui`, whose source is in another repository, and its next release moves the four pins to a new major version.
+
+- **Terms:**
+  - **Firna:** `@firna/ui`, the shared control library. Four manifests pin it at 4.0.0. The `repository` field of `node_modules/@firna/ui/package.json` names its source, `github.com/futex-ai/ui`.
+  - **Searchable `DropdownSelector`:** Firna's select whose open list has a search field at its top. The account screens use it for the Repository field and the Workspace choice.
+- **Background:**
+  - `dropdownKeyAction(key)` takes only the key's name, at 4.0.0 and at 5.3.0. It maps ArrowDown, ArrowUp, Enter, Escape and Space to an action, with or without a modifier.
+  - While a selector's list is open, `useDropdownSelectorNavigation` listens on the document in the capture phase, because Firna's text input stops its own key events.
+  - For a searchable selector it leaves Space to the field. It takes the arrows, Enter and Escape, and it prevents the default of each key that it takes.
+  - `useComboboxNavigation`, which `ComboboxMultiSelect` uses, and the list's own key handler read the same function.
+  - In a text field, Shift with an arrow extends the selection. On a Mac, Command or Option with an arrow moves the caret.
+  - The function cannot see an input method's composition either. So an Enter that commits a composition can also choose the active option, where the browser reports that key as Enter. Nobody has run this case.
+  - `futex-ai/ui` has no 4.x branch. Its release-please branch serves `main` only, which is at 5.3.0, so a fix ships in 5.x and moves the four pins from 4.0.0 to 5.x.
+  - The only breaking change of 5.0.0 is in drag-select, which this repository does not import. 5.0.0 also changed how web dialogs stack, so that only the top dialog is live.
+  - `docs/protocol/cloud/shared-controls.md:10` names the one installed release, `4.0.0`, under the decision of one `@firna/ui` version for the repository. The pin move changes that line.
+- **Problem:** In the Repository and Workspace selectors, Shift, Option or Command with an up or down arrow moves the active option. It cancels the field's own text command, such as a selection.
+- **Impact if no action:** A reader who edits the search text with a modified arrow moves through the options instead, and loses the selection or the caret move.
+- **Root question:** How do Firna's lists with a search field leave the field's own text and input-method keys to the field?
+- **Options:**
+  - **A.** In the app, add a `keydown` listener on `window` in the capture phase. It stops an arrow with a modifier, from a text field, before Firna's document listener sees it. No release is needed. It stops those keys for every other handler in the app too, and it goes when the library has the fix. Effort: Small.
+  - **B.** In the library, give `dropdownKeyAction` the key event's flags. Return no action for an arrow with Shift, Alt, Control or Meta, and for any key during a composition. Use it in its three callers, with unit tests. Release it in 5.x, move the four pins from 4.0.0 to that release, and update `shared-controls.md:10`. Every Firna list with a search gets the fix. Effort: Large.
+- **Left out:** Turning off `searchable` on the two selectors, because a long list of repositories needs the search. So only two approaches are real.
+- **Wider fix:** B. One key rule in the library covers every list control and every consumer.
+- **Previous examples:** The switcher's own search had the same problem until commit `8e786fde1`: its handler took modified arrows from the field. `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134` now steps only on a plain arrow and takes no key during a composition.
+- **Related:**
+  - `plans/follow-ups/escape-closes-overlays-during-composition.md`: the same library and the same kind of missing key check. One release can carry both changes.
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same Workspace selector in `connect-screen.tsx` and the same Firna dropdown rows. Its recommended F also needs a Firna release and a pin move, so one release can carry both changes.
+  - `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md` and `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` also wait for a `@firna/ui` release. One move of the four pins can serve all of them.
+  - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: a weak link. Its option A rewrites `rowKeyAction`, which this item names as the earlier fix of its class. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/switcher-options-in-tab-order.md` and `plans/follow-ups/more-sheet-tab-leaves-dialog.md`: their recommended fix changes the Tab trap of `WebModalFrame` in a `@firna/ui` 5.x release, with the same move of the four pins. One release can carry both changes.
+- **Recommendation:** B. It fixes the rule where it lives, for every list.
+- **Action:** ask the user, because B ships only in 5.x, and moving the four pins from 4.0.0 changes a decision in force at `shared-controls.md:10`.

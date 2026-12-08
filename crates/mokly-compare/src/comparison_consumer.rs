@@ -20,6 +20,7 @@ use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
 use crate::error::Result;
+use crate::identity_interning::IdentityInterner;
 use crate::instance_policy::Transparency;
 use crate::instance_proof::ProofInput;
 use crate::resource_memo::ResourceMemo;
@@ -44,6 +45,7 @@ pub(crate) struct Consumer<'a> {
     pub(crate) paths: &'a BTreeMap<String, String>,
     pub(crate) transparent: &'a Transparency,
     pub(crate) memo: &'a dyn ResourceMemo,
+    pub(crate) identities: &'a IdentityInterner,
 }
 
 impl ViewConsumer for Consumer<'_> {
@@ -163,6 +165,7 @@ impl ViewConsumer for Consumer<'_> {
         };
         observation.rules.extend(inline);
         observation.rules = observation::merge(mem::take(&mut observation.rules));
+        self.identities.intern(&mut observation.rules);
         let proofs = match (&comparison, self.previous, self.current) {
             (Some(comparison), Some(_), Some(_)) => instance_proof::collect(ProofInput {
                 comparison,
@@ -227,7 +230,7 @@ impl ViewConsumer for Consumer<'_> {
                 if let (Some(entry), Some(document)) = (entry, document) {
                     result.usage.push(UsageView {
                         side,
-                        entry: address(entry),
+                        entry: Arc::new(address(entry)),
                         component: matches!(entry.content, EntryContent::Component { .. }),
                         key,
                         instances: InstanceLink::of(&document.usage),

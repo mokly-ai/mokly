@@ -34,5 +34,6 @@
 - **Related:**
   - `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md`: the same rule. D cannot read those hovers, because they come from the theme.
   - `plans/follow-ups/token-doc-gives-ink-wash-to-chrome-links.md`: the token doc's list of hover washes, which names the wrong element for the ink at 5%.
+  - `plans/follow-ups/row-link-press-sweep.md`: the same review round and the same row hover rule. Its option C checks the row fill in each drawing, and D here checks each hover fill in the stylesheets, so the two wider fixes overlap.
 - **Recommendation:** D. Only a check stops a third hover fill.
 - **Action:** ask the user, because D adds a new stylesheet check, and the always-on rules keep each new gate for the user.

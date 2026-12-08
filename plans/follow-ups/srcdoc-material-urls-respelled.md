@@ -90,6 +90,10 @@
   - [self-url-material-moves.md](./self-url-material-moves.md): the same
     code. Both make a moved view differ in the canonical form of
     `crates/mokly-compare/src/material.rs`.
+  - `plans/follow-ups/move-signatures-render-one-at-a-time.md`: a weak
+    link. This item changes what `RenderedMoves::signature` hashes, and
+    option B of that item runs that function in parallel. Neither item
+    waits for the other.
 - **Recommendation:** B. It makes the embedded document follow the move rule,
   with a change in one crate. C best protects the codebase, because every
   reader of embedded documents then shares one walk.

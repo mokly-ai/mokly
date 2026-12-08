@@ -39,6 +39,11 @@ interface RefDestinations {
   unpublished: string;
   /** The reference the reader is on, whose row says Current. */
   current?: string;
+  /**
+   * The reference that the search's keys are on, whose row draws the row
+   * focus, as the Current row does while the app's search has the focus.
+   */
+  active?: string;
 }
 
 /**
@@ -106,6 +111,7 @@ function refRows({
   building,
   unpublished,
   current,
+  active,
 }: RefDestinations & { kind: "branch" | "pullRequest" }): PanelRow[] {
   return refs.map((ref) => ({
     id: ref.id,
@@ -113,6 +119,7 @@ function refRows({
     form: kind === "branch" ? "reference" : "pullRequest",
     detail: ref.detail,
     status: publicationTones[ref.state],
+    active: ref.name === active,
     // A reference with no commit yet has no SHA to show.
     ...(ref.sha === undefined ? {} : { sha: ref.sha }),
     ...(ref.name === current

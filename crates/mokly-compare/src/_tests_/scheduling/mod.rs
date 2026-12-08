@@ -10,6 +10,7 @@ mod support;
 
 mod mixed_fixture;
 mod mixed_tests;
+mod shared_identity_tests;
 
 mod trace_tests;
 
