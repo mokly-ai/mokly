@@ -15,6 +15,7 @@ export const project: Project = {
   automaticBuilds: false,
   buildsAvailable: false,
   canRequestBuilds: false,
+  agentMinutesSpent: null,
   version: 1,
 };
 

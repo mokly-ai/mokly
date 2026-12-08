@@ -1,13 +1,20 @@
 /**
  * The rows of the pricing page's compare table: one column for each plan,
  * and the properties grouped as a component's props table groups its
- * sections. Each value states a fact of the plan catalogue in
- * `docs/protocol/cloud/billing.md`, of the plan gates in
- * `docs/protocol/cloud/billing-plan-gates.md` or of the MIT-licensed Mokly
- * CLI, in the words of the site mockup `design/site/pricing`.
+ * sections. Each value states a fact of the plan catalogue and its agent
+ * pools in `docs/protocol/cloud/billing.md`, of the plan gates in
+ * `docs/protocol/cloud/billing-plan-gates.md`, of the pool rules in
+ * `docs/protocol/cloud/agent-usage.md` or of the MIT-licensed Mokly CLI, in
+ * the words of the site mockup `design/site/pricing`.
  */
 
-import { TEAM_SEATS, TRIAL_LENGTH } from "./plan-facts.js";
+import {
+  AGENT_POOLS,
+  dollars,
+  minutes,
+  TEAM_SEATS,
+  TRIAL_LENGTH,
+} from "./plan-facts.js";
 
 /** One of the three plans, in the order the page draws them. */
 export type PricingPlanKey = "openSource" | "free" | "team";
@@ -99,6 +106,48 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
     ],
     title: "Mokly Cloud",
+  },
+  // status: "ahead" (agent sessions, Claude, Codex)
+  {
+    rows: [
+      {
+        label: "Agent sessions",
+        values: {
+          free: "Public projects",
+          openSource: false,
+          team: "Every project",
+        },
+      },
+      {
+        label: "Session minutes",
+        values: {
+          free: `${minutes(AGENT_POOLS.freeMinutes)} a month`,
+          openSource: false,
+          team: `${minutes(AGENT_POOLS.teamMinutesPerEditor)} a month per Editor`,
+        },
+      },
+      {
+        label: "Mokly credits",
+        values: {
+          free: `${dollars(AGENT_POOLS.trialCreditCents)} trial credit for each new account`,
+          openSource: false,
+          team: `${dollars(AGENT_POOLS.teamCreditsPerEditorCents)} a month per Editor`,
+        },
+      },
+      {
+        label: "Overage",
+        values: {
+          free: false,
+          openSource: false,
+          team: "List price, up to a limit you set",
+        },
+      },
+      {
+        label: "Your own model logins",
+        values: { free: true, openSource: false, team: true },
+      },
+    ],
+    title: "Agents",
   },
   {
     rows: [

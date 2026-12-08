@@ -90,6 +90,7 @@ pub(super) fn project(
         can_request_builds: builds_available
             && publishing_allowed
             && role.is_some_and(|role| role >= Role::Member),
+        agent_minutes_spent: None,
         version: project.version,
     }
 }

@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_meter_fixture"
+  },
+  "body": {
+    "id": "mtr_agent_overage_fixture",
+    "object": "billing.meter",
+    "created": 1790380800,
+    "customer_mapping": {
+      "type": "by_id",
+      "event_payload_key": "stripe_customer_id"
+    },
+    "default_aggregation": {
+      "formula": "sum"
+    },
+    "display_name": "Agent overage",
+    "event_name": "mokly_agent_overage",
+    "event_time_window": null,
+    "livemode": false,
+    "status": "active",
+    "status_transitions": {
+      "deactivated_at": null
+    },
+    "updated": 1790380800,
+    "value_settings": {
+      "event_payload_key": "value"
+    }
+  }
+}

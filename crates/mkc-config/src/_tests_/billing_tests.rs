@@ -42,16 +42,13 @@ fn absent_or_empty_mode_disables_billing_and_complete_settings_enable_it() {
     );
     let settings = configured(values()).load(false).unwrap().unwrap();
     assert_eq!(settings.api_origin, "https://api.stripe.com");
-    let mut secret_key = values();
-    secret_key.insert("MKC_STRIPE_SECRET_KEY", "sk_test_fixture".to_owned());
-    assert_eq!(
-        configured(secret_key)
-            .load(false)
-            .unwrap()
-            .unwrap()
-            .secret_key,
-        "sk_test_fixture"
-    );
+    assert_eq!(settings.finalization_grace_seconds, 3_600);
+    let mut overrides = values();
+    overrides.insert("MKC_STRIPE_SECRET_KEY", "sk_test_fixture".to_owned());
+    overrides.insert("MKC_STRIPE_FINALIZATION_GRACE_SECONDS", "7200".to_owned());
+    let settings = configured(overrides).load(false).unwrap().unwrap();
+    assert_eq!(settings.secret_key, "sk_test_fixture");
+    assert_eq!(settings.finalization_grace_seconds, 7_200);
 }
 
 #[test]

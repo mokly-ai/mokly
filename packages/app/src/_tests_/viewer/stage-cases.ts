@@ -38,6 +38,7 @@ const project: Project = {
   automaticBuilds: true,
   buildsAvailable: true,
   canRequestBuilds: true,
+  agentMinutesSpent: null,
   version: 1,
 };
 

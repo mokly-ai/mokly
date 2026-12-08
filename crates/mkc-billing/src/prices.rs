@@ -41,6 +41,7 @@ pub struct VerifiedPrice {
     pub id: String,
     /// Catalogue facts the provider object matched.
     pub catalogue: SeatPrice,
+    pub(crate) product_id: String,
 }
 
 /// Both verified provider price identities required by billing writers.
@@ -89,17 +90,12 @@ impl PriceVerifier for ProviderPriceVerifier {
         let editor = verify_one(&prices, CATALOGUE.seats[0]);
         let collaborator = verify_one(&prices, CATALOGUE.seats[1]);
         let (editor, collaborator) = match (&editor, &collaborator) {
-            (Some((_, editor_product)), Some((_, collaborator_product)))
-                if editor_product != collaborator_product =>
-            {
+            (Some(editor), Some(collaborator)) if editor.product_id != collaborator.product_id => {
                 log_mismatch(CATALOGUE.seats[0], "product.id");
                 log_mismatch(CATALOGUE.seats[1], "product.id");
                 (None, None)
             }
-            _ => (
-                editor.map(|(price, _)| price),
-                collaborator.map(|(price, _)| price),
-            ),
+            _ => (editor, collaborator),
         };
         let verified = VerifiedPrices {
             editor,
@@ -119,7 +115,7 @@ impl PriceVerifier for ProviderPriceVerifier {
     }
 }
 
-fn verify_one(prices: &[Price], expected: SeatPrice) -> Option<(VerifiedPrice, String)> {
+fn verify_one(prices: &[Price], expected: SeatPrice) -> Option<VerifiedPrice> {
     let mut candidates = prices
         .iter()
         .filter(|price| price.lookup_key.as_deref() == Some(expected.lookup_key));
@@ -138,13 +134,11 @@ fn verify_one(prices: &[Price], expected: SeatPrice) -> Option<(VerifiedPrice, S
             return None;
         }
     };
-    Some((
-        VerifiedPrice {
-            id: price.id.clone(),
-            catalogue: expected,
-        },
-        product_id.to_owned(),
-    ))
+    Some(VerifiedPrice {
+        id: price.id.clone(),
+        catalogue: expected,
+        product_id: product_id.to_owned(),
+    })
 }
 
 fn mismatch(price: &Price, expected: SeatPrice) -> Result<&str, &'static str> {
@@ -174,17 +168,24 @@ fn mismatch(price: &Price, expected: SeatPrice) -> Result<&str, &'static str> {
     if recurring.usage_type != CATALOGUE.usage_type {
         return Err("recurring.usage_type");
     }
-    let tax_behavior = match expected.tax_behavior {
-        CatalogueTaxBehavior::Exclusive => TaxBehavior::Exclusive,
-        CatalogueTaxBehavior::Inclusive => TaxBehavior::Inclusive,
-        CatalogueTaxBehavior::Unspecified => TaxBehavior::Unspecified,
-    };
-    if price.tax_behavior != Some(tax_behavior) {
+    if price.tax_behavior != Some(provider_tax_behavior(expected.tax_behavior)) {
         return Err("tax_behavior");
     }
     if !price.active {
         return Err("active");
     }
+    verified_product(price)
+}
+
+pub(crate) fn provider_tax_behavior(value: CatalogueTaxBehavior) -> TaxBehavior {
+    match value {
+        CatalogueTaxBehavior::Exclusive => TaxBehavior::Exclusive,
+        CatalogueTaxBehavior::Inclusive => TaxBehavior::Inclusive,
+        CatalogueTaxBehavior::Unspecified => TaxBehavior::Unspecified,
+    }
+}
+
+pub(crate) fn verified_product(price: &Price) -> Result<&str, &'static str> {
     let ExpandableProduct::Object(product) = &price.product else {
         return Err("product.expanded");
     };

@@ -38,7 +38,7 @@ fn project_creation_uses_each_plans_default_visibility() {
                 config_path: "mokly.config.json".into(),
             }),
         );
-        let reply = execution_with_entitlements(&action, &DatabaseEntitlements)
+        let reply = execution_with_entitlements(&action, &DatabaseEntitlements::default())
             .execute(&mut queries_with_plan(Some(Role::Owner), &action, plan))
             .unwrap();
         let Payload::Project(created) = reply.payload else {
@@ -51,7 +51,7 @@ fn project_creation_uses_each_plans_default_visibility() {
 #[test]
 fn free_plan_private_transition_returns_typed_precondition_data() {
     let action = update(Visibility::Private);
-    let error = execution_with_entitlements(&action, &DatabaseEntitlements)
+    let error = execution_with_entitlements(&action, &DatabaseEntitlements::default())
         .execute(&mut update_queries_with_plan(
             Visibility::Public,
             false,
@@ -68,7 +68,7 @@ fn free_plan_private_transition_returns_typed_precondition_data() {
 #[test]
 fn team_plan_allows_a_private_transition() {
     let action = update(Visibility::Private);
-    let reply = execution_with_entitlements(&action, &DatabaseEntitlements)
+    let reply = execution_with_entitlements(&action, &DatabaseEntitlements::default())
         .execute(&mut update_queries_with_plan(
             Visibility::Public,
             true,

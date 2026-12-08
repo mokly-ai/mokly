@@ -193,6 +193,7 @@ def check(update=False):
                 for setting in ("MKC_GITHUB_APP_ID", "MKC_GITHUB_CLIENT_ID", "MKC_GITHUB_APP_SLUG",
                                 "github-client-secret", "github-app-key", "github-webhook-secret",
                                 "MKC_BILLING",
+                                "MKC_STRIPE_FINALIZATION_GRACE_SECONDS",
                                 "stripe-secret-key", "stripe-webhook-secret"):
                     assert setting not in rendered
             else:
@@ -218,7 +219,8 @@ def check(update=False):
                                 "MKC_BILLING",
                                 "stripe-secret-key", "stripe-webhook-secret"):
                     assert setting in rendered
-                for name, value in (("MKC_BILLING", "stripe"),):
+                for name, value in (("MKC_BILLING", "stripe"),
+                                    ("MKC_STRIPE_FINALIZATION_GRACE_SECONDS", '"3600"')):
                     assert f"- name: {name}\n              value: {value}" in rendered
                 assert 'path: "catalogue-signing-key"' in bootstrap
                 assert 'name: MKC_TRUSTED_PROXY_HOPS' in rendered and 'value: "3"' in rendered

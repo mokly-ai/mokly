@@ -25,6 +25,8 @@ fn checked_batches_are_disjoint_before_the_order_wraps() {
                 organization_id: organization.id,
                 provider_subscription_id: format!("sub_{}", organization.id.0.simple()),
                 status: SubscriptionStatus::Active,
+                overage_item: None,
+                current_period_start: Some(now),
                 current_period_end: Some(now + Duration::days(30)),
                 trial_end: None,
                 cancel_at_period_end: false,

@@ -50,6 +50,7 @@ impl Operation {
             | Self::InstallGitHubApp
             | Self::ListRepositories => Some(OptionalConfiguration::GitHub),
             Self::GetBilling
+            | Self::SetAgentOverageLimit
             | Self::StartCheckout
             | Self::OpenBillingPortal
             | Self::ReceiveBillingWebhook => Some(OptionalConfiguration::Billing),

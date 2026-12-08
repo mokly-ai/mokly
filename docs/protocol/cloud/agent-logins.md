@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: No turn uses a stored login yet, and the gateway holds no Mokly key. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
+Status: No turn uses a stored login yet, and the gateway holds no Mokly key. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
@@ -172,6 +172,9 @@ cache headers and error envelopes. `{agent}` is `claude`.
   panel's composer: "Connect Claude to send a message", with
   **Connect Claude**, which opens the member's Agents pane. On Free, its line
   says "Your trial credit is used." when the member's trial credit is spent.
+  While the workspace gets no new sandbox time, the spent notice of
+  [Agent usage](./agent-usage.md#where-readers-see-it) takes the composer's
+  place instead, because the minutes refusal comes first.
 - On Team, its line says "This workspace is at its overage limit until
   {date}." when the Mokly credits and the overage limit are both spent. The
   date is the day on which the billing period renews, because a Team pool

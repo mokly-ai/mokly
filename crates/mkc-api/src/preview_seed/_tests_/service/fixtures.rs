@@ -61,6 +61,7 @@ pub(super) fn project() -> Reply {
             automatic_builds: false,
             builds_available: false,
             can_request_builds: false,
+            agent_minutes_spent: None,
             version: 1,
         },
         canonical_slug: "mokly".parse().unwrap(),

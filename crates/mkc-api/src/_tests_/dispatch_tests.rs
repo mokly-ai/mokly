@@ -38,7 +38,7 @@ fn unconfigured_optional_operations_precede_request_validation() {
     );
     let dispatcher = dispatcher(Arc::new(auth), None);
     let operations = optional_operations();
-    assert_eq!(operations.len(), 21);
+    assert_eq!(operations.len(), 22);
     for operation in operations {
         let valid_body = valid_body(operation);
         for (body, origin, csrf) in [
@@ -279,6 +279,7 @@ fn valid_body(operation: Operation) -> Vec<u8> {
         Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin => {
             br#"{"kind":"api-key","apiKey":"test-key"}"#.to_vec()
         }
+        Operation::SetAgentOverageLimit => br#"{"limitUsd":0}"#.to_vec(),
         _ => Vec::new(),
     }
 }

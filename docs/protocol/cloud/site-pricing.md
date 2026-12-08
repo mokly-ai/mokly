@@ -1,7 +1,5 @@
 # Site Pricing
 
-Status: The pricing page has no Agents group yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds it, with the pool amounts of [Billing](./billing.md#agent-pools).
-
 This is the pricing-page sub-contract of [Site](./site.md).
 [Billing](./billing.md) owns every plan fact: the plans, the seat kinds and the
 roles that hold them, the prices, the currency, tax, the trial and the agent

@@ -63,6 +63,7 @@ const refused: Project = {
   automaticBuilds: false,
   buildsAvailable: true,
   canRequestBuilds: true,
+  agentMinutesSpent: null,
   version: 1,
 };
 

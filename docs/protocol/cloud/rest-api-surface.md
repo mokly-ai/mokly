@@ -40,9 +40,11 @@ implements the [viewer reads](./viewer-read-model.md). Current-only
 `operation-unavailable`; publication-level Share is available.
 `requireApproval: true` also returns HTTP 503 `operation-unavailable`.
 Plan-based project creation, private visibility and private upload
-enforcement are implemented. The four [billing](./billing.md) operations are
-implemented; an unconfigured environment returns `operation-unavailable`. The
-Stripe webhook has the same 2 MiB body limit as GitHub deliveries.
+enforcement are implemented. The five [billing](./billing-subscriptions.md)
+operations are the read, Checkout, the Customer Portal, the overage-limit
+write, and the Stripe webhook. An unconfigured environment returns
+`operation-unavailable`. The Stripe webhook has the same 2 MiB body limit
+as GitHub deliveries.
 
 For preview sign-in, agent logins and every implemented GitHub operation,
 absent runtime configuration returns 503 `operation-unavailable` before

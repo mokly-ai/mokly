@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
-use mkc_domain::values::{Plan, Role, SessionAgent};
+use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sessions::{
     AgentBranch, AgentSession, SessionActor, SessionEventKind, SessionStart,
 };
@@ -10,9 +10,9 @@ use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
-use crate::error_data::PlanRequired;
 use crate::payload::{Payload, Reply};
 
+use super::admission::can_start;
 use super::input::CreateAgentBranch;
 use super::names::{branch_name, follows_rule, github_login};
 use super::reads::session;
@@ -35,7 +35,7 @@ impl SessionCreation {
     }
 }
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn create_branch(
         &self,
         queries: &mut dyn Queries,
@@ -45,7 +45,7 @@ impl ProjectMember {
         creation: &SessionCreation,
         runtime: &dyn Runtime,
     ) -> Result<Reply> {
-        let login = self.admit(queries, actor)?;
+        let login = self.admit(queries, actor, creation.at)?;
         let name = match input.name.as_deref() {
             Some(name) if follows_rule(name, &login) => name.to_owned(),
             _ => branch_name(&login, runtime)?,
@@ -81,7 +81,7 @@ impl ProjectMember {
         message: &str,
         creation: &SessionCreation,
     ) -> Result<Reply> {
-        self.admit(queries, actor)?;
+        self.admit(queries, actor, creation.at)?;
         queries
             .agent_branch(self.project().id, branch)
             .context("read session's agent branch")?
@@ -92,21 +92,19 @@ impl ProjectMember {
         )))
     }
 
-    fn admit(&self, queries: &mut dyn Queries, actor: &SessionActor) -> Result<String> {
-        if self.role() < Role::Member {
+    fn admit(
+        &self,
+        queries: &mut dyn Queries,
+        actor: &SessionActor,
+        at: DateTime<Utc>,
+    ) -> Result<String> {
+        if !can_start(self.role()) {
             return Err(ApiError::PermissionDenied);
         }
-        let plan = queries
-            .lock_agent_session_plan(self.project().organization_id)
-            .context("read workspace session plan")?
-            .ok_or(ApiError::NotFound)?;
-        if !plan.allows_publication(self.project().visibility) {
-            return Err(ApiError::PlanRequired(PlanRequired {
-                required_plan: Plan::Team,
-                feature: "private-projects".to_owned(),
-            }));
-        }
-        github_login(queries, actor.id)
+        self.require_plan(queries)?;
+        let login = github_login(queries, actor.id)?;
+        self.require_sandbox_minutes(queries, at)?;
+        Ok(login)
     }
 
     fn first_message(

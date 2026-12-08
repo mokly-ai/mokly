@@ -66,7 +66,7 @@ pub(super) fn github_login(queries: &mut dyn Queries, reader: UserId) -> Result<
         .login)
 }
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn suggest_name(
         &self,
         queries: &mut dyn Queries,

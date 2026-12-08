@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mkc_domain::ids::OrganizationId;
 use uuid::Uuid;
 
+use crate::billing::agent_pool::SetAgentOverageLimit;
 use crate::billing::service::BillingService;
 use crate::dispatch::{ApiDispatcher, Request};
 use crate::error::{ApiError, Result};
@@ -49,6 +50,16 @@ impl ApiDispatcher {
             Operation::GetBilling => Ok(Reply::ok(Payload::Billing(
                 billing.read(identity.user.id, workspace)?,
             ))),
+            Operation::SetAgentOverageLimit => {
+                let input = SetAgentOverageLimit::decode(&request.body)?;
+                Ok(Reply::ok(Payload::AgentPool(
+                    billing.set_agent_overage_limit(
+                        identity.user.id,
+                        workspace,
+                        input.limit_usd,
+                    )?,
+                )))
+            }
             Operation::StartCheckout => {
                 empty_body(&request.body)?;
                 Ok(Reply::created(Payload::BillingSession(

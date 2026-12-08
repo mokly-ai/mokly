@@ -6,10 +6,12 @@ use std::time::Duration;
 
 use chrono::Utc;
 use mkc_api::application::{ApplicationFactory, ConfiguredApplicationFactory};
+use mkc_api::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use mkc_api::github_providers::SystemGitHubProviderFactory;
 use mkc_api::worker_intervals::WorkerIntervals;
 use mkc_auth::runtime::Runtime as AuthRuntime;
-use mkc_billing::prices::VerifiedPriceIds;
+use mkc_billing::overage_price::verify_overage;
+use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier, VerifiedPriceIds};
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
 use mkc_billing_interface::credentials::Secret;
 use mkc_billing_interface::provider::BillingProvider;
@@ -26,11 +28,11 @@ use serde_json::Value;
 use crate::contract_client::{ContractRequest, ContractResponse};
 use crate::test_server::{BoundListener, ServerThread};
 
+use super::agent_usage_support::time;
 use super::harness_data::{Principal, principal, seed_principal, settings};
-use super::stripe_double::{
-    COLLABORATOR_PRICE, EDITOR_PRICE, PriceScenario, RecordedStripe, SECRET_KEY,
-};
+use super::stripe_double::{COLLABORATOR_PRICE, EDITOR_PRICE, RecordedStripe, SECRET_KEY};
 use super::stripe_factory::RecordedBillingFactory;
+use super::stripe_scenarios::PriceScenario;
 use super::test_runtime::TestRuntime;
 
 pub(super) const APP: &str = "https://app.example.com";
@@ -50,7 +52,7 @@ pub(super) struct Harness {
     pub(super) reviewer: Principal,
     client: Client,
     origin: String,
-    _schema: ScratchSchema,
+    schema: ScratchSchema,
     server_errors: AtomicUsize,
     _database_scenario: MutexGuard<'static, ()>,
 }
@@ -61,6 +63,27 @@ impl Harness {
     }
 
     pub(super) fn start_with_price_scenario(price_scenario: PriceScenario) -> Option<Self> {
+        Self::start_with_billing(price_scenario, None)
+    }
+
+    pub(super) fn start_with_system_billing() -> Option<Self> {
+        Self::start_with_billing(
+            PriceScenario::VerifiedOverage,
+            Some(Arc::new(SystemBillingProviderFactory)),
+        )
+    }
+
+    pub(super) fn start_with_retrying_system_billing() -> Option<Self> {
+        Self::start_with_billing(
+            PriceScenario::RetryingOverage,
+            Some(Arc::new(SystemBillingProviderFactory)),
+        )
+    }
+
+    fn start_with_billing(
+        price_scenario: PriceScenario,
+        billing: Option<Arc<dyn BillingProviderFactory>>,
+    ) -> Option<Self> {
         let database_scenario = DATABASE_SCENARIO
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
@@ -68,12 +91,19 @@ impl Harness {
         let listener = BoundListener::bind();
         let origin = listener.origin.clone();
         let stripe = RecordedStripe::start_with_price_scenario(price_scenario);
-        let runtime = Arc::new(TestRuntime::new(Utc::now()));
+        let now = if price_scenario.includes_overage_price() {
+            time(4)
+        } else {
+            Utc::now()
+        };
+        let runtime = Arc::new(TestRuntime::new(now));
         let factory = ConfiguredApplicationFactory {
             builds: Arc::new(mkc_api::build_providers::SystemBuildProviderFactory),
             github: Arc::new(SystemGitHubProviderFactory),
-            billing: Arc::new(RecordedBillingFactory {
-                origin: stripe.origin.clone(),
+            billing: billing.unwrap_or_else(|| {
+                Arc::new(RecordedBillingFactory {
+                    origin: stripe.origin.clone(),
+                })
             }),
             runtime: runtime.clone(),
             intervals: WorkerIntervals {
@@ -115,7 +145,7 @@ impl Harness {
                 .build()
                 .unwrap(),
             origin,
-            _schema: schema,
+            schema,
             server_errors: AtomicUsize::new(0),
             _database_scenario: database_scenario,
         };
@@ -123,6 +153,10 @@ impl Harness {
             ._server
             .wait_until_ready(&mut || harness.anonymous(Method::GET, "/v1/session").send().is_ok());
         Some(harness)
+    }
+
+    pub(super) fn database_url(&self) -> &str {
+        self.schema.scoped_url()
     }
 
     pub(super) fn request(&self, method: Method, path: &str) -> ContractRequest {
@@ -178,21 +212,34 @@ impl Harness {
     }
 
     pub(super) fn seat_reconciler(&self) -> DatabaseSeatReconciler {
-        let provider: Arc<dyn BillingProvider> = Arc::new(StripeClient {
-            http: ReqwestFactory
-                .build(&self.stripe.origin, OPERATION_TIMEOUT)
-                .unwrap(),
-            key: Secret::new(SECRET_KEY.into()),
-        });
         DatabaseSeatReconciler::new(
             self.store.clone(),
             self.runtime.clone(),
-            provider,
+            self.provider(),
             VerifiedPriceIds {
                 editor: EDITOR_PRICE.into(),
                 collaborator: COLLABORATOR_PRICE.into(),
             },
         )
+    }
+
+    pub(super) fn verified_seat_reconciler(&self) -> DatabaseSeatReconciler {
+        let provider = self.provider();
+        let seats = ProviderPriceVerifier {
+            provider: provider.clone(),
+        }
+        .verify();
+        self.seat_reconciler()
+            .with_overage(verify_overage(provider.as_ref(), &seats))
+    }
+
+    fn provider(&self) -> Arc<dyn BillingProvider> {
+        Arc::new(StripeClient {
+            http: ReqwestFactory
+                .build(&self.stripe.origin, OPERATION_TIMEOUT)
+                .unwrap(),
+            key: Secret::new(SECRET_KEY.into()),
+        })
     }
 
     pub(super) fn assert_no_server_errors(&self) {

@@ -21,6 +21,8 @@
 - **Left out:** Changing nothing leaves the failure possible.
 - **Wider fix:** B. It makes the command enforce the safe time instead of relying on the operator.
 - **Previous examples:** None found.
-- **Related:** [`plans/follow-ups/unidentified-review-findings-need-verification.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/unidentified-review-findings-need-verification.md) listed this finding without its text until 2026-11-01.
+- **Related:**
+  - [`plans/follow-ups/unidentified-review-findings-need-verification.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/unidentified-review-findings-need-verification.md) listed this finding without its text until 2026-11-01.
+  - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`, a weak link: a seat price that its options replace stays active, and the archive command of this item archives it later. Neither item waits for the other.
 - **Recommendation:** B. Documentation alone cannot stop an unsafe run. The original review recommended B.
 - **Action:** ask the user, because condition 3 holds: B is Large and adds rollout state.

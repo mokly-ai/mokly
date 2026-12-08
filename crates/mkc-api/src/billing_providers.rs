@@ -20,6 +20,8 @@ use crate::error::{ApiErrorResultExt, Result};
 pub struct BillingProviders {
     /// Typed Stripe operations.
     pub provider: Arc<dyn BillingProvider>,
+    /// Single-request transport for durable meter attempts.
+    pub overage_provider: Arc<dyn BillingProvider>,
     /// Price reads with a short deadline and no rate-limit retry.
     pub price_provider: Arc<dyn BillingProvider>,
     /// Raw-body Stripe signature verification.
@@ -45,12 +47,16 @@ impl BillingProviderFactory for SystemBillingProviderFactory {
             .build(&settings.api_origin, VERIFICATION_TIMEOUT)
             .context("initialize Stripe verification transport")?;
         let http: Arc<dyn Http> = Arc::new(RetryingHttp {
-            http: base,
+            http: base.clone(),
             sleeper,
         });
         Ok(BillingProviders {
             provider: Arc::new(StripeClient {
                 http,
+                key: Secret::new(settings.secret_key.clone()),
+            }),
+            overage_provider: Arc::new(StripeClient {
+                http: base,
                 key: Secret::new(settings.secret_key.clone()),
             }),
             price_provider: Arc::new(StripeClient {

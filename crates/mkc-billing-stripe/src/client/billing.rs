@@ -2,6 +2,7 @@
 
 use mkc_billing_interface::error::{Error, Result};
 use mkc_billing_interface::http::Method;
+use mkc_billing_interface::meter::{Meter, ReportMeterEvent};
 use mkc_billing_interface::objects::{
     CheckoutSession, Customer, List, PortalSession, Price, Subscription, SubscriptionItem,
 };
@@ -46,7 +47,10 @@ impl BillingProvider for StripeClient {
         validate_segment(&input.customer)?;
         if input.client_reference_id.is_empty()
             || input.line_items.is_empty()
-            || input.line_items.iter().any(|item| item.quantity <= 0)
+            || input
+                .line_items
+                .iter()
+                .any(|item| item.quantity.is_some_and(|quantity| quantity <= 0))
             || input.trial_period_days == Some(0)
         {
             return Err(Error::invalid_request());
@@ -54,6 +58,10 @@ impl BillingProvider for StripeClient {
         validate_idempotency_key(&input.idempotency_key)?;
         let mut form = vec![
             ("mode".to_owned(), "subscription".to_owned()),
+            (
+                "subscription_data[billing_mode][type]".to_owned(),
+                "flexible".to_owned(),
+            ),
             ("customer".to_owned(), input.customer.clone()),
             (
                 "client_reference_id".to_owned(),
@@ -65,10 +73,12 @@ impl BillingProvider for StripeClient {
         for (index, item) in input.line_items.iter().enumerate() {
             validate_segment(&item.price)?;
             form.push((format!("line_items[{index}][price]"), item.price.clone()));
-            form.push((
-                format!("line_items[{index}][quantity]"),
-                item.quantity.to_string(),
-            ));
+            if let Some(quantity) = item.quantity {
+                form.push((
+                    format!("line_items[{index}][quantity]"),
+                    quantity.to_string(),
+                ));
+            }
         }
         if let Some(days) = input.trial_period_days {
             form.push((
@@ -142,7 +152,10 @@ impl BillingProvider for StripeClient {
             Method::Delete,
             format!("/v1/subscriptions/{id}"),
             Some(derived_key("cancel", id)?),
-            Vec::new(),
+            vec![
+                ("invoice_now".to_owned(), "true".to_owned()),
+                ("prorate".to_owned(), "false".to_owned()),
+            ],
         )
     }
 
@@ -153,19 +166,18 @@ impl BillingProvider for StripeClient {
         quantity: i64,
         idempotency_key: &str,
     ) -> Result<SubscriptionItem> {
-        validate_segment(subscription)?;
-        validate_segment(price)?;
         validate_quantity_and_key(quantity, idempotency_key)?;
-        self.call(
-            Method::Post,
-            "/v1/subscription_items".to_owned(),
-            Some(idempotency_key.to_owned()),
-            vec![
-                ("subscription".to_owned(), subscription.to_owned()),
-                ("price".to_owned(), price.to_owned()),
-                ("quantity".to_owned(), quantity.to_string()),
-            ],
-        )
+        self.add_subscription_item(subscription, price, Some(quantity), idempotency_key)
+    }
+
+    fn create_metered_subscription_item(
+        &self,
+        subscription: &str,
+        price: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem> {
+        validate_idempotency_key(idempotency_key)?;
+        self.add_subscription_item(subscription, price, None, idempotency_key)
     }
 
     fn update_subscription_item(
@@ -181,6 +193,26 @@ impl BillingProvider for StripeClient {
             format!("/v1/subscription_items/{item}"),
             Some(idempotency_key.to_owned()),
             vec![("quantity".to_owned(), quantity.to_string())],
+        )
+    }
+
+    fn replace_metered_item_price(
+        &self,
+        item: &str,
+        price: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem> {
+        let item = validate_segment(item)?;
+        let price = validate_segment(price)?;
+        validate_idempotency_key(idempotency_key)?;
+        self.call(
+            Method::Post,
+            format!("/v1/subscription_items/{item}"),
+            Some(idempotency_key.to_owned()),
+            vec![
+                ("price".into(), price.into()),
+                ("proration_behavior".into(), "create_prorations".into()),
+            ],
         )
     }
 
@@ -216,5 +248,45 @@ impl BillingProvider for StripeClient {
             return Err(Error::internal(ClientFailure::LookupPricesHaveMore));
         }
         Ok(page.data)
+    }
+
+    fn retrieve_meter(&self, id: &str) -> Result<Meter> {
+        self.call(
+            Method::Get,
+            format!("/v1/billing/meters/{}", validate_segment(id)?),
+            None,
+            Vec::new(),
+        )
+    }
+
+    fn report_meter_event(&self, event: &ReportMeterEvent) -> Result<()> {
+        self.send_meter_event(event)
+    }
+}
+
+impl StripeClient {
+    fn add_subscription_item(
+        &self,
+        subscription: &str,
+        price: &str,
+        quantity: Option<i64>,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem> {
+        let mut form = vec![
+            (
+                "subscription".into(),
+                validate_segment(subscription)?.to_owned(),
+            ),
+            ("price".into(), validate_segment(price)?.to_owned()),
+        ];
+        if let Some(quantity) = quantity {
+            form.push(("quantity".into(), quantity.to_string()));
+        }
+        self.call(
+            Method::Post,
+            "/v1/subscription_items".into(),
+            Some(idempotency_key.to_owned()),
+            form,
+        )
     }
 }

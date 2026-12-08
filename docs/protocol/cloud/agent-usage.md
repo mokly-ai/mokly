@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: Mokly meters no agent use yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds the pools, the ledger, the overage and its limit, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
+Status: No caller charges the pools yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [spent minutes mockups milestone](../../../plans/agents-panel.md#milestone-43-mockups-of-spent-session-minutes) draws the Team spent notice and the spent notice before a send, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) shows the pool in Billing.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -18,6 +18,8 @@ login pays for a turn.
 - **Pool:** the session minutes and the Mokly credits that a workspace can use
   in one period: a calendar month on Free, and a billing period on Team.
 - **Overage:** the use of a Team workspace past its pool.
+- **Overage room:** what is left of a Team workspace's overage limit while
+  Stripe can bill the overage, as [Spent pools](#spent-pools) says.
 
 ## Pools
 
@@ -28,7 +30,8 @@ login pays for a turn.
   otherwise grant it again.
 - Team includes session minutes and Mokly credits for each Editor seat each
   billing period, shared by the workspace.
-- A trialing workspace gets the Team pool.
+- A trialing workspace gets the Team pool, with no overage room, as
+  [Spent pools](#spent-pools) says.
 - Decision: Free includes minutes and a trial credit but no monthly credits,
   so that a new user can try the agent at once, with no key and no payment.
   Free has no monthly credits, so an account made only to collect credits
@@ -37,8 +40,17 @@ login pays for a turn.
   without the trial credit, and sessions on Team only were not chosen.
 - A Free pool resets on the first of each calendar month at midnight UTC. A
   Team pool resets at the start of each billing period. Neither rolls over.
-- A Team pool grows when an Editor seat is added, and it does not shrink
-  within the period.
+- If a continuing Team subscription renews before Mokly receives the new
+  dates, the next pool starts at the last saved end. Its temporary end is one
+  month later. The Stripe subscription update confirms that end. Late usage
+  can count in a saved Stripe pool that covers its occurrence time.
+- A Team pool follows the Editor count. Each read of the pool and each charge
+  count the Editor seats that the workspace has at that time. So a removed
+  Editor seat lowers the pool, also below what the period already used. An
+  earlier charge keeps its split between the pool and the overage.
+- Decision: the pool follows the Editor count, rather than keeping its
+  largest size within the period, so that each seat adds its share only while
+  it exists, and no seat change between two reads is lost.
 - Decision: a Team pool follows its billing period, rather than the calendar
   month, so that a Team workspace gets the pool of each period that it paid
   for.
@@ -58,26 +70,75 @@ login pays for a turn.
 
 ## Spent Pools
 
-- At zero, a Free workspace stops: no new turn on Mokly credits and no new
-  sandbox time until the next calendar month.
+- When a Free workspace's session minutes are spent, it gets no new sandbox
+  time until the next calendar month.
 - A Team workspace goes on into overage at list price, up to a monthly limit
   that an owner sets. The next invoice bills the overage through the metered
   price of the [Stripe billing catalogue](./billing-catalogue.md#agent-overage).
 - Overage costs the overage minute price of
   [Billing](./billing.md#agent-pools) for each session minute past the pool,
   and the list price for each Mokly credit past the pool.
+- Stripe can bill the overage only in a paid billing period of the
+  workspace's subscription. The overage price must pass its check, and the
+  subscription must hold a metered item on that price and its meter, which
+  Mokly read back from Stripe. At any other time, the overage room is zero.
+- A trial is not a paid period, because Stripe does not bill usage during a
+  trial. So a trialing workspace stops at its pool.
+- Decision: a workspace stops at its pool while Stripe cannot bill its
+  overage, as it does when the overage price fails its check, rather than
+  counting overage that no invoice bills.
+- When a Team workspace's session minutes are spent and no overage room is
+  left, it gets no new sandbox time until its billing period renews or the
+  room comes back. This holds at a spent limit, at the default limit of zero,
+  and while Stripe cannot bill the overage.
+- When a workspace gets no new sandbox time, each of its running branch
+  sandboxes pauses, and each running turn stops.
+- Decision: sandbox time stops on Team as on Free, so that the one limit that
+  the owner sets bounds what Mokly pays for. Mokly absorbing the minutes, a
+  fixed allowance that Mokly absorbs, a stop of new turns only, and a second
+  owner cap for the minutes were not chosen.
 - A turn on a personal or a workspace login uses no Mokly credits, so it goes
-  on when the Mokly credits are spent.
+  on when the Mokly credits are spent. It still uses session minutes.
 - When the Mokly credits of a turn are spent, the gateway refuses the turn's
   next model request, and the API stops the turn. On Team, they are spent
-  when the pool and the overage limit are both spent. On Free, they are spent
-  when the member's trial credit is spent.
+  when the pool's credits are spent and no overage room is left. On Free,
+  they are spent when the member's trial credit is spent.
 - Decision: a monthly pool with a hard stop on Free and a limited overage on
   Team, rather than a hard stop on every plan or credit packs, so that a Team
   keeps working within a limit that its owner chose. A count of turns was
   left out, because the cost of a turn varies about 100 times between models.
   Unlimited use under fair-use rules was left out, because nothing then
   bounds the cost.
+- A turn that Mokly stops when the workspace's sandbox time ends ends in the
+  log with "This turn stopped when the session minutes ran out.". A turn that
+  Mokly stops at spent Mokly credits ends with "This turn stopped when the
+  Mokly credits ran out.".
+
+## The Minutes Refusal
+
+- While a workspace gets no new sandbox time, the start of an agent branch,
+  the start of a session and a message get `agent-minutes-spent`,
+  `failed-precondition` 400, as the
+  [reason catalogue](./rest-api.md#reason-catalogue) lists it.
+- Its data gives the plan whose pool is spent, the time at which that pool
+  resets, and the session minutes that the pool includes.
+- It comes after the permission check and, on a start, the `plan-required`
+  check of [Routes](./agent-sessions.md#routes). It comes before every later
+  refusal, such as the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) and the
+  refusal of a message that no login can run. A stop never gets it.
+- While a workspace gets no new sandbox time, the read of one of its projects
+  gives these three facts as its spent fact, `agentMinutesSpent`, to each
+  reader who can start agent branches there. The spent fact is null for every
+  other reader, in a list of projects, and while sandbox time is available.
+- The project read writes nothing and never waits for a charge, so its spent
+  fact can lag a charge that runs at the same time. The refusal stays the
+  guard.
+- Decision: a reason of its own, as the limit of two has, and a spent fact on
+  the project read, so that each starter sees the notice before a send.
+  `plan-required` with a new feature, a 429 with `Retry-After`, a branch that
+  starts with no sandbox, a project read of every pool fact, and one code for
+  every pool refusal were not chosen.
 
 ## Overage Limit
 
@@ -85,6 +146,21 @@ login pays for a turn.
   read it as a fact.
 - The limit of a Team workspace is zero until an owner sets it. Reason: no
   workspace pays overage that nobody chose.
+
+## Billing The Overage
+
+- Mokly reports the overage to Stripe in whole cents. Mokly absorbs the cents
+  that miss the sending cutoff for their invoice.
+- An operator command sends again each report that a temporary failure
+  stopped, when the resend cannot bill a cent twice.
+  [Overage reports](./billing-workers.md#overage-reports) gives both rules.
+- A live subscription whose metered item bills another price or meter moves
+  to the verified overage price, as
+  [Seat reconciliation](./billing-workers.md#seat-reconciliation) says. Until
+  Mokly reads the moved item back, the workspace has no overage room.
+- When an owner deletes a Team workspace, the final Stripe invoice bills the
+  overage that Stripe holds. Mokly absorbs the overage that it has not sent,
+  as [Billing plan gates](./billing-plan-gates.md#plan-gated-writes) says.
 
 ## The Meter
 
@@ -98,7 +174,9 @@ login pays for a turn.
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.
 - Session minutes come from the API's records of unpaused branch sandboxes,
-  per second. Paused time and builds use no minutes.
+  per second. The meter splits a recorded interval at each pool reset and
+  charges each part to its period. A retry of the interval keeps its original
+  allocation. Paused time and builds use no minutes.
 - Mokly counts no use of a personal or a workspace login.
 - Each month, an operator compares the usage records with the providers'
   reports, because a partial record can count less than the provider bills.
@@ -128,6 +206,23 @@ login pays for a turn.
   used its {minutes} session minutes for {month}.". An owner gets
   **Upgrade to Team**. A starter who is not an owner reads "Ask an owner to
   upgrade to Team." in its place.
+- When a Team workspace gets no new sandbox time, its notice takes the
+  composer's place until sandbox time comes back: "Sessions resume on
+  {date}", with the day on which the billing period renews, and "This
+  workspace used its {minutes} session minutes.". An owner gets
+  **Open billing**, which opens Billing at the agent pool, where the owner can
+  raise the overage limit. A starter who is not an owner reads "Ask an owner
+  to raise the overage limit." in its place.
+- Decision: Team gets a spent notice of its own, rather than the no-login
+  notice with **Connect Claude**, because a login brings back no sandbox
+  time, and only an owner can raise the limit.
+- A reader who can start sees the spent notice before a send, from the spent
+  fact of the project read: in the Agent tab, in a draft tab of the tab row's
+  +, and in the New branch dialog. A refused start or message shows the same
+  notice from the refusal's data.
+- The spent notice comes before the no-login notice of
+  [Agent logins](./agent-logins.md#login-order), as the minutes refusal comes
+  first.
 - When a Team workspace's Mokly credits and overage limit are both spent, a
   turn that no login of the member's own or of the workspace's can run gets
   the notice of [Agent logins](./agent-logins.md#login-order).

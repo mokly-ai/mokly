@@ -11,7 +11,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::fixtures::{price, run};
 use crate::stripe_catalogue::archive::ProviderCatalogueArchive;
-use crate::stripe_catalogue::decision::REPLACED_PRICE_METADATA;
+use crate::stripe_catalogue::price_fields::REPLACED_PRICE_METADATA;
 use crate::stripe_catalogue::run_ids::{RunIds, RunIdsMock};
 
 pub(super) fn archiver(provider: Arc<Unimock>, now: i64) -> ProviderCatalogueArchive {

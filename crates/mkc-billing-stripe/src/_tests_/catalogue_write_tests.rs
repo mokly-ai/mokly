@@ -12,7 +12,7 @@ use mkc_billing_interface::http::Method;
 use super::fixtures::{client, expected, recorded, response};
 
 const PRODUCT_HASH: &str = "036c14fef76fba28dc624f564705bf44";
-const PRICE_HASH: &str = "561cc9dc5ca60c82a036e11d86d70e69";
+const PRICE_HASH: &str = "2bca24cc757f0829a2a25aeda523aa0b";
 const PRICE_UPDATE_HASH: &str = "608e2eb50d716ea20702f2f1b782ce85";
 const PRICE_ARCHIVE_HASH: &str = "28055bae64c6d29aedaab556ac4b478a";
 const RUN: &str = "0123456789abcdef0123456789abcdef";
@@ -37,6 +37,7 @@ fn price_input(replaces: Option<&str>) -> CreatePrice {
         unit_amount: 2_000,
         interval: "month".to_owned(),
         usage_type: "licensed".to_owned(),
+        meter: None,
         tax_behavior: TaxBehavior::Exclusive,
         lookup_key: "mokly_team_editor_usd_month".to_owned(),
         nickname: "Editor seat".to_owned(),
@@ -61,6 +62,7 @@ fn price_form() -> Vec<(&'static str, &'static str)> {
         ("nickname", "Editor seat"),
         ("product", "prod_team_fixture"),
         ("recurring[interval]", "month"),
+        ("recurring[interval_count]", "1"),
         ("recurring[usage_type]", "licensed"),
         ("tax_behavior", "exclusive"),
         ("transfer_lookup_key", "true"),

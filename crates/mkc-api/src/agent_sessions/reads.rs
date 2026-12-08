@@ -13,7 +13,7 @@ use super::input::{EventQuery, ListQuery};
 use super::service::ProjectMember;
 use super::views::AgentSessionView;
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn get_branch(&self, queries: &mut dyn Queries, id: Uuid) -> Result<Reply> {
         let branch = queries
             .agent_branch(self.project().id, id)

@@ -11,7 +11,7 @@ use crate::payload::Reply;
 use super::reads::session;
 use super::service::ProjectMember;
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn hide(
         &self,
         queries: &mut dyn Queries,

@@ -12,6 +12,7 @@ use mkc_store_interface::billing_seat_command::{BillingSeatCommand, SeatCommandO
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{Error, ErrorResultExt, Result};
+use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
 use crate::prices::VerifiedPriceIds;
 use crate::retry::retry_deadline;
 
@@ -39,10 +40,12 @@ pub trait SeatReconciler: Send + Sync {
 /// outside any transaction. Release, retry and delete writes compare the lease
 /// token, so a worker whose lease expired cannot overwrite its successor.
 pub struct DatabaseSeatReconciler {
-    store: Arc<dyn Store>,
-    runtime: Arc<dyn Runtime>,
-    provider: Arc<dyn BillingProvider>,
+    pub(super) store: Arc<dyn Store>,
+    pub(super) runtime: Arc<dyn Runtime>,
+    pub(super) provider: Arc<dyn BillingProvider>,
     prices: VerifiedPriceIds,
+    pub(super) overage: Option<VerifiedOveragePrice>,
+    pub(super) shared_overage: Option<OverageVerification>,
 }
 
 impl DatabaseSeatReconciler {
@@ -58,6 +61,8 @@ impl DatabaseSeatReconciler {
             runtime,
             provider,
             prices,
+            overage: None,
+            shared_overage: None,
         }
     }
 
@@ -269,6 +274,7 @@ impl SeatReconciler for DatabaseSeatReconciler {
                 Control::Continue | Control::NextOrganization => {}
                 Control::Stop => break,
             }
+            self.reconcile_provider_details(&subscription)?;
         }
         Ok(had_work)
     }

@@ -128,6 +128,12 @@ failure rolls back to the prior Helm revision. The stable deployment jobs allow
 
 ## Billing
 
+Set the Stripe Dashboard invoice finalization grace for subscription invoices
+to **1 hour** in live mode. Keep it equal to the API setting
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS`. The release value
+`billing.finalizationGraceSeconds` defaults to `3600`. If the Dashboard
+value changes, update the release value and the recovery command to match.
+
 On 2026-10-30 the operator enabled billing in production, in the Stripe live
 mode of `acct_1UI7K0POK3tj6dqE`, before the main-preview
 [walkthrough](./billing-smoke.md#walkthrough) ran:

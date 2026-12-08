@@ -2,8 +2,10 @@
 
 pub mod agent_hidden_tabs;
 pub mod agent_logins;
+pub mod agent_overage;
 pub mod agent_runner;
 pub mod agent_sessions;
+pub mod agent_usage;
 pub mod authentication;
 pub mod billing;
 pub mod billing_commands;

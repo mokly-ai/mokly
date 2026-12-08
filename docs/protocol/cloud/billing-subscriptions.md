@@ -4,21 +4,25 @@ This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in
 [Billing](./billing.md); the writes a plan gates are in
-[Billing plan gates](./billing-plan-gates.md); webhook processing and seat
-reconciliation are in [Billing workers](./billing-workers.md).
+[Billing plan gates](./billing-plan-gates.md); webhook processing, seat
+reconciliation and overage reports are in [Billing workers](./billing-workers.md).
 
 ## Subscription Shape And Plan Derivation
 
 One Stripe customer and at most one Stripe subscription per workspace. The
-subscription has at most two items, one per seat kind. Checkout and newly added
-items use that kind's
+subscription has at most one item per seat kind and at most one metered item
+for [agent overage](./billing-catalogue.md#agent-overage). Checkout and newly
+added seat items use that kind's
 [catalogue-resolved price](./billing-catalogue.md#runtime-resolution); existing
 items can remain on a historical price as
 [Price Integrity](./billing-workers.md#price-integrity) defines. Checkout carries
 the Editor item at the live Editor count and the Collaborator item only when that
-count is positive. Under the pinned API version the billing period lives on the
-items, not the subscription, so the current period end is read from the items,
-which share one period.
+count is positive. While the shared overage verification is verified, a new Checkout request
+also carries the metered item on that price, with no quantity, and
+[Seat Reconciliation](./billing-workers.md#seat-reconciliation) adds the same
+item to a live subscription that lacks one. Under the pinned API version, the
+seat items hold the start and end of their shared billing period. The
+workspace uses these dates for its [Team agent pool](./agent-usage.md#pools).
 
 The plan derives only from the subscription status Stripe reports; the
 [architecture doc](../../architecture/cloud-data-flows.md#billing) names the worker that applies
@@ -48,7 +52,8 @@ above.
 ## Checkout And Portal
 
 `POST /v1/workspaces/{workspaceId}/billing/checkout` (owner) creates the
-customer when absent, then a Checkout session in `subscription` mode with the
+customer when absent, then a Checkout session in `subscription` mode with
+flexible billing and the
 trial when eligible, automatic tax with billing-address collection saved to
 the customer, the line items above, `client_reference_id` and metadata naming
 the workspace and the Checkout request, and the composed return URLs. It
@@ -91,30 +96,47 @@ field, a second `mokly://` address and an operating-system prompt.
 `GET /v1/workspaces/{workspaceId}/billing` (owner, admin) returns the
 plan, both seat kinds' counts in use with their verified unit amounts, the
 subscription facts (status, trial end, the items' current period end, ending),
-whether the caller can manage billing, and `checkoutAvailable`. Every value
+the current `agentPool`, whether the caller can manage billing, and
+`checkoutAvailable`. Every value
 comes from the database or the verified catalogue; the pane computes the
 monthly total from the returned counts and amounts. `checkoutAvailable` is
-true only when both catalogue prices are verified and no subscription is live.
-Checkout is refused with `operation-unavailable` when price verification is
-unavailable, and with `subscription-active` when a live subscription makes
+true only when both seat prices are verified and no subscription is live.
+Checkout is refused with `operation-unavailable` when seat price verification
+is unavailable, and with `subscription-active` when a live subscription makes
 Checkout unavailable. Seat writes use the same verified price identities;
-failed verification starts neither Checkout nor the seat worker. Webhook
-recovery, Portal access and subscription cancellation remain available.
+failed seat price verification starts neither Checkout nor the seat worker.
+Failed overage verification stops neither of them.
+An unanswered overage read leaves overage unavailable while the background
+check retries. A field mismatch leaves it unavailable until restart. When the
+shared check passes, Checkout, the seat worker and report worker use its one
+verified price and meter.
+Webhook recovery, Portal access and subscription cancellation remain available.
 
-Webhook processing and seat reconciliation are defined in
+## Agent Overage Limit
+
+`PUT /v1/workspaces/{workspaceId}/billing/agent-overage-limit` lets an owner
+save the workspace's limit in whole US dollars and returns its current
+`AgentPool`. The `limitUsd` value accepts integers from 0 to 2147483647.
+An invalid value returns `validation-failed`. An admin can read the limit
+with the Team pool. The Free pool ignores the saved limit. See
+[Agent usage](./agent-usage.md#overage-limit).
+
+Webhook processing, seat reconciliation and overage reports are defined in
 [Billing workers](./billing-workers.md); startup price verification is defined
-in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution).
+in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution)
+and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 
 ## Configuration
 
-| Setting                     | Meaning                                                               |
-| --------------------------- | --------------------------------------------------------------------- |
-| `MKC_BILLING`               | `stripe` enables billing; unset disables every billing operation      |
-| `MKC_STRIPE_SECRET_KEY`     | Restricted or secret key for the account's test or live mode          |
-| `MKC_STRIPE_WEBHOOK_SECRET` | Signing secret of the registered webhook endpoint                     |
-| `MKC_STRIPE_API_ORIGIN`     | Defaults to `https://api.stripe.com`; loopback only under development |
+| Setting                                 | Meaning                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `MKC_BILLING`                           | `stripe` enables billing; unset disables every billing operation               |
+| `MKC_STRIPE_SECRET_KEY`                 | Restricted or secret key for the account's test or live mode                   |
+| `MKC_STRIPE_WEBHOOK_SECRET`             | Signing secret of the registered webhook endpoint                              |
+| `MKC_STRIPE_API_ORIGIN`                 | Defaults to `https://api.stripe.com`; loopback only under development          |
+| `MKC_STRIPE_FINALIZATION_GRACE_SECONDS` | Stripe subscription invoice finalization grace in seconds. Defaults to `3600`. |
 
-When `MKC_BILLING` is unset the four billing operations return
+When `MKC_BILLING` is unset the five billing operations return
 `operation-unavailable`, the Billing pane says billing opens soon where it
 says the same for GitHub, and the free plan's rules still apply except for
 workspaces created by the preview account with `MKC_PREVIEW_SIGN_IN_PLAN=team`.

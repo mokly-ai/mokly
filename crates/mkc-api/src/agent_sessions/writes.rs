@@ -11,7 +11,7 @@ use crate::payload::{Payload, Reply};
 
 use super::service::ProjectMember;
 
-impl ProjectMember {
+impl ProjectMember<'_> {
     pub(super) fn send(
         &self,
         queries: &mut dyn Queries,
@@ -22,6 +22,7 @@ impl ProjectMember {
     ) -> Result<Reply> {
         let row = locked_session(queries, self.project().id, id)?;
         require_starter(&row, starter)?;
+        self.require_sandbox_minutes(queries, at)?;
         let event = queries
             .append_agent_session_event(id, at, kind)
             .context("store agent session message")?;

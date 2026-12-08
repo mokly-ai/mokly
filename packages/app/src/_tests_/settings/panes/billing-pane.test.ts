@@ -5,6 +5,7 @@ import { createElement } from "react";
 
 import { ApiError } from "../../../api/errors";
 import type { Billing, Subscription, Workspace } from "../../../api/types";
+import { emptyAgentPool } from "../../agent-pool-fixture";
 import { tabAt } from "../../page-window";
 import { answers, failures } from "../../resource-doubles";
 import { draw, recordingPage } from "../../server-render";
@@ -44,6 +45,7 @@ function team(over: Partial<Billing> = {}): Billing {
       { kind: "collaborator", inUse: 1, unitAmountCents: 500 },
     ],
     subscription: subscription(),
+    agentPool: emptyAgentPool(over.plan ?? "team", 2),
     manageable: true,
     checkoutAvailable: false,
     ...over,
@@ -153,6 +155,7 @@ test("an unverified price offers Team without an amount and links the plans", as
       { kind: "collaborator", inUse: 0, unitAmountCents: null },
     ],
     subscription: null,
+    agentPool: emptyAgentPool("free", 1),
     manageable: true,
     checkoutAvailable: false,
   });
