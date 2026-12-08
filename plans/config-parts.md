@@ -111,7 +111,7 @@ Contract owners:
   [prepared contexts](../docs/protocol/mokly-sidecar-postcss-preparation.md),
   [Vite adapter setups](../docs/protocol/mokly-vite-adapter-setups.md),
   [values across graphs](../docs/protocol/mokly-vite-adapter-graph-values.md),
-  [fragment markers](../docs/protocol/mokly-sidecar-fragment-markers.md),
+  [fragment markers](../docs/protocol/mokly-sidecar-fragments.md),
   [kept base release](../docs/protocol/mokly-kept-base-release.md), and, from
   the answers of 2026-12-06,
   [compiler configuration](../docs/protocol/mokly-configuration-compiler.md).

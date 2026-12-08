@@ -1,6 +1,6 @@
 # Render Sidecar
 
-Status: The `bundle` request does not list the parts yet. It still carries one renderer and the Storybook folder of each stories file. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) adds the parts with their renderers and the part of each file, [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the Vite graphs, and [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) adds the base folder and the Storybook folder of each part. One PostCSS module still serves every `processCss` and `prepareContext` request. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) gives each request the PostCSS module of its part. `transformViteCss` still names the Storybook folder of the deepest root that holds a stylesheet that no graph imports. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) sends the setup of its owner part.
+Status: In Serve, a head read can still take a render that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share renders one way. The `bundle` request does not list the parts yet. It still carries one renderer and the Storybook folder of each stories file. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) adds the parts with their renderers and the part of each file, [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) runs the renderer of each part in the Vite graphs, and [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) adds the base folder and the Storybook folder of each part. One PostCSS module still serves every `processCss` and `prepareContext` request. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) gives each request the PostCSS module of its part. `transformViteCss` still names the Storybook folder of the deepest root that holds a stylesheet that no graph imports. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) sends the setup of its owner part.
 
 ## Purpose And Boundary
 
@@ -100,11 +100,11 @@ bindings. The [render input keys](./mokly-watch.md#invalidation-through-the-rend
 exclude the generation id. The whole-bundle key includes it and differs on each side.
 The selected dependency installation is part of the render input key, so a
 base with its own installation shares no JavaScript render. Under the
-[runtime contract](./mokly-runtime.md#render-graph-and-cache), the base in a build with Changes may
-reuse a head render under an equal key. The head reads only head renders.
-If the base renders first, the head renders when it needs that key.
-Serve shares equal keys in both directions. On a cache miss, each side
-renders with its own generation.
+[one-way sharing rule and its decision](./mokly-runtime.md#render-graph-and-cache),
+the base may reuse a head render under an equal key in every command. The
+head reads only head renders. If the base renders first, the head renders
+when it needs that key. On a cache miss, each side renders with its own
+generation.
 [Compiled recipes](./mokly-sidecar-recipes.md) define replay and release.
 
 The module graph reports the digest of each module's consumed bytes, sources,
@@ -170,11 +170,11 @@ applies the shared [style ownership](./mokly-comparison.md#style-ownership)
 rules to those owners and emits the shared per-rule evidence, including one
 excluded record when no changed rule is kept.
 
-## Markers And Slots
+## Fragment Markers And Slots
 
-The [fragment marker rules](./mokly-sidecar-fragment-markers.md) define the
-comment markers of a fragment and the slot placeholders of a JavaScript
-component.
+The [fragment markers and slots rules](./mokly-sidecar-fragments.md) define
+the comment markers that a fragment carries and the slot placeholders that
+the sidecar renders for HTML screens.
 
 ## Storybook
 

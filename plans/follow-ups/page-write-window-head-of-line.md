@@ -6,10 +6,11 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, option D of its second
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:45`,
+  `crates/mokly-static/src/detail_files.rs:48`,
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
-  `docs/protocol/mokly-comparison-capture.md:72-80`, and
+  the section "Window" of `docs/protocol/mokly-build-pass.md`, and
   `docs/protocol/mokly-build-pass.md:84-91`.
 - **Reason:** Every option that removes the block changes a window rule of a
   protocol doc, and the measured gain is small.
@@ -47,10 +48,10 @@
 - **Background:**
   - `docs/protocol/mokly-export.md:139-140` holds at most twice the worker
     count of rendered views in the assembly of a head-only build.
-  - `docs/protocol/mokly-comparison-capture.md:72-78` makes that output read
-    the head views through a window of twice the worker count and write them
-    in route order, "so its bytes and its first error do not depend on the
-    window".
+  - The section "Window" of `docs/protocol/mokly-build-pass.md` makes that
+    output read the head views through a window of twice the worker count and
+    write them in route order, "so its bytes and its first error do not depend
+    on the window".
   - The view pass of a build with Changes reads, compares, and writes each
     view through `comparison_stream::parallel` too, but on its own pass
     threads, twice the worker count, and with a window of four views for each
@@ -77,6 +78,19 @@
   - That build still walked the resource graph of each view twice. Commit
     `b37b5e2b0` removed the second walk. No record splits the idle time by
     cause.
+  - Since 2026-12-06, the last output step of every `mokly build` and
+    `mokly publish` also streams the entry detail files, one JSON file for
+    each catalogue entry, through `comparison_stream::parallel` with the
+    window of twice the worker count
+    (`crates/mokly-static/src/detail_files.rs:48`), and writes them in path
+    order. For Conductive pull request #709 at `fa86dd8b1` (1,746 detail
+    files, 415 MB, the largest 12.2 MB), that stream took 2.53 s on a 4 vCPU
+    machine. A replay of the detail sizes in path order spreads an estimated
+    6.3 s of worker time over the details by size: the 2.99 s that the byte
+    encoding took on the workers, and the 2.73 s that the ids took on one
+    thread, raised by the same 23% that the byte encoding slowed on the
+    workers. It gives 2.23 s with the window of 8 and 1.59 s with no window
+    limit. The largest detail blocks the window at its turn.
 - **Problem:** One slow view stops new starts until it finishes. Before the
   view pass, a timed `mokly build --base 9d94cdcc --debug-timings` of
   Conductive pull request #709 at `fa86dd8b1` measured the page-write stream
@@ -96,30 +110,33 @@
   Since #681 that render time is much smaller on #709, so the loss there is
   small too.
   One slow view can stop the view pass of a build with Changes in the same
-  way, and nobody measured that loss.
-- **Root question:** How does the output keep every sidecar busy while one
-  view renders slowly, within the memory bound of assembly?
+  way, and nobody measured that loss. The entry detail stream of every build
+  loses about 0.6 s of its 2.5 s on #709 in the same way, by the replay.
+- **Root question:** How does the output keep every sidecar and worker busy
+  while one view renders slowly or one entry detail encodes slowly, within
+  the memory bound of assembly?
 - **Options:**
   - **A.** Keep the ordered window. It keeps the loss above. Effort: Small.
   - **B.** Schedule the page writes of a head-only build through the
     capture window, and write each view as soon as its render ends. The
     ownership marker and the deployment identity sort the files
     (`crates/mokly-static/src/stage_writer.rs:127-128`,
-    `crates/mokly-static/src/identity.rs:49`), so the bytes do not change. On
+    `crates/mokly-static/src/identity.rs:47`), so the bytes do not change. On
     a failure, admission stops and the lowest failed index returns. No
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. B changes the window rules of
-    `docs/protocol/mokly-export.md:139-140` and
-    `docs/protocol/mokly-comparison-capture.md:72-78`. It also changes the
-    decision at lines 78-80 of the capture page. B leaves the view pass of a
-    build with Changes as it is. Effort: Medium.
+    `docs/protocol/mokly-export.md:139-140` and of the section "Window" of
+    `docs/protocol/mokly-build-pass.md`. It also changes the window decision of
+    that section. B leaves the view pass of a build with Changes as it is.
+    Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
     the same window rules as B. Effort: Medium.
   - **D.** Do C inside the shared `comparison_stream::parallel`, so that the
-    view comparison gains too. In a build with Changes, that is the view pass.
+    view comparison and the entry detail stream gain too. In a build with
+    Changes, the view comparison is the view pass.
     D changes the window rules of C and the window rule of
     `docs/protocol/mokly-build-pass.md:84-91`. It also changes the view
     comparison and its memory, which nobody measured. The slot read limits
@@ -153,8 +170,9 @@
     `assemble` calls at `crates/mokly-cli/src/static_build.rs:226` and `:229`
     reach that window, through `crates/mokly-static/src/assembly.rs:172`, and
     a build with Changes already skips it. So after that work no `build` or
-    `publish` reaches the window, and this loss ends. Cal chose that work on
-    2026-12-05.
+    `publish` reaches the page-write window, and the page-write loss ends.
+    The entry detail stream keeps its own loss. Cal, the maintainer of Mokly,
+    chose that work on 2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same
     question of write order. Its option D writes each recovered head page of
     the view pass when its read ends, so it decides this question for those
@@ -164,11 +182,17 @@
     2026-12-04, with the time that the window stayed full on the new
     `output.views` span. That time shows the loss of the view pass that the
     Impact here says nobody measured. Neither item waits for the other.
-  - `plans/follow-ups/protocol-pages-lag-recorded-answers.md`: its option A rewrites sections of the protocol pages that this item cites and updates those cites. Neither item waits for the other.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link.
+    Its option D keeps embed bytes with each view in the window of the view
+    pass, and option D here puts a byte bound on the views that wait in that
+    window.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build
-  with Changes.
+  with Changes. B leaves the entry detail stream as it is, and only D removes
+  its loss. After the head-only work that Cal chose on 2026-12-05, B has
+  nothing left to fix, so weigh D again when that work lands.
 - **Action:** ask the user, because B changes the window rules of
-  `docs/protocol/mokly-export.md` and `docs/protocol/mokly-comparison-capture.md`,
-  and no recorded user decision covers that change.
+  `docs/protocol/mokly-export.md` and of the section "Window" of
+  `docs/protocol/mokly-build-pass.md`, and no recorded user decision covers
+  that change.

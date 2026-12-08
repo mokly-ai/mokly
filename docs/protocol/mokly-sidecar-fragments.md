@@ -1,8 +1,7 @@
 # Sidecar Fragment Markers And Slots
 
-This page continues the [render sidecar contract](./mokly-sidecar.md). It
-defines the comment markers that a fragment carries and the slot placeholders
-that the sidecar renders for the slots of a JavaScript component.
+This page continues the [sidecar contract](./mokly-sidecar.md) with the
+markers that a fragment carries and the slots of JavaScript components.
 
 ## Markers In Fragments
 

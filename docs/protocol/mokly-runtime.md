@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the [macOS mid-walk orphan item](../../plans/follow-ups/macos-stop-mid-walk-orphans.md). The `bundle` request still carries one renderer for every part, so only the imports of that renderer are sources. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) bundles the renderer of each part.
+Status: Follow-up work remains in the [macOS mid-walk orphan item](../../plans/follow-ups/macos-stop-mid-walk-orphans.md). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share one way. The `bundle` request still carries one renderer for every part, so only the imports of that renderer are sources. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) bundles the renderer of each part.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -62,9 +62,21 @@ Decision: keep evicted documents compact. Rejected: a larger bound that still th
 that reduces room for fitting catalogues, a scan-resistant order that still misses when the head exceeds
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
-In a build with Changes, the base checks first for a head render under an equal document or fragment key.
-The base keeps separate entries. The head reads only head renders. Stylesheets share by output identity.
-Serve shares equal keys in both directions. On a head cache miss, Serve reads the [render store](./mokly-render-store.md) or renders on the head root.
+In Serve and in a build with Changes, render sharing goes one way, from the head to the base. Under an equal
+document or fragment key, the base can reuse a head render. A head read takes only renders that the head made. The
+base keeps its own entries. When the base renders an item first, the head renders the item when it needs it.
+Stylesheets share entries by output identity. On a head cache miss, Serve reads the
+[render store](./mokly-render-store.md) or renders on the head root. The
+[store identity rules](./mokly-render-store.md#identity) keep the same direction: a head read never takes a
+document that the base stored, and a base read of an equal key takes the stored head document first.
+Decision by Cal on 2026-12-05: Serve shares renders one way, from the head to the base, as a build with Changes
+does, in the render cache and in the render store, so no command shows a base render as a page of the working
+tree, and one rule holds for every command. Rejected: two-way sharing in Serve, which can show base output in a
+page of the working tree; one entry for each key with a tag of the side that made it, which needs a new replace
+operation in the render cache, a side tag in each stored document, and a second mechanism for builds; a side
+marker in every key, which renders every unchanged view again on the base; and one working folder for the
+sidecars of both sides, which stops the base from resolving its own modules, because each process keeps the
+folder of its [source root](./mokly-sidecar-modules.md#source-root-workers) for its whole life.
 Cache reuse adds no side warning. Each [capture](./mokly-comparison-serving.md#base-and-head-capture) has its own bound.
 The base extraction, dependency install, bundle caches, and render store each have a byte bound in the
 operating system's cache directory, under a key derived from the repository path. The terminal names the directory.
@@ -99,11 +111,11 @@ ignore. It writes the shell stub per route, the index, one detail per entry,
 every document, the comparison generation, the viewer bundle, styles, and
 fonts under the [static build contract](./mokly-export.md) and the
 [static delivery contract](./mokly-export-delivery.md). An error, or a warning
-with `--strict`, fails a build without Changes before any file is written. It
-fails a build with Changes before installation. A build with Changes renders,
-compares, and writes each view in the [view pass](./mokly-build-pass.md). The
-output transaction stages the whole site, replaces the output directory in one
-step, and rolls back on failure, so the last successful output stays in place.
+with `--strict`, fails every build before installation. Every build renders
+and writes each view in the [view pass](./mokly-build-pass.md), and a build
+with Changes also compares each view there. The output transaction stages the
+whole site, replaces the output directory in one step, and rolls back on
+failure, so the last successful output stays in place.
 
 `mokly publish` builds into its own directory outside the repository and uploads
 the result through the [upload exchange](./mokly-upload-exchange.md). There is
@@ -148,34 +160,9 @@ leaves the repository. Protected authoring inputs are never served.
 
 ## Browse Shell
 
-The Browse shell is the viewer package's React tree, rendered only in the
-browser from the catalogue index and the current route's details under the
-[shell delivery contract](./mokly-shell-delivery.md). Serve and `build`
-deliver one identical stub page per shell route and never render shell HTML.
-The [viewer contract](./mokly-viewer-selection.md#shell-tree-and-state) owns
-the tree, and the [shell design contract](./mokly-shell-design.md#layout) owns
-its layout. The [navigation contract](./mokly-navigation.md) owns routes, links,
-history, and the active-tree rule; the
-[variant navigation](./mokly-variant-navigation.md),
-[disclosure persistence](./mokly-disclosure-persistence.md), and
-[appearance](./mokly-viewer-appearance.md) contracts own their own rules.
-
-A screen embeds its rendered views inside package-owned frames; a use case
-renders ordered steps that reference those views; a page or document embeds
-its complete document. Frames are sandboxed without script permission,
-so a document cannot alter the shell; the explicit cross-origin exception is
-confined to the [frame adapter](./mokly-frame-adapter.md). The All/Changes
-filter, the per-view status beside the title, and the marks on the
-[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) toggles derive
-from the Changes evidence of the index and the detail under
-the [Changes contract](./mokly-changes.md#changes-membership); a pending
-calculation shows a spinner, an unavailable one keeps All browsable, and a
-removed entry opens its base render under
-[removed previews](./mokly-removed-previews.md). The
-[Serve update rules](./mokly-shell-delivery.md#updates-in-serve) decide when
-the shell replaces the index and the details in place, which frames reload,
-and when the page reloads. The [live evidence contract](./mokly-live-evidence.md)
-decides which usage completions publish.
+The [runtime Browse shell rules](./mokly-runtime-shell.md) define how Serve
+and `build` deliver the shell, what its frames embed, and which contracts
+own its parts.
 
 ## Component Workspaces
 
