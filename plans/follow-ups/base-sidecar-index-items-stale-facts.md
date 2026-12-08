@@ -10,16 +10,16 @@
   Split by area on the same day from one item for all 16 items.
 - **Location:** These items under `plans/follow-ups/`:
   `base-extraction-committed-links.md`, `base-link-target-batch-reads.md`,
-  `static-evidence-callback-boundary.md`,
   `react-lazy-first-render-fallback.md`, `shared-longest-alias-rule.md`,
   `mokly-parameter-getters-run-early.md`,
-  `story-parameter-surrogate-warnings-merge.md`, `scripts-off-flag-record.md`,
-  `base-batch-fallback-processes.md`, `upload-plan-index-version-status.md`,
-  and `css-base-imports-read-one-at-a-time.md`. For the links, B also edits
+  `story-parameter-surrogate-warnings-merge.md`,
+  `base-batch-fallback-processes.md`, and
+  `css-base-imports-read-one-at-a-time.md`. For the links, B also edits
+  `upload-plan-index-version-status.md`,
   `vite-outside-env-directory.md`, `vite-rebased-css-url-links.md`,
   `vite-base-env-dir-in-checkout.md`, `vite-base-env-link-target-names.md`,
   `base-batch-byte-limit.md`, `vite-static-build-input-evidence.md`,
-  `input-failures-discard-warnings.md`, `usage-record-format-versions.md`,
+  `usage-record-format-versions.md`,
   `related-docs-viewer-compatibility.md`,
   `suspense-hides-mokly-render-errors.md`,
   `describe-preview-error-names-a-story.md`, and
@@ -43,21 +43,42 @@
   - This item holds the seven of them whose names do not start with `vite-`,
     and five more items with problems that the checks saw in passing.
     `vite-items-stale-facts.md` holds the nine Vite adapter items.
-  - An arrow leads from a pointer, as the item writes it, to its target: a
-    line at commit `5d195856c`, or of the working tree for a protocol page. A
-    `.ts` file without a directory is under `packages/mokly/src/sidecar/`.
-- **Problem:** On 2026-12-02 the checks found 47 wrong line pointers, 16
-  missing links, and the content problems of the third list. Commits from
-  2026-11-21 to 2026-12-01 moved most targets. A few pointers were wrong
-  when written. The index 11 change closed the findings for the deleted
-  index-size item.
+  - On 2026-12-02 these items held 47 line pointers that missed their target.
+    A pointer that an item repeats counts once.
+  - By 2026-12-03, `docs/protocol/mokly-base-preparation.md:99` held its
+    target again. Later edits replaced 17 other pointers in their items:
+    - the ten of `static-evidence-callback-boundary.md`, in commit
+      `e7631becf`
+    - the one of `upload-plan-index-version-status.md`, in commit `deb0bcc13`
+    - the six of `scripts-off-flag-record.md`, on 2026-12-03
+  - This item no longer covers three of its first items:
+    - `scripts-off-flag-record.md`: on 2026-12-03 it also lost its stale
+      claim that `NativeBase` drops the flag and adds it again.
+    - `static-evidence-callback-boundary.md`: commit `e7631becf` corrected its
+      **Related** line. On 2026-12-03 it gave the partly built split of its
+      option D, and it got its links to `input-failures-discard-warnings.md`
+      and `vite-static-build-input-evidence.md`. The first of them linked
+      back.
+    - `index-room-under-file-ceiling.md`: the index 11 change of
+      `plans/smaller-catalogue-json.md` fulfilled and deleted it, so its
+      findings closed. The lists below keep its facts as history.
+  - The only problem left in `upload-plan-index-version-status.md` is a
+    missing link.
+  - An arrow leads from a pointer, as the item writes it, to its target. On
+    2026-12-02 each target was a line at commit `5d195856c`, or of the working
+    tree for a protocol page. On 2026-12-03 each target below holds at commit
+    `4a2abae9f`. A `.ts` file without a directory is under
+    `packages/mokly/src/sidecar/`.
+- **Problem:** At commit `4a2abae9f`, these items hold 29 line pointers that
+  miss their target, 15 missing links between two items, and the content
+  problems of the third list. Commits from 2026-11-21 to 2026-12-01 moved most
+  targets, and a few pointers were wrong when written.
   - Pointers that miss their target, by item:
     - `base-extraction-committed-links.md`: `vite-postcss-lookup.ts:118` →
       `:126`, the `fs.promises.access` hook. `vite-config-bundle.ts:63` →
       `:68`, `entryPoints: [file]`. `vite-config.ts:59` → `:95`, `configFile`,
       with `configPresent` at 105-113. `vite-context.ts:110` → `:166-171`.
-      `crates/mokly-cli/src/changes_base.rs:166` → `:169-173`.
-      `docs/protocol/mokly-base-preparation.md:99` → `:98`. In section "Tree,
+      `crates/mokly-cli/src/changes_base.rs:166` → `:169-173`. In section "Tree,
       Blob, And Source Archive Reads" of `docs/protocol/mokly-git.md`: `:151`
       → `:152-153`, "Extraction preserves executable files", `:127` →
       `:128-130`, "A base file read requires exact regular-file mode", and
@@ -65,17 +86,9 @@
     - `base-link-target-batch-reads.md`: `docs/protocol/mokly-git.md:142` →
       `:143-147`, "One Git process converts each bounded batch", and `:151` →
       `:152-153`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
-      source identity at `:228`. `changes_base.rs:166` → `:169-173`.
-      `base_vite_env.rs:35` → `:45`, `repository.read_link`.
-    - `static-evidence-callback-boundary.md`, after `87e8984cf`:
-      `crates/mokly-cli/src/changes_base.rs:174` to line 181 →
-      `NativeBase::prepare` at `:47-48`, `NativePhases::admit` at `:53-59`,
-      and `graph.prepare` at `:212`. `:178` → `:54-56`.
-      `base_render_admission.rs:23` → `:24`.
-      `crates/mokly-graph/src/types.rs:111` → `:132`, and `:98` and line 121 →
-      119-120, 146, 151, 156, and 181-182. `document_composition.rs:16` →
-      `:18`. `session_render.rs:47` → `:52`. `temporary.rs:114` → `:135`.
-      `static_build.rs:207` → `:204`.
+      source identity at `:228`. `crates/mokly-cli/src/changes_base.rs:166` →
+      `:169-173`. `crates/mokly-compare/src/base_vite_env.rs:35` → `:45`,
+      `repository.read_link`.
     - The deleted `index-room-under-file-ceiling.md` had pointed to the
       wrong lines of the "Canonical Bytes" section of
       `docs/protocol/mokly-catalogue-serialization.md`. The index 11
@@ -89,23 +102,15 @@
       `packages/mokly/src/authoring/data.ts:12` → `:22`, `copyData`.
     - `story-parameter-surrogate-warnings-merge.md`, in its **Location**:
       `story-parameters.ts:21` and `:33` → `:22` and `:39`, the two
-      `toWellFormed()` calls. `diagnostic.rs:219-229` →
-      `crates/mokly-catalogue/src/diagnostic.rs:221-230`,
-      `normalize_warnings`.
+      `toWellFormed()` calls. `crates/mokly-catalogue/src/diagnostic.rs:219-229`
+      → `:221-232`, `normalize_warnings` with its `warnings.dedup()` at line 231.
     - `base-batch-fallback-processes.md`, at its lines 30 and 49:
       `docs/protocol/mokly-git.md:106` → `:156-159`, "When a batch conversion
       fails", the retry of each file alone.
-    - `upload-plan-index-version-status.md`, at its lines 38, 65, 69, and 96:
-      `docs/protocol/mokly-format-versions.md:78` → `:79`, the 426 rule.
     - `css-base-imports-read-one-at-a-time.md`, in its **Location**:
-      `compiler.rs:97` → `crates/mokly-css/src/compiler.rs:122`,
-      `Preparation::source`, and `compiler_assets.rs:36` → `:37`,
+      `crates/mokly-css/src/compiler.rs:97` → `:122`, `Preparation::source`,
+      and `crates/mokly-css/src/compiler_assets.rs:36` → `:37`,
       `Preparation::read`.
-    - `scripts-off-flag-record.md`, in its **Location**: `changes_base.rs:44`,
-      `:60`, `:133`, and `:178` to line 180, and `serve_changes_base.rs:129`
-      and `:136`. The flag is now at
-      `crates/mokly-cli/src/changes_base.rs:56`, `:94-97`, `:146`, and `:219`,
-      and at `crates/mokly-cli/src/serve_changes_base.rs:163` and `:170`.
   - Missing links, by pair, grouped by the first item of each pair. Both items
     of a pair lack the **Related** link, unless the entry says that one has
     it. This list also holds the four pairs of an item here and a Vite item:
@@ -130,10 +135,8 @@
       the batch bound helper of D of the second.
     - `vite-static-build-input-evidence.md` pairs with
       `static-evidence-callback-boundary.md`: options that interact, named in
-      **Previous examples**. Both use one evidence verify.
-    - `static-evidence-callback-boundary.md` pairs with
-      `input-failures-discard-warnings.md`: the same code, the exits of
-      `classify_changes` at `crates/mokly-cli/src/build_changes.rs:45-57`.
+      **Previous examples**. Both use one evidence verify. The second has the
+      link.
     - The deleted `index-room-under-file-ceiling.md` had shared a format
       raise with
       `usage-record-format-versions.md` and
@@ -164,24 +167,15 @@
       at `vite-base-env.ts:44` is private, so B, E, and F must expose it.
     - `base-link-target-batch-reads.md`: "about 6 to 7 ms for each Git
       process" is derived from
-      `plans/follow-ups/git-opaque-asset-batching.md:50-53`. That item
+      `plans/follow-ups/git-opaque-asset-batching.md:60-61`. That item
       measured 742 Git processes for 65 assets, and 4.5 s more for 64 small
       assets.
-    - `static-evidence-callback-boundary.md`: **Related** says that
-      `NativeBase` drops its flag at `changes_base.rs:180` and adds it again
-      at line 60. Both are stale: the flag stays in `PreparedBase.scripts_off`
-      at `:219` and goes through `NativePhases::admit` at `:53-56`. Option D
-      is partly built, at `crates/mokly-cli/src/changes_base_sources.rs:25-29`
-      and `crates/mokly-cli/src/serve_eager_base.rs:77`, but a render handle
-      still exists before the admission, `PreparedBase.generation` at
-      `crates/mokly-compare/src/base_render.rs:54`. A third caller composes,
-      at `crates/mokly-graph/src/background_render.rs:173`.
-      `Runtime::for_base` is at `crates/mokly-render/src/runtime.rs:168`.
     - Before the index 11 change deleted `index-room-under-file-ceiling.md`,
       its **Action** said that no option was clearly best. Its
-      **Recommendation** ranked C first. C changed a requirement by removing three required
-      index fields, which "Versions" at
-      `mokly-catalogue-serialization.md:101-105` gives a new number. C also
+      **Recommendation** ranked C first. C changed a requirement by removing
+      three required index fields, `controls`, `propSchema`, and `props`.
+      "Versions" at `docs/protocol/mokly-catalogue-serialization.md:101-103`
+      gave such a removal a new number. C also
       changes the six files of `packages/viewer/src/shell` that read the
       fields: `control_values.ts`, `public_compared.ts`,
       `component_controls_state.ts`, `component_controls_panel.tsx`,
@@ -221,10 +215,6 @@
       **Recommendation** must name C. **Terms** misses `contentSlots`, from
       `04969a655`. B's composition boundary is `readStories` at
       `story-reader.ts:60`.
-    - `scripts-off-flag-record.md`, at its lines 57-58: it says that
-      `NativeBase` drops the flag at `changes_base.rs:180` and adds it again
-      at line 60. Both are stale: the flag stays in `PreparedBase.scripts_off`
-      at `:219` and goes through `NativePhases::admit` at `:53-56`.
 - **Impact if no action:** A later branch opens the wrong code, misses linked
   work, or chooses an option from a fact that no longer holds. For example,
   `shared-longest-alias-rule.md` names files that hold no copy of its rule
@@ -251,13 +241,14 @@
   lines that move, the `documentation` skill is the rule in force.
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
-  49 moved code pointers in 12 items. Commit `f0cc14f0a` of 2026-12-01 moved
+  50 code pointers in 17 items that cite wrong lines, by its count of
+  2026-12-03. Commit `f0cc14f0a` of 2026-12-01 moved
   28 protocol pointers in 15 items onto other text.
 - **Related:**
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md): the same class
     and fix, in the other area. One branch can fix both.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-    the same class and fix, for 12 other items.
+    the same class and fix, for 17 other items.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     options that interact. Its option B gives section links to the protocol
     pointers of the first seven items here, and C takes that form.
@@ -269,6 +260,14 @@
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B covers the stale list of copies in
     `shared-longest-alias-rule.md`.
+  - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md),
+    [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md),
+    [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),
+    and
+    [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
+    the same class and fix, text errors in other follow-up items. The last
+    one also edits `related-docs-viewer-compatibility.md`, which option B
+    here edits. One branch can fix them all. None waits for another.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

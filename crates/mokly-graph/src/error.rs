@@ -100,6 +100,18 @@ impl GraphError {
 /// Internal failures retain their error type.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// The static view pass requires direct access to a prepared session.
+    #[error("the prepared generation does not support the static view pass")]
+    ViewPassUnsupported,
+    /// A failed view stopped the ordered comparison stream.
+    #[error("view validation stopped the comparison stream")]
+    ViewValidationStopped,
+    /// A comparison slot had no closure from its document read.
+    #[error("comparison document closure is missing for {route}")]
+    MissingViewClosure {
+        /// Planned route of the comparison slot.
+        route: String,
+    },
     /// A prepared root can be consumed by its owning worker only once.
     #[error("prepared root was already consumed")]
     PreparedRootConsumed,

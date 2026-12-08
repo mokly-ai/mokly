@@ -159,7 +159,7 @@ async fn plan_failures_keep_their_released_statuses() {
         if expected == StatusCode::UPGRADE_REQUIRED {
             assert_eq!(
                 body["error"]["message"],
-                "Update Mokly to a release newer than 0.25.1, then publish again."
+                "Update Mokly to a release newer than 0.26.0, then publish again."
             );
             assert!(body["error"].get("data").is_none());
         }

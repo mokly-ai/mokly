@@ -1,11 +1,10 @@
-# Nine items and two docs need text fixes
+# Eight items and two docs need text fixes
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from rounds 1 and 2 of the review of `calummoore/perf-follow-ups-uoil`, their finding checks, and their fixes: problems outside the scope.
 - **Location:**
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
-
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
   - `plans/follow-ups/jsconfig-resolution-input.md:85`
@@ -83,30 +82,32 @@
     - It names Deploy run 46539590924. It gives no time for the main-preview release of that run.
     - The runbook dates other releases by the end of the workloads job. Line 672 gives 15:15:24Z for Deploy run 46443872111. Line 700 gives 15:55:00Z for Deploy run 46678585928.
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
-  - Two parts of this item are done:
-    - #645 on 2026-12-01 corrected `conductive-cloud-build-time-check.md`.
-      It had said that every view outside the head capture renders again
-      during assembly. It now names the render cache. It had also said
-      that `output.stage` "gives the cloud cost of the second renders".
-      The span includes file writes and restores, so it bounds that cost.
-    - On 2026-12-02, `head-capture-overflow-renders-twice.md` got its fixes.
-      It had dated parallel second renders to the choice on 2026-11-30
-      and said they used every sidecar. #639 (`d2155653a`) merged them at
-      13:49:40Z on 2026-12-01. The corrected text dates the merge, states
-      that available sidecar capacity limits concurrent renders, and says
-      that the smaller of the worker count and the sidecar capacity limits
-      the head capture window. Low memory can lower the sidecar capacity.
-      The rule moved from "Base And Head Capture" of
-      `mokly-comparison-serving.md` to `mokly-comparison-capture.md`.
-    - Main still listed both wording findings on 2026-12-02. The fixes
-      above close them.
+  - The parallel second renders:
+    - The user chose the parallel second render on 2026-11-30. #639, commit `d2155653a`, merged it at 13:49:40Z on 2026-12-01.
+    - This item recorded four sentences about these renders, in the deleted item `head-capture-overflow-renders-twice.md` and in `conductive-cloud-build-time-check.md`. On 2026-12-03, the branch `calummoore/screen-capture-optimization-dtjg` corrected all four, so this item no longer lists them.
+    - Earlier fixes of the same sentences:
+      - #645 on 2026-12-01 corrected `conductive-cloud-build-time-check.md`.
+        It had said that every view outside the head capture renders again
+        during assembly. It now names the render cache. It had also said
+        that `output.stage` "gives the cloud cost of the second renders".
+        The span includes file writes and restores, so it bounds that cost.
+      - On 2026-12-02, `head-capture-overflow-renders-twice.md` got its
+        fixes. It had dated parallel second renders to the choice on
+        2026-11-30 and said they used every sidecar. The corrected text
+        dated the merge, stated that available sidecar capacity limits
+        concurrent renders, and said that the smaller of the worker count
+        and the sidecar capacity limits the head capture window. Low memory
+        can lower the sidecar capacity. The rule moved from "Base And Head
+        Capture" of `mokly-comparison-serving.md` to
+        `mokly-comparison-capture.md`.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
     - Those figures are exclusive owner weights of the arm of the branch of #413. That profile ran on a local `mokly-ai/mokly-cloud` checkout at `55972c860`.
     - The profile ran before the final allocation round of that branch. So the owner shares after that round are unknown. The profile also predates #501 of 2026-11-24 and #596.
+    - #596, commit `c345aa04a` of 2026-11-27, added the `moduleResolution.sourcePackages` override and the `ignored-module` warning.
     - Its sample weights estimate time. The sampling also perturbs the durations.
-- **Problem:** Seven items keep eleven sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
+- **Problem:** Six items keep ten sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
 - **Impact if no action:** A reader of the items plans with facts that the fixture, the code, or the preload record no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
 - **Root question:** How do these items and docs give the facts that the code and the runs hold today?
 - **Options:**
@@ -125,14 +126,14 @@
       sentence that names Deploy run 46539590924, add "It released
       main-preview at 00:05:54Z on 2026-12-01."
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
-  - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
+  - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: on 2026-12-05 Cal chose option C of that item in place of its option B, so B here has no rule to apply. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** None here. For the copies of protocol sections, option C of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md), which Cal chose on 2026-12-05, holds the wider fix: an item links to the protocol section on `main` and does not copy its rule. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.
 - **Related:**
-  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a shared wider fix. Its report would list three of the four items here that copy the old rule, the three that name `docs/protocol/mokly-sidecar-recipes.md`.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a shared wider fix. Its option B would report three of the four items here that copy the old rule, the three that name `docs/protocol/mokly-sidecar-recipes.md`. On 2026-12-05 Cal chose its option C in place of B, so items link to the protocol section on `main` and do not copy its rule.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same cause. With no release time in the runbook, two items dated the main-preview switch to `mokly-build-v11` by its configuration change.
   - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same code. Its option D changes the spread warning of `ci-timing-shards.mjs`, whose comment at line 74 this item rewords.
   - [actions-cache-budget-failing-mode.md](./actions-cache-budget-failing-mode.md): the same page. It names the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, whose line 129 this item rewords.

@@ -61,18 +61,18 @@
   - The branch `calummoore/comparison-copies-by-reference-nvrk` changed the
     layout. A generation of `build` holds no after snapshot. It holds no
     before snapshot that repeats a current page, with these exceptions:
-    - A snapshot that a before document or a copied public file embeds, in
-      `crates/mokly-static/src/comparison_files.rs:48-97` and
-      `crates/mokly-static/src/comparison_deferred.rs:73-92`. An equal
-      document with no `iframe`, `frame`, `object`, `embed`, or `base`
-      element can stay unread until this deferred write.
+    - A snapshot that a before document or a copied public file embeds. The
+      build holds the bytes of each before document that repeats its current
+      page, at `crates/mokly-static/src/comparison_pass_files.rs:64-66`.
+      After the embed scan, it writes each held document that the scan
+      selects, at `crates/mokly-static/src/comparison_deferred.rs:37-52`.
     - Every such snapshot, when the embed scan meets a local address or a
       `<base href>` that it cannot resolve, at
-      `crates/mokly-static/src/comparison_embeds.rs:102-105` and `:116-119`.
+      `crates/mokly-static/src/comparison_embeds.rs:116-119` and `:136-139`.
       The same holds when an address under `mokly-generated/` names no
       planned document and no generated resource, which
-      `EmbeddedDocuments::check_resources` finds at `:37-43`.
-      `EmbeddedDocuments::contains`, at `:33-35`, then keeps every held
+      `EmbeddedDocuments::check_resources` finds at `:40-45`.
+      `EmbeddedDocuments::contains`, at `:31-33`, then keeps every held
       document.
     - The snapshots of moved, renamed, and removed entries, as
       `docs/guides/start/upgrade.md:313-317` says.
@@ -137,13 +137,13 @@
     here applies to each of them. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md):
     its option E deletes the write loop at
-    `crates/mokly-static/src/comparison_deferred.rs:73-92` that this item
+    `crates/mokly-static/src/comparison_deferred.rs:37-52` that this item
     cites, and its option C changes how that loop reads a spilled document.
     Neither changes which files the layout holds. Neither item waits for the
     other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md): the
     Background here lists the fallback for a `<base href>` that the scan
-    cannot resolve, at `crates/mokly-static/src/comparison_embeds.rs:102-105`,
+    cannot resolve, at `crates/mokly-static/src/comparison_embeds.rs:116-119`,
     as an exception of the layout. Its option B narrows that fallback, so a
     generation then keeps fewer snapshots in that case. Neither item waits
     for the other.

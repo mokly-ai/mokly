@@ -82,8 +82,9 @@
     `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
-  - Mokly 0.25.0 shipped the comparison layout. Releases 0.25.0 and 0.25.1
-    write index 10. Main-preview with the index 11 receiver refuses both. Use the
+  - Mokly 0.25.0 shipped the comparison layout. Releases 0.25.0, 0.25.1,
+    and 0.26.0 write index 10. Main-preview with the index 11 receiver
+    refuses all three. Use the
     workspace CLI for this proof until an index 11 release ships. The
     Publish Proof section of `docs/ops/deploy.md` uses `@mokly/mokly@latest`.
   - The automatic tests run the viewer against local hosts, not against the

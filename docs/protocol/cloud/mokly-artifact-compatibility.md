@@ -117,7 +117,7 @@ A producer version string never authorizes a different schema.
 Decision: the receiver has no `moklyVersion` floor, because the version gates
 above already answer 426 to every earlier producer: releases up to 0.16 write
 envelope 2, 0.17 writes index 8, 0.18 to 0.24 write index 9, and 0.25.0
-and 0.25.1 write index 10. A separate release floor would refuse no extra producer. The
+to 0.26.0 write index 10. A separate release floor would refuse no extra producer. The
 [content check](../mokly-upload-validation.md#catalogue-content) already checks
 each detail version, and the receiver parses no preview file. Accepting only
 the workspace version would refuse compatible published releases.

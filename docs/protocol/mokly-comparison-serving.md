@@ -1,6 +1,6 @@
 # Comparison Generation And Serving
 
-Status: Limiting static before snapshots to comparable and removed entries and their embedded documents, and retaining only their resources, waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: Limiting static before snapshots to comparable and removed entries and their embedded documents, and retaining only their resources, waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them). A build without Changes, and a build whose base preparation makes Changes unavailable, still capture the head before they write, and the output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
 
 ## Generation And Serving
 
@@ -147,8 +147,10 @@ Command shutdown cancels both current and base work, the kept base included.
 ## Base And Head Capture
 
 The [base and head capture contract](./mokly-comparison-capture.md) defines the
-bound, the kept views, the render window, and the later reads of each side's
-capture.
+bound, the kept views, the render window, and the later reads of the base
+capture of Serve. The [build view pass](./mokly-build-pass.md) defines how
+`build` and `publish` render and write each view, and how a build with Changes
+compares each view.
 
 ## View Comparison Reuse
 
@@ -174,7 +176,7 @@ diagnostics in the terminal. A repository that cannot resolve the base ref or
 the merge base fails `build` and `publish` with `git-failed` under the
 [terminal errors contract](./mokly-terminal-errors.md). A comparison that
 fails for another reason fails
-the build before its output transaction writes, so the output directory is
+the build before installation, so the output directory is
 unchanged. A build with `--no-changes` writes no generation and no removed entry, and
 its `changesStatus` is `disabled`.
 

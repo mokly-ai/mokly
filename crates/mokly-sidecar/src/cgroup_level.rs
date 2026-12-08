@@ -1,4 +1,4 @@
-//! Finite controller bounds subtract resident charges and credit inactive file cache.
+//! Finite controller bounds subtract resident charges and credit reclaimable file cache.
 
 use std::path::Path;
 
@@ -21,7 +21,11 @@ pub(crate) fn headroom(
             }
             let max = limit(&max.text()?, false)?;
             let high = limit(&high.text()?, false)?;
-            (smaller(max, high), "memory.current", &["inactive_file"][..])
+            (
+                smaller(max, high),
+                "memory.current",
+                &[("inactive_file", "active_file")][..],
+            )
         }
         Controller::V1 => (
             limit(
@@ -29,7 +33,10 @@ pub(crate) fn headroom(
                 true,
             )?,
             "memory.usage_in_bytes",
-            &["total_inactive_file", "inactive_file"][..],
+            &[
+                ("total_inactive_file", "total_active_file"),
+                ("inactive_file", "active_file"),
+            ][..],
         ),
     };
     let Some(bound) = bound else {
@@ -57,16 +64,21 @@ pub(crate) fn headroom(
     Some(Some(bound.saturating_sub(current.saturating_sub(cache))))
 }
 
-fn cache_bytes(stat: &str, names: &[&str]) -> Option<u64> {
-    for name in names {
-        if let Some(line) = stat
-            .lines()
-            .find(|line| line.split_whitespace().next() == Some(*name))
-        {
-            return line.split_whitespace().nth(1)?.parse().ok();
+fn cache_bytes(stat: &str, names: &[(&str, &str)]) -> Option<u64> {
+    for &(inactive, active) in names {
+        if let Some(inactive) = stat_bytes(stat, inactive) {
+            let active = stat_bytes(stat, active).flatten().unwrap_or_default();
+            return Some(inactive?.saturating_add(active));
         }
     }
     None
+}
+
+fn stat_bytes(stat: &str, name: &str) -> Option<Option<u64>> {
+    stat.lines().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        (fields.next() == Some(name)).then(|| fields.next().and_then(|value| value.parse().ok()))
+    })
 }
 
 fn limit(text: &str, v1: bool) -> Option<Option<u64>> {

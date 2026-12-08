@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 121, its wider fix: option E. Updated on 2026-12-01 from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 354 and its check. Options A to F of that finding are options F to K here.
-- **Location:** `crates/mokly-graph/src/render_calculation.rs:120-171`, the `build_folders` function, with the drop of foreign keys at lines 161-165, `:36-58`, the `build` function, and `:60-118`, the `build_graph` function, `crates/mokly-graph/src/render_preparation.rs:44-142`, `Prepared::new`, with the module records at lines 79-85 and the exporters at lines 112-132, `:153-168`, the `exporters` method, `:171-223`, the `story_bindings` function, and `:226-264`, the `folder_story_registrations` function, `crates/mokly-render/src/graph.rs:149-160`, the copy of the generation on the Vite path, and `crates/mokly-graph/src/_tests_/render_folder_graph_tests.rs`, the test `folder_render_keys_follow_import_edges_css_bindings_and_story_registrations`.
+- **Location:** `crates/mokly-graph/src/render_calculation.rs:120-171`, the `build_folders` function, with the drop of foreign keys at lines 161-165, `:36-58`, the `build` function, and `:60-118`, the `build_graph` function, `crates/mokly-graph/src/render_preparation.rs:44-142`, `Prepared::new`, with the module records at lines 79-85 and the exporters at lines 112-132, `:153-168`, the `exporters` method, `:171-223`, the `story_bindings` function, and `:226-264`, the `folder_story_registrations` function, `crates/mokly-render/src/graph.rs:150-161`, the copy of the generation on the Vite path, and `crates/mokly-graph/src/_tests_/render_folder_graph_tests.rs`, the test `folder_render_keys_follow_import_edges_css_bindings_and_story_registrations`.
 - **Reason:** G restructures how every folder graph computes its render keys, beyond the story registrations of the track I branch, and the current calculation keeps the correct keys.
 
 - **Source:** Review.
@@ -69,7 +69,7 @@
   - `folder_story_registrations` encodes the module records of each graph
     that owns an opaque story registration, at `render_preparation.rs:250-256`.
     `Prepared::new` then encodes the same records again, at `:79-85`.
-  - The Vite path of `crates/mokly-render/src/graph.rs:149-160` clones the
+  - The Vite path of `crates/mokly-render/src/graph.rs:150-161` clones the
     whole generation only to add the digest of the standalone stylesheets
     to its environment.
 - **Problem:**

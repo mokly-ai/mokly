@@ -114,6 +114,7 @@ fn reversed(task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
 type Render = Arc<dyn Fn(&str) -> Arc<Artifact> + Send + Sync>;
 type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + Send + Sync>;
 
+/// The views stream first, then the entry details stream after the public files.
 fn generation(schedule: Schedule, render: Render) -> Unimock {
     let mut catalogue = prepared();
     catalogue.model.color_schemes = vec![ColorScheme::Light, ColorScheme::Dark];
@@ -133,6 +134,7 @@ fn generation(schedule: Schedule, render: Render) -> Unimock {
         address: None,
         use_case_paths: Vec::new(),
     };
+    let details = Arc::clone(&schedule);
     Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -152,6 +154,9 @@ fn generation(schedule: Schedule, render: Render) -> Unimock {
         RenderGenerationMock::public_files
             .next_call(matching!())
             .returns(BTreeSet::<String>::new()),
+        RenderGenerationMock::schedule_comparison_stream
+            .next_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, task, consumer| details(task, consumer))),
     ))
 }
 
@@ -160,7 +165,7 @@ fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsag
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     assembler
-        .assemble(request(&config(), graph), stage)
+        .assemble(request(&config(), graph), stage, None)
         .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();

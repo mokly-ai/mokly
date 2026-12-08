@@ -81,7 +81,7 @@ Options:
       --sidecars <SIDECARS>      Sidecar count; defaults to MOKLY_SIDECARS or the core count
       --debug-timings            Write timing JSON to stderr and select plain output
       --out <OUT>                Static output directory (default mokly-static/)
-      --strict                   Fail on warnings before writing output
+      --strict                   Fail on warnings before installing output
       --no-changes               Skip comparisons and base lookup
   -h, --help                     Print help
 ```

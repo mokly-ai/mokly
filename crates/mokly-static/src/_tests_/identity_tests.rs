@@ -13,6 +13,7 @@ use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
 use mokly_model::review::EntryChangeReason;
 use serde_json::{Value, json};
+use unimock::Unimock;
 
 use crate::identity::{finalize, json};
 use crate::stage_support::{active, writer, writer_at};
@@ -98,9 +99,9 @@ fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
         control_order: None,
     }
 }
-
 #[test]
 fn output_identity_is_order_and_location_independent_and_sensitive_to_content() {
+    let generation = Unimock::new(());
     let mut a = index();
     let mut b = index();
     let seed = [
@@ -115,8 +116,8 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     for (path, bytes) in seed.into_iter().rev() {
         second.write(path, bytes).unwrap();
     }
-    finalize(&mut a, &BTreeMap::new(), &mut first, &|_| {}).unwrap();
-    finalize(&mut b, &BTreeMap::new(), &mut second, &|_| {}).unwrap();
+    finalize(&mut a, &BTreeMap::new(), &mut first, &generation, &|_| {}).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut second, &generation, &|_| {}).unwrap();
     assert_eq!(a.deployment_id, b.deployment_id);
     first.finish(None).unwrap();
     second.finish(None).unwrap();
@@ -141,12 +142,13 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     let (mut changed, _) = writer(active());
     changed.write("a", b"changed").unwrap();
     changed.write("z", seed[0].1).unwrap();
-    finalize(&mut b, &BTreeMap::new(), &mut changed, &|_| {}).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut changed, &generation, &|_| {}).unwrap();
     assert_ne!(a.deployment_id, b.deployment_id);
 }
 
 #[test]
 fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
+    let generation = Unimock::new(());
     let paths = ["one", "two"];
     let mut first_index = page_index(&paths);
     let first_details = paths
@@ -154,7 +156,14 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         .map(|path| ((*path).into(), page_detail(&first_index, path)))
         .collect();
     let (mut first, first_files) = writer(active());
-    finalize(&mut first_index, &first_details, &mut first, &|_| {}).unwrap();
+    finalize(
+        &mut first_index,
+        &first_details,
+        &mut first,
+        &generation,
+        &|_| {},
+    )
+    .unwrap();
 
     let mut second_index = page_index(&paths);
     let mut second_details = paths
@@ -163,7 +172,14 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         .collect::<BTreeMap<_, _>>();
     second_details.get_mut("one").unwrap().reasons = Some(vec![EntryChangeReason::Material]);
     let (mut second, second_files) = writer(active());
-    finalize(&mut second_index, &second_details, &mut second, &|_| {}).unwrap();
+    finalize(
+        &mut second_index,
+        &second_details,
+        &mut second,
+        &generation,
+        &|_| {},
+    )
+    .unwrap();
     let first_files = first_files.lock().unwrap();
     let second_files = second_files.lock().unwrap();
 

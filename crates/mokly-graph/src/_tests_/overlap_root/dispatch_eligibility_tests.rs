@@ -11,6 +11,7 @@ use mokly_model::catalogue::EntryContent;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache, RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::key::NodeKey;
 use crate::workers::RenderWorkersMock;
 
@@ -142,7 +143,7 @@ fn static_root_choice_ignores_cache_and_never_starts_preparation_or_work() {
     let (mut session, _) = session(catalogue, Arc::new(provider.clone()), cache.clone());
     let state = Arc::get_mut(&mut session.state).unwrap();
     state.composer = Arc::new(composer.clone());
-    state.cache = Arc::new(cache_reads.clone());
+    state.cache = RenderCacheHandle::new(Arc::new(cache_reads.clone()));
     state.workers = Arc::new(workers.clone());
 
     assert!(session.background_root_eligible(&route("caller")));

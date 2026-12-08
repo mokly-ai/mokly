@@ -79,7 +79,7 @@ carry `reasons`. A pure move carries `[]`. Other entries omit the field.
 Reasons are independent of the workspace and remain available before usage is
 proven. In Serve a view's usage is `pending` until its first render completes
 and the next publication replaces the file. `build` renders every view before
-it writes, so a built file carries no `pending` view.
+it writes the entry details, so a built file carries no `pending` view.
 
 ### Same Document
 

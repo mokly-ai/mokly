@@ -103,6 +103,9 @@
     the same kill path: a sidecar that stays alive after its `shutdown` reply
     reaches the forced kill at the two-second deadline at each stop. Its
     option B makes that path rare again.
+  - `plans/follow-ups/idle-release-loses-stop-control.md`: its options C and D
+    wait for the exit of each released process after a kill, so a fix here
+    sets when they retire a slot.
 - **Recommendation:** B. One bounded wait keeps every caller live and reports
   the stuck process, and the pending kill still ends it when the kernel lets
   it.

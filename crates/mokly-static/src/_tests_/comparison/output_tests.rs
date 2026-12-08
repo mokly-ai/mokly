@@ -15,11 +15,13 @@ use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::comparison_output;
-use crate::error::Error;
+use crate::comparison_pass_files::BeforeFiles;
+use crate::error::{Error, Result};
 use crate::stage_support::{active, writer};
+use crate::stage_writer::StageWriter;
 use crate::transaction::CancellationMock;
 
-use super::support::result;
+use super::support::{historical_page, result};
 
 /// Append one generation with a removed page and return the index and its files.
 fn small_generation() -> (CatalogueReadModel, Vec<File>) {
@@ -30,16 +32,7 @@ fn append_generation(result: ComparisonResult) -> (CatalogueReadModel, Vec<File>
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(&result.after.catalogue().model, &[], &publication);
     let (mut stage, writes) = writer(active());
-    comparison_output::append(
-        &result,
-        &mut index,
-        &mut BTreeMap::new(),
-        &mut stage,
-        b"shell",
-        "mokly.config.json",
-        &[],
-    )
-    .unwrap();
+    write_generation(&result, &mut index, &mut stage, &[]).unwrap();
     let mut writes = writes.lock().unwrap();
     let root = index
         .comparison_url
@@ -60,7 +53,7 @@ fn append_generation(result: ComparisonResult) -> (CatalogueReadModel, Vec<File>
     for file in &writes.files {
         let entry = stage
             .entries()
-            .iter()
+            .into_iter()
             .find(|entry| entry.path == file.path)
             .unwrap();
         assert_eq!(entry.sha256, digest(&file.bytes));
@@ -147,16 +140,7 @@ fn generation_with_faces(sans: &'static str, mono: &'static str) -> (String, Vec
         path: path.into(),
         bytes: bytes.into(),
     });
-    comparison_output::append(
-        &result,
-        &mut index,
-        &mut BTreeMap::new(),
-        &mut output,
-        b"shell",
-        "mokly.config.json",
-        &viewer,
-    )
-    .unwrap();
+    write_generation(&result, &mut index, &mut output, &viewer).unwrap();
     let files = std::mem::take(&mut writes.lock().unwrap().files);
     (index.comparison_url.0.unwrap(), files)
 }
@@ -248,15 +232,7 @@ fn cancellation_before_preview_write_leaves_generation_unpublished() {
     ));
     let (mut stage, writes) = writer(cancellation);
     assert!(matches!(
-        comparison_output::append(
-            &result,
-            &mut index,
-            &mut BTreeMap::new(),
-            &mut stage,
-            b"shell",
-            "mokly.config.json",
-            &[]
-        ),
+        write_generation(&result, &mut index, &mut stage, &[]),
         Err(Error::Cancelled)
     ));
     assert!(stage.entries().is_empty());
@@ -265,4 +241,23 @@ fn cancellation_before_preview_write_leaves_generation_unpublished() {
     assert!(writes.moves.is_empty());
     assert!(index.removed_entries.is_empty());
     assert!(index.comparison_url.0.is_none());
+}
+
+fn write_generation(
+    result: &ComparisonResult,
+    index: &mut CatalogueReadModel,
+    stage: &mut StageWriter,
+    viewer: &[File],
+) -> Result<()> {
+    let mut before = BeforeFiles::new(stage, result.before.clone())?;
+    before.write("old/index.html", &historical_page(), false)?;
+    comparison_output::Output {
+        index,
+        current_details: &mut BTreeMap::new(),
+        stage,
+        stub: b"shell",
+        config_path: "mokly.config.json",
+        viewer,
+    }
+    .append(result, before)
 }

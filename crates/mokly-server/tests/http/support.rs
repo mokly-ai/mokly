@@ -17,6 +17,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::IdentityProcessor;
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::graph::Graph;
 use mokly_graph::policy::FilePolicy;
 use mokly_graph::source_snapshot::SourceSnapshot;
@@ -118,7 +119,7 @@ impl Harness {
                 }),
                 processor: Arc::new(IdentityProcessor),
             }),
-            cache: Arc::new(MemoryCache::new(16 * 1024 * 1024, 0)),
+            cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(16 * 1024 * 1024, 0))),
             workers: Arc::new(ThreadWorkers::new(2).unwrap()),
             version: "fixture".into(),
         });

@@ -1,5 +1,6 @@
 //! Shared removed records, historical details, and preview metadata for publication.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
@@ -12,7 +13,8 @@ use mokly_model::versions;
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::ComparisonResult;
-use crate::error::Result;
+use crate::error::{InternalError, Result};
+use crate::projection_workspace::BeforeUsage;
 use crate::{projection_detail, projection_index};
 
 /// Select removed records from the matching projected base index in snapshot order.
@@ -54,6 +56,23 @@ pub fn details(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
 ) -> Result<BTreeMap<String, EntryDetail>> {
+    details_with(result, historical, None)
+}
+
+/// Build removed details with the before usage retained during the static view pass.
+pub fn details_from_usage(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: &dyn BeforeUsage,
+) -> Result<BTreeMap<String, EntryDetail>> {
+    details_with(result, historical, Some(usage))
+}
+
+fn details_with(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: Option<&dyn BeforeUsage>,
+) -> Result<BTreeMap<String, EntryDetail>> {
     let model = &result.before.catalogue().model;
     let entries: BTreeMap<_, _> = model
         .entries
@@ -86,15 +105,26 @@ pub fn details(
             metadata.related_docs.clone(),
         );
         for plan in plans {
-            let artifact = result.before.render(&plan.route).compare()?;
-            let document = artifact
-                .document
-                .as_ref()
-                .expect("the graph composes a document for every historical render plan");
+            let artifact;
+            let before_usage = if let Some(usage) = usage {
+                if plan.viewport.is_none() {
+                    continue;
+                }
+                usage.usage(&plan.route)?.map(Cow::Owned)
+            } else {
+                artifact = result.before.render(&plan.route).compare()?;
+                artifact
+                    .document
+                    .as_ref()
+                    .map(|document| Cow::Borrowed(&document.usage))
+            }
+            .ok_or_else(|| InternalError::MissingViewUsage {
+                route: plan.route.clone(),
+            })?;
             if let Some(view) = detail.views.iter_mut().find(|view| {
                 Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
             }) {
-                view.usage = document.usage.clone();
+                view.usage = before_usage.into_owned();
             }
         }
         details.insert(path.to_owned(), detail);

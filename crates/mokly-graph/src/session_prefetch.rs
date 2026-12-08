@@ -27,11 +27,11 @@ impl ComparisonTask for Jobs {
             .session
             .check_cancelled()
             .and_then(|()| self.session.raw(route));
-        if let Ok(artifact) = &result {
-            self.session.state.cache.insert(
-                self.session.state.plans[route].key.clone(),
-                artifact.clone(),
-            );
+        if let Ok(read) = &result {
+            self.session
+                .state
+                .cache
+                .retain(&self.session.state.plans[route].key, read);
         }
         flight.complete(result);
     }

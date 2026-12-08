@@ -1,7 +1,7 @@
 # Closures skip catalogue documents that a pane embeds
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large (estimate). **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-11-01, from round 2 of the review of branch
   `calummoore/startup-performance-optimization`: an outside-scope note,
   finding 3, and a new problem of its check. Updated on 2026-12-02, when the
@@ -15,10 +15,14 @@
 - **Location:** `crates/mokly-graph/src/closure_walk.rs:75-79`,
   `crates/mokly-server/src/comparison_capture.rs:182`,
   `crates/mokly-server/src/comparison_files.rs:84-100`,
-  `crates/mokly-static/src/comparison_embeds.rs:14`, and
-  `docs/protocol/mokly-public-closure.md:59-62`.
-- **Reason:** The review found the problem in code that the branch did not
-  change, and nobody reproduced it.
+  `crates/mokly-static/src/comparison_embeds.rs:14`,
+  `crates/mokly-static/src/comparison_pass_files.rs:54-60` (the scan of each
+  before document in the view pass),
+  `crates/mokly-static/src/comparison_files.rs:48` (the scan of each copied
+  public file), and `docs/protocol/mokly-public-closure.md:59-62`.
+- **Reason:** The recommended option C changes the closure rule of
+  `docs/protocol/mokly-public-closure.md:59-62`, which needs a user
+  decision, and nobody reproduced the gap in Serve.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -32,6 +36,9 @@
     sides.
   - **Pane:** one side of a comparison. The viewer presents the pane's
     document in a frame, with its addresses resolved on that side.
+  - **View pass:** the step of `mokly build` and `mokly publish` with
+    Changes that reads, compares, and writes each view at its own turn,
+    under `docs/protocol/mokly-build-pass.md`.
 - **Background:**
   - A screen can embed another catalogue document through `iframe`,
     `object`, or `embed`. `crates/mokly-graph/tests/url_tests.rs:91` tests
@@ -56,7 +63,7 @@
   - A static build writes no after snapshot. It skips the before snapshot of
     a view, page, or Markdown document whose entry has the same path and kind
     on both sides and whose before bytes equal its current page, under
-    `same_document` at `crates/mokly-static/src/comparison_files.rs:110-146`.
+    `same_document` at `crates/mokly-static/src/comparison_files.rs:68-104`.
     An eligible equal view gets `sameDocument: true` even when a reader
     needs its before snapshot. Moved, case-renamed, and removed entries keep
     every before snapshot. The build also keeps each document that a before
@@ -71,13 +78,22 @@
     this.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
-    separate from the closure. Since #671 on 2026-12-02, the writer takes
-    byte equality from the comparison facts and reads no head document. At
-    `crates/mokly-static/src/comparison_files.rs:48-73`, it renders and scans
-    different before documents and equal ones with an element that can load
-    another document or a `base` element. It defers other equal documents by
-    route. The late write renders each unread route that the scan retains at
-    `crates/mokly-static/src/comparison_deferred.rs:87-90`.
+    separate from the closure:
+    - From #671 on 2026-12-02 until the view pass of #734, the writer took
+      byte equality from the comparison facts and read no head document.
+    - In the view pass, `ViewOutput::write` compares the before bytes and
+      the current bytes of each view, at
+      `crates/mokly-static/src/assembly_pass.rs:85-87`.
+    - `BeforeFiles::write` scans each before document that differs, and each
+      equal one with an element that can load another document or a `base`
+      element, at `crates/mokly-static/src/comparison_pass_files.rs:54-60`.
+    - It writes each differing document at once, and it holds the bytes of
+      each equal one until the scan ends, at lines 64-70.
+    - `BeforeFiles::close` scans each copied public file, at
+      `crates/mokly-static/src/comparison_files.rs:48`. Then it writes the
+      held documents that the scan requires, at
+      `crates/mokly-static/src/comparison_deferred.rs:37-52`.
+    - No before document renders again.
   - The scan reads each copied public file through
     `mokly_html::delivered_document::read`,
     in `crates/mokly-html/src/delivered_document.rs`. It checks the asset
@@ -88,7 +104,7 @@
     type is skipped, because no browser renders it as markup. The reader
     decodes a UTF-8 or UTF-16 byte-order mark.
   - `static_generation_keeps_only_different_or_required_before_documents`
-    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:31` and
+    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:34` and
     the tests of `crates/mokly-static/src/_tests_/comparison/embed_tests.rs`
     test the scan. So static comparisons still show embedded documents.
   - The skip also comes before the evidence record at
@@ -182,11 +198,6 @@
     names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
     the function whose loop at line 182 option B here changes. Neither item
     waits for the other.
-  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
-    option B moves the embed scan of the document loop of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:66`, into the consumer of the
-    ordered stream. Option C here replaces that scan. Neither item waits for
-    the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the CSS evidence reads embedded documents with its own element rule, at
     `crates/mokly-compare/src/css_documents.rs:51-67`, which leaves out
@@ -201,9 +212,24 @@
     copies base public files with no scan of its own. That option waits for
     the answer here, and the other options of each item do not wait.
   - [stage-entries-before-install.md](./stage-entries-before-install.md):
-    option C here gives the static writer the embedding edges before it
-    writes, so the writer needs no hold, and the spill that that item moves
-    into one unnamed scratch file goes. Neither item waits for the other.
+    the same hold of equal before documents and its spill. Under option C
+    here, the view pass still learns each embedding edge only at the turn of
+    the view that holds it. A later document or a copied public file can
+    still embed an earlier document, so the hold, the spill, and that item's
+    fix stay. Neither item waits for the other.
+  - [css-documents-reference-table.md](./css-documents-reference-table.md):
+    the same stylesheet reader, `crates/mokly-compare/src/css_documents.rs`,
+    which the Background and **Previous examples** here cite. Its options B
+    and C give one table or one walk of the documents that each element
+    loads. Option C here records each embedding edge by element kind.
+    Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link, the
+    same embed scan of `BeforeFiles::write` and the same `same_document`
+    function, whose equality input that item changes.
+  - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
+    embeds. Its option D scans the generated documents that a view embeds
+    inside the slot reads of the view pass, so one list of embeds, such as
+    the edges that option C here records, can serve both.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md):
     on 2026-12-01 this item's effort was aligned with the Large estimate of C.
   - [The earlier equal-before proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/skip-equal-before-snapshots.md):

@@ -9,8 +9,8 @@
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
     catalogue index at `mokly-viewer/index.json`, and the entry details. In
-    release `v0.24.0` of 2026-12-01, the index has version 9. Release
-    `v0.25.0` and `v0.25.1` write index 10. All three releases use entry detail version 4.
+    release `v0.24.0` of 2026-12-01, the index has version 9. Releases
+    `v0.25.0`, `v0.25.1`, and `v0.26.0` write index 10. All four releases use entry detail version 4.
     The change to index 11 and entry detail 5 writes one family file for each current family, a
     parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
@@ -271,7 +271,7 @@
     `crates/mokly-model/src/family_validation.rs:46`. After that change, the
     receiver accepts index version 11 only.
   - A release that writes index version 11 and entry detail version 5, for
-    the smoke test. Releases `v0.25.0` and `v0.25.1` write index version 10 and entry detail version 4.
+    the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines
