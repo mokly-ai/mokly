@@ -174,6 +174,8 @@
   the accepted performance goals do not need it.
 - **Done when:** The release thread and finite file bodies hold a lease for
   their complete work, each Serve Git command holds one in the shared wrapper,
-  a barrier regression proves each owner, and the commit removes the status
-  lines that link this item from `docs/protocol/mokly-render-store.md` and
-  `docs/architecture/rust-core.md`.
+  a barrier regression proves each owner, and the commit removes the part of
+  the status line of `docs/protocol/mokly-render-store.md` and of
+  `docs/architecture/rust-core.md` that links this item, the remaining writer
+  activity owners item. It keeps each part that links another item, and it
+  removes a line that then holds nothing else.

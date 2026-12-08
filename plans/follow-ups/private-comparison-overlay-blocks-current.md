@@ -40,5 +40,6 @@
 - **Related:**
   - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
   - `plans/follow-ups/viewer-credential-rule.md`, options that conflict. Its option B reverses the user decision of 2026-11-12, and every viewer request then omits credentials. That removes the same-origin cookie of the standalone shell, on which the new tab of the card here counts to load a private catalogue. Options A and C keep the standalone credential rule. Neither item waits for the other.
+  - `plans/follow-ups/private-comparison-after-read-unchecked.md`: its browser step finds the card that covers the stage after a private comparison fails, which the options here change. Neither item waits for the other.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
 - **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:53-59`, and no recorded user decision covers that change.

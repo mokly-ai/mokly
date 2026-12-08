@@ -9,7 +9,7 @@
   `crates/mokly-compare/src/rule_weight.rs`,
   `crates/mokly-compare/src/owned_styles.rs:89-103`,
   `crates/mokly-compare/src/owned_style_instances.rs:117`,
-  `crates/mokly-compare/src/comparison_views.rs:88-97`, and
+  `crates/mokly-compare/src/comparison_views.rs:91-100`, and
   `crates/mokly-compare/src/comparison_types.rs:31-48`.
 - **Reason:** Each option that closes the class adds a compile-time guard, a
   test for the class, or a derive that fails the build for an uncharged
@@ -41,10 +41,10 @@
     charge are in `crates/mokly-compare/src/_tests_/reuse/weight_tests.rs`.
   - `ViewEvidence.rules` (`crates/mokly-model/src/evidence.rs:59`) has no
     charge, because `Consumer::consume` leaves it empty on the kept copy
-    (`crates/mokly-compare/src/comparison_consumer.rs:194-197`).
+    (`crates/mokly-compare/src/comparison_consumer.rs:198-201`).
   - `ImmutableView` holds a `DocumentComparison`, a `PageObservation`, four
     flags, the proofs, and the owned-style changes
-    (`crates/mokly-compare/src/comparison_views.rs:88-97`).
+    (`crates/mokly-compare/src/comparison_views.rs:91-100`).
     `DocumentComparison` is at
     `crates/mokly-compare/src/comparison_types.rs:31-48`.
 - **Problem:** A new field of a kept type adds heap that the charge does not
@@ -93,7 +93,7 @@
   whatever shape the next field takes.
 - **Previous examples:**
   - Commit `90509eac9`, which added two fields to `DocumentComparison`
-    without a change of the charge. Commit `4a2abae9f` later deleted one of
+    without a change of the charge. Commit `ddb4bd310` of #734 later deleted one of
     them, `before_embed_markup`.
   - `plans/follow-ups/restore-decoder-charge.md`, where restores of compact
     documents run uncharged.
@@ -110,6 +110,12 @@
     `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
     charges of the comparison capture's bound, which option D could also
     derive. Neither item waits for this one.
+  - `plans/follow-ups/kept-views-skip-identity-interner.md`: the same
+    `ImmutableView` fields, and the same kind of choice, a compile-time
+    guard on a kept view. Its option A changes the type of `observation`, so
+    the charge in `reuse_weight.rs` reads the rules through that type, and
+    the options here that charge each field must charge inside it. One
+    answer of the user can settle the guard question of both items.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

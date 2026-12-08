@@ -8,11 +8,11 @@
 - **Location:** `crates/mokly-static/src/comparison_embeds.rs:108-121`
   (`effective_base`) and `:77-106` (its caller `collect_tree`),
   `crates/mokly-html/src/embeds.rs:21` (`holds_embed_markup`),
-  `crates/mokly-static/src/comparison_pass_files.rs:54` (the scan decision
-  of the build),
+  `crates/mokly-static/src/comparison_pass_files.rs:55` (the scan decision
+  of the build, in `BeforeFiles::write`),
   `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:196-205` (the
   test case "generated base"), and the before side rule in
-  `docs/protocol/mokly-comparison-serving.md:77-82`.
+  `docs/protocol/mokly-comparison-serving.md:111-116`.
 - **Reason:** The fix narrows a rule of the before side protocol that commit
   `deb0bcc13` added on 2026-12-02, so it needs the user.
 
@@ -27,10 +27,13 @@
   - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
     catalogue that the team uses to measure build time.
 - **Background:**
-  - The before side rule says: "When the build cannot resolve a local
-    address or `<base href>`, or a local address under `mokly-generated/`
-    names no before document or resource, the generation keeps every before
-    snapshot." Its reason: "An address that the build cannot read costs
+  - The before side rule, at
+    `docs/protocol/mokly-comparison-serving.md:107-116`, says: "When the
+    build cannot resolve such a local address or `<base href>`, or such an
+    address under `mokly-generated/` names no before document or resource,
+    the generation keeps every before snapshot." The addresses are the
+    nested-frame addresses of a kept document, or of a public file that a
+    kept document reaches, at `:98-99`. Its reason: "An address that the build cannot read costs
     extra copies, never a broken pane." Commit `deb0bcc13` added the rule.
   - `effective_base` runs for every document that the scan reads. It sets
     the fallback when the document's `<base href>` cannot be resolved, for
@@ -51,7 +54,7 @@
     made its comparison fact `before_embed_markup` count the `base` element.
     So such a document still started the fallback, as under the writer of
     commit `deb0bcc13`. That branch merged as commit `90509eac9` on
-    2026-12-02. Commit `4a2abae9f` deleted that fact, and the build now calls
+    2026-12-02. Commit `ddb4bd310` of #734 deleted that fact, and the build now calls
     `holds_embed_markup` itself.
   - None of the 6,868 current pages of Conductive pull request #709 holds a
     `base` element.
@@ -60,7 +63,8 @@
   base cannot be resolved, the generation still keeps every before
   snapshot, which no frame and no pane loads.
 - **Impact if no action:** A catalogue with one such page copies every equal
-  before document into each comparison generation. No pane breaks.
+  before document into the generation of each build with a comparable or
+  removed entry. No pane breaks.
 - **Root question:** Should an unresolvable `<base href>` keep every before
   snapshot when no address of its document resolves against it?
 - **Options:**
@@ -91,8 +95,13 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md):
     every option there keeps the scan fallback that B here narrows. Neither
     item waits for the other.
-  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its Terms
-    copy the fallback for an unresolvable `<base href>`, at
+  - [stage-entries-before-install.md](./stage-entries-before-install.md):
+    it names the test
+    `unresolved_local_addresses_keep_all_buffered_and_spilled_documents`, and
+    B here changes a case of the same test. Neither item waits for the
+    other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its
+    Background copies the fallback for an unresolvable `<base href>`, at
     `comparison_embeds.rs:116-119`, which B here narrows. Neither item waits
     for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):

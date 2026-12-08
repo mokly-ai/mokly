@@ -180,7 +180,15 @@
   The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
   added decision contradicted on 2026-12-02, as the **Background** says. On
   2026-12-04 three status lines kept a claim that the narrowed option of
-  their linked item no longer met, as the **Background** says.
+  their linked item no longer met, as the **Background** says. On
+  2026-12-08 round 3 of the review of #703 and its item check found five of
+  138 **Done when** slots that removed a whole status line that also held
+  the clause of another item: `unread-comparison-snapshots.md`,
+  `configured-stylesheet-package-imports.md`,
+  `storybook-stories-function-not-read.md`,
+  `render-store-resume-state-record.md`, and
+  `render-store-idle-work-owners.md`. In most of them, the clause of the
+  other item joined the line after the item was written.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -198,13 +206,14 @@
     to the skills repository can carry both.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    a later case of the class. They record 31 missing **Related** links and
+    a later case of the class. They record 30 missing **Related** links and
     stale fields in 16 items and more, which option B here prevents.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same page. Its option C adds a rule to "Keeping an item current" that re-anchors the code pointers that a change moves. One pull request to the skills repository can carry both.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class. Its option B adds the rule that a **Done when** names each part of a status line by its link, which the status line rule here also needs. One pull request to the skills repository can carry both.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

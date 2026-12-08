@@ -11,8 +11,9 @@
 
 - **Terms:**
   - **Comparison generation:** the folder
-    `mokly-viewer/diffs/generations/{generation}/` that a build with Changes
-    writes, which the index's `comparisonUrl` names.
+    `mokly-viewer/diffs/generations/{generation}/` that the index's
+    `comparisonUrl` names. A build with Changes writes files into it only
+    when the build has a comparable or removed entry.
   - **Pinned comparison:** a comparison that reads the comparison generation,
     as a static build, Mokly Cloud, and an embedded viewer do.
   - **Current document:** the rendered page of a view under
@@ -205,3 +206,15 @@
     `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
     smoke test of the desktop release can open the publication of this task
     before the npm release. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C changes which before snapshots and before resources a
+    generation holds. The before panes and removed previews that this task
+    loads check that change on Mokly Cloud. Neither item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it
+    measures the before stylesheets and assets that equal their current
+    files. The before pane of a marked view in this task loads those copies
+    from `snapshots/before/`. Neither item waits for the other.
+  - [private-comparison-after-read-unchecked.md](./private-comparison-after-read-unchecked.md):
+    the same pinned after read, which that item checks for a private project
+    in the browser suite of the app. This task uses a public project.
+    Neither item waits for the other.

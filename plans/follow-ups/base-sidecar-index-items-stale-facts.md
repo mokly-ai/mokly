@@ -15,12 +15,9 @@
   `story-parameter-surrogate-warnings-merge.md`,
   `base-batch-fallback-processes.md`, and
   `css-base-imports-read-one-at-a-time.md`. For the links, B also edits
-  `upload-plan-index-version-status.md`,
   `vite-outside-env-directory.md`, `vite-rebased-css-url-links.md`,
   `vite-base-env-dir-in-checkout.md`, `vite-base-env-link-target-names.md`,
   `base-batch-byte-limit.md`, `vite-static-build-input-evidence.md`,
-  `usage-record-format-versions.md`,
-  `related-docs-viewer-compatibility.md`,
   `suspense-hides-mokly-render-errors.md`,
   `describe-preview-error-names-a-story.md`, and
   `storybook-discovery-reads-framework.md`.
@@ -37,8 +34,8 @@
     no fix. Neither item waits for the other.
 - **Background:**
   - The fix round of the second review round of the Storybook branch
-    re-anchored line pointers into protocol pages in 17 items, in commit
-    `5d195856c`. Its check of new items found older problems in 16 of them,
+    re-anchored line pointers into protocol pages in 17 items, in a commit
+    of #664, which merged into `main` as `e7631becf`. Its check of new items found older problems in 16 of them,
     also wrong protocol pointers.
   - This item holds the seven of them whose names do not start with `vite-`,
     and five more items with problems that the checks saw in passing.
@@ -62,15 +59,18 @@
     - `index-room-under-file-ceiling.md`: the index 11 change of
       `plans/smaller-catalogue-json.md` fulfilled and deleted it, so its
       findings closed. The lists below keep its facts as history.
-  - The only problem left in `upload-plan-index-version-status.md` is a
-    missing link.
+  - `upload-plan-index-version-status.md`,
+    `usage-record-format-versions.md`, and
+    `related-docs-viewer-compatibility.md` missed only a link to
+    `index-room-under-file-ceiling.md`. That item is gone, so they have no
+    problem left.
   - An arrow leads from a pointer, as the item writes it, to its target. On
-    2026-12-02 each target was a line at commit `5d195856c`, or of the working
-    tree for a protocol page. On 2026-12-03 each target below holds at commit
-    `4a2abae9f`. A `.ts` file without a directory is under
+    2026-12-02 each target was a line of the branch of #664, or of the
+    working tree for a protocol page. On 2026-12-08 each open target below
+    holds at `cc5742c7e`. A `.ts` file without a directory is under
     `packages/mokly/src/sidecar/`.
-- **Problem:** At commit `4a2abae9f`, these items hold 29 line pointers that
-  miss their target, 15 missing links between two items, and the content
+- **Problem:** On 2026-12-08, these items hold 27 line pointers that miss
+  their target, 12 missing links between two items, and the content
   problems of the third list. Commits from 2026-11-21 to 2026-12-01 moved most
   targets, and a few pointers were wrong when written.
   - Pointers that miss their target, by item:
@@ -213,7 +213,7 @@
     - `mokly-parameter-getters-run-early.md`: the **Action** applies A, while
       the wider fix C is not blocked, so the **Action** and the
       **Recommendation** must name C. **Terms** misses `contentSlots`, from
-      `04969a655`. B's composition boundary is `readStories` at
+      a commit of #664. B's composition boundary is `readStories` at
       `story-reader.ts:60`.
 - **Impact if no action:** A later branch opens the wrong code, misses linked
   work, or chooses an option from a fact that no longer holds. For example,
@@ -242,16 +242,24 @@
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
   50 code pointers in 17 items that cite wrong lines, by its count of
-  2026-12-03. Commit `f0cc14f0a` of 2026-12-01 moved
-  28 protocol pointers in 15 items onto other text.
+  2026-12-03. A commit of #664 of 2026-12-01 moved 28 protocol pointers in 15 items onto other text.
 - **Related:**
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same
+    class. Its rules keep pointers and commits of items true when branches
+    merge. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md),
+    [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md),
+    and [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and fix, stale facts in other items. Neither side waits for
+    the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md): the same class
     and fix, in the other area. One branch can fix both.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class and fix, for 17 other items.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     options that interact. Its option B gives section links to the protocol
-    pointers of the first seven items here, and C takes that form.
+    pointers of the items here that are among its 17 items, and C takes
+    that form.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class, in one more item. Neither waits for the other.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
@@ -265,9 +273,7 @@
     [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),
     and
     [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
-    the same class and fix, text errors in other follow-up items. The last
-    one also edits `related-docs-viewer-compatibility.md`, which option B
-    here edits. One branch can fix them all. None waits for another.
+    the same class and fix, text errors in other follow-up items. One branch can fix them all. None waits for another.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class. Its option C lists the code pointers that a change moves
     at that change. Neither item waits for the other.

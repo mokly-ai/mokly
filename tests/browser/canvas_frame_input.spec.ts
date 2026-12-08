@@ -82,3 +82,55 @@ test("⌘ or Ctrl with the wheel over a frame zooms the canvas about the pointer
   await expect.poll(() => zoom(page)).toBeCloseTo(fitted, 2);
   await expect(frame).toBeFocused();
 });
+
+/** Hold Ctrl and turn the wheel 100px up at a point of the page. */
+async function zoomWheel(page: Page, point: { x: number; y: number }) {
+  await page.mouse.move(point.x, point.y);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up("Control");
+}
+
+test("⌘ or Ctrl with the wheel over a panel zooms the canvas about the stage's centre, not the page", async ({
+  page,
+}) => {
+  await page.goto("/view/example/screens/welcome/");
+  const frame = desktopFrame(page);
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+  const fitted = await zoom(page);
+  const stage = await box(page.locator(".mbk-canvas-stage"));
+  const panel = await box(page.getByRole("navigation", { name: "Catalogue" }));
+  // The panel lies outside the canvas's own gestures, so without the shell
+  // the browser would zoom the whole page for this wheel.
+  await page.evaluate(() => {
+    const seen = window as { pageZoomKept?: boolean };
+    seen.pageZoomKept = true;
+    window.addEventListener("wheel", (event) => {
+      if (!event.defaultPrevented) seen.pageZoomKept = false;
+    });
+  });
+  await zoomWheel(page, {
+    x: panel.x + panel.width / 2,
+    y: panel.y + panel.height / 2,
+  });
+  await expect.poll(() => zoom(page)).toBeCloseTo(fitted * Math.exp(0.8), 2);
+  expect(
+    await page.evaluate(
+      () => (window as { pageZoomKept?: boolean }).pageZoomKept,
+    ),
+  ).toBe(true);
+  const overPanel = await box(frame);
+
+  // The same wheel over the canvas at the stage's centre places the frame
+  // in the same place.
+  await page.keyboard.press("Shift+Digit1");
+  await expect.poll(() => zoom(page)).toBeCloseTo(fitted, 2);
+  await zoomWheel(page, {
+    x: stage.x + stage.width / 2,
+    y: stage.y + stage.height / 2,
+  });
+  await expect.poll(() => zoom(page)).toBeCloseTo(fitted * Math.exp(0.8), 2);
+  const overCanvas = await box(frame);
+  near(overPanel.x, overCanvas.x);
+  near(overPanel.y, overCanvas.y);
+});

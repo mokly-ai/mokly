@@ -1,5 +1,6 @@
 //! Reused views move current checked usage into the current reduction working set.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
@@ -31,7 +32,7 @@ pub(crate) fn collect(
         {
             result.usage.push(UsageView {
                 side: ReviewSide::Before,
-                entry: address(entry),
+                entry: Arc::new(address(entry)),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
                 instances: InstanceLink::of(&usage),
@@ -40,7 +41,7 @@ pub(crate) fn collect(
         if let (Some(entry), Some(usage)) = (consumer.current, head) {
             result.usage.push(UsageView {
                 side: ReviewSide::After,
-                entry: address(entry),
+                entry: Arc::new(address(entry)),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
                 instances: InstanceLink::of(&usage),

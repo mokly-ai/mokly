@@ -14,16 +14,17 @@
   `crates/mokly-static/src/comparison_deferred.rs:25-29`
   (`DeferredDocuments::save`) and `:37-52` (`write_embedded`),
   `crates/mokly-static/src/comparison_usage.rs:29-43` (`UsageStore::save`),
-  `crates/mokly-static/src/comparison_pass_files.rs:61-66` (the two saves of
-  the view pass), `:87` and `:109` (the two removals in `BeforeFiles::close`),
-  and `:113-117` (`BeforeFiles::discard`),
+  `crates/mokly-static/src/comparison_pass_files.rs:62-67` (the two saves of
+  `BeforeFiles::write`), `:88` and `:93` (the two removals in
+  `BeforeFiles::close`), `:113` (the call of `BeforeFiles::discard` in
+  `BeforeFiles::close_empty`), and `:116-120` (`BeforeFiles::discard`),
   `crates/mokly-static/src/stage_writer.rs:218-230` (`deferred_documents` and
   `scratch`) and `:48-74` (`StageWriter::open`),
   `crates/mokly-static/src/transaction.rs:16` (`BEFORE_DOCUMENT_MEMORY_LIMIT`)
   and `:189-252` (`install`), `crates/mokly-static/src/ownership.rs:21`
   (`ownership::validate`) and `:85-90`,
   `crates/mokly-static/src/reservation.rs:88-102` (`cleanup`),
-  `docs/protocol/mokly-export.md:89-90` and `:142-146`,
+  `docs/protocol/mokly-export.md:89-90` and `:140-144`,
   `docs/protocol/mokly-export-recovery.md:74-75`,
   `docs/protocol/mokly-export-safety.md:65-66`, and
   `docs/protocol/mokly-component-review-validation.md:7-9`.
@@ -61,7 +62,7 @@
     does not check the stage. The next build runs the same check on the
     output, at `transaction.rs:86`, and rejects an entry that the marker
     does not list, at `ownership.rs:85-90`.
-  - `docs/protocol/mokly-export.md:142-146` states the hold. The comparison
+  - `docs/protocol/mokly-export.md:140-144` states the hold. The comparison
     output holds at most 16 MiB of before documents that repeat a current
     document, until it knows which ones the before side embeds. The output
     also holds up to 8 MiB of serialized base view usage for the closing
@@ -71,12 +72,17 @@
     view pass is the step that reads, compares, and writes each view at its
     own turn, under `docs/protocol/mokly-build-pass.md`. It writes each
     before document whose bytes differ at once.
+  - When no row compares and no entry is removed, the build then
+    discards the pending generation that the view pass filled, so no file
+    of the view pass reaches the output, under "Before Side Of A Build" in
+    `docs/protocol/mokly-comparison-serving.md`.
   - The view pass saves the bytes of every equal before document, at
-    `crates/mokly-static/src/comparison_pass_files.rs:64-66`. A later before
+    `crates/mokly-static/src/comparison_pass_files.rs:65-67`, in
+    `BeforeFiles::write`. A later before
     document or copied public file can still embed it. The view pass renders
     no before document again.
   - The view pass also saves the serialized base usage of each changed view
-    with a viewport, at `comparison_pass_files.rs:61-63`, in `UsageStore` at
+    with a viewport, at `comparison_pass_files.rs:62-64`, in `UsageStore` at
     `crates/mokly-static/src/comparison_usage.rs:29-43`. The closing
     projection reads that usage one view at a time.
   - Both stores keep bytes in memory up to a budget, and `Scratch::save`
@@ -92,14 +98,16 @@
     - `Scratch::discard` removes it with `remove_stage`, at
       `comparison_scratch.rs:63-68`.
     - `BeforeFiles::close` removes the usage spill at
-      `comparison_pass_files.rs:87`.
+      `comparison_pass_files.rs:88`.
     - `DeferredDocuments::write_embedded` writes the held documents that the
       scan requires, and then removes their spill, at
       `crates/mokly-static/src/comparison_deferred.rs:43-51`.
-    - `BeforeFiles::discard`, at `comparison_pass_files.rs:113-117`, removes
+    - `BeforeFiles::discard`, at `comparison_pass_files.rs:116-120`, removes
       both when the build drops the comparison generation.
+      `BeforeFiles::close_empty` calls it at line 113, when the generation
+      stays empty.
   - So a missed removal would install the spill files as unlisted entries,
-    against the rule of `docs/protocol/mokly-export.md:142-146`. Before
+    against the rule of `docs/protocol/mokly-export.md:140-144`. Before
     2026-12-02 the writer tests used small documents, so removing the
     `remove_stage` call passed them. Only a one-time build that forced the
     spill had checked the cleanup.
@@ -114,9 +122,9 @@
     `unresolved_local_addresses_keep_all_buffered_and_spilled_documents`, in
     the same file, does the same for the fallback that keeps every held
     document. Both tests cover the spill of the comparison writer only.
-    Since commit `4a2abae9f`, both tests run through `BeforeFiles`, the
+    Since commit `ddb4bd310` of #734, both tests run through `BeforeFiles`, the
     writer of the view pass.
-  - Commit `4a2abae9f` gave the usage store its own tests.
+  - Commit `ddb4bd310` of #734 gave the usage store its own tests.
     `many_changed_views_keep_usage_within_the_buffer_limit`, in
     `crates/mokly-static/src/_tests_/comparison_usage_tests.rs:19`, asserts
     that no `.before-usage` entry is left after a spill.
@@ -135,7 +143,7 @@
     - Conductive is the repository `Firna-AI/conductive`, a large Mokly
       catalogue that the team uses to measure build time.
     - On its pull request #709, all 6,868 before documents equal their
-      current pages. A build of #709 at commit `88c63463a` wrote no before
+      current pages. A build of #709 with the view pass, before #734 merged, wrote no before
       document.
     - So the view pass holds the bytes of all 6,868 documents. It keeps
       16 MiB of them in memory, spills the rest, and writes none of them.
@@ -146,13 +154,13 @@
     `reservation::cleanup`, at `crates/mokly-static/src/reservation.rs:88-102`,
     ends with a non-recursive `rmdir` of the reservation.
   - Commit `bfb41cfe8` (PR #629, 2026-11-30) added the streaming stage
-    writer. Commit `2b3abade3` of the branch above added the hold, the
+    writer. A commit of the branch above added the hold, the
     spill, and `crates/mokly-static/src/comparison_deferred.rs`. Commit
     `deb0bcc13` (#667, 2026-12-02) merged that branch, and it added the hold
     rule to `docs/protocol/mokly-export.md`. The plan of that branch records
     the hold and the spill as an implementation call of 2026-12-02, not as a
     user decision.
-  - Commit `4a2abae9f` moved the spill code into `Scratch`, and it added the
+  - Commit `ddb4bd310` of #734 moved the spill code into `Scratch`, and it added the
     usage store and its 8 MiB rule. The 8 MiB bound is a design call of
     2026-12-03 in the plan of the view pass, not a user decision.
   - On 2026-11-03 the user decided that Mokly checks data once, where it
@@ -165,7 +173,7 @@
   the files that the marker lists before the stage becomes the output, so a
   writer that leaves an unlisted entry, such as a missed spill removal,
   publishes it. A spill file in the output breaks the rule of
-  `docs/protocol/mokly-export.md:142-146` that scratch files stay private.
+  `docs/protocol/mokly-export.md:140-144` that scratch files stay private.
 - **Impact if no action:** A regression in any writer can ship stray files in
   the output. The next build into the same directory then fails its ownership
   check until someone removes them.
@@ -185,7 +193,7 @@
     check of output that Mokly built, so it reverses the user decision of
     2026-11-03, at `docs/protocol/mokly-component-review-validation.md:7-9`.
     So B needs the user. B keeps the rule of
-    `docs/protocol/mokly-export.md:142-146` and makes the build fail when a
+    `docs/protocol/mokly-export.md:140-144` and makes the build fail when a
     writer breaks it. Effort: Small.
   - **C.** Spill into one unnamed scratch file on the file system of the
     output, through a new `Files` method, for example `tempfile::tempfile_in`
@@ -194,7 +202,7 @@
     the file, and the file never has a name in the installed tree. No cleanup
     code exists to forget, and the rule for recursive removal does not
     change. The spill stays in the private stage, so the rule of
-    `docs/protocol/mokly-export.md:142-146` holds as written. Cost: behaviour
+    `docs/protocol/mokly-export.md:140-144` holds as written. Cost: behaviour
     for each platform, `O_TMPFILE` or unlink on Unix and delete-on-close on
     Windows, a new method of `Files` at
     `crates/mokly-static/src/filesystem.rs:35`, and a new runtime dependency
@@ -204,7 +212,7 @@
   - **D.** Put the spill files in a directory that the transaction owns,
     outside the tree that it installs, and keep the retention test. Cost: it
     changes three rules: the spill in the private stage, at
-    `docs/protocol/mokly-export.md:145-146`, the recursive removal of the
+    `docs/protocol/mokly-export.md:143-144`, the recursive removal of the
     stage alone, at `docs/protocol/mokly-export-recovery.md:74-75`, and the
     contents of the reservation, at
     `docs/protocol/mokly-export-safety.md:65-66`. Without that change, a
@@ -225,8 +233,8 @@
     - The usage store keeps its spill, so E still needs another option for
       `.before-usage`.
     - E changes two requirements: the hold of
-      `docs/protocol/mokly-export.md:142-146`, and the decision at
-      `docs/protocol/mokly-build-pass.md:187-190`. That decision rejects base
+      `docs/protocol/mokly-export.md:140-144`, and the decision at
+      `docs/protocol/mokly-build-pass.md:241-244`. That decision rejects base
       reads after the view pass, because they render views again. E also
       replaces the byte hold, an implementation call of 2026-12-02 in the
       plan of the branch above. So E needs the user and a one-time
@@ -246,12 +254,20 @@
   `origin/main` for stray, leftover, scratch, and unlisted entries finds no
   earlier writer that left an entry in the stage. The spill of 2026-12-02 is
   the first writer of scratch files in the stage. The usage store of commit
-  `4a2abae9f` is the second.
+  `ddb4bd310` of #734 is the second.
 - **Related:**
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
-    options B and D hold more before documents in `DeferredDocuments`, so
-    they spill more bytes. E here removes that hold. Neither item waits for
-    the other.
+    options B, C, and D remove staged before documents in the closing work,
+    so they hold no more documents in `DeferredDocuments` than today. The
+    user decided its option C, which can also read kept documents back from
+    the stage. E here removes that hold. Neither item waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same `UsageStore` and its spill into the private stage. Neither item
+    waits for the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): a weak
+    link. Its option B changes a case of
+    `unresolved_local_addresses_keep_all_buffered_and_spilled_documents`,
+    which this item names. Neither item waits for the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C gives the static build the embedding edges of the files that
     the closure walk reads, in place of its own scan. The view pass still
@@ -260,8 +276,8 @@
     the spill, and the fix of C here stay under that option. That option
     waits for the user. Neither item waits for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
-    it cites the write loop of `DeferredDocuments::write_embedded`, at
-    `crates/mokly-static/src/comparison_deferred.rs:43-50`. C here changes
+    it cites `crates/mokly-static/src/comparison_deferred.rs:37-52`, which
+    holds the write loop of `DeferredDocuments::write_embedded`. C here changes
     how that loop reads a spilled document, and E here removes its byte
     hold. Neither item waits for the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it cites

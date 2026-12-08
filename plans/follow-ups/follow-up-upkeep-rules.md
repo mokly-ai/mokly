@@ -1,0 +1,46 @@
+# Follow-up items lack four upkeep rules
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 3 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: the blocked wider fixes of findings 212, 213, 214 and 215, which the orchestrator asked as user item 34.
+- **Location:** "Writing an item", "Keeping an item current", and "Checking new items" of `skills/plans/references/follow-up-items.md`, and the **Location**, **Terms**, and **Done when** slots of `skills/plans/templates/follow-up.md`, in the shared skills repository `Firna-AI/skills`.
+- **Reason:** Each option except A changes rules of the shared skills that every repository uses, and the user has not answered.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Status line:** the line below the title of a protocol page that names the behaviour that is not built yet and links the item or milestone that builds each part.
+  - **Done when:** the last slot of a follow-up item. It says what ends the work and which status lines the item removes.
+  - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill runs over each new or rewritten item.
+- **Background:** Round 3 of the review of #703, on 2026-12-08, found four kinds of broken item text that no rule prevents. Two items still waited for a branch that #734 merged on 2026-12-06. Five of 138 **Done when** slots remove a whole status line that also holds another item's clause. Fourteen items list six to nine terms, and the template does not give the cap of five. Eight items cite commit `4a2abae9f`, which the squash merge of #734 dropped.
+- **Problem:** The shared skills have no rule for three of these cases, and the template does not give the **Terms** cap that the item layout of `decisions-and-findings` gives, so each case comes back until a review finds it.
+- **Impact if no action:** Reviews keep fixing these cases by hand, and a wrong **Done when** can delete a warning that is still true.
+- **Root question:** How do the shared skills keep each follow-up item true and inside its layout when branches merge and pages change?
+- **Options:**
+  - **A.** Change nothing. Effort: Small.
+  - **B.** Add four rules to the `plans` skill and its template, each with one line in the item check. Effort: Small. The rules:
+    - The merge of a branch searches the items for its name and pull request number.
+    - A **Done when** names each part of a status line by its link.
+    - The **Terms** slot gives the cap of five.
+    - A live item cites only commits in the history of `main`.
+  - **C.** Do B, and let pointers name their target: protocol pointers by section and code pointers by function or test name, with a line only in **Location**. Effort: Medium.
+- **Left out:** A gate in `follow-ups.sh` for these cases, because the rules and the item check report them without a failure.
+- **Wider fix:** C, because a named target does not go stale when lines move.
+- **Previous examples:** Round 3 of the review of #703 and its item check, on 2026-12-08:
+  - Moved pointers: line pointers in follow-up items and in the plan of the smaller catalogue JSON change named lines that the change or the merge of #734 had moved, as in `comparison-generation-name-rule.md`, `view-pass-progress-and-timings.md`, and `removed-component-unproven-empty-lists.md`. The item check found many more, which #734, #744, #746, and #769 had moved.
+  - Merged branches: `serve-head-reads-base-renders.md` and `head-only-builds-view-pass.md` waited for `calummoore/screen-capture-optimization-dtjg`, and `generation-rule-keeps-unread-files.md` sent readers to a `git show` of the branch of #703.
+  - Whole status lines: `unread-comparison-snapshots.md`, `configured-stylesheet-package-imports.md`, `storybook-stories-function-not-read.md`, `render-store-resume-state-record.md`, and `render-store-idle-work-owners.md`.
+  - Long **Terms** lists: `unread-comparison-snapshots.md` listed six terms.
+  - Dropped commits: eight items, among them `stage-entries-before-install.md` and `input-changes-from-view-comparison.md`, cited `4a2abae9f`. The item check found more commits that only deleted branches hold, such as `376abfc4a` and `88c63463a`.
+  - The primary branch of the smaller catalogue JSON change fixed the cases of the items that it edited by hand on 2026-12-08. The long **Terms** lists of other items, and the dropped commits of the items that it did not edit, stay.
+- **Related:**
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class for moved code pointers. It asks for a report of the pointers that a change moves, and C here names targets so that fewer pointers move. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same class for pointers into protocol pages. Its rule of protocol pointers by section is the protocol part of C here. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page, "Keeping an item current", and the same status line class. The **Done when** rule of B here is its rule for status lines that link an item. One pull request to the skills repository can carry both.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same template. Its option B limits the **Reason** slot, and the **Terms** cap of B here limits the **Terms** slot. One pull request to the skills repository can carry both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same prompt of the item check, which B here extends. One pull request to the skills repository can carry both.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md) and [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page, "Keeping an item current". One pull request to the skills repository can carry them all.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md), [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), and [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md): the same class. Each fixes stale pointers or commits by hand, which the rules here prevent. Neither side waits for the other.
+- **Recommendation:** B, because four small rules close four gaps that reviews keep fixing by hand. C best protects the codebase.
+- **Action:** ask the user, because B changes rules of the shared skills that every repository uses.

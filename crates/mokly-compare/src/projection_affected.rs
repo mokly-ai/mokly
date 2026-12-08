@@ -60,10 +60,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                     target.metadata.path.as_str(),
                     evidence.context.viewport,
                     evidence.context.color_scheme,
-                    evidence
-                        .via
-                        .last()
-                        .map(|instance| instance.instance_key.as_str()),
+                    evidence.via.last().map(|instance| &*instance.instance_key),
                 )
             })
             .collect();
@@ -73,10 +70,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                     target.metadata.path.as_str(),
                     evidence.context.viewport,
                     evidence.context.color_scheme,
-                    evidence
-                        .via
-                        .last()
-                        .map(|instance| instance.instance_key.as_str()),
+                    evidence.via.last().map(|instance| &*instance.instance_key),
                 ))
             {
                 continue;

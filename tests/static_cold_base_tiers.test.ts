@@ -119,6 +119,7 @@ for (const { tier, title, rebuilds } of cases) {
   test(title, { timeout: 120_000 }, async (context) => {
     const fixture = await coldBaseFixture(tier, context, {
       nodeModules: await workingModules(),
+      removedDocument: true,
     });
     const { root, cache, base, env } = fixture;
     const working = await git(root, "status", "--porcelain");
@@ -177,6 +178,10 @@ for (const { tier, title, rebuilds } of cases) {
     assert.equal(index.schemaVersion, 11);
     assert.equal(index.baseCommit, base);
     assert.deepEqual([...index.screens, ...index.components], []);
+    assert.deepEqual(
+      index.removedEntries.map(({ entry }) => entry.path),
+      ["retired"],
+    );
     const welcome = index.pages.find((entry) => entry.path === "welcome");
     assert.ok(welcome);
     assert.equal(welcome.title, "Welcome");

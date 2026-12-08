@@ -5,20 +5,23 @@
 - **Added:** 2026-12-02, reported by the implementation work of branch
   `calummoore/smaller-json-milestone-7-family-files-jxf1`, outside its scope.
 - **Location:**
-  - `crates/mokly-compare/src/projection_removed.rs:118-132`: `workspaces`,
+  - `crates/mokly-compare/src/projection_removed.rs:152-166`: `workspaces`,
     which gives every removed screen and component empty lists.
-  - `crates/mokly-compare/src/affected.rs:58-61`: `collect`, which skips a
+  - `crates/mokly-compare/src/affected.rs:60-63`: `collect`, which skips a
     usage view that is not ready.
-  - `crates/mokly-compare/src/projection_workspace.rs:88-90`: the affected
+  - `crates/mokly-compare/src/projection_workspace.rs:107-115`: the affected
     rows that current and historical files take.
   - `crates/mokly-model/src/projection_usage.rs:103-114`: the readiness check
     of the current lists, which reads only the current views.
   - `crates/mokly-model/src/detail_encoding.rs:113-127`, `:164-178` and
     `:229-230`: the encoder, which writes both lists from the workspace.
-  - `crates/mokly-static/src/comparison_output.rs:28-40` and
+  - `crates/mokly-static/src/comparison_output.rs:44`, `:49` and `:50-53`,
+    the calls of `projection_removed::details_from_usage`,
+    `projection_removed::workspaces` and `WorkspaceProjection::apply` in
+    `Output::append`, and
     `crates/mokly-server/src/comparison_metadata.rs:31-33`: the callers for
     historical files.
-  - `crates/mokly-static/src/assembly.rs:147-154` and
+  - `crates/mokly-static/src/assembly.rs:229-233` and
     `crates/mokly-server/src/changes_detail.rs:101-110`: the callers for
     current files.
   - `docs/protocol/mokly-live-evidence.md:87-92` and
@@ -51,43 +54,51 @@
   - The affected evidence is the union of the base and head usage, under
     `docs/protocol/mokly-component-review.md:74`. So each base view is an
     input of each `affected` list.
-  - Static output and Serve build the historical details with
-    `projection_removed::details`, then call `projection_removed::workspaces`,
-    then `projection_workspace::apply`. See
-    `crates/mokly-static/src/comparison_output.rs:28-40` and
-    `crates/mokly-server/src/comparison_metadata.rs:31-33`.
+  - Static output builds the historical details with
+    `projection_removed::details_from_usage`, which reads the before usage
+    that the view pass kept. Serve builds them with
+    `projection_removed::details`. Both then call
+    `projection_removed::workspaces`, then the workspace projection. See
+    `append` in `crates/mokly-static/src/comparison_output.rs:44`, `:49` and
+    `:50-53`, and `crates/mokly-server/src/comparison_metadata.rs:31-33`.
   - `details` renders each historical view, and a render failure fails the
-    command, at `crates/mokly-compare/src/projection_removed.rs:85`. It
-    copies the usage of each rendered document into its view, at line 93.
+    command, at `crates/mokly-compare/src/projection_removed.rs:115`.
+    `details_from_usage` reads the usage of each view from the view pass, at
+    line 113. Both fail when the usage of a view is missing, at lines
+    121-123, and copy the usage into its view, at line 127.
   - `workspaces` gives each removed screen and component a workspace with
     `used_by: Some(Vec::new())` and `affected: Some(Vec::new())`, at lines
-    120-131. It checks no input. Its doc comment says "Initialize comparison
+    157-163. It checks no input. Its doc comment says "Initialize comparison
     workspaces after historical usage has been proved."
   - For current details, `projection_usage::workspaces` gives the workspaces
     only when every view of every current detail has ready usage, at
     `crates/mokly-model/src/projection_usage.rs:103-114`. It reads no base
-    view. Static output calls it at `crates/mokly-static/src/assembly.rs:147`,
+    view. Static output calls it at `crates/mokly-static/src/assembly.rs:229`,
     and Serve calls it at `crates/mokly-server/src/changes_detail.rs:101` and
     in `settled_workspaces`, at `crates/mokly-server/src/evidence.rs:102-118`.
-  - `affected::collect` skips each usage view that is not
-    `CatalogueUsage::Ready`, at `crates/mokly-compare/src/affected.rs:58-61`.
+  - `affected::collect` skips each usage view that has no instances, at
+    `crates/mokly-compare/src/affected.rs:60-63`. `InstanceLink::of`, at
+    `crates/mokly-compare/src/comparison_views.rs:62-65`, gives no instances
+    for usage that is not `CatalogueUsage::Ready`.
     The skip adds no row and leaves no sign. The comparison pushes one usage
     view for each side of each pair, at
-    `crates/mokly-compare/src/comparison_consumer.rs:215-228`, and it passes
-    them all to `collect`, at `crates/mokly-compare/src/comparison.rs:197`
-    and `:215-216`.
+    `crates/mokly-compare/src/comparison_consumer.rs:226-239`, and it passes
+    them all to `collect`, at `crates/mokly-compare/src/comparison_closing.rs:94`
+    and `:112-113`.
   - `WorkspaceProjection::workspace` then sets `affected` to the rows of the
     parent, or to `[]`, at
-    `crates/mokly-compare/src/projection_workspace.rs:88-90`. It does this for
+    `crates/mokly-compare/src/projection_workspace.rs:113-115`, from the
+    parent that it finds at `:107-111`. It does this for
     current and historical details alike. Static output runs it for the
-    current files at `crates/mokly-static/src/comparison_details.rs:17`, and
+    current files through `self.projection.workspace` at
+    `crates/mokly-static/src/comparison_details.rs:78`, and
     Serve at `crates/mokly-server/src/changes_detail.rs:103-110`.
   - The encoder writes `usedBy` and `affected` from the workspace of the
     parent, at `crates/mokly-model/src/detail_encoding.rs:164-178` and
     `:229-230`. A workspace with both lists gives a file with both lists.
   - No native comparison gives a view usage that is not ready. The graph
     composes every document with ready usage, at
-    `crates/mokly-html/src/composition.rs:199` and
+    `crates/mokly-html/src/composition.rs:218` and
     `crates/mokly-graph/src/rendering.rs:42`. Only a hand-built
     `ComparisonResult`, or a test double of `RenderGeneration`, gives a
     comparison view pending or unavailable usage.
@@ -161,9 +172,13 @@
     `WorkspaceProjection::workspace`, so one branch can carry both, or the
     later fix adapts to the earlier one.
   - [removed-detail-usage-restore.md](./removed-detail-usage-restore.md): the
-    same function. It changes how `projection_removed::details` reads the
-    usage of each historical view, and A and B here check the readiness of
-    that usage. The check must read the value that its fix produces.
+    same function. It changes how `projection_removed::details` and
+    `details_from_usage` read the usage of each historical view, and A and B
+    here check the readiness of that usage. The check must read the value that its fix produces.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    a weak link, the same code. Its option B adds a `ComparisonResult` field
+    and changes the usage views that reach `affected::collect`. Neither item
+    waits for the other.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.

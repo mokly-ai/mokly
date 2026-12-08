@@ -1,5 +1,7 @@
 # mokly-static
 
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps.
+
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used
 by publish. It reads documents from `mokly-graph` and comparison results from
@@ -50,8 +52,14 @@ generation root, each entry's
 view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. The generation omits repeated before documents
-under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+generation file holds them. When neither the current details nor the index mark
+an entry comparison-eligible, and the comparison removes no entry,
+`Output::append` discards the pending directory that the view pass filled, so
+the generation holds no file, under the
+[before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+The index still names the generation root, and each current detail keeps its
+`sameDocument` markers. Otherwise the generation omits repeated before
+documents under the same rule.
 It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
 The view pass uses byte equality to defer repeated before documents. It holds
@@ -67,8 +75,11 @@ The writer keeps every equal before document when the scan cannot resolve a
 local embed address or base, or a target under `mokly-generated/` has no
 planned document or generated resource.
 
-Every before resource stays. The after pane and a marked before pane read the
-current document from `static/mokly-generated/`. See the
+The
+[before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build)
+says which before resources a generation that holds files keeps. The after
+pane and a marked before pane read the current document from
+`static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
 Each removed entry has one historical detail file in the generation. The same
 encoder writes its historical snapshot ID and content ID. Removed page and
@@ -76,12 +87,15 @@ document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
 before applying the comparison workspace projection.
-Each generation also holds a copy of each viewer face that the output
-delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
-of a snapshot document resolves; the copies join the generation identity.
+Each generation that holds files also holds a copy of each viewer face that the
+output delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face
+address of a snapshot document resolves; the copies join the generation
+identity.
 The writer fills a private pending directory within the stage. It hashes the
 files in that directory to name the generation, then moves the directory to
-that path with one exclusive rename. Deployment identity uses the recorded
+that path with one exclusive rename. A generation without files takes its name
+from the digest of its empty file list, and the writer moves no directory for
+it. Deployment identity uses the recorded
 digests. Disabled or unavailable Changes writes no generation. Both states
 remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
