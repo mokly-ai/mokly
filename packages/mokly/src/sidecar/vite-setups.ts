@@ -4,6 +4,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { BundlePart } from "../generated/sidecar/BundlePart.js";
 import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 
+import { filedParts, partOfFile } from "./part-renderers.js";
 import { logical } from "./path-scope.js";
 
 /**
@@ -85,16 +86,15 @@ export function graphSetups(
 }
 
 /**
- * The setup of an entry module or a stories file: the setup of its part. A
- * file that the request gives no part, which only a hand-built request does,
- * takes the first part.
+ * The setup of an entry module or a stories file: the setup of its part, which
+ * `partOfFile` gives.
  */
 export function fileSetup(
   params: Pick<BundleParams, "fileParts">,
   setups: readonly ViteGraphSetup[],
   file: string,
 ): ViteGraphSetup {
-  return setups[params.fileParts?.[file] ?? 0] ?? setups[0]!;
+  return setups[partOfFile(params, file)] ?? setups[0]!;
 }
 
 /**
@@ -118,10 +118,10 @@ export function stylesheetSetup(
  * stories files compile, or the first setup when no part has such a file.
  */
 export function reactSetup(
-  params: Pick<BundleParams, "fileParts">,
+  params: Pick<BundleParams, "fileParts" | "entryFiles" | "storiesFiles">,
   setups: readonly ViteGraphSetup[],
 ): string {
-  const parts = new Set(Object.values(params.fileParts ?? {}));
+  const parts = filedParts(params);
   return (setups.find((_, part) => parts.has(part)) ?? setups[0]!).key;
 }
 

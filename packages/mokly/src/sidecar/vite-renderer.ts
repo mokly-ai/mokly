@@ -3,7 +3,7 @@ import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.j
 
 import type { BundleExports } from "./bundle-exports.js";
 import { SidecarError } from "./errors.js";
-import type { FilePartSettings } from "./part-renderers.js";
+import { partOfFile, type FilePartSettings } from "./part-renderers.js";
 
 type Renderers = NonNullable<BundleExports["renderers"]>;
 
@@ -20,7 +20,7 @@ export async function replayViteRenderers(
   exports: BundleExports,
   states: Readonly<Record<string, ViteRendererState>>,
 ): Promise<Renderers> {
-  const partOf = (file: string) => params.fileParts?.[file];
+  const partOf = (file: string) => partOfFile(params, file);
   const rendering = new Set(
     Object.entries(exports.entries)
       .filter(([, module]) => Object.values(module).some(rendersReact))

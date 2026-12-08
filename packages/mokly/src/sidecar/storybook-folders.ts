@@ -7,6 +7,7 @@ import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import type { Generation } from "./bundle.js";
 import { fileDigest, missingFile } from "./file-digests.js";
+import { partOfFile } from "./part-renderers.js";
 import { inside, logical } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 
@@ -25,14 +26,13 @@ const extensions = [
 
 /**
  * The repository-relative Storybook folder of the part of one compiled stories
- * file, or undefined when its part names none. A stories file that the request
- * gives no part, which only a hand-built request does, takes the first part.
+ * file, which `partOfFile` gives, or undefined when that part names none.
  */
 export function storybookFolder(
   params: BundleParams,
   story: string,
 ): string | undefined {
-  return params.parts?.[params.fileParts?.[story] ?? 0]?.storybook;
+  return params.parts?.[partOfFile(params, story)]?.storybook;
 }
 
 /** The Storybook React entry already selected for this folder by the compile. */
