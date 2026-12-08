@@ -9,11 +9,12 @@
   `crates/mokly-static/src/detail_files.rs:48`,
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
-  `docs/protocol/mokly-export.md:140-141`,
-  the section "Window" of `docs/protocol/mokly-build-pass.md`, and
-  `docs/protocol/mokly-build-pass.md:84-91`.
-- **Reason:** Every option that removes the block changes a window rule of a
-  protocol doc, and the measured gain is small.
+  `docs/protocol/mokly-export.md:140-141`, and the section "Window" of
+  `docs/protocol/mokly-build-pass.md`: lines 113-121 for a view pass with a
+  base side, and lines 123-128 for a view pass with no base side.
+- **Reason:** C and D add or change window rules of a protocol doc, B fixes
+  only a stream that the chosen head-only work deletes, and the measured gain
+  is small.
 
 - **Source:** Design.
 - **Category:** Performance.
@@ -46,12 +47,25 @@
     capacity (`crates/mokly-cli/src/capture_workers.rs:53-58`), and its caller
     decides when a finished view leaves.
 - **Background:**
-  - `docs/protocol/mokly-export.md:140-141` holds at most twice the worker
-    count of rendered views in the assembly of a head-only build.
-  - The section "Window" of `docs/protocol/mokly-build-pass.md` makes that
-    output read the head views through a window of twice the worker count and
-    write them in route order, "so its bytes and its first error do not depend
-    on the window".
+  - Since #746 of 2026-12-07, no protocol page states the window of the
+    page-write stream. Only the code holds its bound, at
+    `crates/mokly-graph/src/workers.rs:207-210`.
+  - The status lines at line 3 of `docs/protocol/mokly-export.md` and
+    `docs/protocol/mokly-build-pass.md` say that a head-only build still writes
+    its views after a head capture. The work of
+    `plans/follow-ups/head-only-builds-view-pass.md` moves such a build into
+    the view pass. Cal chose that work on 2026-12-05.
+  - The pages state the rules of that view pass now.
+    `docs/protocol/mokly-export.md:140-141` says that output assembly holds its
+    views in the window of the view pass. The section "Window" of
+    `docs/protocol/mokly-build-pass.md`, at lines 123-128, gives a view pass
+    with no base side the same bound as the page-write stream. That window
+    holds at most twice the worker count of views, which enter it in route
+    order. Its decision rejects one view at a time.
+  - No page now requires that the output writes its views in route order, or
+    names the first error of those writes. The section "Writes" of
+    `docs/protocol/mokly-build-pass.md` says, at lines 237-238, that the bytes
+    of the output do not depend on the order of the writes.
   - The view pass of a build with Changes reads, compares, and writes each
     view through `comparison_stream::parallel` too, but on its own pass
     threads, twice the worker count, and with a window of four views for each
@@ -125,20 +139,20 @@
     a failure, admission stops and the lowest failed index returns. No
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
-    replay with no window limit does not model. B changes the window rules of
-    `docs/protocol/mokly-export.md:140-141` and of the section "Window" of
-    `docs/protocol/mokly-build-pass.md`. It also changes the window decision of
-    that section. B leaves the view pass of a build with Changes as it is.
+    replay with no window limit does not model. No page states the window or
+    the write order of the page-write stream, so B changes no rule of a
+    protocol page. B leaves the view pass of a build with Changes as it is.
     Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
-    does. The option chooses the bound, and the protocol states it. It changes
-    the same window rules as B. Effort: Medium.
+    does. The option chooses the bound, and the protocol states it as a new
+    window rule. Effort: Medium.
   - **D.** Do C inside the shared `comparison_stream::parallel`, so that the
     view comparison and the entry detail stream gain too. In a build with
     Changes, the view comparison is the view pass.
-    D changes the window rules of C and the window rule of
-    `docs/protocol/mokly-build-pass.md:84-91`. It also changes the view
+    D adds the window rule of C. It changes the window rules of the view pass
+    at `docs/protocol/mokly-build-pass.md:113-128`, under which only the view
+    count bounds the window. It also changes the view
     comparison and its memory, which nobody measured. The slot read limits
     still cap the reads of each side in the view pass. Effort: Large.
 - **Left out:** A larger count window, because its memory grows with document
@@ -159,8 +173,10 @@
     `comparison_stream::parallel` and `Reads::run`, the same code.
   - `plans/follow-ups/default-sidecar-count.md`: it sets the sidecar capacity
     that bounds these renders.
-  - `plans/follow-ups/asset-copies-retain-payloads.md`: it copies the
-    `mokly-export.md` bound that B and C change.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: it copies the memory
+    rule of `docs/protocol/mokly-export.md`, whose lines 140-141 hold the views
+    of assembly in the window of the view pass. C and D add or change the
+    window rules that bound those views.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: B leaves
     the ordered stream chain whose forwards option A of that item tests.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
@@ -192,7 +208,6 @@
   with Changes. B leaves the entry detail stream as it is, and only D removes
   its loss. After the head-only work that Cal chose on 2026-12-05, B has
   nothing left to fix, so weigh D again when that work lands.
-- **Action:** ask the user, because B changes the window rules of
-  `docs/protocol/mokly-export.md` and of the section "Window" of
-  `docs/protocol/mokly-build-pass.md`, and no recorded user decision covers
-  that change.
+- **Action:** ask the user, because no option is clearly best: B fixes only a
+  stream that the chosen head-only work deletes, and its completion-order
+  writes conflict with option B of `plans/follow-ups/ordered-results-helper.md`.

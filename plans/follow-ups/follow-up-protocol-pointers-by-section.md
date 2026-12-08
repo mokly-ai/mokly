@@ -179,6 +179,10 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
+  - [follow-up-text-errors-2026-12-07.md](./follow-up-text-errors-2026-12-07.md):
+    options that interact. Its option B writes the protocol pointers of
+    fifteen build items again. If the user answers this item first, that pass
+    uses the form of the answer.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more
