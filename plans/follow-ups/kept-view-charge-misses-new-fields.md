@@ -93,7 +93,7 @@
   whatever shape the next field takes.
 - **Previous examples:**
   - Commit `90509eac9`, which added two fields to `DocumentComparison`
-    without a change of the charge. Commit `4a2abae9f` later deleted one of
+    without a change of the charge. Commit `ddb4bd310` of #734 later deleted one of
     them, `before_embed_markup`.
   - `plans/follow-ups/restore-decoder-charge.md`, where restores of compact
     documents run uncharged.

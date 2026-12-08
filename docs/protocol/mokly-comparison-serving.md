@@ -66,56 +66,68 @@ presents a current document. No descriptor or second pointer exists.
 
 ### Before Side Of A Build
 
-A generation of `build` holds no file when all of these hold:
+A row compares when one of these holds for a current screen or component:
 
-- The index lists no removed entry.
-- No current entry detail has `workspace.comparisonEligible: true`.
-- In the index, no current component record and no view of a current screen or
-  component has a ready `comparison` with `eligible: true`.
+- Its entry detail has `workspace.comparisonEligible: true`.
+- In the index, its component record or one of its views has a ready
+  `comparison` with `eligible: true`.
 
-Such a generation holds no before document, before resource, viewer face,
-historical file, or preview. The index still names its root in
+A generation of `build` holds no file when the index lists no removed entry and
+no row compares. Such a generation holds no before document, before resource,
+viewer face, historical file, or preview. The index still names its root in
 `comparisonUrl`. Each view keeps the `sameDocument` marker of the
 [entry detail rule](./mokly-entry-details.md#same-document). Decision: such a
 build writes no generation file, because a reader opens one only for the
 before pane of a compared row or for a removed entry. Setting `comparisonUrl`
 to `null` was rejected, because readers take `null` as a build without a ready
-comparison. Decision: the rule reads the index flags as well as the detail
-flag, because a detail omits its workspace until every input of its usage
-lists is proven. The viewer then decides from the index flags whether the row
-compares, so the detail flag alone was rejected.
+comparison. Decision: a row compares by either kind of flag, because the
+viewer opens a before pane from either one. The detail flag alone was
+rejected, because no rule ties it to the index flags that the viewer reads
+first.
 
-Every other generation of `build` holds the before side that the rules below
-keep. It holds no before snapshot of a document in two cases. In
-both cases, its before bytes equal its current document without the
-[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
-link attributes. One case is the document of a view with `sameDocument: true`
-under the [entry detail rule](./mokly-entry-details.md#same-document). The other
-is a current page or Markdown document whose entry has the same path on both
-sides. A before snapshot stays when the preview of a removed entry reads it. It
-also stays when a before document or a copied public file loads it in a nested
-frame at any depth, as a browser reads that file. An HTML `iframe` loads its
-`srcdoc` document, or else its `src`. A `frame` or an `embed` loads its `src`,
-and an `object` its `data`. The build resolves each embed address and each
-`<base href>` as a browser and a static host do, `index.html` directory indexes
-included. An address with a URL scheme, such as `about:blank`, is not local.
-When the build cannot resolve a local address or `<base href>`, or a local
-address under `mokly-generated/` names no before document or resource, the
+Every other generation of `build` holds only the before files that a reader
+opens, and both viewer faces. A kept document is a before snapshot that the
+generation holds. The current document of a view with `sameDocument: true` in
+a compared row also counts as kept, because its before pane resolves its
+resources on the before side. These before snapshots stay, and no other:
+
+- The snapshot of each view of a compared row that does not carry
+  `sameDocument: true`.
+- Every snapshot of a removed, moved, or case-renamed entry.
+- A snapshot that the preview of a removed entry reads.
+- A snapshot that a kept document, or a public file that a kept document
+  reaches, loads in a nested frame at any depth, as a browser reads that file.
+
+So the snapshot of a current page or Markdown document stays only for a
+removed preview or a nested frame. Decision: every view of a compared row keeps
+its snapshot, because the viewer compares the whole row. Keeping only the
+snapshots of eligible views was rejected, because one missing file fails the
+whole row.
+
+An HTML `iframe` loads its `srcdoc` document, or else its `src`. A `frame` or
+an `embed` loads its `src`, and an `object` its `data`. The build resolves each
+embed address and each `<base href>` as a browser and a static host do,
+`index.html` directory indexes included. An address with a URL scheme, such as `about:blank`, is not local.
+When the build cannot resolve such a local address or `<base href>`, or such
+an address under `mokly-generated/` names no before document or resource, the
 generation keeps every before snapshot. Decision: an embedded document keeps its
 before snapshot, because a nested frame of a before pane loads it as a frame URL
 on the before side, where the current document would show the current resources.
 An address that the build cannot read costs extra copies, never a broken pane.
 
-A moved or case-renamed entry keeps every before snapshot, because both cases
-need the same path on both sides. Decision: the rule does not pair the two
-paths of a move, because moves are rare, so their snapshots cost little.
+Decision: a moved or case-renamed entry keeps every snapshot, because a snapshot
+goes only for an entry with the same path on both sides. The rule does not pair
+the two paths of a move, because moves are rare, so their snapshots cost little.
 
-Every other generation of `build` holds every stylesheet, asset, and public
-file that a before document reaches, also without a snapshot of that document,
-and the viewer's two faces under `snapshots/mokly-viewer/fonts/`. Decision:
-the build skips no equal before resource, because no viewer or host can
-redirect the `url()` and `@import` requests that a before stylesheet resolves
-on the before side.
+The generation holds each stylesheet, asset, and public file that a kept
+document reaches, and no other before resource. Decision: a kept document keeps
+each before resource that it reaches, also when it equals its current file,
+because no viewer or host can redirect the `url()` and `@import` requests that
+a before stylesheet resolves on the before side. The two viewer faces sit under
+`snapshots/mokly-viewer/fonts/`, as the
+[public closure rule](./mokly-public-closure.md#serve-reads-and-the-static-output)
+requires. The rule of no file applies first. No rule of this section that
+keeps a file adds one to a generation that the rule of no file leaves empty.
 
 ## Serve
 

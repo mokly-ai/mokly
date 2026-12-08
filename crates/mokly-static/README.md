@@ -1,5 +1,7 @@
 # mokly-static
 
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps.
+
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used
 by publish. It reads documents from `mokly-graph` and comparison results from
@@ -73,9 +75,11 @@ The writer keeps every equal before document when the scan cannot resolve a
 local embed address or base, or a target under `mokly-generated/` has no
 planned document or generated resource.
 
-A generation that holds files keeps every before resource. The after pane and
-a marked before pane read the current document from `static/mokly-generated/`.
-See the
+The
+[before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build)
+says which before resources a generation that holds files keeps. The after
+pane and a marked before pane read the current document from
+`static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
 Each removed entry has one historical detail file in the generation. The same
 encoder writes its historical snapshot ID and content ID. Removed page and

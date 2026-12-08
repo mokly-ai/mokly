@@ -15,7 +15,7 @@
 - **Location:** `crates/mokly-static/src/comparison_files.rs:33-41` and
   `:42-53` (the two copy loops of `write_resources`),
   `crates/mokly-static/src/comparison_output.rs:116-124` (`faces`), and
-  `docs/protocol/mokly-comparison-serving.md:113-118`.
+  `docs/protocol/mokly-comparison-serving.md:122-130`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
 
@@ -71,16 +71,21 @@
     resources are the current files. The before pane of a marked view
     presents the current document against its before snapshot address, so
     its stylesheets and assets resolve under `snapshots/before/`.
-  - `docs/protocol/mokly-comparison-serving.md:113-118` requires every before
-    resource and the two faces in each generation of `build` that holds a
-    file, also when a resource equals the current file. Its decision gives
-    the reason.
+  - `docs/protocol/mokly-comparison-serving.md:122-130` requires each
+    before resource that a kept document reaches, and the two faces, in each
+    generation of `build` that holds a file. A kept document is a before
+    snapshot that the generation holds, or the current document of a marked
+    view of a compared row. A reached resource stays also when it equals its
+    current file, and its decision gives the reason. The build of today
+    still copies every before resource, until the fix of
+    [unread-comparison-snapshots.md](./unread-comparison-snapshots.md)
+    lands.
     A before stylesheet resolves its
     `url()` and `@import` addresses on the before side. No viewer or host can
     redirect a request that a stylesheet makes. A design call of 2026-12-01
     kept every before resource for that reason. It found that a skip needs a
     list of the skipped files or rewritten snapshot bytes.
-  - On 2026-12-02, the branch at `2b3abade3` built `examples/basic` from a
+  - On 2026-12-02, the branch of #667, which merged as `deb0bcc13`, built `examples/basic` from a
     clean checkout, in which `git status` shows no change, with the base
     equal to `HEAD`:
     - The generation held 54 before resources of 277,545 bytes: 50

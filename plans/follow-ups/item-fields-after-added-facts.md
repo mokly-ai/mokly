@@ -194,6 +194,14 @@
   their linked item no longer met, as the **Background** says. On 2026-12-08
   `plans/follow-ups/detail-position-error-not-exported.md` kept a step of an
   option that its added fact showed as built, as the **Background** says.
+  Also on 2026-12-08, round 3 of the review of #703 and its item check found
+  five of 138 **Done when** slots that removed a whole status line that also
+  held the clause of another item: `unread-comparison-snapshots.md`,
+  `configured-stylesheet-package-imports.md`,
+  `storybook-stories-function-not-read.md`,
+  `render-store-resume-state-record.md`, and
+  `render-store-idle-work-owners.md`. In most of them, the clause of the
+  other item joined the line after the item was written.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -226,6 +234,7 @@
     `skills/plans/references/follow-up-items.md`. One pull request to the
     skills repository can change that page for both items. Neither item waits
     for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class. Its option B adds the rule that a **Done when** names each part of a status line by its link, which the status line rule here also needs. One pull request to the skills repository can carry both.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

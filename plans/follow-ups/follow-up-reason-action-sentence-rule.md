@@ -44,10 +44,12 @@
     - the **Reason** of `purge-delay-switch-after-replaced-changes.md`, `eager-claim-slot-ranking.md`, and `large-react-head-validation-timing.md`
     - the **Action** of `workspace-contracts-cache-misses-openapi-builds.md` and `build-worker-shares-api-process.md`
   - The 176 fields on `main` that the count of **Problem** found.
+  - On 2026-12-08 round 3 of the review of #703 found that the merge `c5f26df6d`, which moved the branch of #703 onto the view pass of #734, gave `unread-comparison-snapshots.md` a second **Reason** sentence and a sixth term. At `435b3a07e`, 14 items listed six to nine terms, because the **Terms** slot of the template does not give the cap of five that the item layout of `decisions-and-findings` gives.
 - **Related:**
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same template. Its option B gives the **Terms** slot the cap of five, as B here limits the **Reason** slot. One pull request to the skills repository can carry both.
   - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and B here changes `templates/follow-up.md` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page, `skills/plans/references/follow-up-items.md`. Its option B adds a rule to "Keeping an item current" of that page. One pull request to the skills repository can change the page for both items. Neither item waits for the other.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.

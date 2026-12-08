@@ -115,7 +115,8 @@
     shows it. Its option D proposed file-and-symbol anchors for code
     pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-    52 line pointers into code that moved, in 13 items.
+    50 line pointers into code that moved, in 17 items, by its count of
+    2026-12-03.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
@@ -142,6 +143,12 @@
       rule on PostCSS and Vite record keys, and the same README edits moved
       that rule 10 lines down.
     - The fix gave each pointer the opening words of its rule.
+  - On 2026-12-08 round 3 of the review of #703 found that
+    `comparison-generation-name-rule.md` cited lines of
+    `docs/protocol/mokly-comparison-serving.md` that the change had moved.
+    The rewrite of "Before Side Of A Build" on the same day moved nine more
+    pointers of four items into that section. The primary branch
+    re-anchored them by hand.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
@@ -185,6 +192,14 @@
     the same class for code pointers. It asks the user how a change finds the
     code pointers that it moves. Its option C would also list a moved line
     pointer into a protocol page. Neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    an earlier case of the class, with two pointers into
+    `docs/protocol/cloud/product-accounts-and-roles.md`. Its fix stays
+    separate.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its option C points to protocol rules by section, in the form of D here,
+    on top of the four upkeep rules of its option B. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more
