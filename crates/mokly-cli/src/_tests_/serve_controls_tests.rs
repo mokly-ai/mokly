@@ -1,4 +1,5 @@
-//! Cross-platform key events execute each shortcut only on a press.
+//! Cross-platform key events execute each shortcut only on a press, and the
+//! browser warning keeps its words for any secret.
 
 use std::io;
 use std::sync::Arc;
@@ -10,7 +11,7 @@ use mokly_cli::redaction::Redactor;
 use tokio::sync::{mpsc, watch};
 use unimock::{MockFn, Unimock, matching};
 
-use super::{Controls, Input, KeyboardInputMock, Shortcut, shortcut};
+use super::{Controls, Input, KeyboardInputMock, Shortcut, browser_warning, shortcut};
 
 fn reader_stops_without_stopping_serve(closed: bool) {
     let reads = Arc::new(AtomicUsize::new(0));
@@ -98,5 +99,29 @@ fn releases_and_repeats_do_not_execute_shortcuts() {
     assert_eq!(
         shortcut(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE)),
         None
+    );
+}
+
+#[test]
+fn browser_warning_keeps_its_words_for_a_short_secret_and_redacts_the_error() {
+    let redactor = Redactor::collect(&[], Some("e"));
+    let error = io::Error::other("no browser here");
+    let plain = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: false,
+        columns: 80,
+    };
+    assert_eq!(
+        browser_warning(&plain, &error, &redactor),
+        "[mokly/warning] The browser could not open: no brows[redacted]r h[redacted]r[redacted]\n"
+    );
+    let rich = Style {
+        mode: Mode::Rich,
+        ..plain
+    };
+    assert_eq!(
+        browser_warning(&rich, &error, &redactor),
+        "  ! The browser could not open: no brows[redacted]r h[redacted]r[redacted]\n"
     );
 }

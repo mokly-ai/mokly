@@ -13,7 +13,7 @@ use mokly_cli::publication::build::{SystemDirectories, configure_temporary_files
 use mokly_cli::publication::command::{Command, Options, Publish};
 use mokly_cli::publication_signals::PublicationSignals;
 use mokly_cli::publish_errors::render;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
@@ -61,7 +61,8 @@ pub(super) fn run(
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::UploadFailed, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::UploadFailed, message, &redactor));
             return ExitCode::FAILURE;
         }
     };

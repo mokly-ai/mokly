@@ -1,13 +1,18 @@
 //! Terminal text whose input parts the redactor made safe.
 
 use std::fmt;
-use std::ops::Deref;
+use std::ops::{Add, Deref};
+
+use crate::output::bounded;
 
 use super::message::Computed;
 
 /// Terminal text whose input parts the redactor made safe. Only the
 /// redactor, fixed text, and computed values make one, so a terminal writer
 /// that takes it cannot print input that skipped the redactor.
+///
+/// Each operation only removes text or adds fixed text, computed text, or
+/// another safe text.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct SafeText(String);
 
@@ -36,12 +41,58 @@ impl SafeText {
     pub fn push_computed(&mut self, value: impl Computed) {
         self.0.push_str(&value.to_string());
     }
+
+    /// Truncate the text to `columns` display columns, as
+    /// [`bounded`] does. It removes text and adds only the fixed ellipsis and
+    /// the fixed colour reset.
+    pub fn bounded(&self, columns: usize) -> SafeText {
+        Self(bounded(&self.0, columns))
+    }
+
+    /// Return the text after `prefix`, or `None` when the text does not start
+    /// with it.
+    pub fn strip_prefix(&self, prefix: &str) -> Option<SafeText> {
+        self.0
+            .strip_prefix(prefix)
+            .map(|rest| Self(rest.to_owned()))
+    }
+
+    /// Return the text before `suffix`, or `None` when the text does not end
+    /// with it.
+    pub fn strip_suffix(&self, suffix: &str) -> Option<SafeText> {
+        self.0
+            .strip_suffix(suffix)
+            .map(|rest| Self(rest.to_owned()))
+    }
+
+    /// Return the text without white space at its start and its end.
+    pub fn trim(&self) -> SafeText {
+        Self(self.0.trim().to_owned())
+    }
+
+    /// Split the text at each line feed, as `str::split('\n')` does.
+    pub fn split_line_feeds(&self) -> Vec<SafeText> {
+        self.0
+            .split('\n')
+            .map(|line| Self(line.to_owned()))
+            .collect()
+    }
 }
 
 /// A safe text of copy from Mokly's source code.
 impl From<&'static str> for SafeText {
     fn from(text: &'static str) -> Self {
         Self(text.to_owned())
+    }
+}
+
+/// Joins two safe texts.
+impl Add<&SafeText> for SafeText {
+    type Output = SafeText;
+
+    fn add(mut self, other: &SafeText) -> SafeText {
+        self.push(other);
+        self
     }
 }
 

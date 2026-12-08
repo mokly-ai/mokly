@@ -10,7 +10,7 @@ use mokly_cli::cancellation::{Cancellation, ServeCancellation};
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::{Common, Serve};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::{serve_errors, serve_output};
 use mokly_server::entropy::{Entropy, RandomEntropy};
 use mokly_server::error::{InternalError, ServerError};
@@ -55,7 +55,8 @@ pub(super) fn run(
     let cwd = match env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
-            terminal.stderr(&style.error(Code::ConfigInvalid, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::ConfigInvalid, message, &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -107,7 +108,8 @@ pub(super) fn run(
     let (workers, runtime) = match serve_lifecycle::runtime() {
         Ok(runtime) => runtime,
         Err(error) => {
-            terminal.stderr(&style.error(Code::ServerFailed, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::ServerFailed, message, &redactor));
             return ExitCode::FAILURE;
         }
     };

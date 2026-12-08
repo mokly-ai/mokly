@@ -1,7 +1,5 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Error lines still redact secrets in Mokly's fixed copy too, so a short secret can change Mokly's own words and markers. [Milestone 3](../../plans/terminal-message-parts.md#milestone-3-error-and-warning-lines) limits redaction to input, as [Rich Errors](#rich-errors) says.
-
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, `publish`, and `connect`. The

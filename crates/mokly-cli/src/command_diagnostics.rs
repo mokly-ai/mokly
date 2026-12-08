@@ -2,10 +2,11 @@
 
 use std::env;
 use std::error::Error;
+use std::path::Path;
 
 use mokly_cli::build::BuildError;
 use mokly_cli::publication;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_errors::display_path;
 use mokly_cli::static_errors::without_prefixes;
 use mokly_static::error;
@@ -18,8 +19,8 @@ pub(super) fn emit(error: &(dyn Error + 'static), terminal: &dyn Terminal, redac
     }
 }
 
-fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> String {
-    let mut output = String::from("Diagnostic causes:\n");
+fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
+    let mut output = Message::from("Diagnostic causes:\n");
     let mut pending = vec![error];
     while let Some(cause) = pending.pop() {
         let combined = match cause.downcast_ref::<BuildError>() {
@@ -27,12 +28,17 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> String {
                 base_ref, source, ..
             }) => {
                 pending.push(source.as_ref());
-                Some(format!("Comparison against base {base_ref:?} failed"))
+                Some(
+                    Message::new()
+                        .fixed("Comparison against base ")
+                        .input(format!("{base_ref:?}"))
+                        .fixed(" failed"),
+                )
             }
             Some(BuildError::Shutdown { primary, shutdown }) => {
                 pending.push(shutdown.as_ref());
                 pending.push(primary.as_ref());
-                Some("Render shutdown failed".to_owned())
+                Some(Message::from("Render shutdown failed"))
             }
             Some(BuildError::Cleanup {
                 primary,
@@ -41,9 +47,9 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> String {
             }) => {
                 pending.push(cleanup.as_ref());
                 pending.push(primary.as_ref());
-                Some(format!(
-                    "Output cleanup failed; retained recovery path {}",
-                    display_path(path)
+                Some(retained(
+                    "Output cleanup failed; retained recovery path ",
+                    path,
                 ))
             }
             _ => match cause.downcast_ref::<error::Error>() {
@@ -54,23 +60,23 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> String {
                 }) => {
                     pending.push(cleanup.as_ref());
                     pending.push(primary.as_ref());
-                    Some(format!(
-                        "Output recovery failed; retained recovery path {}",
-                        display_path(path)
+                    Some(retained(
+                        "Output recovery failed; retained recovery path ",
+                        path,
                     ))
                 }
                 Some(error::Error::Installed { source, path }) => {
                     pending.push(source.as_ref());
-                    Some(format!(
-                        "The new site is installed; cleanup failed; retained recovery path {}",
-                        display_path(path)
+                    Some(retained(
+                        "The new site is installed; cleanup failed; retained recovery path ",
+                        path,
                     ))
                 }
                 _ => None,
             },
         };
         if let Some(context) = combined {
-            output.push_str(&format!("  {}\n", redactor.safe(&context)));
+            output = output.fixed("  ").append(context).fixed("\n");
             continue;
         }
         let message = without_prefixes(&cause.to_string());
@@ -89,10 +95,15 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> String {
             .unwrap_or(&message)
             .trim_end_matches([':', ' ']);
         for line in detail.lines() {
-            output.push_str(&format!("  {}\n", redactor.safe(line)));
+            output = output.fixed("  ").input(line).fixed("\n");
         }
     }
-    output
+    redactor.redact(&output)
+}
+
+/// A context line that names a retained recovery path, as input.
+fn retained(context: &'static str, path: &Path) -> Message {
+    Message::new().fixed(context).input(display_path(path))
 }
 
 #[cfg(test)]

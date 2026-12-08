@@ -13,7 +13,7 @@ use thiserror::Error;
 
 use crate::codes::Code;
 use crate::output::Style;
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor, SafeText};
 
 const ANSWER_BYTES: usize = 64 * 1024;
 
@@ -39,7 +39,7 @@ pub enum ExchangeFailure {
 
 impl ExchangeFailure {
     /// Render the failure without any response or transport text.
-    pub fn diagnostic(self, style: &Style, redactor: &Redactor) -> String {
+    pub fn diagnostic(self, style: &Style, redactor: &Redactor) -> SafeText {
         match self {
             Self::InvalidRequest => style.error(
                 Code::CliInvalid,
@@ -48,7 +48,10 @@ impl ExchangeFailure {
             ),
             Self::Status(status) => style.error(
                 Code::ConnectRefused,
-                &format!("The host refused the exchange with status {status}."),
+                Message::new()
+                    .fixed("The host refused the exchange with status ")
+                    .computed(status)
+                    .fixed("."),
                 redactor,
             ),
             Self::InvalidAnswer => style.error(
@@ -192,3 +195,7 @@ async fn answer(
         Err(_) => Err(invalid),
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/exchange_tests.rs"]
+mod exchange_tests;

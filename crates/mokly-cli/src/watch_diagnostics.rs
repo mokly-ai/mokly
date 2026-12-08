@@ -6,41 +6,45 @@ use mokly_catalogue::error::CatalogueError;
 use crate::build::BuildError;
 use crate::build_output;
 use crate::output::Style;
-use crate::redaction::Redactor;
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors;
 
 /// Render source issues in the watched failure layout without an outer build code.
-pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> String {
+pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> SafeText {
     match failure {
         BuildError::Catalogue {
             source: CatalogueError::Invalid { issues, .. },
         } => issues
             .iter()
-            .map(|issue| format!("{}\n", redactor.safe(&issue_line(issue))))
+            .map(|issue| redactor.redact(&issue_line(issue).fixed("\n")))
             .collect(),
         _ => build_output::failure_diagnostics(style, failure, redactor),
     }
 }
-fn issue_line(issue: &Issue) -> String {
-    let prefix = if issue.message_has_location {
-        String::new()
-    } else {
-        let mut location = issue
-            .location
-            .as_ref()
-            .map_or(String::new(), render_errors::location);
+
+/// One issue in the watched layout: its location and entry path, then its
+/// own code and message on the same line.
+fn issue_line(issue: &Issue) -> Message {
+    let mut prefix = Message::new();
+    if !issue.message_has_location {
+        prefix = issue.location.as_ref().map_or_else(Message::new, |source| {
+            render_errors::location(source, LineFeeds::Escape)
+        });
         if let Some(entry) = &issue.entry_path {
-            if !location.is_empty() {
-                location.push(' ');
+            if !prefix.is_empty() {
+                prefix = prefix.fixed(" ");
             }
-            location.push_str(&format!("({entry})"));
+            prefix = prefix.fixed("(").input(entry).fixed(")");
         }
-        if !location.is_empty() {
-            location.push(' ');
+        if !prefix.is_empty() {
+            prefix = prefix.fixed(" ");
         }
-        location
-    };
-    format!("{prefix}[mokly/{}] {}", issue.code.as_str(), issue.message)
+    }
+    prefix
+        .fixed("[mokly/")
+        .fixed(issue.code.as_str())
+        .fixed("] ")
+        .input(&issue.message)
 }
 
 #[cfg(test)]

@@ -7,13 +7,14 @@ use mokly_static::error::Error;
 use crate::build::BuildError;
 use crate::build_output::failure;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 
 use super::{path, retained_publication};
 
 #[test]
 fn retained_publication_keeps_plain_bytes_and_full_rich_paths() {
     let path = format!("/private/{}/site", "long-path-".repeat(20));
+    let shown = Redactor::default().redact(&Message::new().input(&path));
     for color in [false, true] {
         let mut style = Style {
             mode: Mode::Plain,
@@ -22,13 +23,13 @@ fn retained_publication_keeps_plain_bytes_and_full_rich_paths() {
             columns: 24,
         };
         assert_eq!(
-            retained_publication(&style, &path),
+            retained_publication(&style, &shown),
             format!(
                 "[mokly/warning] Publication completed. The local build remains at {path}. Remove it when you no longer need it.\n"
             )
         );
         style.mode = Mode::Rich;
-        let output = retained_publication(&style, &path);
+        let output = retained_publication(&style, &shown);
         assert_eq!(
             output.lines().nth(1),
             Some(format!("  Recovery path: {path}").as_str())
@@ -107,7 +108,10 @@ fn path_display_keeps_outside_paths_absolute_and_escapes_before_printing() {
     let redactor = Redactor::collect(&[], Some("secret"));
     assert_eq!(path(&inside, &cwd, &redactor), "site");
     assert_eq!(path(&cwd, &cwd, &redactor), ".");
-    assert_eq!(path(&outside, &cwd, &redactor), outside.to_string_lossy());
+    assert_eq!(
+        path(&outside, &cwd, &redactor),
+        outside.to_string_lossy().as_ref()
+    );
     assert_eq!(
         path(&cwd.join("secret\nname"), &cwd, &redactor),
         "[redacted]\\u000aname"

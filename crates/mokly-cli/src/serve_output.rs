@@ -6,7 +6,7 @@ use mokly_compare::comparison_types::ComparisonCounts;
 
 use crate::build::BuildSummary;
 use crate::output::{Mode, Style, bounded, warning_line};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::version::VERSION;
 use crate::{build_output, changes_output};
 
@@ -184,32 +184,30 @@ pub fn changes_ready(
 }
 
 /// Report a concrete unavailable reason using the selected rich style.
-pub fn changes_unavailable(style: &Style, reason: &str, redactor: &Redactor) -> String {
+pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor) -> SafeText {
     if style.mode == Mode::Plain {
-        return String::new();
+        return SafeText::default();
     }
-    warning_line(
-        style,
-        &format!("Changes unavailable · {}", redactor.safe(reason)),
-        false,
-    )
+    let message = Message::new()
+        .fixed("Changes unavailable · ")
+        .append(reason.clone());
+    warning_line(style, &message, redactor, false)
 }
 
 /// Report one listener backoff period through either terminal mode.
-pub fn accept_failure(style: &Style, reason: &str, redactor: &Redactor) -> String {
-    warning_line(
-        style,
-        &format!(
-            "Serve cannot accept connections: {}. Retrying.",
-            redactor.safe(reason)
-        ),
-        false,
-    )
+pub fn accept_failure(style: &Style, reason: &str, redactor: &Redactor) -> SafeText {
+    let message = Message::new()
+        .fixed("Serve cannot accept connections: ")
+        .input(reason)
+        .fixed(". Retrying.");
+    warning_line(style, &message, redactor, false)
 }
 
-/// Report recovery once a listener accepts a connection again.
-pub fn accept_recovery(style: &Style) -> String {
-    warning_line(style, "Serve can accept connections again.", false)
+/// Report recovery once a listener accepts a connection again. The line has
+/// no input, so a redactor with no secret writes it.
+pub fn accept_recovery(style: &Style) -> SafeText {
+    let message = Message::from("Serve can accept connections again.");
+    warning_line(style, &message, &Redactor::default(), false)
 }
 
 pub(crate) fn columns(left: &str, right: &str, width: usize) -> String {

@@ -94,11 +94,11 @@ Depends on: none
 
 Depends on: 2
 
-- [ ] Move `Style::failure`, `Style::error`, `Style::error_with_recovery`
+- [x] Move `Style::failure`, `Style::error`, `Style::error_with_recovery`
       and `warning_line` to `Message` and `SafeText`, and merge
       `Style::error_lines` into `Style::error`.
-- [ ] Move every caller, in `build`, `publish`, `serve` and `connect`.
-- [ ] Add the one-letter secret tests of error and warning lines.
+- [x] Move every caller, in `build`, `publish`, `serve` and `connect`.
+- [x] Add the one-letter secret tests of error and warning lines.
 
 ## Milestone 4: Connect lines
 

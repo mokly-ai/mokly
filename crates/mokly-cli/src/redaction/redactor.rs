@@ -70,14 +70,6 @@ impl Redactor {
         self.redact(&Message::new().input(text)).as_str().to_owned()
     }
 
-    /// Keep structural diagnostic line breaks while escaping each line's
-    /// controls. The whole text is one input-lines part.
-    pub(crate) fn safe_lines(&self, text: &str) -> String {
-        self.redact(&Message::new().input_lines(text))
-            .as_str()
-            .to_owned()
-    }
-
     /// Return the sorted byte ranges to hide: each occurrence of each secret
     /// that overlaps an input part with text, with overlapping occurrences
     /// merged into one range.

@@ -1,7 +1,11 @@
 //! Typed expected CLI failures.
 
+use std::borrow::Cow;
+
 use clap::Error;
 use thiserror::Error;
+
+use crate::redaction::Message;
 
 /// Invalid command input.
 #[derive(Debug, Error)]
@@ -100,35 +104,85 @@ pub enum Failure {
 impl Failure {
     /// Human detail without the stable protocol prefix.
     pub fn detail(&self) -> String {
+        let (before, input, after) = self.parts();
+        format!("{before}{}{after}", input.unwrap_or_default())
+    }
+
+    /// The detail as a message: Mokly's fixed copy, and as input the typed
+    /// command or option, or the clap text of a syntax failure, which echoes
+    /// the raw input.
+    pub fn message(&self) -> Message {
+        let (before, input, after) = self.parts();
+        let message = Message::new().fixed(before);
+        match input {
+            Some(input) => message.input(input),
+            None => message,
+        }
+        .fixed(after)
+    }
+
+    /// Return the fixed copy before the input, the input, and the fixed copy
+    /// after it.
+    fn parts(&self) -> (&'static str, Option<Cow<'_, str>>, &'static str) {
         match self {
-            Self::UnknownCommand { candidate } => format!("unknown command: {candidate}"),
-            Self::UnknownOption { option } => format!("unknown option: {option}"),
-            Self::ShortFlag { option } => format!("short flag cannot have trailing text: {option}"),
-            Self::BooleanAssignment { option } => {
-                format!("boolean option does not take a value: {option}")
+            Self::UnknownCommand { candidate } => ("unknown command: ", Some(candidate.into()), ""),
+            Self::UnknownOption { option } => ("unknown option: ", Some(option.into()), ""),
+            Self::ShortFlag { option } => (
+                "short flag cannot have trailing text: ",
+                Some(option.into()),
+                "",
+            ),
+            Self::BooleanAssignment { option } => (
+                "boolean option does not take a value: ",
+                Some(option.into()),
+                "",
+            ),
+            Self::RepeatedOption { option } => {
+                ("option cannot be repeated: ", Some(option.into()), "")
             }
-            Self::RepeatedOption { option } => format!("option cannot be repeated: {option}"),
-            Self::SeparateHyphen { option } => {
-                format!("{option} needs a value; use its assigned form for a value starting with -")
+            Self::SeparateHyphen { option } => (
+                "",
+                Some(option.into()),
+                " needs a value; use its assigned form for a value starting with -",
+            ),
+            Self::Syntax { source } => ("", Some(syntax_detail(source).into()), ""),
+            Self::StrictOutsideBuild => ("--strict belongs to build or publish", None, ""),
+            Self::SidecarEnvironment => ("MOKLY_SIDECARS must be a positive integer", None, ""),
+            Self::SidecarTimeoutEnvironment => (
+                "Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615",
+                None,
+                "",
+            ),
+            Self::EndpointRequired => ("publish requires --endpoint or MOKLY_ENDPOINT", None, ""),
+            Self::EndpointInvalid => (
+                "publish endpoint must be an HTTP(S) URL without credentials or a fragment",
+                None,
+                "",
+            ),
+            Self::TokenRequired => ("publish requires --token or MOKLY_TOKEN", None, ""),
+            Self::TokenInvalid => ("publish token must use the bearer-token grammar", None, ""),
+            Self::ConnectEndpointRequired => {
+                ("connect requires --endpoint or MOKLY_ENDPOINT", None, "")
             }
-            Self::StrictOutsideBuild => "--strict belongs to build or publish".into(),
-            Self::SidecarEnvironment => "MOKLY_SIDECARS must be a positive integer".into(),
-            Self::SidecarTimeoutEnvironment => {
-                "Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615".into()
+            Self::ConnectEndpointInvalid => (
+                "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment",
+                None,
+                "",
+            ),
+            Self::ConnectCodeRequired => {
+                ("connect requires --code or MOKLY_CONNECT_CODE", None, "")
             }
-            Self::EndpointRequired => "publish requires --endpoint or MOKLY_ENDPOINT".into(),
-            Self::EndpointInvalid => {
-                "publish endpoint must be an HTTP(S) URL without credentials or a fragment".into()
-            }
-            Self::TokenRequired => "publish requires --token or MOKLY_TOKEN".into(),
-            Self::TokenInvalid => "publish token must use the bearer-token grammar".into(),
-            Self::ConnectEndpointRequired => "connect requires --endpoint or MOKLY_ENDPOINT".into(),
-            Self::ConnectEndpointInvalid => "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment".into(),
-            Self::ConnectCodeRequired => "connect requires --code or MOKLY_CONNECT_CODE".into(),
-            Self::ConnectCodeInvalid => "connect code must have 1 to 256 letters, digits, - or _".into(),
-            Self::ConnectNameInvalid => "--name must contain a character other than a control character".into(),
-            Self::ConnectHostName => "the host name could not be read; pass --name".into(),
-            Self::Syntax { source } => syntax_detail(source),
+            Self::ConnectCodeInvalid => (
+                "connect code must have 1 to 256 letters, digits, - or _",
+                None,
+                "",
+            ),
+            Self::ConnectNameInvalid => (
+                "--name must contain a character other than a control character",
+                None,
+                "",
+            ),
+            Self::ConnectHostName => ("the host name could not be read; pass --name", None, ""),
         }
     }
 }

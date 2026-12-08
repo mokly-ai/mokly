@@ -34,6 +34,7 @@ use {
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
     mokly_cli::connect::warnings::{WarningLayer, WarningSink},
     mokly_cli::output::warning_line,
+    mokly_cli::redaction::Message,
     mokly_cli::version::VERSION,
     mokly_git::{control, system::SystemRunner},
     mokly_link::machine::LinkMachine,
@@ -189,9 +190,10 @@ fn prepare(
     let machine_id = match ids.load() {
         Ok(id) => id,
         Err(_) => {
-            let detail = redactor
-                .safe("Connect could not use the machine ID file. This run uses a temporary ID.");
-            output.stderr(&warning_line(style, &detail, false));
+            let detail = Message::from(
+                "Connect could not use the machine ID file. This run uses a temporary ID.",
+            );
+            output.stderr(&warning_line(style, &detail, redactor, false));
             state::random_id()
         }
     };
@@ -216,10 +218,11 @@ fn prepare(
     let runner = match RunnerInputs::new(claude) {
         Ok(inputs) => Some(inputs),
         Err(error) => {
-            let detail = redactor.safe(&format!(
-                "Connect could not prepare the agent runner files: {error}."
-            ));
-            output.stderr(&warning_line(style, &detail, false));
+            let detail = Message::new()
+                .fixed("Connect could not prepare the agent runner files: ")
+                .input(error)
+                .fixed(".");
+            output.stderr(&warning_line(style, &detail, redactor, false));
             None
         }
     };

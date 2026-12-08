@@ -17,11 +17,17 @@ use crate::cancellation::BuildCancellation;
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::output::Mode;
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::serve_errors::changes_reason;
 
 use super::build_tests::{capture_head, config, graphs, options, prepared};
 
 const HINT: &str = "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`.";
+
+/// The text of a message, with no secret to hide.
+fn text(message: &Message) -> SafeText {
+    Redactor::default().redact(message)
+}
 
 #[test]
 fn strict_reports_head_and_base_preparation_warnings_after_classification() {
@@ -95,7 +101,7 @@ fn failed_base_install_diagnostic_names_the_scripts_opt_in() {
             },
         }),
     };
-    let message = changes_diagnostics::failure_detail(&error, Mode::Plain);
+    let message = text(&changes_diagnostics::failure_detail(&error, Mode::Plain));
     assert!(message.contains("review.baseInstallScripts"));
     assert!(message.contains("--base-install-scripts"));
     let expected = format!("base {}: render failed. {HINT}", "a".repeat(40));
@@ -115,7 +121,7 @@ fn capture_failure_with_scripts_off_base_keeps_the_hint_in_each_detail_path() {
             },
         }),
     };
-    let detail = changes_diagnostics::failure_detail(&error, Mode::Plain);
+    let detail = text(&changes_diagnostics::failure_detail(&error, Mode::Plain));
     assert!(detail.contains(&format!("base {}", "a".repeat(40))));
     assert!(detail.ends_with("--base-install-scripts`."));
     assert!(!detail.contains(".."));
@@ -139,14 +145,14 @@ fn capture_failure_with_scripts_off_base_keeps_the_hint_in_each_detail_path() {
     assert!(
         diagnostics
             .iter()
-            .any(|diagnostic| { diagnostic.message.ends_with("--base-install-scripts`.") })
+            .any(|diagnostic| { text(&diagnostic.message).ends_with("--base-install-scripts`.") })
     );
-    let serve_reason = changes_reason(
+    let serve_reason = text(&changes_reason(
         &ServerError::Comparison {
             source: Box::new(error),
         },
         Mode::Plain,
-    );
+    ));
     assert!(serve_reason.ends_with("--base-install-scripts`."));
 }
 
@@ -160,13 +166,13 @@ fn preparation_error_prefix_does_not_change_cli_details() {
     };
     let expected = format!("base {}: build cancelled", "a".repeat(40));
     assert_eq!(
-        changes_diagnostics::failure_detail(&error, Mode::Plain),
+        text(&changes_diagnostics::failure_detail(&error, Mode::Plain)),
         expected
     );
     let serve = ServerError::Comparison {
         source: Box::new(error),
     };
-    assert_eq!(changes_reason(&serve, Mode::Plain), expected);
+    assert_eq!(text(&changes_reason(&serve, Mode::Plain)), expected);
 }
 
 #[test]
@@ -191,11 +197,11 @@ fn scripts_off_base_validation_adds_a_separate_opt_in_diagnostic() {
         };
         assert_eq!(diagnostics.len(), if scripts_off { 2 } else { 1 });
         assert!(matches!(diagnostics[0].code, Code::BuildInvalid));
-        assert_eq!(diagnostics[0].message, "render failed");
+        assert_eq!(text(&diagnostics[0].message), "render failed");
         if scripts_off {
             assert!(matches!(diagnostics[1].code, Code::BuildInvalid));
             assert_eq!(
-                diagnostics[1].message,
+                text(&diagnostics[1].message),
                 "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`."
             );
         }
@@ -229,12 +235,12 @@ fn source_limits_are_unavailable_and_name_the_limit_and_requested_path() {
             panic!("limit must be unavailable")
         };
         assert_eq!(reason, "comparison limit reached");
-        assert!(diagnostics[0].message.starts_with("specs/large.html: "));
+        assert!(text(&diagnostics[0].message).starts_with("specs/large.html: "));
         assert!(
-            diagnostics[0].message.contains("3")
-                || diagnostics[0].message.contains("64")
-                || diagnostics[0].message.contains("7")
-                || diagnostics[0].message.contains("128")
+            text(&diagnostics[0].message).contains("3")
+                || text(&diagnostics[0].message).contains("64")
+                || text(&diagnostics[0].message).contains("7")
+                || text(&diagnostics[0].message).contains("128")
         );
     }
 }
@@ -255,7 +261,7 @@ fn scripts_off_limit_diagnostic_keeps_the_opt_in_hint() {
         panic!("limit must be unavailable");
     };
     assert_eq!(diagnostics.len(), 2);
-    assert!(diagnostics[0].message.contains("specs/large.html"));
-    assert!(diagnostics[1].message.contains("review.baseInstallScripts"));
-    assert!(diagnostics[1].message.contains("--base-install-scripts"));
+    assert!(text(&diagnostics[0].message).contains("specs/large.html"));
+    assert!(text(&diagnostics[1].message).contains("review.baseInstallScripts"));
+    assert!(text(&diagnostics[1].message).contains("--base-install-scripts"));
 }

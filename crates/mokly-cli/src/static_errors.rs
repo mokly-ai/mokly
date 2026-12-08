@@ -6,6 +6,7 @@ use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
 use crate::codes::Code;
+use crate::redaction::{LineFeeds, Message};
 
 /// Static ownership and recovery failures retain export-invalid; author metadata is build-invalid.
 pub fn code(error: &Error) -> Code {
@@ -24,77 +25,83 @@ pub fn code(error: &Error) -> Code {
 }
 
 /// Render each cause once without Rust crate prefixes or Debug-quoted display paths.
-pub fn detail(error: &Error) -> String {
+///
+/// Mokly's words are fixed. Paths, entry names, and the text of other crates
+/// are input. `feeds` gives the layout: a block keeps the line feeds between
+/// causes and in the text of other crates, and one line escapes them.
+pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
+    let outside = |text: String| Message::new().input_with(text, feeds);
     match error {
         Error::ModuleSyntax { .. }
         | Error::ModuleReference { .. }
-        | Error::ModuleEncoding { .. } => format!(
-            "{} Build or reinstall the matching @mokly/viewer package and retry.",
-            without_prefixes(&error.to_string())
+        | Error::ModuleEncoding { .. } => outside(without_prefixes(&error.to_string()))
+            .fixed(" Build or reinstall the matching @mokly/viewer package and retry."),
+        Error::Destination { path } => sentence("Unsafe output directory: ", path, "."),
+        Error::Ownership { path } => sentence("Invalid export ownership inventory: ", path, "."),
+        Error::Unexpected { path } => sentence("Unexpected or unsafe output entry at ", path, "."),
+        Error::Reserved { .. } => Message::from(
+            "Output is reserved. Confirm no writer is active and inspect its backup before recovery.",
         ),
-        Error::Destination { path } => format!("Unsafe output directory: {}.", display_path(path)),
-        Error::Ownership { path } => format!(
-            "Invalid export ownership inventory: {}.",
-            display_path(path)
+        Error::Replaced { path } => sentence(
+            "Output changed during the build: ",
+            path,
+            ". Retry after checking the directory.",
         ),
-        Error::Unexpected { path } => format!(
-            "Unexpected or unsafe output entry at {}.",
-            display_path(path)
-        ),
-        Error::Reserved { .. } =>
-            "Output is reserved. Confirm no writer is active and inspect its backup before recovery.".into(),
-        Error::Replaced { path } => format!(
-            "Output changed during the build: {}. Retry after checking the directory.",
-            display_path(path)
-        ),
-        Error::InputsChanged { path } => format!(
-            "Inputs changed during the build: {}. Build again.",
-            display_path(path)
-        ),
-        Error::Recovery {
-            primary,
-            cleanup,
-            ..
-        } => format!(
-            "{}\nRecovery failed: {}",
-            detail(primary),
-            detail(cleanup)
-        ),
-        Error::Installed { source, .. } => format!(
-            "The new site is installed. Cleanup failed: {}",
-            detail(source)
-        ),
-        Error::Unowned { path, entries } => format!(
-            "Output is not owned by Mokly: {}.{}",
-            display_path(path),
-            listed(entries)
-        ),
-        Error::UnexpectedEntries { path, entries } => format!(
-            "Unexpected output entries in {}.{}",
-            display_path(path),
-            listed(entries)
-        ),
-        Error::FrameProbe { route, reason } => {
-            format!("{route}: {}", without_prefixes(&reason.to_string()))
+        Error::InputsChanged { path } => {
+            sentence("Inputs changed during the build: ", path, ". Build again.")
         }
-        Error::Internal(InternalError::Rename { source }) => format!(
-            "Exclusive rename failed: {}",
-            without_prefixes(&source.to_string())
-        ),
-        _ => without_prefixes(&error.to_string()),
+        Error::Recovery {
+            primary, cleanup, ..
+        } => detail(primary, feeds)
+            .line_feed(feeds)
+            .fixed("Recovery failed: ")
+            .append(detail(cleanup, feeds)),
+        Error::Installed { source, .. } => {
+            Message::from("The new site is installed. Cleanup failed: ")
+                .append(detail(source, feeds))
+        }
+        Error::Unowned { path, entries } => {
+            sentence("Output is not owned by Mokly: ", path, ".").append(listed(entries, feeds))
+        }
+        Error::UnexpectedEntries { path, entries } => {
+            sentence("Unexpected output entries in ", path, ".").append(listed(entries, feeds))
+        }
+        Error::FrameProbe { route, reason } => outside(route.clone())
+            .fixed(": ")
+            .append(outside(without_prefixes(&reason.to_string()))),
+        Error::Cancelled => Message::from("build cancelled"),
+        Error::Empty => Message::from("The catalogue is empty."),
+        Error::Internal(InternalError::Rename { source }) => {
+            Message::from("Exclusive rename failed: ")
+                .append(outside(without_prefixes(&source.to_string())))
+        }
+        _ => outside(without_prefixes(&error.to_string())),
     }
 }
 
-fn listed(entries: &[String]) -> String {
+/// A sentence of fixed words around one displayed path, whose controls
+/// [`display_path`] already escaped.
+fn sentence(before: &'static str, path: &Path, after: &'static str) -> Message {
+    Message::new()
+        .fixed(before)
+        .input(display_path(path))
+        .fixed(after)
+}
+
+fn listed(entries: &[String], feeds: LineFeeds) -> Message {
     let mut entries = entries.to_vec();
     entries.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
     entries.dedup();
-    let mut text = String::new();
+    let mut text = Message::new();
     for entry in entries.iter().take(20) {
-        text.push_str(&format!("\n  - {}", controls(entry)));
+        text = text.line_feed(feeds).fixed("  - ").input(controls(entry));
     }
     if entries.len() > 20 {
-        text.push_str(&format!("\n  … {} other entries.", entries.len() - 20));
+        text = text
+            .line_feed(feeds)
+            .fixed("  … ")
+            .computed(entries.len() - 20)
+            .fixed(" other entries.");
     }
     text
 }

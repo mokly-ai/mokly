@@ -10,6 +10,6 @@ mod message;
 mod redactor;
 mod safe_text;
 
-pub use message::{Computed, Message};
+pub use message::{Computed, LineFeeds, Message};
 pub use redactor::Redactor;
 pub use safe_text::SafeText;

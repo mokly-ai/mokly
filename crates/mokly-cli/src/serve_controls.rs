@@ -10,8 +10,8 @@ use std::time::Duration;
 use crossterm::event::{self, Event};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::terminal;
-use mokly_cli::output::{Mode, Style, bounded};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve_output;
 #[cfg(target_os = "linux")]
 use mokly_platform::huge_pages;
@@ -49,15 +49,22 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
                 let _ = child.wait();
             });
         }
-        Err(error) => {
-            let message = redactor.safe(&format!("The browser could not open: {error}"));
-            terminal.stderr(&if style.mode == Mode::Plain {
-                format!("[mokly/warning] {message}\n")
-            } else {
-                format!("{}\n", bounded(&format!("  ! {message}"), style.columns))
-            });
-        }
+        Err(error) => terminal.stderr(&browser_warning(style, &error, redactor)),
     }
+}
+
+/// The warning that Serve prints when the browser cannot open. The error
+/// text is input.
+fn browser_warning(style: &Style, error: &io::Error, redactor: &Redactor) -> SafeText {
+    let message = Message::new()
+        .fixed("The browser could not open: ")
+        .input(error);
+    if style.mode == Mode::Plain {
+        let line = Message::new().fixed("[mokly/warning] ").append(message);
+        return redactor.redact(&line.fixed("\n"));
+    }
+    let line = Message::new().fixed("  ! ").append(message);
+    redactor.redact(&line).bounded(style.columns) + &SafeText::from("\n")
 }
 
 pub(super) struct Controls {

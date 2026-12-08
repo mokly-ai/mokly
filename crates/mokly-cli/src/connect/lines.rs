@@ -11,7 +11,7 @@ use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
 
 use crate::output::{Style, warning_line};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 
 use super::exchange::ExchangeFailure;
 
@@ -109,10 +109,13 @@ pub(super) struct Lines<'a> {
 }
 
 impl Lines<'_> {
+    /// Write a warning whose whole text is input. Milestone 4 of the
+    /// terminal message plan gives each warning its fixed parts.
     pub(super) fn warning(&self, message: &str) {
         self.output.stderr(&warning_line(
             self.style,
-            &self.redactor.safe(message),
+            &Message::new().input(message),
+            self.redactor,
             false,
         ));
     }

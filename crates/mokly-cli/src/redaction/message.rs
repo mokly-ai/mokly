@@ -1,19 +1,31 @@
 //! The parts of one terminal message: fixed copy, computed values, and input
 //! from outside Mokly.
 
-use std::fmt::Display;
+use std::fmt::{self, Display};
 use std::net::SocketAddr;
 
 /// The text of one terminal message: Mokly's fixed copy, the values that
 /// Mokly computes, and input from outside Mokly.
-#[derive(Clone, Default)]
+///
+/// Two messages are equal when their parts have the same kinds and texts.
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Message {
     parts: Vec<Part>,
 }
 
+/// How a diagnostic prints line feeds: as line breaks of a block, or on one
+/// line, escaped as the redactor escapes a control character of input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LineFeeds {
+    /// Print each line feed as a line break.
+    Keep,
+    /// Print each line feed as the text `\u000a`.
+    Escape,
+}
+
 /// One part of a message. Its kind tells the redactor what to do with its
 /// text. Only the redaction module reads the parts.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
     /// Copy from Mokly's source code. Never redacted, never escaped.
     Fixed(&'static str),
@@ -60,6 +72,25 @@ impl Message {
         self
     }
 
+    /// Add text from outside Mokly with the line feeds of the layout: as
+    /// [`Message::input_lines`] for [`LineFeeds::Keep`], and as
+    /// [`Message::input`] for [`LineFeeds::Escape`].
+    pub fn input_with(self, text: impl Display, feeds: LineFeeds) -> Self {
+        match feeds {
+            LineFeeds::Keep => self.input_lines(text),
+            LineFeeds::Escape => self.input(text),
+        }
+    }
+
+    /// Add a line break of Mokly's layout. For [`LineFeeds::Escape`] it is
+    /// the fixed text `\u000a`, so the message stays on one line.
+    pub fn line_feed(self, feeds: LineFeeds) -> Self {
+        self.fixed(match feeds {
+            LineFeeds::Keep => "\n",
+            LineFeeds::Escape => "\\u000a",
+        })
+    }
+
     /// Add the parts of another message after the parts of this one.
     pub fn append(mut self, other: Message) -> Self {
         self.parts.extend(other.parts);
@@ -69,6 +100,16 @@ impl Message {
     /// Return true when no part has text.
     pub fn is_empty(&self) -> bool {
         self.parts.iter().all(|part| part.text().is_empty())
+    }
+
+    /// Return the last character of the joined text. A caller can choose
+    /// fixed copy by it, such as the punctuation before a hint. The text
+    /// itself still prints only through the redactor.
+    pub fn last_char(&self) -> Option<char> {
+        self.parts
+            .iter()
+            .rev()
+            .find_map(|part| part.text().chars().next_back())
     }
 
     /// Return the parts in order.
@@ -98,6 +139,26 @@ impl Part {
             Self::Fixed(_) | Self::Computed(_) => false,
             Self::Input(_) => character.is_control(),
             Self::InputLines(_) => character.is_control() && character != '\n',
+        }
+    }
+}
+
+/// Prints the kind of each part, with the text of fixed and computed parts
+/// only, such as `Message([Fixed("base "), Input(..)])`. A debug print never
+/// shows input.
+impl fmt::Debug for Message {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("Message").field(&self.parts).finish()
+    }
+}
+
+impl fmt::Debug for Part {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Fixed(text) => formatter.debug_tuple("Fixed").field(text).finish(),
+            Self::Computed(text) => formatter.debug_tuple("Computed").field(text).finish(),
+            Self::Input(_) => formatter.write_str("Input(..)"),
+            Self::InputLines(_) => formatter.write_str("InputLines(..)"),
         }
     }
 }

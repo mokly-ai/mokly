@@ -7,7 +7,7 @@ use mokly_model::axes::EntryKind;
 
 use crate::build::{BuildChanges, BuildSummary};
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 use crate::serve_output::{
     ReadyPanel, accept_failure, accept_recovery, catalogue, changes_ready, changes_unavailable,
     ready, shortcuts,
@@ -112,7 +112,7 @@ fn ready_durations_and_unavailable_reason_have_bounded_styled_rows() {
             "{:?}",
             changes_unavailable(
                 &style,
-                "Git comparison is unavailable in this build.",
+                &Message::new().input("Git comparison is unavailable in this build."),
                 &Redactor::default()
             )
         ));
@@ -125,7 +125,14 @@ fn ready_durations_and_unavailable_reason_have_bounded_styled_rows() {
         columns: 80,
     };
     assert!(catalogue(&plain, &summary, Duration::ZERO).is_empty());
-    assert!(changes_unavailable(&plain, "reason", &Redactor::default()).is_empty());
+    assert!(
+        changes_unavailable(
+            &plain,
+            &Message::new().input("reason"),
+            &Redactor::default()
+        )
+        .is_empty()
+    );
 }
 
 #[test]

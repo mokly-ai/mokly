@@ -8,7 +8,7 @@ use mokly_compare::error::Error;
 use crate::changes_diagnostics;
 use crate::changes_output::ready;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 use crate::{build::BuildChanges, changes_output, serve_output};
 
 #[test]
@@ -91,7 +91,7 @@ fn warning_formatting_preserves_existing_bytes_at_every_width() {
                     changes_output::summary(&style, &changes, &Redactor::default()),
                     serve_output::changes_unavailable(
                         &style,
-                        "base validation failed",
+                        &Message::new().input("base validation failed"),
                         &Redactor::default()
                     ),
                     serve_output::accept_failure(&style, "no descriptors", &Redactor::default()),

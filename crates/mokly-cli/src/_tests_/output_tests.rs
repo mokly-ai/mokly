@@ -4,7 +4,7 @@ use crate::codes::Code;
 use crate::errors::Failure;
 use crate::output::{Mode, Reporter, Style, bounded, select};
 use crate::parsing::{ParseError, parse};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 
 #[test]
 fn reporter_selection_follows_the_protocol_precedence() {
@@ -41,7 +41,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     assert_eq!(
         style.error(
             Code::CliInvalid,
-            "a/b== a%2Fb%3D%3D env-secret\n\x1b",
+            Message::new().input("a/b== a%2Fb%3D%3D env-secret\n\x1b"),
             &redactor
         ),
         "[mokly/cli-invalid] [redacted] [redacted] [redacted]\\u000a\\u001b\n"
@@ -54,7 +54,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     };
     insta::assert_snapshot!(style.error(
         Code::BuildInvalid,
-        "specs/home.screen.html:2:1 unknown element",
+        Message::new().input("specs/home.screen.html:2:1 unknown element"),
         &redactor
     ));
     assert!(

@@ -4,14 +4,15 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::error::CatalogueError;
 use mokly_compare::error::Error;
 use mokly_git::error;
+use mokly_graph::error::GraphError;
 
 use crate::build::BuildChanges;
-use crate::build_output::issue_text;
 use crate::changes_output::ChangeDiagnostic;
+use crate::changes_policy;
 use crate::codes::Code;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
-use crate::{changes_policy, render_errors};
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
+use crate::render_errors::{self, issue_text};
 
 const SCRIPTS_HINT: &str = "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`.";
 
@@ -25,7 +26,6 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             .map(|issue| ChangeDiagnostic {
                 code: Code::BuildInvalid,
                 message: issue_text(issue, Code::BuildInvalid),
-                catalogue_code: Some(issue.code),
             })
             .collect(),
         Error::Catalogue {
@@ -33,7 +33,6 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
         } => vec![ChangeDiagnostic {
             code: Code::ConfigInvalid,
             message: issue_text(issue, Code::ConfigInvalid),
-            catalogue_code: Some(issue.code),
         }],
         Error::Catalogue {
             source: CatalogueError::Runtime { source },
@@ -42,7 +41,6 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             vec![ChangeDiagnostic {
                 code: diagnostic.code,
                 message: diagnostic.message,
-                catalogue_code: None,
             }]
         }
         Error::Graph { source } => render_errors::diagnostics(source)
@@ -50,13 +48,11 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             .map(|diagnostic| ChangeDiagnostic {
                 code: diagnostic.code,
                 message: diagnostic.message,
-                catalogue_code: None,
             })
             .collect(),
         _ => vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
-            message: error.to_string(),
-            catalogue_code: None,
+            message: Message::new().input(error),
         }],
     };
     append_scripts_hint(error, &mut diagnostics);
@@ -86,7 +82,6 @@ pub(crate) fn unavailable(error: &Error, base_ref: &str) -> Option<BuildChanges>
         let mut diagnostics = vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
             message: detail,
-            catalogue_code: None,
         }];
         append_scripts_hint(error, &mut diagnostics);
         return Some(BuildChanges::Unavailable {
@@ -119,9 +114,14 @@ pub(crate) fn failure_code(error: &Error) -> Code {
     }
 }
 
-fn limit_detail(error: &Error) -> Option<String> {
+fn limit_detail(error: &Error) -> Option<Message> {
     match error {
-        Error::Limit { path, source } => Some(format!("{path}: {}", plain(&source.to_string()))),
+        Error::Limit { path, source } => Some(
+            Message::new()
+                .input(path)
+                .fixed(": ")
+                .input(plain(&source.to_string())),
+        ),
         Error::Base { source, .. } => limit_detail(source),
         Error::SourceFailure { source } => limit_detail(source),
         _ => None,
@@ -136,49 +136,58 @@ fn plain(message: &str) -> &str {
 }
 
 /// Render a comparison failure with its recovery separate from rich detail.
-pub(crate) fn failure(style: &Style, error: &Error, prefix: &str, redactor: &Redactor) -> String {
+pub(crate) fn failure(
+    style: &Style,
+    error: &Error,
+    prefix: Message,
+    redactor: &Redactor,
+) -> SafeText {
     let code = failure_code(error);
-    let message = format!("{prefix}{}", failure_detail(error, style.mode));
+    let message = prefix.append(failure_detail(error, style.mode));
     if style.mode == Mode::Rich
         && let Some(hint) = scripts_hint(error)
     {
-        style.error_with_recovery(code, &message, hint, redactor)
+        style.error_with_recovery(code, message, hint, redactor)
     } else {
-        style.error(code, &message, redactor)
+        style.error(code, message, redactor)
     }
 }
 
 /// Keep the historical plain detail and omit recovery text from rich detail.
-pub(crate) fn failure_detail(error: &Error, mode: Mode) -> String {
+pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
     let detail = match error {
         Error::Git {
             source: error::Error::CommandFailed { status, stderr },
         } => {
             let status = status.map_or_else(
-                || "Git ended without an exit status".into(),
-                |status| format!("Git exited with status {status}"),
+                || Message::from("Git ended without an exit status"),
+                |status| {
+                    Message::new()
+                        .fixed("Git exited with status ")
+                        .computed(status)
+                },
             );
             if stderr.is_empty() {
                 status
             } else {
-                format!("{status}: {}", String::from_utf8_lossy(stderr).trim())
+                status
+                    .fixed(": ")
+                    .input(String::from_utf8_lossy(stderr).trim())
             }
         }
-        Error::Git { source } => plain(&source.to_string()).into(),
-        Error::Base { commit, source, .. } => {
-            format!("base {commit}: {}", failure_detail(source, mode))
-        }
+        Error::Git { source } => Message::new().input(plain(&source.to_string())),
+        Error::Base { commit, source, .. } => Message::new()
+            .fixed("base ")
+            .input(commit)
+            .fixed(": ")
+            .append(failure_detail(source, mode)),
         Error::SourceFailure { source } => failure_detail(source, mode),
         Error::Catalogue {
             source: CatalogueError::Runtime { source },
-        } => source.message.clone(),
-        Error::Graph { source } => render_errors::diagnostics(source)
-            .into_iter()
-            .map(|diagnostic| diagnostic.message)
-            .collect::<Vec<_>>()
-            .join("\n"),
-        Error::Cancelled => "build cancelled".into(),
-        _ => error.to_string(),
+        } => Message::new().input(&source.message),
+        Error::Graph { source } => graph_detail(source),
+        Error::Cancelled => Message::from("build cancelled"),
+        _ => Message::new().input(error),
     };
     if mode == Mode::Plain {
         with_scripts_hint(error, detail)
@@ -187,12 +196,28 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> String {
     }
 }
 
+/// The render diagnostics of a graph failure on one line. The line feed
+/// between them prints escaped, as on `origin/main`, where the redactor
+/// escaped the joined text.
+fn graph_detail(source: &GraphError) -> Message {
+    render_errors::diagnostics(source)
+        .into_iter()
+        .enumerate()
+        .fold(Message::new(), |detail, (index, diagnostic)| {
+            let detail = if index == 0 {
+                detail
+            } else {
+                detail.line_feed(LineFeeds::Escape)
+            };
+            detail.append(diagnostic.message)
+        })
+}
+
 fn append_scripts_hint(error: &Error, diagnostics: &mut Vec<ChangeDiagnostic>) {
     if scripts_hint(error).is_some() {
         diagnostics.push(ChangeDiagnostic {
             code: Code::BuildInvalid,
-            message: SCRIPTS_HINT.into(),
-            catalogue_code: None,
+            message: Message::from(SCRIPTS_HINT),
         });
     }
 }
@@ -208,15 +233,15 @@ fn scripts_hint(error: &Error) -> Option<&'static str> {
     }
 }
 
-fn with_scripts_hint(error: &Error, detail: String) -> String {
+fn with_scripts_hint(error: &Error, detail: Message) -> Message {
     let Some(hint) = scripts_hint(error) else {
         return detail;
     };
-    let separator = match detail.chars().last() {
-        Some('.') | Some('!') | Some('?') => " ",
+    let separator = match detail.last_char() {
+        Some('.' | '!' | '?') => " ",
         _ => ". ",
     };
-    format!("{detail}{separator}{hint}")
+    detail.fixed(separator).fixed(hint)
 }
 
 #[cfg(test)]

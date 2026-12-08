@@ -26,7 +26,7 @@ fn long_diagnostics_keep_unicode_secrets_and_control_rules() {
         format!("{prefix} [redacted] [redacted]\\u000a\\u001b\\u0009")
     );
     assert_eq!(
-        redactor.safe_lines(&source),
+        redactor.redact(&Message::new().input_lines(&source)),
         format!("{prefix} [redacted] [redacted]\n\\u001b\\u0009")
     );
 }
