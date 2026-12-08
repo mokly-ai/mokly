@@ -76,7 +76,7 @@ fn before_contexts(result: &ComparisonResult, consumer: &str) -> Vec<String> {
         .map(|evidence| {
             assert_eq!(evidence.context.kind, ConsumerKind::Component);
             assert_eq!(evidence.via.len(), 1);
-            assert_eq!(evidence.via[0].component_id, "badge");
+            assert_eq!(&*evidence.via[0].component_id, "badge");
             evidence.context.entry.path.clone()
         })
         .collect()

@@ -42,9 +42,10 @@ comparison, and static output can use to render documents and read resources.
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
 [kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).
-`Session::resource` reads a generated stylesheet from the render cache, then
-from that kept text, and only then calls the stylesheet bundler. A read of the
-kept text puts the bytes into the render cache, as a bundle does.
+`Session::resource` reads a generated stylesheet from the render cache by its
+prepared output identity, then from the kept text. On a miss it calls the
+stylesheet bundler and returns the rebuilt bytes. Reads from kept text and
+rebuilt bundles that match the prepared identity refill the cache.
 
 The [render workers and background views](./workers.md) page covers the Serve
 background pass, [comparison tasks and streams](./workers.md#comparison-tasks-and-streams),
@@ -104,6 +105,26 @@ retention disabled.
   again. `FrozenResources` in `mokly-server` forwards it.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
+- [`src/session_build.rs`](./src/session_build.rs) provides
+  `Graph::prepare_session` for callers that drive validation one view at a time.
+- [`src/workers.rs`](./src/workers.rs) defines `ComparisonWorker::input` for
+  a single document and its checked closure.
+  `ValidatedView::from_input` extracts its validation facts in
+  [`src/session_collection.rs`](./src/session_collection.rs).
+- [`src/validation_summary.rs`](./src/validation_summary.rs) provides
+  `Session::validation_summary` and `Summary::finish` to accumulate view
+  results and close validation for the generation.
+- [`src/view_validation.rs`](./src/view_validation.rs) provides
+  `ViewValidation`. It lends each slot its validated documents, closures,
+  and codec identities while keeping the facts for closing validation. It
+  also packs early head reads and installs them as slot inputs.
+- [`src/view_lead.rs`](./src/view_lead.rs) restores packed head artifacts and
+  closures for comparison slots and head output recovery.
+- [`src/view_pass.rs`](./src/view_pass.rs) provides `Session::for_view_pass`
+  and schedules the ordered comparison stream on pass workers.
+- [`src/session_persistence.rs`](./src/session_persistence.rs) provides
+  `Session::retain_validated_view` to record the closure and offer a fresh
+  document to the render store after validation succeeds.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
   generation and the stores that related generations share. With several Vite
@@ -119,6 +140,10 @@ retention disabled.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
   tiers.
+- [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
+  renderer a handle on the shared cache. In a build with Changes, the base
+  checks head entries first and keeps its own renders in separate entries.
+  Stylesheets share cache entries by prepared output identity.
 
 See [render graph modules](./code.md) for more entry points.
 

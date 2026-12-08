@@ -1,4 +1,4 @@
-//! The comparison records which documents keep their bytes and which hold embed markup.
+//! The comparison records which documents keep their bytes on their original route.
 
 use mokly_compare::comparison_types::ComparisonResult;
 
@@ -10,8 +10,7 @@ mod engine_support;
 
 use engine_support::Fixture;
 
-/// The `(same_document, before_embed_markup)` pair of each document of one classified entry.
-fn facts(result: &ComparisonResult, path: &str) -> Vec<(bool, bool)> {
+fn facts(result: &ComparisonResult, path: &str) -> Vec<bool> {
     result
         .entries
         .iter()
@@ -19,12 +18,12 @@ fn facts(result: &ComparisonResult, path: &str) -> Vec<(bool, bool)> {
         .unwrap_or_else(|| panic!("no classified entry {path}"))
         .documents
         .iter()
-        .map(|document| (document.same_document, document.before_embed_markup))
+        .map(|document| document.same_document)
         .collect()
 }
 
 #[test]
-fn documents_record_equal_bytes_on_one_route_and_before_embed_markup() {
+fn documents_record_equal_bytes_on_one_route() {
     let fixture = Fixture::new(&[
         (
             "specs/same.screen.html",
@@ -71,14 +70,14 @@ fn documents_record_equal_bytes_on_one_route_and_before_embed_markup() {
     fixture.remove("specs/gone.screen.html");
     let result = fixture.compare().unwrap();
     for (path, expected) in [
-        ("same", (true, false)),
-        ("edited", (false, false)),
-        ("framed", (true, true)),
-        ("new", (false, false)),
-        ("gone", (false, true)),
-        ("guide", (true, false)),
-        ("framing", (true, true)),
-        ("rooted", (true, true)),
+        ("same", true),
+        ("edited", false),
+        ("framed", true),
+        ("new", false),
+        ("gone", false),
+        ("guide", true),
+        ("framing", true),
+        ("rooted", true),
     ] {
         let facts = facts(&result, path);
         assert!(!facts.is_empty(), "{path} has no compared document");

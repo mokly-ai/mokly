@@ -1,7 +1,7 @@
 //! Mocked catalogue documents and stylesheets for the marker test.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_compare::comparison_types::{DocumentComparison, EntryClassification, ViewKey};
@@ -68,9 +68,8 @@ pub(super) fn generation(
     views: &[(&str, Option<Viewport>, &str)],
     side: ReviewSide,
     stylesheet: &[u8],
-    reads: Arc<Mutex<Vec<String>>>,
 ) -> Unimock {
-    generation_with_public_files(views, side, Some(stylesheet), reads, &PUBLIC_FILES)
+    generation_with_public_files(views, side, Some(stylesheet), &PUBLIC_FILES)
 }
 
 /// Mock a generation with the supplied public files. An after side without a
@@ -79,14 +78,12 @@ pub(super) fn generation_with_public_files(
     views: &[(&str, Option<Viewport>, &str)],
     side: ReviewSide,
     stylesheet: Option<&[u8]>,
-    reads: Arc<Mutex<Vec<String>>>,
     public_files: &[(&str, &[u8])],
 ) -> Unimock {
     let mut prepared = catalogue("unused");
     let mut plans = BTreeMap::new();
-    let mut rendered = BTreeMap::new();
     prepared.model.entries.clear();
-    for &(path, viewport, html) in views {
+    for &(path, viewport, _) in views {
         let mut entry = catalogue(path).model.entries.remove(0);
         entry.content = if viewport.is_none() {
             if path == "note" || (path == "different-kind" && side == ReviewSide::After) {
@@ -127,7 +124,6 @@ pub(super) fn generation_with_public_files(
             },
         );
         prepared.model.entries.push(entry);
-        rendered.insert(route, rendered_artifact(html));
     }
     let documents = (
         RenderGenerationMock::catalogue
@@ -137,12 +133,6 @@ pub(super) fn generation_with_public_files(
             .each_call(matching!())
             .returns(plans),
     );
-    let render = RenderGenerationMock::render
-        .each_call(matching!())
-        .answers_arc(Arc::new(move |_, route: &str| {
-            reads.lock().unwrap().push(route.to_owned());
-            Ok(rendered[route].clone())
-        }));
     let has_stylesheet = stylesheet.is_some();
     let bytes = stylesheet.unwrap_or_default().to_vec();
     let resource = GeneratedResourcesMock::resource
@@ -157,7 +147,6 @@ pub(super) fn generation_with_public_files(
             let paths = public_files.keys().cloned().collect::<BTreeSet<_>>();
             let generation = (
                 documents,
-                render,
                 resource,
                 RenderGenerationMock::resource_routes
                     .each_call(matching!())
@@ -180,7 +169,7 @@ pub(super) fn generation_with_public_files(
                     })),
             ))
         }
-        ReviewSide::After if has_stylesheet => Unimock::new((documents, render, resource)),
+        ReviewSide::After if has_stylesheet => Unimock::new((documents, resource)),
         ReviewSide::After => Unimock::new(documents),
     }
 }
@@ -221,12 +210,10 @@ pub(super) fn route(path: &str, viewport: Option<Viewport>) -> String {
 
 /// One comparison record for each before view, with the facts that the view
 /// comparison records: the same path and axes with the same literal HTML on
-/// both sides make an equal document. A path in `framed` is marked as holding
-/// embed markup, and a path in `unrecorded` gets no record.
+/// both sides make an equal document. A path in `unrecorded` gets no record.
 pub(super) fn classified(
     before: &[(&str, Option<Viewport>, &str)],
     head: &[(&str, Option<Viewport>, &str)],
-    framed: &[&str],
     unrecorded: &[&str],
 ) -> Vec<EntryClassification> {
     before
@@ -258,7 +245,6 @@ pub(super) fn classified(
                         resources: vec![],
                     },
                     same_document: current.is_some_and(|&(_, _, other)| other == html),
-                    before_embed_markup: framed.contains(&path),
                 }],
             }
         })

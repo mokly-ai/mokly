@@ -20,6 +20,12 @@ use crate::comparison_graph::FrozenResources;
 use crate::error::ServerError;
 
 #[test]
+fn frozen_resources_decline_the_static_view_pass() {
+    let graph: &dyn RenderGeneration = &FrozenResources::new(Arc::new(Unimock::new(())));
+    assert!(graph.view_pass_session().is_none());
+}
+
+#[test]
 fn frozen_resources_preserve_the_generation_cancellation_error() {
     let graph: &dyn RenderGeneration = &FrozenResources::new(Arc::new(Unimock::new(
         RenderGenerationMock::check_cancelled

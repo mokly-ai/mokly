@@ -43,5 +43,10 @@
     that the process can use, the core count. The **Problem** here calls the
     render workers "one per core", but `Services::with_profile` in
     `crates/mokly-cli/src/render_runtime.rs` sizes them with that count.
+  - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same
+    restore. In a build with Changes, the base read of an equal-key view can
+    restore the compact entry that its lead install already restored. Each
+    such second decode is one more restore whose memory the cache bound does
+    not charge. Neither fix replaces the other.
 - **Recommendation:** B. It makes the bound exact, and a restore takes under 1 ms, so a short wait for a lease costs little.
 - **Action:** fix after merge, apply B, because the branch is past its last fix round and the lease needs its own review.

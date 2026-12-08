@@ -126,6 +126,11 @@ meaning, the preview scheme.
   the empty canvas, and a touch swipe scrolls the frame's document.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
   screen zoom the canvas about the pointer or the pinch, over every frame.
+- While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
+  the rest of the shell, such as a panel or the top bar, zoom the canvas about
+  the stage's centre. The browser does not zoom the page for this input. An
+  embedded shell takes only the input over its own root. A two-finger pinch
+  on a touch screen over the rest of the shell keeps the page's zoom.
 - The pill's Zoom in and Zoom out, and the keys `+` (or `=`) and `-`, step the
   zoom about the stage's centre. Shift+0 shows 100%. Shift+1 and the pill's
   Fit refit the stage. These keys act while focus is not in a text field, and
@@ -143,6 +148,10 @@ meaning, the preview scheme.
   position until the next Fit.
 - The zoom scales each frame with its document. A frame's document lays out at
   the frame's nominal size at every zoom.
+
+Decision: the zoom input over the shell's chrome zooms the canvas, not the
+page, because a page zoom only enlarges the chrome and never helps a reader of
+the canvas. The browser's zoom keys still zoom the page.
 
 Decision: an entry of the same layout keeps the view, not Fit, because a
 reader who follows a link between screens of a mockup expects each frame to

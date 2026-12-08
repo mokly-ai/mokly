@@ -67,7 +67,7 @@ Those structures fail the build.
 A control inside a button, label, summary, or interactive role produces a
 warning. Focusable or structural-role content inside it can also warn.
 Warnings keep the same rendered control. `build --strict` makes them fail
-the build before output is written.
+the build before the output is installed.
 
 ## Record a destination without activation
 

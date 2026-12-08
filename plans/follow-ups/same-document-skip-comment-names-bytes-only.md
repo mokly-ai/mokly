@@ -5,7 +5,7 @@
 - **Added:** 2026-12-03, from branch
   `calummoore/conductive-projection-skips-proven-base-am13`, finding 7 of its
   second review round.
-- **Location:** `crates/mokly-compare/src/projection_inputs.rs:13-17`.
+- **Location:** `crates/mokly-compare/src/projection_inputs.rs:14-18`.
 - **Reason:** The performance orchestrator, the agent session that runs the
   official performance checks and merges for Cal, measured commit
   `992dc9393`, and it required on 2026-12-03 that this product file stay
@@ -15,7 +15,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Same-document skip:** the guard at
-    `crates/mokly-compare/src/projection_inputs.rs:27-29`. It skips the base
+    `crates/mokly-compare/src/projection_inputs.rs:29-31`. It skips the base
     usage read of a view whose `DocumentComparison.same_document` holds.
 - **Background:**
   - `Consumer::consume` sets `same_document` only when both sides hold the
@@ -25,9 +25,9 @@
     `crates/mokly-compare/tests/document_facts_engine_tests.rs:66-77` expects
     `false` for a moved screen, so that view keeps its base usage read.
   - The README of the crate names the field as the condition
-    (`crates/mokly-compare/README.md:447-450`), and its Key Code entry
+    (`crates/mokly-compare/README.md:468-471`), and its Key Code entry
     describes the field as one route with equal bytes
-    (`crates/mokly-compare/README.md:514-516`).
+    (`crates/mokly-compare/README.md:535-536`).
 - **Problem:** The doc comment of `append` says that "a view whose two sides
   have the same document bytes" skips the base usage read. A moved view with
   equal bytes does not skip it, because the guard reads `same_document`.
@@ -49,14 +49,16 @@
 - **Wider fix:** None. The `documentation` skill already requires that a
   comment match the code.
 - **Previous examples:** The README sentence of the same skip, at
-  `crates/mokly-compare/README.md:447-450`, gave byte equality alone as the
+  `crates/mokly-compare/README.md:468-471`, gave byte equality alone as the
   condition until the review of the skip's pull request corrected it.
 - **Related:**
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
     removes the skip and this comment. Neither item waits for the other.
-  - `plans/follow-ups/frame-fact-defaults-to-skip.md`: its option C replaces
-    `same_document`, so that option also changes this comment. Its
-    recommended option B does not. Neither item waits for the other.
+  - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same fact.
+    The static writer computes the equality of this skip a second time, and
+    its option B hands the comparison's `same_document` value to the writer.
+    Neither item waits for the other.
+  - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: its option D corrects the README line cites of this item, which the README edits of the branch `calummoore/screen-capture-optimization-dtjg` moved. Neither item waits for the other.
 - **Recommendation:** A. The field holds the full condition, and its name is
   what a search finds when the field changes.
 - **Action:** fix after merge, apply A, because the performance orchestrator

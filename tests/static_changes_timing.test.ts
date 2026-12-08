@@ -133,6 +133,15 @@ test(
         assert.deepEqual(paths, []);
         for (const record of compared) {
           assert.ok(!JSON.stringify(record).includes(root));
+          for (const field of ["leadViews", "leadPeakBytes"] as const) {
+            const value = record[field];
+            assert.ok(
+              typeof value === "number" &&
+                Number.isSafeInteger(value) &&
+                value >= 0,
+              field,
+            );
+          }
           assert.deepEqual(
             Object.keys(record).filter(
               (key) =>
@@ -150,6 +159,8 @@ test(
                   "status",
                   "views",
                   "admittedViews",
+                  "leadViews",
+                  "leadPeakBytes",
                   "unchanged",
                   "changed",
                   "ignoredOnly",

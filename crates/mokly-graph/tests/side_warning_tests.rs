@@ -12,6 +12,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::IdentityProcessor;
 use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
 use mokly_graph::types::{RenderGeneration, RenderGraph};
@@ -97,7 +98,7 @@ fn generation(
             }),
             processor: Arc::new(IdentityProcessor),
         }),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers: Arc::new(ThreadWorkers::new(1).unwrap()),
         version: "fixture".into(),
     };

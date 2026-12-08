@@ -39,6 +39,10 @@ impl GeneratedResources for Generation {
 }
 
 impl RenderGeneration for Generation {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn check_cancelled(&self) -> Result<()> {
         self.cancellation.as_ref().unwrap().check_cancelled()
     }

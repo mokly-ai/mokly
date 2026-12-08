@@ -65,7 +65,7 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
     let mut rules =
         attribution::observe_owned("sheet.css", &matching, None, Some(&tree), Some("owner"));
     if large && !ancestry {
-        rules[0].stylesheet = "s".repeat(65536);
+        rules[0].stylesheet = "s".repeat(65536).into();
     }
     let mut changes = Changes::default();
     let observation = if owned {
@@ -92,7 +92,6 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         },
         observation,
         material: false,

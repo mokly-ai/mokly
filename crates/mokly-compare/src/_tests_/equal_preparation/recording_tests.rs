@@ -23,6 +23,7 @@ use crate::comparison_consumer::{Consumer, ViewConsumer};
 use crate::comparison_preparation::{Preparation, ViewInput, ViewPreparation};
 use crate::comparison_types::ViewKey;
 use crate::comparison_views::PairViews;
+use crate::identity_interning::IdentityInterner;
 use crate::reuse_budget::Resident;
 use crate::reuse_memo::RecordingMemo;
 use crate::reuse_probes::Probes;
@@ -140,6 +141,7 @@ fn compare(equal: bool) {
         probes: Some(&probes),
         recording: Some(&AtomicBool::new(true)),
         reads: None,
+        view_pass: false,
     };
     let ViewInput::Ready(prepared) = preparation
         .retained(Some(ROUTE), Some(ROUTE), false)
@@ -189,6 +191,7 @@ fn compare(equal: bool) {
         paths: &paths,
         transparent: &Default::default(),
         memo: &recording,
+        identities: &IdentityInterner::default(),
     };
     let mut result = PairViews::default();
     consumer
