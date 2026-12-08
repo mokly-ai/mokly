@@ -1,6 +1,6 @@
 # HTML Components
 
-Status: One renderer still wraps the components of every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) render each JavaScript component with the renderer of its own part.
+Status: Under the Vite adapter, one renderer still wraps the components of every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) renders each JavaScript component with the renderer of its own part in the Vite graphs.
 
 ## Purpose And Boundary
 

@@ -1,6 +1,6 @@
 # Registered Components
 
-Status: One renderer still wraps the components of every part. [Milestone 6 of the configuration parts plan](../../plans/config-parts.md#milestone-6-renderer-of-each-part-in-the-request-and-on-the-esbuild-path) and [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) render each component with the renderer of its own part. Mokly does not compile the app setup of a part yet, so no split clause names one. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part and names it in the clause.
+Status: Under the Vite adapter, one renderer still wraps the components of every part. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) renders each component with the renderer of its own part in the Vite graphs. Mokly does not compile the app setup of a part yet, so no split clause names one. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part and names it in the clause.
 
 ## Product Contract
 

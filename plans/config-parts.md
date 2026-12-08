@@ -2366,32 +2366,40 @@ about 60 Node test files and 36 Rust test files that build a `bundle` request.
 The request names the parts and each file's part. The sidecar wraps each
 render with its part's renderer (C11, C27).
 
-- [ ] Replace the request field `renderer` with the list of parts, each with
+- [x] Replace the request field `renderer` with the list of parts, each with
       its renderer. Add the map from each entry module and stories file to its
       part. Run `cargo xtask generate-types`.
-- [ ] Fill both from the configuration in
+- [x] Fill both from the configuration in
       `crates/mokly-render/src/bundle_inputs.rs`.
-- [ ] On the esbuild path, the virtual entry imports each renderer once and
+- [x] On the esbuild path, the virtual entry imports each renderer once and
       exports it by part (`bundle-entry.ts:18-77`). A screen or component
       render uses the renderer of the part of its handle's module
       (`render.ts:57-58`).
-- [ ] Describe when any part names a renderer
+- [x] Describe when any part names a renderer
       (`crates/mokly-render/src/definitions.rs:21`,
       `crates/mokly-catalogue/src/prepare_definitions.rs:40`).
-- [ ] Put the parts and the file map into the identity in `bundle-recipe.ts`.
+- [x] Put the parts and the file map into the identity in `bundle-recipe.ts`.
       Classify them as setup inputs in `vite-context.ts`.
-- [ ] Under several Vite graphs, run the first part's renderer in each graph
+  - [x] My call of 2026-12-08: `parts` is a setup input, as `renderer` was.
+        The file map is not, as the entry files and the stories folder map
+        are not, so a new entry file and a `transformViteCss` setup without
+        files reload no setup (`mokly-vite-adapter-inputs.md`, "Inputs And
+        Serve").
+- [x] Under several Vite graphs, run the first part's renderer in each graph
       until Milestone 7 (C32).
-- [ ] Move each test that builds a `bundle` request with `renderer`, with
+  - [x] My call of 2026-12-08: the one graph of a single setup also runs the
+        first part's renderer, as C32 says for each Vite graph, so only the
+        esbuild path wraps each render with the renderer of its own part.
+- [x] Move each test that builds a `bundle` request with `renderer`, with
       every assertion.
-- [ ] Test, in `crates/mokly-render/tests/integration/renderer_path_tests.rs`,
+- [x] Test, in `crates/mokly-render/tests/integration/renderer_path_tests.rs`,
       which runs the core and the sidecar together. Two parts with two
       renderers wrap their own screens. A component that an HTML screen of the
       other part uses renders with its own part's renderer. Break: one renderer
       wraps every entry.
-- [ ] Update the READMEs of `crates/mokly-sidecar` and
+- [x] Update the READMEs of `crates/mokly-sidecar` and
       `packages/mokly/src/sidecar`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
 
 ## Milestone 7: Renderer of each part in Vite graphs
 
