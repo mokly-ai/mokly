@@ -187,7 +187,10 @@
   `Firna-AI/skills`, so one skills branch can carry both rules.
   `plans/follow-ups/break-checks-miss-constant-pass-through.md` edits
   `skills/testing/SKILL.md` of the same repository, so that branch can carry
-  it too.
+  it too. `plans/follow-ups/composed-workers-tested-through-copies.md` also
+  edits `skills/testing/SKILL.md`, and
+  `plans/follow-ups/option-fields-in-place-of-an-enum.md` also adds a rule to
+  the rust skill files, so the same branch can carry both.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review. The one text must also answer whether a stand-in that keeps no

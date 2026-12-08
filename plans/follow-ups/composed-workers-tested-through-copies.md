@@ -1,0 +1,45 @@
+# Tests run copies of composed workers
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix E of finding 1702, which also covers finding 1501 of the Milestone 34 review and the serving seat worker.
+- **Location:** `skills/testing/SKILL.md` in the shared skills repository `Firna-AI/skills`, its section "The level of a test". At commit `31c74da` of that repository, that section says to call the entry point that real callers use, and it says nothing about workers or services that a composition root builds.
+- **Reason:** The fix is a new rule in the shared `testing` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+
+- **Terms:**
+  - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
+  - **Composition root:** the code that builds the product's services and workers from the configuration and wires them together, such as `crates/mkc-api/src/application_composition.rs` and `crates/mkc-api/src/billing_services.rs`.
+  - **Hand-built copy:** an instance of a worker or a service that a test builds itself, with its own arguments, in place of the instance that the composition root builds.
+- **Background:**
+  - The API of Mokly Cloud builds its routes, its background workers and its services in composition roots. The server then runs what they build.
+  - A test that builds its own copy of a worker checks the worker's logic. It does not check the arguments that the composition root passes, or that the root builds the worker at all.
+  - The compiler catches a worker that the server leaves out only through an unused-variable warning. It does not catch wrong arguments at the call site, or a part that another consumer still uses.
+  - The `testing` skill asks for the entry point that real callers use. It has no rule that a test runs the composed instance.
+- **Problem:** Reviews found three cases where every test ran a hand-built copy, so a wrong composition passed every test.
+  - The revoke loop of the turns' scoped GitHub tokens. The application composition built the revoker with `revoker::compose`, apart from the Git credential route that makes the tokens. The end-of-turn test `the_end_of_a_turn_revokes_its_scoped_token` built a `DatabaseScopedTokenRevoker` by hand. At the reviewed head `7091b1076`, a call such as `revoker::compose(None, ...)` compiled with no warning, and every test still passed, so a deployment could make tokens and never revoke them. The review of the branch that added this item found this on 2026-12-08. The same branch fixed it. `crates/mkc-api/src/model_gateway/composition.rs` builds the revoker beside the route, from the same parts, and keeps it as `ModelGateway.scoped_token_revoker`. The server and the end-of-turn test in `crates/mkc-api/src/model_gateway/_tests_/credential_sandbox_tests.rs` both run that revoker.
+  - The token source of Open pull request, the route that opens an agent branch's pull request with the member's GitHub token. Every route test but one replaces the production token source with a double, through the field `ConfiguredApplicationFactory::github_tokens`. Commit `a37b368c8` of 2026-12-08 added the one case that runs the production source. `plans/follow-ups/route-tests-replace-the-production-token-source.md` records the rest.
+  - The serving seat worker. `BillingServices::create` builds the seat worker with `.with_overage_verification(...)`, but the billing tests run `Harness::verified_seat_reconciler`, which builds its own reconciler with `.with_overage(...)`. No test runs the serving seat worker on a subscription. `plans/follow-ups/serving-seat-worker-overage-untested.md` records it.
+- **Impact if no action:** A later worker or service can again be tested only through a copy. A refactor of its composition can then ship a server that skips the work, such as tokens that are never revoked or subscriptions that bill no overage, and no check fails.
+- **Root question:** How does each test suite show that the worker or the service that the product composes is the one that does the work?
+- **Options:**
+  - **A.** Add a rule to "The level of a test" in the shared `testing` skill: when a composition root builds a worker or a service, at least one test runs that instance, not a copy that the test builds by hand. Unit tests of the worker's logic can still build their own copy. Cost: one bullet that every repository of the skills reads. Effort: Small.
+  - **B.** Change nothing. Each review finds the next case by hand, as the three reviews above did. Effort: Small.
+  - **C.** Add a rule to the shared `rust` skill: a worker or a service that a composition root builds keeps its fields and its constructor private to its module, so that a test outside the module must take the composed instance. It makes a hand-built copy impossible where it holds. Cost: it cannot hide a type that another crate builds, such as the seat reconciler of `mkc-billing` that `mkc-api` builds, and it covers Rust only. Effort: Small.
+- **Left out:**
+  - A lint or a test for the class that finds hand-built copies. It is a new gate, which only the user can add, and no tool can tell a hand-built copy from a unit test of the worker's logic.
+  - A rule in the repository `AGENTS.md` in place of the shared skill. The class is not specific to this repository, and the `agents-md` skill sends a general rule to the shared skills, so it waits for Cal like A.
+- **Wider fix:** A. It covers every later worker or service, in each language and in each repository that uses the skills.
+- **Previous examples:**
+  - The scoped token revoker, fixed on 2026-12-08 in the branch that added this item.
+  - The token source of Open pull request, found by the review of the branch that built that route on 2026-12-08. Commit `a37b368c8` added one route case that runs the production source, and `plans/follow-ups/route-tests-replace-the-production-token-source.md` records the rest.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`.
+  - The serving overage report worker had the same gap until the test `serving_api_sends_due_agent_overage_through_system_stripe` in `crates/mkc-api/tests/billing/overage_startup_tests.rs` closed it.
+- **Related:**
+  - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: a case of this class. Its option C removes the test seam, which follows the rule of A. Neither item waits for the other.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: a case of this class. Its option A adds a test that runs the serving seat worker, which follows the rule of A. Neither item waits for the other.
+  - `plans/follow-ups/api-worker-pause-wiring-untested.md`: a close class. A configured worker pause reaches the running loops through a wiring that no test breaks.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
+  - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
+  - `plans/follow-ups/test-dispatchers-list-every-service.md`: the same cause. Seven unit tests build `ApiDispatcher` by hand, in place of the dispatcher that the composition builds. Its option B builds them through `ConfiguredApplicationFactory`, which follows the rule of A. Neither item waits for the other.
+- **Recommendation:** A. It covers each case whatever the language and the visibility of the type. C cannot hide the seat reconciler that another crate builds.
+- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

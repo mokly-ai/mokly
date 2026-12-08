@@ -76,7 +76,8 @@ with `git` and `gh` in its branch sandbox.
   say for the helper. The route is Mokly's own, not the Git route of the
   [model gateway](./model-gateway.md#github-logins).
 - The route answers only while the turn runs. It refuses an ended or an
-  unknown turn.
+  unknown turn. It also refuses a turn whose Mokly credits are spent, as
+  [Model gateway: Metering](./model-gateway.md#metering) says.
 - Mokly makes the token at the turn's first Git request, and it answers the
   same token to the later requests of the turn.
 - A later request gets a new token when the kept token can stop working:
@@ -95,7 +96,8 @@ with `git` and `gh` in its branch sandbox.
   GitHub refuses to make the token, the request also gets no token. Mokly
   never answers the user token instead.
 - Work outside the repository of the branch, such as a private Git
-  dependency from another repository, gets no token.
+  dependency from another repository, gets no access through the token of
+  the turn.
 - GitHub cannot scope a token to one branch. So during the turn, a copy of
   the token can push to each branch of the repository that the member can
   push to. Branch protection of the default branch is the guard against a
@@ -103,6 +105,8 @@ with `git` and `gh` in its branch sandbox.
 - When the turn ends, Mokly revokes each GitHub token of the turn. A turn
   ends by the runner's revoke of its turn token, by the end of the turn, or
   by the expiry of its turn token.
+- Mokly also revokes each GitHub token of a turn whose project or workspace
+  is deleted. The deletion does not wait for the revoke.
 - Mokly retries a failed revoke and logs each failure. A token whose revoke
   keeps failing then works until its own expiry at GitHub.
 - [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a

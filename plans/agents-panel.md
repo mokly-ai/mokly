@@ -21,7 +21,7 @@ request.
 
 A branch that Mokly makes works as a Conductive workspace: one sandbox, and any
 number of sessions on it as tabs. The sandbox holds the repository, `git`, `gh`
-with the member's GitHub token, the Mokly MCP server, the runner and Claude. Its
+with the GitHub token of each turn, the Mokly MCP server, the runner and Claude. Its
 `mokly connect` serves the live screens. v1 runs only in Mokly sandboxes and
 only with Claude (decision 180).
 
@@ -47,7 +47,7 @@ Contract owners:
   `docs/protocol/cloud/model-gateway.md` for the logins and the gateway.
 - [GitHub App](../docs/protocol/cloud/github-app.md) and
   [GitHub App requests](../docs/protocol/cloud/github-app-requests.md) for
-  the member's GitHub token in a sandbox, the pull request of a branch, and
+  the GitHub token of each turn, the pull request of a branch, and
   the branch reads of the New branch dialog.
 - [Viewer chrome](../docs/protocol/cloud/viewer-chrome.md) and
   [Viewer chrome: agents panel](../docs/protocol/cloud/viewer-chrome-agent.md)
@@ -2260,11 +2260,13 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 
 **GitHub access in the sandbox (decision 180)**
 
-- The sandbox has `git` and `gh`. In a turn, both get the turn starter's
-  GitHub App user token through the runner's Git credential helper, which
-  calls `mkc-api`'s Git credential route with the turn token, as Conductive's
-  `docs/protocol/github-tokens.md` does. Outside a turn, `git` and `gh` get
-  no GitHub access.
+- The sandbox has `git` and `gh`. In a turn, both get the turn's own GitHub
+  token through the runner's Git credential helper, which calls `mkc-api`'s
+  Git credential route with the turn token, as Conductive's
+  `docs/protocol/github-tokens.md` does. The route makes that token from the
+  turn starter's GitHub App user token. Outside a turn, `git` and `gh` get no
+  GitHub access. Changed on 2026-12-08 by decision 474 C: the turn gets a
+  token of its own, and the starter's user token never enters a sandbox.
 - So `mkc-api` keeps each member's GitHub App user token and its refresh
   token, encrypted, from the GitHub sign-in or the connection of a GitHub
   account. This changes the rule of `github-app.md` that provider tokens are
@@ -3131,10 +3133,12 @@ member's GitHub App user token with its refresh token and expiry.
   keeps no grant. Reason: the gateway carries only a grant that it can
   refresh. A deployment without the key must keep GitHub sign-in.
 - Each kept grant gets a new ID, and the same transaction deletes the
-  member's older grant. A turn whose token names the older grant gets no
-  GitHub token for its later Git requests. The next turn names the new grant.
-  Reason: agent-runner decision 420 C. A late refusal report then never marks
-  a newer grant, as decision 401 D does for model logins.
+  member's older grant. A turn whose row names the older grant then names
+  none, so its later Git requests get no GitHub token. The next turn names
+  the new grant. Reason: agent-runner decision 420 C. A late refusal report
+  then never marks a newer grant, as decision 401 D does for model logins.
+  Changed on 2026-12-08 by the calls of Milestone 45: the turn's row names the
+  grant, and the turn token names none.
 - A refusal report for a GitHub login marks the grant. A marked grant reads
   as no login, takes no rotation right and is named for no renewal. The
   member's token then reads as not usable. Reason: GitHub refused the refresh
@@ -3401,6 +3405,10 @@ scoped token is a token from GitHub's
   would drift. The route answers as the gateway's Git route does: 200 with
   `token` and `Cache-Control: no-store`, 204 for a turn with no grant, 401
   `turn_token_invalid`, and 403 `login_unavailable` when it makes no token.
+  A turn on Mokly credits whose credits are spent gets 401
+  `turn_token_invalid` before any call to the gateway or to GitHub, by the
+  rule that the gateway's turn check uses (Milestone 8). Reason: one rule
+  decides both, so a spent turn gets no GitHub token either.
 - At each Git request, the route reads the starter's fresh user token. It
   answers the turn's kept scoped token while that token comes from the same
   user token and has more than 1 minute left before GitHub's `expires_at`.
@@ -3425,25 +3433,37 @@ scoped token is a token from GitHub's
 - A new table holds each scoped token of a turn. The keys of
   `MKC_SECRET_KEYS` seal the token, and the associated data binds the
   token's row and its turn. A row keeps the digest of the user token that
-  made it, GitHub's expiry, and the times of its retirement and its close.
-  The API drops the sealed token when it closes the row. One kept token for
-  each turn is a unique index. Reason: as for the grants (decision 402 A),
-  and a turn can have more than one token in its life.
+  made it, GitHub's expiry, and the time of its retirement. A retirement
+  marks a token that its turn no longer keeps, so the revoke loop revokes it.
+  A turn keeps at most one token that is not retired, by a unique index. The
+  revoke loop deletes each row when it settles its token, so no closed row
+  and no close reason exist. Reason: as for the grants (decision 402 A), and
+  a turn can have more than one token in its life.
+- A token row outlives its turn. Its turn ID has no foreign key, so a
+  deletion of the turn's session, project or workspace leaves the row, and
+  the revoke loop still revokes the token. Reason: only the sealed token in
+  the row can revoke the token at GitHub, and a cascade dropped each open
+  token of a deleted project unrevoked. Left out: a revoke at the deletion,
+  which tries once and misses each later deletion path, and a refused
+  deletion, which adds a refusal to a shipped operation.
 - The GitHub call and the write of its row run in one task that a closed
   request does not stop. When the write fails, the task revokes the new token
   at once and logs it. When the turn ended during the call, the new row is
   retired at once. When another request of the same turn kept a token first,
   the later token is retired, and the route answers the earlier one. Reason:
   no working token without a row.
-- A loop of the API revokes each open scoped token that is retired, or whose
-  turn has a revocation, an end or a passed expiry. It runs every 5 seconds,
-  takes up to 20 rows with a claim of 1 minute, and calls GitHub outside the
-  transaction. GitHub's 204 or 404 closes the row. Each other answer is
-  retried after 5 seconds, then after twice the last delay, up to 5 minutes,
-  with a warning. At the token's expiry, or 8 hours after its creation when
-  GitHub gave no expiry, the loop closes the row and logs an error with a
-  fixed text. Reason: the rule of Milestone 45, and GitHub's user tokens live
-  8 hours.
+- A loop of the API revokes each scoped token that is retired, or whose turn
+  has a revocation, an end or a passed expiry, or no longer exists. A kept
+  token of a running turn stays until its turn stops. The loop runs every 5
+  seconds, takes up to 20 rows with a claim of 1 minute, and calls GitHub
+  outside the transaction. It deletes a token's row when it settles the
+  token. GitHub's 204 or 404 settles the token. Each other answer is retried
+  after 5 seconds, then after twice the last delay, up to 5 minutes, with a
+  warning. A due token past GitHub's expiry is settled with no call, and the
+  loop logs an error with a fixed text only when an earlier revoke failed. A
+  due token with no expiry is settled 8 hours after its creation, always with
+  an error with a fixed text. Reason: the rule of Milestone 45, and GitHub's
+  user tokens live 8 hours.
 - No page gets a status line for Milestone 45. This change builds the
   behaviour of 473 A and 474 C, and the spike TODO checks GitHub's answers
   but states no behaviour. The status lines that link Milestone 11 stay.
@@ -4825,6 +4845,14 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `read-cleanup-guard-has-no-probe-case.md`,
   `billing-test-reads-built-by-hand.md` and
   `read-billing-comment-omits-agent-pool.md`.
+- From the review of Milestone 45: `scoped-token-revoke-claim-ends-mid-pass.md`
+  (1703, after the merge); five blocked wider fixes that change shared
+  skills and wait for Cal: `pending-work-rows-cascade-with-parent.md` (1701,
+  item 1757), `composed-workers-tested-through-copies.md` (1702, item 1758),
+  `claims-shorter-than-outside-work.md` (1703),
+  `option-fields-in-place-of-an-enum.md` (1706) and
+  `replaced-choices-stay-in-live-plan-text.md` (1755); and one problem
+  outside its scope: `github-double-refuses-turn-token-calls.md`.
 
 ## Post-merge follow-up (non-blocking)
 

@@ -18,6 +18,8 @@
 - **Left out:** A `Default` for `ApiDispatcher` in production code, because production must name each service, and a default service would hide a missing one.
 - **Wider fix:** A, because one helper removes the copies for each later field.
 - **Previous examples:** Commit `a3a711ef6` added `agent_sessions` and commit `bfe2477ba` added `agent_logins` to each literal, and `e78e1af5f` added `pull_requests`. `plans/follow-ups/api-tests-repeat-github-installation-fixtures.md` records the same class for the test seeds.
-- **Related:** `plans/follow-ups/api-tests-repeat-github-installation-fixtures.md`: the same class, copies of one test set-up in many files.
+- **Related:**
+  - `plans/follow-ups/api-tests-repeat-github-installation-fixtures.md`: the same class, copies of one test set-up in many files.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: the same cause. It asks Cal for a rule in the shared `testing` skill: at least one test runs the instance that the composition root builds. Option B here follows that rule. Neither item waits for the other.
 - **Recommendation:** A. It removes the copies with the least change to the tests.
 - **Action:** fix after merge, apply A, because it touches the tests of other features and fixes no defect.

@@ -30,5 +30,6 @@
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its flaky test runs on the test server of `crates/mkc-api/tests/github/harness.rs`, whose workers pause 20 ms. A change of those pauses changes how often its suspected race can happen in the test.
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: the same class. Its option A adds a seat pause to `WorkerIntervals`, and the options of this item would then cover that pause too.
   - `plans/follow-ups/api-worker-loops-have-no-stop-step.md`: the same loop wiring in `serve_router`; its one list of loops can give this test a way to observe the running loops.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: a close class. It asks Cal for a rule in the shared `testing` skill: at least one test runs the worker or the service that the composition root builds, not a hand-built copy. Neither item waits for the other.
 - **Recommendation:** A. The break costs only CI time, the CI timing report shows it, and B would not catch it.
 - **Action:** ask the user, because A accepts a known test gap.

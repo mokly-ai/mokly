@@ -70,9 +70,10 @@ repository, with Contents write, Pull requests write and Metadata read. Its
 the token. `revoke` ends a token: `Revocation::Revoked` when GitHub revoked
 it, and `Revocation::Gone` when GitHub no longer knew it. The calls have their
 own `user_tokens::Error`, because a 404 means a refused user token on one call
-and an ended token on the other. A `Request` carries at most one credential:
-a bearer token, or the `BasicAuth` of the App's client ID and secret, which
-has no `Debug`.
+and an ended token on the other. A `Request` carries one optional
+`Credential`: `Credential::Bearer` with a token, or `Credential::Basic` with
+the `BasicAuth` of the App's client ID and secret, which has no `Debug`. So
+the type rules out a request with two credentials.
 
 ## Quick Start
 
@@ -104,7 +105,7 @@ live GitHub.
 - [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author. `UserPullRequests` and `NewPullRequest` open a pull request with a member's user token.
 - [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and its `UserGrant`, and the user, email, installation and membership evidence read during a callback.
 - [user_tokens.rs](./src/user_tokens.rs) — `UserTokens`, the App's scoped-token and revoke calls on a member's user token, with `TokenScope`, `ScopedToken`, `Revocation` and their own `Error`.
-- [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest, and `BasicAuth`, the App's client credentials of a request.
+- [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest, and `Credential` with `BasicAuth`, the one optional credential of a request.
 - [webhooks.rs](./src/webhooks.rs) — `WebhookVerifier`, the raw-body signature check.
 - [error.rs](./src/error.rs) — `Error`, the shared provider outcomes, and `Result`.
 

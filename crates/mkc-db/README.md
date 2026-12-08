@@ -71,12 +71,14 @@ turns.
 The turn GitHub token table holds each scoped GitHub token of a turn, sealed
 with the key ring of `MKC_SECRET_KEYS`, with the digest of the user token that
 made it, GitHub's optional expiry and its creation time. A retirement time
-marks a token that a newer token replaced. The revoke loop's failed attempts,
-its next due time, and the close time with its reason (`revoked`, `gone`,
-`expired` or `abandoned`) follow. An open row holds the sealed token, and a
-closed row holds none. A unique partial index keeps one kept token, neither
-retired nor closed, for each turn, and a partial index orders the open rows
-by creation for the revoke loop. Deleting a turn deletes its tokens.
+marks a token that its turn no longer keeps, so the revoke loop revokes it.
+The revoke loop's failed attempts and its next due time follow. A unique
+partial index keeps at most one token that is not retired for each turn, and
+an index orders the rows by creation for the revoke loop. The turn ID has no
+foreign key, because the seal binds it and a row must outlive its turn. So a
+deletion of the turn, its session, its project or its workspace leaves the
+row. The revoke loop deletes each row when it settles its token, so the table
+holds only the tokens that the loop has not settled.
 
 The hidden tab table holds one row for each reader and session whose tab the
 reader hid, with the time of the hide. Deleting the session or the user
@@ -181,7 +183,7 @@ the existing rows are preserved.
 - [Agent usage migration](./migrations/202612081200_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
 - The [GitHub grant migration](./migrations/202612081300_github_user_tokens/) adds the `github_user_tokens` grants with their lease pair constraint, identity index and renewal index, and the nullable display `name` of `github_user_identities`; its rollback drops both. Their schema is in the [GitHub identity schema](./src/schema/github_identity.rs) group.
 - The [session title migration](./migrations/202612081900_agent_session_titles/) adds the `title_claimed_until` claim column and the `agent_sessions_untitled` partial index; its rollback drops both. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
-- The [turn GitHub token migration](./migrations/202612082200_agent_turn_github_tokens/) adds `agent_turns.github_grant_id` with its partial index, the unique index on the turn token digest, and the `agent_turn_github_tokens` table with its kept and open indexes; its rollback drops them. The table's schema is in the [turn GitHub token schema](./src/schema/agent_turn_github_tokens.rs) group, generated with the separate `diesel print-schema` command above.
+- The [turn GitHub token migration](./migrations/202612082200_agent_turn_github_tokens/) adds `agent_turns.github_grant_id` with its partial index, the unique index on the turn token digest, and the `agent_turn_github_tokens` table, whose turn ID has no foreign key, with its indexes; its rollback drops them. The table's schema is in the [turn GitHub token schema](./src/schema/agent_turn_github_tokens.rs) group, generated with the separate `diesel print-schema` command above.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.

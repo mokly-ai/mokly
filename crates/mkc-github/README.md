@@ -59,9 +59,8 @@ Metadata read. `UserTokens::revoke` sends
 `DELETE /applications/{client_id}/token`. Both send the App's client ID and client
 secret as Basic credentials and no bearer token. A 404 is a refused user
 token on the scoped call and a token that already ended on the revoke. An
-empty token in a 200 counts as unavailable. The transport sends `DELETE` and
-Basic credentials, and it refuses a request that carries both a bearer token
-and Basic credentials.
+empty token in a 200 counts as unavailable. The transport sends `DELETE`, and
+it sends the request's one credential: a bearer token or Basic credentials.
 
 `HmacVerifier` authenticates the original webhook bytes. API policy, durable
 delivery storage, account linking and the delivery worker live in `mkc-api`;
@@ -149,7 +148,7 @@ records over loopback HTTP.
 - [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests`, `UserPullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange.
 - [user_tokens.rs](./src/user_tokens.rs) — the `GitHub` implementation of `UserTokens`: the App's scoped-token and revoke calls with Basic client credentials, and the map of their answers to the typed outcomes.
 - [tokens.rs](./src/tokens.rs) — `CachedTokensFactory`, `MemoryTokenCache` and `InstallationTokenIssuer`: the installation token cache with one refresh lock, reuse until 60 seconds before expiry, and invalidation on uninstall, suspension, disconnect or a 401, and the uncached single-repository token a build attempt mints.
-- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, which sends a bearer token or the App's Basic credentials but never both, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
+- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, which sends the one credential of a request, a bearer token or the App's Basic credentials, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
 - [signing.rs](./src/signing.rs) — `RsaSignerFactory`, the RS256 App JWT signer with injected time.
 - [security.rs](./src/security.rs) — `HmacVerifier`, the raw-body HMAC check, and `pkce_challenge`, the S256 encoding.
 - [runtime.rs](./src/runtime.rs) — `SystemClock` and `ThreadSleeper`, the native clock and blocking sleeper.

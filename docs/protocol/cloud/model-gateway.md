@@ -20,10 +20,12 @@ rules.
 [Agent usage](./agent-usage.md) what the gateway meters.
 
 No login enters a Mokly sandbox. The gateway adds the login to each model
-request, and the sandbox holds only a turn token, which works only on the
-gateway routes and only while its turn runs. Decision: a token for each turn,
-rather than a login in the sandbox for the whole session, or a token for each
-session, which would also work in later turns.
+request, and the sandbox holds a turn token instead. The turn token works only
+under `/gateway`, on the gateway routes and on Mokly's own
+[Git credential route](#github-logins). It works only while its turn runs.
+Decision: a token for each turn, rather than a login in the sandbox for the
+whole session, or a token for each session, which would also work in later
+turns.
 
 ## Where Logins Live
 

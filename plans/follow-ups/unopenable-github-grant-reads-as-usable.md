@@ -11,7 +11,7 @@
   - **`githubTokenUsable`:** the field of the `user` of `GET /v1/session` that tells the app whether the API can use the member's GitHub token. When it is false, the Agent tab asks the member to sign in with GitHub again.
 - **Background:**
   - `usable_github_token` returns the member's grant when the grant has no refusal mark. It does not open the sealed tokens.
-  - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn token.
+  - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn's row.
   - The gateway opens the sealed tokens at each Git request. When no listed key opens them, it logs an error and answers `login_unavailable`.
   - `docs/ops/secrets.md` says: "Keep every key that still opens a stored value."
   - `docs/protocol/cloud/agent-sessions.md:103-108`, in "Roles", says that `githubTokenUsable` "tells the app whether the API can use the reader's token".

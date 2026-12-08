@@ -23,12 +23,12 @@ agent branch holds.
 ## The Model Gateway
 
 The API serves the model gateway, the `runner-sidecar` gateway of
-agent-runner, on a Kubernetes Service of its own. The sandbox holds only a
-turn token. The gateway adds the turn's login to each model request and
-meters the answers on Mokly credits. Every API replica serves the gateway, and
-the replicas share the stored logins and a record of each turn in the
-database. Each replica reads Mokly's own Anthropic API key, which pays for
-Mokly credits, from the secret store of its environment.
+agent-runner, on a Kubernetes Service of its own. The sandbox holds a turn
+token and never a stored login. The gateway adds the turn's login to each
+model request and meters the answers on Mokly credits. Every API replica
+serves the gateway, and the replicas share the stored logins and a record of
+each turn in the database. Each replica reads Mokly's own Anthropic API key,
+which pays for Mokly credits, from the secret store of its environment.
 
 ## GitHub Access
 
@@ -44,9 +44,10 @@ only. The API keeps that token, encrypted, for the rest of the turn. So the
 agent commits and pushes with `git` and `gh`. Outside a turn, the sandbox has
 no GitHub access.
 
-A revoke loop of the API revokes each GitHub token of a turn that ended or
-that a newer token replaced. Every API replica runs the route and the loop,
-and the replicas share the kept tokens in the database.
+A revoke loop of the API revokes each GitHub token that its turn no longer
+keeps, and each GitHub token of a turn that ended or that a deletion removed.
+It then deletes the token's record. Every API replica runs the route and the
+loop, and the replicas share the kept tokens in the database.
 
 When a member opens the pull request of an agent branch, the REST API asks the
 model gateway, which it serves, for a fresh user token of the member.

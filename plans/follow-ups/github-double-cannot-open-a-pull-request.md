@@ -19,6 +19,8 @@
 - **Left out:** A double of the route inside each browser spec, because every spec would then copy one recorded answer, and the API's own GitHub suite would still lack it.
 - **Wider fix:** None. Each new provider call adds its own recorded route, and a check that every call has one would be a new gate.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/route-tests-replace-the-production-token-source.md`: a production-harness test of Open pull request, which that item leaves out, would need option A here.
+- **Related:**
+  - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: a production-harness test of Open pull request, which that item leaves out, would need option A here.
+  - `plans/follow-ups/github-double-refuses-turn-token-calls.md`: the same code, the method check and the route table of the double, for the App's scoped-token and revoke calls of a turn. One branch can add both recorded routes. Neither item waits for the other.
 - **Recommendation:** A. It lets the first browser spec of Open pull request run, and B can follow with the refusal reasons.
 - **Action:** fix after merge, apply A, because no browser spec needs the route before the Agent tab's specs.
