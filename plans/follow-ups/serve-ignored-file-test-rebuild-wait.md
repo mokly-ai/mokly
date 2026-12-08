@@ -20,7 +20,9 @@
   - **C.** Move the test to a serial test group in `.config/nextest.toml`, so that other test processes do not compete with it. Effort: Small.
 - **Left out:** A longer wait or a retry, because the testing rules forbid each and they hide the source.
 - **Wider fix:** B, an explicit readiness signal, for every `wait_line` caller.
-- **Previous examples:** Pull request #296 recorded another test that failed once in a local complete gate and passed on a rerun (`environment_probe_runs_with_a_token_and_absolute_manager_path`). Its item is no longer in the repository.
-- **Related:** `plans/follow-ups/flaky-vite-native-child-rebuild-macos.md`: the same class and the same helper file, `crates/mokly-cli/tests/serve_js/support.rs`. Its Serve test also misses the rebuild that it waits for, and both fixes need an explicit readiness signal.
+- **Previous examples:**
+  - Pull request #296 recorded another test that failed once in a local complete gate and passed on a rerun (`environment_probe_runs_with_a_token_and_absolute_manager_path`). Its item is no longer in the repository.
+  - The Serve test `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry` in `crates/mokly-cli/tests/serve_js/watch_tests.rs` failed six times from 2026-11-27 to 2026-12-06, in the macOS native job of CI and in local gates on Linux. It used the same helper file. Its wait `Serve::ready` took the first new revision whose document held `</h1>`, and an extra rebuild after the start of Serve gave such a revision with the old text. On 2026-12-07 its wait became the document text `>After</h1>` of the rebuild that the test asks for, an explicit readiness signal.
+- **Related:** `plans/follow-ups/serve-extra-rebuild-after-start.md`: a weak link, the same helper file `crates/mokly-cli/tests/serve_js/support.rs`. Its option B changes the fixture of every Serve test, this test included. This test has no package roots, and nobody checked whether it gets that extra rebuild.
 - **Recommendation:** A, then B. The evidence decides whether the line is late or missing.
 - **Action:** fix after merge, apply A, because the branch that saw it does not touch the Serve watch path, and a fix needs a reproduction first.

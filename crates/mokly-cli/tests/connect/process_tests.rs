@@ -40,6 +40,8 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         let mut path_entries =
             child_path_entries(state.path(), Some(&stub_bin), &[Tool::Git, Tool::Python]);
         let expected_path = env::join_paths(&path_entries).unwrap();
+        let expected_python_path = state.path().join("python");
+        let mixed_python_path = format!("relative::{}:", expected_python_path.display());
         path_entries.insert(1, "relative".into());
         path_entries.insert(2, "".into());
         let mixed_path = env::join_paths(&path_entries).unwrap();
@@ -50,6 +52,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             "rich",
             &mixed_path,
             Some("relative::other:"),
+            Some(&mixed_python_path),
         );
         let mut stdout = BufReader::new(stdout).lines();
         let errors = tokio::spawn(async move {
@@ -70,7 +73,12 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             lines.push(line);
         }
         #[cfg(target_os = "linux")]
-        check_serve_child(checkout.path(), child.id(), &expected_path);
+        check_serve_child(
+            checkout.path(),
+            child.id(),
+            &expected_path,
+            expected_python_path.as_os_str(),
+        );
         let link = host.opened.recv().await.unwrap();
         let mut status = link.link.open_status().await.unwrap();
         loop {
@@ -129,7 +137,12 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
 }
 
 #[cfg(target_os = "linux")]
-fn check_serve_child(root: &Path, parent: u32, expected_path: &OsStr) {
+fn check_serve_child(
+    root: &Path,
+    parent: u32,
+    expected_path: &OsStr,
+    expected_python_path: &OsStr,
+) {
     let pids: Vec<_> = matching_processes(root)
         .into_iter()
         .filter(|directory| is_child_of(directory, parent))
@@ -150,8 +163,12 @@ fn check_serve_child(root: &Path, parent: u32, expected_path: &OsStr) {
             .map(OsStr::from_bytes)
     };
     assert_eq!(
-        (value(b"PATH="), value(b"LD_LIBRARY_PATH=")),
-        (Some(expected_path), None),
+        (
+            value(b"PATH="),
+            value(b"LD_LIBRARY_PATH="),
+            value(b"PYTHONPATH=")
+        ),
+        (Some(expected_path), None, Some(expected_python_path)),
         "serve must inherit the filtered search paths"
     );
     assert!(

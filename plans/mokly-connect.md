@@ -10,7 +10,9 @@ members' own machines need are under "Later work". Cal answered decisions
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
 2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
-Whether Futex and Firna are one owner stays a fact for Cal under 204.
+Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, each as a
+follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
+under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -614,6 +616,51 @@ every child. The item as it was asked follows.
   too, and it needs no runner change.
 - **Action:** ask the user, because the finding is a security problem after
   both fix rounds of Milestone 6, so a third fix round needs the user.
+
+Extended on 2026-12-07, my call under decision 181 C, when Milestone 13 took
+the follow-up item of the wider fix G: the rule of E also covers the other
+search variables of the two dynamic loaders, `LD_PRELOAD`, `LD_AUDIT` and the
+seven `DYLD_` path variables, `GCONV_PATH`, through which the C library of
+each Linux child loads its `iconv` modules, and the module search variables of
+the interpreters that the programs of `connect` run on: `NODE_PATH` for
+Node.js, `PYTHONPATH`, `PYTHONHOME` and `PYTHONUSERBASE` for Python, and
+`BASH_ENV` for Bash. `BASH_ENV` is one value, and a child gets it only when it
+is absolute and holds no `$` and no backquote, because Bash expands the value
+before it reads the file. Reason: serve and the checkout shim run on Node.js, a
+`claude` launcher can run on Python, the commands of a turn run through Bash,
+and Git loads an `iconv` module for a `working-tree-encoding` of the branch, so
+a relative entry of these variables runs work-tree code in a child that can
+read the credentials of a turn. This is option H of item 471,
+`plans/follow-ups/connect-children-inherit-search-variables.md`, which this
+milestone deleted when it settled the item with K below.
+Not chosen here: the variables of other interpreters, such as `RUBYLIB` and
+`PERL5LIB`, a list of named variables for every child (G), and the removal of
+`NODE_OPTIONS` and the other variables that carry options (J). Reason: no list
+of names ends, and G and J change what a host can pass to the agent's
+commands.
+
+Settled on 2026-12-07, my call under decision 181 C, after the options check
+of item 471: **K**. The filter of E and H stays as built, and the section
+"Secrets" of `docs/protocol/mokly-connect.md` states its reason: the filter
+keeps relative and empty entries, which resolve in the work tree, from each
+child. The rule is no boundary for the credentials of a turn, because serve
+runs the CLI of the checkout and its catalogue modules, and each `claude` of a
+turn reads the project settings of the checkout and runs the commands of the
+branch, as the same user. Not chosen: **G**, a list of named variables for
+every child, and **J**, the removal of the variables that carry options,
+because they close no route that code of the work tree lacks, and the list of G
+is a product decision that can drop variables that render code and Git need.
+Not chosen: **L**, G for the agent processes only, with a new agent-runner pin,
+and **M**, G with names that the host adds, for the same reason. Not chosen:
+**I**, only the absolute entries outside the work tree, because the filter runs
+before `connect` reads the checkout, so it can judge an entry only by the start
+folder, and serve and the agent processes run code of the checkout by design,
+so I gives that code no less reach. The harm itself waits in
+[`branch-sandbox-turns-share-credentials.md`](./follow-ups/branch-sandbox-turns-share-credentials.md)
+and
+[`turn-github-token-outlives-turn.md`](./follow-ups/turn-github-token-outlives-turn.md).
+The options check report is
+`.context/mokly-connect/part2/options-check-471.md`.
 
 ### 207. Runner cleanup can kill an unrelated process: A
 
@@ -2274,10 +2321,11 @@ Depends on: every other milestone
       `plans/follow-ups/follow-up-protocol-pointers-by-section.md`, which
       holds the same root question.
       Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
-- [ ] Record each item of "Later work" as a follow-up item.
+- [x] Record each item of "Later work" as a follow-up item.
+      Branch: `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
-- [ ] Before the pull request into `main`, take the three High follow-up
+- [x] Before the pull request into `main`, take the three High follow-up
       items of this plan that touch the security of `connect` or its
       release, and for each decide and fix, or record why not:
       `plans/follow-ups/connect-start-loads-work-tree-code.md`,
@@ -2286,9 +2334,82 @@ Depends on: every other milestone
       agents-panel decision 181 C their decisions waited until someone takes
       them; this milestone takes them. The orchestrator of the agents panel
       plan asked for this TODO on 2026-12-06.
+      Branch: `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- [x] Fix the flaky test
+      `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry`
+      of `plans/follow-ups/flaky-vite-native-child-rebuild-macos.md`, which
+      failed twice in a row in the macOS native job of a pull request into
+      the primary branch. The orchestrator of the agents panel plan asked for
+      this TODO on 2026-12-07.
+      Branch: `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+
+My calls of 2026-12-07, under agents-panel decision 181 C, made when this
+milestone took the three High items, the flaky test and "Later work":
+
+- `connect-start-loads-work-tree-code.md`: nothing is built. An options
+  check of 2026-12-07 changed its recommendation from D to G: D, and the v1
+  sandbox template starts `connect` right after the clone, before any code of
+  the branch runs. G adds rules for hosts, which 181 C keeps for Cal, so it
+  waits as item 470. The item now records that the Linux binary no longer
+  needs `libz.so.1`.
+- `connect-children-inherit-search-variables.md`, item 471: its option H, as
+  an extension of decision 206 E, and then its option K, both recorded under
+  decision 206. The item is deleted, because K answers its root question with
+  no new rule for hosts.
+- `release-builds-can-link-system-libgit2.md`: its option A. `mokly-cli`
+  declares `libgit2-sys` with `vendored` and `libz-sys` with `static` on
+  Unix, and two regression tests check the build and the linked libraries.
+  Reason: the manifest forces the bundled copies in each build, the test
+  builds included, while a setting of the release build covers no test. Its
+  wider fix, a release check of the shared libraries of each binary, adds a
+  gate, so it waits for Cal as item 472, in
+  [`release-allows-any-shared-library.md`](./follow-ups/release-allows-any-shared-library.md).
+  An options check of 2026-12-07 changed its recommendation from C, a
+  reviewed list of libraries for each target, to H, the platform's own set
+  of libraries on Linux and macOS.
+- The flaky test waits for the document text `>After</h1>`. Reason: after
+  its first build, Serve runs one extra watched rebuild for the installed
+  package manifests, which reuses the warm worker, and the old wait could
+  take the revision of that rebuild. The extra rebuild is
+  [`serve-extra-rebuild-after-start.md`](./follow-ups/serve-extra-rebuild-after-start.md).
+- The ten bullets of "Later work" are these follow-up items under
+  `plans/follow-ups/`. Each item that holds an open question needs a
+  decision, as the `plans` skill says. Its decision waits until the later
+  plan of members' own machines takes it.
+  - The members' guide: `connect-members-guide.md`, a decision.
+  - Connect a machine: `connect-a-machine.md`, a decision.
+  - Machine states in the panel: `connect-machine-states-in-panel.md`, a
+    decision.
+  - The cap of 5 connected sessions: `connect-account-session-cap.md`, a
+    decision.
+  - Agent versions: `connect-agent-version-rule.md`, a decision.
+  - Machine logins: the parent `connect-machine-logins.md`, with the decision
+    items `connect-cannot-tell-member-machine.md` and
+    `connect-shared-machine-subscription.md`.
+  - The member's link: `connect-member-link.md`, which waits for item 470.
+  - The banner: `connect-member-banner.md`, a post-merge task.
+  - Platforms: `connect-refusal-names-no-wsl.md` and
+    `connect-untested-on-wsl-and-mac.md`, two post-merge tasks.
+  - Codex: `connect-codex-agent.md`, a post-merge task.
+- The wider fix G of item 304 of Milestone 6, which the call of 2026-12-04
+  sent to a follow-up item, had no item. It is now item 476 for Cal,
+  [`program-lookups-search-relative-entries.md`](./follow-ups/program-lookups-search-relative-entries.md),
+  because its option G changes how Mokly finds `git`, the browser opener and
+  the fallback `node`, which no requirement states.
+- The checks of this milestone found three more items that wait for Cal:
+  item 473,
+  [`branch-sandbox-turns-share-credentials.md`](./follow-ups/branch-sandbox-turns-share-credentials.md),
+  item 474,
+  [`turn-github-token-outlives-turn.md`](./follow-ups/turn-github-token-outlives-turn.md),
+  and item 475,
+  [`connect-exchange-checks-body-before-version.md`](./follow-ups/connect-exchange-checks-body-before-version.md).
+
+Evidence of 2026-12-07: `.context/mokly-connect/flaky/` holds the
+reproduction of the flaky test, and `.context/mokly-connect/part2/` holds the
+counts before and after each fix and the `ldd` lists.
 
 ## Later work
 

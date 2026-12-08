@@ -1,0 +1,74 @@
+# Version rule for member agents is incomplete
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:41-48`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, and their template installs the exact pinned version.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **agent-runner:** the MIT runner of `Firna-AI/agent-runner`, embedded in the `mokly` binary, which runs `claude` and `codex` for the turns of a host.
+  - **Version pin:** the one version of each agent program that agent-runner checks: Claude Code 2.1.318 and Codex 0.170.0.
+  - **`hello`:** the first message of the runner to its host, which lists each agent program that the runner offers with its version.
+  - **Agents panel:** the panel beside the viewer of Mokly Cloud for the agent sessions of a branch, not yet in this repository.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - `mokly connect` finds `claude` on the absolute entries of `PATH` and gives its path to agent-runner.
+  - agent-runner runs each program with `--version`. `Program::probe` offers the program only when that version equals the pin.
+  - `AgentOffer` holds the agent, the version and the login kinds. It has no mark for an unchecked version.
+  - From the first `hello`, `connect` prints "Mokly connect agent claude {version}: offered" or "Mokly connect agent claude: not offered, needs 2.1.318".
+  - In v1 the session template of the branch sandbox installs Claude Code at the exact pin. So the exact check holds there.
+  - Decision 18 D, Cal, 2026-12-03, is for members' own machines. His words: "D - agent-runner should neg". His message ended there.
+  - The rest of his sentence is not recorded. The record of the decision says that the rest can narrow how agent-runner treats a newer version.
+  - Choice D as recorded:
+    - agent-runner offers an agent program at or above its version pin.
+    - It marks a newer version as unchecked in its `hello`.
+    - It does not offer a version below the pin.
+    - `connect` uses the machine's own `claude` and `codex`.
+    - The agents panel warns about an unchecked version.
+  - Accepted risk of D: a vendor release can change the stream format, or the markers that the gateway checks. It then breaks turns before anyone checks that release.
+  - On 2026-12-04, decision 180 moved the version rule and the warning to the later work for members' own machines. The rest of Cal's sentence then stopped blocking v1.
+  - The design of 2026-12-03 for the `agent` line: one line for each agent. The line says one of these:
+    - checked
+    - unchecked, because the version is newer than the pin
+    - not offered, with the version that works
+  - The design of 2026-12-02 for the mockups: the warning of an unchecked agent version, and an agent that the machine does not offer.
+  - `docs/protocol/mokly-connect.md` is near its cap of 250 lines. New forms of the `agent` line go in its section "Output".
+- **Problem:** Cal's answer of 2026-12-03 ends at "agent-runner should neg". Nobody knows whether the rest narrows choice D, so nobody can build the rule.
+- **Impact if no action:** On a member's machine, agent-runner offers Claude Code only at exactly 2.1.318. A self-update of `claude` then removes the agent from the offer of the machine.
+- **Root question:** How does agent-runner treat an agent program on a member's machine whose version differs from its pin?
+- **Options:**
+  - **A.** Build choice D as recorded. agent-runner offers each version at or above the pin, and it marks a newer one as unchecked in `hello`. `connect` prints it, and the panel warns. It changes `Program::probe` and `AgentOffer` in agent-runner, and Mokly moves its pin. Effort: Large.
+  - **B.** Choice D, where agent-runner and the host negotiate the version. agent-runner reports the installed version, and the host accepts or refuses it from its own list. Mokly can then accept a new vendor release with no new runner release. It is one reading of the cut words "should neg", and nobody has confirmed it. Effort: Large.
+- **Left out:**
+  - The options of decision 18 that Cal did not choose on 2026-12-03:
+    - A, the exact pin, and `connect` prints the install command of the pinned version. The member must change the install on the machine, and a self-update undoes the change.
+    - B, `connect` installs the pinned versions from npm into a private cache. It downloads vendor programs on members' machines.
+    - C, a checked range of versions. The range still lags each new release.
+    - E, agent-runner installs its own pinned programs for every host. It adds archive and platform code to agent-runner.
+  - Four approaches that the options check of decision 18 left out on 2026-12-02. No kept record gives their reasons, so these reasons come from the code and the docs:
+    - The programs inside the `@mokly/mokly` package. Every user of the package then gets the vendor programs, a larger form of the download that Cal did not choose in B.
+    - A runner release that holds the programs. agent-runner publishes no releases, as design call D4 of 2026-12-02 says.
+    - The program of the member, only when it matches. It is the exact check of today, and Cal chose D, which also offers newer versions.
+    - A container image. A member then needs a container runtime, and design call D3 of 2026-12-02 runs `connect` in the checkout on the machine itself.
+  - The options are readings of the one choice that Cal made, so fewer than three remain.
+- **Wider fix:** None. Option E of decision 18 was the wider fix, and Cal did not choose it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-codex-agent.md`: the rule covers Codex on a member's machine too. In a branch sandbox, Codex keeps the exact pin.
+  - `plans/follow-ups/connect-machine-states-in-panel.md`: draw the warning of the panel with the machine screens.
+  - `plans/follow-ups/connect-machine-logins.md`: the machine's own programs of this rule read the machine login of that item.
+  - `plans/follow-ups/connect-members-guide.md`: the guide names the versions that work.
+  - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the banner prints before the `agent` lines.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which is near its cap of 250 lines.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links, the same page, near its cap of 250 lines. Options A, B, D, G and H of the first add a rule for hosts to the section "Secrets" of `docs/protocol/mokly-connect.md`. Option C of the second changes the input that the same section states, and its recommended option A states a new limit on the same page.
+  - `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`: its options C and D also need an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
+  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: the same code and a shared pin move. Its option A adds a login kind to the offer that `Program::probe` builds, in the `AgentOffer` that option A here also changes. Each needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
+- **Recommendation:** A. It is the choice that Cal recorded on 2026-12-03, and B rests only on a guess at the cut words.
+- **Action:** ask the user, because his answer of 2026-12-03 stops at "agent-runner should neg", and no option is clearly best until he gives the rest.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [decision 18 D](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L134-L177), [design call D4](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L916-L918) and [design call D6](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L921-L923), and [the agent lines before v1](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L350-L357) and [the screens before v1](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L456-L485) at commit `6000e269b`.

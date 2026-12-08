@@ -43,5 +43,6 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause of waiting. A screens request waits for one of the two stored-index read slots of its API process while it holds a blocking worker.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same cause of waiting. Its option D awaits a stored-index read slot before the blocking work starts, so the wait holds no worker.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same pool. Its option B awaits a memory reservation for each screen page off the blocking pool.
+  - `plans/follow-ups/items-quote-moved-crate-versions.md`: the same lock update. Line 17 names Tokio 1.53.3, and commit `f1036e3d3` moved the workspace lock to 1.54.1. That item rewrites the line as a fact about a named release. The default of 512 threads holds in 1.54.1 too.
 - **Recommendation:** B. It bounds every kind of operation in one place and keeps a worker free for health.
 - **Action:** fix after merge, apply B, because it changes the request path of every operation, and the branch already moved the password wait off the pool.

@@ -1,0 +1,61 @@
+# Same-user processes can read connect secrets
+
+- **Severity:** High. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: a new problem of the options check of `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/release-allows-any-shared-library.md`. The check said: "`connect` stays dumpable, so each process of its user can read the removed code in `/proc/{pid}/environ`, and the link token in `/proc/{pid}/mem` where Yama's scope is 0."
+- **Location:** The read of the code at `crates/mokly-cli/src/entry.rs:36`. `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:153-170`, which removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` with `env::remove_var` and sets no process flag. The section "Secrets" of `docs/protocol/mokly-connect.md`.
+- **Reason:** The scope freeze of agents-panel decision 181 C, Cal, 2026-12-05, sends each finding outside the changes of a milestone to a follow-up item, and the options check found this one outside the two items that it checked, because it happens while `connect` runs.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Connect code:** a one-use code from the host, which `mokly connect` exchanges for a link token at `POST /v1/connect/exchange`.
+  - **Link token:** the bearer token from the exchange of a connect code, which `mokly connect` keeps only in memory to open each socket of the link.
+  - **Dumpable flag:** the Linux process flag that, with the ptrace rules, lets processes of the same user open `/proc/{pid}/environ` and `/proc/{pid}/mem`.
+  - **Yama `ptrace_scope`:** the Linux setting `/proc/sys/kernel/yama/ptrace_scope`, where 0 lets a process attach to any process of its user and 1 only to its descendants.
+- **Background:**
+  - At `entry.rs:36`, `mokly` reads `MOKLY_CONNECT_CODE` for each command, so that it can redact the code. Before any thread of `connect` starts, `prepare_connect_environment` removes the variable, so the children of `connect` do not get it.
+  - `env::remove_var` changes only the live environment of the process. By `proc(5)`, `/proc/{pid}/environ` holds the environment that the program got at its start, so the file still holds the code.
+  - `connect` keeps the code and the link token in its memory for the whole run. The section "Secrets" of `docs/protocol/mokly-connect.md` gives the reason for the link token: "memory only, because the agent runs as the same user and can read every file of that user."
+  - No code under `crates/` calls `prctl` with `PR_SET_DUMPABLE`. So `connect` keeps the dumpable flag that each program has by default.
+  - By `proc(5)` and `ptrace(2)`, another process of the same user can read `/proc/{pid}/environ` of a dumpable process. To open `/proc/{pid}/mem`, it must also pass the attach check of ptrace.
+  - On 2026-12-07, `ls -l /proc/self` on Linux 6.8 showed `environ` with mode 0400 and `mem` with mode 0600, so only their owner can open them. `cmdline` and `status` had mode 0444.
+  - The process test of `connect` reads `status` and `cmdline` of each process, at `crates/mokly-cli/tests/connect/process_tests.rs:195` and `:213`.
+  - The npm launcher, the `mokly` bin of `@mokly/mokly`, starts the native binary through `executeNative` at `packages/mokly/src/execution.mjs:8-10`. The `spawn` of `packages/mokly/src/runtime.mjs:43-56` passes the whole `process.env`, `MOKLY_CONNECT_CODE` included. The launcher waits until the binary exits.
+  - So the `node` process of the launcher keeps the code in its own start environment for the whole run, and so does the npm process under `npx`. No code makes these processes not dumpable.
+  - The design call D3 of 2026-12-02 of the Mokly connect plan gives members the command `npx @mokly/mokly@latest connect`. In v1, the open task of the agents panel plan starts `mokly connect` with the code in `MOKLY_CONNECT_CODE`, and the template pins the npm release of `@mokly/mokly`.
+  - The section "Token Exposure" of `docs/protocol/mokly-upload.md`, which the section "Secrets" cites for redaction, says: "Mokly cannot stop code that runs as the same user from reading the environment of Mokly, or of the shell and launcher that started it."
+  - Under Yama `ptrace_scope` 0, or on a kernel without Yama, each process of the same user passes that check. Under scope 1, only an ancestor of `connect`, or a process with `CAP_SYS_PTRACE`, passes it.
+  - In v1, the agent of each turn and the commands of each turn run as the user of `connect`, and the install of the branch can too. On a member's own machine, each program of the member does.
+  - A code works for one 200 answer only, and a refused exchange does not use it. So a process that reads the code before the first 200 answer, or while `connect` retries the exchange, can exchange it first and hold the link.
+  - With the link token, a process can open the link as the machine until the sandbox record ends or a newer exchange replaces the link.
+  - A run of 2026-12-07 on Linux 6.8, with glibc 2.39 and Yama `ptrace_scope` 1:
+    - `mokly connect` of the test build started in a temporary checkout, with `MOKLY_CONNECT_CODE=run-code-2026-12-07` and an `http:` loopback endpoint whose listener took the exchange and never answered.
+    - So `connect` waited in the exchange, after `prepare_connect_environment` had run.
+    - A process of the same user that was not a descendant of `connect` read `/proc/{pid}/environ`. The file belonged to the user. It held `MOKLY_CONNECT_CODE=run-code-2026-12-07` and `MOKLY_ENDPOINT`.
+    - The same process could not open `/proc/{pid}/mem`. Python reported `PermissionError: Permission denied`, as scope 1 requires.
+  - Nobody ran `connect` under Yama scope 0, on a kernel without Yama, or on macOS.
+- **Problem:** `connect` stays dumpable, so each process of its user can read the removed code in `/proc/{pid}/environ`. Where Yama `ptrace_scope` is 0, or the kernel has no Yama, such a process can also read the link token in `/proc/{pid}/mem`. The npm launcher and `npx`, which start `connect` in the members' command, also keep the code in their own start environment for the whole run.
+- **Impact if no action:** A program of the user that runs before or during the exchange can take the code and open the link as the machine. Where ptrace is open, the agent of a turn can read the link token and do the same.
+- **Root question:** How does `connect` keep its code and its link token from the other processes of its user?
+- **Options:**
+  - **A.** On Linux, call `prctl(PR_SET_DUMPABLE, 0)` at the start of `connect`, before it starts a thread or a child. By `proc(5)`, the files under `/proc/{pid}` then belong to root. So no process of the user can open the files that only their owner can read, such as `environ` and `mem`, or attach, whatever the Yama scope. The files with mode 0444, such as `cmdline` and `status`, stay readable, so the process test keeps working. Cost: no core dump of `connect`, and a debugger of the user cannot attach. A child that starts a new program is dumpable again. A closes the reads of `connect` itself only: the npm launcher and `npx` keep the code in their own start environment. Effort: Small.
+  - **B.** Do A, and overwrite the bytes of the code in the start environment before `connect` removes the variable. A reader of that block then finds no code, also on macOS. Cost: unsafe code that writes the memory of the start environment, which `std::env` does not offer. Effort: Medium.
+  - **C.** Read the code from stdin or from an inherited file descriptor, in place of `MOKLY_CONNECT_CODE`. The code then never enters a start environment, also not of the npm launcher or of `npx`. Both pass stdin on with `stdio: "inherit"`: `executeNative` at `packages/mokly/src/execution.mjs:10`, and `npx` at `libnpmexec/lib/run-script.js:70` of npm 11.21.0. Cost: it changes the input that the section "Secrets" states, and the link token stays readable where ptrace is open. Effort: Medium.
+  - **D.** Run `connect` under a user account of its own, apart from the user of the agents and of the install of the branch. Cost: a new rule for hosts, and members need a second account. Effort: Large.
+- **Left out:**
+  - Change nothing: the code stays readable while the exchange runs or retries, and the link token where ptrace is open, so it fails the goal.
+  - Trust Yama scope 1: it is a setting of the machine that Mokly does not control, and it leaves the start environment readable, so it fails the goal.
+- **Wider fix:** None. `connect` is the only Mokly process that holds a credential in memory only while other code runs as its user. The credentials of each turn are files that the agent of the turn can already read.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: the same credentials, at the start of `connect`. Its option G starts `connect` before code of the branch runs in v1, and its **Left out** names a user account of its own for `connect`, which is option D here.
+  - `plans/follow-ups/branch-sandbox-turns-share-credentials.md`: the same cause. Every process of a branch sandbox runs as the user of `connect`, and serve and each turn run work-tree code by design. Such code can read `/proc/{pid}/environ` of `connect` here, and the credentials of each running turn there.
+  - `plans/follow-ups/connect-a-machine.md`: the command of members that the app gives there puts the code in `MOKLY_CONNECT_CODE`, as the section "Secrets" says. Option C here replaces that input.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: a weak link, the same file `crates/mokly-cli/src/entry.rs`. Its option B adds a step before the command dispatch of `main`, near the start step that option A here adds.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Option C here replaces `MOKLY_CONNECT_CODE`, a variable that the guide describes.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same link token. That item ties the token to a member, and on a member's machine each program of the member runs as the user of `connect`.
+  - `plans/follow-ups/connect-untested-on-wsl-and-mac.md`: its runs under WSL and on a Mac can check whether another process of the user reads the code of a running `connect`, which nobody ran here.
+  - `plans/follow-ups/connect-agent-version-rule.md`, `plans/follow-ups/connect-member-banner.md`, `plans/follow-ups/connect-refusal-names-no-wsl.md` and `plans/follow-ups/connect-codex-agent.md`: weak links, the same page, near its cap of 250 lines. Option C here changes the section "Secrets" of `docs/protocol/mokly-connect.md`, and each of these items adds text to that page.
+- **Recommendation:** A. One call closes both reads of `connect` itself on Linux, where v1 runs `connect`, whatever the Yama scope of the machine. It makes the memory-only decision of the section "Secrets" hold. It also makes the first part of the sentence of the section "Token Exposure" too wide for `connect` on Linux, so the same change states the narrower limit for `connect` on `docs/protocol/mokly-connect.md`, a page near its cap of 250 lines. The code stays readable in the start environment of the npm launcher and of `npx`, where it is of use until the first 200 answer of the exchange. C best protects the code, because the code then enters no start environment.
+- **Action:** fix after merge, apply A, because the scope freeze sends this finding after the merge, and A only makes the memory-only decision of the section "Secrets" hold: it changes no input and no duty of a host, and its page change narrows a stated limit.

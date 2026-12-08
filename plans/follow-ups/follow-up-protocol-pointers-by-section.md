@@ -288,6 +288,9 @@
   - [markdown-check-lacks-pr-39-rules.md](./markdown-check-lacks-pr-39-rules.md):
     the same link test. That test checks the section links that D asks for,
     so the link rules of that item apply to them.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
+    the same class for lock facts. Items name crate releases that later lock
+    updates moved. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more
