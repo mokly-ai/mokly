@@ -1,6 +1,6 @@
 # Shared Browse shell
 
-Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The removed stage's recovery still says Retry and moves no focus. Its Try again under the recovery focus rule waits for [Milestone 4](../../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
 
 Serve, the static build, and React hosts render this same tree in the
 browser.
@@ -972,10 +972,10 @@ request lifecycle reads preview
 data directly from props. It advertises a packaged address only when the accepted
 public catalogue publishes one, so a delivery without that descriptor stays
 quiet. A removed screen uses the route's held, fenced detail. Its stage waits
-for that detail and shows the unavailable state with Retry if the detail fails
-or is rejected. Retry requests the route detail again. Page and document
+for that detail and shows the unavailable state with Try again if the detail fails
+or is rejected. Try again requests the route detail again. Page and document
 previews fetch their own metadata. The stage also waits for its historical
-documents and offers Retry if that request fails. The request fencing lives in
+documents and offers Try again if that request fails. The request fencing lives in
 `use_removed_preview.ts`; it creates the
 shared snapshot-presentation loader for the loaded generation with only the
 `before` side enabled, then fetches and validates the historical document of
@@ -986,7 +986,7 @@ only a script-disabled, viewer-origin `srcdoc`, with
 `data-mokly-preview-source` naming the immutable snapshot address. The
 viewer-owned guard cancels links and forms, scrolls same-document anchors
 without native navigation, and restores the accepted presentation after any
-later frame navigation. The copy and Retry contract comes from
+later frame navigation. The copy and Try again contract comes from
 [`previews/copy.ts`](../previews/copy.ts).
 `views.tsx` uses it for removed pages and `workspace.tsx` for removed screens;
 neither offers a compare mode there, while a removed component or variant

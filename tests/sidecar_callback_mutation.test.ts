@@ -22,9 +22,17 @@ export const leaf=defineComponent({...metadata,path:'leaf',title:'Leaf',propSche
   variants:[{slug:'saved',title:'Saved',props:variant}],
   render:props=>{const before=props.label+'|'+props.nested.text+'|'+props.choices[0];
     props.label='Mutated';props.nested.text='Mutated';props.choices[0]='Mutated';return <b>{before}</b>;}});
+export const rerender=defineComponent({...metadata,path:'rerender',title:'Rerender',
+  propSchema:{type:'object',additionalProperties:false,required:['label','nested'],properties:{
+    label:{type:'string'},nested:{type:'object',additionalProperties:false,required:['text'],properties:{text:{type:'string'}}}}},
+  props:{label:'Saved',nested:{text:'Nested'}},
+  render:props=>{const [pass,setPass]=React.useState(0);const before=props.label+'|'+props.nested.text;
+    props.nested.text='Mutated';if(pass===0)setPass(1);return <b>{before}</b>;}});
 export const holder=defineComponent({...metadata,path:'holder',title:'Holder',
   propSchema:{type:'object',additionalProperties:false,properties:{}},slots:['children'],
   render:props=><section>{props.children}{props.children}</section>});
+export const rerenderScreen=defineScreen({...metadata,path:'rerender-screen',title:'Rerender screen',
+  render:()=> <rerender.Component label="Saved" nested={{text:'Nested'}}/>});
 export const screen=defineScreen({...metadata,path:'screen',title:'Screen',
   render:()=> <holder.Component><leaf.Component {...supplied}/></holder.Component>});
 export const probe=definePage({...metadata,path:'probe',title:'Probe',
@@ -96,6 +104,16 @@ test(
       await sidecar.call<RenderResult>("renderComponent", saved),
       firstSaved,
     );
+    const repeated = await sidecar.call<RenderResult>("renderScreen", {
+      generation,
+      handle: `${callbackEntry}#rerenderScreen`,
+      entry: { path: "rerender-screen", title: "Rerender screen" },
+      props: {},
+      viewport: "mobile",
+      colorScheme: "light",
+    });
+    assert.match(repeated.html, /<b>Saved\|Nested<\/b>/u);
+    assert.doesNotMatch(repeated.html, /<b>Saved\|Mutated<\/b>/u);
     const probe = await sidecar.call<PageResult>("renderPage", {
       generation,
       handle: `${callbackEntry}#probe`,

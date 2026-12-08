@@ -12,9 +12,9 @@
   `calummoore/smaller-json-milestone-9-no-comparison-ib0a`: a build where no
   row compares and no entry is removed writes no generation file, so the
   Task builds on a base where some rows compare.
-- **Location:** `crates/mokly-static/src/comparison_files.rs` (the resource
-  loop and the public file loop of `write_before`),
-  `crates/mokly-static/src/comparison_output.rs` (`faces`), and
+- **Location:** `crates/mokly-static/src/comparison_files.rs:33-41` and
+  `:42-53` (the two copy loops of `write_resources`),
+  `crates/mokly-static/src/comparison_output.rs:116-124` (`faces`), and
   `docs/protocol/mokly-comparison-serving.md:113-118`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
@@ -42,27 +42,29 @@
   - The before bytes of a marked view equal its current page without the
     script, template, and link attributes that the frame probe adds. In a
     generation that holds a file, the build writes no before snapshot of its
-    document unless a before document or a copied public file embeds it, in the
-    document loop of `write_before` in
-    `crates/mokly-static/src/comparison_files.rs` and in
-    `crates/mokly-static/src/comparison_deferred.rs:73-92`. The writer defers
-    such a snapshot by route when the document holds no `iframe`, `frame`,
-    `object`, `embed`, or `base` element, the markup that the scan reads. It
-    also writes every such snapshot when the embed scan meets a local address
-    or a `<base href>` that it cannot resolve, or an address under
+    document unless a before document or a copied public file embeds it, in
+    `BeforeFiles::write` at
+    `crates/mokly-static/src/comparison_pass_files.rs:65-67` and in
+    `crates/mokly-static/src/comparison_deferred.rs:37-52`. The build holds
+    the bytes of such a snapshot until the embed scan ends. It scans the
+    document only when it holds an `iframe`, `frame`, `object`, `embed`, or
+    `base` element, the markup that the scan reads. It also writes every
+    such snapshot when the embed scan meets a local address or a
+    `<base href>` that it cannot resolve, or an address under
     `mokly-generated/` that names no planned document and no generated
-    resource. `crates/mokly-static/src/comparison_embeds.rs:33-43`,
-    `:102-105`, and `:116-119` hold that rule. The marker stays in both cases
+    resource. `crates/mokly-static/src/comparison_embeds.rs:31-45`,
+    `:116-119`, and `:136-139` hold that rule. The marker stays in both cases
     under the [same document rule](../../docs/protocol/mokly-entry-details.md#same-document).
-  - `write_before` in `crates/mokly-static/src/comparison_files.rs` copies
-    each generated stylesheet and asset of the base side in its resource
-    loop, and each public file in its public file loop, into
-    `snapshots/before/`. `faces` in
-    `crates/mokly-static/src/comparison_output.rs` copies the viewer's two
-    faces into `snapshots/mokly-viewer/fonts/`.
-  - Neither runs in a build that writes no generation file. In that case
-    `append` returns at `crates/mokly-static/src/comparison_output.rs:34-38`,
-    before it calls `write_before` at line 45 and `faces` at line 53.
+  - `write_resources` in `crates/mokly-static/src/comparison_files.rs`
+    copies each generated stylesheet and asset of the base side at lines
+    33-41, and each public file at lines 42-53, into `snapshots/before/`.
+    `faces` in `crates/mokly-static/src/comparison_output.rs:116-124` copies
+    the viewer's two faces into `snapshots/mokly-viewer/fonts/`.
+  - No copy of either reaches the output of a build that writes no
+    generation file. In that build, `Output::append` calls
+    `BeforeFiles::close_empty`, at
+    `crates/mokly-static/src/comparison_output.rs:37`, and returns at line
+    39, before `write_resources` and `faces` run.
   - The same build also writes the current files under `static/`, and the
     faces under `mokly-viewer/fonts/`.
   - The after pane presents the current document from `static/`, so its
@@ -201,28 +203,21 @@
     fix, so run it after the fix when you can. Neither item waits for the
     other.
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): the
-    same copy loop in `write_before`, which reads each before resource whole.
+    same copy loop, `write_resources`, which reads each before resource
+    whole.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     the open decision on what an earlier viewer must show after a later
     layout change. Its option B blocks the skip list here, unless the
     decision on the skip list accepts wrong before panes in earlier viewers.
   - [stage-entries-before-install.md](./stage-entries-before-install.md): its
-    option E deletes the write loop at
-    `crates/mokly-static/src/comparison_deferred.rs:73-92` that the
-    Background here cites, and its option C changes how that loop reads a spilled
-    document. Neither item waits for the other.
+    option E removes the byte hold that the write loop at
+    `crates/mokly-static/src/comparison_deferred.rs:43-50` reads, and the
+    Background here cites that loop. Its option C changes how that loop reads
+    a spilled document. Neither item waits for the other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md): the
     Background here copies the fallback for a `<base href>` that the scan cannot
-    resolve, at `crates/mokly-static/src/comparison_embeds.rs:102-105`. Its
+    resolve, at `crates/mokly-static/src/comparison_embeds.rs:116-119`. Its
     option B narrows that fallback. Neither item waits for the other.
-  - [frame-fact-defaults-to-skip.md](./frame-fact-defaults-to-skip.md): its
-    option B replaces `before_embed_markup`, the fact behind the deferral by
-    route that the Background here copies. Neither item waits for the other.
-  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
-    option B keeps the copies of the before resources, the public files, and
-    the viewer faces on the calling thread, in their present order. These
-    are the copies that this item measures, so a fix here changes the loops
-    that B there keeps. Neither item waits for the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C gives one list of what a pane loads, from the closure. The skip
     list here needs the resources that each before resource reaches, so it

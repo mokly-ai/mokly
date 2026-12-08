@@ -1,15 +1,15 @@
 # API smoke start wait too short
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
-- **Added:** 2026-11-25, seen in a local `cloud-rust` suite run on the branch `calummoore/builds-log-why-an-attempt-ends-as-9iep`. Widened on 2026-12-01 from the complete gate runs on the branches `calummoore/smaller-json-milestone-5-share-panel-bfnb` and `calummoore/smaller-json-milestone-6-usage-rows-ateo`. Made a decision on 2026-12-01, because its fix raises a test time limit.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-25, seen in a local `cloud-rust` suite run on the branch `calummoore/builds-log-why-an-attempt-ends-as-9iep`. Widened on 2026-12-01 from the complete gate runs on the branches `calummoore/smaller-json-milestone-5-share-panel-bfnb` and `calummoore/smaller-json-milestone-6-usage-rows-ateo`. Made a decision on 2026-12-01, because its fix raises a test time limit. The user answered C on 2026-12-05: "12 = C". Workspace W-580 applies it in its own branch into `main`, and that branch deletes this item.
 - **Location:**
   - The start wait: `scripts/cloud/smoke_support.py:30-66`, `scripts/cloud/publication_smoke_support.py:14` and `crates/mkc-api/tests/support/python.rs:35`.
   - The six tests: `crates/mkc-api/tests/preview_plan_tests.rs:15-35`, `crates/mkc-api/tests/desktop_origin_tests.rs:11`, `crates/mkc-api/tests/smoke_tests.rs:17`, `crates/mkc-api/tests/viewer_tests.rs:18`, `crates/mkc-catalogue-server/tests/desktop_origin_tests.rs:12` and `crates/mkc-catalogue-server/tests/publish_tests.rs:105`.
   - The replica start of `crates/mkc-api/tests/github/replica.rs:59-72`, which `crates/mkc-api/tests/github/build_api/stored_head_tests.rs:20` uses.
   - The migration at each start: `crates/mkc-api/src/application.rs:125-128`, `crates/mkc-catalogue-server/src/application.rs:55-57` and `crates/mkc-db/src/migration.rs:49`.
   - The test limits: `.config/nextest.toml:21`, and `docs/protocol/ci-test-timing.md:21-23` and `:32-38`.
-- **Reason:** Option A, the recommended fix, raises the start wait of seven test starts, and only the user can approve a longer test time limit.
+- **Reason:** On 2026-12-05 the user chose C, and C does not depend on the smaller catalogue JSON change that recorded the answer, so its own pull request into `main` applies it and deletes this item.
 
 - **Terms:**
   - **API smoke:** A Rust test that runs a Python script under `scripts/cloud/`. The script starts a real `mkc-api` or catalogue server process on a test database through the `Api` helper of `scripts/cloud/smoke_support.py`.
@@ -57,5 +57,5 @@
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same test. That item replaces the GNU `timeout 600s` around `published_package_and_fixture_reach_isolated_catalogue_hosts` at `publish_tests.rs:119` with a shared runner. A new start bound here and the runner deadline there must keep that test under the 300-second test limit.
   - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same cause, if its option E shows a slow start under parallel test load. Its options B and F end the wait when the started Node script exits, as option A here does for the API process.
   - `plans/follow-ups/publication-smoke-timeout-loses-output.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper of `scripts/cloud/smoke_support.py`. The test of this item also waits with `.output()` and no limit of its own, at `crates/mkc-api/tests/preview_plan_tests.rs:21-27`. So when either test hangs, the Rust test runner stops it at 300 s, at `.config/nextest.toml:17-21`, and its output is lost. The longer bound of option A here, plus the time of the run before a start, must stay below 300 s.
-- **Recommendation:** A. It gives every start a bound that fits a cold start on a small computer, and the Rust message then names the timeout. C best protects the codebase, because one allowance then serves each new start.
-- **Action:** ask the user, because A raises the 15-second start wait of seven test starts, and the outcome rules and the flaky-test rule block a longer test time limit without the user.
+- **Recommendation:** C, chosen by the user on 2026-12-05, changed from A. One allowance then serves each server start in the cloud tests, so a new start cannot bring back a short deadline. A gave the same passes at a lower cost, but it keeps two copies of the wait.
+- **Action:** fix after merge, apply C, because the user chose C on 2026-12-05, which approves the longer start allowance and its rule in `docs/protocol/ci-test-timing.md`.

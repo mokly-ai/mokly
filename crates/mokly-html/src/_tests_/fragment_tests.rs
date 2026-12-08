@@ -18,6 +18,9 @@ use crate::{fragment_validation, serialize};
 
 use super::support;
 
+#[path = "fragment_props_key_tests.rs"]
+mod fragment_props_key_tests;
+
 #[test]
 fn every_returned_instance_is_rechecked_against_its_registered_schema() {
     let catalogue = support::prepared("<p>Home</p>");

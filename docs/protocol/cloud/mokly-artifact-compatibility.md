@@ -117,7 +117,7 @@ A producer version string never authorizes a different schema.
 Decision: the receiver has no `moklyVersion` floor, because the version gates
 above already answer 426 to every earlier producer: releases up to 0.16 write
 envelope 2, 0.17 writes index 8, 0.18 to 0.24 write index 9, and 0.25.0
-and 0.25.1 write index 10. A separate release floor would refuse no extra producer. The
+to 0.26.0 write index 10. A separate release floor would refuse no extra producer. The
 [content check](../mokly-upload-validation.md#catalogue-content) already checks
 each detail version, and the receiver parses no preview file. Accepting only
 the workspace version would refuse compatible published releases.
@@ -210,15 +210,15 @@ They do not validate content. The receiver checks the content, as
 
 The contract fixtures are committed golden files beside their consumer, not
 disposable generated output. `cargo xtask mokly-fixtures` regenerates them
-from the workspace build, `--check` fails on any byte or filename drift, and
-the `cloud-fixtures` suite
+from the workspace CLI build and a frozen viewer client, `--check` fails on
+any byte or filename drift, and the `cloud-fixtures` suite
 runs check mode unconditionally. Neither mode publishes a catalogue or edits the product
 catalogue. Check mode also runs one authored index Changes-count corpus
 through the Rust reader and the public `readCatalogueIndex` of the viewer.
 The rule for that corpus is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
 The [fixture procedure](./mokly-fixture-regeneration.md) defines the frozen
-sources, the fixed commits, the artifacts, the archive order and the checks.
+sources and viewer client, the fixed commits, the artifacts, the archive order and the checks.
 Preserve real producer bytes; never normalize drift to conceal a decoder
 mismatch.
 

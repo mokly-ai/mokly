@@ -8,12 +8,14 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
 import {
   addImplementationSources,
   implementationPaths as paths,
 } from "../helpers/implementation_sources.js";
 
 import { additionsCopyTest } from "./additions_copy_test.js";
+import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import {
   DESKTOP_INSPECTOR,
   EXAMINED_LEAD,
@@ -93,6 +95,7 @@ test("desktop: a component changed only where it is used says so before any comp
   await expect
     .poll(() => sentences(evidence))
     .toEqual([IMPLEMENTATION, ...EXCLUDED]);
+  await expectExcludedFiles(evidence, [sheets.theme]);
   await expect(evidence).not.toContainText("Rendered content changed.");
   expect(documents).toEqual([]);
 

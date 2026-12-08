@@ -95,7 +95,8 @@
       merge into one form state. The invalid notice can follow the same rule.
     - Preview expired uses the record of the first attempt.
   - **C.** Draw Try again of Later edit failed as a picture with no address,
-    as the removed previews draw Retry. Effort: Small.
+    as the removed previews draw their recovery, Retry until Milestone 12 of
+    `plans/smaller-catalogue-json.md` renames it Try again. Effort: Small.
     - It needs a flag of the `@mokly/ui` controls panel that draws the alert
       action as a picture. A text button without an address renders an
       enabled button, which `tests/helpers/design_rules.ts:110` rejects.

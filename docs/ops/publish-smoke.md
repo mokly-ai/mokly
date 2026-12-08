@@ -7,8 +7,8 @@ storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
 While the cloud runner's CLI floor stays at 0.25.0, the smoke publishes with
-the CLI from `npm run build`. Releases 0.25.0 and 0.25.1 write catalogue
-index 10 and get HTTP 426. After the floor rises to the first
+the CLI from `npm run build`. Releases 0.25.0, 0.25.1, and 0.26.0 write
+catalogue index 10 and get HTTP 426. After the floor rises to the first
 index 11 release, the smoke installs `@mokly/mokly@latest` in an isolated
 prefix when it meets the floor. Otherwise it uses the workspace CLI. Its other dependencies resolve to versions published at
 least an hour before the run, or before that release when it is newer. So a

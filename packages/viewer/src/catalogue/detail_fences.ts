@@ -40,8 +40,12 @@ export function detailKey(request: DetailRequest): string {
 }
 
 /**
- * Bind a detail by revision, detail id, and identity without checking content.
- * A revision mismatch runs first so a newer detail can refetch its own index.
+ * Bind a detail to its index record without checking its other content.
+ * A current family file must match the index revision, then its parent
+ * record's detail id, then the index identity, then that record's path and
+ * kind. A revision mismatch runs first so a newer detail can refetch its own
+ * index. A historical file must carry no revision and match the index
+ * identity and its removed record's path, snapshot id, detail id, and kind.
  */
 export function fenceDetail(
   index: CatalogueReadModel,

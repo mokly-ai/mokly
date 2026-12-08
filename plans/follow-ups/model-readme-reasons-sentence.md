@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:84-89`.
+- **Location:** `crates/mokly-model/README.md:89-94`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,7 +18,7 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:80-89` says what detail validation checks.
+  - `crates/mokly-model/README.md:85-94` says what detail validation checks.
     Lines 84-87 describe the optional `reasons` of each entry, and they link
     the entry details contract. Lines 87-88 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that
@@ -73,7 +73,7 @@
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     paragraph. Its option D rewords the position sentence at
-    `crates/mokly-model/README.md:82-83`, in the paragraph that starts
+    `crates/mokly-model/README.md:87-88`, in the paragraph that starts
     "Detail validation checks", whose lines 84-89 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract

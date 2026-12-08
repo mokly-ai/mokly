@@ -102,9 +102,9 @@
   - Line pointers into code that the branch above did not change. Each arrow
     leads from the pointer, as the item writes it, to the target that holds:
     - `installed-module-watch-paths.md:165`:
-      `crates/mokly-render/src/graph.rs:183` → `prepare_roots` at
-      `crates/mokly-render/src/graph.rs:227-239`, whose result the graph takes
-      as `stylesheet_roots` at line 247.
+      `crates/mokly-render/src/graph.rs:184` → `prepare_roots` at
+      `crates/mokly-render/src/graph.rs:228-240`, whose result the graph takes
+      as `stylesheet_roots` at line 248.
     - `installed-module-watch-paths.md:167-169`:
       `crates/mokly-render/src/bundle.rs:257`, line 272, and line 262 → the
       class-map pass, `bundle_styles::prepare` at
@@ -119,8 +119,8 @@
       `resolution_files` at
       `crates/mokly-render/src/stylesheet_compiler.rs:167-168` and `:175-187`.
     - `storybook-preset-outside-roots.md:113`:
-      `crates/mokly-graph/src/graph.rs:129` →
-      `crates/mokly-graph/src/graph.rs:130`.
+      `crates/mokly-graph/src/graph.rs:130` →
+      `crates/mokly-graph/src/graph.rs:131`.
     - `encoded-marker-tokens.md:6` and line 29: `marker-tokens.ts:13-27` →
       `checkMarkerTokens` at
       `packages/mokly/src/sidecar/marker-tokens.ts:15-29`.
@@ -268,6 +268,9 @@
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
     item. Neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

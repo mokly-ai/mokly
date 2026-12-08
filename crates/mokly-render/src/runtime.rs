@@ -28,6 +28,7 @@ use crate::edit_plans::Records;
 use crate::leases::{BundleLeases, ContextLease, PreparedLease};
 use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
+use crate::runtime_base::RenderCacheMode;
 use crate::side;
 use crate::side::{BaseSide, SideInputs};
 use crate::stylesheet_store::StylesheetCache;
@@ -55,6 +56,7 @@ pub struct Runtime {
     pub bundle_capture: BundleCapture,
     /// Shared byte-bounded render cache.
     pub cache: Arc<dyn RenderCache>,
+    pub(crate) render_cache_mode: RenderCacheMode,
     /// Worker scheduler supplied by the composition root.
     pub workers: Arc<dyn RenderWorkers>,
     /// Current Mokly package version.
@@ -161,43 +163,12 @@ impl Runtime {
         )
     }
 
-    /// The runtime of one base preparation over `tree`. It shares the dependency reader, physical
-    /// inputs, sidecar pool, render cache, workers, and style memo of this runtime. It starts its
-    /// own stores and reads the original head's stylesheet store only through a weak reference.
-    /// It records whether this runtime is a Serve head.
-    pub fn for_base(
-        &self,
-        tree: Arc<dyn SourceTree>,
-        version: String,
-        base: Option<Arc<BaseSide>>,
-    ) -> Self {
-        let mut runtime = Self::assemble(
-            tree,
-            self.dependency_tree.clone(),
-            self.physical_inputs.clone(),
-            self.pool.clone(),
-            self.cache.clone(),
-            self.workers.clone(),
-            version,
-            base,
-            self.style_references.clone(),
-        );
-        runtime.document_store = self.document_store.clone();
-        runtime.from_serve_head = self.serve_head();
-        runtime.watch_stylesheets = false;
-        runtime.head_styles = Some(match &self.head_styles {
-            Some(head) => head.clone(),
-            None => Arc::downgrade(&self.styles),
-        });
-        runtime
-    }
-
     /// Every field of a runtime, so that each constructor passes the style memo.
     #[expect(
         clippy::too_many_arguments,
         reason = "each constructor passes the shared services and the style memo explicitly"
     )]
-    fn assemble(
+    pub(crate) fn assemble(
         tree: Arc<dyn SourceTree>,
         dependency_tree: Arc<dyn SourceTree>,
         physical_inputs: Arc<dyn PhysicalInputs>,
@@ -217,6 +188,7 @@ impl Runtime {
             pool,
             bundle_capture: BundleCapture::Full,
             cache,
+            render_cache_mode: RenderCacheMode::Shared,
             workers,
             version,
             watch_stylesheets: false,

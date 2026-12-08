@@ -147,7 +147,7 @@ token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
 which can resolve the unregistered unscoped `mokly` name. A fixed release pin
 and the workspace CLI were rejected for this fallback. It must use the newest
 published release.
-The CLI floor is 0.25.0. Releases 0.25.0 and 0.25.1 write index 10, which
+The CLI floor is 0.25.0. Releases 0.25.0, 0.25.1, and 0.26.0 write index 10, which
 the [receiver refuses](./mokly-artifact-compatibility.md#version-boundary).
 The toolchain gate requires the workspace version to meet the floor, so the
 floor rises after the first index 11 release ships.

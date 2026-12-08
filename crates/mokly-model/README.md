@@ -1,5 +1,7 @@
 # mokly-model
 
+Status: The detail readers still make one copy of a record for each reference and check each copy, and they return one `EntryDetail` value for each entry. The receiver example below shows that current API. The result that keeps the record table and the head once, and checks each record once, waits for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
+
 `mokly-model` owns pure data contracts for the Mokly Rust core. Use it when a
 crate must encode canonical JSON, validate props, or share types with the
 React viewer. Every other core crate that writes or reads a public shape
@@ -68,8 +70,11 @@ Their readers gate the version before decoding payload fields.
 `EntryDetailV5` is one detail file: the family file of a current parent entry
 and its variants, or the historical file of one removed entry. The file's head
 holds the shared fields once, `records` holds the distinct usage records, and
-each view names its records by table position. The detail readers return the
-entries of a file in file order as `EntryDetail` values.
+each view names its records by table position. The detail readers return one
+result for each file, with its entries in file order. The result keeps the
+record table and the head of the file once. It gives the records of a view
+only when a caller reads that view. The readers check each table record once,
+so their memory and their work stay in proportion to the file.
 The head of a screen or component file carries `controlOrder`. It lists every
 editable key once, in declaration order, independently of canonical object keys.
 Detail validation checks that list against the controls of the same file.
@@ -290,7 +295,8 @@ with the `test-support` feature in their dev-dependencies.
   `deployment`, `detail`, and `live`, which gate the format number before
   they decode a payload. `index_lenient` and `detail_lenient` provide the
   receiver's additive-field readers with privacy checks. Both detail readers
-  return the decoded entries of a file.
+  return one result for each file, which keeps its record table and its head
+  once and gives the records of a view when a caller reads that view.
 - [`src/nullable.rs`](./src/nullable.rs) defines `Nullable`, a required public
   field whose value can be null, such as `comparisonUrl`. Every decoder
   rejects its absence, and TypeScript declares it as `T | null`.

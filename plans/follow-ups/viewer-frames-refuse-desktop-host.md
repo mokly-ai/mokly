@@ -44,7 +44,7 @@
   the `.deb` or integrate the AppImage so the handoff reaches the shell.
   - After the cloud probe deploy and while production still serves index
     10, use desktop 0.5.0. Open the smoke catalogue and an existing
-    publication from Mokly 0.25.0 or 0.25.1. Check that the Desktop and
+    publication from Mokly 0.25.0, 0.25.1, or 0.26.0. Check that the Desktop and
     Mobile frames of the Welcome screen show their content. An older
     smoke catalogue needs a new publish only if its index is unsupported.
     Record the date, shell version, platform, publications and result.

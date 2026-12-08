@@ -104,6 +104,15 @@
     fails while a Serve fixture starts, the fixture drops the error today. That
     item keeps it and the directory. Neither waits for the other.
   - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
-- **Recommendation:** A. B shipped on 2026-11-26, so A is the only option left that fixes the failure, and it starts when a teardown failure names its exit code and signal. It still needs a reproducible failure or a named source. Until 2026-11-26 the recommendation was B, because the 21 clean runs of 2026-11-19 gave no failure to study. Before those runs it was A.
-- **Action:** fix after merge, apply A when a CI failure of the global teardown gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
+  - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): both items copy the browser total of `scripts/verification/ci-shards.json`. A change of that total makes the sentence of option A here wrong, and only a hand edit corrects it. That item removes the copies from the docs, and it does not reach this item. Neither item waits for the other.
+- **Recommendation:** A. The initial recommendation was A. The 21 clean
+  repetitions of 2026-11-19 gave no failure to study, so the recommendation
+  changed to B to capture the exit code and signal in CI. The user chose B on
+  2026-11-26, and `calummoore/ci-speed-flaky-decisions-a` applied it. B
+  shipped on 2026-11-26, so A is the only option left that fixes the failure.
+  It starts when a teardown failure names its exit code and signal. It still
+  needs a reproducible failure or a named source.
+- **Action:** fix after merge, apply A when a CI failure of the global teardown
+  gives the exit code and the signal, because the user chose B on 2026-11-26 to
+  get that evidence first.
 - **Applied:** On 2026-11-26, `tests/browser/hosts.ts` started to name the exit code and the signal in the error, for example `Example Serve did not stop cleanly, exit code 1, signal null:`. `tests/browser_host_parent_death.test.ts` checks that text. A SIGKILL from the 10-second stop guard of `scripts/verification/serve-process.mjs` shows as `signal SIGKILL`.

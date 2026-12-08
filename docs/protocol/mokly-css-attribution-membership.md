@@ -47,8 +47,8 @@ analysis fills it.
   before nesting substitution. A selector-less at-rule's record carries the
   at-rule name and its prelude. An excluded stylesheet's record and a
   whole-stylesheet parse failure's record carry an empty `selector`.
-- `status` is `matched` when the selector matched an element on either side
-  after ignored regions are removed, `unresolved` for a kept construct, a
+- `status` is `matched` when the selector matched an element outside ignored
+  content on either side, `unresolved` for a kept construct, a
   parse failure, or an analysis failure, and `excluded` on the one record of
   a stylesheet whose changed rules all match nothing. For one selector of one
   rule on one view, `unresolved` takes precedence over `matched`.

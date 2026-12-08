@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Compact search:** the search row that opens over the whole viewer top bar at a viewer width of 560px or less. The other parts of the bar, each host slot included, stay mounted and laid out under it.
-- **Background:** `docs/protocol/mokly-viewer.md:193-194` requires the covered parts to stay mounted. The open search covers them with an absolute layer, but they stay in the tab order. In the cloud app, the host's end slot holds More on a narrow viewer.
+- **Background:** `docs/protocol/mokly-viewer.md:187-188` requires the covered parts to stay mounted. The open search covers them with an absolute layer, but they stay in the tab order. In the cloud app, the host's end slot holds More on a narrow viewer.
 - **Problem:** While the compact search is open, Tab from Close search moves focus to the covered end-slot control, More in the cloud, and Shift+Tab from the field moves focus to the covered centre slot. Focus then lands on a control that the search layer hides, which WCAG 2.2 success criterion 2.4.11, Focus Not Obscured, rules out. Read from the markup and the CSS, not checked with a screen reader.
 - **Impact if no action:** A keyboard reader loses sight of the focused control while the compact search is open.
 - **Root question:** How does focus stay on visible controls while the compact search covers the bar?

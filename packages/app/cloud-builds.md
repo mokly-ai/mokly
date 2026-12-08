@@ -5,14 +5,20 @@ This is the cloud builds guide for the [App package](./README.md).
 `/:workspace/:project/builds/:buildId` shows one build's card in the viewer
 stage, as [Viewer builds](../../docs/protocol/cloud/viewer-builds.md) defines.
 `src/data/builds.ts` holds the five build operations. `useBuildWatch` follows
-the build through `build-follow.ts`: the first read, then the build and its log
-every three seconds while the build works or its log is incomplete and the tab
-is visible; a failed poll changes nothing on screen. A build read applies only
-if it started after the last write answer the card applied, such as Cancel's,
-and neither a read nor a write answer moves a finished build back to queued or
-running. `build-log.ts` keeps the windows it has read, replaces an older
-attempt's output, keeps no more output after the head than Mokly keeps, and
-turns chunks into output lines.
+the build through `build-follow.ts`. After the first read, the card reads the
+build and its log while the build works or its log is incomplete. A card for
+a reader with member access subscribes to the [live channel](../../docs/protocol/cloud/live-channel.md#shutdown-and-reconnect).
+The card reads on each `build` or `build-log` notice for its build and on
+each `resync`. A hidden tab pauses reads. The card reads when the tab becomes
+visible and again on the resync from a reopened socket. It polls every three
+seconds with the socket down and every 30 seconds with it up. A failed poll
+keeps the current card and output.
+
+A build read applies only if it started after the last write answer the card
+applied, such as Cancel's, and neither a read nor a write answer moves a
+finished build back to queued or running. `build-log.ts` keeps the windows it
+has read, replaces an older attempt's output, keeps no more output after the
+head than Mokly keeps, and turns chunks into output lines.
 
 A reference with no ready publication chooses its stage in the order
 `reference-stage.ts` gives: a queued or running build for every plan, then a
@@ -92,9 +98,10 @@ for one project, with bodies typed by the generated client:
 it as the worker would, `build-answers.ts` answers each operation from it, and
 `build-routes.ts` routes one project's requests to those answers. Every other
 read and write reaches the real API, and a project that cannot build is
-tested against it unchanged. Tests change the double between polls and the
-card follows on its next read, and `holdBuildReads` keeps a build read waiting
-so it can answer after a write. `src/_tests_/build-refusals.ts` drives a
+tested against it unchanged. The fixture closes the project's socket before
+it opens, so the card reads changes to the double on its three-second poll.
+`holdBuildReads` keeps a build read waiting so it can answer after a write.
+`src/_tests_/build-refusals.ts` drives a
 refused Try again and measures, in the page, where the refusal, the control,
 the guide and Details sit in the build card or the publishing card and what
 outline a focused title draws, for the desktop specs and the 390px, 320px and
@@ -126,7 +133,8 @@ to compile until a phone state shows it. The states are in
 the ordinary API for the test-only `fake-build-api` example of `mkc-api`. The
 example listens at the same origin, on the same database schema and blob
 store. The recorded GitHub, the Stripe double and the catalogue server keep
-running. `replaceApi` in `api-server.ts` makes each swap. The spec restores the
+running. `replaceApi` in `api-server.ts` makes each swap with the run's settings
+from `api-environment.ts`. The spec restores the
 ordinary API in a `finally` block, so a failed assertion also restores it.
 
 The example has builds configured. It composes the real API with the fake
@@ -139,3 +147,17 @@ The spec requests a build in the App. While the upload waits, the spec checks
 the running build without a sleep. It then releases the upload and follows the
 card to published through the real build and log reads. Last, it opens the
 published catalogue. The spec routes no build operation.
+
+### Key Code
+
+- `src/data/builds.ts` — the five build operations: `listHistory`, `getBuild`, `listBuildLog`, `requestBuild` and `cancelBuild`.
+- `src/data/live-client.ts` shares one socket per project with active subscribers. It delivers notices, connection state and resync. It uses `src/data/live-reconnect.ts` to track when the socket can reopen. A subscriber can set `background: true` to keep the connection in a hidden tab.
+- `src/data/project-reads.ts` reports successful project reads from the shared API client. The live client uses these reads to resume retries after a refusal.
+- `src/viewer/build-log.ts` keeps the log windows. `src/viewer/build-follow.ts` orders reads and writes. `src/viewer/build-watch.ts` attaches the card to the project live client. `src/viewer/build-poll.ts` owns the poll intervals and schedules reads from timers, tab visibility, notices and resync.
+- `src/viewer/build-card.tsx`, `src/viewer/build-stage.tsx` and `src/viewer/publish-card.tsx` — the build card and its one action, the owner's action as a placeholder while a plan refusal's workspace read runs (`awaitsOwnerAction`), the build address's read, unknown and unreadable states, and the publishing card; `build-copy.ts` holds every sentence they say.
+- `src/viewer/build-action.ts` and `src/viewer/build-state.ts` — the pure choice of the build card's one action, and the pure step and row rules.
+- `src/viewer/reference-stage.ts` — the stage order of a reference with nothing ready; `stage-view-decision.ts` gives a plan-refused open pull request the Team card a branch gets.
+- `src/viewer/build-request.ts` and `src/viewer/build-target.ts` — the request that opens the build it starts, and where its answer leads.
+- `src/viewer/request-controls.ts` — every control that sends a build request, with its label after a refusal.
+- `src/viewer/control-guide.tsx` and `src/viewer/fork-card.tsx` — the shared control with its guide, and the fork card.
+- `src/viewer/workspace-role.ts` — the one workspace-role rule that the empty stage's plan card and a build card's plan refusal both read: nothing owner-specific while the read runs, `not-found` as not an owner, and any other failure as the workspace's own Try again.

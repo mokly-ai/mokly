@@ -35,10 +35,15 @@
   - CSS: `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`.
   - The deleted item [`plans/follow-ups/app-readme-passes-300-lines.md`](https://github.com/mokly-ai/mokly/blob/4eb342907e52dced1a8ad696ca2096de02227460/plans/follow-ups/app-readme-passes-300-lines.md) was a case too. On 2026-11-20, #407 moved the long topics of `packages/app/README.md` to linked pages beside it. By 2026-11-25 the README passed 300 lines again. At `cf50a84bd` it has 316 lines, and no open item covers it.
 - **Related:** The list below gives the links.
-  - The five open Markdown items under Previous examples are current cases of the class. `mockups-readme-passes-300-lines.md`, `site-readme-passes-300-lines.md` and `viewer-readme-passes-300-lines.md` name this item as their shared wider fix.
+  - At the 2026-11-17 check, the three open Markdown items under Previous
+    examples were current cases of the class. By the 2026-12-02 check, five
+    open Markdown items were current cases. `mockups-readme-passes-300-lines.md`,
+    `site-readme-passes-300-lines.md` and `viewer-readme-passes-300-lines.md`
+    name this item as their shared wider fix.
   - `plans/follow-ups/operator-docs-pass-300-lines.md` records four long operator docs, `xtask/README.md` and the root `README.md`. Its action is fix after merge: split each of them under the split limit of the always-on rules. Option B here would report such a file in the change that grows it.
   - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: a shared wider fix. Its option C counts on this item for a length check of changed CSS files. Option C here holds that check, and B does not.
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same kind of rule. It records the user choice of 2026-10-20 that dropped a 250-line warning for protocol docs.
+  - `plans/follow-ups/active-plans-pass-300-lines.md` records two active plans past 300 lines. The count of this item leaves out `plans/`, and option B here gives a plan no limit. If B also gives a plan a limit, its check reports a plan that grows past it.
   - [`plans/follow-ups/viewer-stage-mockup-passes-300-lines.md`](https://github.com/mokly-ai/mokly-cloud/blob/164d73db2601d451392a3bfb13b0f918345807b6/plans/follow-ups/viewer-stage-mockup-passes-300-lines.md), a long source file of the old cloud repository. The changed-file length audit now covers that class.
 - **Recommendation:** B. It reports a long doc in the change that grows it, and long docs are the case that reviews keep finding. C best protects the codebase, at the cost of an exclusion list for golden and generated files.
 - **Action:** ask the user, because B adds a new gate rule, and the always-on rules leave each new gate to the user.

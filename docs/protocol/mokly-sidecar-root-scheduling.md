@@ -32,6 +32,16 @@ eager request. Rejected: a wait for another process, because base work would
 then run on one process fewer. With two sidecars, the sidecar calls of base
 capture could take twice as long.
 
+## View Pass Reads
+
+While the [view pass](./mokly-build-pass.md#slot-read-limits) of `build` or
+`publish` runs, its slot read limits bound the reads of each root. The pool
+holds no limit for each root. A read takes a process under the rules of this
+page. So it replaces an idle process of the other root only when no process of
+its own root is idle, no slot is empty, and the pool has no room for a slot.
+At a read capacity of one, a process changes root only when the read passes
+to the other side. Above one, processes move only to the side with reads left.
+
 ## Background Return
 
 After Serve publishes the result of a Changes classification, also an

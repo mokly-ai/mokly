@@ -5,18 +5,24 @@ use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
+use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_index;
+use mokly_compare::projection_workspace::WorkspaceProjection;
 use mokly_graph::policy::{FilePolicy, PublicPolicy};
 use mokly_graph::types::RenderGeneration;
 use mokly_model::deployment::DeploymentFileV1;
 use mokly_model::namespace;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::projection::{self, Publication, ViewKey};
+use mokly_model::public_metadata::ChangesStatus;
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::{projection_usage, shell, versions};
 use mokly_source_interface::error::SourceError;
 
-use crate::changes::{ChangeState, PublicationInput};
-use crate::error::{Error, Result};
+use crate::assembly_pass::{PassChanges, ViewOutput, WrittenViews};
+use crate::changes::PublicationInput;
+use crate::comparison_pass_files::BeforeFiles;
+use crate::error::{Error, InternalError, Result};
 use crate::fingerprint::{InputTree, source};
 use crate::identity;
 use crate::stage_writer::StageWriter;
@@ -32,8 +38,6 @@ pub struct Assembly<'a> {
     pub config_path: String,
     /// Exact built package inventory.
     pub viewer: Vec<File>,
-    /// The exact comparison state retained by the command.
-    pub changes: &'a dyn ChangeState,
     /// Publication identity, excluded from browser identity.
     pub publication: Option<PublicationInput>,
     /// Receive file-size warnings through the command's warning path.
@@ -43,8 +47,20 @@ pub struct Assembly<'a> {
 /// Non-pure output assembly boundary, consumed through dyn at the command root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = AssemblerMock))]
 pub trait Assembler: Send + Sync {
-    /// Write documents and closure to the stage without reading prior output.
-    fn assemble(&self, input: Assembly<'_>, writer: StageWriter) -> Result<Artifact>;
+    /// Write a head-only build. A base ref is present when Changes is unavailable.
+    fn assemble(
+        &self,
+        input: Assembly<'_>,
+        writer: StageWriter,
+        unavailable_base: Option<&str>,
+    ) -> Result<Artifact>;
+    /// Finish a stage whose views have already written their documents.
+    fn assemble_pass(
+        &self,
+        input: Assembly<'_>,
+        views: ViewOutput,
+        changes: PassChanges<'_>,
+    ) -> Result<Artifact>;
 }
 
 /// Graph-driven writer. Source reads use the generation's captured source boundary.
@@ -55,7 +71,63 @@ pub struct CatalogueAssembler {
 
 impl Assembler for CatalogueAssembler {
     #[tracing::instrument(name = "output.stage", skip_all, err)]
-    fn assemble(&self, input: Assembly<'_>, mut writer: StageWriter) -> Result<Artifact> {
+    fn assemble(
+        &self,
+        input: Assembly<'_>,
+        writer: StageWriter,
+        unavailable_base: Option<&str>,
+    ) -> Result<Artifact> {
+        self.write(
+            input,
+            writer,
+            Documents {
+                usage: None,
+                base: unavailable_base,
+                comparison: None,
+            },
+        )
+    }
+
+    #[tracing::instrument(name = "output.stage", skip_all, err)]
+    fn assemble_pass(
+        &self,
+        input: Assembly<'_>,
+        views: ViewOutput,
+        changes: PassChanges<'_>,
+    ) -> Result<Artifact> {
+        let (writer, WrittenViews { usage, before }) = views.finish();
+        let (base, comparison) = match changes {
+            PassChanges::Ready(result) => (
+                result.snapshot.base_ref.as_str(),
+                Some((result, before.ok_or(InternalError::IncompleteDocuments)?)),
+            ),
+            PassChanges::Unavailable(base) => (base, None),
+        };
+        self.write(
+            input,
+            writer,
+            Documents {
+                usage: Some(usage),
+                base: Some(base),
+                comparison,
+            },
+        )
+    }
+}
+
+struct Documents<'a> {
+    usage: Option<BTreeMap<String, CatalogueUsage>>,
+    base: Option<&'a str>,
+    comparison: Option<(&'a ComparisonResult, BeforeFiles)>,
+}
+
+impl CatalogueAssembler {
+    fn write(
+        &self,
+        input: Assembly<'_>,
+        mut writer: StageWriter,
+        documents: Documents<'_>,
+    ) -> Result<Artifact> {
         let model = &input.generation.catalogue().model;
         if model.entries.is_empty() {
             return Err(Error::Empty);
@@ -70,12 +142,18 @@ impl Assembler for CatalogueAssembler {
                 key: plan.key.0.clone(),
             });
         }
+        let changes = documents.comparison.as_ref().map(|(result, _)| *result);
+        let changes_status = match (changes, documents.base) {
+            (Some(_), _) => ChangesStatus::Ready,
+            (None, Some(_)) => ChangesStatus::Unavailable,
+            (None, None) => ChangesStatus::Disabled,
+        };
         let state = Publication {
             config_path: input.config_path.clone(),
             deployment_id: "0".repeat(64),
             revision: 0,
-            changes_status: input.changes.status(),
-            base: input.changes.base().map(str::to_owned),
+            changes_status,
+            base: documents.base.map(str::to_owned),
             live_generation: None,
         };
         let mut index =
@@ -91,7 +169,11 @@ impl Assembler for CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        assembly_views::write(input.generation, &mut details, &mut writer)?;
+        if let Some(mut usage) = documents.usage {
+            assembly_views::apply_staged_usage(input.generation, &mut details, &mut usage)?;
+        } else {
+            assembly_views::write(input.generation, &mut details, &writer)?;
+        }
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;
             let path = namespace::generated(&route);
@@ -149,25 +231,36 @@ impl Assembler for CatalogueAssembler {
                 detail.workspace = Some(workspace);
             }
         }
-        if let Some(changes) = input.changes.ready() {
+        if let Some((changes, before)) = documents.comparison {
             projection_index::apply(&mut index, changes);
-            comparison_details::current(&mut details, changes, writer.cancellation().as_ref())?;
-            comparison_output::append(
-                changes,
-                &mut index,
+            comparison_details::project(
                 &mut details,
-                &mut writer,
-                &stub,
-                &input.config_path,
-                &input.viewer,
+                changes,
+                WorkspaceProjection::with_before_usage(changes, &before.usage),
+                writer.cancellation().as_ref(),
             )?;
+            comparison_output::Output {
+                index: &mut index,
+                current_details: &mut details,
+                stage: &mut writer,
+                stub: &stub,
+                config_path: &input.config_path,
+                viewer: &input.viewer,
+            }
+            .append(changes, before)?;
         }
         let metadata = input
             .publication
             .as_ref()
-            .map(|publication| publication.metadata(input.changes))
+            .map(|publication| publication.metadata(changes))
             .transpose()?;
-        identity::finalize(&mut index, &details, &mut writer, input.warnings)?;
+        identity::finalize(
+            &mut index,
+            &details,
+            &mut writer,
+            input.generation,
+            input.warnings,
+        )?;
         writer.write(
             &namespace::viewer("deployment.json"),
             &identity::json(&DeploymentFileV1 {

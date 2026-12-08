@@ -1,5 +1,7 @@
 # Removed Content Previews
 
+Status: The label Try again of the “Previous version unavailable” state, in place of Retry, and the focus after it wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
+
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the
@@ -65,9 +67,12 @@ and in a static build alike. Ordinary browsing, All/Changes filtering,
 search, navigation, and revision updates never request historical bytes.
 While the request runs, the canvas holds “Loading previous version…” in place
 of the section. A failure shows “Previous version unavailable” there, with
-“The previous version could not be loaded.” and Retry, which requests the
-preview again. The catalogue, the right panel, and the compact layout's entry
-bar with the Removed status stay usable. Current bytes, current fragments, or
+“The previous version could not be loaded.” and Try again, which requests the
+preview again and moves focus under the [recovery focus
+rule](./mokly-viewer.md#package-and-props). Decision: one label for every
+recovery of the shell; Retry was rejected, because a removed screen's stage
+and its head repeat one load. The catalogue, the right panel, and the compact
+layout's entry bar with the Removed status stay usable. Current bytes, current fragments, or
 invented content never stand in for missing history. A build without Changes
 has no removed entries and therefore no previews.
 
@@ -179,7 +184,7 @@ bytes). MIME parameters are allowed. Count the body instead of trusting
 `Content-Length`; cancellation stops that read. Any other redirect or an
 origin change fails the URL check. A fetch, validation, read, parse, or
 presentation failure renders the “Previous version unavailable” state with
-Retry. Cancellation after unmount or replacement is silent, and late work
+Try again. Cancellation after unmount or replacement is silent, and late work
 cannot change the replacement stage.
 
 Parse the body as an inert HTML document. Preserve document-level comments

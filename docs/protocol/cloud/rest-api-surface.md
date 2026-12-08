@@ -57,6 +57,9 @@ The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and
 [REST catalogue](./rest-api.md#reason-catalogue) describe them.
 
+`GET /v1/live/projects/{projectId}` upgrades to a WebSocket for a signed-in
+member and answers 101. [Live channel](./live-channel.md)
+
 The running router's methods, paths and operation IDs match the generated
 document exactly, as [Contract source](./rest-api.md#contract-source) requires.
 Every documented operation has one unique operation ID.
@@ -144,7 +147,7 @@ and the old record stays as expired history. See
 
 An unsupported artifact version returns HTTP 426 with the
 `upload-unsupported-version` reason and omitted `data`. Its fixed message is
-**Update Mokly to a release newer than 0.25.1, then publish again.** It names
+**Update Mokly to a release newer than 0.26.0, then publish again.** It names
 the last release that the receiver refuses. The artifact kind
 and the received version appear in internal diagnostics and logs, never in
 the response text or `data`. There is no per-artifact response message.

@@ -10,6 +10,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
 
 import {
+  expectEvidenceFiles,
+  openStylesheetCards,
+  type EvidenceFile,
+} from "./comparison_evidence_cards.js";
+import {
   FILES_LEAD,
   MATCHED_LEAD,
   OUTSIDE_LEAD,
@@ -48,24 +53,19 @@ function comparisonRequests(page: Page): { count: number } {
   return seen;
 }
 
-/**
- * Every fact in Details: the section's own sentences, then each changed file
- * with its nested sentences and styles.
- */
-function facts(evidence: Locator) {
-  return evidence.evaluate((panel) => ({
-    sentences: [...panel.querySelectorAll(":scope > p")].map(
-      (sentence) => sentence.textContent?.trim() ?? "",
-    ),
-    files: [
-      ...(panel.querySelector(".mbk-evidence-files")?.children ?? []),
-    ].map((item) => [
-      item.firstChild?.textContent?.trim() ?? "",
-      [...item.querySelectorAll(":scope > p, :scope > ul code")].map(
-        (part) => part.textContent?.trim() ?? "",
+async function expectFacts(
+  evidence: Locator,
+  sentences: readonly string[],
+  files: readonly EvidenceFile[],
+): Promise<void> {
+  await expect
+    .poll(async () =>
+      (await evidence.locator(":scope > p").allTextContents()).map((text) =>
+        text.trim(),
       ),
-    ]),
-  }));
+    )
+    .toEqual(sentences);
+  await expectEvidenceFiles(evidence, files);
 }
 
 test("Current, a loaded comparison and Changes show the same facts once", async ({
@@ -78,15 +78,14 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
   // The Changes tab holds the details, whose Compared rail names the branch
   // point in place of their sentence.
   const evidence = await openChangesEvidence(page);
-  const expected = {
-    sentences: [MATERIAL, FILES_LEAD, "Changed component: Card"],
-    files: [
-      [sheets.changed, [UNRESOLVED_LEAD, ":root"]],
-      [sheets.theme, [OUTSIDE_LEAD, ".accent"]],
-    ],
-  };
+  const sentences = [MATERIAL, FILES_LEAD, "Changed component: Card"];
+  const files: EvidenceFile[] = [
+    [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
+    [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
+  ];
   // The detail's reasons arrive before any comparison is requested.
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await openStylesheetCards(evidence, 2);
+  await expectFacts(evidence, sentences, files);
   expect(requests.count).toBe(0);
 
   // Side by side compares one frame, whose two versions stand side by side.
@@ -98,7 +97,7 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
     "Mobile · Dark · Screen changed",
   ]);
   expect(requests.count).toBeGreaterThan(0);
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await expectFacts(evidence, sentences, files);
   for (const once of [MATERIAL, OUTSIDE_LEAD, "Comparison details"])
     await expect(evidence.getByText(once, { exact: true })).toHaveCount(1);
 
@@ -107,14 +106,14 @@ test("Current, a loaded comparison and Changes show the same facts once", async 
     "aria-pressed",
     "true",
   );
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await expectFacts(evidence, sentences, files);
 
   const included = changesPaths(await comparisonIndex(request, baseURL));
   await chooseFilter(page, "changed");
   await expect(
     page.locator('button[data-filter="changed"] .mbk-nav-filter-count'),
   ).toHaveText(String(included.length));
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await expectFacts(evidence, sentences, files);
 });
 
 test("classification evidence arrives first and survives the comparison", async ({
@@ -123,12 +122,9 @@ test("classification evidence arrives first and survives the comparison", async 
   const requests = comparisonRequests(page);
   await page.goto(`/view/${comparisonPaths.mobileOnlyChange}/`);
   const evidence = await openChangesEvidence(page);
-  const expected = {
-    sentences: [FILES_LEAD],
-    files: [[sheets.compact, [MATCHED_LEAD, ".auth"]]],
-  };
-  await expect.poll(() => facts(evidence)).toEqual(expected);
-  await expect(evidence.locator("code.mbk-code")).toHaveText([".auth"]);
+  const files: EvidenceFile[] = [[sheets.compact, [[MATCHED_LEAD, [".auth"]]]]];
+  await openStylesheetCards(evidence, 1);
+  await expectFacts(evidence, [FILES_LEAD], files);
   expect(requests.count).toBe(0);
 
   const response = page.waitForResponse(
@@ -145,13 +141,11 @@ test("classification evidence arrives first and survives the comparison", async 
     "Desktop · Dark · No changes to this screen",
     "Mobile · Dark · Styles this screen uses changed",
   ]);
-  await expect(evidence.locator("code.mbk-code")).toHaveText([".auth"]);
   await expect(
     evidence.getByText("Comparison details", { exact: true }),
   ).toHaveCount(1);
   await expect(evidence).not.toContainText("Shared component changes");
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await expectFacts(evidence, [FILES_LEAD], files);
   await modeButton(page, "Current").click();
-  await expect(evidence.locator("code.mbk-code")).toHaveText([".auth"]);
-  await expect.poll(() => facts(evidence)).toEqual(expected);
+  await expectFacts(evidence, [FILES_LEAD], files);
 });

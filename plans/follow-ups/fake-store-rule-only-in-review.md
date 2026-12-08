@@ -137,12 +137,12 @@
 - **Wider fix:** C. One text for authors and reviewers prevents this class of
   gap for each weak-test criterion.
 - **Previous examples:**
-  - `crates/mokly-graph/src/_tests_/validation_cache_tests.rs:49` to line 92
+  - `crates/mokly-graph/src/_tests_/validation_cache_tests.rs:50` to line 93
     puts a `BTreeMap` behind `RenderCacheMock::get` and
     `RenderCacheMock::insert`. Its last change is commit `940ddd742` of
     2026-11-20, "fix(render): invalidate stylesheets when resolver inputs
     change (#384)". The file came from commit `d935e6a66` of 2026-10-25.
-  - `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs:23` to line 52
+  - `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs:24` to line 54
     puts a `BTreeMap` behind `RenderCacheMock::contains`, `get`, and `insert`.
     The test clears the map to stand for an eviction. The file came from commit
     `77021d88c` of 2026-11-21, "perf(changes): integrate miss-first base capture

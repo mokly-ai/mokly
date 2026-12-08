@@ -26,5 +26,7 @@
 - **Left out:** None.
 - **Wider fix:** C.
 - **Previous examples:** `f08d02dfb` "refactor(viewer): remove the viewer's leftover layers (#281)".
+- **Related:**
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same recovery. Its option C changes the props of the failed start of `ControlsPanel` to one package recovery action. B and C here keep the focus of that recovery. Neither item waits for the other.
 - **Recommendation:** B.
 - **Action:** fix after merge.

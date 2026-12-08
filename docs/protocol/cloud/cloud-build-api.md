@@ -107,7 +107,8 @@ and application fixtures use the typed boolean.
 ## getBuild
 
 Returns the `Build` with its stored pull request context. Responses are
-`no-store`; the application polls it with the log while the build is active.
+`no-store`; the application reads it with the log while the build is active,
+as [Live notices](#live-notices) says.
 
 ## listBuildLog
 
@@ -150,6 +151,37 @@ otherwise. Invalid `after` or `limit` values are
 Decision: `text` keeps a lone carriage return. Rejected: turning it into a
 newline, because each redraw of a progress line then becomes a line of its
 own, and one git fetch can write about 400 redraws.
+
+## Live Notices
+
+Builds send two [notice kinds](./live-channel.md#notices) to the live sockets
+of their project. The `id` of both kinds is the build ID.
+
+| Kind        | Sent on                                                                                                                             | `sequence`               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `build`     | An insert into `builds`, or a change to a build row column that [`Build`](#build-shapes) shows or to the stored log completion flag | The row's `log_sequence` |
+| `build-log` | An insert into `build_log_chunks`                                                                                                   | The chunk's `sequence`   |
+
+An update that moves a build with a pull request to another repository also
+sends a `build` notice, because the read finds `pullRequest` there.
+A lease renewal changes only lease fields, so it sends no `build` notice.
+The log counters that a log append updates, such as `log_sequence` and
+`log_bytes`, are not fields of `Build`. So a log append sends only its
+`build-log` notices, which cover it. Only members hold a live socket, so build
+notices reach only the readers that the build reads admit.
+
+`pullRequest` and `canCancel` also take values from other records. The read
+takes the title and author of `pullRequest`, and the repository name in its
+`url`, from the stored pull request and repository. `canCancel` depends on the
+caller's effective project role. A change to those records or that role sends
+no `build` notice. A reader sees such a change only on its next read, as
+[Notices](./live-channel.md#notices) says.
+
+A reader keeps reading a build and its log until the log is `complete`, as
+[listBuildLog](#listbuildlog) says. While it does, it reads `getBuild` and the
+log window after its last sequence on each notice of that build. It also polls
+both reads: every 3 seconds while it has no open live socket, and every 30
+seconds while it has one, as a safety net.
 
 ## requestBuild
 

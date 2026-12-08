@@ -103,6 +103,7 @@ fn ready_build_writes_no_comparison_files_when_no_row_compares() {
         UNMODIFIED
     );
     assert_eq!(build.before_reads, Vec::<String>::new());
+    assert_eq!(build.writes.reads, Vec::<String>::new());
 
     assert_declared_page_move_leaves_generation_empty();
 }
@@ -134,6 +135,11 @@ fn assert_declared_page_move_leaves_generation_empty() {
     assert_eq!(files, Vec::<&str>::new(), "declared page move");
     assert_eq!(
         build.before_reads,
+        Vec::<String>::new(),
+        "declared page move"
+    );
+    assert_eq!(
+        build.writes.reads,
         Vec::<String>::new(),
         "declared page move"
     );

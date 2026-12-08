@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-02, from the report of the implementing agent of the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem outside the scope.
-- **Location:** `docs/protocol/mokly-comparison-serving.md:20-21`, `crates/mokly-server/src/changes_execution.rs:143-154`, `crates/mokly-static/src/stage_writer.rs:175-197`, and `crates/mokly-static/src/identity.rs:69-73`.
-- **Reason:** The sentence came with #224 on 2026-10-29, and Serve named its generations in another way already then, so a separate docs branch fixes the sentence.
+- **Added:** 2026-12-02, from the report of the implementing agent of the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem outside the scope. Updated on 2026-12-08, after the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a` found that `deb0bcc13` had removed the quoted sentence and moved the cited lines.
+- **Location:** `docs/protocol/mokly-comparison-serving.md:26-31`, in "Generation And Serving", and `docs/protocol/mokly-export-browser.md:50-60`, in "Deployment Identity". `crates/mokly-server/src/changes_execution.rs:143-154` (`prepare`), `crates/mokly-static/src/stage_writer.rs:250-273` (`PendingComparison::finish`), and `crates/mokly-static/src/identity.rs:41-45` (`digest_paths`).
+- **Reason:** The rule came with #224 on 2026-10-29, and Serve named its generations in another way already then, so a separate docs branch fixes the page.
 
 - **Source:** Implementation.
 - **Category:** Docs or spec.
@@ -13,27 +13,30 @@
   - **Generation name:** the `<generation>` segment of that path.
   - **Classification:** the result of one Changes run: its review result, its snapshot record and the render generations of its two sides.
 - **Background:**
-  - `docs/protocol/mokly-comparison-serving.md:17-21` says that a file of a generation never changes, and that one comparison gives the same bytes in every build and in every Serve process. Then it says: "The generation name hashes the files as they are."
-  - `build` and `publish` meet that sentence. When the stage writer finishes a generation, it takes the path and the SHA-256 of each written file, sorts the pairs by path, and names the generation with the SHA-256 of their JSON. The code is at `crates/mokly-static/src/stage_writer.rs:175-197` and `crates/mokly-static/src/identity.rs:69-73`.
+  - From #224 to #667, `docs/protocol/mokly-comparison-serving.md` said that one comparison gives the same bytes in every build and in every Serve process, and then: "The generation name hashes the files as they are." That general rule held for every generation.
+  - #667, commit `deb0bcc13` of 2026-12-02, removed that sentence. "Generation And Serving" at lines 26-31 now says that the files of a generation carry no deployment id and no revision, that "the deployment identity rule names a generation of `build`", and that Serve names a selected generation `selected-<uuid>`. It states no rule for the name of the generation that Serve advertises in its index.
+  - "Deployment Identity" of `docs/protocol/mokly-export-browser.md:50-60` holds the name rule of a static build. It begins with general words: "A comparison generation identifies only its own files", and "Its directory name is a 64-hex SHA-256 of its inventory"
+  - `build` and `publish` meet the second sentence, "Its directory name is a 64-hex SHA-256 of its inventory". When the stage writer finishes a generation, it takes the path and the SHA-256 of each written file, sorts the pairs by path, and names the generation with the SHA-256 of their JSON. The code is `PendingComparison::finish` at `crates/mokly-static/src/stage_writer.rs:250-273` and `digest_paths` at `crates/mokly-static/src/identity.rs:41-45`.
   - Serve does not. It names its advertised generation with the SHA-256 of the canonical encoding of the review result, the snapshot record and the render generation key of the after side, at `crates/mokly-server/src/changes_execution.rs:143-151`. It takes that name before it prepares any file of the generation, at line 154. So the Serve name hashes no file of the generation.
-  - Serve captures the snapshot files on demand, drops them after 60 idle seconds, and restores a missing one while the classification is still owned, under `docs/protocol/mokly-comparison-serving.md:34-42`. So Serve cannot know all files of a generation when it names it.
-  - A selected generation of Serve is named `selected-<uuid>`, under the same page at lines 70-71.
+  - Serve captures the snapshot files on demand, drops them after 60 idle seconds, and restores a missing one while the classification is still owned, under `docs/protocol/mokly-comparison-serving.md:45-51`, in "Generation And Serving". So Serve cannot know all files of a generation when it names it.
+  - A selected generation of Serve is named `selected-<uuid>`, under the same page at lines 30-31 and 116-117, in "Generation And Serving" and "Serve".
   - No receiver checks a generation name against its files. Mokly Cloud only requires each comparison file of an upload to sit under the root that the index names, at `crates/mkc-mokly-contract/src/bundle_validation.rs:134-139`.
   - #224, commit `f93afceaa` of 2026-10-29, added the sentence. Serve already named its generation from the classification since #199.
-  - `docs/protocol/mokly-comparison-serving.md` has 213 lines, and the cap for a protocol page is 250.
-- **Problem:** The sentence gives one rule for every generation, but only `build` and `publish` meet it. Serve names a generation from its classification, and a selected generation by a random id.
-- **Impact if no action:** A reader can expect a Serve generation name to change only when its files change, or try to check the name against the files. Both fail in Serve.
+  - `docs/protocol/mokly-comparison-serving.md` has 215 lines on 2026-12-08, and the cap for a protocol page is 250.
+- **Problem:** The comparison serving page names the rule of a `build` generation and of a selected Serve generation, but not of the generation that Serve advertises. The rule that it links begins with words for every comparison generation, and only `build` and `publish` meet it. Serve names its advertised generation from its classification.
+- **Impact if no action:** A reader can still take the hash rule for a rule of every generation, expect a Serve generation name to change only when its files change, or try to check the name against the files. Both fail in Serve.
 - **Root question:** What does the comparison serving page promise about the name of a generation in each command?
 - **Options:**
-  - **A.** Limit the sentence to `build` and `publish`. Add that Serve names its generation before it prepares any file of the generation, so its name hashes no file of the generation. Keep the derivation of the Serve name off the page, because it uses an internal render key. Fit the words within the cap of the page. Effort: Small.
-  - **B.** Remove the sentence. Cost: a reader can no longer check a `build` generation name against its files, although no code relies on that today. Effort: Small.
+  - **A.** In "Generation And Serving", add that Serve names its advertised generation before it prepares any file of the generation, so its name hashes no file of the generation. Keep the derivation of the Serve name off the page, because it uses an internal render key. Fit the words within the cap of the page. Cost: one more sentence on a page that has 59 lines left under its cap, and "Deployment Identity" keeps its general first words. Effort: Small.
+  - **B.** Change nothing more, and delete this item. #667 already removed the general sentence, and the page links the hash rule only for `build`. Cost: the page leaves the name of the advertised Serve generation unstated, and "Deployment Identity" keeps its general first words. Effort: Small.
 - **Left out:**
-  - Name each Serve generation from its files. Serve captures snapshots on demand and drops idle ones, so it cannot know the files when it must name the generation. It breaks the capture rule at `docs/protocol/mokly-comparison-serving.md:34-42`, which stays.
+  - Name each Serve generation from its files. Serve captures snapshots on demand and drops idle ones, so it cannot know the files when it must name the generation. It breaks the capture rule at `docs/protocol/mokly-comparison-serving.md:45-51`, which stays.
   - State the derivation of the Serve name on the page. It names the render generation key, an internal mechanic, which the `documentation` skill keeps out of protocol docs.
-  - Change nothing. It fails the goal, because the page keeps a rule that Serve cannot meet.
+  - Restate the hash rule on the comparison serving page. The page links "Deployment Identity" for it, and a copy would drift.
 - **Wider fix:** None. The `documentation` skill already says that docs agree with themselves and with the code.
 - **Previous examples:** None found.
 - **Related:**
-  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same code and the same sentence. It records that after a Serve edit compile the comparison root differs from that of a fresh process, although the files match. Its option C names each Serve comparison generation from content keys only, and it does not decide the words of this sentence. Option A here stays true under each of its options, because Serve still names its generation before it prepares any file of the generation. Neither waits for the other.
-- **Recommendation:** A. It keeps the rule that a reader can check for `build` and `publish`, and it states what Serve does, with no change to the code.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same code and the same section, "Generation And Serving". It records that after a Serve edit compile the comparison root differs from that of a fresh process, although the files match. Its option C names each Serve comparison generation from content keys only, and it does not decide the words of this page. Option A here stays true under each of its options, because Serve still names its generation before it prepares any file of the generation. Neither waits for the other.
+  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md): a weak link, the same paragraph. Its option A edits the paragraph of "Generation And Serving" that says when a generation holds no file, on the Milestone 9 branch. One docs branch can carry both edits. Neither item waits for the other.
+- **Recommendation:** A. One clause states what Serve does for every generation that it names, with no change to the code. B costs nothing, but a reader of the linked rule can still apply it to Serve.
 - **Action:** fix after merge, apply A, because the capture rule and the selected generation name on the same page already settle that a Serve name cannot hash its files.

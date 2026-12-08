@@ -221,6 +221,11 @@
     function, `urls` of `crates/mokly-graph/src/resource_edges.rs`. That
     item memoizes its parse, and every option here except A changes which
     files it parses. Neither item waits for the other.
+  - [comparison-reads-bypass-side-permits.md](./comparison-reads-bypass-side-permits.md):
+    the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
+    Its option D scans the generated documents that a view embeds inside the
+    slot reads of the view pass, and that scan must follow the file-kind test
+    at line 74 that this item changes. Neither item waits for the other.
   - Other parts of the same files, with no shared cause or fix. Neither item
     of each pair waits for the other:
     - [plain-text-link-identity.md](./plain-text-link-identity.md) and

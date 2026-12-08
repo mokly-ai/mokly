@@ -17,13 +17,17 @@ import {
 
 import { additionsCopyTest } from "./additions_copy_test.js";
 import {
+  expectEvidenceFiles,
+  expectNoEvidenceFile,
+  openStylesheetCards,
+} from "./comparison_evidence_cards.js";
+import {
   COMPONENT_FILES_LEAD,
   DESKTOP_INSPECTOR,
   MATCHED_LEAD,
   VARIANT_LEAD,
   SHARED,
   VARIANT_TERMINAL,
-  evidenceFiles,
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
@@ -59,11 +63,12 @@ test.describe("desktop React stylesheet evidence", () => {
   }) => {
     await page.goto(`/view/${paths.checkout}/`);
     const evidence = await openChangesEvidence(page);
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([[sheets.bundle, [[MATCHED_LEAD, [".heading"]]]]]);
-    await expect(evidence.locator("code.mbk-code")).toHaveText([".heading"]);
+    await openStylesheetCards(evidence, 1);
+    await expectEvidenceFiles(evidence, [
+      [sheets.bundle, [[MATCHED_LEAD, [".heading"]]]],
+    ]);
     await expect(evidence).not.toContainText("react/rule.css");
+    await expectNoEvidenceFile(evidence, "react/rule.css");
   });
 
   test("a wrapper-only saved view row names its own styles and no affected consumers", async ({
@@ -75,9 +80,10 @@ test.describe("desktop React stylesheet evidence", () => {
       await expect(
         evidence.getByText(COMPONENT_FILES_LEAD, { exact: true }),
       ).toBeVisible();
-      await expect
-        .poll(() => evidenceFiles(evidence))
-        .toEqual([[sheets.wrapper, [[VARIANT_LEAD, [".frame"]]]]]);
+      await openStylesheetCards(evidence, 1);
+      await expectEvidenceFiles(evidence, [
+        [sheets.wrapper, [[VARIANT_LEAD, [".frame"]]]],
+      ]);
       await expect(evidence).not.toContainText(SHARED);
       await expect(evidence).not.toContainText(VARIANT_TERMINAL);
       await expectUsersNotAffected(page, ["Badged"]);

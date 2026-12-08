@@ -61,7 +61,7 @@
     and `:179-197` show. A desktop render draws both panels as floating
     panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:102-103`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:104-105`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
@@ -151,7 +151,7 @@
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:102-103`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:104-105`, so it needs the
     user's decision. Effort: Medium.
   - **F.** Add a design catalogue check. In a desktop view, a dock control or
     a selection pill has no address, or it opens an artboard whose desktop

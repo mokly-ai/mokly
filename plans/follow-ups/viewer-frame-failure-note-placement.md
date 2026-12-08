@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the review of branch `calummoore/preview-loading-issue-lcbo` (outside the scope).
-- **Location:** `docs/protocol/mokly-viewer.md:103` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
+- **Location:** `docs/protocol/mokly-viewer.md:96` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
 - **Category:** Docs or spec.
 
 - **Background:** When a preview frame fails to load, the viewer shows a status line with Try again.
@@ -16,5 +16,10 @@
 - **Left out:** None.
 - **Wider fix:** None: no check can verify the claims of a protocol doc.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same
+  `packages/ui/src/canvas-frame/canvas-frame.css`. Its option C deletes the
+  rule `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295
+  that **Location** cites. Update that pointer after the change. They do not
+  conflict.
 - **Recommendation:** A. The centred line is the shipped and drawn design.
 - **Action:** fix after merge, apply A.

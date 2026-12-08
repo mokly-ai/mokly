@@ -78,6 +78,9 @@ entry here.
   change. The [CSS evidence in the shell](./mokly-css-evidence-shell.md) and
   the [CSS evidence presentation](./mokly-css-evidence-presentation.md) give
   the words of the evidence.
+- `design/canvas/evidence/styles` and each of its variants list one
+  stylesheet with outcomes, whose card starts open.
+  `design/canvas/evidence/page` lists two, so both of its cards start closed.
 - A page is read whole and never compared, so the Changes tab of
   `design/canvas/evidence/page` holds no compare modes.
 

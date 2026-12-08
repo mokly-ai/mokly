@@ -14,8 +14,8 @@
   - The route table of `docs/protocol/mokly-shell-delivery.md:20-31` lists each route that Serve answers and that `build` writes as a file.
   - Line 28 gives the historical file as `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`.
   - Line 34 defines `<entry path>` as "the entry's path with `.json` appended". So a literal reading of line 28 gives a file name that ends in `.json.json`.
-  - The code writes and reads the file with one `.json`. `crates/mokly-static/src/comparison_output.rs:43` writes `entries/{path}.json`, and `packages/viewer/src/catalogue/delivery_paths.ts:43` reads `entries/` and the path with `.json`.
-  - Other pages use the placeholder for the plain path: `docs/protocol/mokly-entry-details.md:16`, `docs/protocol/mokly-comparison-serving.md:11` and `:131`, and `docs/protocol/mokly-viewer-namespace.md:18` and `:50`.
+  - The code writes and reads the file with one `.json`. `Output::append` writes `entries/{path}.json`, at `crates/mokly-static/src/comparison_output.rs:65` on 2026-12-08, and `removedEntryDetailPath` reads `entries/` and the path with `.json`, at `packages/viewer/src/catalogue/delivery_paths.ts:43`.
+  - Other pages use the placeholder for the plain path: `docs/protocol/mokly-entry-details.md:16`, `docs/protocol/mokly-comparison-serving.md:11`, in "Generation And Serving", and `:131`, in "Serve", and `docs/protocol/mokly-viewer-namespace.md:18` and `:50`.
   - The family file template at line 26 uses `<family path>`, which lines 34-35 define as the path of a family's parent. That template is correct.
   - #199, commit `d935e6a66` of 2026-10-25, wrote the definition. Its current and historical templates both appended `.json` to `<entry path>`.
 - **Problem:** `docs/protocol/mokly-shell-delivery.md:34` defines `<entry path>` with `.json` appended, and the template at line 28 appends `.json` again. The code writes one `.json`.

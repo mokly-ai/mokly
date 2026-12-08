@@ -9,8 +9,8 @@
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
     catalogue index at `mokly-viewer/index.json`, and the entry details. In
-    release `v0.24.0` of 2026-12-01, the index has version 9. Release
-    `v0.25.0` and `v0.25.1` write index 10. All three releases use entry detail version 4.
+    release `v0.24.0` of 2026-12-01, the index has version 9. Releases
+    `v0.25.0`, `v0.25.1`, and `v0.26.0` write index 10. All four releases use entry detail version 4.
     The change to index 11 and entry detail 5 writes one family file for each current family, a
     parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
@@ -271,7 +271,7 @@
     `crates/mokly-model/src/family_validation.rs:46`. After that change, the
     receiver accepts index version 11 only.
   - A release that writes index version 11 and entry detail version 5, for
-    the smoke test. Releases `v0.25.0` and `v0.25.1` write index version 10 and entry detail version 4.
+    the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines
@@ -329,8 +329,17 @@
   - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
     the same code. The detail readers that steps 3 and 4 run copy each shared
     record into every view that names it, so one crafted upload can exhaust
-    the memory of the receiver. Its answer can change the reader result that
-    these steps check.
+    the memory of the receiver. On 2026-12-05 the user chose its option C.
+    Milestone 8 of `plans/smaller-catalogue-json.md` then makes the readers
+    return one value for each file, which keeps the record table and the
+    head once and checks each record once. Steps 3 and 4 read that value.
+  - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
+    a check that protects this work. Its option E publishes the real
+    `mokly publish --base HEAD` output, whose comparison generation holds no
+    file, through the whole Cloud path in each gate run. So the gate fails
+    when the Complete check of steps 2 to 5 rejects an empty generation.
+    Step 8 here can smoke-test the same case. Neither item waits for the
+    other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): work
     that waits for its answer. It asks whether a receiver rejects an upload
     that lacks a family file or a historical file. Under its option B, steps
@@ -346,3 +355,9 @@
     `readers::index_lenient`. Its relation checks scan a whole record list
     for each variant, each use case path and each flow step. So on each
     upload, their work grows with the square of the record count.
+  - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
+    changes the decode of tagged props in `mokly-model`, which the readers
+    of this task run on every upload.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
+    removes a second encode from `usage_context::validate_with`, which step 3
+    of this task runs on every uploaded detail.

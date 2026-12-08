@@ -1,5 +1,7 @@
 # Canvas Design Inventory
 
+Status: The Try again of the removed outcomes' `unavailable` and `inspect-unavailable` stages, which the mockups still label Retry, waits for [Milestone 12](../../plans/smaller-catalogue-json.md#milestone-12-removed-stage-mockups-say-try-again).
+
 This page is part of the [shell design inventory](./mokly-shell-design-inventory.md).
 It lists the `design/canvas` family, which depicts the Canvas viewer: the
 [canvas stage](./mokly-shell-canvas-stage.md), the floating panels, Inspect,
@@ -64,14 +66,14 @@ compact height unless the column says expanded.
 | `design/canvas/outcomes/removed/inspect`                      | Change outcomes (variant) | Farewell's Inspect, which keeps the base commit's record  | Inspect           |
 | `design/canvas/outcomes/removed/long`                         | Change outcomes (variant) | The Survey, a long screen, scrolls inside each frame      | None              |
 | `design/canvas/outcomes/removed/loading`                      | Change outcomes (variant) | Invite's previous version loads: no section, no zoom pill | None              |
-| `design/canvas/outcomes/removed/unavailable`                  | Change outcomes (variant) | Archive's previous version failed, with Retry             | None              |
+| `design/canvas/outcomes/removed/unavailable`                  | Change outcomes (variant) | Archive's previous version failed, with Try again         | None              |
 | `design/canvas/outcomes/removed/no-view`                      | Change outcomes (variant) | Timeline on Inspect: a note in place of its Mobile frame  | None              |
 | `design/canvas/outcomes/removed/inspect-loading`              | Change outcomes (variant) | Farewell on Inspect while its previous version loads      | Inspect           |
 | `design/canvas/outcomes/removed/inspect-unavailable`          | Change outcomes (variant) | Farewell on Inspect after its previous version failed     | Inspect           |
 | `design/canvas/outcomes/removed-document`                     | Change outcomes           | The removed Getting started page as one reading frame     | None              |
 | `design/canvas/outcomes/removed-document/long`                | Change outcomes (variant) | The Field guide, a long page, scrolls inside its frame    | None              |
 | `design/canvas/outcomes/removed-document/loading`             | Change outcomes (variant) | Printing tips' previous version loads                     | None              |
-| `design/canvas/outcomes/removed-document/unavailable`         | Change outcomes (variant) | Style notes' previous version failed, with Retry          | None              |
+| `design/canvas/outcomes/removed-document/unavailable`         | Change outcomes (variant) | Style notes' previous version failed, with Try again      | None              |
 | `design/canvas/outcomes/removed-document/light-only`          | Change outcomes (variant) | Payment terms on Inspect: a light-only previous version   | None              |
 | `design/canvas/outcomes/removed-document/inspect-loading`     | Change outcomes (variant) | Payment terms' head waits for its detail; its frame shows | Inspect           |
 | `design/canvas/outcomes/removed-document/inspect-unavailable` | Change outcomes (variant) | Payment terms' detail failed: the head offers Try again   | Inspect           |
@@ -159,11 +161,12 @@ and each folder holds at most five screens.
   screen and the removed variant show Inspect while the previous version of
   Farewell or Save failed loads, and after it failed. A removed screen's
   previous version comes with its detail, so the stage and the head wait and
-  fail together. Their Retry and Try again open the `inspect-loading` state.
+  fail together. The Try again of the stage and of the head open the
+  `inspect-loading` state.
 - A removed page or document loads its reading frame apart from its detail.
   So the `inspect-loading` and `inspect-unavailable` states of the removed
   document show Payment terms' previous version while its head waits for the
-  detail, and after the detail failed. The stage holds no Retry, and the
+  detail, and after the detail failed. The stage holds no Try again, and the
   head's Try again opens the `inspect-loading` state.
 - While a previous version loads, or after it failed, the canvas holds that
   state in place of the section, so the artboard draws no zoom pill and no

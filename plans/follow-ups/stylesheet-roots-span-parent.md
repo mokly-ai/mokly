@@ -5,9 +5,9 @@
 - **Added:** 2026-11-17, from the options check of the parallel render input
   keys plan, on branch `calummoore/mokly-parallel-render-keys-6m85`.
 - **Location:** `crates/mokly-render/src/stylesheets.rs:96`,
-  `crates/mokly-render/src/graph.rs:46`, line 61, and line 183,
+  `crates/mokly-render/src/graph.rs:46`, line 61, and line 184,
   `crates/mokly-render/src/bundle.rs:232`,
-  `crates/mokly-graph/src/graph.rs:51`, and
+  `crates/mokly-graph/src/graph.rs:52`, and
   `crates/mokly-cli/src/serve_trace_stages.rs:17`.
 - **Reason:** The branch that found the problem changes only render input key
   scheduling, and a rename of this span is a separate diagnostic change.
@@ -27,10 +27,10 @@
     stylesheet roots of a JavaScript catalogue. It carries
     `#[tracing::instrument(name = "graph.prepare.stylesheet-roots", skip_all)]`.
   - The prefix of the name puts the stage under `graph.prepare`.
-    `Graph::prepare` opens that span, at `crates/mokly-graph/src/graph.rs:51`.
+    `Graph::prepare` opens that span, at `crates/mokly-graph/src/graph.rs:52`.
   - `JavaScriptGraph::prepare` in `crates/mokly-render/src/graph.rs` calls
     `self.graph(...)` at line 46. `self.graph` calls `stylesheets::roots` at
-    line 183. Only after that does line 61 call `graph.prepare(...)`, which
+    line 184. Only after that does line 61 call `graph.prepare(...)`, which
     opens the `graph.prepare` span.
   - `describe` in `crates/mokly-render/src/bundle.rs` calls `class_maps`.
     `class_maps` calls `stylesheets::roots` at line 232. This JavaScript

@@ -1,6 +1,4 @@
-//! Write the before documents and closure at their unchanged relative addresses.
-
-use std::collections::BTreeMap;
+//! Write before-side resources and mark views that share their current document.
 
 use mokly_graph::error::GraphError;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
@@ -12,10 +10,9 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 
 use crate::comparison_embeds::EmbeddedDocuments;
-use crate::comparison_facts::DocumentFacts;
 use crate::error::{Error, InternalError, Result};
 use crate::resource_bytes;
-use crate::stage_writer::{PendingComparison, StageWriter};
+use crate::stage_writer::PendingComparison;
 
 pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> {
     match result {
@@ -27,77 +24,11 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
     }
 }
 
-/// Set current view markers from the plans and the comparison's byte equality.
-pub(crate) fn mark_same_documents(
-    before: &dyn RenderGeneration,
-    head: &dyn RenderGeneration,
-    facts: &DocumentFacts<'_>,
-    details: &mut BTreeMap<String, EntryDetail>,
-    writer: &StageWriter,
-) -> Result<()> {
-    let entries = &before.catalogue().model.entries;
-    for plan in before
-        .plans()
-        .values()
-        .filter(|plan| plan.viewport.is_some())
-    {
-        writer.checkpoint()?;
-        let entry = &entries[plan.entry];
-        same_document(
-            head,
-            entry,
-            details.get_mut(&entry.metadata.path),
-            plan,
-            facts.of(&plan.route).same_document,
-        );
-    }
-    Ok(())
-}
-
-/// Write before resources and the documents that differ or have a before-side reader.
-/// The comparison's facts decide which documents are equal, so the writer reads no head
-/// document. It reads an equal document in the first pass only when the document holds
-/// an element that loads another document or a `base` element, the markup that the scan
-/// reads. It leaves the other equal documents unread until the public files are written,
-/// then renders one when another before document or a copied public file embeds it, or
-/// when the scan requires keeping all before documents.
-pub(crate) fn write_before(
+pub(crate) fn write_resources(
     generation: &dyn RenderGeneration,
-    head: &dyn RenderGeneration,
-    facts: &DocumentFacts<'_>,
-    details: &mut BTreeMap<String, EntryDetail>,
-    removed: &BTreeMap<String, EntryDetail>,
-    writer: &mut PendingComparison<'_>,
+    embedded: &mut EmbeddedDocuments,
+    writer: &mut PendingComparison,
 ) -> Result<()> {
-    let plans = generation.plans();
-    let mut embedded = EmbeddedDocuments::new(plans);
-    let mut deferred = writer.deferred_documents();
-    for plan in plans.values() {
-        writer.checkpoint()?;
-        let entry = &generation.catalogue().model.entries[plan.entry];
-        let fact = facts.of(&plan.route);
-        let equal = !removed.contains_key(&entry.metadata.path)
-            && same_document(
-                head,
-                entry,
-                details.get_mut(&entry.metadata.path),
-                plan,
-                fact.same_document,
-            );
-        if equal && !fact.before_embed_markup {
-            deferred.defer(&plan.route);
-            continue;
-        }
-        let artifact = graph(generation.render(&plan.route))?;
-        if let Some(document) = &artifact.document {
-            embedded.collect(&namespace::generated(&plan.route), &document.tree);
-        }
-        if equal && !embedded.contains(&plan.route) {
-            deferred.save(&plan.route, &artifact.bytes)?;
-        } else {
-            writer.write(&generated_snapshot_path(&plan.route), &artifact.bytes)?;
-        }
-    }
     let resources = generation.resource_routes();
     for route in &resources {
         writer.checkpoint()?;
@@ -114,14 +45,14 @@ pub(crate) fn write_before(
         let Some(bytes) = graph(generation.resource_bytes(&route))? else {
             return Err(Error::Invalid { path: route });
         };
-        embedded.collect_file(&route, &bytes);
+        embedded.collect_file(generation.plans(), &route, &bytes);
         writer.write(
             &routes::comparison_snapshot(ReviewSide::Before, &path),
             &bytes,
         )?;
     }
     embedded.check_resources(&resources);
-    deferred.write_embedded(generation, &embedded, writer)
+    Ok(())
 }
 
 pub(crate) fn generated_snapshot_path(route: &str) -> String {
@@ -134,7 +65,7 @@ pub(crate) fn generated_snapshot_path(route: &str) -> String {
 /// Whether the before document of `plan` repeats its current page under the
 /// generation's rules, with the byte equality that the comparison proved. A
 /// current view that repeats its page gets the `sameDocument` marker.
-fn same_document(
+pub(crate) fn same_document(
     head: &dyn RenderGeneration,
     entry: &ModelEntry,
     detail: Option<&mut EntryDetail>,
@@ -176,6 +107,14 @@ pub(crate) fn compare<T>(result: mokly_compare::error::Result<T>) -> Result<T> {
     match result {
         Ok(value) => Ok(value),
         Err(mokly_compare::error::Error::Graph { source }) => graph(Err(source)),
+        Err(mokly_compare::error::Error::ViewOutput { source }) => match source.downcast::<Error>()
+        {
+            Ok(source) => Err(*source),
+            Err(source) => Err(InternalError::Comparison {
+                source: Box::new(mokly_compare::error::Error::ViewOutput { source }),
+            }
+            .into()),
+        },
         Err(source) => Err(InternalError::Comparison {
             source: Box::new(source),
         }

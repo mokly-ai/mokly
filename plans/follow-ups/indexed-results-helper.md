@@ -97,6 +97,9 @@
 - **Previous examples:** `plans/follow-ups/comparison-error-order-one-schedule.md`,
   a finish order that hides a change to error priority.
 - **Related:**
+  - `plans/follow-ups/stream-forwarders-untested.md`: a weak link. Its option
+    A tests the indexed task forwards that `comparison_details::project` uses,
+    and option C here moves that projection onto the helper.
   - `plans/follow-ups/ordered-results-helper.md`: the same kind of typed
     helper, for the ordered stream. Design both together.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C

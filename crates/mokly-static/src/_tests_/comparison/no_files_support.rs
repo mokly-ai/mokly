@@ -1,19 +1,19 @@
-//! A mocked static assembly with settled comparison facts for screens and a page.
+//! A mocked view pass and assembly with settled comparison facts for screens and a page.
 
 use std::mem;
 use std::sync::{Arc, Mutex};
 
 use mokly_compare::comparison_types::{
-    ComparisonResult, DocumentComparison, EntryClassification, ViewKey,
+    ComparisonResult, DocumentComparison, EntryClassification, ViewKey, ViewSink,
 };
 use mokly_compare::move_types::{EntryPair, MovePair};
+use mokly_graph::cache::Artifact;
 use mokly_model::axes::EntryKind;
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
 use mokly_model::output::artifact::File;
 use mokly_model::output::validation::INDEX;
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
 use mokly_model::review::{
     EntryChangeReason, ReviewEntry, ReviewEntryAddress, ReviewKind, ReviewState,
@@ -22,13 +22,13 @@ use mokly_model::review_affected::{AffectedConsumer, ReviewSide};
 use mokly_model::snapshot::MovedEntrySnapshot;
 
 use crate::assembly::Assembler;
+use crate::assembly_pass::{PassChanges, ViewOutput};
 use crate::assembly_support::{assembler, config, request};
-use crate::changes::ChangeState;
-use crate::stage_support::{Writes, active, writer};
+use crate::stage_support::{Writes, writer_for_pass};
 
 use super::marker_support::{LIGHT, classified, route};
 use super::marker_views::View;
-use super::no_files_generation::{CLOCK, DESKTOP, MOBILE, PAGE, SCREEN, generation};
+use super::no_files_generation::{CLOCK, DESKTOP, Documents, MOBILE, PAGE, SCREEN, generation};
 use super::support::comparison;
 
 pub(super) const BEFORE_HOME: &str = "<iframe src='../guide/index.html'></iframe>";
@@ -55,22 +55,6 @@ pub(super) enum Case {
     IndexView,
     /// Home's Desktop bytes differ, but only its affected workspace is eligible.
     Affected(AffectedConsumer),
-}
-
-struct Ready(ComparisonResult);
-
-impl ChangeState for Ready {
-    fn status(&self) -> ChangesStatus {
-        ChangesStatus::Ready
-    }
-
-    fn base(&self) -> Option<&str> {
-        Some(&self.0.snapshot.base_ref)
-    }
-
-    fn ready(&self) -> Option<&ComparisonResult> {
-        Some(&self.0)
-    }
 }
 
 pub(super) struct Build {
@@ -100,10 +84,10 @@ pub(super) fn build(case: Case) -> Build {
         Arc::default(),
         None,
     );
-    let mut result = comparison(Arc::new(before), Arc::new(after));
+    let documents = [before.documents, after.documents];
+    let mut result = comparison(Arc::new(before.generation), Arc::new(after.generation));
     let [mut home, desktop, mut clock, clock_desktop, page]: [_; 5] =
-        classified(&BASE, &head, &[SCREEN], &[]).try_into().unwrap();
-    home.documents[0].before_embed_markup = false;
+        classified(&BASE, &head, &[]).try_into().unwrap();
     home.documents.extend(desktop.documents);
     clock.documents.extend(clock_desktop.documents);
     let mut entries = vec![home, clock, page];
@@ -140,7 +124,7 @@ pub(super) fn build(case: Case) -> Build {
         result.review.affected.push(consumer);
     }
     result.entries = entries;
-    assemble(result, &before_reads)
+    assemble(result, &documents, &before_reads)
 }
 
 /// Match the engine's declared move. Put a MovePair in pairing.moves, set
@@ -162,7 +146,8 @@ pub(super) fn build_declared_page_move() -> Build {
         Arc::default(),
         Some(PAGE),
     );
-    let mut result = comparison(Arc::new(before), Arc::new(after));
+    let documents = [before.documents, after.documents];
+    let mut result = comparison(Arc::new(before.generation), Arc::new(after.generation));
     result.pairing.entries = vec![EntryPair {
         before: Some(0),
         after: Some(0),
@@ -196,7 +181,6 @@ pub(super) fn build_declared_page_move() -> Build {
                 resources: vec![],
             },
             same_document: false,
-            before_embed_markup: false,
         }],
     }];
     result.snapshot.changed_entries = vec![path.clone()];
@@ -207,14 +191,18 @@ pub(super) fn build_declared_page_move() -> Build {
     result.snapshot.removed_entries.clear();
     result.counts.changes = 1;
     result.counts.moved = 1;
-    assemble(result, &before_reads)
+    assemble(result, &documents, &before_reads)
 }
 
-fn assemble(result: ComparisonResult, before_reads: &Mutex<Vec<String>>) -> Build {
-    let changes = Ready(result);
+/// Deliver each compared view to the view pass, as the comparison stream does, then
+/// finish the stage through the assembly with the ready comparison.
+fn assemble(
+    result: ComparisonResult,
+    [before, after]: &[Documents; 2],
+    before_reads: &Mutex<Vec<String>>,
+) -> Build {
     let config = config();
-    let mut input = request(&config, changes.0.after.as_ref());
-    input.changes = &changes;
+    let mut input = request(&config, result.after.as_ref());
     input.viewer = namespace::FONT_FACES
         .iter()
         .enumerate()
@@ -223,8 +211,20 @@ fn assemble(result: ComparisonResult, before_reads: &Mutex<Vec<String>>) -> Buil
             bytes: format!("face {index}").into(),
         })
         .collect();
-    let (stage, writes) = writer(active());
-    assembler().assemble(input, stage).unwrap();
+    let (stage, writes) = writer_for_pass();
+    let views = ViewOutput::new(stage, result.after.clone(), result.before.clone()).unwrap();
+    for document in result.entries.iter().flat_map(|entry| &entry.documents) {
+        views
+            .view(
+                document.key,
+                delivered(before, document.before_route.as_deref()),
+                delivered(after, document.after_route.as_deref()),
+            )
+            .unwrap();
+    }
+    assembler()
+        .assemble_pass(input, views, PassChanges::Ready(&result))
+        .unwrap();
     let writes = mem::take(&mut *writes.lock().unwrap());
     let index = readers::index(std::str::from_utf8(writes.sorted()[INDEX]).unwrap()).unwrap();
     let before_reads = mem::take(&mut *before_reads.lock().unwrap());
@@ -233,6 +233,14 @@ fn assemble(result: ComparisonResult, before_reads: &Mutex<Vec<String>>) -> Buil
         writes,
         before_reads,
     }
+}
+
+/// The route and the document of one side of a compared view, when that side has one.
+fn delivered<'a>(
+    documents: &'a Documents,
+    route: Option<&'a str>,
+) -> Option<(&'a str, &'a Artifact)> {
+    route.map(|route| (route, documents[route].as_ref()))
 }
 
 fn reviewed_screen(path: &str, state: ReviewState) -> ReviewEntry {

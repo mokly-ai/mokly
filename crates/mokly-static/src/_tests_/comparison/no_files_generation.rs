@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
+use mokly_graph::cache::Artifact;
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::axes::Viewport;
@@ -25,14 +26,25 @@ pub(super) const STYLE: &[u8] = b"p { color: blue; }";
 pub(super) const PUBLIC_FILE: &str = "image.svg";
 pub(super) const PUBLIC_BYTES: &[u8] = b"<svg></svg>";
 
-/// Mock the prepared catalogue, route plans, and file reads for one side.
+/// The rendered document of each route of one side, which the view pass delivers.
+pub(super) type Documents = BTreeMap<String, Arc<Artifact>>;
+
+/// One side of the fixture: its mocked generation and its documents.
+pub(super) struct Side {
+    pub(super) generation: Unimock,
+    pub(super) documents: Documents,
+}
+
+/// Mock the prepared catalogue, route plans, and file reads for one side. The pass
+/// delivers each document, so only the before side mocks a render, and it records
+/// each render, resource read, and public file read in `reads`.
 pub(super) fn generation(
     views: &[View],
     side: ReviewSide,
     omit_desktop_usage: bool,
     reads: Arc<Mutex<Vec<String>>>,
     moved_from: Option<&str>,
-) -> Unimock {
+) -> Side {
     let page = views
         .iter()
         .find(|(_, viewport, _)| viewport.is_none())
@@ -79,9 +91,6 @@ pub(super) fn generation(
         routes.insert(plan.route.clone(), plan);
     }
     let before = side == ReviewSide::Before;
-    let render_reads = reads.clone();
-    let documents = Arc::new(documents);
-    let rendered = documents.clone();
     let graph = (
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -89,12 +98,6 @@ pub(super) fn generation(
         RenderGenerationMock::plans
             .each_call(matching!())
             .returns(routes),
-        RenderGenerationMock::render
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| {
-                render_reads.lock().unwrap().push(route.to_owned());
-                Ok(rendered[route].clone())
-            })),
         RenderGenerationMock::resource_routes
             .each_call(matching!())
             .returns(
@@ -113,18 +116,21 @@ pub(super) fn generation(
             ),
     );
     if !before {
-        return Unimock::new(graph);
+        return Side {
+            generation: Unimock::new(graph),
+            documents,
+        };
     }
+    let render_reads = reads.clone();
+    let rendered = documents.clone();
     let stylesheet_reads = reads.clone();
-    Unimock::new((
+    let generation = Unimock::new((
         graph,
-        RenderGenerationMock::comparison_usage
+        RenderGenerationMock::render
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, route: &str| {
-                Ok(documents[route]
-                    .document
-                    .as_ref()
-                    .map(|document| document.usage.clone()))
+                render_reads.lock().unwrap().push(route.to_owned());
+                Ok(rendered[route].clone())
             })),
         GeneratedResourcesMock::resource
             .each_call(matching!("theme.css"))
@@ -139,5 +145,9 @@ pub(super) fn generation(
                 Ok(Some(PUBLIC_BYTES.to_vec()))
             })),
     ))
-    .no_verify_in_drop()
+    .no_verify_in_drop();
+    Side {
+        generation,
+        documents,
+    }
 }

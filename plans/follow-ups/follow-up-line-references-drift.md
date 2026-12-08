@@ -35,5 +35,6 @@
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the same class and the same fix for other items. One branch can fix both.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for protocol pointers, such as the two into `product-accounts-and-roles.md` above. Its answer can change how those two are written.
   - `plans/follow-ups/vite-items-stale-facts.md`: the same class and fix.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class. Its option C lists the code pointers that a change moves at that change, so that no later item such as this one is needed. Neither item waits for the other.
 - **Recommendation:** B. It fixes every pointer above at the cost of A and keeps each easy to find after the next move.
 - **Action:** fix after merge, apply B, because the review found it after both fix rounds of that branch.

@@ -21,14 +21,17 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## What This Crate Does
 
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
-and the matching viewer package bytes, plus the command's retained `dyn ChangeState`. It omits only logical links that cannot cross the frame probe wire boundary.
+and the matching viewer package bytes. A ready comparison comes with the
+stage written by the view pass. Frame probes omit only logical links that
+cannot cross their wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
-and the document route. Assembly reads its documents through the generation's
-ordered comparison stream, so workers render a window of documents ahead of
-it while it writes each one in route order. It builds the canonical index and
-one entry detail file for each current family, a parent entry with its
-variants, with revision zero and no live capability. Then it writes the static
-deployment file after computing the deployment identity. The
+and the document route. A head-only build writes its documents in route order
+through the assembly's ordered stream. A build with Changes sends each
+compared view to `ViewOutput`, which stages both sides. Closing assembly
+uses the staged views' usage to build the canonical index and one entry detail
+file for each current family, a parent entry with its variants, with revision
+zero and no live capability. Then it writes the static deployment file after
+computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. The detail encoder of `mokly-model`, which Serve also uses, encodes
 each family file and gives its content id. A family file above 32 MiB sends a
@@ -48,20 +51,17 @@ view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
 generation file holds them. When neither the current details nor the index mark
-an entry comparison-eligible, and the comparison removes no entry, the writer
-writes no file into the generation, under the
+an entry comparison-eligible, and the comparison removes no entry,
+`Output::append` discards the pending directory that the view pass filled, so
+the generation holds no file, under the
 [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
 The index still names the generation root, and each current detail keeps its
 `sameDocument` markers. Otherwise the generation omits repeated before
 documents under the same rule.
 It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
-The comparison result supplies byte equality and records which before
-documents hold an element that loads another document or a `base` element,
-the markup that the scan reads. The writer reads no head document. It renders
-an equal before document for the scan when that document holds such an
-element. It defers the other equal documents by route and renders them after
-the scan when an embed or the fallback below needs them.
+The view pass uses byte equality to defer repeated before documents. It holds
+their bytes in memory or in private scratch until it finishes the embed scan.
 
 The `mokly-html` document reader scans copied public files. It uses the same
 MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
@@ -71,8 +71,7 @@ resolves directory indexes and follows active HTML embed sources. An HTML
 skips `template` contents and considers embed sources in the HTML namespace.
 The writer keeps every equal before document when the scan cannot resolve a
 local embed address or base, or a target under `mokly-generated/` has no
-planned document or generated resource. It renders any unread documents it
-keeps under this fallback.
+planned document or generated resource.
 
 A generation that holds files keeps every before resource. The after pane and
 a marked before pane read the current document from `static/mokly-generated/`.
@@ -101,6 +100,11 @@ Assembly projects the workspace of each current detail as one task on the
 render workers, so the base views that different details read render at the
 same time. It applies the results in path order and returns the error of the
 earliest failed path.
+Closing assembly encodes each current family file, and gives its content id,
+as one task on the render workers. It uses the generation's ordered stream, so
+it holds only a window of encoded families and writes their files, and their
+`detail-size` warnings, in family path order. A failed write, a family above
+64 MiB, or a cancellation stops the stream, so no later family file is written.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -122,7 +126,10 @@ inside the repository. A difference returns `InputsChanged`.
 After the CLI expands the roots, `Transaction::protect_roots` adds the roots
 from `main.*` and the authored inputs to the output boundary and checks the
 output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
-Capture rejects a different digest before document callbacks. PostCSS witnesses
+Capture rejects a different digest before document callbacks. A stylesheet
+module is the exception: its bytes belong to stylesheet processing, and a
+reused bundle can hold an older digest. Capture keeps the digest of the build's
+own read of the stylesheet, and the final check compares it with the live file. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
 and at final verification. Pinned historical sources use their Git digests
@@ -182,28 +189,37 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
-- [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
-  documents through the ordered stream and writes them in route order.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
+  copies their usage into their details. It also runs the stream for head-only builds.
+- [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
+  writing both documents in each comparison slot and `PassChanges` for
+  closing the stage.
 - [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
   comparison evidence and projects the workspace of every current detail on
   the render workers.
-- [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
-  comparison state that assembly reads.
-- [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
-  side and marks eligible views with equal render bytes before detail ids are set.
-- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies two facts of
-  the comparison for each before route: its byte equality, and
-  `before_embed_markup`, true when the before document holds an element that
-  loads another document or a `base` element.
+- [`src/changes.rs`](./src/changes.rs) builds upload metadata from the
+  pinned publication identity and the completed comparison.
+- [`src/comparison_pass_files.rs`](./src/comparison_pass_files.rs) defines
+  `BeforeFiles`, which stages before documents and keeps the facts needed to
+  finish their generation.
+- [`src/comparison_files.rs`](./src/comparison_files.rs) writes before-side
+  resources and marks eligible views with equal render bytes before detail ids are set.
+- [`src/comparison_facts.rs`](./src/comparison_facts.rs) indexes the
+  comparison's byte equality result for each before route.
 - [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
-  documents in a bounded buffer, uses scratch space in the private stage when
-  the buffer fills, and holds unread candidates by route until the scan ends.
+  documents until the embed scan selects which ones to publish.
+- [`src/comparison_usage.rs`](./src/comparison_usage.rs) retains base view usage
+  for per-view reads during closing projection. It uses the bounded private
+  storage in [`src/comparison_scratch.rs`](./src/comparison_scratch.rs), as
+  deferred documents do.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.
 - [`src/stage_writer.rs`](./src/stage_writer.rs) defines `StageWriter`, which
   admits and writes each file, records its digest, and writes the marker last.
   `StageWriter::write_stream` copies public files through a bounded buffer.
+  `StageWriter::comparison` opens a `PendingComparison` while
+  `StageWriter::write_file` remains available for head documents.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
   `Files::create_file` opens a new file exclusively for streaming.
@@ -211,9 +227,12 @@ exercise retained recovery bytes through debug-only fault adapters.
   regular file without following the final path component.
   `open_root` and `open_confined` open the publication directory and its
   relative files without following links.
-- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which writes one
-  detail file for each current family, copies each family's content id into
-  the index, and stamps the deployment identity from recorded digests.
+- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which writes the
+  family detail files, copies each family's content id into the index, and
+  stamps the deployment identity from recorded digests.
+- [`src/detail_files.rs`](./src/detail_files.rs) encodes each current family
+  file with the shared detail encoder on the render workers and writes the
+  files in family path order.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.

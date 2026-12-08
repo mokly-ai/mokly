@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-
 import type {
   ChangeReason,
   ReviewView,
   ViewResourceEvidence,
 } from "../packages/viewer/dist/review/types.js";
-import type { WorkspaceData } from "../packages/viewer/dist/shell/workspace_data.js";
-import { WorkspaceEvidence } from "../packages/viewer/dist/shell/workspace_evidence.js";
 import {
   excludedStylesheets,
   isStyleOnlyView,
@@ -19,6 +14,12 @@ import {
 import { stylesheetEvidence } from "../packages/viewer/dist/shell/workspace_stylesheet_evidence.js";
 
 import { fixtureCssAnalysis } from "./helpers/css_evidence.js";
+import {
+  changedFileList,
+  evidenceCard,
+  examinedFiles,
+} from "./helpers/evidence_card_markup.js";
+import { renderScreenStyleEvidence } from "./helpers/workspace_evidence.js";
 
 const SHARED = "mockups/shared.css";
 
@@ -167,7 +168,7 @@ test("only a changed view whose every reason names a stylesheet ruled on it read
 });
 
 test("matched evidence names the changed files and then the applying styles", () => {
-  const markup = renderEvidence({
+  const markup = renderScreenStyleEvidence({
     reasons: [
       {
         kind: "dependency",
@@ -180,17 +181,24 @@ test("matched evidence names the changed files and then the applying styles", ()
   assert.ok(
     markup.includes(
       '<p class="mbk-reset">Changes to these files may affect this screen:</p>' +
-        `<ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">${SHARED}` +
-        '<p class="mbk-reset">Changed styles that apply to this screen:</p>' +
-        '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">.auth</code></li>' +
-        '<li class="mbk-reset"><code class="mbk-code mbk-reset">main a</code></li></ul>' +
-        "</li></ul>",
+        changedFileList(
+          evidenceCard(SHARED, {
+            open: true,
+            count: 2,
+            outcomes: [
+              [
+                "Changed styles that apply to this screen:",
+                [".auth", ["main", " ", "a"]],
+              ],
+            ],
+          }),
+        ),
     ),
   );
 });
 
 test("unresolved evidence says the change can apply anywhere", () => {
-  const markup = renderEvidence({
+  const markup = renderScreenStyleEvidence({
     reasons: [
       {
         kind: "dependency",
@@ -202,14 +210,22 @@ test("unresolved evidence says the change can apply anywhere", () => {
 
   assert.ok(
     markup.includes(
-      '<p class="mbk-reset">This change can apply anywhere on the screen, so the screen stays in Changes:</p>' +
-        '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">:root</code></li></ul>',
+      evidenceCard(SHARED, {
+        open: true,
+        count: 1,
+        outcomes: [
+          [
+            "This change can apply anywhere on the screen, so the screen stays in Changes:",
+            [":root"],
+          ],
+        ],
+      }),
     ),
   );
 });
 
 test("an unresolved outcome without selectors closes with a full stop", () => {
-  const markup = renderEvidence({
+  const markup = renderScreenStyleEvidence({
     reasons: [
       {
         kind: "dependency",
@@ -219,74 +235,42 @@ test("an unresolved outcome without selectors closes with a full stop", () => {
     ],
   });
 
-  assert.match(
-    markup,
-    /<p class="mbk-reset">This change can apply anywhere on the screen, so the screen stays in Changes\.<\/p>/,
+  assert.ok(
+    markup.includes(
+      evidenceCard(SHARED, {
+        open: true,
+        count: 0,
+        outcomes: [
+          [
+            "This change can apply anywhere on the screen, so the screen stays in Changes.",
+            [],
+          ],
+        ],
+      }),
+    ),
   );
 });
 
 test("excluded stylesheets lead with the outcome and pluralize sensibly", () => {
-  const one = renderEvidence({ excluded: [SHARED] });
+  const one = renderScreenStyleEvidence({ excluded: [SHARED] });
   assert.ok(
     one.includes(
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
-        '<p class="mbk-reset">Examined and excluded:</p>' +
-        `<ul class="mbk-reset"><li class="mbk-reset">${SHARED}</li></ul>`,
+        examinedFiles(SHARED),
     ),
   );
 
-  const many = renderEvidence({ excluded: [SHARED, TOKENS] });
+  const many = renderScreenStyleEvidence({ excluded: [SHARED, TOKENS] });
   assert.ok(
     many.includes(
       '<p class="mbk-reset">These stylesheets changed, but none of the changed styles apply to this screen.</p>' +
-        '<p class="mbk-reset">Examined and excluded:</p>' +
-        `<ul class="mbk-reset"><li class="mbk-reset">${SHARED}</li><li class="mbk-reset">${TOKENS}</li></ul>`,
+        examinedFiles(SHARED, TOKENS),
     ),
   );
 
-  const none = renderEvidence({});
-  assert.doesNotMatch(none, /stylesheets? changed|Examined and excluded/);
+  const none = renderScreenStyleEvidence({});
+  assert.doesNotMatch(
+    none,
+    /stylesheets? changed|Examined and excluded|mbk-evidence-excluded/,
+  );
 });
-
-function renderEvidence({
-  excluded = [],
-  reasons = [],
-}: {
-  excluded?: readonly string[];
-  reasons?: readonly ChangeReason[];
-}): string {
-  const data = {
-    base: "main",
-    status: "Changed",
-    components: [],
-    comparisonEligible: true,
-    comparisons: true,
-    entry: { id: "home", kind: "screen", route: "home/index.html", views: [] },
-    inputChanges: [],
-    relatedComponents: [],
-    resourceEvidence:
-      excluded.length || reasons.length
-        ? [
-            {
-              colorScheme: "light",
-              ...(reasons.length ? { reasons } : {}),
-              ...(excluded.length
-                ? {
-                    excludedResources: excluded.map((path) => ({
-                      path,
-                      reason: "no-matching-rule" as const,
-                    })),
-                  }
-                : {}),
-              viewport: "mobile",
-            },
-          ]
-        : [],
-    usedBy: [],
-    affected: [],
-    removed: false,
-    variants: [],
-    views: [],
-  } as unknown as WorkspaceData;
-  return renderToStaticMarkup(createElement(WorkspaceEvidence, { data }));
-}

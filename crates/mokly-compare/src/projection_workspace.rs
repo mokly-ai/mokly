@@ -4,12 +4,20 @@ use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::public_detail::{EntryDetail, Workspace};
+use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_types::ComparisonResult;
 use crate::error::Result;
 use crate::projection_affected::Affected;
 use crate::projection_context::Context;
 use crate::{projection_affected, projection_inputs};
+
+/// Base usage retained by a caller that already validated the views it read.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BeforeUsageMock))]
+pub trait BeforeUsage: Sync {
+    /// Read at most one view's usage for projection.
+    fn usage(&self, route: &str) -> Result<Option<CatalogueUsage>>;
+}
 
 /// Join current usage with retained comparison evidence without changing document bytes.
 /// The caller supplies settled view usage and current Used by lists.
@@ -18,12 +26,7 @@ use crate::{projection_affected, projection_inputs};
 /// caller proves its usage inputs.
 /// Metadata, counterparts, removals, and affected rows are indexed once for the batch.
 pub fn apply(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) -> Result<()> {
-    let projection = WorkspaceProjection::new(result);
-    for (path, detail) in details {
-        let workspace = detail.workspace.take();
-        detail.workspace = projection.workspace(path, detail, workspace)?;
-    }
-    Ok(())
+    WorkspaceProjection::new(result).apply(details)
 }
 
 /// Metadata, counterparts, removals, and affected rows of one result, indexed once so
@@ -32,6 +35,7 @@ pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
     affected: Affected,
     result: &'a ComparisonResult,
+    before_usage: Option<&'a dyn BeforeUsage>,
 }
 
 impl<'a> WorkspaceProjection<'a> {
@@ -43,7 +47,28 @@ impl<'a> WorkspaceProjection<'a> {
             context,
             affected,
             result,
+            before_usage: None,
         }
+    }
+
+    /// Project from the base usage retained by the static view pass.
+    pub fn with_before_usage(
+        result: &'a ComparisonResult,
+        before_usage: &'a dyn BeforeUsage,
+    ) -> Self {
+        Self {
+            before_usage: Some(before_usage),
+            ..Self::new(result)
+        }
+    }
+
+    /// Update the workspaces of a batch of details in path order.
+    pub fn apply(&self, details: &mut BTreeMap<String, EntryDetail>) -> Result<()> {
+        for (path, detail) in details {
+            let workspace = detail.workspace.take();
+            detail.workspace = self.workspace(path, detail, workspace)?;
+        }
+        Ok(())
     }
 
     /// Project the settled `workspace` of the detail at `path`, as `apply` does.
@@ -96,6 +121,7 @@ impl<'a> WorkspaceProjection<'a> {
             classification,
             context,
             self.result,
+            self.before_usage,
         )?;
         Ok(Some(workspace))
     }

@@ -23,3 +23,4 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
   - `plans/follow-ups/receiver-read-model-validation.md`: the same crate and the same dependency. Both add `mokly-model` to `mkc-mokly-contract`, so one branch can add it for both.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.

@@ -34,7 +34,8 @@
   - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md` edits `docs/protocol/cloud/mockup-verification.md`. The P7 fix edited the same doc, and the Mokly 0.18.0 docs already applied that edit.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, same class. It holds the split-audit rule that the 2026-10-12 decision for D2 added.
   - `plans/follow-ups/shared-link-loses-screen-through-sign-in.md`, same defect. Fix 11 wanted a sentence that names the owner of the signed-out defect, and that item is now its owner.
-  - `plans/follow-ups/release-changes-contract-fixture-bytes.md`, same paragraph. Its option A changes the rule at `docs/protocol/cloud/mokly-fixture-regeneration.md:106-107`, next to the sentence that fix 4 changes.
+  - `plans/follow-ups/fixture-doc-json-copies-claim.md`, same doc. It narrows two byte-rule sentences of `docs/protocol/cloud/mokly-fixture-regeneration.md`, in other paragraphs than fix 4, so the edits do not conflict.
+  - `plans/follow-ups/release-changes-contract-fixture-bytes.md`, same paragraph. Its option A changes the rule at `docs/protocol/cloud/mokly-fixture-regeneration.md:135-136`, next to the sentence that fix 4 changes.
   - `plans/follow-ups/screen-page-memory-bound.md` and `plans/follow-ups/contract-view-pairs-type.md`, same lines. Option E of the first edits the screens section of `docs/protocol/cloud/viewer-read-model.md`, and option B of the second changes how `crates/mkc-publications/src/screens.rs:28-40` drops a screen without views, which the D2 fix checks.
 - **Recommendation:** A. Each fix is a small doc edit that the user approved. The recommendation was B until the merged `AGENTS.md` dropped the wording that B aligned.
 - **Action:** ask the user, because A changes requirements in protocol docs, such as `docs/protocol/cloud/web-app.md:149`, and no recorded decision covers that change now: the user's answer of 2026-10-26 re-landed only the code fixes of PR #39.
@@ -47,8 +48,23 @@ The fixes, most misleading first. Each line gives the current place and the smal
    - "Interactive Local Procedure" in `docs/ops/publish-smoke.md`: add "Run the pinned command above from the temporary fixture checkout that step 9 prepares."
    - Done by the Mokly 0.18.0 docs: `docs/ops/deploy.md:734-738` now says that the comparison renders the merge base of `HEAD` and `--base`. The anchor edit no longer applies: `docs/protocol/cloud/mockup-baselines.md` has no rebuild recipe and no `#base-rebuild-recipe` heading, and the link at line 739 names that whole page.
 4. **D1, fixtures.** The list below gives the two edits.
-   - `docs/protocol/cloud/mokly-fixture-regeneration.md` lists the authored inputs. On 2026-10-26 the generator also accepted the corpus module `review-corpus.mjs`. The corpus used `index-v9-cases.json` in Mokly 0.18.0 and `index-v10-cases.json` in Mokly 0.25.0. The generator accepts `index-cases.json`, `index-corpus.mjs` and `check-index-corpus.mjs` beside the source trees and the README. Add `index-corpus.mjs` as "its case builder" when the doc does not name it yet, and name no file.
-   - No longer applies after the move to Mokly 0.18.0: the edit added a row for `mokly-viewer/navigation/**` to the path table of `docs/protocol/cloud/mokly-artifact-compatibility.md`. A 0.18.0 build writes no such directory, and the route table of the released `mokly-shell-delivery.md` lists none. The rewritten table at lines 124-135 lists the 0.18.0 paths. The historical 0.14.0 fixture inventory declared those modules. [0.14.0 fixture inventory](https://github.com/mokly-ai/mokly-cloud/blob/7c8b0075b6c3a310e9db42d013898bf1f1847145/crates/mkc-mokly-contract/fixtures/inventory.json#L265-L280)
+   - `docs/protocol/cloud/mokly-fixture-regeneration.md` lists the authored
+     inputs. On 2026-10-26 the generator also accepted the corpus module
+     `review-corpus.mjs`. The corpus used `index-v9-cases.json` in Mokly 0.18.0
+     and `index-v10-cases.json` in Mokly 0.25.0. The current generator accepts
+     `index-cases.json`, `index-corpus.mjs` and `check-index-corpus.mjs` beside
+     the source trees and the README. Since 2026-12-03 it also accepts the
+     frozen viewer client `viewer-client.tar.gz`, the `viewerArchive` input,
+     and the doc names that input. Add `index-corpus.mjs` as "its case builder"
+     when the doc does not name it yet, and name no file.
+   - No longer applies after the move to Mokly 0.18.0: the edit added a row
+     for `mokly-viewer/navigation/**` to the path table of
+     `docs/protocol/cloud/mokly-artifact-compatibility.md`. A 0.18.0 build
+     writes no such directory, and the route table of the released
+     `mokly-shell-delivery.md` lists none. The rewritten table at lines 124-135
+     listed the 0.18.0 paths. The current table at lines 139-150 omits it. The
+     historical 0.14.0 fixture inventory still declares those modules.
+     [0.14.0 fixture inventory](https://github.com/mokly-ai/mokly-cloud/blob/7c8b0075b6c3a310e9db42d013898bf1f1847145/crates/mkc-mokly-contract/fixtures/inventory.json#L265-L280)
 5. **D2, rules that splits dropped.** The list below gives the five edits.
    - `docs/protocol/cloud/viewer-read-model.md:204-209` now projects the stored catalogue index of Mokly 0.18.0 and names no after side. `crates/mkc-publications/src/screens.rs:28-40` still drops a review row without an after-side view until that move rewrites it. Check the new projection, then add "A screen with no such view is dropped." only if it still drops screens.
    - `docs/protocol/cloud/publication-upload-validation.md:125-126`: change "are private" to "Reject comparison diagnostics under `mokly-viewer/diffs/**/summary.md`.", as `crates/mkc-mokly-contract/src/bundle_validation.rs:57-58` does.

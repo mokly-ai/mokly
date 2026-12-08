@@ -59,21 +59,22 @@
       salt.
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
-    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:33` hashes the
-      identity. `crates/mokly-render/src/graph.rs:149` to line 161 hashes the
+    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:38` hashes the
+      identity. `crates/mokly-render/src/graph.rs:150` to line 162 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:248` to line 258.
+      `crates/mokly-graph/src/graph.rs:257` to line 267.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
       head generation key in `crates/mokly-server/src/changes_execution.rs`.
       `crates/mokly-server/src/changes.rs` puts it in `comparisonUrl`.
-    - A static build hashes the files it keeps, in `PendingComparison::finish`
-      in `crates/mokly-static/src/stage_writer.rs`. #629 moved the naming
-      there on 2026-11-30. Serve captures snapshots on demand, so it hashes
-      the classification inputs.
+    - A static build names its generation from the files it keeps, in
+      `PendingComparison::finish` at
+      `crates/mokly-static/src/stage_writer.rs:250-273`, where #629 moved that
+      naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
+      the classification inputs instead.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
@@ -110,7 +111,7 @@
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
     - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
-      fragment keys at `crates/mokly-graph/src/fragments.rs:65`. No other
+      fragment keys at `crates/mokly-graph/src/fragments.rs:66`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
     `793d0c77d`, with no change:
@@ -356,9 +357,10 @@
     that item, only option B would remove this salt case.
   - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
     the same code, the id of the Serve comparison root, which that item calls
-    the generation name. That item decides the words of the sentence of
-    Generation And Serving that says the generation name hashes the files.
-    This item leaves those words open. Serve names the root before it
+    the generation name. #667 removed the sentence of Generation And Serving
+    that said the generation name hashes the files, and that item decides
+    whether the page states how Serve names its advertised generation. This
+    item leaves those words open. Serve names the root before it
     captures the files, also under option C here, so neither item waits for
     the other.
 - **Recommendation:** B. No option is clearly best until a count shows work

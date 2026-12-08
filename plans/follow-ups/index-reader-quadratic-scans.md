@@ -136,9 +136,11 @@
     the same receiver path. The detail readers there copy each table record
     once for each view that names it, so their work also grows faster than
     the input. Steps 2 and 3 of the task of `receiver-read-model-validation.md`
-    run both readers on each upload. The fixes do not conflict. Under its
-    option C, `FamilyValidation` takes a new file value, and B here changes
-    the same type. The change that lands second adapts to the first.
+    run both readers on each upload. The fixes do not conflict. On
+    2026-12-05 the user chose its option C, so `FamilyValidation` takes a new
+    file value in Milestone 8 of `plans/smaller-catalogue-json.md`, and B
+    here changes the same type. The change that lands second adapts to the
+    first.
 - **Recommendation:** A. It removes every scan inside one function, and it
   keeps the API and the errors of the reader. B also removes a copy of the
   lookup code, but it changes the family check too.

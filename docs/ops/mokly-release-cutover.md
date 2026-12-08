@@ -107,7 +107,7 @@ Run these steps in order after the change merges.
    Remove the `preview` label, wait for cleanup, and add the label again; the
    new namespace seeds an empty database. Each cycle issues a new catalogue
    certificate, so respect the
-   [certificate limits](./preview.md#costs-and-certificate-limits).
+   [certificate limits](./preview-costs.md).
 5. Run the preview proof on the next labelled PR: its capture, seed and
    **Sample project** must pass. A capture-job change takes effect only after
    it merges, because `pull_request_target` runs the workflow from `main`.

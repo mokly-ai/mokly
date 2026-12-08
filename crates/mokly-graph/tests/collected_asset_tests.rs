@@ -12,6 +12,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::{IdentityProcessor, OpaqueAsset};
 use mokly_graph::cache::{Artifact, MemoryCache};
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::delivery_inputs::{DeliveryInputs, ImportedAsset};
 use mokly_graph::error::{GraphError, Result};
 use mokly_graph::graph::Graph;
@@ -88,7 +89,7 @@ fn generation(root: &Path, fragment: Fragment) -> Arc<dyn RenderGeneration> {
             }),
             processor: Arc::new(IdentityProcessor),
         }),
-        cache: Arc::new(MemoryCache::new(1024 * 1024, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0))),
         workers: Arc::new(ThreadWorkers::new(1).unwrap()),
         version: "fixture".into(),
     };

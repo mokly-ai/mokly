@@ -30,19 +30,23 @@ their bytes across deployments. The rejected record-and-detail id misses
 viewer-only deployments and removed comparisons.
 
 The shell checks each current family file of the route once, in this order:
-`revision`, then `detailId`, then identity. The `detailId` of a family is the
+`revision`, then `detailId`, then identity, then the file's `path` and `kind`
+against its parent's index record. The `detailId` of a family is the
 one on its parent's index record. Revision comes first because newer Serve
-files have new ids. Decision: the
-fence compares no other field of a detail with its index record, because the
-`detailId` already binds the detail to that record, and a further comparison
-checks the content, which the viewer trusts. A revision
+files have new ids. Decision: the fence also compares the `path` and the
+`kind` of a file with its index record, and no other field. The `detailId`
+already binds a file that Mokly wrote to that record, but the viewer places
+the schema and the usage lists by the file's `kind`. Dropping the two checks
+was rejected, because a file that another tool changed could then open under
+a kind that the index does not give. Comparing more fields was rejected,
+because it checks the content, which the viewer trusts. A revision
 mismatch refetches the index once. If the revision still disagrees, the entry
 shows its unavailable state with retry. If the revision matches but the
 `detailId` differs, the detail has the replaced status in a static build and in
 Serve. The standalone shell performs a full page load, and an embedded host
 receives one `onError` and keeps its state. From then on the shell loads no
 index or detail, closes the event stream, and reports no later failure. An
-identity mismatch leaves the entry unavailable with retry. A route
+identity, `path`, or `kind` mismatch leaves the entry unavailable with retry. A route
 shows that state only after each of its details has arrived, failed, or been
 replaced. Until then its stage keeps loading, and an embedded host still
 receives the `onError` of each failure at once. Separate delivery for Usage was
@@ -52,8 +56,8 @@ hosts its stage keeps the loading state, never the unavailable state, until the
 new data arrives with the full page load or the `index` that the host supplies.
 A route whose details all arrived keeps them. A historical file is accepted
 only when its `identity` equals the index, its `path` selects the index's
-removed record, and its `snapshotId` and `detailId` equal that record; it has
-no `revision`. Held files stay installed when a new index lists the same
+removed record, and its `kind`, `snapshotId` and `detailId` equal that
+record; it has no `revision`. Held files stay installed when a new index lists the same
 `detailId`; a current family file also keeps its `revision`.
 
 Every fetch uses ordinary GET without custom headers. The standalone shell
@@ -69,12 +73,12 @@ The shell keeps the index and the details for the page's lifetime.
 
 ## Fail-Closed Rules
 
-| Condition                                                                                                                                                                                                                                                                                                                                     | Shell behaviour                                                                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| an index, detail, or live descriptor with another `schemaVersion` of the [format inventory](./mokly-format-versions.md)                                                                                                                                                                                                                       | the version error state of the [viewer namespace](./mokly-viewer-namespace.md) contract                                 |
-| an index or an event message with another `deploymentId`, or a current family file whose `detailId` differs from its parent's index record at the same revision                                                                                                                                                                               | a full page load in the standalone shell; one `onError` and a loading stage in an embedded host                         |
-| a static deployment file with another `deploymentId`                                                                                                                                                                                                                                                                                          | a full page load in the standalone shell; one `onError` in an embedded host                                             |
-| a missing or unreadable static deployment file                                                                                                                                                                                                                                                                                                | no change                                                                                                               |
-| a detail or a publication refresh that fails after another `deploymentId` answered                                                                                                                                                                                                                                                            | the replaced status: the stage keeps its loading state, and the failure is not reported                                 |
-| a live descriptor that fails while the index carries `live`                                                                                                                                                                                                                                                                                   | browsing works; live prop editing shows `Editing could not start.` with `Try again`, which fetches the descriptor again |
-| a current family file whose identity or revision differs from the index after one refetch, a historical file whose identity, snapshot id, or `detailId` differs from the index, a detail file with a record position outside its table or a cycle of positions, or a JSON route that redirects outside the origin, has another type, or fails | the entry's unavailable state with retry after every route detail arrived, failed, or was replaced                      |
+| Condition                                                                                                                                                                                                                                                                                                                                                                                                      | Shell behaviour                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| an index, detail, or live descriptor with another `schemaVersion` of the [format inventory](./mokly-format-versions.md)                                                                                                                                                                                                                                                                                        | the version error state of the [viewer namespace](./mokly-viewer-namespace.md) contract                                 |
+| an index or an event message with another `deploymentId`, or a current family file whose `detailId` differs from its parent's index record at the same revision                                                                                                                                                                                                                                                | a full page load in the standalone shell; one `onError` and a loading stage in an embedded host                         |
+| a static deployment file with another `deploymentId`                                                                                                                                                                                                                                                                                                                                                           | a full page load in the standalone shell; one `onError` in an embedded host                                             |
+| a missing or unreadable static deployment file                                                                                                                                                                                                                                                                                                                                                                 | no change                                                                                                               |
+| a detail or a publication refresh that fails after another `deploymentId` answered                                                                                                                                                                                                                                                                                                                             | the replaced status: the stage keeps its loading state, and the failure is not reported                                 |
+| a live descriptor that fails while the index carries `live`                                                                                                                                                                                                                                                                                                                                                    | browsing works; live prop editing shows `Editing could not start.` with `Try again`, which fetches the descriptor again |
+| a current family file whose revision differs from the index after one refetch, or whose identity, `path`, or `kind` differs from the index, a historical file whose identity, `path`, `kind`, snapshot id, or `detailId` differs from the index, a detail file with a record position outside its table or a cycle of positions, or a JSON route that redirects outside the origin, has another type, or fails | the entry's unavailable state with retry after every route detail arrived, failed, or was replaced                      |

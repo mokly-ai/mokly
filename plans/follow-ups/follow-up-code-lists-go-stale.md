@@ -77,6 +77,10 @@
     the same page, `skills/plans/references/follow-up-items.md`. Its option C
     changes "Writing an item" and "Checking new items" for copied claims
     that lose their conditions.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same page. Its option C adds a rule to "Keeping an item current" that
+    re-anchors the code pointers that a change moves. One pull request can
+    change that section for both items.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

@@ -3,9 +3,9 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the W2 viewer review.
-- **Location:** `tests/browser/react_comparison_evidence.spec.ts:69`,
-  `tests/browser/comparison_outside_evidence.spec.ts:118`, and
-  `tests/browser/comparison_stylesheet_details.spec.ts:141`.
+- **Location:** `tests/browser/react_comparison_evidence.spec.ts:74`,
+  `tests/browser/comparison_outside_evidence.spec.ts:125`, and
+  `tests/browser/comparison_stylesheet_details.spec.ts:148`.
 - **Reason:** A viewer review found the old term in test files that its
   change did not touch, so a separate branch renames them.
 
@@ -21,8 +21,8 @@
     it was "saved view".
   - Three comments also use the old term, at
     `tests/browser/comparison_outside_evidence.spec.ts:6` and
-    `tests/browser/details_implementation.spec.ts:2` and `:71`.
-  - `tests/browser/comparison_page_evidence.spec.ts:132` asserts that the
+    `tests/browser/details_implementation.spec.ts:2` and `:89`.
+  - `tests/browser/comparison_page_evidence.spec.ts:152-154` asserts that the
     product shows no "saved view" text. That assertion must stay.
 - **Problem:** The record counted about eight test titles that still call a
   variant a "saved view". Three test titles use it, at the three paths of

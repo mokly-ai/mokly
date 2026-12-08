@@ -6,7 +6,7 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 1,
   finding 5.
 - **Location:**
-  - `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, the folder summary,
+  - `docs/protocol/mokly-shell-canvas-inventory.md:9-14`, the folder summary,
     and `:80-83`, the family totals.
   - `examples/basic/README.md:173-175`, the same totals.
   - `docs/protocol/mokly-shell-design-catalogue.md#depicted-branches`, the section
@@ -78,11 +78,11 @@
       saved variants under `examples/basic/specs/design/canvas/`. Or count
       the `design/canvas/` entries in the `mokly-viewer/index.json` of a
       fresh build, where an entry with `variantOf` is a saved variant.
-    - In `docs/protocol/mokly-shell-canvas-inventory.md:7-12`, write "six of
+    - In `docs/protocol/mokly-shell-canvas-inventory.md:9-14`, write "six of
       the family's twelve folders". Name the Component explorer, Props and
       controls, and Storybook stories folders of the component design
       inventory.
-    - In `docs/protocol/mokly-shell-canvas-inventory.md:81`, write that the
+    - In `docs/protocol/mokly-shell-canvas-inventory.md:83`, write that the
       family holds 43 screens and 71 saved variants.
     - In `examples/basic/README.md:173-174`, write the same totals, in twelve
       folders.
@@ -107,7 +107,7 @@
   - Removing the new designs: it undoes the mockup milestone.
   - Moving the stories states into an existing folder: the Component
     explorer and the Props and controls folders each hold five screens. That
-    is the cap at `docs/protocol/mokly-shell-canvas-inventory.md:82-83`.
+    is the cap at `docs/protocol/mokly-shell-canvas-inventory.md:84-85`.
   - A generator, a test, or a lint of the totals: `AGENTS.md` forbids a test
     that asserts the words of a protocol page, and a new gate needs the
     user's approval.

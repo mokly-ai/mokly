@@ -10,4 +10,5 @@ mod no_files_generation;
 mod no_files_support;
 mod no_files_tests;
 mod output_tests;
+mod pass_files_tests;
 mod support;

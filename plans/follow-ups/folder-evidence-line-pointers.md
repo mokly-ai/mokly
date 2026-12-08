@@ -248,7 +248,8 @@
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
 - **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+  force for this class. A report of moved pointers waits for the user in
+  `moved-code-pointers-have-no-report.md`.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -264,8 +265,8 @@
     the same class, for line pointers into protocol pages. That item asks the
     user for a rule of the shared skills. Under it, an item points to each
     protocol rule with a section link and the opening words of the rule. This
-    item proposes no rule for code pointers, because the `documentation`
-    skill holds the wider rule. One branch can fix the code pointers here and
+    item proposes no rule for code pointers.
+    `moved-code-pointers-have-no-report.md` asks the user for one. One branch can fix the code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
@@ -273,6 +274,11 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. It asks the user how a change finds the code pointers
+    that it moves. Its option B names this item as the inventory of moved
+    pointers, and its option C lists them at the change that moves them. It
+    does not change the 50 pointers here. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

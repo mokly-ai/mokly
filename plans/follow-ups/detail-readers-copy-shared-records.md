@@ -1,10 +1,10 @@
 # Crafted family files can exhaust reader memory
 
 - **Severity:** High. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
-- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 1, with findings 8 and 10, which share its cause. The orchestrator asked it as user item 16 on 2026-12-02. The item letters are the letters of finding 1.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 1, with findings 8 and 10, which share its cause. The orchestrator asked it as user item 16 on 2026-12-02. The item letters are the letters of finding 1. The user answered C on 2026-12-05: "16 = C".
 - **Location:** `crates/mokly-model/src/detail_decode.rs:90-113` and `:152-162`, `crates/mokly-model/src/readers.rs:85-93`, `crates/mokly-model/src/detail_validation.rs:106-114`, `crates/mokly-model/src/detail_context.rs:135`, and `crates/mokly-model/src/usage_context.rs:76-83`.
-- **Reason:** The recommended option changes the result type of the public Rust readers, and no user decision covers that change.
+- **Reason:** On 2026-12-05 the user chose C, and Milestone 8 of `plans/smaller-catalogue-json.md` applies it with its rewrite of the same reader code and deletes this item, before that change merges into `main`.
 
 - **Source:** Review.
 - **Category:** Security.
@@ -36,12 +36,12 @@
     - the frame adapters, which connect the viewer with each preview frame
     - the Inspect panel of the viewer
     - the Changes view, which compares a branch with its base
-  - That reason does not cover the Rust readers. No product code reads their result, and their one planned product role is the receiver check. While `plans/smaller-catalogue-json.md` exists, it holds this call under Design Calls.
+  - That reason does not cover the Rust readers. No product code reads their result, and their one planned product role is the receiver check. While `plans/smaller-catalogue-json.md` exists, it holds this call under Design Calls. Since the user's answer C of 2026-12-05, the call applies to the viewer's `decodeEntryDetail` only, and the Rust readers follow C.
   - Milestone 8 of `plans/smaller-catalogue-json.md` plans a rewrite of the record decoder. It drops `key`, `propsKey`, `order` and `source` from each stored record. The decoders then compute each `key`, `propsKey` and `order` again.
   - No reader gets `source` back. On 2026-11-30 the user chose to drop it, because no reader of a detail uses it.
   - Each `order` comes from the list of its view. So one record that two views share can have a different `order` in each view. A shared record object then cannot hold the `order`, so B and E must keep each `order` apart from the shared record.
   - A task of that milestone already handles each table record that a view names, once. The Rust decoders compute its keys and its `propsKey`, and they check its props. Only then do they give each view its records. So the props check of each record then runs once.
-  - The design of that plan keeps one full `CatalogueUsage` for each view. So each view still gets its own copy of each record that it names. The plan does not change the head copies or the contextual check of each view.
+  - Before the answer of 2026-12-05, the design of that plan kept one full `CatalogueUsage` for each view in the Rust readers too. Since that answer, Milestone 8 applies C: the Rust readers keep the record table and the head of a file once, give the records of a view only when a caller reads that view, and check each record once. The viewer's `decodeEntryDetail` keeps one full `CatalogueUsage` for each view.
   - Two other problems share the cause, an `EntryDetail` for each member that repeats the data of the family:
     - The readers check each record copy again, as above.
     - Each snapshot holds each member as an `Arc<EntryDetail>`, which the next snapshot can share. For a changed family, Serve writes the file's `revision` and `detailId` into each member, at `crates/mokly-server/src/detail_publication.rs:75` and `crates/mokly-server/src/detail_encoding.rs:42-46`.
@@ -56,7 +56,7 @@
   - **C.** Keep the record table and the head once in the Rust result. Look up the records of a view only when a caller reads that view. Check each record once. Effort: Large.
     - The Milestone 8 task above already checks the props of each record that a view names, once. C adds what that task does not do: one copy of each record and of the head, and one contextual check of each record.
     - The reader API changes. Its only planned product caller is the receiver.
-    - At least 27 test files call `readers::detail`, `readers::detail_lenient` or `detail_context::read`: 12 in `crates/mokly-model`, 3 in `crates/mokly-cli/tests`, 8 in `crates/mokly-server` and 4 in `crates/mokly-static/src/_tests_`. Each of them that asserts decoded entries changes too, unless C keeps an expansion for tests.
+    - 29 test files call `readers::detail`, `readers::detail_lenient` or `detail_context::read` on 2026-12-08: 11 in `crates/mokly-model`, 4 in `crates/mokly-cli/tests`, 8 in `crates/mokly-server` and 6 in `crates/mokly-static/src/_tests_`. Each of them that asserts decoded entries changes too, unless C keeps an expansion for tests.
     - While `plans/smaller-catalogue-json.md` exists, C also changes its design call.
   - **D.** Make the expanded size a format rule. The shared encoder counts the size that a reader builds. That size is each table record once for each view that names it, plus each copy of the head. The build warns, and it fails above a limit, as it does for the 64 MiB ceiling. The readers reject such a file before they copy. This adds a build error and an upload rejection. The limit must fit the memory of a receiver. The count must change each time the format adds a part that more than one view or member reads. Effort: Medium.
   - **E.** B, and share the head between the members too. Check each table record and the head once. The readers keep their `Vec<EntryDetail>` result. The types of the same five crates change. The Milestone 8 decoder rewrite must also keep the `order` of a record in each view apart from the shared record. Effort: Large.
@@ -81,5 +81,5 @@
   - The earlier equal-before reader proposal would add a member check. #667 settled the marker rule on 2026-12-02. The reader accepts the marker without checking its three facts.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md): the same cause and the same code, the Serve copy of unchanged family members at `crates/mokly-server/src/detail_encoding.rs:42-46` and `crates/mokly-server/src/detail_publication.rs:75`. Its option I adds to `RecentDetails::publish` one prepared record for each family, which an idle step builds for the next Serve rebuild. The one family value in `mokly-model` that C here can share with the Serve snapshot would change that record. If that value lands first, the prepared record of I keeps it, not a list of member details.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same warning path, under option D here only. D adds a second size warning to the shared encoder, for the size that a reader builds. A family that Serve reuses with no encode skips that warning too. Option C there measures the delivered bytes, so it cannot give that size, while its option B replays any stored warning. If the user chooses D, the two fixes need one plan.
-- **Recommendation:** C. Memory and work then stay in proportion to the file, also after the Milestone 8 decoder rewrite computes each `order` from its view. C can land with that rewrite, before the smaller catalogue JSON work merges into `main`.
-- **Action:** ask the user, because C changes the design call that the Rust readers return one entry for each member, and no user decision covers it.
+- **Recommendation:** C. Memory and work then stay in proportion to the file, also after the Milestone 8 decoder rewrite computes each `order` from its view. The user chose C on 2026-12-05, and it lands with that rewrite, before the smaller catalogue JSON work merges into `main`.
+- **Action:** fix after merge, apply C, because the user chose C on 2026-12-05, and Milestone 8 of `plans/smaller-catalogue-json.md` applies it with the decoder rewrite of the same reader code.

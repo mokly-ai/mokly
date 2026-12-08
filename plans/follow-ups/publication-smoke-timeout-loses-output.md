@@ -52,7 +52,7 @@
   - `plans/follow-ups/threaded-test-waits-without-exit.md` and `plans/follow-ups/indexed-overlap-test-hangs-serially.md` record Rust tests that hang until the same hang guard with no failure text.
 - **Related:**
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: options that conflict. Its option B moves the GNU `timeout` call of this test to a shared runner "with their current deadlines". This test needs a deadline below the hang guard and `python3 -u`.
-  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper. Its option A gives that start wait a longer bound, which must stay below the hang guard here.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper. On 2026-12-05 the user chose its option C, one longer start allowance for every cloud server start, which must stay below the hang guard here.
   - `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md`: the same code. Its helper `cli_result` at `publication_smoke_fixture.py:13` prints what the CLI printed. Options A and D here can use it for a CLI child process that stops at its limit.
   - `plans/follow-ups/cli-smoke-cleanup-capture-test.md`: the same code. Its option E moves the cleanup out of `cli_smoke` and `smoke_publications.smoke`, which options A and D here also change.
 - **Recommendation:** A. It names the step that hangs at the next failure, and it ends the script and its servers before the hang guard. E best protects the codebase, because it gives every child process of the integration tests one bounded runner that keeps the output.

@@ -79,11 +79,14 @@
     `crates/mokly-compare/src/projection_affected.rs:45-50` and
     `crates/mokly-compare/src/projection_inputs.rs:70-76`.
   - Static output and Serve run this projection for the historical files of
-    removed screens and components, at
-    `crates/mokly-static/src/comparison_output.rs:40` and
-    `crates/mokly-server/src/comparison_metadata.rs:33`. They run it for the
-    current files at `crates/mokly-static/src/comparison_details.rs:17` and
-    `crates/mokly-server/src/changes_detail.rs:103-110`.
+    removed screens and components, in `Output::append` at
+    `crates/mokly-static/src/comparison_output.rs:50-53` and in `prepare` at
+    `crates/mokly-server/src/comparison_metadata.rs:33`, on 2026-12-08. They
+    run it for the current files in `Projections::run` at
+    `crates/mokly-static/src/comparison_details.rs:78`, which
+    `comparison_details::project` schedules from
+    `crates/mokly-static/src/assembly.rs:236-239`, and in `inputs` at
+    `crates/mokly-server/src/changes_detail.rs:102-110`.
   - The native comparison never gives both sides one path. `finish`, at
     `crates/mokly-compare/src/move_candidates.rs:198-218`, keeps a removed
     entry only when no current entry has its path, ignoring ASCII case.
@@ -196,6 +199,11 @@
     `workspace.comparisonEligible`. `eligible` sets that flag from
     `can_compare` and `comparison_kind`, the functions that this item
     changes. Neither item waits for the other.
+  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
+    the same code. Its options C and D change how `eligible` sets the record
+    and detail flags, and `eligible` reads `can_compare` and
+    `comparison_kind`, which this item changes. Neither item waits for the
+    other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent
