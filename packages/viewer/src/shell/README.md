@@ -1,6 +1,6 @@
 # Shared Browse shell
 
-Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The removed stage's recovery still says Retry and moves no focus. Its Try again under the recovery focus rule waits for [Milestone 4](../../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
+Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
 
 Serve, the static build, and React hosts render this same tree in the
 browser.
@@ -257,9 +257,10 @@ bar and the catalogue navigation the same way, and `head.tsx` gives a view's
 title and folder crumbs. `tags.tsx` renders the search field's tag picker
 with `@mokly/ui/tag-picker` and each tag chip of the Details rows with
 `@mokly/ui/tag-chip`. `right_panel.tsx` renders the right panel's tabs with
-`@mokly/ui/panel-tabs`, `workspace_inspect.tsx`, `target_panel.tsx`, and
-`inspect_head.tsx` render Inspect with `@mokly/ui/inspect-panel`,
-`@mokly/ui/metadata-row`, and `@mokly/ui/inspect-selection`, and
+`@mokly/ui/panel-tabs`, `workspace_inspect.tsx`, `target_panel.tsx`,
+`inspect_head.tsx`, and `inspect_head_rows.tsx` render Inspect with
+`@mokly/ui/inspect-panel`, `@mokly/ui/metadata-row`, and
+`@mokly/ui/inspect-selection`, and
 `inspect_frames.tsx` renders `@mokly/ui/frames-filter`.
 `selection_overlay.tsx` draws the canvas selection with
 `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the compact
@@ -415,7 +416,13 @@ uses that action to discard the held detail and request it under the same
 fences. The catalogue keeps its index lookups while the detail loads. The stage renders
 the frames once the routed details arrive; until then `stage_delivery.tsx`
 shows the loading state, or the unavailable state with retry, which
-`@mokly/ui/preview-state` draws. A use case
+`@mokly/ui/preview-state` draws. Inspect's head of `inspect_head.tsx` shows
+the title and the Details rows of the index at once, and it reads the routed
+delivery with `useRouteDelivery()`: until every route detail arrives, its
+description's place holds `Loading description…`, or after a failure
+`Description couldn’t be loaded.` with Try again, and the rationale and the
+Related docs row wait too. A route without details, such as a removed entry
+without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a
 detail that still loads can show another deployment. Until then the stage
@@ -990,7 +997,11 @@ only a script-disabled, viewer-origin `srcdoc`, with
 viewer-owned guard cancels links and forms, scrolls same-document anchors
 without native navigation, and restores the accepted presentation after any
 later frame navigation. The copy and Try again contract comes from
-[`previews/copy.ts`](../previews/copy.ts).
+[`previews/copy.ts`](../previews/copy.ts). After Try again, focus moves to the
+loading state and then to the first frame of the section, under the recovery
+focus rule: `canvas_removed.tsx` gives its loading state the status ref of
+`retry_focus.ts`, and each `SnapshotFrame` of the section offers its frame as
+the content.
 `views.tsx` uses it for removed pages and `workspace.tsx` for removed screens;
 neither offers a compare mode there, while a removed component or variant
 offers every mode.

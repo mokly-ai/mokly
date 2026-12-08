@@ -75,6 +75,17 @@
   text-wrap: pretty;
 }
 
+/* Until the entry's detail arrives, the description's place holds its
+   state: a quiet status line while it loads, and after a failed load the
+   failure, with Try again on its own line. */
+.mbk-inspect-description[data-inspect-description="loading"] {
+  color: var(--cv-text-muted);
+}
+
+.mbk-inspect-description[data-inspect-description="failed"] > p {
+  margin: 0 0 2px;
+}
+
 .mbk-inspect-rows {
   display: grid;
   gap: 6px;

@@ -15,7 +15,7 @@
     path never wraps inside a segment.
   - `packages/ui/src/metadata-row/metadata-row.css:56-65`, the rules
     `.mbk-path` and `.mbk-path-part`, with `white-space: nowrap` at line 64.
-  - `packages/ui/src/inspect-panel/inspect-panel.css:110`,
+  - `packages/ui/src/inspect-panel/inspect-panel.css:121`,
     `.mbk-inspect .mbk-code`, the wrap rule of a code chip in Inspect.
   - `packages/ui/src/comparison-evidence/file-card.tsx:22`, `Parts`, which
     draws the parts of a file's folder and of a selector, and
@@ -25,11 +25,11 @@
   - The rule `.mbk-evidence-selectors code > .mbk-evidence-part:first-child`
     at line 225 of the same sheet, which makes the first part of a selector
     inline text.
-  - `examples/basic/specs/design/canvas/parts/inspect.tsx:19`, `WrappingPath`,
+  - `examples/basic/specs/design/canvas/parts/inspect.tsx:23`, `WrappingPath`,
     the copy of the path chip parts in the Canvas mockups, and `.cv-path-part`
-    at `examples/basic/design-canvas-inspect.css:271`.
+    at `examples/basic/design-canvas-inspect.css:284`.
   - The path chip tests, which check markup only:
-    `packages/ui/tests/inspect-panel.test.tsx:151` and
+    `packages/ui/tests/inspect-panel.test.tsx:277` and
     `packages/viewer/tests/nav_rows_render.test.tsx:65`.
   - `tests/browser/comparison_evidence_wrap.spec.ts`, the bare-page browser
     test of the card, and its entry
@@ -40,8 +40,8 @@
     `tests/browser/comparison_evidence_wrap.spec.ts:33`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:226-228`, the sentence of `MetadataPath`, and
-    `:687-689`, the file entry of `wrap-parts.ts`.
+  - `packages/ui/README.md:233-235`, the sentence of `MetadataPath`, and
+    `:700-702`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -135,7 +135,7 @@
     - Make `WrappingPath` of the Canvas mockups render the same component, as
       `AGENTS.md` asks for a shared component that `@mokly/ui` provides.
       Delete `.cv-path-part` and the copied chip rule at
-      `examples/basic/design-canvas-inspect.css:266`.
+      `examples/basic/design-canvas-inspect.css:279`, `.cv-ins .mbk-code`.
     - Give the component one bare-page browser test of both halves of the
       rule, with long inputs at a fixed narrow width. A part moves whole to
       the next line, and a part wider than the line wraps inside the box.
@@ -145,9 +145,9 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:226-228`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:233-235`.
       Add the entry of the new component to the file entries of the evidence
-      at lines 677-692.
+      at lines 690-705.
     - Import the new component sheet in each sheet that loads the parts:
       - `packages/ui/src/styles.css`, which sets the cascade order. It loads
         `metadata-row.css` at line 16, and `comparison-evidence.css` at line
@@ -226,6 +226,13 @@
   - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
     same `file-card.tsx`. Its option C changes the disclosure of `FileCard`,
     and C here moves `Parts` out of the file. They do not conflict.
+  - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
+    the same code and the same kind of fix. Its option B replaces the copied
+    Inspect parts of the Canvas mockups with the package parts, and one of
+    its steps asks whether the design Path row becomes `MetadataPath`. C here makes
+    `WrappingPath` render the shared parts component. The branch that lands
+    second keeps the Path row on the package parts. Neither item waits for
+    the other.
 - **Recommendation:** C. One component and one browser test then hold both
   halves of the rule for the card, the path chip, and the mockups.
 - **Action:** fix after merge, apply C, because C changes `MetadataPath`,

@@ -20,7 +20,7 @@
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:57-65`.
+    `docs/protocol/mokly-comparison-panes.md:41-49`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -38,7 +38,7 @@
     (Presentation) states these rules.
   - The previous version of a removed screen reads the removed entry detail
     and the before snapshots from the comparison generation, under
-    `docs/protocol/mokly-removed-previews.md:79-87` and `:162-173`.
+    `docs/protocol/mokly-removed-previews.md:79-91` and `:167-173`.
   - A stylesheet change alone keeps the markup of each view, so the build
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
@@ -71,7 +71,7 @@
     origin.
   - The embedded viewer sends its comparison and removed-preview reads
     without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
+    `docs/protocol/cloud/catalogue-hosting.md:204-205`.
     [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
     records that gap. So the check needs a public project.
   - On the free plan, a new project is public. On the Team plan, a new
@@ -80,7 +80,7 @@
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under
-    `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
+    `docs/protocol/cloud/product-accounts-and-roles.md:155`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
   - Mokly 0.25.0 shipped the comparison layout. Releases 0.25.0, 0.25.1,
@@ -149,7 +149,7 @@
   7. Open `example/screens/welcome`, then `example/team/members`. For each,
      open the Changes tab of the right panel. Choose Side by side, then
      Overlay. The keys 2 and 3 choose them, under
-     `docs/guides/catalogue/changes.md:132-138`.
+     `docs/guides/catalogue/changes.md:137-139`.
   8. In the network panel and the console, check each comparison:
      - Both panes load. No pane request fails, and the console shows no CORS
        error.
@@ -218,3 +218,13 @@
     the same pinned after read, which that item checks for a private project
     in the browser suite of the app. This task uses a public project.
     Neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    it lists the pointer of this task to
+    `docs/protocol/cloud/product-accounts-and-roles.md` as drifted. This task
+    now names line 155, so that entry has no work left here.
+  - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): a weak
+    link with the same cause. Since the comparison-copies-by-reference
+    branch, the pinned after pane and the before pane of a marked view read
+    the current document from the origin root. That item handles a static
+    host that replaces its files between those reads. This task checks the
+    same reads on Mokly Cloud. Neither item waits for the other.

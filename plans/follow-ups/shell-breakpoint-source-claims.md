@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the F18 review of 2026-10-20.
 - **Location:** `packages/viewer/src/shell/layout_breakpoint.ts:10-12`,
-  `packages/viewer/src/shell/README.md:458-462`, and
+  `packages/viewer/src/shell/README.md:463-467`, and
   `packages/ui/src/embedded-layout/embedded-layout.css:164`.
 - **Reason:** A viewer review found the false claim in files that its
   change did not touch, so a separate branch corrects it.
@@ -19,14 +19,14 @@
     right panel become sheets.
   - The comment of `NARROW_SHELL` in `layout_breakpoint.ts`, at lines 7-13,
     says that every shell and viewer rule and script reads this one query.
-    The shell README repeats the claim at lines 458-462.
+    The shell README repeats the claim at lines 463-467.
   - `layout_breakpoint.ts` also exports the 1180px panel step as
     `NARROW_PANELS`. The `@mokly/ui` stylesheets repeat both queries, and
     the viewer's styles test holds them to both. The 560px container query
     has no named constant.
   - `docs/protocol/mokly-shell-device-chrome.md:100-101` names the layout
     breakpoint at 900px and the panel step at 1180px, and
-    `docs/protocol/mokly-viewer.md:179-183` names the compact top bar at a
+    `docs/protocol/mokly-viewer.md:183-186` names the compact top bar at a
     container width of 560px. So the comment and the README also contradict
     the protocol.
 - **Problem:** The claim is false. The floating panels narrow at the 1180px
@@ -41,14 +41,26 @@
   switch its layouts?
 - **Options:**
   - **A.** Narrow the claim in the header and the README: name each width,
-    900px, 1180px, and 560px, and what it switches. Effort: Small.
+    900px, 1180px, and 560px, and what it switches. It changes only comments
+    and README text, so it has no product risk. The widths can still drift
+    apart, because only the styles test ties the copies together. Effort:
+    Small.
   - **B.** Apply A, and give each width a named constant in one breakpoint
-    module that every rule reads. Effort: Medium.
+    module that every rule reads. The `@mokly/ui` stylesheets cannot import
+    the TypeScript queries, as `packages/viewer/src/shell/README.md:468-470`
+    says, so the CSS still repeats each width. The styles test at
+    `packages/viewer/tests/styles.test.ts:188-210` reads only `@media`
+    queries, so it must also learn to read the 560px `@container` query.
+    Effort: Medium.
 - **Left out:** Making every rule read `NARROW_SHELL` moves the panel step
   and the compact search to 900px, which changes the product's layouts.
 - **Wider fix:** None. The `documentation` skill already requires docs that
   match the code.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/shell-readme-length.md`, the same file.
+  Its options move or split the shell README text that option A edits at
+  lines 463-467. The branch that applies one item edits the text where the
+  other item left it.
 - **Recommendation:** A. It corrects the docs without a code
   change.
 - **Action:** fix after merge, apply A, because a comment and a

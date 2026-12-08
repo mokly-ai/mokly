@@ -43,7 +43,16 @@
   - No test may assert the words of a protocol page, under the repository
     rules of `AGENTS.md`.
   - On 2026-12-01, the `grep` command of the **Location** found 801 line
-    pointers into protocol pages, in 291 items.
+    pointers into protocol pages, in 291 items. On 2026-12-08 it found 1488
+    line pointers in 448 items.
+  - On 2026-12-05 Cal, the maintainer of Mokly, answered in
+    `follow-up-copies-of-changed-protocol-sections.md`, in his words "should
+    always just use the latest rules on main". So an item links to the
+    protocol section on `main` in place of a copy of its rule. The answer
+    does not cover a line pointer that cites a rule without a copy of it.
+    It also does not cover the "file path and line" wording of the
+    **Location** slot, or the rule of D that a change turns each line
+    pointer that it finds into a section link. These parts of D stay open.
 - **Problem:**
   - On 2026-12-01 the commit `f0cc14f0a` of the Storybook branch changed at
     least 48 line pointers into protocol pages, after the status lines of a
@@ -73,9 +82,11 @@
   found this class.
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
-    in prose, in the 17 items that the **Previous examples** name. Cost: the
+    in prose, in the 17 items that the **Previous examples** name. Commit
+    `6aae9c8bb` on `main` deleted one of them,
+    `index-room-under-file-ceiling.md`, on the same day, so 16 remain. Cost: the
     next edit above a rule can move the line again. Effort: Small.
-  - **B.** In those 17 items, point to each protocol rule with a section link
+  - **B.** In the 16 of those items that remain, point to each protocol rule with a section link
     and the opening words of the rule. Use no line number for a protocol
     rule, also in **Location**. Keep line numbers for code. Benefit: the link
     test already checks the file and the anchor, and an edit above the rule
@@ -85,19 +96,22 @@
   - **C.** Add an inline anchor, such as `<a id="plugin-reports"></a>`, to
     each protocol paragraph that an item cites, and link to it. The link
     test already reads such anchors. Cost: a new markup rule in protocol
-    pages only to serve plans, and `docs/protocol/mokly-export.md` is at its
-    cap of 250 lines. Effort: Small.
+    pages only to serve plans, and each anchor adds text to a page that the
+    repository gate caps at 250 lines. Effort: Small.
   - **D.** Propose a rule to the shared skills repository: a follow-up item
     points to a doc rule by section link and the opening words of the rule.
     A change that adds or removes lines of a doc finds each pointer into it
     again by reading the target, and it turns each line pointer that it
     finds into a section link. Cost: the shared instructions of every
     repository change, and the rule lands after the merge. Effort: Small.
-  - **E.** Do D, and apply B to the 17 items in the same change. The other
+  - **E.** Do D, and apply B to the 16 items in the same change. The other
     items move to section links when a later change touches the doc that
-    they cite. Effort: Small.
-  - **F.** Do D, and turn each of the 801 line pointers into protocol pages,
-    in 291 items, into a section link in one pass. Cost: each pointer needs
+    they cite. Cost: the shared instructions of every repository change, as
+    in D. The line pointers of the other items can drift until a change
+    touches their doc. Effort: Small.
+  - **F.** Do D, and turn each line pointer into protocol pages into a
+    section link in one pass. On 2026-12-08 the `grep` command of the
+    **Location** found 1488 such pointers, in 448 items. Cost: each pointer needs
     a read of its rule, which takes more than a day. Effort: Large.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
@@ -122,7 +136,9 @@
   - The line pointers of
     `plans/follow-ups/storybook-setup-failure-process-replacement.md` into
     the setup page, which a status line of the same branch moved.
-  - The 17 items that the branch re-anchored on 2026-12-01:
+  - The 17 items that the branch re-anchored on 2026-12-01. Commit
+    `6aae9c8bb` on `main` deleted `index-room-under-file-ceiling.md` on the
+    same day:
     `vite-tailwind-scan-scopes.md`, `index-room-under-file-ceiling.md`,
     `vite-sass-outside-root-reads.md`, `vite-tailwind-source-edit-reload.md`,
     `base-extraction-committed-links.md`, `base-link-target-batch-reads.md`,
@@ -149,6 +165,17 @@
     The rewrite of "Before Side Of A Build" on the same day moved nine more
     pointers of four items into that section. The primary branch
     re-anchored them by hand.
+  - On 2026-12-08 round 2 of the review of the branch
+    `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, pull request
+    #767, found 49 line pointers in 18 items that the branch had moved. The
+    branch removed ten status lines of two lines each, grew READMEs and
+    tests, moved code, and merged the primary branch. 45 of the 49 pointed
+    into protocol pages and READMEs. 20 of them were already wrong after
+    commit `f4b1e4ff9` of the primary branch shifted them by an offset,
+    without a read of their targets. The fix
+    re-anchored each pointer by a read of its target. Under E, the rule of D
+    turns each of the 45 into a section link with the opening words of its
+    rule, which these edits do not move.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
@@ -167,8 +194,8 @@
     pull request to the skills repository can carry all three.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    options that interact. They record the older problems of 16 of the 17
-    items of B: moved code pointers, more wrong protocol pointers, missing
+    options that interact. They record the older problems of 15 of the 16
+    items of B, and of the deleted `index-room-under-file-ceiling.md`: moved code pointers, more wrong protocol pointers, missing
     links, and stale facts. Their option C points to the protocol rules in
     the form of B here. One pass over these items can apply both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
@@ -200,10 +227,27 @@
     Its option C points to protocol rules by section, in the form of D here,
     on top of the four upkeep rules of its option B. One pull request to the skills
     repository can carry both. Neither item waits for the other.
+  - Weak links, the same pages. Each changes `skills/plans/templates/follow-up.md`
+    or `skills/plans/references/follow-up-items.md`, whose **Location** slot
+    and sections D here changes. One pull request to the skills repository
+    can carry them all. Neither side waits for the other:
+    - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+      its option B limits the **Reason** and **Action** slots of the template.
+    - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md):
+      its options C and D change the Kind field of the template and the
+      reference.
+    - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
+      its option C adds a rule for open choices to the reference.
+    - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
+      its option A adds a kind to the template.
+    - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+      its option B changes the Likelihood row of "The priority score" in the
+      reference.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more
   than a day.
 - **Action:** ask the user, because D changes the shared skills of every
   repository that uses them, B needs the template rule of D, and no recorded
-  user decision covers that change.
+  user decision covers that change. Cal's answer of 2026-12-05 covers copies
+  of protocol rules only, as **Background** says.

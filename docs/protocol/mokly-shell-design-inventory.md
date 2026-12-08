@@ -1,7 +1,5 @@
 # Shell Design Inventory
 
-Status: The Try again of the removed outcomes' stages, which the mockups still label Retry, waits for [Milestone 12](../../plans/smaller-catalogue-json.md#milestone-12-removed-stage-mockups-say-try-again).
-
 ## Inventory
 
 The design screens are authored in `examples/basic/specs/design/` and

@@ -41,9 +41,9 @@ export interface PendingRemoved {
  * description and the rationale, so the stage and the head wait and fail
  * together. The canvas holds the state in place of the section, and Inspect
  * keeps the record that the catalogue index gives while the description and
- * the rationale wait. Retry and Try again both load that file again, which
- * shows it loading. On a phone, the panel sheet is open, so the stage's
- * state shows above it.
+ * the rationale wait. The Try again of the stage and of the head both load
+ * that file again, which shows it loading. On a phone, the panel sheet is
+ * open, so the stage's state shows above it.
  */
 function PendingInspect({
   details,

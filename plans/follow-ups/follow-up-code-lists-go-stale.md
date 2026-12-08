@@ -4,8 +4,9 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-21, from `calummoore/mokly-cheaper-sidecar-describe-dlz0`,
   review round 1: the wider fix of finding 2.
-- **Location:** `skills/plans/references/follow-up-items.md`, section "Keeping
-  an item current", in the `Firna-AI/skills` repository.
+- **Location:** `skills/plans/references/follow-up-items.md:160-174`, section
+  "Keeping an item current", in the `Firna-AI/skills` repository at commit
+  `435da4b` of 2026-12-08.
 - **Reason:** The fix is a new rule in the shared `plans` skill, which changes
   the instructions of every repository that uses the skills, so the user
   decides.
@@ -47,8 +48,17 @@
   because it cannot see a missing pointer. A test over item text, because the
   `testing` skill says plans never get a test.
 - **Wider fix:** B. It lets each reader find the current places.
-- **Previous examples:** `plans/follow-ups/sidecar-boot-and-encoding.md`
-  missed `pnp-json.ts:3` after #413.
+- **Previous examples:**
+  - `plans/follow-ups/sidecar-boot-and-encoding.md` missed `pnp-json.ts:3`
+    after #413.
+  - On 2026-12-08 the branch
+    `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, pull request
+    #767, added the failed line of Inspect's head at commit `7d3da814a`, in
+    `packages/ui/src/inspect-panel/inspect-head-description.tsx`. It writes
+    the plain text "Try again". Two lists then missed it: the writers of the
+    recovery label in `recovery-label-owned-by-ui.md`, lines 26 to 31 at that
+    commit, and the failed states in `retry-focus-repeated-failure.md`, line 6
+    and option B at line 25. Only the review found them.
 - **Related:**
   - `plans/follow-ups/follow-up-effort-grade-mismatch.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
@@ -81,6 +91,15 @@
     the same page. Its option C adds a rule to "Keeping an item current" that
     re-anchors the code pointers that a change moves. One pull request can
     change that section for both items.
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md) and
+    [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): the
+    two lists of the case of 2026-12-08 under **Previous examples**. B here
+    would give each list its pattern and its command.
+  - [hidden-labels-copy-clipping-rule.md](./hidden-labels-copy-clipping-rule.md):
+    a later case of the class. Its list of the copies of the clipping rule
+    missed three copies that came after 2026-11-29: two package copies and
+    one mockup copy. A review added them. B here would give that list its
+    pattern and its command.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

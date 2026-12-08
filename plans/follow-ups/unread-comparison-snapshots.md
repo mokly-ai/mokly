@@ -225,7 +225,7 @@
     2026-12-02, all 220 current screen and component details carried
     `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:96-97` says that they have no
+    `docs/protocol/mokly-removed-previews.md:94-95` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison`, the classified view metadata of
     `crates/mokly-compare/src/comparison_types.rs:31-48`. Its fact
@@ -620,6 +620,20 @@
     the same contract fixture,
     `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, which both items
     regenerate. Neither item waits for the other.
+  - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
+    the same code. `PendingComparison::finish`, at
+    `crates/mokly-static/src/stage_writer.rs:250-273`, names the generation
+    from the digest of its file list. B and C here add a file removal to
+    that list, so the name follows the removals. That item corrects the
+    pages that state how a generation is named. Neither item waits for the
+    other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same code. It changes the usage save of `BeforeFiles::write`, at
+    `crates/mokly-static/src/comparison_pass_files.rs:62-64`, and the
+    removed details of `Output::append`, at
+    `crates/mokly-static/src/comparison_output.rs:44-53`. B and C here
+    change the same writer and its close. The change that lands second
+    adapts. Neither item waits for the other.
 - **Recommendation:** C. It removes each before file that no reader opens
   and keeps both faces, as the user decided on 2026-11-28.
 - **Action:** fix after merge, apply C, because the user decided the rule

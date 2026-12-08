@@ -17,13 +17,13 @@
   - The wrappers with an optional sheet of their own:
     `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
     `examples/basic/specs/design/canvas/components/affected.tsx:67`, and
-    `examples/basic/specs/design/canvas/flows/tour.tsx:33`.
+    `examples/basic/specs/design/canvas/flows/tour.tsx:34`.
   - Every use of `CanvasShell` and `VariantSetArtboard` under
     `examples/basic/specs/design/canvas/`.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
     `examples/basic/specs/design/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:24-27` and `:102-110`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:112-120`, the
     Phone sheet column and its family rule.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
@@ -59,9 +59,9 @@
     each entry: "None means that no sheet opens." A mobile render draws "only
     the sheet that the Phone sheet column names". The other two Canvas
     inventory pages use the same column.
-  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 34 uses in
-    32 files, and `VariantSetArtboard` has 8 uses in 6 files.
-  - Fourteen of these uses pass no `sheet`: thirteen outside the stories
+  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 36 uses in
+    33 files, and `VariantSetArtboard` has 8 uses in 6 files.
+  - Thirteen of these uses pass no `sheet`: twelve outside the stories
     folder, and the failed story comparison at `stories/failed.tsx:64`.
   - Six more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`.
@@ -77,7 +77,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:104-105`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:112-113`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -113,8 +113,9 @@
 - **Root question:** How does each Canvas artboard show, in its compact form,
   the sheet that its state specifies, so that no panel drops without notice?
 - **Options:** The letters follow the options of the review findings and of
-  their finding checks on the source branch. A, B, and C fixed the three
-  story views in round 1. The branch applied B:
+  their finding checks on the source branch. In round 1, A, B, and C were
+  direct fixes of the three story views only, so this item does not list
+  them. The branch applied B:
   `StoryInspectArtboard` in
   `examples/basic/specs/design/canvas/stories/parts/artboard.tsx` opens the
   panel sheet at Inspect for each story state. The branch also added the
@@ -130,7 +131,7 @@
     `VariantSetArtboard`, with an explicit `"none"`. Effort: Medium.
     - Type the prop as `"catalogue"`, `"panel"`, or `"none"`, with no
       default. The typecheck then names every use that states no sheet.
-    - Give `"none"` to the fourteen uses that pass no sheet. Replace each
+    - Give `"none"` to the thirteen uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
     - Give the same required prop to the three wrappers with an optional
       sheet:
@@ -153,7 +154,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:24-27` and `:102-110`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:112-120`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
