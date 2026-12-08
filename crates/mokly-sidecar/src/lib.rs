@@ -23,6 +23,8 @@ pub mod controls;
 pub mod definition_metadata;
 pub mod definitions;
 pub mod diagnostics;
+mod draft_props;
+mod draft_props_values;
 pub mod durable_recipe;
 pub mod error;
 pub mod host_memory;

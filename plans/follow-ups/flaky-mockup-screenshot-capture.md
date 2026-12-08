@@ -55,6 +55,7 @@
 - **Left out:** A longer timeout: the error is not a timeout.
 - **Wider fix:** A, because it removes the cause for every screenshot test.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/flaky-comparison-scheme-light-only-teardown.md`: possibly the same cause, a weak link. There, a browser spec page in CI stopped painting after a `<select>` pick, and its context teardown passed the 60-second limit.
 - **Recommendation:** A. It finds the cause, and B would hide each later
   capture failure behind one retry.
 - **Action:** fix after merge, apply A, because the failure is outside the
