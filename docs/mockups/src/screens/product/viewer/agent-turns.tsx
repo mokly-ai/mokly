@@ -95,14 +95,21 @@ const readSteps = [
 
 /**
  * Who stopped a turn: its member, or Mokly at the longest time that a turn
- * runs.
+ * runs, at the end of the workspace's sandbox time, or at spent Mokly
+ * credits.
  */
-export type TurnStop = "member" | "limit";
+export type TurnStop = "member" | "limit" | "minutes" | "credits";
 
-/** The note under a stopped turn, which says who stopped it. */
+/**
+ * The note under a stopped turn, which says who stopped it: the starter, or
+ * Mokly at the 2-hour limit, when the session minutes ran out or when the
+ * Mokly credits ran out.
+ */
 const stopNotes = {
   member: agentCopy.stopped,
   limit: agentCopy.capped,
+  minutes: agentCopy.minutesOut,
+  credits: agentCopy.creditsOut,
 } as const satisfies Record<TurnStop, string>;
 
 /**

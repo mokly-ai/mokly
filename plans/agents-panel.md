@@ -2028,6 +2028,28 @@ Cal can reverse each one.
   price. The work became Milestone 44, and Milestone 20 depends on it, because
   no work of Milestone 20 had started, so no part of it needed a milestone of
   its own after the backend work.
+- The Team spent notice is the screen `credits/team-spent` beside the Free
+  `credits/spent`, with a `reader` variant, as `credits/limit` is drawn. The
+  owner's **Open billing** takes the primary tone, as the Free notice's one
+  action does, and opens Billing at the pool, at its limit. Reason: each spent
+  notice has one way on, and the drawings of the two plans then match.
+- On a spent pool, the bar's + still opens the New branch dialog. The dialog
+  keeps its top row, and the spent notice stands in place of its field and its
+  foot, because the clip, the model menu and **Create** act only on a message.
+  Reason: `agent-usage.md` puts the notice in the dialog, and a hidden + would
+  not say why no branch starts. `viewer-chrome-agent.md` states it.
+- A draft tab on a spent pool keeps its body, "Claude works on {branch}, in
+  the same sandbox as the other sessions of this branch.", over the notice.
+  Reason: the body says where the session runs, and the notice says when.
+- After a stop at spent minutes, the spent notice takes the composer's place
+  and the pill says Paused. After a stop at spent Mokly credits, the notice of
+  the next turn takes it: for Team at its limit with no login, the notice of
+  `credits/limit`. Reason: the log note says why the turn stopped, and the
+  notice says what the reader can do next.
+- The New branch dialog, the draft tab and the minutes stop draw the Team
+  owner's notice only. Reason: the Free and the member forms use the same
+  notice part, and `credits/spent` and `credits/team-spent/reader` draw their
+  words.
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
@@ -3536,21 +3558,30 @@ Decisions 500 E and 501 E give Team a spent notice of its own, and let each
 reader who can start see a spent notice before a send. No drawing shows
 either yet. `agent-usage.md` ("Where Readers See It") gives the copy.
 
-- [ ] Draw the Team spent notice in the Agent tab for an owner, with
+- [x] Draw the Team spent notice in the Agent tab for an owner, with
       **Open billing**, and for a member who is not an owner, with "Ask an
       owner to raise the overage limit.". The notice names the day on which
       the billing period renews, and the pill says Paused, as the Free
-      drawings `credits/spent` and `credits/spent/reader` show.
-- [ ] Draw the New branch dialog, and the draft tab of the tab row's +, on a
-      spent pool.
-- [ ] Draw the log notes of a turn that Mokly stopped when the session
+      drawings `credits/spent` and `credits/spent/reader` show. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+- [x] Draw the New branch dialog, and the draft tab of the tab row's +, on a
+      spent pool. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+- [x] Draw the log notes of a turn that Mokly stopped when the session
       minutes ran out, and when the Mokly credits ran out, beside the
-      `stopped/time-limit` drawing.
-- [ ] List the new drawings in `product-mockups-viewer-agent.md`.
-- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
-      the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+      `stopped/time-limit` drawing. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+- [x] List the new drawings in `product-mockups-viewer-agent.md`. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+- [x] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+
+The report and the screenshots are in `.context/agents-panel/m43-m20/`, with
+the report in `reports/m43.md` and the pictures under `m43/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

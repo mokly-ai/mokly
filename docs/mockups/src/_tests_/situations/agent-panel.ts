@@ -43,8 +43,8 @@ function variantOf<const Screen extends string, const Name extends string>(
  * canonical drawing, with the draft on a branch that Mokly did not make, the
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
- * beside it: a changed file's open diff, a draft tab with its clip's popover,
- * the session history, the opened pull request, the phone's closed sheet, a
+ * beside it: a changed file's open diff, a draft tab with its clip's popover
+ * and on a spent pool, the session history, the opened pull request, the phone's closed sheet, a
  * paused sandbox with the refusal at the workspace's limit, a lost sandbox,
  * stopped turns, another member's session, a reviewer's tab, no login, a
  * GitHub sign-in that Mokly cannot use and a turn that skipped a refused
@@ -69,9 +69,11 @@ const agentSessionSituations = [
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
-  // A draft tab, and the popover that a press on its composer's clip opens.
+  // A draft tab, the popover that a press on its composer's clip opens, and
+  // the spent notice in the composer's place before any send.
   besideAgent("draft"),
   variantOf("draft", "attach"),
+  variantOf("draft", "spent"),
   besideAgent("history"),
   besideAgent("pull-request"),
   // On a phone, the canonical branch with the tab's sheet closed, where the
@@ -83,8 +85,11 @@ const agentSessionSituations = [
   variantOf("paused", "limit"),
   besideAgent("lost"),
   besideAgent("stopped"),
-  // Mokly stops a turn at the 2-hour limit, and the log says so.
+  // Mokly stops a turn at the 2-hour limit, when the session minutes run
+  // out and when the Mokly credits run out, and the log says why.
   variantOf("stopped", "time-limit"),
+  variantOf("stopped", "minutes"),
+  variantOf("stopped", "credits"),
   besideAgent("reader"),
   // A reviewer reads an agent branch, and a branch that Mokly did not make.
   besideAgent("reviewer"),
@@ -109,7 +114,8 @@ export const agentPanelSituations = [
 /**
  * The bar's way into the agents panel, which shows no Agent tab: the New
  * branch dialog that its + opens over the viewer, at rest, with its Start
- * from list open and with its clip's popover open, and the viewer of a
+ * from list open, with its clip's popover open and on a spent pool, with the
+ * spent notice in place of its field, and the viewer of a
  * member with no connected GitHub account, whose bar has no + and whose
  * right panel has no Agent tab.
  */
@@ -117,5 +123,6 @@ export const agentBarSituations = [
   besideAgent("new-branch"),
   variantOf("new-branch", "start-from"),
   variantOf("new-branch", "attach"),
+  variantOf("new-branch", "spent"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];

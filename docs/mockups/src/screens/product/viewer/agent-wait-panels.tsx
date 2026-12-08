@@ -3,17 +3,16 @@ import type { Viewport } from "@mokly/mokly";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { keptMessage } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
-import { billing } from "../../../fixtures/product-states";
-import { Action } from "../page-parts";
 
 import { FinishedPanel } from "./agent-branch-panel";
 import { AgentNote } from "./agent-log";
 import {
-  AgentBlock,
   LimitNotice,
   NoLoginBlock,
   SignInBlock,
+  SpentBlock,
 } from "./agent-notices";
+import type { SpentPlan } from "./agent-notices";
 
 /**
  * The Agent tab of Cal's agent branch after its first turn, where something
@@ -133,19 +132,23 @@ export function CreditLimitPanel({
 }
 
 /**
- * A Free workspace that used its session minutes for the month: the
- * sandbox pauses, and the notice in the composer's place says when sessions
- * resume. An owner gets the way to Team, and every other member reads the
+ * A workspace that gets no new sandbox time: a Free workspace that used its
+ * session minutes for the month, or a Team workspace that used them with no
+ * overage room left. The sandbox pauses, and the notice in the composer's
+ * place says when sessions resume. An owner gets the way on, to Team on
+ * Free and to Billing at the pool on Team, and every other member reads the
  * sentence that asks an owner, as a plan refusal does.
  */
 export function SpentPanel({
   viewport,
   screen,
+  plan,
   owner = true,
 }: {
   viewport: Viewport;
   screen: string;
-  /** Whether the starter is an owner, who can upgrade the workspace. */
+  plan: SpentPlan;
+  /** Whether the starter is an owner, who can change the plan or the limit. */
   owner?: boolean;
 }) {
   return (
@@ -153,27 +156,7 @@ export function SpentPanel({
       viewport={viewport}
       screen={screen}
       shown={owner ? "wider" : "dark"}
-      footer={
-        <AgentBlock
-          title={creditCopy.spent.title}
-          {...(owner
-            ? {
-                detail: creditCopy.spent.detail,
-                action: (
-                  <Action
-                    instance="agent-upgrade"
-                    label={creditCopy.spent.action}
-                    to="product/settings/billing/empty"
-                    tone="primary"
-                    size="sm"
-                  />
-                ),
-              }
-            : {
-                detail: creditCopy.spent.detail + " " + billing.copy.askOwner,
-              })}
-        />
-      }
+      footer={<SpentBlock plan={plan} owner={owner} />}
     />
   );
 }

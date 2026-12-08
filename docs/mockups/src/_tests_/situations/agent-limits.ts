@@ -3,9 +3,9 @@ import type { ProductSituation } from "../product-situation";
 /**
  * The limits of the agents panel: the Team card of a private project on
  * Free, and the credit notices of a branch whose turns run on Mokly
- * credits. The spent Free minutes and the spent overage limit are screens of
- * the credits folder, each with the notice of a member who is not an owner
- * as its variant.
+ * credits. The spent Free minutes, the spent Team minutes and the spent
+ * overage limit are screens of the credits folder, each with the notice of a
+ * member who is not an owner as its variant.
  */
 export const agentLimitSituations = [
   {
@@ -58,6 +58,25 @@ export const agentLimitSituations = [
     screen: "standalone",
     name: "reader",
     parent: "product/viewer/standalone/agent/credits/spent",
+    states: ["default"],
+  },
+  // The Team notice names the day on which the billing period renews, and an
+  // owner gets Open billing: a screen beside the Free notice, with the
+  // notice of a member who is not an owner as its variant.
+  {
+    path: "product/viewer/standalone/agent/credits/team-spent",
+    family: "viewer",
+    screen: "standalone",
+    name: "team-spent",
+    parent: "product/viewer/standalone/agent/credits",
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/agent/credits/team-spent/reader",
+    family: "viewer",
+    screen: "standalone",
+    name: "reader",
+    parent: "product/viewer/standalone/agent/credits/team-spent",
     states: ["default"],
   },
   {

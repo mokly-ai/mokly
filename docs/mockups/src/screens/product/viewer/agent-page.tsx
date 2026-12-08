@@ -40,17 +40,18 @@ export const readBranch: ShownBranch = {
   sha: publication.sha,
 };
 
-/** What the pill says of the agent branch on each stage. */
-function agentSubject(stage: AgentStage): PublishedSubject {
+/**
+ * What the pill says of the agent branch on each stage. A paused stage
+ * names the short SHA of the publication that it shows.
+ */
+function agentSubject(stage: AgentStage, pausedSha: string): PublishedSubject {
   const subject = {
     label: agentBranch.name,
     kind: "branch",
     state: stage,
     detail: agentCopy.states[stage],
   } as const;
-  return stage === "paused"
-    ? { ...subject, sha: agentBranch.publication.sha }
-    : subject;
+  return stage === "paused" ? { ...subject, sha: pausedSha } : subject;
 }
 
 /** What the pill says of a branch that Mokly did not make. */
@@ -71,7 +72,8 @@ function branchSubject(branch: ShownBranch): PublishedSubject {
  * Inspect does. On an agent branch, `stage` says what the stage shows and
  * the pill says Live, Starting or Paused: the live screens with Live in the
  * stage's tag row, the start branch's screens dimmed under their note, or
- * the branch's newest publication. `edited` draws the screens as the
+ * the branch's newest publication, or its start branch's, as `pausedSha`
+ * names it, while the branch has none. `edited` draws the screens as the
  * session changed them. On a branch that Mokly did not make, `branch` names
  * it, and the stage shows its publication. `sheet` says that a phone's sheet
  * is closed, as `panel` draws it.
@@ -82,6 +84,7 @@ export function AgentPage({
   screen,
   panel,
   stage,
+  pausedSha = agentBranch.publication.sha,
   branch,
   edited = false,
   project = sample.project,
@@ -93,6 +96,8 @@ export function AgentPage({
   screen: string;
   panel: ReactNode;
   stage?: AgentStage;
+  /** The short SHA of the publication that a paused stage shows. */
+  pausedSha?: string;
   branch?: ShownBranch;
   edited?: boolean;
   /** The project in the bar, when it is not Mokly Cloud. */
@@ -104,7 +109,7 @@ export function AgentPage({
   const shown =
     branch !== undefined
       ? branchSubject(branch)
-      : agentSubject(stage ?? "live");
+      : agentSubject(stage ?? "live", pausedSha);
   return (
     <ViewerScreen
       id="product/viewer/standalone"

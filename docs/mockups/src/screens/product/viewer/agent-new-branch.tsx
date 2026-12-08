@@ -4,19 +4,15 @@ import "../../../../styles/product/agents-composer.css";
 import "../../../../styles/product/agents-new-branch.css";
 import { ToneLabel } from "../../../components/button-parts";
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { OptionsList } from "../../../entries/design/options-list.mockup";
 import { Panel } from "../../../entries/design/panel.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
-import {
-  agentBranch,
-  startBranches,
-  turn,
-} from "../../../fixtures/agent-session";
-import { sample } from "../../../fixtures/product";
+import { turn } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
 import { AttachClip, MessageField, ModelMenu } from "./agent-composer";
+import { TopRow } from "./agent-new-branch-top";
+import { SpentBlock } from "./agent-notices";
 import { agentPath } from "./agent-tabs";
 import { ViewerChrome } from "./chrome";
 
@@ -27,111 +23,89 @@ import { ViewerChrome } from "./chrome";
  * clip, the model menu and the filled Create. The branch control opens the
  * Start from list, and the clip its popover. The dialog is the registered
  * panel frame, a modal on desktop and a bottom sheet on a phone, which keeps
- * a Close of its own, because a touch reader has no Escape.
+ * a Close of its own, because a touch reader has no Escape. While the
+ * workspace gets no new sandbox time, the spent notice stands in place of
+ * the field and the foot, so no message can be sent.
  */
 
 /**
- * The drawings of the dialog: at rest, with its Start from list open, and
- * with its clip's popover open.
+ * The drawings of the dialog: at rest, with its Start from list open, with
+ * its clip's popover open, and on a spent pool.
  */
 const dialogPath = agentPath + "/new-branch";
 const listPath = dialogPath + "/start-from";
 const attachPath = dialogPath + "/attach";
+const spentPath = dialogPath + "/spent";
 
 /**
- * The branch control: the branch glyph, the start branch in mono and the
- * chevron. Its name says what it picks, and it opens the Start from list.
+ * The field with Cal's first message and the dialog's foot: the clip, which
+ * leads to the drawing of its popover, or, while that popover shows, back to
+ * the dialog at rest, the model menu and Create.
  */
-function StartControl({ open }: { open: boolean }) {
+function FirstMessage({ attach }: { attach: boolean }) {
   return (
-    <Action
-      instance="new-branch-start"
-      label={newBranchCopy.control(agentBranch.from)}
-      tone="secondary"
-      size="sm"
-      singleLine
-      block
-      to={open ? dialogPath : listPath}
-      content={
-        <span className="fo-new-branch-control">
-          <AgentGlyph name="branch" size={14} />
-          <code>{agentBranch.from}</code>
-          <AgentGlyph name="chevron" size={12} />
-        </span>
-      }
-    />
-  );
-}
-
-/**
- * The Start from list, open beneath the branch control in the package's
- * surface chrome: its search field, then the shown branch, the default
- * branch and the other branches by their last change, the picked one
- * checked.
- */
-function StartFromList() {
-  return (
-    <div className="fo-new-branch-list">
-      <OptionsList
-        moklyInstance="new-branch-start-from"
-        label={newBranchCopy.startFrom}
-        selected={startBranches[0]?.id ?? ""}
-        options={[]}
-        search={newBranchCopy.search}
-        sections={[
-          {
-            title: newBranchCopy.startFrom,
-            options: startBranches.map((branch) => ({
-              id: branch.id,
-              label: branch.name,
-              detail: branch.detail,
-            })),
-          },
-        ]}
-        anchored
+    <>
+      <MessageField
+        instance="new-branch-message"
+        labelId="mkc-new-branch-message-label"
+        name={newBranchCopy.field}
+        rows={4}
+        value={turn.prompt}
       />
-    </div>
-  );
-}
-
-/** The dialog's top row: the branch control, the new branch, the project. */
-function TopRow({ open }: { open: boolean }) {
-  return (
-    <div className="fo-new-branch-top">
-      <h1 className="fo-sr-only">{newBranchCopy.title}</h1>
-      <span className="fo-new-branch-start">
-        <StartControl open={open} />
-        {open && <StartFromList />}
-      </span>
-      <span className="fo-new-branch-name">
-        <AgentGlyph name="arrow" size={14} />
-        <span>
-          {newBranchCopy.to} <code>{agentBranch.name}</code>
+      <div className="fo-agent-foot">
+        <AttachClip
+          instance="new-branch-attach"
+          clip={{ open: attach, to: attach ? dialogPath : attachPath }}
+        />
+        <ModelMenu instance="new-branch-model" />
+        <span className="fo-agent-foot-end">
+          <Action
+            instance="new-branch-create"
+            label={newBranchCopy.create}
+            tone="primary"
+            size="sm"
+            to={agentPath + "/loading"}
+            content={
+              <span className="fo-new-branch-create">
+                <ToneLabel
+                  label={newBranchCopy.create}
+                  tone="primary"
+                  size="sm"
+                />
+                <AgentGlyph name="enter" size={14} />
+              </span>
+            }
+          />
         </span>
-      </span>
-      <span className="fo-new-branch-project">{sample.project}</span>
-    </div>
+      </div>
+    </>
   );
 }
 
 /**
- * The dialog over the viewer, with Cal's first message typed in its field.
- * Every drawing of the dialog holds the same message, so no link between
- * them fills or empties the field. Its clip leads to the drawing of the
- * clip's popover, or, while that popover shows, back to the dialog at rest.
+ * What the dialog's body holds: Cal's first message, with the clip's
+ * popover open or not, or, on a spent pool, the spent notice of Cal's Team
+ * workspace with his Open billing, where no message can be sent.
+ */
+type DialogBody = "message" | "attach" | "spent";
+
+/**
+ * The dialog over the viewer. Every drawing of the dialog with a field holds
+ * the same message, so no link between them fills or empties the field. On
+ * a spent pool the branch control leads to no other drawing, because each
+ * drawing of the Start from list holds the field.
  */
 function NewBranchDialog({
   viewport,
   screen,
   open,
-  attach = false,
+  body = "message",
 }: {
   viewport: Viewport;
   screen: string;
   /** Whether the Start from list is open. */
   open: boolean;
-  /** Whether the clip's popover shows. */
-  attach?: boolean;
+  body?: DialogBody;
 }) {
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
@@ -146,7 +120,14 @@ function NewBranchDialog({
         <Panel
           moklyInstance="panel-new-branch"
           label={newBranchCopy.title}
-          header={<TopRow open={open} />}
+          header={
+            <TopRow
+              open={open}
+              {...(body === "spent"
+                ? {}
+                : { control: open ? dialogPath : listPath })}
+            />
+          }
           {...(viewport === "mobile"
             ? {
                 actions: (
@@ -162,39 +143,11 @@ function NewBranchDialog({
             : {})}
         >
           <div className="fo-new-branch-body">
-            <MessageField
-              instance="new-branch-message"
-              labelId="mkc-new-branch-message-label"
-              name={newBranchCopy.field}
-              rows={4}
-              value={turn.prompt}
-            />
-            <div className="fo-agent-foot">
-              <AttachClip
-                instance="new-branch-attach"
-                clip={{ open: attach, to: attach ? dialogPath : attachPath }}
-              />
-              <ModelMenu instance="new-branch-model" />
-              <span className="fo-agent-foot-end">
-                <Action
-                  instance="new-branch-create"
-                  label={newBranchCopy.create}
-                  tone="primary"
-                  size="sm"
-                  to={agentPath + "/loading"}
-                  content={
-                    <span className="fo-new-branch-create">
-                      <ToneLabel
-                        label={newBranchCopy.create}
-                        tone="primary"
-                        size="sm"
-                      />
-                      <AgentGlyph name="enter" size={14} />
-                    </span>
-                  }
-                />
-              </span>
-            </div>
+            {body === "spent" ? (
+              <SpentBlock plan="team" />
+            ) : (
+              <FirstMessage attach={body === "attach"} />
+            )}
           </div>
         </Panel>
       </div>
@@ -232,7 +185,26 @@ export function AgentNewBranchAttachScreen({
       viewport={viewport}
       screen={attachPath}
       open={false}
-      attach
+      body="attach"
+    />
+  );
+}
+
+/**
+ * The dialog while Cal's Team workspace gets no new sandbox time: the spent
+ * notice with Open billing stands in place of the field and the foot.
+ */
+export function AgentNewBranchSpentScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={spentPath}
+      open={false}
+      body="spent"
     />
   );
 }

@@ -1,3 +1,4 @@
+import { agentCopy } from "./agent-copy";
 import { billing, editorsInUse, money } from "./product-states";
 
 /**
@@ -125,8 +126,11 @@ export const usage = {
 
 /**
  * The panel's credit notices. A line over the composer says what a turn on
- * Mokly credits leaves; a Free workspace whose minutes are spent gets a
- * notice in the composer's place until its pool resets.
+ * Mokly credits leaves. A workspace that gets no new sandbox time gets a
+ * notice in the composer's place until sandbox time comes back: a Free
+ * workspace whose minutes are spent until its pool resets, and a Team
+ * workspace whose minutes are spent with no overage room until its billing
+ * period renews.
  */
 export const creditCopy = {
   inUse: "On Mokly credits · " + usage.team.left,
@@ -148,6 +152,23 @@ export const creditCopy = {
       usage.month +
       ".",
     action: "Upgrade to Team",
+    /** What a member who is not an owner reads in the action's place. */
+    askOwner: billing.copy.askOwner,
+  },
+  /**
+   * The Team notice names the day on which the billing period renews, and
+   * the drawn Team pool's minutes with no month, because a Team period can
+   * span two calendar months.
+   */
+  teamSpent: {
+    title: "Sessions resume on " + usage.team.resets,
+    detail:
+      "This workspace used its " +
+      minutes.format(teamPool.minutes) +
+      " session minutes.",
+    /** Opens Billing at the pool, where an owner raises the overage limit. */
+    action: agentCopy.plan.action,
+    askOwner: "Ask an owner to raise the overage limit.",
   },
 } as const;
 

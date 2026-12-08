@@ -36,6 +36,10 @@ owns what the panel shows and does.
 - As in the composer, a press on the dialog's clip opens a small popover that
   says "Coming soon". The clip attaches nothing.
 - On a phone, the dialog is a bottom sheet with **Close**.
+- While the workspace gets no new sandbox time, the + still opens the dialog.
+  The dialog keeps its top row, and the spent notice of
+  [Agent usage](./agent-usage.md#where-readers-see-it) stands in place of its
+  field and its foot.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the

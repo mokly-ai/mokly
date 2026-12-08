@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { Viewport } from "@mokly/mokly";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -88,20 +90,28 @@ export function FailedPanel({
 }
 
 /**
- * The first turn stopped, by Cal or at the 2-hour limit, with the note that
- * says which, and the composer ready again.
+ * The first turn stopped, by Cal, at the 2-hour limit, or when the
+ * workspace's session minutes or its Mokly credits ran out, with the note
+ * that says which. The composer is ready again, unless `footer` holds the
+ * notice that the next turn gets in its place.
  */
 export function StoppedPanel({
   viewport,
   screen,
   by,
+  footer,
 }: {
   viewport: Viewport;
   screen: string;
   by: TurnStop;
+  footer?: ReactNode;
 }) {
   return (
-    <BranchPanel viewport={viewport} head={newHead(screen, false)}>
+    <BranchPanel
+      viewport={viewport}
+      head={newHead(screen, false)}
+      {...(footer === undefined ? {} : { footer })}
+    >
       <AgentLog>
         <StoppedTurn by={by} />
       </AgentLog>
@@ -112,16 +122,18 @@ export function StoppedPanel({
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
  * tabs, with its empty session and the composer, whose clip leads to the
- * drawing of its popover, or shows the popover.
+ * drawing of its popover, or shows the popover. While the workspace gets no
+ * new sandbox time, the spent notice takes the composer's place.
  */
 export function DraftTabPanel({
   viewport,
   screen,
-  clip,
+  next,
 }: {
   viewport: Viewport;
   screen: string;
-  clip: ClipState;
+  /** The composer's clip, or the notice in the composer's place. */
+  next: { clip: ClipState } | { footer: ReactNode };
 }) {
   return (
     <BranchPanel
@@ -131,7 +143,7 @@ export function DraftTabPanel({
         tabs: [...bothTabs, { session: "draft" }],
         current: 2,
       }}
-      composer={{ clip }}
+      {...("clip" in next ? { composer: { clip: next.clip } } : next)}
     >
       <PanelState
         glyph={<AgentGlyph name="agent" size={iconSize.state} />}

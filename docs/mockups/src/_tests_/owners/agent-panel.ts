@@ -20,6 +20,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
+  "product/viewer/standalone/agent/draft/spent": panel,
   "product/viewer/standalone/agent/history": panel,
   "product/viewer/standalone/agent/pull-request": panel,
   "product/viewer/standalone/agent/closed": panel,
@@ -28,6 +29,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/lost": panel,
   "product/viewer/standalone/agent/stopped": panel,
   "product/viewer/standalone/agent/stopped/time-limit": panel,
+  "product/viewer/standalone/agent/stopped/minutes": panel,
+  "product/viewer/standalone/agent/stopped/credits": panel,
   "product/viewer/standalone/agent/reader": panel,
   "product/viewer/standalone/agent/reviewer": panel,
   "product/viewer/standalone/agent/reviewer/no-sessions": panel,
@@ -41,6 +44,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits/low": panel,
   "product/viewer/standalone/agent/credits/spent": panel,
   "product/viewer/standalone/agent/credits/spent/reader": panel,
+  "product/viewer/standalone/agent/credits/team-spent": panel,
+  "product/viewer/standalone/agent/credits/team-spent/reader": panel,
   "product/viewer/standalone/agent/credits/overage": panel,
   "product/viewer/standalone/agent/credits/limit": panel,
   "product/viewer/standalone/agent/credits/limit/reader": panel,
@@ -48,6 +53,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch": dialog,
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
   "product/viewer/standalone/agent/new-branch/attach": dialog,
+  "product/viewer/standalone/agent/new-branch/spent": dialog,
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [

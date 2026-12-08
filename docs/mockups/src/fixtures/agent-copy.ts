@@ -71,6 +71,10 @@ export const agentCopy = {
   stopped: "You stopped this turn.",
   /** The note of a turn that Mokly stopped at the longest time a turn runs. */
   capped: "This turn stopped at the 2-hour limit.",
+  /** The note of a turn that Mokly stopped when sandbox time ended. */
+  minutesOut: "This turn stopped when the session minutes ran out.",
+  /** The note of a turn that Mokly stopped at spent Mokly credits. */
+  creditsOut: "This turn stopped when the Mokly credits ran out.",
   /** In the composer's place, for a reader who is not the starter. */
   runs: (starter: string) => starter + " runs this session.",
   failed: {

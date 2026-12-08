@@ -168,6 +168,58 @@ export function NoLoginBlock({
   );
 }
 
+/** The plans whose workspace can get no new sandbox time. */
+export type SpentPlan = "free" | "team";
+
+/**
+ * The words of each plan's spent notice, and where its owner's one action
+ * leads: on Free to Billing, where Upgrade to Team waits, and on Team to
+ * Billing at the pool, at its limit, as the limit notice's Open billing
+ * leads.
+ */
+const spentNotices = {
+  free: { copy: creditCopy.spent, to: "product/settings/billing/empty" },
+  team: {
+    copy: creditCopy.teamSpent,
+    to: "product/settings/billing/overage/limit",
+  },
+} as const satisfies Record<SpentPlan, { copy: object; to: string }>;
+
+/**
+ * The notice that takes the composer's place, or the message field's in the
+ * New branch dialog, while the workspace gets no new sandbox time: when
+ * sessions resume and the minutes that the workspace used. An owner gets
+ * the one way on, in the primary tone, and every other starter reads the
+ * sentence that asks an owner in its place.
+ */
+export function SpentBlock({
+  plan,
+  owner = true,
+}: {
+  plan: SpentPlan;
+  /** Whether the reader is an owner, who can change the plan or the limit. */
+  owner?: boolean;
+}) {
+  const { copy, to } = spentNotices[plan];
+  return owner ? (
+    <AgentBlock
+      title={copy.title}
+      detail={copy.detail}
+      action={
+        <Action
+          instance={plan === "free" ? "agent-upgrade" : "agent-open-billing"}
+          label={copy.action}
+          to={to}
+          tone="primary"
+          size="sm"
+        />
+      }
+    />
+  ) : (
+    <AgentBlock title={copy.title} detail={copy.detail + " " + copy.askOwner} />
+  );
+}
+
 /**
  * The notice that takes the composer's place when Mokly holds no GitHub
  * token of the member's that a turn can use, or can no longer refresh it:
