@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use mkc_github_interface::credentials::{Clock, Sleeper};
 use mkc_github_interface::error::{Error, ErrorResultExt, Result};
-use mkc_github_interface::http::{Endpoint, Http, Method, Request, Response};
+use mkc_github_interface::http::{Credential, Endpoint, Http, Method, Request, Response};
 use reqwest::blocking::{self, Client};
 use reqwest::redirect::Policy;
 use url::Url;
@@ -79,13 +79,12 @@ impl ReqwestHttp {
             .request(method, url)
             .header("Accept", accept)
             .header("X-GitHub-Api-Version", "2022-11-28");
-        builder = match (&request.bearer, &request.basic) {
-            (Some(_), Some(_)) => return Err(Error::InvalidRequest),
-            (Some(token), None) => builder.bearer_auth(token.expose()),
-            (None, Some(basic)) => {
+        builder = match &request.credential {
+            Some(Credential::Bearer(token)) => builder.bearer_auth(token.expose()),
+            Some(Credential::Basic(basic)) => {
                 builder.basic_auth(&basic.username, Some(basic.password.expose()))
             }
-            (None, None) => builder,
+            None => builder,
         };
         if let Some(body) = &request.body {
             builder = builder

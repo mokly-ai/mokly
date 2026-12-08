@@ -121,7 +121,7 @@ async fn a_project_that_fails_the_access_rule_gets_403_and_its_kept_token_is_ret
     assert_eq!(first, granted("ghs_scoped_1"));
     assert_eq!(refused, login_unavailable());
     assert_eq!(fake.scoped_calls().len(), 1, "scoped calls");
-    assert_eq!(rows(&fixture, turn), [(true, None)]);
+    assert_eq!(rows(&fixture, turn), [true]);
     assert_eq!(github.finish(), [], "refreshes of a fresh grant");
 }
 
@@ -143,5 +143,5 @@ async fn githubs_refusals_of_the_scoped_call_get_403_and_keep_no_row() {
     assert_eq!(refused_user_token, login_unavailable(), "GitHub's 404");
     assert_eq!(refused_request, login_unavailable(), "GitHub's 422");
     assert_eq!(fake.scoped_calls().len(), 2, "scoped calls");
-    assert_eq!(rows(&fixture, turn), [], "rows");
+    assert_eq!(rows(&fixture, turn), Vec::<bool>::new(), "rows");
 }

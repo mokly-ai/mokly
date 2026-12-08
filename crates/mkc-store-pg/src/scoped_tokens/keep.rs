@@ -43,13 +43,12 @@ pub(super) fn keep(
     let kept = agent_turn_github_tokens::table
         .filter(agent_turn_github_tokens::turn_id.eq(write.turn_id))
         .filter(agent_turn_github_tokens::retired_at.is_null())
-        .filter(agent_turn_github_tokens::closed_at.is_null())
         .select(KeptRow::as_select())
         .first(queries.connection)
         .optional()
         .context("read kept scoped token")?;
     if let Some(kept) = kept {
-        let kept = kept.dto()?;
+        let kept = kept.dto();
         if Some(kept.id) != write.replaces {
             insert(queries, write, Some(write.at))?;
             return Ok(ScopedTokenKeep::Preceded(kept));

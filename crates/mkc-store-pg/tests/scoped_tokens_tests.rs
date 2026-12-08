@@ -14,19 +14,20 @@ use uuid::Uuid;
 
 #[path = "scoped_tokens/claim_tests.rs"]
 mod claim_tests;
-#[path = "scoped_tokens/close_tests.rs"]
-mod close_tests;
+#[path = "scoped_tokens/delete_tests.rs"]
+mod delete_tests;
 #[path = "scoped_tokens/keep_tests.rs"]
 mod keep_tests;
 #[path = "scoped_tokens/support.rs"]
 mod support;
 
-use self::support::{Fixture, PROJECT, STARTER, digest, time, token, write};
+use self::support::{Fixture, PROJECT, STARTER, digest, login, time, token, write};
 
 /// The running turn `id` of the project, with no grant and `kept`.
 fn running(id: u128, kept: Option<KeptScopedToken>) -> RunningTurn {
     RunningTurn {
         id: Uuid::from_u128(id),
+        login_id: login(id),
         project_id: PROJECT,
         github_grant_id: None,
         kept,
@@ -38,7 +39,7 @@ fn read(fixture: &Fixture, turn: u128, at: DateTime<Utc>) -> Option<RunningTurn>
 }
 
 #[test]
-fn the_running_turn_of_a_digest_comes_with_its_project_and_kept_token() {
+fn the_running_turn_of_a_digest_comes_with_its_login_project_and_kept_token() {
     let Some(fixture) = Fixture::new("scoped_tokens_read") else {
         return;
     };

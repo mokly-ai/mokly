@@ -14,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::client::GitHub;
 
-use super::fixtures::{api, client, response};
+use super::fixtures::{api, basic, bearer, client, response};
 
 /// The method, the endpoint, whether a bearer token went, the Basic user
 /// name and password, and the JSON body of one request.
@@ -29,11 +29,8 @@ fn recording(answer: Response) -> (GitHub, Arc<Mutex<Vec<Sent>>>) {
             record.lock().unwrap().push((
                 request.method,
                 request.endpoint.clone(),
-                request.bearer.is_some(),
-                request
-                    .basic
-                    .as_ref()
-                    .map(|basic| (basic.username.clone(), basic.password.expose().to_owned())),
+                bearer(request).is_some(),
+                basic(request),
                 serde_json::from_str(request.body.as_deref().unwrap()).unwrap(),
             ));
             Ok(answer.clone())

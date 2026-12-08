@@ -40,6 +40,11 @@ pub(super) fn digest(id: u128) -> String {
     format!("turn-digest-{id}")
 }
 
+/// The login ID of the turn `id`.
+pub(super) fn login(id: u128) -> String {
+    format!("login-{id}")
+}
+
 /// A new token `id` of `turn`, written at `at`, that expires 8 hours later.
 pub(super) fn write(
     id: u128,
@@ -63,22 +68,18 @@ pub(super) fn write(
 #[derive(Debug, PartialEq, Eq, Queryable)]
 pub(super) struct TokenRow {
     pub(super) retired_at: Option<DateTime<Utc>>,
-    pub(super) closed_at: Option<DateTime<Utc>>,
-    pub(super) close_reason: Option<String>,
-    pub(super) secret_key_id: Option<String>,
-    pub(super) secret: Option<Vec<u8>>,
+    pub(super) secret_key_id: String,
+    pub(super) secret: Vec<u8>,
     pub(super) revoke_attempts: i32,
     pub(super) revoke_due_at: Option<DateTime<Utc>>,
 }
 
-/// An open, never claimed row of the token `id`, retired at `retired_at`.
-pub(super) fn open_row(id: u128, retired_at: Option<DateTime<Utc>>) -> TokenRow {
+/// A never claimed row of the token `id`, retired at `retired_at`.
+pub(super) fn unclaimed_row(id: u128, retired_at: Option<DateTime<Utc>>) -> TokenRow {
     TokenRow {
         retired_at,
-        closed_at: None,
-        close_reason: None,
-        secret_key_id: Some(format!("key-{id}")),
-        secret: Some(vec![1, 2, id as u8]),
+        secret_key_id: format!("key-{id}"),
+        secret: vec![1, 2, id as u8],
         revoke_attempts: 0,
         revoke_due_at: None,
     }
@@ -135,7 +136,7 @@ impl Fixture {
             queries.insert_agent_turn(&NewAgentTurn {
                 id: turn,
                 session_id: SESSION,
-                login_id: format!("login-{id}"),
+                login_id: login(id),
                 token_digest: digest(id),
                 started_at: time(0),
                 expires_at,
@@ -151,8 +152,6 @@ impl Fixture {
             .find(token(id))
             .select((
                 agent_turn_github_tokens::retired_at,
-                agent_turn_github_tokens::closed_at,
-                agent_turn_github_tokens::close_reason,
                 agent_turn_github_tokens::secret_key_id,
                 agent_turn_github_tokens::secret,
                 agent_turn_github_tokens::revoke_attempts,
@@ -167,6 +166,15 @@ impl Fixture {
         agent_turn_github_tokens::table
             .count()
             .get_result(&mut self.connection())
+            .unwrap()
+    }
+
+    /// The IDs of the token rows, in order.
+    pub(super) fn ids(&self) -> Vec<Uuid> {
+        agent_turn_github_tokens::table
+            .select(agent_turn_github_tokens::id)
+            .order(agent_turn_github_tokens::id)
+            .load(&mut self.connection())
             .unwrap()
     }
 }

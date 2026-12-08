@@ -129,7 +129,11 @@ fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
         ["ghs_scoped_3"],
         "revokes of a token with no row"
     );
-    assert_eq!(rows(&fixture, unkept_turn), [], "rows of the refused write");
+    assert_eq!(
+        rows(&fixture, unkept_turn),
+        Vec::<bool>::new(),
+        "rows of the refused write"
+    );
     let credentials = [
         ("the user token", "ghu_member"),
         ("the refresh token", "ghr_member"),

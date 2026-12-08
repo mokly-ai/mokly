@@ -215,16 +215,12 @@ pub(super) fn login_unavailable() -> (StatusCode, Option<String>, Value) {
     (StatusCode::FORBIDDEN, None, body)
 }
 
-/// Whether each scoped token row of `turn` is retired, and its close reason,
-/// oldest first.
-pub(super) fn rows(fixture: &Fixture, turn: Uuid) -> Vec<(bool, Option<String>)> {
+/// Whether each scoped token row of `turn` is retired, oldest first.
+pub(super) fn rows(fixture: &Fixture, turn: Uuid) -> Vec<bool> {
     agent_turn_github_tokens::table
         .filter(agent_turn_github_tokens::turn_id.eq(turn))
         .order(agent_turn_github_tokens::id)
-        .select((
-            agent_turn_github_tokens::retired_at.is_not_null(),
-            agent_turn_github_tokens::close_reason,
-        ))
+        .select(agent_turn_github_tokens::retired_at.is_not_null())
         .load(&mut fixture.connection())
         .unwrap()
 }

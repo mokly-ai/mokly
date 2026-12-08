@@ -8,7 +8,7 @@ use mkc_github_interface::pull_requests::{NewPullRequest, State, UserPullRequest
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
-use super::fixtures::{api, client, response};
+use super::fixtures::{api, bearer, client, response};
 
 /// The method, the endpoint, the token and the JSON body of one request.
 type Sent = (Method, Endpoint, Option<String>, Value);
@@ -25,10 +25,7 @@ fn a_user_pull_request_posts_the_members_token_and_the_body_and_decodes_the_answ
                 record.lock().unwrap().push((
                     request.method,
                     request.endpoint.clone(),
-                    request
-                        .bearer
-                        .as_ref()
-                        .map(|token| token.expose().to_owned()),
+                    bearer(request).map(str::to_owned),
                     serde_json::from_str(request.body.as_deref().unwrap()).unwrap(),
                 ));
                 Ok(created.clone())

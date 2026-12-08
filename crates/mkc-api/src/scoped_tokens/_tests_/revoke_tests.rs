@@ -1,4 +1,4 @@
-//! One pass of the revoke loop closes each due token for its reason.
+//! One pass of the revoke loop settles each due token and deletes its row.
 
 #![allow(clippy::unwrap_used)]
 
@@ -13,8 +13,7 @@ use crate::scoped_tokens::seal::TokenBinding;
 
 use super::recording::{RecordingTokens, events, revoker};
 use super::support::{
-    NewToken, Stored, closed, delay, fixture, keep, keep_sealed_for, now, open, session, stop,
-    stored, turn,
+    NewToken, Stored, delay, fixture, keep, keep_sealed_for, now, session, stop, stored, turn,
 };
 
 /// A token of `turn` made `age` before now, which GitHub lets live 7 more hours.
@@ -81,28 +80,24 @@ async fn the_tokens_of_stopped_turns_and_retired_tokens_are_revoked_but_a_runnin
             "ghu_turn_expired"
         ]
     );
+    let unclaimed = Stored {
+        attempts: 0,
+        due_at: None,
+    };
     for (case, id, state) in [
-        ("an ended turn", ended_token, closed("revoked")),
-        ("a revoked turn", revoked_token, closed("revoked")),
-        ("a turn past its expiry", expired_token, closed("revoked")),
-        (
-            "a token that GitHub no longer knows",
-            gone_token,
-            closed("gone"),
-        ),
-        (
-            "a retired token of a running turn",
-            retired,
-            closed("revoked"),
-        ),
-        ("the kept token of a running turn", kept, open(None)),
+        ("an ended turn", ended_token, None),
+        ("a revoked turn", revoked_token, None),
+        ("a turn past its expiry", expired_token, None),
+        ("a token that GitHub no longer knows", gone_token, None),
+        ("a retired token of a running turn", retired, None),
+        ("the kept token of a running turn", kept, Some(unclaimed)),
     ] {
         assert_eq!(stored(&fixture, id), state, "{case}");
     }
 }
 
 #[tokio::test]
-async fn expired_abandoned_and_unopenable_tokens_close_with_no_call() {
+async fn expired_abandoned_and_unopenable_tokens_are_deleted_with_no_call() {
     let Some(fixture) = fixture() else {
         return;
     };
@@ -160,28 +155,16 @@ async fn expired_abandoned_and_unopenable_tokens_close_with_no_call() {
     let mut calls = github.revoked();
     calls.sort();
     assert_eq!(calls, ["ghu_old", "ghu_young"]);
-    let retried_state = Stored {
-        attempts: 2,
-        ..closed("expired")
-    };
-    for (case, id, state) in [
-        ("expired with no failed revoke", fresh, closed("expired")),
-        ("expired after failed revokes", retried_token, retried_state),
-        ("8 hours old with no expiry", abandoned, closed("abandoned")),
-        ("younger with no expiry", young, closed("revoked")),
-        ("9 hours old with an expiry", old, closed("revoked")),
-        (
-            "sealed for another row",
-            other_row_token,
-            closed("abandoned"),
-        ),
-        (
-            "sealed for another turn",
-            other_turn_token,
-            closed("abandoned"),
-        ),
+    for (case, id) in [
+        ("expired with no failed revoke", fresh),
+        ("expired after failed revokes", retried_token),
+        ("8 hours old with no expiry", abandoned),
+        ("younger with no expiry", young),
+        ("9 hours old with an expiry", old),
+        ("sealed for another row", other_row_token),
+        ("sealed for another turn", other_turn_token),
     ] {
-        assert_eq!(stored(&fixture, id), state, "{case}");
+        assert_eq!(stored(&fixture, id), None, "{case}");
     }
     let opened = "scoped GitHub token could not be opened and was abandoned";
     let mut expected = [

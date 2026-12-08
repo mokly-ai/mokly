@@ -13,6 +13,7 @@ use mkc_auth::runtime::SystemRuntime;
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_domain::values::SessionAgent;
+use mkc_github_interface::user_tokens::UserTokens;
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner, TurnLogin};
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::store::Callback;
@@ -88,8 +89,13 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
 }
 
 /// A replica with the Mokly key and GitHub's own App settings whose provider
-/// is the local upstream, for logins with no upstream.
-pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
+/// is the local upstream, for logins with no upstream, and whose Git
+/// credential route makes scoped tokens with `user_tokens`.
+pub(super) fn local_provider(
+    fixture: &Fixture,
+    upstream: &str,
+    user_tokens: Option<Arc<dyn UserTokens>>,
+) -> ModelGateway {
     let runtime = Arc::new(SystemRuntime);
     let logins = login_store(fixture.store.clone(), runtime.clone())
         .with_mokly_key(Some(SensitiveString::new(MOKLY_KEY)));
@@ -98,7 +104,7 @@ pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway 
     let logins = Arc::new(LocalProvider { logins, provider });
     let route = RouteParts {
         keys: key_ring(),
-        user_tokens: None,
+        user_tokens,
     };
     assemble(
         &materials(),

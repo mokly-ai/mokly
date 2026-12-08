@@ -3,9 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use mkc_github_interface::credentials::{ClockMock, SleeperMock};
+use mkc_github_interface::credentials::{ClockMock, Secret, SleeperMock};
 use mkc_github_interface::error::Error;
-use mkc_github_interface::http::{Http, Method, Request};
+use mkc_github_interface::http::{Credential, Http, Method, Request};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::response;
@@ -18,8 +18,7 @@ fn request() -> Request {
     Request {
         method: Method::Post,
         endpoint: api("/check"),
-        bearer: None,
-        basic: None,
+        credential: None,
         body: Some("{}".into()),
     }
 }
@@ -41,9 +40,7 @@ fn secondary_403_honors_retry_after_and_retries_once() {
         )),
     };
     let mut request = request();
-    request.bearer = Some(mkc_github_interface::credentials::Secret::new(
-        "fixture".into(),
-    ));
+    request.credential = Some(Credential::Bearer(Secret::new("fixture".into())));
     assert_eq!(http.send(&request).unwrap().status, 201);
 }
 
@@ -61,9 +58,7 @@ fn primary_exhaustion_returns_the_reset_deadline_without_blocking() {
         sleeper: Arc::new(Unimock::new(())),
     };
     let mut request = request();
-    request.bearer = Some(mkc_github_interface::credentials::Secret::new(
-        "fixture".into(),
-    ));
+    request.credential = Some(Credential::Bearer(Secret::new("fixture".into())));
     assert!(matches!(
         http.send(&request),
         Err(Error::RateLimited { retry_after: 3600 })
@@ -121,9 +116,7 @@ fn repeated_secondary_limits_stop_after_one_wait() {
         )),
     };
     let mut request = request();
-    request.bearer = Some(mkc_github_interface::credentials::Secret::new(
-        "fixture".into(),
-    ));
+    request.credential = Some(Credential::Bearer(Secret::new("fixture".into())));
     assert!(matches!(
         http.send(&request),
         Err(Error::RateLimited { retry_after: 60 })

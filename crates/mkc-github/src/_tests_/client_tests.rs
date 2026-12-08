@@ -76,7 +76,7 @@ fn a_branch_without_a_readable_commit_date_reads_with_no_date() {
 fn oauth_exchange_sends_pkce_and_does_not_request_scopes() {
     let github = client(Unimock::new(HttpMock::send.some_call(matching!(_)).answers(&|_, request| {
         assert_eq!(request.endpoint, Endpoint::OAuthToken);
-        assert!(request.bearer.is_none());
+        assert!(request.credential.is_none());
         let body: Value = serde_json::from_str(request.body.as_ref().unwrap()).unwrap();
         assert_eq!(body, json!({"client_id":"Iv1.fixture","client_secret":"client-secret","code":"code","code_verifier":"verifier","redirect_uri":"https://app.example.com/auth/github/callback"}));
         Ok(response("oauth-token"))

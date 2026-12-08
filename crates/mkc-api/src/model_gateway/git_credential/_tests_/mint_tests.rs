@@ -1,5 +1,6 @@
-//! The mint task revokes each new token that gets no row, and answers the
-//! token that another request of the turn kept first.
+//! The mint task revokes each new token that gets no row, leaves the new
+//! token of a turn that ended during the call to the revoke loop, and answers
+//! the token that another request of the turn kept first.
 
 #![allow(clippy::unwrap_used)]
 
@@ -78,6 +79,21 @@ fn keeping(outcome: impl Fn() -> Result<ScopedTokenKeep> + Send + Sync + 'static
     )
 }
 
+/// GitHub's scoped call, which makes `ghs_new`; any other call fails the
+/// test.
+fn github_making_the_new_token() -> Unimock {
+    Unimock::new(
+        UserTokensMock::scoped
+            .some_call(matching!(_, _))
+            .answers(&|_, _, _| {
+                Ok(ScopedToken {
+                    token: Secret::new("ghs_new".into()),
+                    expires_at: None,
+                })
+            }),
+    )
+}
+
 /// GitHub's calls: the scoped call makes `ghs_new`, and a revoke of
 /// `ghs_new` succeeds.
 fn github_revoking_the_new_token() -> Unimock {
@@ -119,6 +135,15 @@ fn a_new_token_whose_turn_is_gone_is_revoked_at_once() {
 }
 
 #[test]
+fn a_new_token_of_a_turn_that_ended_during_the_call_is_left_to_the_revoke_loop() {
+    let store = keeping(|| Ok(ScopedTokenKeep::TurnEnded));
+
+    let answered = mint(store, github_making_the_new_token()).run();
+
+    assert!(matches!(answered, Credential::InvalidTurn));
+}
+
+#[test]
 fn a_token_that_another_request_kept_first_answers_the_request() {
     let binding = TokenBinding {
         id: EARLIER,
@@ -133,16 +158,8 @@ fn a_token_that_another_request_kept_first_answers_the_request() {
         expires_at: None,
     };
     let store = keeping(move || Ok(ScopedTokenKeep::Preceded(earlier.clone())));
-    let github = Unimock::new(UserTokensMock::scoped.some_call(matching!(_, _)).answers(
-        &|_, _, _| {
-            Ok(ScopedToken {
-                token: Secret::new("ghs_new".into()),
-                expires_at: None,
-            })
-        },
-    ));
 
-    let answered = mint(store, github).run();
+    let answered = mint(store, github_making_the_new_token()).run();
 
     assert!(matches!(answered, Credential::Token(token) if token.expose() == "ghs_earlier"));
 }

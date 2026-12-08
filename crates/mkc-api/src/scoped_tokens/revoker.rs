@@ -1,18 +1,19 @@
 //! One pass of the revoke loop of the turns' scoped GitHub tokens.
 //!
-//! A pass claims the open tokens that are due for a revoke, then settles each
-//! one outside any transaction. A token past GitHub's expiry closes with no
-//! call. A token with no expiry closes once it is 8 hours old, because
-//! GitHub's user tokens live 8 hours. Every other token is revoked at GitHub.
-//! A failed revoke is tried again after a pause that starts at 5 seconds and
-//! doubles to at most 5 minutes. No log holds a token.
+//! A pass claims the tokens that are due for a revoke, then settles each one
+//! outside any transaction and deletes its row. A token past GitHub's expiry
+//! is settled with no call. A token with no expiry is settled once it is 8
+//! hours old, because GitHub's user tokens live 8 hours. Every other token is
+//! revoked at GitHub, and GitHub's revoke or its "not found" settles it. A
+//! failed revoke keeps the row and is tried again after a pause that starts
+//! at 5 seconds and doubles to at most 5 minutes. No log holds a token.
 
 use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_auth::runtime::Runtime;
 use mkc_github_interface::user_tokens::{Revocation, UserTokens};
-use mkc_store_interface::scoped_tokens::{ClaimedScopedToken, ScopedTokenClose};
+use mkc_store_interface::scoped_tokens::ClaimedScopedToken;
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::store_error::log_and_convert;
 
@@ -22,7 +23,7 @@ use super::outcome::outcome_class;
 use super::seal::{self, TokenBinding};
 
 const CLAIM_TOKENS: &str = "claim scoped GitHub tokens";
-const CLOSE_TOKEN: &str = "close scoped GitHub token";
+const DELETE_TOKEN: &str = "delete scoped GitHub token";
 const DELAY_TOKEN: &str = "delay scoped GitHub token revoke";
 
 /// The most tokens that one pass claims.
@@ -38,28 +39,28 @@ const LONGEST_DELAY: TimeDelta = TimeDelta::minutes(5);
 
 /// One pass of the revoke loop.
 pub(crate) trait ScopedTokenRevoker: Send + Sync {
-    /// Claim the tokens that are due at the runtime's time, and close or
-    /// delay each one.
+    /// Claim the tokens that are due at the runtime's time, and delete or
+    /// delay the row of each one.
     fn run_once(&self);
 }
 
 /// The revoker over the token rows in Postgres and GitHub's revoke call.
-pub(crate) struct DatabaseScopedTokenRevoker {
+pub(super) struct DatabaseScopedTokenRevoker {
     /// The store of the token rows.
-    pub(crate) store: Arc<dyn Store>,
-    /// The clock of each claim, decision and write.
-    pub(crate) runtime: Arc<dyn Runtime>,
+    pub(super) store: Arc<dyn Store>,
+    /// The clock of each claim and decision.
+    pub(super) runtime: Arc<dyn Runtime>,
     /// The key ring that opens the sealed tokens.
-    pub(crate) keys: Arc<KeyRing>,
+    pub(super) keys: Arc<KeyRing>,
     /// GitHub's revoke call with the App's client credentials.
-    pub(crate) github: Arc<dyn UserTokens>,
+    pub(super) github: Arc<dyn UserTokens>,
 }
 
 /// How a claimed token ends one pass.
 #[derive(Clone, Copy)]
 enum Settlement {
-    /// The row closes for this reason, and its sealed token goes.
-    Close(ScopedTokenClose),
+    /// The token is settled, so its row and its sealed token go.
+    Delete,
     /// The revoke failed; it is tried again at `due_at`.
     Delay {
         attempts: i32,
@@ -67,17 +68,15 @@ enum Settlement {
     },
 }
 
-/// The revoker of an API with both its GitHub settings and the key ring of
-/// `MKC_SECRET_KEYS`, or `None` without either.
+/// The revoker of the tokens that `keys` sealed, with GitHub's revoke call of
+/// `github`, or `None` without the API's GitHub settings.
 pub(crate) fn compose(
     github: Option<Arc<dyn UserTokens>>,
-    keys: Option<Arc<KeyRing>>,
+    keys: Arc<KeyRing>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
 ) -> Option<Arc<dyn ScopedTokenRevoker>> {
-    let (Some(github), Some(keys)) = (github, keys) else {
-        return None;
-    };
+    let github = github?;
     Some(Arc::new(DatabaseScopedTokenRevoker {
         store,
         runtime,
@@ -121,7 +120,7 @@ impl DatabaseScopedTokenRevoker {
                     "scoped GitHub token lived to its expiry after failed revokes"
                 );
             }
-            return Settlement::Close(ScopedTokenClose::Expired);
+            return Settlement::Delete;
         }
         if token.expires_at.is_none() && now.signed_duration_since(token.created_at) >= ABANDON_AGE
         {
@@ -130,7 +129,7 @@ impl DatabaseScopedTokenRevoker {
                 turn_id = %token.turn_id,
                 "scoped GitHub token with no expiry abandoned after 8 hours"
             );
-            return Settlement::Close(ScopedTokenClose::Abandoned);
+            return Settlement::Delete;
         }
         let binding = TokenBinding {
             id: token.id,
@@ -143,11 +142,10 @@ impl DatabaseScopedTokenRevoker {
                 turn_id = %token.turn_id,
                 "scoped GitHub token could not be opened and was abandoned"
             );
-            return Settlement::Close(ScopedTokenClose::Abandoned);
+            return Settlement::Delete;
         };
         match self.github.revoke(&secret) {
-            Ok(Revocation::Revoked) => Settlement::Close(ScopedTokenClose::Revoked),
-            Ok(Revocation::Gone) => Settlement::Close(ScopedTokenClose::Gone),
+            Ok(Revocation::Revoked | Revocation::Gone) => Settlement::Delete,
             Err(error) => {
                 let attempts = token.revoke_attempts.saturating_add(1);
                 let due_at = self
@@ -170,12 +168,11 @@ impl DatabaseScopedTokenRevoker {
     /// Write how `token` ended the pass. A failed write is logged, and the
     /// token is due again when its claim ends.
     fn save(&self, token: &ClaimedScopedToken, settlement: Settlement) {
-        let at = self.runtime.now();
         let (operation, saved) = match settlement {
-            Settlement::Close(reason) => (
-                CLOSE_TOKEN,
+            Settlement::Delete => (
+                DELETE_TOKEN,
                 self.store.transaction(&mut Callback(&mut |queries| {
-                    queries.close_scoped_token(token.id, at, reason)
+                    queries.delete_scoped_token(token.id)
                 })),
             ),
             Settlement::Delay { attempts, due_at } => (

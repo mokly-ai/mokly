@@ -61,8 +61,8 @@ async fn a_kept_token_answers_while_it_has_more_than_one_minute_left() {
     assert_eq!(long_first, granted("ghs_scoped_3"));
     assert_eq!(long_second, granted("ghs_scoped_3"), "61 seconds left");
     assert_eq!(fake.scoped_calls().len(), 3, "scoped calls");
-    assert_eq!(rows(&fixture, short), [(true, None), (false, None)]);
-    assert_eq!(rows(&fixture, long), [(false, None)]);
+    assert_eq!(rows(&fixture, short), [true, false]);
+    assert_eq!(rows(&fixture, long), [false]);
     assert_eq!(github.finish(), [], "refreshes of a fresh grant");
 }
 
@@ -92,6 +92,6 @@ async fn a_kept_token_with_no_expiry_stays_until_the_user_token_changes() {
         .map(|(user, _)| user)
         .collect();
     assert_eq!(users, ["ghu_first", "ghu_second"]);
-    assert_eq!(rows(&fixture, turn), [(true, None), (false, None)]);
+    assert_eq!(rows(&fixture, turn), [true, false]);
     assert_eq!(github.finish(), [], "refreshes of a fresh grant");
 }

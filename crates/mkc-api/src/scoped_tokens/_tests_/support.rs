@@ -176,52 +176,24 @@ pub(super) fn delay(fixture: &Fixture, id: Uuid, attempts: i32, due_at: DateTime
         .unwrap();
 }
 
-/// The stored close, seal and retry state of one token row.
+/// The retry state of one stored token row.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Stored {
-    pub(super) close_reason: Option<String>,
-    pub(super) sealed: bool,
     pub(super) attempts: i32,
     pub(super) due_at: Option<DateTime<Utc>>,
 }
 
-/// The state of an open row with no failed revoke, due again at `due_at`.
-pub(super) fn open(due_at: Option<DateTime<Utc>>) -> Stored {
-    Stored {
-        close_reason: None,
-        sealed: true,
-        attempts: 0,
-        due_at,
-    }
-}
-
-/// The state of a row closed for `reason` by the pass that claimed it at `now`.
-pub(super) fn closed(reason: &str) -> Stored {
-    Stored {
-        close_reason: Some(reason.into()),
-        sealed: false,
-        attempts: 0,
-        due_at: Some(now() + TimeDelta::minutes(1)),
-    }
-}
-
-pub(super) fn stored(fixture: &Fixture, id: Uuid) -> Stored {
-    let (close_reason, secret, attempts, due_at) = agent_turn_github_tokens::table
+/// The retry state of the row of the token `id`, or `None` once the revoke
+/// loop deleted the row.
+pub(super) fn stored(fixture: &Fixture, id: Uuid) -> Option<Stored> {
+    agent_turn_github_tokens::table
         .find(id)
         .select((
-            agent_turn_github_tokens::close_reason,
-            agent_turn_github_tokens::secret,
             agent_turn_github_tokens::revoke_attempts,
             agent_turn_github_tokens::revoke_due_at,
         ))
-        .first::<(Option<String>, Option<Vec<u8>>, i32, Option<DateTime<Utc>>)>(
-            &mut fixture.connection(),
-        )
-        .unwrap();
-    Stored {
-        close_reason,
-        sealed: secret.is_some(),
-        attempts,
-        due_at,
-    }
+        .first::<(i32, Option<DateTime<Utc>>)>(&mut fixture.connection())
+        .optional()
+        .unwrap()
+        .map(|(attempts, due_at)| Stored { attempts, due_at })
 }

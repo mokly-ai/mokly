@@ -140,7 +140,10 @@ impl ApiApplication {
         };
         let renewal: &dyn WorkerLoop = &renewal;
         let scoped_tokens = ScopedTokenRevokeLoop {
-            revoker: self.scoped_token_revoker.clone(),
+            revoker: self
+                .model_gateway
+                .as_ref()
+                .and_then(|model_gateway| model_gateway.scoped_token_revoker.clone()),
             interval: self.intervals.scoped_token_revoke,
         };
         let scoped_tokens: &dyn WorkerLoop = &scoped_tokens;

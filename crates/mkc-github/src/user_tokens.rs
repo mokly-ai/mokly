@@ -7,7 +7,7 @@
 
 use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::error;
-use mkc_github_interface::http::{BasicAuth, Endpoint, Method, Request, Response};
+use mkc_github_interface::http::{BasicAuth, Credential, Endpoint, Method, Request, Response};
 use mkc_github_interface::user_tokens::{
     Error, ErrorResultExt, Result, Revocation, ScopedToken, TokenScope, UserTokens,
 };
@@ -95,11 +95,10 @@ impl GitHub {
         let request = Request {
             method,
             endpoint: Endpoint::Api(format!("/applications/{client_id}/{path}")),
-            bearer: None,
-            basic: Some(BasicAuth {
+            credential: Some(Credential::Basic(BasicAuth {
                 username: self.oauth.client_id.clone(),
                 password: self.oauth.client_secret.clone(),
-            }),
+            })),
             body: Some(body),
         };
         self.http.send(&request).and_then(response::checked)

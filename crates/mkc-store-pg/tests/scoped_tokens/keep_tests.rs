@@ -1,9 +1,9 @@
 //! The keep write of each case and the retire write.
 
-use mkc_store_interface::scoped_tokens::{ScopedTokenClose, ScopedTokenKeep};
+use mkc_store_interface::scoped_tokens::ScopedTokenKeep;
 use uuid::Uuid;
 
-use super::support::{Fixture, digest, open_row, time, token, write};
+use super::support::{Fixture, digest, time, token, unclaimed_row, write};
 
 #[test]
 fn a_new_token_of_a_turn_that_no_longer_runs_is_retired() {
@@ -23,7 +23,11 @@ fn a_new_token_of_a_turn_that_no_longer_runs_is_retired() {
         let kept =
             fixture.edit(|queries| queries.keep_scoped_token(&write(id, turn, time(10), None)));
         assert_eq!(kept, ScopedTokenKeep::TurnEnded, "turn {id}");
-        assert_eq!(fixture.row(id), open_row(id, Some(time(10))), "turn {id}");
+        assert_eq!(
+            fixture.row(id),
+            unclaimed_row(id, Some(time(10))),
+            "turn {id}"
+        );
     }
     let kept =
         fixture.edit(|queries| queries.keep_scoped_token(&write(4, running, time(10), None)));
@@ -58,9 +62,13 @@ fn a_token_that_another_request_kept_first_is_returned_and_the_new_one_retired()
             ScopedTokenKeep::Preceded(kept.clone()),
             "token {id}"
         );
-        assert_eq!(fixture.row(id), open_row(id, Some(time(11))), "token {id}");
+        assert_eq!(
+            fixture.row(id),
+            unclaimed_row(id, Some(time(11))),
+            "token {id}"
+        );
     }
-    assert_eq!(fixture.row(1), open_row(1, None));
+    assert_eq!(fixture.row(1), unclaimed_row(1, None));
 }
 
 #[test]
@@ -75,35 +83,28 @@ fn a_token_that_replaces_the_kept_token_it_saw_is_kept() {
         .edit(|queries| queries.keep_scoped_token(&write(2, turn, time(11), Some(token(1)))));
 
     assert_eq!(replaced, ScopedTokenKeep::Kept);
-    assert_eq!(fixture.row(1), open_row(1, Some(time(11))));
-    assert_eq!(fixture.row(2), open_row(2, None));
+    assert_eq!(fixture.row(1), unclaimed_row(1, Some(time(11))));
+    assert_eq!(fixture.row(2), unclaimed_row(2, None));
     fixture.edit(|queries| queries.retire_scoped_token(token(2), time(12)));
     let after_retire = fixture
         .edit(|queries| queries.keep_scoped_token(&write(3, turn, time(13), Some(token(2)))));
     assert_eq!(after_retire, ScopedTokenKeep::Kept);
-    assert_eq!(fixture.row(2), open_row(2, Some(time(12))));
-    assert_eq!(fixture.row(3), open_row(3, None));
+    assert_eq!(fixture.row(2), unclaimed_row(2, Some(time(12))));
+    assert_eq!(fixture.row(3), unclaimed_row(3, None));
 }
 
 #[test]
-fn a_retire_marks_an_open_token_once() {
+fn a_retire_marks_a_token_once() {
     let Some(fixture) = Fixture::new("scoped_tokens_retire") else {
         return;
     };
     let turn = fixture.turn(1, time(100), None);
-    let closed = fixture.turn(2, time(100), None);
-    fixture.edit(|queries| {
-        queries.keep_scoped_token(&write(1, turn, time(10), None))?;
-        queries.keep_scoped_token(&write(2, closed, time(10), None))?;
-        queries.close_scoped_token(token(2), time(15), ScopedTokenClose::Revoked)
-    });
+    fixture.edit(|queries| queries.keep_scoped_token(&write(1, turn, time(10), None)));
 
     fixture.edit(|queries| {
         queries.retire_scoped_token(token(1), time(20))?;
-        queries.retire_scoped_token(token(1), time(21))?;
-        queries.retire_scoped_token(token(2), time(21))
+        queries.retire_scoped_token(token(1), time(21))
     });
 
-    assert_eq!(fixture.row(1), open_row(1, Some(time(20))));
-    assert_eq!(fixture.row(2).retired_at, None, "a closed token");
+    assert_eq!(fixture.row(1), unclaimed_row(1, Some(time(20))));
 }

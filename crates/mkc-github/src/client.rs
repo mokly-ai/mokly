@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use mkc_github_interface::credentials::{AppJwt, Secret, Tokens};
 use mkc_github_interface::error::{Error, ErrorResultExt, Result};
-use mkc_github_interface::http::{Endpoint, Http, Method, Request, Response};
+use mkc_github_interface::http::{Credential, Endpoint, Http, Method, Request, Response};
 use serde::Serialize;
 
 use crate::response;
@@ -45,15 +45,14 @@ impl GitHub {
         let mut request = Request {
             method,
             endpoint: Endpoint::Api(path),
-            bearer: Some(self.tokens.get(installation)?),
-            basic: None,
+            credential: Some(Credential::Bearer(self.tokens.get(installation)?)),
             body,
         };
         let first = self.http.send(&request).and_then(response::checked);
         match first {
             Err(Error::Unauthorized) => {
                 self.tokens.invalidate(installation)?;
-                request.bearer = Some(self.tokens.get(installation)?);
+                request.credential = Some(Credential::Bearer(self.tokens.get(installation)?));
                 response::checked(self.http.send(&request)?)
             }
             other => other,
@@ -76,8 +75,7 @@ impl GitHub {
         response::checked(self.http.send(&Request {
             method,
             endpoint: Endpoint::Api(path),
-            bearer: Some(token.clone()),
-            basic: None,
+            credential: Some(Credential::Bearer(token.clone())),
             body,
         })?)
     }

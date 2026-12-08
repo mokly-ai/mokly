@@ -1,9 +1,10 @@
 //! The scoped GitHub tokens of agent turns, sealed for their rows.
 //!
 //! A turn runs while its row has no revocation, no end and a later expiry. A
-//! running turn keeps at most one token. A newer token retires the kept one,
-//! and each retired token, and each token of a turn that no longer runs, is
-//! open until the revoke loop closes it. A closed row holds no sealed token.
+//! running turn keeps at most one token. A newer token retires the kept one.
+//! Each retired token, and each token of a turn that no longer runs or no
+//! longer exists, is due for a revoke. A token's row outlives its turn: it
+//! stays until the revoke loop settles the token and deletes the row.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;
@@ -16,6 +17,8 @@ use crate::error::Result;
 pub struct RunningTurn {
     /// The turn.
     pub id: Uuid,
+    /// The login ID that the turn's token names.
+    pub login_id: String,
     /// The project of the turn's session and agent branch.
     pub project_id: ProjectId,
     /// The starter's GitHub grant that the turn's row names, if any.
@@ -78,12 +81,12 @@ pub enum ScopedTokenKeep {
     NoTurn,
 }
 
-/// An open token that the revoke loop claimed.
+/// A token that the revoke loop claimed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClaimedScopedToken {
     /// The token's row.
     pub id: Uuid,
-    /// The turn of the token.
+    /// The turn of the token, whose row can be gone.
     pub turn_id: Uuid,
     /// ID of the key that sealed the token.
     pub secret_key_id: String,
@@ -95,19 +98,6 @@ pub struct ClaimedScopedToken {
     pub created_at: DateTime<Utc>,
     /// The number of failed revokes so far.
     pub revoke_attempts: i32,
-}
-
-/// Why a token's row closed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ScopedTokenClose {
-    /// GitHub revoked the token.
-    Revoked,
-    /// GitHub no longer knew the token.
-    Gone,
-    /// The token reached GitHub's expiry before a revoke.
-    Expired,
-    /// The token has no known expiry and cannot be revoked any more.
-    Abandoned,
 }
 
 /// Queries of the turns' scoped tokens, used inside the caller's transaction.
@@ -128,27 +118,24 @@ pub trait ScopedTokens {
     /// kept one is returned. Otherwise the replaced token is retired and the
     /// new token is kept.
     fn keep_scoped_token(&mut self, write: &ScopedTokenWrite) -> Result<ScopedTokenKeep>;
-    /// Retire one open token at `at`; a retired or closed token is unchanged.
+    /// Retire one token at `at`; a retired token is unchanged.
     fn retire_scoped_token(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<()>;
-    /// Claim up to `limit` open tokens that are due for a revoke at `now`,
-    /// and move their next revoke to `claim_until`.
+    /// Claim up to `limit` tokens that are due for a revoke at `now`, and
+    /// move their next revoke to `claim_until`.
     ///
-    /// A token is due when it is retired or its turn does not run at `now`,
-    /// and its next revoke is unset or not after `now`. Rows that another
-    /// transaction locks are skipped.
+    /// A token is due when it is retired, or its turn does not run at `now`
+    /// or no longer exists, and its next revoke is unset or not after `now`.
+    /// Rows that another transaction locks are skipped.
     fn claim_scoped_tokens(
         &mut self,
         now: DateTime<Utc>,
         claim_until: DateTime<Utc>,
         limit: i64,
     ) -> Result<Vec<ClaimedScopedToken>>;
-    /// Close an open token at `at` for `reason`, and drop its sealed token.
-    fn close_scoped_token(
-        &mut self,
-        id: Uuid,
-        at: DateTime<Utc>,
-        reason: ScopedTokenClose,
-    ) -> Result<()>;
-    /// Set the failed revokes and the next revoke time of an open token.
+    /// Delete the row of a token that the revoke loop settled, with its
+    /// sealed token; a missing row is no error.
+    fn delete_scoped_token(&mut self, id: Uuid) -> Result<()>;
+    /// Set the failed revokes and the next revoke time of a token whose row
+    /// is still there.
     fn delay_scoped_token(&mut self, id: Uuid, attempts: i32, due_at: DateTime<Utc>) -> Result<()>;
 }

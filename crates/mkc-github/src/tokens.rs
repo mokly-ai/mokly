@@ -8,7 +8,7 @@ use mkc_github_interface::credentials::{
     AppJwt, Clock, InstallationToken, Secret, TokenCache, TokenIssuer, Tokens,
 };
 use mkc_github_interface::error::{Error, Result};
-use mkc_github_interface::http::{Endpoint, Http, Method, Request};
+use mkc_github_interface::http::{Credential, Endpoint, Http, Method, Request};
 use serde::Serialize;
 
 use crate::client::json;
@@ -71,8 +71,7 @@ impl TokenIssuer for InstallationTokenIssuer {
         response::decode(self.http.send(&Request {
             method: Method::Post,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}/access_tokens")),
-            bearer: Some(self.jwt.issue()?),
-            basic: None,
+            credential: Some(Credential::Bearer(self.jwt.issue()?)),
             body: Some("{}".to_owned()),
         })?)
     }
@@ -84,8 +83,7 @@ impl TokenIssuer for InstallationTokenIssuer {
         response::decode(self.http.send(&Request {
             method: Method::Post,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}/access_tokens")),
-            bearer: Some(self.jwt.issue()?),
-            basic: None,
+            credential: Some(Credential::Bearer(self.jwt.issue()?)),
             body: json(&RepositoryScope {
                 repository_ids: [repository],
                 permissions: ContentsRead { contents: "read" },

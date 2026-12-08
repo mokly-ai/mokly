@@ -9,11 +9,11 @@ use mkc_store_interface::error::{Error, Result};
 use mkc_store_interface::scoped_tokens::{ClaimedScopedToken, KeptScopedToken, RunningTurn};
 use uuid::Uuid;
 
-/// A row that the schema's checks rule out.
+/// A joined row that the schema rules out.
 #[derive(Debug, thiserror::Error)]
 enum RowFailure {
-    /// An open token row has no sealed token.
-    #[error("[mkc-store-pg/scoped_tokens] an open scoped token has no sealed token")]
+    /// The join gave a kept token's ID with no sealed token.
+    #[error("[mkc-store-pg/scoped_tokens] a kept scoped token has no sealed token")]
     MissingSecret,
 }
 
@@ -23,6 +23,8 @@ enum RowFailure {
 pub(super) struct RunningTurnRow {
     #[diesel(sql_type = sql_types::Uuid)]
     id: Uuid,
+    #[diesel(sql_type = Text)]
+    login_id: String,
     #[diesel(sql_type = sql_types::Uuid)]
     project_id: Uuid,
     #[diesel(sql_type = Nullable<sql_types::Uuid>)]
@@ -53,6 +55,7 @@ impl RunningTurnRow {
         };
         Ok(RunningTurn {
             id: self.id,
+            login_id: self.login_id,
             project_id: ProjectId(self.project_id),
             github_grant_id: self.github_grant_id,
             kept,
@@ -65,25 +68,26 @@ impl RunningTurnRow {
 #[diesel(table_name = agent_turn_github_tokens)]
 pub(super) struct KeptRow {
     id: Uuid,
-    secret_key_id: Option<String>,
-    secret: Option<Vec<u8>>,
+    secret_key_id: String,
+    secret: Vec<u8>,
     user_token_digest: String,
     expires_at: Option<DateTime<Utc>>,
 }
 
 impl KeptRow {
-    pub(super) fn dto(self) -> Result<KeptScopedToken> {
-        kept(
-            self.id,
-            self.secret_key_id,
-            self.secret,
-            Some(self.user_token_digest),
-            self.expires_at,
-        )
+    pub(super) fn dto(self) -> KeptScopedToken {
+        KeptScopedToken {
+            id: self.id,
+            secret_key_id: self.secret_key_id,
+            secret: self.secret,
+            user_token_digest: self.user_token_digest,
+            expires_at: self.expires_at,
+        }
     }
 }
 
-/// A kept token from its columns; an open row always has its sealed token.
+/// A kept token from the nullable columns of the running turn's join; a
+/// token row always has its sealed token.
 fn kept(
     id: Uuid,
     secret_key_id: Option<String>,
@@ -105,7 +109,7 @@ fn kept(
     })
 }
 
-/// An open token that the claim moved; its sealed token is never null.
+/// A token that the claim moved.
 #[derive(QueryableByName)]
 pub(super) struct ClaimRow {
     #[diesel(sql_type = sql_types::Uuid)]

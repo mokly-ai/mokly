@@ -36,6 +36,7 @@ mod token_digest;
 mod token_lease;
 mod token_lock;
 mod token_source;
+mod turn_credits;
 mod usage_sink;
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! Compose the gateway with its Postgres stores, its usage sink, the turn
-//! issuer, the source of the members' GitHub tokens, and the API's Git
-//! credential route in front of the gateway.
+//! issuer, the source of the members' GitHub tokens, the API's Git
+//! credential route in front of the gateway, and the revoker of the route's
+//! scoped tokens.
 
 use std::sync::Arc;
 
@@ -16,6 +17,7 @@ use runner_sidecar::{Gateway, GatewaySettings};
 
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_token_source::GitHubTokenSource;
+use crate::scoped_tokens::revoker::{self, ScopedTokenRevoker};
 use crate::secret_sealing::KeyRing;
 
 use super::git_credential::credentials::{DatabaseGitCredentials, GitCredentials};
@@ -37,7 +39,8 @@ const CLAUDE_MODEL_PATH: &str = "/v1/model/claude";
 const GIT_CREDENTIAL_PATH: &str = "/v1/git/credential";
 
 /// The composed model gateway, the issuer of turn credentials, the source of
-/// the members' GitHub tokens, and the Git credential route.
+/// the members' GitHub tokens, the Git credential route, and the revoker of
+/// its scoped tokens.
 pub(crate) struct ModelGateway {
     /// The gateway that every replica of its router shares.
     pub(crate) gateway: Arc<Gateway>,
@@ -52,6 +55,9 @@ pub(crate) struct ModelGateway {
     pub(crate) github_tokens: Arc<dyn GitHubTokenSource>,
     /// The credentials of the Git credential route.
     git_credentials: Arc<dyn GitCredentials>,
+    /// The revoker of the route's scoped tokens, built from the route's own
+    /// parts, or `None` when the route makes no token.
+    pub(crate) scoped_token_revoker: Option<Arc<dyn ScopedTokenRevoker>>,
 }
 
 impl ModelGateway {
@@ -80,8 +86,9 @@ pub(crate) struct MoklyCredits {
 ///
 /// `key_parts` is the key list of `MKC_SECRET_KEYS`, in its order. Without
 /// `github`, the API's GitHub settings, the gateway holds no GitHub login.
-/// `user_tokens` is GitHub's scoped-token call of the Git credential route;
-/// without it, the route makes no token.
+/// `user_tokens` is GitHub's scoped-token and revoke calls of the Git
+/// credential route and its revoker; without it, the route makes no token
+/// and the gateway has no revoker.
 /// The Mokly key setting logs one line here, as `served_key` says.
 #[expect(
     clippy::too_many_arguments,
@@ -130,7 +137,7 @@ pub(super) struct RouteParts {
 }
 
 /// Compose the gateway with the given login store, and the Git credential
-/// route with `route`.
+/// route and the revoker of its scoped tokens with `route`.
 ///
 /// `mokly_credits` says whether `logins` holds a Mokly key, and
 /// `entitlements` checks and charges the Mokly credits of each turn.
@@ -156,7 +163,7 @@ pub(super) fn assemble(
         revocations: Arc::new(PostgresRevocationStore::new(
             store.clone(),
             runtime.clone(),
-            entitlements,
+            entitlements.clone(),
         )),
         usage: Some(Arc::new(usage)),
     })
@@ -167,6 +174,12 @@ pub(super) fn assemble(
     let github_tokens: Arc<dyn GitHubTokenSource> = Arc::new(GatewayTokenSource {
         gateway: gateway.clone(),
     });
+    let scoped_token_revoker = revoker::compose(
+        route.user_tokens.clone(),
+        route.keys.clone(),
+        store.clone(),
+        runtime.clone(),
+    );
     Ok(ModelGateway {
         gateway,
         issuer: Arc::new(TurnIssuer::new(
@@ -179,9 +192,11 @@ pub(super) fn assemble(
         git_credentials: Arc::new(DatabaseGitCredentials {
             store,
             runtime,
+            entitlements,
             keys: route.keys,
             tokens: github_tokens,
             github: route.user_tokens,
         }),
+        scoped_token_revoker,
     })
 }

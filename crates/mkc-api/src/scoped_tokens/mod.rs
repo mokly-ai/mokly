@@ -4,7 +4,7 @@
 //! A scoped token is a token from GitHub's scoped-token call, made from the
 //! turn starter's user token for the repository of the turn's branch. Its row
 //! keeps it sealed with the key ring of `MKC_SECRET_KEYS` until the revoke
-//! loop closes the row and drops the sealed token.
+//! loop settles the token and deletes the row.
 
 pub(crate) mod outcome;
 pub(crate) mod revoke_loop;

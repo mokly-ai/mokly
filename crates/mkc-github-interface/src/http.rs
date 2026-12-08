@@ -28,6 +28,16 @@ pub struct BasicAuth {
     pub password: Secret,
 }
 
+/// The one credential of a request; deliberately not Debug.
+#[derive(Clone)]
+pub enum Credential {
+    /// A bearer token, such as an App JWT, an installation token or a
+    /// member's user token.
+    Bearer(Secret),
+    /// Basic credentials, such as the App's client ID and client secret.
+    Basic(BasicAuth),
+}
+
 /// Fixed provider origin plus an escaped relative API path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Endpoint {
@@ -44,11 +54,8 @@ pub struct Request {
     pub method: Method,
     /// Destination on a configured provider origin.
     pub endpoint: Endpoint,
-    /// Optional bearer credential.
-    pub bearer: Option<Secret>,
-    /// Optional Basic credentials; a request sets at most one of `bearer` and
-    /// `basic`, and the transport refuses a request with both.
-    pub basic: Option<BasicAuth>,
+    /// Optional credential; a request carries at most one.
+    pub credential: Option<Credential>,
     /// JSON encoded from a typed boundary DTO.
     pub body: Option<String>,
 }

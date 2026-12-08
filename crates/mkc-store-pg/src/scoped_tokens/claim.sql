@@ -1,9 +1,9 @@
 WITH due AS (
     SELECT g.id
     FROM agent_turn_github_tokens g
-    JOIN agent_turns t ON t.id = g.turn_id
-    WHERE g.closed_at IS NULL
-        AND (g.retired_at IS NOT NULL
+    LEFT JOIN agent_turns t ON t.id = g.turn_id
+    WHERE (g.retired_at IS NOT NULL
+            OR t.id IS NULL
             OR t.revoked_at IS NOT NULL
             OR t.ended_at IS NOT NULL
             OR t.expires_at <= $1)

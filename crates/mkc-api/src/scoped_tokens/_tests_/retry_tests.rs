@@ -12,15 +12,12 @@ use crate::scoped_tokens::revoker::ScopedTokenRevoker;
 use super::recording::{RecordingTokens, events, fields, revoker};
 use super::support::{NewToken, Stored, delay, fixture, keep, now, session, stop, stored, turn};
 
-/// The open, sealed row after `attempts` failed revokes, due at `due_in`
-/// from now.
-fn waiting(attempts: i32, due_in: TimeDelta) -> Stored {
-    Stored {
-        close_reason: None,
-        sealed: true,
+/// The row after `attempts` failed revokes, due at `due_in` from now.
+fn waiting(attempts: i32, due_in: TimeDelta) -> Option<Stored> {
+    Some(Stored {
         attempts,
         due_at: Some(now() + due_in),
-    }
+    })
 }
 
 #[tokio::test]
