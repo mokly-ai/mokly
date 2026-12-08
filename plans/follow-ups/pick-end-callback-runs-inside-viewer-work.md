@@ -1,0 +1,56 @@
+# Host pick callbacks run inside viewer work
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 47 of review round 1, with option E of its check, the new problems of its check inside the scope, and the instances of the same class in the base code that its check listed outside the scope.
+- **Location:** `packages/viewer/src/viewer/picking.ts:77-88` (`Picking.end`, which calls `onPickEnd` at line 87). `packages/viewer/src/viewer/host_bridge_element_highlight.ts:71` (`picking.end` inside the block whose catch at lines 87-88 reports viewer failures). `packages/viewer/src/viewer/host_bridge.tsx:102-108` (`reportElement`). `packages/viewer/src/viewer/host_bridge_element_pick.ts:52-54` (the end of a replaced pick inside the listener of the inspection controller). `packages/viewer/src/shell/frame_element_controller.ts:165-176` (`onRequestError` inside the catch of `inspect`). `packages/viewer/src/shell/frame_element_geometry.ts:56-58` (a marker measurement that ends the pick inside the geometry scheduler). `packages/viewer/src/viewer/host_bridge_handle.ts:72-77` (`select`) and lines 125-129 (the `end` of an element pick). `packages/viewer/src/viewer/host_bridge_events.ts:57-66` (a hover or click on a key that the frame's usage lacks) and lines 118-122 (a frame `error` event). `packages/viewer/src/shell/catalogue_boundary.tsx:105-118` (`hostCall`). `docs/protocol/mokly-viewer-selection.md:159-163`.
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, and the fix changes how the viewer delivers every pick event.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`onPickEnd`:** the host callback that receives the outcome of an active pick, such as `cancelled`, `evidence`, or `error`.
+  - **`onError`:** the host callback that receives one product-safe message for a failure of the viewer.
+  - **Host value:** a value that a host callback throws. `hostCall` in `packages/viewer/src/shell/catalogue_boundary.tsx:105-118` wraps each host callback and marks such a value as the host's.
+- **Background:**
+  - The selection contract says that async failures reject the handle promise and emit one product-safe `onError`, and that user callback exceptions are not reclassified as viewer errors (`docs/protocol/mokly-viewer-selection.md:159-163`).
+  - `Picking.end` calls `onPickEnd` at once, inside the work of its caller (`picking.ts:87`).
+  - These paths run a host callback inside the viewer's work. The branch that found the problem added the first five:
+    - `highlightElements` ends an active pick with `picking.end({ reason: "cancelled" })` inside the block whose catch reports viewer failures (`host_bridge_element_highlight.ts:71` and lines 87-88). The catch passes the value to `reportElement`, which emits one `onError` with the code `frame` and rejects the promise with a viewer error.
+    - The listener of the inspection controller ends a replaced pick (`host_bridge_element_pick.ts:52-54`).
+    - The catch of `inspect` calls `onRequestError`, which ends the pick with `error` (`frame_element_controller.ts:165-176`).
+    - A marker measurement reaches that catch from inside the geometry scheduler (`frame_element_geometry.ts:56-58`). There a host value becomes a `markers` error.
+    - The `end` of an element pick ends the pick before it reports a failure with `reportElement` (`host_bridge_handle.ts:125-129`).
+    - For a hover or a click on a key that the frame's usage lacks, and for a frame `error` event, the bridge calls `clearInspection`, which can run `onPickEnd`, before `report` (`host_bridge_events.ts:58-59`, lines 64-65, and lines 120-121). A throwing `onPickEnd` then skips the `frame` error. This path predates that branch.
+    - `select` runs `onSelectionChange` inside the work of the store, and it reports a throw as a `selection` error (`host_bridge_handle.ts:72-77`). This path predates that branch.
+- **Problem:** A value that `onPickEnd` throws inside viewer work becomes a viewer failure. In a live viewer test, a thrown host value became a generic error, and `onError` fired with the code `frame`. The review's check reproduced four of the paths above with a generic `frame` error, and the marker path with a `markers` error that dropped the host value.
+- **Impact if no action:** The host loses its own exception and gets a false failure of the viewer.
+- **Root question:** How does an exception from a host callback reach the host unchanged, whichever viewer work runs the callback?
+- **Shared assumptions:**
+  - A host value comes back through the promise of the operation. It is not a requirement. E and F drop it.
+  - `onPickEnd` runs at once inside `Picking.end`. It is not a requirement. E drops it.
+- **Options:**
+  - **A.** Call `onPickEnd` outside the error handler of `highlightElements`, and keep the cleanup when the callback throws. It covers one path. Effort: Small.
+  - **B.** Use the existing record of host values in the error handling of the bridge, and rethrow a marked host value before the bridge reports a viewer error. Effort: Medium.
+  - **C.** Give each public operation separate phases for the frame work and for the host callbacks. It also reaches the instance operations. Effort: Large.
+  - **D.** Fix each current end path directly: end in a microtask, and report the frame error before the end, with a regression test for each path. A new path can repeat the defect. Effort: Medium.
+  - **E.** One owner delivers the pick events after the viewer's work. `Picking.end` ends the pick at once and queues `onPickEnd`. The bridge delivers the queue when the current step returns. A host value then reaches the host unchanged, after the viewer's own work and its one `frame` error. For `select`, which runs `onSelectionChange` inside the work of the store, the bridge rethrows a value that `hostCall` marked, unchanged, in place of a `selection` error. Add a test for each path of the Background. Effort: Medium.
+  - **F.** `hostCall` delivers every host value outside the viewer's work. It is a new rule for hosts, so it needs Cal. Effort: Large.
+- **Left out:** Swallow the host values, because the host needs its own value for its error handling.
+- **Wider fix:** E. One owner covers each call of `end`, also the calls that later changes add, and the rethrow covers `select`. F covers every host callback, but it needs Cal.
+- **Previous examples:** `plans/follow-ups/host-content-cleanup-errors.md` records another case where a host exception became a viewer failure.
+- **Related:**
+  - [page-changes-escape-element-pick-start.md](./page-changes-escape-element-pick-start.md): the same code. Its option D adds and moves calls of `end` in the element pick. E here covers them without a change for each call.
+  - [frame-mode-clears-lack-one-owner.md](./frame-mode-clears-lack-one-owner.md): the same code. Its option B rewrites the block of `highlightElements`, and it can stop the pick in the frame step while E here delivers `onPickEnd` after the commit.
+  - [element-limit-failure-spreads-to-shared-reads.md](./element-limit-failure-spreads-to-shared-reads.md): the same code. During a pick, a request error of the shared element batch ends the pick inside `inspect`, and a throwing `onPickEnd` then becomes the batch error.
+  - [host-content-cleanup-errors.md](./host-content-cleanup-errors.md): the same class. There a cleanup error of host content becomes a catalogue failure. Neither answer depends on the other.
+  - [element-failures-name-an-instance.md](./element-failures-name-an-instance.md): the same code. Both items change `reportElement` and the catch of `highlightElements` at `host_bridge_element_highlight.ts:87-88`. Do the two in one change, or in order.
+  - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. That item cites the frame `error` path at `host_bridge_events.ts:118-122`, and its option A adds a path that ends a pick inside the viewer's work. E here covers that path too.
+  - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its options change the frame `error` path at `host_bridge_events.ts:114-122`, where `clearInspection` runs before `report`. Neither answer depends on the other.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same function. `highlightElements` ends an active pick at `host_bridge_element_highlight.ts:71`, between its check read and its frame clears, and that item changes the reads around this call. Neither answer depends on the other.
+  - [instance-pick-end-leaves-highlight-mode.md](./instance-pick-end-leaves-highlight-mode.md): the same code. Its fix keeps the frame reset before `picking.end(reason)`, because `onPickEnd` runs at once. After E here, its condition on the pick target can go.
+  - [element-features-lack-usage-update-tests.md](./element-features-lack-usage-update-tests.md): the same end path. Its tests assert the pick events after a usage update settles, so they stay valid after E here.
+  - [pick-end-at-another-claim.md](./pick-end-at-another-claim.md): the same code. The end of a replaced element pick at `host_bridge_element_pick.ts:52-54` is one path here, and its option B adds the same end to the instance pick. E here covers both.
+  - [failed-restore-ends-pick-without-event.md](./failed-restore-ends-pick-without-event.md): the same end path. Its fix ends a pick through `clearInspection` inside the evidence callback, which E here covers.
+- **Recommendation:** E. One owner keeps the host values unchanged for every current and later end of a pick, with no new rule for hosts.
+- **Action:** fix after merge, apply E, because the failure needs a host callback that throws, and the fix changes how the viewer delivers every pick event.

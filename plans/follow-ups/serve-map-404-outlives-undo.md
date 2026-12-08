@@ -1,0 +1,34 @@
+# A Serve map 404 outlives an undo
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a new problem inside the scope that the check of finding 1 of review round 1 found.
+- **Location:** `packages/viewer/src/shell/frame_element_cache.ts:32-58` (`FrameElementMapCache.read`, which returns a held read at lines 37-38 and drops only a `retry` at lines 49-52). `packages/viewer/src/shell/frame_registry.tsx:177-186` (the only reset of the cache, with a new registry). `packages/viewer/src/shell/data_commit.ts:99` (`withIndex`, called at `packages/viewer/src/shell/data_controller.ts:74` and line 216). `crates/mokly-server/src/generated_routes.rs:69-83` (`element_map`, which answers 404 at line 82 for a key outside the current snapshot). `docs/protocol/mokly-element-map.md`, section "Reads". `docs/protocol/mokly-element-map-routes.md`, the Serve route.
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, which the check found beside a finding that the fix round settled with a doc change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Document key:** the key of one rendered document in the catalogue index. It is the hash of the document's inputs (`docs/protocol/mokly-rendering.md:206-208`). In Serve, the inputs of some views include a random key of each edit compile, so the same sources do not always give the same key again (`plans/follow-ups/serve-edit-salted-identities.md`).
+  - **Live edit:** a source change that Serve publishes while the shell stays open. The shell adopts the new index and swaps the frames whose document key changed.
+  - **Kept answer:** a map read result that the viewer keeps and does not read again, such as a 404 at the map's URL.
+- **Background:**
+  - Serve answers the map route for the document key of each view of the current index. Any other key answers 404 (`docs/protocol/mokly-element-map-routes.md`, and `generated_routes.rs:77-83`).
+  - The section "Reads" of `docs/protocol/mokly-element-map.md` says that the viewer keeps a 404 or a 410 answer at the map's URL, and an invalid map, because none of them changes for one document key or one render. A design call of 2026-12-05 in `plans/element-inspection.md` added the 410 to that rule.
+  - `FrameElementMapCache` returns the held read of a map path (`frame_element_cache.ts:37-38`), and it drops only a read that ends in `retry` (lines 49-52). So it keeps a 404. Only a new frame registry clears the cache: an unmount of the shell, or a registry for a new adapter, base URL, credentials, or read environment (`frame_registry.tsx:177-186`). Serve publishes a live edit with none of these. The viewer adopts the new index with `withIndex` (`data_commit.ts:99`).
+- **Problem:** A map read between a live edit and the frame swap asks for the old document key, which the current index of Serve no longer has, so it gets a 404. The viewer keeps that 404. An undo restores the old sources. For a view whose document key depends only on its sources, the old key comes back, and the frame of that key then gets the kept 404 and shows no element details. A view whose key uses the random key of an edit compile gets a new key, and so a new read.
+- **Impact if no action:** After an edit and an undo in Serve, a view loses its element details until the reader reloads the page.
+- **Root question:** How long does the viewer keep a 404 for a saved map in Serve, where a document key can leave the index and come back?
+- **Options:**
+  - **A.** Drop the kept 404 and 410 answers of saved maps when the viewer adopts a new index revision, in `withIndex` or at its two calls. Change the section "Reads" to match: a kept answer lasts until the source changes or a new index comes. Add a viewer test with an edit and an undo. Effort: Small.
+  - **B.** Keep no answer of a read whose document key the installed index no longer lists when the answer comes. It misses the case where Serve answers from a newer index than the one that the viewer installed. Effort: Small.
+  - **C.** Serve answers the map route also for the document keys of the previous publication, for a time. Serve then keeps older maps, and the route needs a time rule. Effort: Medium.
+  - **D.** Serve answers a status that the viewer reads again, such as 409, for a key of an older publication. It changes the route contract and the status rule of the viewer. Effort: Medium.
+- **Left out:** Read again after every 404, because a view without a map then sends a request at each read moment, and the kept 404 of a static build and of Mokly Cloud stays right.
+- **Wider fix:** A. One rule then ties each kept answer to the index that it came from.
+- **Previous examples:** None found.
+- **Related:**
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same keys. That item records the random key of each Serve edit compile. Where a key uses it, an undo gives a new key, and this item does not happen. If that item makes the keys stable, more views get their old key back, and A here matters for more views.
+  - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, `FrameElementMapCache.read`. When a host transport gives a body whose cancel never finishes, a rejected map read never settles, and the cache gives it to every later frame of that map. A hung read has no kept answer yet, so A here drops it only if A drops every held read. Neither answer depends on the other.
+- **Recommendation:** A. It is a small change in the viewer, it keeps the kept answers of a static build and of Mokly Cloud, whose index does not change in a session, and it needs no change of Serve.
+- **Action:** fix after merge, apply A, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

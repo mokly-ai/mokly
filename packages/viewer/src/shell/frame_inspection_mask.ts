@@ -21,6 +21,18 @@ export function frameInspectionMask(
   keys: readonly string[],
   origin?: Pick<DOMRect, "left" | "top">,
 ): FrameInspectionMask | undefined {
+  const boxes = boundaries
+    .filter(({ key }) => keys.includes(key))
+    .flatMap(({ ranges }) => ranges.flatMap((range) => range.boxes));
+  return frameHighlightMask(session, boxes, origin);
+}
+
+/** Draw the same mask for measured instance or element boxes. */
+export function frameHighlightMask(
+  session: ShellFrameSession,
+  boxes: readonly Box[],
+  origin?: Pick<DOMRect, "left" | "top">,
+): FrameInspectionMask | undefined {
   const frame = session.element;
   if (
     !frame.getClientRects().length ||
@@ -35,18 +47,12 @@ export function frameInspectionMask(
   const scaleX = rectangle.width / frame.offsetWidth;
   const scaleY = rectangle.height / frame.offsetHeight;
   return {
-    boxes: boundaries
-      .filter(({ key }) => keys.includes(key))
-      .flatMap(({ ranges }) =>
-        ranges.flatMap(({ boxes }) =>
-          boxes.map((box) => ({
-            x: rectangle.left + (box.x + frame.clientLeft) * scaleX - left,
-            y: rectangle.top + (box.y + frame.clientTop) * scaleY - top,
-            width: box.width * scaleX,
-            height: box.height * scaleY,
-          })),
-        ),
-      ),
+    boxes: boxes.map((box) => ({
+      x: rectangle.left + (box.x + frame.clientLeft) * scaleX - left,
+      y: rectangle.top + (box.y + frame.clientTop) * scaleY - top,
+      width: box.width * scaleX,
+      height: box.height * scaleY,
+    })),
     generation: session.generation,
     height: visible ? visible.bottom - visible.top : 0,
     placement: {

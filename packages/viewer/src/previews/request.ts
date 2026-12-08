@@ -3,6 +3,10 @@
 import { encodeUrlPath } from "@mokly/model";
 import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
 
+import {
+  readCatalogueResponse,
+  type CatalogueReadEnvironment,
+} from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
 import {
@@ -14,7 +18,6 @@ import { previewMetadataPath } from "../navigation/routes.js";
 import type { RemovedPreviewData } from "../shell/previews.js";
 
 import { pageContent, screenContent } from "./content.js";
-import { readSnapshot, type SnapshotReadEnvironment } from "./presentation.js";
 
 /** One historical screen view rendered in its own canvas frame. */
 export interface PreviewScreenView {
@@ -60,7 +63,7 @@ export interface PreviewDelivery {
 }
 
 /** Fetch boundary supplied by the shell that owns the preview. */
-export interface PreviewRequestEnvironment extends SnapshotReadEnvironment {
+export interface PreviewRequestEnvironment extends CatalogueReadEnvironment {
   deploymentCheck?: DeploymentCheck;
 }
 
@@ -140,8 +143,12 @@ async function pageRequest(
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
 ): Promise<PreviewContent> {
-  const { value } = await fetchJson(request.endpoint, signal, (input, init) =>
-    readSnapshot(environment, "previous-version", input, { ...init, signal }),
+  const { value } = await readCatalogueResponse(
+    environment,
+    "previous-version",
+    request.endpoint,
+    { credentials: "omit", signal },
+    (response) => fetchJson(request.endpoint, signal, async () => response),
   );
   const parsed = pageContent(data, value, request.generation.href);
   if (!baseMatches(data, parsed.baseCommit)) unavailable();

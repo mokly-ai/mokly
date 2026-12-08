@@ -42,12 +42,16 @@
   - On 2026-12-01 Cal chose an optional host transport for element maps,
     comparison documents, and previous versions. The host chooses the
     credentials for those reads. The "Host Transport" section of
-    `docs/protocol/mokly-shell-fences.md` gives the rule. Element map reads
-    are still planned.
+    `docs/protocol/mokly-shell-fences.md` gives the rule. The viewer now
+    reads element maps, through `fetchElementMap` in
+    `packages/viewer/src/catalogue/element_map_fetch.ts`. Without a
+    transport, an embedded viewer reads a map with `omit`. The standalone
+    shell reads a map with `same-origin`
+    (`packages/viewer/src/shell/store.tsx:182`).
   - So the standalone shell sends `same-origin` in Serve and in a static
     build: with the index, the details, the deployment file, the live
-    routes, the Serve selection and its renewal, and the pane and preview
-    documents.
+    routes, the Serve selection and its renewal, the element maps, and the
+    pane and preview documents.
   - `packages/viewer/README.md:203-204` says that the viewer "reads no
     cookie, and uses no ambient credential".
   - `renewPreview` asks for `omit`. The standalone shell sends `same-origin`,
@@ -113,6 +117,13 @@
     proposed. Neither item waits for the other.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines:
     it lists the stale facts of this item that a later branch updates.
+  - [direct-fetch-readers-leave-bodies-open.md](./direct-fetch-readers-leave-bodies-open.md): the same readers. `fetchJson` and `requestComparison` leave the body of a rejected answer open. Neither answer depends on the other.
+  - [map-read-credentials-have-two-owners.md](./map-read-credentials-have-two-owners.md):
+    the same rule. Its option D removes the store's mode at
+    `packages/viewer/src/shell/store.tsx:182`, which **Background** here
+    cites, and keeps the standalone `same-origin` rule in the read
+    environment of the standalone shell. The change that applies D updates
+    the pointer here. Neither item waits for the other.
 - **Recommendation:** A. It describes the recorded rule at its home and keeps
   the user's decision of 2026-11-12, which B reverses.
 - **Action:** fix after merge, apply A, because the recorded decision

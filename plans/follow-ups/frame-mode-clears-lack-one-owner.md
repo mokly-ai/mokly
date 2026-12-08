@@ -1,0 +1,57 @@
+# Frame mode clears lack one owner
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: findings 44 and 45 of review round 1, with option B of both, the new problems of their checks, and the instances of the same class in the base code that the check of finding 44 listed outside the scope.
+- **Location:** `packages/viewer/src/viewer/host_bridge_element_pick.ts:126-143` (`turnOffFrameHighlights`) and line 99 (its call in the element pick). `packages/viewer/src/viewer/host_bridge_element_highlight.ts:71-79` (the pick end, the wait for the pick stop, and the clear of `highlightElements`). `packages/viewer/src/shell/frame_element_controller.ts:186-199` (`stopPickFrames` and `waitForPickStop`). `packages/viewer/src/shell/frame_inspection_controller.ts:146-149` (the instance highlight), lines 207-208 and 225-228 (the instance pick), and lines 266-270 (`clearPresentation`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:125-126` and lines 137-140 (the workspace presentation). `docs/protocol/mokly-frame-adapter.md:105-110` (section "Public Interface", the rules of a scoped inspection request). `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll".
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, and the fix changes who owns the frame modes of every inspection operation.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Frame mode:** the instance mode that the viewer sets on a mounted frame with `highlight(keys, mode)`: `off`, `highlight`, or `pick`. In mode `highlight` or `pick`, the frame reports hover and click only for the named keys, and it stops the default action of a click on them.
+  - **Clear:** a call of `highlight([], "off")`, which puts a frame back in mode `off`.
+  - **Pick stop:** a call of `pickElements(false)`, which ends the element pick of one frame.
+  - **Instance highlight:** a highlight that marks components and sets mode `highlight` or `pick`.
+  - **Element highlight:** a highlight of `highlightElements`, which draws masks and labels only and leaves the frames in mode `off`.
+- **Background:**
+  - The frame adapter contract says that an inspection request applies only to the frames that it names, and that the viewer does not await pending unrelated mounts. The viewer clears an unrelated mounted frame with `highlight([], "off")`. A failed highlight removes its partially applied masks and labels (`docs/protocol/mokly-frame-adapter.md:105-110`, section "Public Interface").
+  - The element host features page says that `highlightElements` and `scrollToElement` reject with the frame adapter's error codes and change nothing. An element highlight draws masks and labels only, and it does not change which instance or element hover and click report.
+  - The instance operations send each clear outside their target without a wait, and they ignore its failure (`ignoreFrameOperation`, `frame_inspection_controller.ts:146-149` and lines 225-228, and `workspace_inspection_runtime.ts:137-140`). `clearPresentation` waits for every clear and ignores each failure (`frame_inspection_controller.ts:266-270`). Their tests hold an unrelated clear and require the instance pick and highlight to finish (`packages/viewer/tests/frame_inspection_controller.test.ts:168`).
+  - The element operations use `turnOffFrameHighlights`. It waits for the clear of every mounted frame. It rethrows only the failures of the frames that it gets as required, and it ignores the others. The element pick gives it the frames that offer elements (line 99). `highlightElements` gives it no frame (`host_bridge_element_highlight.ts:78`).
+  - The viewer keeps one promise for the pick stops that are still pending. `stopPickFrames` chains the stops of each element pick that ends to the earlier promise, so the promise covers every frame of each such pick (`frame_element_controller.ts:186-199`). Both element operations wait for it with `waitForPickStop`. This branch also made the instance pick (`frame_inspection_controller.ts:207-208`) and the workspace presentation (`workspace_inspection_runtime.ts:125-126`) wait for it. Before this branch, these two waited for no frame outside their scope.
+  - A mode can come from a host's instance highlight or instance pick, or from Highlight components, which sets mode `pick` (`workspace_inspection_runtime.ts:145`). An element pick sets mode `off`, and it starts its own pick with `pickElements(true)`, which a pick stop ends (`host_bridge_element_pick.ts:99-107`).
+  - With the built-in adapters, the frame probe leaves its old mode before a clear can fail. So a failed clear needs a custom frame adapter, or a mount that fails at that moment.
+- **Problem:**
+  - A failed clear during `highlightElements` is ignored. With an adapter that rejected the clear, the review saw `highlightElements` resolve and draw its labels, while the old instance mode stayed active in that frame.
+  - The element pick also ignores a failed clear of each frame that offers no element.
+  - Both element operations wait for the clear of every mounted frame. In Changes with only Desktop shown, the review held the reply of the hidden Mobile frame, and both Desktop operations stayed pending, although Mobile had no active inspection.
+  - The instance pick and the workspace presentation now wait for every pending pick stop of the earlier element picks, also of frames outside their scope.
+  - The same class predates this branch: the instance operations and `clearPresentation` ignore a failed clear of a frame outside their target.
+- **Screenshot:** None was saved. A picture would show Changes, with the link of the previously highlighted instance that still loses its normal action after the new element highlight appears.
+- **Impact if no action:** A successful element highlight can leave hover and click limited to the components of an earlier highlight. A slow frame that the operation does not use can delay an element pick, an element highlight, an instance pick, or the workspace presentation on a ready frame.
+- **Root question:** Which frame mode changes must an inspection operation confirm before it resolves?
+- **Shared assumptions:**
+  - Every option still sends `off` to every mounted frame, and changes only which replies the operation waits for. Source: the frame adapter contract. It stays.
+  - Every option still waits for the `off` of the frames that the operation uses. Source: the same contract. It stays.
+  - A rejected clear leaves the old mode active. It holds only for a custom frame adapter. Option D drops it.
+- **Options:**
+  - **A.** Require the clear replies only of the frames that held the earlier mode, and restore that presentation when a required clear fails after part of the change. Send the other clears without a wait. Effort: Medium.
+  - **B.** Make the inspection controller the one owner of the applied frame modes and of the element pick stops. It records the mode of each frame from every source, waits only for the changes that the operation needs, commits the new presentation only after they succeed, and restores the frames that already changed when a required clear fails. One pick-stop promise for each frame lets an operation wait only for the stops of its own frames and of the frames of the earlier claim. Every `mounted.highlight` call and every pick stop goes through the owner, the base code's instance operations included. Effort: Medium.
+  - **C.** An explicit mode-transfer operation of the frame adapter. It changes the public adapter and both built-in adapters. Effort: Large.
+  - **D.** State in `docs/protocol/mokly-frame-adapter.md` that a clear rejects only after the frame left its old mode, or because the mount is disposed. A new rule for hosts, so it needs Cal. It does not stop the waits. Effort: Small.
+  - **E.** The element highlight requires the clear of each frame that it draws on, and it sends the other clears without a wait, as `highlightInstances` does, with one pick-stop promise for each frame. A viewer test with a rejecting adapter. It leaves the base code's instances. Effort: Small.
+- **Left out:**
+  - Treat a failed clear as a success, because the old mode can still handle clicks.
+  - Wait for every mounted frame, a shorter time limit, or retries in the background, because a frame outside the operation can still hold up a ready target.
+  - Clear every highlight after a failed clear, or resolve now and clear later, because both change the presentation that a failed operation must keep.
+- **Wider fix:** B. One owner keeps the applied frame modes and the shown presentation in agreement for every operation and every source of a mode.
+- **Previous examples:** The instance operations ignore a failed clear of a frame outside their target, and `clearPresentation` ignores each failed clear: `packages/viewer/src/shell/frame_inspection_controller.ts:146-149`, lines 225-228, and lines 266-270, and `packages/viewer/src/shell/workspace_inspection_runtime.ts:137-140`.
+- **Related:**
+  - [page-changes-escape-element-pick-start.md](./page-changes-escape-element-pick-start.md): the same code. Its option D adds a check owner to the activation of the element pick, which contains the clear at `host_bridge_element_pick.ts:99`. Keep that check owner across each clear that the activation still waits for. Do that item first, or both in one change.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code. `highlightElements` ends the pick in the same block as its clear. B here can stop the pick in the frame step and leave the delivery of `onPickEnd` to that item's owner.
+  - [state-channel-idle-stop-unstated.md](./state-channel-idle-stop-unstated.md): the same pick stop. That item asks a page to state when a stop sends no request. Neither answer depends on the other.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same code, `useHostBridgeElementHighlight`. The clears of `highlightElements` come between its check read and its publish. A plain `geometry` event during that wait does not cancel the call, so options A and B there must read again after such an event. B here makes the inspection controller the one owner of the frame modes and the pick stops of every operation, and option C there adds an owner of the element reads and targets. If C there is chosen, put both in one owner.
+  - [instance-pick-end-leaves-highlight-mode.md](./instance-pick-end-leaves-highlight-mode.md): the shared wider fix. Its option C is B here. If B here is chosen, its owner must also clear the modes of a host highlight that replaced an instance pick, and keep the modes of Highlight components. The direct fix there can land first.
+- **Recommendation:** B. One owner of the frame modes and the pick stops fixes the ignored failures and the waits of all operations. E is the Small direct fix of the element highlight alone.
+- **Action:** fix after merge, apply B, because a frame must reject a clear or a frame outside the operation must stall, and the fix changes the ownership of the frame modes.

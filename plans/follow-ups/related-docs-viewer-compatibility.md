@@ -6,11 +6,11 @@
 - **Location:** `packages/viewer/src/shell/details_rows.tsx:74` and `:90`,
   `packages/viewer/tests/document_details.test.tsx:82`,
   `packages/viewer/src/catalogue/index_reader.ts:13`,
-  `packages/viewer/src/host/types.ts:115`,
+  `packages/viewer/src/host/types.ts:127`,
   `packages/viewer/src/catalogue/sources.ts:124` and `:162`,
   `crates/mokly-model/src/projection.rs:110`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:59`.
+  `docs/protocol/mokly-format-versions.md:57`.
 - **Reason:** Removing the lookup removes links from released catalogue
   indexes, so the work needs a user decision beyond the producer fix.
   On 2026-11-18, the user deferred this choice to a later batch.
@@ -42,7 +42,7 @@
     accepts an object or a URL through `host/types.ts` and
     `catalogue/sources.ts`. Released version-9 indexes therefore still
     reach the lookup.
-  - `packages/viewer/docs/concepts/README.md:19` tells hosts to supply
+  - `packages/viewer/docs/concepts/README.md:18-19` (section "Catalogue sources") tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
     `packages/app/package.json` names `@mokly/viewer` `0.19.0`, the version of

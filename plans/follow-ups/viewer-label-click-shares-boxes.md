@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 1.
-- **Location:** `packages/viewer/src/viewer/inspection_layer.tsx:162`, `packages/viewer/src/viewer/inspection_layer.tsx:216`, `packages/viewer/src/viewer/host_bridge_events.ts:70`
+- **Location:** `packages/viewer/src/viewer/inspection_layer.tsx:192`, `packages/viewer/src/viewer/inspection_layer.tsx:236`, `packages/viewer/src/viewer/host_bridge_events.ts:84`
 - **Reason:** `origin/main` already does this, and that branch fixed only the frame adapter output.
 
 - **Terms:**
@@ -11,13 +11,13 @@
   - **Boundary list:** the boxes of each component instance in one frame, which the viewer gets from the frame adapter and stores to draw masks and labels.
   - **Highlight label:** the name tag that the viewer draws above a highlighted instance. A click on it selects the instance.
   - **`Box`:** the type `{ x, y, width, height }` in `packages/frame/src/frame_adapter.ts:5-10`. Its fields are not read-only.
-- **Background:** `inspection_layer.tsx:216` takes the label boxes from the stored boundary list. A label click calls `onSelect` at line 162. `host_bridge.tsx:255-257` passes it to `receiveInstance` in `host_bridge_events.ts`, which calls `onInstanceClick` at line 72. Hover boxes reach `onInstanceHover` at line 70.
-- **Problem:** The label click passes the box objects of the stored list (`inspection_layer.tsx:216` to `:162`). A host that edits them moves the viewer's masks and labels until the next refresh.
+- **Background:** `inspection_layer.tsx:236` takes the label boxes from the stored boundary list. A label click calls `onSelect` at line 192. `host_bridge.tsx:267-269` passes it to `receiveInstance` in `host_bridge_events.ts`, which calls `onInstanceClick` at line 89. Hover boxes reach `onInstanceHover` at line 84.
+- **Problem:** The label click passes the box objects of the stored list (`inspection_layer.tsx:236` to `:192`). A host that edits them moves the viewer's masks and labels until the next refresh.
 - **Impact if no action:** A host that adjusts boxes for its own overlay can misplace the viewer's highlight.
 - **Root question:** How does the viewer give hosts boxes that they own?
 - **Options:**
   - **A.** Copy the boxes in the label click path before `onSelect`. It covers only label clicks. Effort: Small.
-  - **B.** Copy the boxes in `receiveInstance` before `onInstanceClick` and `onInstanceHover` (`host_bridge_events.ts:70` and `:72`). It copies hover boxes up to 60 times per second, which costs little for at most 64 boxes. Effort: Small.
+  - **B.** Copy the boxes in `receiveInstance` before `onInstanceClick` and `onInstanceHover` (`host_bridge_events.ts:84` and `:89`). It copies hover boxes up to 60 times per second, which costs little for at most 64 boxes. Effort: Small.
   - **C.** Copy them in `hostEvents` (`packages/viewer/src/shell/catalogue_boundary.tsx:120-137`), which wraps every host callback. It must know which callbacks carry boxes. Effort: Small.
   - **D.** Make `Box` read-only in the public types and freeze the boxes. This is a breaking type change and a stricter check, so it needs the user. Effort: Medium.
 - **Left out:** None.
@@ -26,8 +26,8 @@
 - **Related:**
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its fix also edits `host_bridge_events.ts`.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): its options B and C move the labels that `inspection_layer.tsx` draws. This item changes the boxes that a label click passes, on other lines.
-  - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md): the same function, `inspectionLabels` in `packages/viewer/src/viewer/inspection_layer.tsx`. Cal chose option B there on 2026-12-04, so Milestone 19 of `plans/element-inspection.md` removes the clamp of the label's top at line 236. This item copies the boxes that a label click passes, at line 216. The two changes touch other lines.
+  - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md): the same label code. `inspectionLabels` in `packages/viewer/src/viewer/inspection_layer.tsx` places each label with `inspectionLabelPosition` in `packages/viewer/src/viewer/inspection_label_position.ts`. Cal chose option B there on 2026-12-04, so Milestone 19 of `plans/element-inspection.md` removes the clamp of the label's top at `inspection_label_position.ts:21`. This item copies the boxes that a label click passes, at `inspection_layer.tsx:236`. The two changes touch other lines.
   - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. Its option A adds a failed-list path through `inspection_layer.tsx` and `host_bridge_events.ts`, the files that the options here edit.
-  - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same code. Its option A takes the label's box from the box list of `inspection_layer.tsx:216` at line 217, the list that a label click passes here. Neither answer depends on the other.
+  - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same code. Its option A takes the label's box from the box list of `inspection_layer.tsx:236` at line 237, the list that a label click passes here. Neither answer depends on the other.
 - **Recommendation:** B. One place covers both instance callbacks, where A misses hover and C must know each callback's shape.
 - **Action:** fix after merge, apply B, because it is outside that branch's diff.

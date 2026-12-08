@@ -1,0 +1,34 @@
+# A failed element highlight returns after a pending call
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the first new problem of the check of finding 154 of review round 2.
+- **Location:** `packages/viewer/src/viewer/host_bridge.tsx:157-163` (`clearElementHighlight`, which skips the clear while `pendingOperation.current` is not 0). `packages/viewer/src/viewer/inspection_element_highlight.tsx:74-78` (the layer calls `onUnavailable` when its frame fails a runtime check) and lines 89-90 (the render guard that hides the masks while the check fails).
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Element highlight:** the masks and labels that a host draws over referenced page elements with `highlightElements`.
+  - **Runtime check:** the check that a frame's page still matches its element map. The viewer runs it again after a `geometry` event of the frame.
+  - **Pending call:** a `highlightElements` call that has not settled. The bridge marks it with `pendingOperation.current`.
+- **Background:**
+  - When the frame of a shown element highlight fails a later runtime check, the layer calls `onUnavailable` (`inspection_element_highlight.tsx:74-78`). The bridge passes `clearElementHighlight` there, which calls `clearInspection` only when the shown presentation is an element highlight and no call is pending (`host_bridge.tsx:157-163`).
+  - While the check fails, the layer hides its masks and labels with a render guard (`inspection_element_highlight.tsx:89-90`), but the presentation stays.
+  - A rejected `highlightElements` call changes nothing, so the old presentation stays after it (`docs/protocol/mokly-viewer-element-host-features.md:111-115`).
+  - The element host features page says that element highlights follow the lifecycle of their instance forms (lines 116-117). The markers page says that every mask and label of a highlight clears when ready evidence disappears (`docs/protocol/mokly-viewer-markers.md:139-141`).
+- **Problem:** Take these steps. Show an element highlight on frame F. Start a second `highlightElements` call and hold it. Make F fail its runtime check. Make the second call reject. Then let a later check of F pass. The old highlight draws again, because the clear was skipped while the second call was pending. A run at review time showed this.
+- **Impact if no action:** A highlight that the viewer dropped for a page that no longer matched its map comes back, with no call of the host. A host that drew a comment pin for that highlight cannot tell that the element changed.
+- **Root question:** How does a shown element highlight clear for good when its frame fails a runtime check while another highlight call is pending?
+- **Options:**
+  - **A.** In `clearElementHighlight`, when a call is pending, drop the shown presentation and its geometry, and leave the pending call running. The pending call then shows its own result or rejects with nothing shown. Add a test with the steps above. Cost: a second way to drop a presentation beside `clearInspection`, which a later owner must absorb. Effort: Small.
+  - **B.** Let the layer keep its failed state: after `onUnavailable`, a later passing check does not bring the same presentation back. Cost: a second owner of the clear, and the presentation stays in the bridge while nothing draws it. Effort: Small.
+  - **C.** One lifecycle owner for both highlight forms, which clears a presentation at a failed check whatever call is pending. Cost: it rewrites the highlight state of the bridge, which option C of `plans/follow-ups/element-highlight-clears-at-measurement-error.md` and option B of `plans/follow-ups/frame-mode-clears-lack-one-owner.md` also change. Effort: Large.
+- **Left out:** Abort the pending call at the failed check: it changes the result of a call whose own frames may still be valid.
+- **Wider fix:** C. One owner makes each clear rule hold for both forms and every pending state.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/element-highlight-clears-at-measurement-error.md`: the same clear path, `clearElementHighlight` and `reportFrameError`. That item changes what a measurement error clears. Do both in one change, or keep the pending rule of A here in its fix.
+  - `plans/follow-ups/element-host-fixture-teardown-kills-test.md`: the same case. A test that ended in the state above had its Node process killed in teardown. The test of A here needs that fixture to tear down.
+- **Recommendation:** A. It keeps the "a rejected call changes nothing" rule for the call, and it clears the old highlight for good with a small change. C best protects the codebase. C is not applied or split off here, because it is Large and belongs in one change with the owners that those two items plan.
+- **Action:** fix after merge, apply A, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

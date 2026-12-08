@@ -45,19 +45,20 @@ of its navigation, branding, authentication, and collaboration UI.
   side with a Scroll together switch.
 - **Designed to be embedded.** Connect the viewer to application state through
   controlled selection, typed events, host-owned slots, and an imperative ref.
-- **Component-aware collaboration.** Resolve saved component references,
-  highlight exact instances, start an instance picker, and anchor host-owned
-  markers such as comment controls.
+- **Collaboration on instances and elements.** Resolve saved component
+  references. Pick, highlight, and scroll to exact instances and elements.
+  Anchor host-owned markers such as comment controls to either.
 - **Same-origin or isolated delivery.** Use the built-in same-origin adapter, or
   an explicit origin-pinned `postMessage` adapter when the catalogue files live
   on another origin.
 - **One shell for every delivery.** The same React tree renders in your
-  application, in `mokly serve`, and in the static output of `mokly build`. It
-  renders only in the browser, from two JSON shapes: the catalogue index and
-  one entry detail per entry.
+  application, in `mokly serve`, and in the static output of `mokly build`.
+  It renders only in the browser. It reads the catalogue index, one detail per
+  entry, and element maps for element features.
 - **Typed and version-checked.** The package ships TypeScript declarations
   generated from Mokly's Rust model. It rejects an index or a detail of another
-  format version with a typed error.
+  format version with a typed error. It checks each element map before element
+  features use it.
 
 ## Requirements
 
@@ -173,15 +174,15 @@ configuration.
 ### Authenticate viewer reads
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose
-the credentials for comparison documents and previous-version metadata and
-documents. If the index or a detail needs credentials, read it in your app and
-pass the object through `index` or `detail`. See the
+the credentials for element maps, comparison documents, and previous-version
+metadata and documents. If the index or a detail needs credentials, read it
+in your app and pass the object through `index` or `detail`. See the
 [transport API](./docs/api/README.md#viewertransport).
 
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,
-  host integration, component instance references, and live controls.
+  host integration, instance and element references, and live controls.
 - [API reference](./docs/api/README.md): the `MoklyViewer` props, the
   `MoklyViewerHandle` methods, and the package entry points.
 - [Theming](./docs/theming/README.md): the interface appearance, the accent
@@ -191,10 +192,10 @@ pass the object through `index` or `detail`. See the
 
 ## Responsibilities
 
-`@mokly/viewer` owns the shell state, the readers of the catalogue index and the
-entry detail with their version gates, the delivery fences of each detail, the
-selection model, navigation, the comparison and inspection logic, instance
-resolution, the preview frames, and the browser entry.
+`@mokly/viewer` owns the readers of the catalogue index, the entry details,
+and the element maps. It also owns the delivery fences of each detail, the
+shell state, and the browser entry. It manages selection, navigation,
+comparison, inspection, instance and element matching, and preview frames.
 `@mokly/ui` owns every element and every style rule of the Browse shell.
 `@mokly/frame` owns the frame adapter types, the built-in frame adapters and
 their shared event core, and the frame probe script that runs inside published
@@ -279,8 +280,8 @@ window only after that task has run.
   the React-free frame probe that runs inside published pages; the viewer
   source imports them only from `@mokly/frame` and `@mokly/frame/internal`
 - [`src/viewer`](./src/viewer) — the embedded `MoklyViewer`: React lifecycle,
-  source loading, host integration, and instance operations; it imports the
-  shared shell, which has no dependency on this directory
+  source loading, host integration, and instance and element operations. It
+  imports the shared shell, which has no dependency on this directory
 - [`src/host/types.ts`](./src/host/types.ts) — the public viewer contract,
   shared by the shell and the embedded host
 - [`src/viewer/host_bridge.tsx`](./src/viewer/host_bridge.tsx) and
@@ -303,6 +304,7 @@ See [viewer modules](./code.md) for more entry points.
 - [Frame package contract](../../docs/protocol/mokly-frame-package.md)
 - [Frame adapter protocol](../../docs/protocol/mokly-frame-adapter.md)
 - [Markers and multi-instance highlights](../../docs/protocol/mokly-viewer-markers.md)
+- [Element host features](../../docs/protocol/mokly-viewer-element-host-features.md)
 - [Component instance identity](../../docs/protocol/mokly-instances.md)
 - [Component controls](../../docs/protocol/mokly-component-controls.md)
 - [Static delivery](../../docs/protocol/mokly-export-delivery.md)

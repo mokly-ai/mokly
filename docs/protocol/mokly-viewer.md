@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The viewer reads no element maps yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds them.
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
 
 ## Package And Props
 
@@ -169,8 +169,8 @@ selected, not loading, fetch errors, missing current screens or unavailable
 evidence. Omitted slots add no visible space or controls. Slot children are
 ordinary React children of the shell tree and may rerender without resetting
 viewer state; the shell never reaches into their DOM or event handlers. The
-separate marker layer positions host React content on exact instances; it is
-not a general stage overlay and exposes no raw geometry.
+separate marker layer positions host React content on exact instances and
+elements; it is not a general stage overlay and exposes no raw geometry.
 
 The embedded top bar is one 48px row even when every top-bar slot is present.
 `topBarStart` fills the free room of the start column, so its content can fill

@@ -175,6 +175,8 @@
   `packages/viewer/src/viewer/host_bridge_lifecycle.ts` and
   `packages/viewer/src/viewer/host_bridge_failure.ts`. No earlier example of a
   slot deletion was found.
+- **Related:**
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same class. There a value that a host callback such as `onPickEnd` throws inside the viewer's work becomes a viewer failure. Neither answer depends on the other.
 - **Recommendation:** B. It is the only option that keeps every host content
   failure away from the catalogue catcher, whatever the viewer deletes with
   that content. If B turns out to need a change of behaviour, apply C, not A.

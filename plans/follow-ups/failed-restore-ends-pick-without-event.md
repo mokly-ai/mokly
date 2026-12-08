@@ -1,0 +1,34 @@
+# A failed restore ends a pick without an event
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the second new problem of the check of finding 151 of review round 2, outside the scope of that review.
+- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:117-135` (the instance restoration, with the catch at lines 128-135). `packages/viewer/src/viewer/host_bridge.tsx:140-156` (`clearInspection`, which ends the pick with `picking.end(reason)`). `packages/viewer/src/viewer/picking.ts:77-88` (`Picking.end` runs `onPickEnd` only with an event).
+- **Reason:** The same catch was in the code before the branch that found the problem, outside its scope.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Evidence restoration:** the step of the bridge that measures and shows a highlight or a pick again after a frame adopts new usage data (`useViewerEvidenceRestoration` in `host_bridge_evidence.ts`).
+- **Background:**
+  - A host `highlightInstances` call during an active instance pick takes the claim and shows a presentation of kind `instances`. The instance pick stays active (`packages/viewer/src/viewer/host_bridge_highlight.ts:48-60`).
+  - When a frame of that highlight adopts new usage data, the evidence restoration shows the highlight again. When that fails, the catch calls `clearInspection` with `{ reason: "evidence" }` only when the presentation is of kind `pick`, and with no reason otherwise (`host_bridge_evidence.ts:128-135`).
+  - `clearInspection` ends the active pick with `picking.end(reason)`. `Picking.end` sends `onPickEnd` only when it gets an event (`picking.ts:87`).
+  - The selection page says that evidence invalidation ends an active pick exactly once with its reason (`docs/protocol/mokly-viewer-selection.md:142-145`).
+- **Problem:** When the restore of a host highlight that replaced an active instance pick fails, the pick ends with no `onPickEnd`. A reading of the code found this, and nobody ran it.
+- **Impact if no action:** The host still believes that its pick is active, and it waits for an end that never comes. A host button such as "Cancel pick" then stays on.
+- **Root question:** How does an active pick that a failed restore ends still send its end once with `evidence`?
+- **Options:**
+  - **A.** In the catch, pass `{ reason: "evidence" }` when a pick is active, also under a host highlight: `currentPresentation.kind === "pick" || picking.active`. Add a test that starts a pick, shows a host highlight, and fails its restore. Cost: the catch then reads the pick state as well as the presentation. Effort: Small.
+  - **B.** Let `clearInspection` give `evidence` as the default reason whenever it ends an active pick with no reason. Cost: every caller that ends a pick on purpose with no event, such as an unmount, must then pass its own choice. Effort: Medium.
+  - **C.** End the instance pick when the host highlight takes its claim, so this state cannot happen. It is option B of `plans/follow-ups/pick-end-at-another-claim.md`, which Cal decides. Cost: hosts that highlight during an instance pick then get `onPickEnd({ reason: "cancelled" })`. Effort: Medium.
+- **Left out:** Change nothing: it breaks the "exactly once with its reason" rule of the selection page.
+- **Wider fix:** C. With one rule that ends a pick at another claim, no presentation of another kind can hide an active pick.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/pick-end-at-another-claim.md`: the same state. Its option B is C here and removes this case. A here does not wait for that answer.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same code. Its Node harness can run the failed restore that the test of A here needs.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same end path. The catch here ends the pick through `clearInspection` and `picking.end`, which runs `onPickEnd` inside the evidence callback. Its option E covers the end that A here adds.
+  - `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`: the same state, a host highlight during an instance pick. Neither item waits for the other.
+- **Recommendation:** A. It keeps the selection rule with a one-line change and a test. C best protects the codebase, after Cal's answer.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and the fix rule defers a product bug with the severity Medium and the likelihood Rare.

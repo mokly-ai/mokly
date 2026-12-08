@@ -8,10 +8,11 @@
     - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
     - `docs/protocol/mokly-viewer.md:128`
     - `docs/protocol/mokly-build-pass.md:25`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
-    - `docs/protocol/cloud/catalogue-hosting.md:139` and `:142`, `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
+    - `docs/protocol/cloud/catalogue-hosting.md:137` and `:140` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
     - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`
     - `docs/protocol/cloud/cloud-build-template.md:15`, `:42`, `:106`, `:114`, `:131`, and `:152`
   - The element inspection branch `calummoore/json-data-views-mm0d`, which merged this item on 2026-12-07, adds protocol pages with more dated decisions that the list above does not name, such as "Decision by Cal on 2026-12-03" at `docs/protocol/mokly-viewer-layers.md:14`.
+  - `docs/protocol/mokly-viewer-element-host-features.md:80`, the decision "Decision by Cal on 2026-12-05:" that pull request #732 added for Milestone 7 of the element inspection plan. Finding 143 of its review round 2 found it, and its fix waits for the answer here: the shape that this item chooses also applies to that paragraph.
   - The rule: the section "Protocol docs (`docs/protocol`), the specs" and the table "The home of each kind of content" of the shared `documentation` skill, in the repository `Firna-AI/skills` at `skills/documentation/SKILL.md`.
 - **Reason:** Each option changes a rule of a shared skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.
 

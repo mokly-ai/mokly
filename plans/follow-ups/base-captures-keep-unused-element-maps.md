@@ -29,13 +29,13 @@
   - The base side supplies the output through `append` in `crates/mokly-static/src/comparison_output.rs:21-66`. None of its writes holds an element map:
     - `write_before` (`crates/mokly-static/src/comparison_files.rs:37-98`) writes the base documents, resources, and public files of the comparison generation.
     - `append` also writes the details of removed entries (`comparison_output.rs:31-33` and lines 50-54) and the previews of removed pages and documents (lines 44-49). It adds the removed records to the index (lines 56-63).
-  - The element map routes page says that removed entries and comparison generations hold no map (`docs/protocol/mokly-element-map-routes.md:27-28`).
+  - The element map routes page says that removed entries and comparison generations hold no map (`docs/protocol/mokly-element-map-routes.md:25-26`).
   - The input-change projection skips base usage reads for same-document pairs. A kept view's usage read decodes the facts buffer. The document restore reads the map from the payload buffer.
   - Base and head renders share one render cache by document key (`crates/mokly-cli/src/changes_base.rs:32-34`), so a base render cannot skip its map.
   - `crates/mokly-graph/README.md:16` says that the codec encodes documents losslessly for the compact tier, the comparison capture, and the render store. Options B, D, and E make that line wrong, so they update it. No protocol page changes, because the element map routes page already says that comparison generations hold no map.
   - `crates/mokly-compare/README.md` says that base and head share the document work of a view when their codec inputs are equal. Its comparison capture section says what the capture keeps, including the map in the document payload, and that each view gets the identity of its codec input. Under D, a head codec input holds a map that the identity leaves out, so D updates both passages. Under B, a captured current view keeps its map in a separate field. C and E leave the map out of both captures. Each of those options updates the capture section.
   - The comparison and the output have the same bytes whichever views a capture keeps (`docs/protocol/mokly-comparison-capture.md:59-61`), and each side keeps its own 256 MiB bound. Every option keeps both rules.
-  - The default large fixture keeps every view of each side within about a third of the bound (`docs/protocol/mokly-comparison-capture.md:67-69`). So maps cause extra renders only in a catalogue about three times that size.
+  - The default large fixture keeps every view of each side within about a third of the bound (`docs/protocol/mokly-comparison-capture.md:64-66`, the sentence on the default large fixture). So maps cause extra renders only in a catalogue about three times that size.
   - A measurement on the branch that added maps, `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, ran the HTML variant of the large fixture twice: with element maps and without them. Both runs used a pinned comparison base and two sidecars.
   - A design call of 2026-12-02 says that an element map never fails the delivery of its view. A view with more than 1,000,000 elements, or a map above 64 MiB, gets no map in any delivery path, and the view goes on.
 - **Problem:** The shared capture encoder compresses, hashes, and keeps the map bytes on both sides. In the measurement of the Background, the base capture encoded 5,507,541 more compressed bytes with maps than without them, and so did the head capture. The base capture held 68,131,198 retained bytes with maps and 62,615,833 without them, and it kept all 5,850 views in both runs.
@@ -52,7 +52,7 @@
   - Writing the current maps to the output during the head capture, because it frees only the head side. Also, `crates/mokly-cli/src/build_prepare.rs:17` holds only the output path at capture time.
   - No map build in base renders, because base and head share one render cache.
   - A different capture charge, because the same bytes stay in memory.
-  - A smaller map format. Map version 1 is not on `main` on 2026-12-02, and no release ships it, so its format can still change (`docs/protocol/mokly-format-versions.md:33-36`). But a smaller map still enters the comparison input, so it fails the goal.
+  - A smaller map format. Map version 1 is not on `main` on 2026-12-02, and no release ships it, so its format can still change (`docs/protocol/mokly-format-versions.md:31-34`). But a smaller map still enters the comparison input, so it fails the goal.
 - **Wider fix:** B. One comparison input for the capture and the proof keeps the map, and each other field that only delivery needs, out of the comparison.
 - **Previous examples:** Commit `ce654a90c` let comparison read captured usage without restoring the complete document.
 - **Related:**

@@ -1,0 +1,31 @@
+# `validFrameUsage` throws on malformed usage
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2.
+- **Location:** `packages/viewer/src/shell/frame_instances.ts:148-151` (`validFrameUsage`). `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). `packages/viewer/src/shell/frame_element_pick_errors.ts:13` and line 36 (a call inside a `catch`).
+- **Reason:** The function and its callers predate the branch that found the problem, and that branch's review covered only its own changes.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Usage:** the record of the component instances and their ranges that the page of a frame renders. A session holds it as `session.usage`.
+- **Background:**
+  - `validFrameUsage(session)` says whether the session's usage is ready and inside the inspector's bounds. It returns `session.usage.status === "ready" && !frameUsage(session.usage).error`.
+  - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` when the ranges do not compact, when the metadata does not read back, or when the keys of the ranges differ from the instance keys (`frame_usage.ts:29`, `:37`, and `:40`).
+  - Twelve other calls in the viewer use `validFrameUsage` as a boolean test, for example `frame_markers.ts:118`, `frame_geometry.ts:193`, `canvas_selection_frames.ts:62`, and `host_bridge_events.ts:129`.
+  - `isElementPickRequestError` calls it inside a `catch` block, through `endsPick(rangeError, session)` (`frame_element_pick_errors.ts:36`).
+- **Problem:** For malformed usage, `validFrameUsage` throws instead of returning false. A caller that treats it as a test then stops with an error that it did not expect, and a caller in a `catch` block loses its original error.
+- **Impact if no action:** A catalogue with malformed usage ranges can make an unrelated viewer step throw `invalid-boundary`, for example a marker evaluation or a geometry read, in place of the "not valid" result that the caller handles.
+- **Root question:** How does a caller test whether a session's usage is valid without a throw for malformed usage?
+- **Options:**
+  - **A.** Catch the throw of `frameUsage` in `validFrameUsage` and return false. Add a test with ranges whose keys differ from the instance keys. Effort: Small.
+  - **B.** Make `frameUsage` return metadata with the error `invalid-boundary` in place of the three throws, so that every caller of `@mokly/frame` gets one shape. Cost: the mount paths of both built-in adapters (`post_message_adapter.ts:41` and `:161`, `same_origin_adapter.ts:32` and `:83`) then need their own check of that error to keep rejecting the mount with `invalid-boundary`. Effort: Medium.
+  - **C.** Cache the result of `frameUsage` on the session at each usage adoption, and let `validFrameUsage` read the cached result. A malformed usage then becomes a stored error once. Cost: a second owner of the usage state. Effort: Medium.
+- **Left out:** Change nothing: it fails the goal.
+- **Wider fix:** B. One result shape for every caller removes the throw at its source.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same line. Its option A deletes the call at `frame_element_pick_errors.ts:13`, so the call in the `catch` goes. The other callers keep the problem.
+- **Recommendation:** A. It fixes every caller in one small change, and the adapters keep their mount rule.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and the fix rule defers a product bug with the severity Low and the likelihood Rare.

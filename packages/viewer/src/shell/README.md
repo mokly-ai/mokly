@@ -729,7 +729,14 @@ Escape that a canvas frame's document forwards arrives as the
 `mokly-shell-key` event of `canvas_input.ts` on the same target, and it clears
 the selection under the same rule. A
 frame's session tells the selection when its document is replaced or the
-instance leaves its ready usage. A request to show the selection is an
+instance leaves its ready usage. An element selection stays while the viewer
+checks the same document again with ready usage. It clears if the frame settles
+without element details or the checked map lacks the selected number. Loss of
+ready usage also clears it. A variant set keeps the
+frame selected when its instance or element selection clears. The pure rule
+in `canvas_click_selection.ts` uses the map's owner region and the usage
+range parents to decide whether a click would select a component or an
+element. A request to show the selection is an
 event: each explicit choice and each route's instance counts once, and
 Inspect scrolls to its Selection section at each count, so a usage revision
 never opens or scrolls it. `workspace_picks.ts` joins the selection to the
@@ -763,12 +770,37 @@ adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner.
+The registry's `frame_element_controller.ts` owns element details for each
+frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
+or while a host listens to instance hover or click. Idle marks a frame that
+waits for its first read moment. In Inspect, pending can start while a frame
+with ready usage waits for its mount. `frame_element_cache.ts`
+shares reads at the catalogue origin by document key or control render id.
+`frame_element_session.ts`
+checks the map against the frame's ready usage and calls the adapter's runtime
+check. It publishes a snapshot for each session. Element interactions await
+`prepare`. When an element pick starts, it registers the frames that passed
+their checks with `watchPick`. Geometry events run the check again in Inspect
+and for those pick sessions. When a geometry event arrives outside those times, the session
+records that the page changed. The next return to Inspect or element pick
+runs the check for that change. See the
+[map read rules](../../../../docs/protocol/mokly-element-map.md#reads)
+and the [runtime check rules](../../../../docs/protocol/mokly-viewer-element-selection.md#maps).
+When a registry session ends, its element controller publishes the unavailable
+state and cancels its checks before registry consumers refresh their selection,
+markers, highlights and picks. A later session starts with the shared map cache
+and its own first runtime check.
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
-Workspace masks and labels, public inspection, and host markers acquire the registry's single geometry
-scheduler; a usage revision supersedes any unresolved measurement before fresh
-evidence is read. The navigation's resize drag state stays on the
+The registry has one geometry scheduler for each boundary kind. Workspace masks
+and labels, public instance inspection, and instance markers share the scheduler
+of instance targets. Host element markers and element highlights share the
+scheduler of element targets in `frame_element_geometry.ts`. `frame_element_targets.ts`
+checks the reference scope and document key. `frame_element_inspection.ts`
+measures an element highlight before the host bridge displays it and sends
+scroll requests to the frame. A usage revision supersedes any unresolved
+measurement before the viewer reads fresh evidence. The navigation's resize drag state stays on the
 owning shell root so independent embedded viewers cannot alter the host page or
 each other. Embedded roots also own their flex containment, and
 `@mokly/ui/embedded-layout` measures host stage overlays against the current
@@ -1023,6 +1055,8 @@ frame adapter.
 
 ### Key Code
 
+- [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
+  frame registry its element state, interaction preparation, and pick checks.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their

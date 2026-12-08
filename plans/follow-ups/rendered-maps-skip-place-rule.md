@@ -16,7 +16,7 @@
   - **Layers tree:** the tree of components and elements of a frame in the Inspect panel of the viewer (`docs/protocol/mokly-viewer-layers.md`).
 - **Background:**
   - Section "Writer Rules" of `docs/protocol/mokly-element-map-validity.md` says: "A region that holds an element only in a region inside it has no place, and a region that holds no element has a place. The map records no region nesting, so no reader checks this rule."
-  - The usage records give the nearest enclosing region of each region in `parentId` (`docs/protocol/mokly-component-usage-records.md:50-52`). The region table of the map holds one region for each usage range `r-n`, at index `n` (`docs/protocol/mokly-element-map-validity.md:98-102`).
+  - The usage records give the nearest enclosing region of each region in `parentId` (`docs/protocol/mokly-component-usage-records.md:50-52`). The region table of the map holds one region for each usage range `r-n`, at index `n` (`docs/protocol/mokly-element-map-validity.md:96-100`).
   - The viewer needs the place to show the row of a region without elements in its Layers tree. Examples are an instance that renders nothing and a slot with only text.
   - The writer records each place in `number_body` (`crates/mokly-html/src/element_map.rs`). The unit tests of `crates/mokly-html/src/_tests_/element_map_place_tests.rs` check each kind of place on trees that the tests build by hand:
     - an empty instance under `body`

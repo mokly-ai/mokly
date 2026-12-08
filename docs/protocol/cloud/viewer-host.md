@@ -1,7 +1,5 @@
 # Viewer Host
 
-Status: The package reads no element maps yet, so the transport reads none. [Milestone 7 of the element inspection plan](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map reads.
-
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
 and what the reader sees when the package reports a version

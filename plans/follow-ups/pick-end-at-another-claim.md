@@ -1,0 +1,38 @@
+# No rule says if a pick ends at another claim
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 151 of review round 2, with facts of the checks of findings 153 and 154.
+- **Location:** `packages/viewer/src/viewer/host_bridge_element_pick.ts:52-54` (the element pick ends with `cancelled` when its claim goes). `packages/viewer/src/viewer/host_bridge_element_highlight.ts:71` (`highlightElements` ends an active pick with `cancelled`). `packages/viewer/src/viewer/host_bridge_highlight.ts:48-60` (`highlightInstances` takes the claim and leaves the pick active). `docs/protocol/mokly-viewer-element-host-features.md:116-117`. `docs/protocol/mokly-viewer-selection.md:142-145`.
+- **Reason:** Every option sets a rule for hosts that no page states, and a new rule for hosts is Cal's choice.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Inspection claim:** the one owner of the frames' highlight state in `ShellInspectionController` (`packages/viewer/src/shell/frame_inspection_controller.ts`). A pick, a highlight, or the Inspect panel holds it, with the kind `pick`, `highlight`, or `workspace`.
+  - **Instance form and element form:** the host methods for components, `startPick("instance")` and `highlightInstances`, and the host methods for page elements, `startPick("element")` and `highlightElements`.
+- **Background:**
+  - A host starts a pick with `startPick`. The viewer reports its end once with `onPickEnd` and a reason. The selection contract lists the ends: cancel, Escape, navigation, source replacement, evidence invalidation, and errors (`docs/protocol/mokly-viewer-selection.md:142-145`). It names no highlight and no other claim.
+  - The element host features page says that element highlights, element markers, and an element pick follow the lifecycle of their instance forms (`docs/protocol/mokly-viewer-element-host-features.md:116-117`).
+  - The element forms end an active pick with `cancelled` when another owner takes the claim. The element pick listens to the inspection controller and ends itself when its claim is no longer current (`host_bridge_element_pick.ts:52-54`). `highlightElements` ends any active pick with `cancelled` before it shows (`host_bridge_element_highlight.ts:71`).
+  - The instance form keeps the pick. A `highlightInstances` call during an active instance pick takes the claim and shows its highlight, and the pick stays active until Escape, `cancelPick()`, or another end (`host_bridge_highlight.ts:48-60`).
+  - The tests of the element pick ends, `packages/viewer/tests/frame_element_pick_ends.test.tsx`, and of the element highlight rules, `packages/viewer/tests/frame_element_highlight.test.tsx`, left out the case of another claim, until this question has an answer.
+- **Problem:** The viewer has two rules for one event, and no page states either rule. The element page says that the element forms follow the instance forms, but at this event they do not.
+- **Impact if no action:** A host cannot know from the docs whether a highlight ends its pick. A host that relies on today's behaviour of one form breaks when a later change aligns the forms. The kept instance pick also causes `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md` and `plans/follow-ups/failed-restore-ends-pick-without-event.md`.
+- **Root question:** What happens to an active host pick when a host highlight or another owner takes the inspection claim?
+- **Options:**
+  - **A.** Record today's two rules. The element page says that an element pick ends with `cancelled` when another claim takes over, and the selection page says that an instance pick stays active under a host highlight. No code changes. Cost: hosts learn two rules for one event, and the element page loses its "follow the instance form" rule at this event. Effort: Small.
+  - **B.** End every pick once with `cancelled` when another owner takes the claim, as the element forms do. The instance pick then ends when `highlightInstances` or another claim takes over. The evidence restore of a pick must update the watched claim, and not end the pick. Add the end cause to `docs/protocol/mokly-viewer-selection.md:142-145`. Cost: it changes the instance pick on `main`. A host that highlights during an instance pick now gets `onPickEnd({ reason: "cancelled" })`. Effort: Medium.
+  - **C.** Make the element forms keep the pick, as the instance form does. Remove the end at `host_bridge_element_pick.ts:52-54` and at `host_bridge_element_highlight.ts:71`. The element pick must then take its claim back after the highlight, and its frames must keep `pickElements(true)` under the highlight. Cost: the frames stop the default action of clicks under a highlight that the host may think is passive, and the state of `instance-pick-end-leaves-highlight-mode.md` then also reaches element picks. Effort: Medium.
+- **Left out:**
+  - Change nothing and record nothing: it fails the goal, because hosts cannot know the rule.
+  - End the pick only at a highlight of the same target: B or C is better on every point, because a highlight of either form replaces the other.
+- **Wider fix:** B. One rule for both targets removes the kept-pick state that causes the two related product bugs. One owner of the pick lifecycle for both targets, with the focus call, the claim watcher, and the frame-removal watcher of a pick, builds B in one place.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`: the same state. B here removes its case, because the instance pick then ends at the highlight. Its fix does not wait for this answer.
+  - `plans/follow-ups/failed-restore-ends-pick-without-event.md`: the same state. B here removes its case too. Its fix does not wait for this answer.
+  - `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`: the same page sentence, `docs/protocol/mokly-viewer-element-host-features.md:116-117`. Both items ask where the element pick leaves the rule of its instance form. Neither answer depends on the other, and one page edit can state both.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same code. The end at `host_bridge_element_pick.ts:52-54` runs `onPickEnd` inside the listener of the inspection controller, one of the paths there. Its option E covers each end that B here adds.
+- **Recommendation:** B. A pick whose visuals another owner replaced is no longer a pick that the reader can see, so one clear end for both targets is the simplest rule for hosts.
+- **Action:** ask the user, because each option sets a rule that hosts see and no page states, and B changes the instance pick on `main`.

@@ -3,8 +3,8 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #224, the investigation of CI run 40933916619.
-- **Location:** `packages/viewer/src/viewer/picking.ts:33` and
-  `packages/viewer/src/viewer/host_bridge.tsx:213`.
+- **Location:** `packages/viewer/src/viewer/picking.ts:43` and
+  `packages/viewer/src/viewer/host_bridge_handle.ts:105`.
 - **Reason:** The picker code is byte-identical on `main`, and PR #224 changed
   only the timing that exposed the problem.
 
@@ -17,9 +17,9 @@
     the preview frame. React installs a new adapter after the host renders
     it.
 - **Background:**
-  - `startPick` at `packages/viewer/src/viewer/host_bridge.tsx:213` starts a
-    pick through the picking state in
-    `packages/viewer/src/viewer/picking.ts`. At line 33, the promise races
+  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:105`
+    starts a pick through the picking state in
+    `packages/viewer/src/viewer/picking.ts`. At line 43, the promise races
     the activation against the cancellation signal.
   - `docs/protocol/mokly-component-inspection-boundary.md:55`, section
     "Frame And Delivery Boundary", says that a frame replacement ends host

@@ -122,6 +122,8 @@ export async function presentWorkspaceInspection(
 ): Promise<void> {
   const captures = input.sessions.map(captureFrame);
   const ready = await Promise.all(captures.map(({ session }) => session.ready));
+  const stopping = input.registry.elements.waitForPickStop();
+  if (stopping) await stopping;
   checkPresentation(input.registry, captures, current);
   if (
     captures.some(

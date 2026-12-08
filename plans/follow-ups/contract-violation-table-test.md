@@ -224,7 +224,8 @@
     array checks of every field run through shared helpers: `set`,
     `required`, `TableSeed`, `TupleVisitor`, and `RegionSeed`. So no mutant
     skips the check of one field. A mutant of the Rust reader also cannot
-    reach the viewer's map reader, which is not built yet. The `--package`
+    reach the viewer's map reader,
+    `packages/viewer/src/catalogue/element_map_reader.ts`. The `--package`
     and `--file` filters of `cargo mutants` set the scope, and a new suite of
     `cargo xtask check` runs it. `VerificationSuite` in
     `xtask/src/check/request.rs` declares the suites. The scope can grow later to the other
@@ -255,7 +256,8 @@
   guard through the compiler, with no lint to maintain. A lint also needs the
   user. A property test of the map rules against a reference model. The
   workspace has no property-test library. The test protects only the Rust
-  reader. The viewer's map reader is to read the same corpus.
+  reader. The viewer's map reader reads the same corpus, in
+  `packages/viewer/tests/element_map_reader.test.ts`.
 - **Wider fix:** D, because each later variant of every reader then needs
   its own rejected document. E adds a second guard inside its scope: it can
   also find a dropped condition inside a rule that has a rejected document.

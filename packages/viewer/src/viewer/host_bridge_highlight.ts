@@ -18,6 +18,7 @@ import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ow
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 
 interface HighlightInput {
+  cancellation: MutableRefObject<AbortController | undefined>;
   clearInspection(reason?: PickEnd): void;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
@@ -33,6 +34,7 @@ interface HighlightInput {
 
 /** Keep one highlight request, its geometry and its error ownership together. */
 export function useHostBridgeHighlight({
+  cancellation,
   clearInspection,
   geometry,
   inspection,
@@ -48,6 +50,7 @@ export function useHostBridgeHighlight({
       instances: Parameters<MoklyViewerHandle["highlightInstances"]>[0],
     ) => {
       if (!inspection) throw new Error("The viewer is not ready.");
+      cancellation.current?.abort();
       const request = ++operation.current;
       pendingOperation.current = request;
       const pending = new Set(viewerInstanceSessions(inspection, instances));
