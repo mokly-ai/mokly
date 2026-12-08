@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [usage pools and overage milestone](../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) the usage ledger.
+Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with the turn starter's GitHub token, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [usage pools and overage milestone](../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) the usage ledger.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -133,16 +133,15 @@ runner of the branch's sandbox. The API serves the model gateway, the
 the sandbox holds only a turn token, and the gateway adds the stored login to
 each model request and meters the answers on Mokly credits. Every API replica
 serves the gateway, and the replicas share the stored logins and a record of
-each turn in the database. The API also
-keeps each member's GitHub user token, and in a turn the runner's Git
-credential helper gets the turn starter's token from the API, so the agent
-commits and pushes with `git` and `gh`. Outside a turn, the sandbox has no
-GitHub access. The app shows the branch's sessions in the Agent tab of the
-viewer's right panel, and a session host on the catalogue domain serves the
-branch's live screens through the link. A reconciler destroys each sandbox
-that no agent branch holds. The
-[agent sessions contract](../protocol/cloud/agent-sessions.md) holds the
-requirements.
+each turn in the database. The API also keeps each member's GitHub user token,
+encrypted, and renews it. In a turn, the runner's Git credential helper gets
+the turn starter's token from the gateway, so the agent commits and pushes
+with `git` and `gh`. Outside a turn, the sandbox has no GitHub access. The app
+shows the branch's sessions in the Agent tab of the viewer's right panel, and
+a session host on the catalogue domain serves the branch's live screens
+through the link. A reconciler destroys each sandbox that no agent branch
+holds. The [agent sessions contract](../protocol/cloud/agent-sessions.md)
+holds the requirements.
 
 ## Boundaries
 

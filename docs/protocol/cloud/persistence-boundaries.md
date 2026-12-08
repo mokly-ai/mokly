@@ -1,6 +1,6 @@
 # Persistence Boundaries
 
-Status: GitHub App user tokens and refresh tokens are not stored yet, and no turn writes its turn row yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds their encrypted storage, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) writes the row and the end of each turn.
+Status: No turn writes its turn row yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) writes the row and the end of each turn.
 
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
@@ -45,6 +45,7 @@ name no user reads.
 | github_repositories         | mkc-store-pg | GitHub integration service in mkc-api                      |
 | github_project_repositories | mkc-store-pg | GitHub integration service in mkc-api                      |
 | github_user_identities      | mkc-store-pg | GitHub integration service in mkc-api                      |
+| github_user_tokens          | mkc-store-pg | GitHub integration service and model gateway in mkc-api    |
 | github_oauth_flows          | mkc-store-pg | GitHub integration service in mkc-api                      |
 | github_webhook_deliveries   | mkc-store-pg | GitHub delivery worker in mkc-api                          |
 | github_pull_requests        | mkc-store-pg | GitHub delivery worker in mkc-api                          |
@@ -91,6 +92,13 @@ model gateway writes the revocation, and the end of the turn writes the end.
 The gateway reads the row at each request, as
 [Model gateway](./model-gateway.md#turn-tokens) says.
 
+Each member has at most one `github_user_tokens` row. The row holds the
+member's kept GitHub user token, its refresh token and its expiry, sealed with
+the keys of agent logins. The GitHub sign-in and connection write the row and
+replace an earlier row. The model gateway saves each refreshed token and marks
+a token that GitHub refuses to refresh. Deleting the GitHub identity deletes
+the row.
+
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.
 
@@ -128,7 +136,7 @@ Provider requests never run inside these transactions.
 
 OAuth state, verifier and session values are stored as hashes. GitHub App
 user tokens and refresh tokens are stored encrypted, as
-[GitHub App requests](./github-app-requests.md#agent-branches) defines.
+[GitHub sign-in](./github-sign-in.md#web-flow) defines.
 The GitHub delivery row is the durable queue;
 [GitHub App](./github-app.md) defines claims, retry deadlines and
 reconciliation.

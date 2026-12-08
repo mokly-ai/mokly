@@ -1,7 +1,5 @@
 # GitHub Sign-In
 
-Status: Mokly discards the GitHub user token and its refresh token after the callback. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) keeps them, encrypted, for agent turns.
-
 GitHub and magic links authenticate the same Mokly user. GitHub installation
 authorization is separate from account authentication; see [GitHub App](./github-app.md).
 The [session](./auth-sessions.md) cookie, expiry, rotation and CSRF contracts
@@ -17,8 +15,8 @@ signs in through the browser and opens GitHub setup on the web, as
 [Desktop application](./desktop-app.md#sign-in) defines.
 Generate independent 256-bit state and verifier values. Persist only their
 SHA-256 digests, the validated destination, purpose, optional initiating user
-and session hashes, and ten-minute expiry. The flow stores no OAuth
-code, user access/refresh token or plaintext verifier. The browser keeps state
+and session hashes, and ten-minute expiry. The stored flow holds no OAuth
+code, user token, refresh token or plaintext verifier. The browser keeps state
 and verifier in session storage for that tab and removes them after exchange.
 Persistent admission is limited to 20 starts per socket peer per minute.
 A generated state-hash collision aborts issuance as `internal-error` with a typed
@@ -46,13 +44,30 @@ the resulting short-lived user token. Use only an email whose `primary` and
 verification evidence. Missing proof returns `github-email-unverified`.
 Normalize with the same email validation as magic links.
 
-Keep the user token and its refresh token, encrypted, for the agent turns of
-that user, as [GitHub App requests](./github-app-requests.md#agent-branches)
-says. Refresh the user token before it expires. A later sign-in or
-connection of the same identity replaces both tokens. Discard every other
-provider credential after the callback. Decision: Mokly keeps the user token,
-rather than discarding it after the callback, because `git` and `gh` in an
-agent turn push with the token of the turn's starter.
+Mokly keeps the user token for the agent turns of that user, as
+[GitHub App requests](./github-app-requests.md#agent-branches) says:
+
+- GitHub sign-in and `POST /v1/github/connection` keep the user token, its
+  refresh token and its expiry, encrypted. The installation flow keeps no
+  token.
+- Mokly keeps the tokens only when GitHub answers with a refresh token and an
+  expiry.
+- Mokly keeps the tokens only in a deployment that has the key that seals
+  [agent logins](./agent-logins.md#where-logins-live).
+- Otherwise the sign-in or the connection succeeds and keeps no token.
+- A later sign-in or connection that keeps a token replaces the earlier
+  token.
+- Mokly refreshes the user token before a turn uses it.
+- Mokly renews a kept token before its refresh token expires, also when no
+  turn uses the token.
+- When GitHub refuses to refresh a kept token, Mokly can no longer use the
+  token. The member then signs in with GitHub again, as
+  [Roles](./agent-sessions.md#roles) says.
+- Mokly discards every other provider credential after the callback.
+
+Decision: Mokly keeps the user token, rather than discarding it after the
+callback, because `git` and `gh` in an agent turn push with the token of the
+turn's starter.
 
 ## Identity And Session Transaction
 

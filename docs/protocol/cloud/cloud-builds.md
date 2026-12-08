@@ -28,6 +28,8 @@ names an active repository in an active, connected installation bound to its
 workspace. Creation with `repositoryId` establishes that link. A project without
 a repository link never can build. It has no builds, GitHub check or pull
 request details. `buildsAvailable` reports exactly this predicate.
+`repositoryConnected` reports the repository part of this predicate, without
+the build configuration.
 A build also publishes only while the project's `publishingAllowed` capability
 of [Platform model](./platform-model.md#roles) holds. A public project permits
 publishing, as does a private project of a Team workspace. No plan sets a

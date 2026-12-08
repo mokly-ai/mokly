@@ -226,7 +226,9 @@ Change a doc only when a requirement or a decision changes.
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — agent branches, sessions, roles,
-  turns, Open pull request, the notices and the routes;
+  turns, Open pull request and the notices;
+  [routes](./agent-sessions-routes.md) owns the REST routes of agent branches,
+  their sessions and their start branches,
   [branch sandboxes](./agent-sessions-sandbox.md) owns the sandbox of each
   branch, the runner and its link, its limit, its live screens and `git` and
   `gh` in a turn,

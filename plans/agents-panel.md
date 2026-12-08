@@ -81,7 +81,7 @@ The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
 Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04. Decision 1100
-of Milestone 8 waits for Cal's answer.
+of Milestone 8 and decision 1200 of Milestone 32 wait for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -1453,6 +1453,110 @@ options F to I, and changed the recommendation from A to F. Its report is in
   a decision, and it adds behaviour at a boundary that no requirement
   covers.
 
+### 1200. The refusal of a start on a project that Mokly cannot push to
+
+Asked 2026-12-08 by Milestone 32, whose TODO asks for this choice as a
+decision. The options check of that day rewrote the root question, named
+the shared assumptions, added options D and E, and changed the
+recommendation from A to E. Its report is in
+`.context/agents-panel/m32/options-check-1200.md`.
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `crates/mkc-api/src/agent_sessions/starts.rs`, `admit`;
+  `crates/mkc-publications/src/build_eligibility.rs`;
+  `docs/protocol/cloud/agent-sessions-routes.md`;
+  `docs/protocol/cloud/rest-api.md`, "Reason Catalogue"; Milestones 9 and 32.
+- **Terms:**
+  - **Linked repository:** the GitHub repository that a project names from
+    its creation with a `repositoryId`.
+  - **Installation:** the GitHub App installed on one GitHub account and
+    bound to one Mokly workspace. GitHub can suspend it, and an admin can
+    disconnect it in Mokly.
+- **Background:**
+  - Decision 152 A: a project with no linked repository, or no installation
+    of the App on it, shows no + and no Agent tab. Not chosen there: **B**, a
+    dialog that names what is missing, and **C**, a refusal with a new code.
+    The item of 2026-12-03 offered no check, `builds-unavailable` or a new
+    code for the API, but Cal answered a reworded item about the panel only.
+    So no decision settles the API's answer.
+  - The two start routes check the sign-in, CSRF, the body, member access,
+    the role, the Free rule and the caller's GitHub account. They do not
+    check the repository.
+  - A caller without a connected GitHub account gets `permission-denied`, by
+    the design call of 2026-12-04, because the panel never offers that start.
+  - A build on a project without installation access gets
+    `builds-unavailable`, `failed-precondition`, 400. Builds hold that rule
+    in `BuildEligibility::access`, behind their own settings check.
+  - The design calls of Milestone 32 put the rule in one function, which
+    builds share, and serve its result to the app as `repositoryConnected`,
+    so that the app can hide the + under decision 152 A.
+  - Without a check, a start on such a project makes the branch, the session
+    and the message. The sandbox's clone fails later (Milestone 9). The
+    clone also runs for the new sandbox of a lost branch.
+- **Problem:** No rule says what the API answers when a start reaches a
+  project that Mokly cannot push to. Only a stale app, a race with a removed
+  installation, or a direct API call meets it, because the panel hides the +.
+- **Impact if no action:** The start makes records for a branch that can
+  never run, and its first message fails at the clone with no clear cause.
+- **Root question:** How does Mokly stop agent work on a project with no
+  usable App installation, so that no branch fails its clone without a clear
+  cause? The options check rewrote it from the refusal at the start alone,
+  because the clone also runs after the start.
+- **Shared assumptions:**
+  - The panel hides the + on such a project. Source: decision 152 A. Kept.
+  - A project that passes the rule is one that Mokly can push to. Source:
+    the title of decision 152. It does not fully hold: a user token pushes
+    only where the App and the member can both write, and an installation
+    keeps Contents read until its owner accepts the new permission. Kept,
+    because the rule guards the clone, and a turn shows a refused push.
+  - The rule: a linked repository that an installation still selects, on
+    an installation that is connected, not suspended and bound to the
+    project's workspace. Source: `github-app.md` and the build rule.
+- **Options:**
+  - **A.** Both starts answer `permission-denied`, 403, as for a caller
+    without a GitHub account. No new reason. A direct client cannot tell
+    this cause from a missing role. Effort: Small.
+  - **B.** Widen `builds-unavailable` to the two start routes. No new
+    reason, and its code `failed-precondition` says that the project lacks
+    something. Its name and the app's copy say builds, so a client reads a
+    wrong cause. Effort: Small.
+  - **C.** A new reason, `repository-unavailable`, `failed-precondition`,
+    400, with no data. A client can name the cause. It adds a catalogue
+    entry that no panel shows, close to the refusal that decision 152 did
+    not choose. Effort: Small.
+  - **D.** No refusal at the start routes. The sandbox start of Milestone 9
+    checks the rule before it asks for the clone token, and the log names
+    the cause, as for a start branch that no longer exists. No rejection,
+    and it covers access that goes away after the start. A stale app or a
+    direct call leaves an agent branch that no route deletes, and on a
+    project with no link the branch selector lists that branch for good.
+    Effort: Small.
+  - **E.** A and D together on the shared rule: both starts answer
+    `permission-denied` when the rule fails, and the sandbox start of
+    Milestone 9 takes its clone installation from the same rule and names
+    the cause in the log when it fails. B's or C's answer also fits E.
+    Effort: Small, because Milestone 32 builds the shared rule.
+- **Left out:** `not-found`, because the caller has member access and reads
+  the project. `operation-unavailable`, because it says that the deployment
+  lacks a setting and that a retry can help, and the app then says that the
+  feature opens soon. No check at all, because the clone then fails with no
+  cause, and D keeps that saving and names the cause. One shared agent
+  refusal with a cause in its data, because decision 150 D chose a reason of
+  its own for the limit. The rule through `buildsAvailable`, because that
+  field also needs the build settings.
+- **Wider fix:** E. One rule keeps the +, both starts, the clone and builds
+  in agreement, and a change of the rule changes them all. The first pass
+  said None.
+- **Previous examples:** The design call of 2026-12-04 for a caller without
+  GitHub, `permission-denied`. `builds-unavailable` for builds.
+- **Recommendation:** E, with A's answer. One rule serves every place that
+  needs it, and A's answer keeps the treatment of decision 152 A, "as for a
+  member without GitHub". The first pass recommended A.
+- **Action:** ask the user, because it adds a rejection at the start routes,
+  and the plan's TODO asks for this choice as a decision.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -2226,6 +2330,89 @@ My calls of 2026-12-06, under decision 181 C. Cal can reverse each one.
   serves the turn that picked it, because a turn keeps its login until it
   ends (decision 14).
 
+**Calls from GitHub access (Milestone 32)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one. A
+grant is a member's GitHub App user token with its refresh token and expiry.
+
+- A new table holds one kept grant for each member: its ID, the member, the
+  linked GitHub account, the sealed tokens and expiry, the time of its newest
+  tokens, a refusal mark and a rotation lease. The keys of `MKC_SECRET_KEYS`
+  seal it with AES-256-GCM, and the associated data binds the grant ID, the
+  member and the GitHub account. Reason: the agent logins use the same key
+  ring (decision 402 A), and a copied row never opens as another member's
+  grant.
+- GitHub sign-in and the connection of a GitHub account keep the grant. The
+  installation flow keeps none, as `github-app.md` says. The API keeps a
+  grant only when GitHub answers with a refresh token and an expiry, and only
+  when the key ring is set. Otherwise the sign-in succeeds and keeps no
+  grant. Reason: the gateway carries only a grant that it can refresh, and a
+  deployment without the key must keep GitHub sign-in.
+- Each kept grant gets a new ID, and the same transaction deletes the
+  member's older grant. A turn whose token names the older grant gets no
+  GitHub token for its later Git requests, and the next turn names the new
+  grant. Reason: agent-runner decision 420 C, so that a late refusal report
+  never marks a newer grant, as decision 401 D does for model logins.
+- A refusal report for a GitHub login marks the grant. A marked grant reads
+  as no login, takes no rotation right and is named for no renewal, and the
+  member's token reads as not usable. Reason: GitHub refused the refresh
+  token, so the grant can never refresh again, and only a new sign-in helps.
+- The rotation right is a lease on the grant's row: a random holder ID and an
+  end 5 minutes after the take. A wait reads the row again after a delay that
+  grows to at most 1 second, until the gateway's own 60-second limit stops
+  it. A stopped wait gives back any lease that it took. The save compares the
+  stored tokens and the holder, and writes, in one transaction under a row
+  lock. Reason: the store's transactions hold no connection across a
+  refresh, and a lease outlives a short database outage, so a failed save
+  keeps its right.
+- The renewal list names each unmarked grant whose newest tokens are older
+  than 30 days. Reason: each use refreshes a busy grant, an idle grant then
+  refreshes about once a month, well inside GitHub's six-month refresh
+  token, and the gateway's 30-second renewal loop reads few rows.
+- A GitHub login carries the App's client ID and secret from the GitHub
+  settings, and in development the token URL of `MKC_GITHUB_WEB_ORIGIN`.
+  Without GitHub settings, the store holds no GitHub login. Reason: only the
+  App that issued a grant can refresh it.
+- The turn issuer reads the starter's unmarked grant in the turn's
+  transaction. It names the grant as `githubLoginId`, and the route
+  `{API origin}/gateway/v1/git/credential` as `gitCredentialUrl`. Without
+  such a grant, the token names no GitHub login and the credential names no
+  route. Reason: the gateway's route then answers only with the starter's
+  own grant, and only while the turn runs.
+- The commit author's name is the GitHub display name without its outer
+  white space. The login replaces a missing display name, or one that Git
+  cannot use by the runner's `CommitAuthor` rule. The email is
+  `{id}+{login}@users.noreply.github.com`. The API keeps the display name
+  with the GitHub identity at each sign-in, connection or installation, as
+  it keeps the login. Reason: Conductive's decision 231, and the API reads
+  GitHub's profile only in an OAuth callback.
+- The session read's `user` gains `githubTokenUsable`: true while the API
+  holds an unmarked grant of the member. Reason: the app already reads
+  `githubConnected` there, and the sign-in notice needs only this fact.
+- `GET /v1/projects/{projectId}/start-branches`, operation
+  `listStartBranches`, serves the Start from list to readers with member
+  access. It lists the default branch of the project's linked repository
+  first, then the repository's other branches that the API observed and
+  GitHub did not delete, newest change first, then by name. Each row has
+  `name`, `default` and a nullable `updatedAt`, the time at which the API
+  last observed the branch. An optional `search` keeps the names that
+  contain its text, ignoring case. A project with no linked repository gets
+  an empty page. Reason: a start needs a branch that exists, the default
+  branch always exists, and a server search finds a branch beyond the first
+  page.
+- One repository access rule says whether Mokly can use a project's
+  repository: a linked repository that an installation still selects, on an
+  installation that is connected, not suspended and bound to the project's
+  workspace. Builds call it after their own settings check. The project read
+  gains `repositoryConnected`, the result of the rule. The app shows the +
+  and the Agent tab of decision 152 A only while it is true. Reason: the app
+  has no other read of this fact, `buildsAvailable` also needs the build
+  settings, and one rule keeps the panel and builds in agreement. Found by
+  the options check of decision 1200.
+- Each start checks the rule after the caller's GitHub account, and the
+  sandbox start of Milestone 9 takes the clone's installation from it.
+  Decision 1200 asks what a start answers when the rule fails.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2536,6 +2723,13 @@ One sandbox for each agent branch (decision 180).
 - [ ] Record the running time of each sandbox for the pools.
 - [ ] Add the reconciler that destroys each sandbox that no agent branch
       holds.
+- [ ] Take the clone's installation from the repository access rule of
+      Milestone 32, also for the new sandbox of a lost branch, with the
+      answer to decision 1200 for a rule that fails then.
+- [ ] Propose, as one decision, what a start gets on a deployment without
+      the branch sandbox settings, and whether the panel shows the + there,
+      as `builds-unavailable` does for builds (found by the options check
+      of decision 1200 on 2026-12-08).
 
 ## Milestone 10: Sessions on the link
 
@@ -2572,6 +2766,10 @@ Depends on: 8, 10, 19, 32
 - [ ] Propose, as a decision, what a member sees and which login serves
       while the member's subscription is at its usage limit (a finding of
       the options check of decision 403, 2026-12-04).
+- [ ] Propose, as one decision, whether a message still runs a turn when
+      its starter's role fell to reviewer, or when the project became
+      private on a Free workspace: the send route checks only the starter
+      (a finding of the options check of decision 1200, 2026-12-08).
 
 ## Milestone 12: Session screens
 
@@ -2672,6 +2870,13 @@ The live proof also needs the first live cloud build of
 agent-runner follow-up `live-sidecar-turns-unverified`, because no turn has
 gone through the gateway with a real login yet.
 
+- [ ] Before the first push, Cal changes "Repository permissions →
+      Contents" to "Read and write" in the App registration of the
+      deployment that the proof uses, confirms that "Expire user
+      authorization tokens" is enabled, and accepts the new permission on
+      its `mokly-ai` installation. Record the date in `docs/ops/deploy.md`.
+      Milestone 32 changed the registration table of
+      `docs/ops/github-app-smoke.md` to Contents write (item 47 A).
 - [ ] Run a branch on a preview with E2B and Claude: make the branch, see the
       live screens, push, and open the pull request on a test repository.
 - [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
@@ -2971,34 +3176,59 @@ Depends on: 4, 8, 30
 Decision 180: the sandbox has `git` and `gh` with the member's token, as
 Conductive's `docs/protocol/github-tokens.md` says.
 
-- [ ] Keep each member's GitHub App user token and refresh token encrypted,
+- [x] Keep each member's GitHub App user token and refresh token encrypted,
       from the GitHub sign-in and from the connection of a GitHub account.
       Refresh it before it expires. Update `github-sign-in.md`, whose rule
       discards the provider tokens today.
-- [ ] Add the Git credential route that the runner's helper calls with a
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Add the Git credential route that the runner's helper calls with a
       turn token. It answers the turn starter's user token only while the
-      turn runs, and refuses an ended or unknown turn.
-- [ ] Give the gateway's login store the members' GitHub logins:
+      turn runs, and refuses an ended or unknown turn. The gateway's own
+      route serves it, and the turn issuer names the starter's grant and the
+      route. Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Give the gateway's login store the members' GitHub logins:
       `github_login`, one rotation right for each login across replicas
       (`lock_tokens`), a durable compare-and-write `TokenLock::save`,
       coherent reads while a right is held, and the renewal list, with each
       guarantee of the agent-runner page `docs/sidecar-stores.md`. Moved
       from Milestone 8 on 2026-12-06, because these are the first logins
-      that rotate.
-- [ ] Give each turn the starter's commit author: the display name of the
+      that rotate. Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Give each turn the starter's commit author: the display name of the
       GitHub account, or its login, and its GitHub no-reply address.
+      Milestone 11 puts it in each turn command.
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
 - [ ] Check at each start that the project has a linked repository with an
       installation of the App (decision 152 A). Propose the reason code of a
       start on another project as one decision, then add it to the code, the
       reason catalogue and `agent-sessions.md` in one change.
-- [ ] Serve the branch list of the New branch dialog's Start from, as the
-      design says.
-- [ ] Request Contents write in the App registration, and change the
+  - [x] Propose the reason code as one decision: decision 1200, asked on
+        2026-12-08. Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+  - [ ] Add the check with the answer to decision 1200, in the code, the
+        reason catalogue and `agent-sessions-routes.md`. It waits for Cal's
+        answer.
+- [x] Tell the app whether Mokly can use a project's repository, as
+      `repositoryConnected` of the project read, from one repository access
+      rule that builds share, so that the app can hide the + and the Agent
+      tab (decision 152 A). Found by the options check of decision 1200 on
+      2026-12-08. Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Serve the branch list of the New branch dialog's Start from, as the
+      design says: `listStartBranches`.
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Request Contents write in the App registration, and change the
       registration table of `docs/ops/github-app-smoke.md` to it (item 47 A).
-- [ ] Tell the app whether Mokly holds a usable token of the member, for
-      the sign-in notice of the calls from the docs of Milestone 30.
-- [ ] Test the route against Postgres: a running turn, an ended turn, an
+      The table says Contents write. Cal changes the deployed registrations
+      before their first push: Milestone 17 and the post-merge follow-up.
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Tell the app whether Mokly holds a usable token of the member, for
+      the sign-in notice of the calls from the docs of Milestone 30:
+      `githubTokenUsable` of the session read.
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+- [x] Test the route against Postgres: a running turn, an ended turn, an
       unknown turn, and a member whose token was revoked.
+      Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m32/`.
 
 ## Milestone 33: The Mokly MCP server
 
@@ -3263,5 +3493,11 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 
 ## Post-merge follow-up (non-blocking)
 
+- [ ] Before the first turn in production, Cal changes "Repository
+      permissions → Contents" to "Read and write" in the production App
+      registration ("Mokly AI", App ID 4991152), confirms that "Expire user
+      authorization tokens" is enabled, and accepts the new permission on
+      its `mokly-ai` installation. Record the date in
+      `docs/ops/production.md`.
 - [ ] Run a branch in production with Claude, push, and open its pull
       request.

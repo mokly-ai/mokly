@@ -1,6 +1,6 @@
 # GitHub App Requests
 
-Status: Mokly keeps no member's user token, serves no Git credential route, and opens no pull request of an agent branch yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds the user tokens of turns, the Git credential route and the commit author, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) adds the pull request.
+Status: No turn runs yet, so no turn gets a GitHub token or a commit author, and Mokly opens no pull request of an agent branch yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) adds the pull request.
 
 This is the provider request sub-contract of [GitHub App](./github-app.md): the
 requests to GitHub, the installation token cache, and the GitHub access of
@@ -41,12 +41,20 @@ Claude commits and pushes an [agent branch](./agent-sessions.md#agent-branches)
 with `git` and `gh` in its branch sandbox.
 
 - In a turn, `git` and `gh` act with the GitHub App user token of the turn's
-  starter. The runner's Git credential helper asks the API's Git credential
-  route for it with the turn token, as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/credential-sidecar.md#github-credentials)
+  starter. The runner's Git credential helper asks the Git credential route
+  of the [model gateway](./model-gateway.md#github-logins) for it with the
+  turn token, as the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/credential-sidecar.md#github-credentials)
   say.
 - The route answers the starter's user token only while the turn runs. It
   refuses an ended or an unknown turn.
+- The route answers with the token that Mokly kept for the starter when the
+  turn started.
+- When a new sign-in or connection of the starter replaces the kept token
+  during the turn, the turn's later Git requests get no token. The next turn
+  uses the new token.
+- A turn whose starter has no token that Mokly can use gets no GitHub token.
+  So `git` and `gh` get no GitHub access in that turn.
 - Outside a turn, `git` and `gh` get no GitHub access.
 - [GitHub sign-in](./github-sign-in.md#web-flow) keeps the user token of each
   member, encrypted.
@@ -54,7 +62,7 @@ with `git` and `gh` in its branch sandbox.
   member has access. It can push only where both the App and the member can
   write.
 - The agent-runner
-  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/credential-sidecar.md#accepted-risks)
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/credential-sidecar.md#accepted-risks)
   apply: each process of the agent user in the sandbox can get the GitHub
   token of a running turn, and a copy works until GitHub expires it.
 - Decision: Claude pushes with `git`, `gh` and the starter's own token,
@@ -62,9 +70,15 @@ with `git` and `gh` in its branch sandbox.
   token in the sandbox, so that Claude uses its own Git tools and each push
   names the member who asked for it.
 - The author and the committer of each commit of a turn is the turn's
-  starter: the display name of the starter's GitHub account, or its login
-  when the account has no display name, and the account's GitHub no-reply
-  address, `{id}+{login}@users.noreply.github.com`.
+  starter: the display name of the starter's GitHub account without its outer
+  white space, and the account's GitHub no-reply address,
+  `{id}+{login}@users.noreply.github.com`.
+- The login replaces a display name that is missing or that Git cannot use.
+  Git cannot use a name made only of white space and the characters `.` `,`
+  `:` `;` `<` `>` `"` `\` `'`. Git also cannot use a name with a control
+  character.
+- Mokly takes the display name and the login from the starter's newest
+  GitHub sign-in, connection or installation.
 - Decision: the turn's starter as the author, rather than the App's bot,
   because the commits then name the same person as the push and the pull
   request.
