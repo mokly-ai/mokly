@@ -7,31 +7,32 @@
   - `playwright.config.ts:11`, `projects: [{ name: "chromium" }]`, the one browser project of the browser specs.
   - `packages/ui/src/preview-frame/preview-frame.tsx`, the `inert` prop of the frame element, and `packages/viewer/src/shell/canvas_live_frame.tsx`, which sets it while the frame is held.
   - `tests/browser/inspect_input_hold.spec.ts`, the browser spec of the hold.
-  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", the hold rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", the hold rule, and `docs/protocol/mokly-shell-canvas-active-frame.md`, section "Page Without Input", the input over a held frame.
 - **Reason:** The browser specs ran in Chromium only before the branch that found this, and a second browser engine in the gate is a new check.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
   - **Hold:** in Inspect, the viewer keeps a frame's page from taking input until the frame's mount is ready and has applied its Inspect state.
-  - **`inert`:** an HTML attribute. The browser sends no pointer, key, or focus input to an `inert` element or to its content, and the pointer reaches the element under it.
+  - **`inert`:** an HTML attribute that stops pointer, key, and focus input to an element and its content, so the pointer reaches the element under it.
 - **Background:**
   - The hold rests on `inert` on the `<iframe>` of a held frame. The section "Clicks By Tab" says that, while a frame loads in Inspect, the reader cannot scroll its page or move focus into it.
-  - `tests/browser/inspect_input_hold.spec.ts` checks with a pointer press and the Tab key that a held frame takes no input. It runs in the one Chromium project of `playwright.config.ts`.
+  - `tests/browser/inspect_input_hold.spec.ts` checks with a pointer press, the Tab key, and the wheel that a held frame takes no input. It runs in the one Chromium project of `playwright.config.ts`.
   - Firefox and Safari ship `inert` too, but no spec runs there. Whether a press, the Tab key, and the wheel behave the same over an `inert` `<iframe>` in those engines rests on the HTML standard only.
 - **Problem:** No test shows that the hold keeps a frame's page from input in Firefox or Safari.
 - **Impact if no action:** A difference of an engine, such as focus that still enters an `inert` `<iframe>`, would let a reader of Firefox or Safari type into or scroll a loading frame in Inspect, and no test would show it.
 - **Root question:** How does the suite show that the hold works in the browser engines that readers use?
 - **Options:**
-  - **A.** Add Firefox and WebKit projects to `playwright.config.ts` for a small set of specs, such as `inspect_input_hold.spec.ts`, and run them in CI. It adds browser installs and CI time. Effort: Medium.
-  - **B.** Run the hold spec once by hand in Firefox and WebKit, and save the result under `.context/`. It proves the current code once and guards nothing later. Effort: Small.
-  - **C.** Keep Chromium only. Effort: Small.
+  - **A.** Run the hold spec once by hand in Firefox and WebKit, and save the result under `.context/`. It proves the current code once and guards nothing later. Effort: Small.
+  - **B.** Keep Chromium only. It costs nothing, and a difference of an engine stays unseen. Effort: Small.
+  - **C.** Add Firefox and WebKit projects to `playwright.config.ts` for a small set of specs, such as `inspect_input_hold.spec.ts`, and run them in CI. It adds browser installs and CI time. Effort: Medium.
 - **Left out:** A unit test, because only a browser's hit test and focus rules show what `inert` does.
-- **Wider fix:** A. A second engine in CI then guards each later rule that rests on browser behaviour.
-- **Previous examples:** `plans/follow-ups/canvas-redesign-real-device-check.md` records that the Canvas redesign is unchecked in Safari and on real phones.
+- **Wider fix:** C. A second engine in CI then guards each later rule that rests on browser behaviour.
+- **Previous examples:** `plans/follow-ups/design-panels-scroll-only-in-chromium.md` records a rule of the design mockups that works in Chromium only, with the same cause in `playwright.config.ts:11`. `plans/follow-ups/canvas-redesign-real-device-check.md` records that the Canvas redesign is unchecked in Safari and on real phones.
 - **Related:**
+  - [design-panels-scroll-only-in-chromium.md](./design-panels-scroll-only-in-chromium.md): the same one-engine browser project, `playwright.config.ts:11`, and the same fix, a second engine. One change can carry both.
   - [cross-origin-fixture-serves-one-site.md](./cross-origin-fixture-serves-one-site.md): another gap of the browser specs that the same review found. Neither answer depends on the other.
   - [held-frame-press-escapes-canvas-rules.md](./held-frame-press-escapes-canvas-rules.md): the same hold, whose `inert` frame lets a press reach the frame's box. Neither answer depends on the other.
   - [canvas-redesign-real-device-check.md](./canvas-redesign-real-device-check.md): the same gap of browser engines, for the Canvas layout. Neither answer depends on the other.
-- **Recommendation:** A, for the hold spec alone at first. It guards the one rule of the branch that rests on `inert`.
-- **Action:** ask the user, because A adds browser engines to the gate, which is a new check.
+- **Recommendation:** C, for the hold spec alone at first. It guards the one rule of the branch that rests on `inert`.
+- **Action:** ask the user, because C adds browser engines to the gate, which is a new check.

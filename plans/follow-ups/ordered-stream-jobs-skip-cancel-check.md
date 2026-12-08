@@ -65,8 +65,9 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:101-103`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
-    `:153-156`). The reads of the slots that the stream already admitted have
+    (the `sink.view` call at
+    `crates/mokly-compare/src/comparison_pipeline.rs:123-127`, and `consume` at
+    `:154-157`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
     runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
@@ -248,7 +249,7 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:118-127`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:119-128`, whose failure
     is the failed stage write that makes `consume` return `false` here.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
     change `RenderWorkers::comparison_stream` and `comparison_tasks` and

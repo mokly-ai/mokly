@@ -206,8 +206,9 @@
     matches the open state. All other artboards keep their labels in place.
   - The mockups scale a label with its frame, so their test gives the same
     result at every zoom. The shipped viewer and the protocol keep the label
-    at its size while the boxes scale (`workspace_inspection_labels.tsx:65-66`
-    and line 83, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
+    at its size while the boxes scale (the `left` and `top` of
+    `workspaceHighlightLabels` at `workspace_inspection_labels.tsx:65-66`
+    and line 85, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
     "Highlight components" uses the sizes the canvas draws for the test.

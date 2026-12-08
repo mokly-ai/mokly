@@ -13,8 +13,7 @@
     entry's head with its Details rows, and its frames. Cal chose on
     2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
     Inspect, and Changes, and that the Browse tab holds the head with its
-    Details rows. The shipped shell shows the head in Inspect until the
-    shell gets the Browse tab.
+    Details rows, and the shipped shell shows the head there.
   - **Artboard:** one drawn state of a screen in the design mockups under
     `examples/basic/specs/design`.
   - **Canvas family:** the design mockups of the product's Browse screens

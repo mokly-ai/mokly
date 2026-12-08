@@ -16,16 +16,19 @@ import { catalogue, context } from "./shell_state_fixture.js";
 /** The saved variant that a row of the Browse tab's Variants list links. */
 const VARIANT = "components/action/default";
 
+/** An instance key, as the address of a Used by link names it. */
+const INSTANCE = "a".repeat(64);
+
 /**
- * The shell's elements with the right panel, which holds a saved variant's
- * link as the Variants list does, and the same link outside the panel.
+ * The shell's elements with the right panel, which holds a link as the
+ * Variants list or a Used by row does, and the same link outside the panel.
  */
-function links() {
+function links(href = viewHref(VARIANT)) {
   const elements = new ShellElements();
   const panel = document.createElement("section");
   const inside = document.createElement("a");
   const outside = document.createElement("a");
-  for (const link of [inside, outside]) link.href = viewHref(VARIANT);
+  for (const link of [inside, outside]) link.href = href;
   panel.append(inside);
   document.body.append(panel, outside);
   elements.panel.current = panel;
@@ -47,9 +50,8 @@ function click(link: HTMLAnchorElement): ShellClickEvent {
   } as ShellClickEvent;
 }
 
-test("a standalone press on a saved variant's link in the panel installs its route and marks it for the sheet pan", (t) => {
-  registerDom(t);
-  const { elements, inside, outside } = links();
+/** The press of a standalone root, and the paths that it navigated to. */
+function standalone(elements: ShellElements) {
   const route = routeFromUrl(catalogue, new URL(location.href));
   const state = createInitialShellState(catalogue, context, route, undefined);
   const navigated: string[] = [];
@@ -64,20 +66,14 @@ test("a standalone press on a saved variant's link in the panel installs its rou
     state: () => state,
     transition: async () => undefined,
   });
-  actions.onShellClick(click(inside));
-  assert.deepEqual(navigated, [viewHref(VARIANT)]);
-  assert.deepEqual(elements.takePanelRoute(), {
-    instance: undefined,
-    path: VARIANT,
-  });
-  assert.equal(elements.takePanelRoute(), undefined);
-  actions.onShellClick(click(outside));
-  assert.equal(elements.takePanelRoute(), undefined);
-});
+  return {
+    navigated,
+    press: (link: HTMLAnchorElement) => actions.onShellClick(click(link)),
+  };
+}
 
-test("an embedded press on a saved variant's link in the panel requests its route and marks it for the sheet pan", (t) => {
-  registerDom(t);
-  const { elements, inside, outside } = links();
+/** The press of an embedded root, and the entries of the routes it requested. */
+function embedded(elements: ShellElements) {
   const route = routeFromUrl(catalogue, new URL(location.href));
   const state = createInitialShellState(catalogue, context, route, undefined);
   const requested: ShellRoute[] = [];
@@ -85,27 +81,67 @@ test("an embedded press on a saved variant's link in the panel requests its rout
     baseUrl: new URL(location.href),
     events: () => ({}),
   } as unknown as EmbeddedShellEnvironment;
-  const press = (link: HTMLAnchorElement) =>
-    hostClick(
-      click(link),
-      catalogue,
-      context,
-      environment,
-      (next) => requested.push(next),
-      state,
-      elements,
-    );
-  press(inside);
-  assert.deepEqual(
-    requested.map((next) =>
-      next.view.kind === "target" ? next.view.target.entry.path : undefined,
-    ),
-    [VARIANT],
-  );
+  return {
+    requested: () =>
+      requested.map((next) =>
+        next.view.kind === "target" ? next.view.target.entry.path : undefined,
+      ),
+    press: (link: HTMLAnchorElement) =>
+      hostClick(
+        click(link),
+        catalogue,
+        context,
+        environment,
+        (next) => requested.push(next),
+        state,
+        elements,
+      ),
+  };
+}
+
+test("a standalone press on a saved variant's link in the panel installs its route and marks it for the sheet pan", (t) => {
+  registerDom(t);
+  const { elements, inside, outside } = links();
+  const root = standalone(elements);
+  root.press(inside);
+  assert.deepEqual(root.navigated, [viewHref(VARIANT)]);
   assert.deepEqual(elements.takePanelRoute(), {
     instance: undefined,
     path: VARIANT,
   });
-  press(outside);
   assert.equal(elements.takePanelRoute(), undefined);
+  // A press outside the panel forgets the record that still waits.
+  root.press(inside);
+  root.press(outside);
+  assert.equal(elements.takePanelRoute(), undefined);
+});
+
+test("an embedded press on a saved variant's link in the panel requests its route and marks it for the sheet pan", (t) => {
+  registerDom(t);
+  const { elements, inside, outside } = links();
+  const root = embedded(elements);
+  root.press(inside);
+  assert.deepEqual(root.requested(), [VARIANT]);
+  assert.deepEqual(elements.takePanelRoute(), {
+    instance: undefined,
+    path: VARIANT,
+  });
+  // A press outside the panel forgets the record that still waits.
+  root.press(inside);
+  root.press(outside);
+  assert.equal(elements.takePanelRoute(), undefined);
+});
+
+test("a press on a link whose route names an instance, as a Used by link does, records the instance in both roots", (t) => {
+  registerDom(t);
+  const href = `${viewHref(VARIANT)}?instance=${INSTANCE}`;
+  for (const root of [standalone, embedded]) {
+    const { elements, inside } = links(href);
+    root(elements).press(inside);
+    assert.deepEqual(
+      elements.takePanelRoute(),
+      { instance: INSTANCE, path: VARIANT },
+      root.name,
+    );
+  }
 });

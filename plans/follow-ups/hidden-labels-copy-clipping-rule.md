@@ -232,7 +232,7 @@
     inside one package row, and C changes only the class of the hidden label.
     They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same README,
-    `packages/ui/README.md`, and the same variant row of Inspect. That item
+    `packages/ui/README.md`, and the same row of the Variants list. That item
     lets the label of a variant row wrap and makes the row grow. C changes the
     class of the hidden word `Changed` in the same row. Each item edits
     another rule, so they do not conflict.
@@ -240,8 +240,8 @@
     the mockup copy at `examples/basic/design-library/canvas/canvas-frame.css:94`
     exists because the canvas frame part keeps its own markup. Option C
     there makes the part render `CanvasFrame` and removes that copy.
-  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same variants of
-    Inspect and the same README. That item gives the list of variants its
+  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same Variants
+    list and the same README. That item gives the list of variants its
     list role, and C changes the hidden word inside a variant row. They do
     not conflict.
   - `plans/follow-ups/wrapping-parts-shared-component.md`: the same

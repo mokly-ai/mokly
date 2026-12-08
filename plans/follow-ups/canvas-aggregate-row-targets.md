@@ -65,7 +65,7 @@
     visible.
   - `tests/browser/comparison_variants.spec.ts:56-80` checks the parent route,
     variant mark, and filter. `tests/browser/serve_removed_evidence.spec.ts:188-201`
-    checks the mark and Inspect label when the only variant was removed.
+    checks the mark and the Variants label when the only variant was removed.
   - `CanvasCatalogue` gives the active row the shown artboard. Each other row
     takes its key's entry in the view's `targets`, or its own `to`. A row
     without either is a picture. Navigation Controls keeps the panel tab

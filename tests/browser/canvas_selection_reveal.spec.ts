@@ -91,11 +91,30 @@ test("a Variants row pressed in the Browse tab keeps its place, and Inspect then
   // A short window, so the Browse tab scrolls to reach Variants.
   await page.setViewportSize({ width: 1440, height: 520 });
   await page.goto("/view/example/components/action/");
+  const scroller = panelScroller(page);
+  // First the reader selects a frame in Inspect, opens Props and Usage, and
+  // scrolls Inspect to its end, away from Selection. Inspect then opens
+  // away from Selection unless a later request scrolls it, whether the tabs
+  // share one scroller or each has its own.
+  await openPanelTab(page, "Inspect");
+  await page
+    .getByRole("button", { name: "Disabled · Light", exact: true })
+    .click();
+  await expect(selection(page)).toContainText("Frame");
+  for (const fold of ["props", "usage"] as const)
+    await openInspectFold(page, fold);
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect
+    .poll(() => selectionPlace(page))
+    .toEqual(["Selection at top false"]);
+
+  await openPanelTab(page, "Browse");
   const row = page.locator(
     '[data-inspect-section="variants"] [data-inspect-variant="example/components/action"]',
   );
   await expect(row).toBeVisible();
-  const scroller = panelScroller(page);
   // Scroll the panel until Variants stands at its top, as a reader does.
   await scroller.evaluate((element) => {
     const variants = element.querySelector('[data-inspect-section="variants"]');

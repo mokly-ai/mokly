@@ -343,7 +343,7 @@
   Commit `b175f56a7` gave Details the same kind of answer as the closed
   state: an Inspect sheet that closes and opens again.
 - **Related:**
-  - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the controls that request the pan here. Its option B replaces them with one rule for every press in the open sheet, which also pans a selection that the press causes. Neither answer depends on the other.
+  - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the controls that request the pan here. Its option C replaces them with one rule for every press in the open sheet, which also pans a selection that the press causes. Neither answer depends on the other.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same artboard. Its option C puts the label `Action · secondary` below
     the second Action, where the open sheet covered it on a phone before

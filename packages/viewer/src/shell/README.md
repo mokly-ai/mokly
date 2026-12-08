@@ -125,7 +125,7 @@ navigation within Changes keeps the sticky view axes.
 and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
-route result. `details_rows.tsx` resolves the lookups of Inspect's
+route result. `details_rows.tsx` resolves the lookups of the entry's
 Details rows, including links between a screen and its variants, the
 `Changed views` row, and Related docs links, and `@mokly/ui/metadata-row`
 draws them. A related doc links to its
@@ -225,15 +225,15 @@ changes reads as loading in that render, so no document of its new frames
 loads before its renewal. `use_comparison_documents.ts` presents and aborts
 each row's documents on its own, starts nothing new for a row that renews,
 reads a failed row's failure, and keeps the accepted presentations while
-`generations` is absent, as Inspect makes it, so a return shows the mode with
-no new load. A failed row shows the comparison failure with Try again on
+`generations` is absent, as each tab but Changes makes it, so a return shows
+the mode with no new load. A failed row shows the comparison failure with Try again on
 its own frames while the other rows compare; Current remains available.
 Every failed comparison uses the details sentence "The comparison is
 unavailable.". The shell never shows server or browser error text there.
 `use_comparison.ts` owns the chosen comparison mode through
 `comparison_mode.tsx`, which gives host inspection and markers the mode that
 the canvas shows: the chosen mode while Changes is the selected tab, and
-Current while Inspect is. Component sibling navigation keeps that owner
+Current while another tab is. Component sibling navigation keeps that owner
 mounted. The workspace reads the same shown mode, so Props and highlighting
 are read-only only while Changes shows a compare.
 `views.tsx` keys the workspace with `workspaceKey`, the parent the lookup
@@ -722,7 +722,7 @@ views' `resourceEvidence` from the held entry detail through
 whole-document page has no workspace: `page_evidence_data.ts` reads its status
 from the index record and its evidence record from the page's entry detail,
 and `page_evidence.tsx` passes them with the page wording to
-`@mokly/ui/comparison-evidence` in the page's Changes tab, or in its Inspect
+`@mokly/ui/comparison-evidence` in the page's Changes tab, or in its Browse tab
 while the Changes filter does not list the page. `views.tsx`
 shows that status beside the page title. In the Changes tab of a use case, a
 Markdown document, or a removed page or document, `target_evidence.tsx`
@@ -900,10 +900,9 @@ Escape does nothing more. In the Browse tab an Escape that ends the highlight
 returns focus to the switch. In another tab focus stays, unless a label that
 goes with the highlight has it: focus then moves to the right panel's selected
 tab, whose button `PanelTabs` gives to the root's `panelTab` ref. A highlight
-label selects its instance and selects Inspect. A label without a handler,
-as in an entry without Inspect, only draws and lets the pointer through to
-the page; no entry shows such a label yet, because a use case, the one such
-entry with registered components, offers no Highlight components.
+label selects its instance and selects Inspect. A label without a handler
+only draws and lets the pointer through to the page, under the
+[label rule](../../../../docs/protocol/mokly-component-explorer.md#highlight-components).
 The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
@@ -1064,9 +1063,9 @@ comparison details list the outcome line of each compared frame, such as
 `Desktop · Light · Screen changed` (`comparison_outcome.ts`). The canvas
 shows the chosen mode only while Changes is the selected tab: the workspace
 gates the compare with `shown`, and the inspection, the edit previews and
-the frames' selection read that a compare shows only then, so Inspect sees
-the current frames. `comparison_mode.tsx` gives host markers and the host's
-pick the same shown mode, Current while Inspect is selected.
+the frames' selection read that a compare shows only then, so every other
+tab sees the current frames. `comparison_mode.tsx` gives host markers and the host's
+pick the same shown mode, Current while another tab is selected.
 `comparison_canvas.tsx` draws the compare on the canvas, under the
 [pane layout](../../../../docs/protocol/mokly-comparison-panes.md#layout):
 `workspace_comparison.ts` gives it the frames that compare, from the canvas's

@@ -1,0 +1,44 @@
+# The item check skips the layout rules
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2: the wider fix D of the check of finding 305, with its options C, E, and F.
+- **Location:**
+  - The shared `plans` skill of the `Firna-AI/skills` repository: `skills/plans/references/follow-up-items.md`, section "Checking new items" (the prompt of the fresh check), and `skills/plans/templates/follow-up.md`, the Terms and Options slots.
+  - The shared `decisions-and-findings` skill: its item layout, which holds the rules of the slots.
+  - The shared script `skills/plans/scripts/follow-ups.sh`, which reads the grade line of each item.
+  - In this repository: `tests/markdown_links.test.ts` with `tests/helpers/markdown_fields.ts`, which parse the fields of each item.
+- **Reason:** Each option changes the shared skills or adds a gate to this repository, so the user decides it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Item layout:** the slot rules of a follow-up item that the `decisions-and-findings` skill gives and the `plans` template copies.
+  - **Fresh check:** the read-only agent that the `plans` skill runs on each new or rewritten item before the commit.
+- **Background:**
+  - The item layout says: "Order the options from the smallest effort to the largest", and "Each entry is one sentence of 25 words or fewer" for **Terms**. The template also limits **Problem** to one to three sentences, and asks a product bug for a **Likelihood**.
+  - The template's Terms slot asks for "one sentence" with no word limit, and its Options slot gives no order. The two rules live only in the `decisions-and-findings` skill.
+  - The prompt of the fresh check asks for missing slots, wrong facts, outside lookups, and missing links. It does not ask for the rules of a slot.
+  - The branch `calummoore/element-inspection-browse-and-inspect-62jf` added 11 items in its review fix of round 1 and ran the fresh check on them. The check of round 2 then found 4 items with options out of effort order, 9 Terms entries over 25 words, 9 Terms entries of two sentences, a **Problem** of seven sentences, and a product bug with no **Likelihood**. The fresh check had reported "no problems" for one of the items with options out of order.
+  - Among the other items under `plans/follow-ups/` on 2026-12-08, the review's own parse counted at least 132 that break the effort order, and 244 that hold 374 Terms entries over 25 words; a rougher parse of the same day counted more, 282 and 489.
+  - `plans/follow-ups/host-content-cleanup-errors.md` is linked by the status line of `packages/viewer/src/shell/README.md`, but it has no **Done when** line that names that README, which the template requires.
+- **Problem:** No step of the shared skills checks the slot rules of an item, so items that break them pass the fresh check.
+- **Impact if no action:** Each branch adds items whose options a reader cannot rank by their letters and whose Terms hide the definition, and a review must find each one.
+- **Root question:** Which step of the shared skills catches an item that breaks a rule of the item layout?
+- **Options:**
+  - **A.** State the two rules in the slots that the writer fills: the Options slot of the template and of the item layout says "from the smallest effort to the largest", and the Terms slot says "25 words or fewer". It covers these two rules only. Effort: Small.
+  - **B.** Add one point to the prompt of "Checking new items": report each break of an item layout rule, such as options out of effort order, a long Terms entry, a **Problem** of more than three sentences, a product bug with no **Likelihood**, and a status line with no **Done when** entry. The check still depends on an agent's reading. Effort: Small.
+  - **C.** Extend the shared `follow-ups.sh` to mark each item whose options break the effort order, or whose Terms entry has more than one sentence or more than 25 words, and let the check of B run it. Each new rule needs new code, and it counts words with no judgment. Effort: Medium.
+  - **D.** Add a repository test beside `tests/markdown_links.test.ts` that fails on these breaks under `plans/follow-ups/`, with a baseline for the older items. It is a new gate, and it guards this repository only, while the class is the same in every repository that installs the shared skills. Effort: Medium.
+- **Left out:** Fixing the older items in one branch, because it does not stop the next break, and the item work of each item waits for its own branch.
+- **Wider fix:** B. A states two rules where the writer fills the slots, which prevents those two breaks only; B names every rule of the layout, so it still catches a break when a rule or its slot changes.
+- **Previous examples:** `plans/follow-ups/follow-up-reason-action-sentence-rule.md` and `plans/follow-ups/follow-up-effort-grade-mismatch.md` record earlier items that break a slot rule.
+- **Related:**
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): its option H adds a script beside `follow-ups.sh`, which C here extends. Neither answer depends on the other.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md), [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md), and [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same template or `follow-up-items.md`. They wait for the user, who can answer them together.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same prompt of "Checking new items". One pull request can carry both.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same prompt. Its option B adds a limit to the prompt of "Checking new items", so one pull request can carry both.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same class, an item slot that breaks a rule of the layout. Both wait for the user, who can answer them together.
+  - [host-content-cleanup-errors.md](./host-content-cleanup-errors.md): an instance, an item with no **Done when** line for the README whose status line links it.
+- **Recommendation:** B. One point in the prompt covers every rule of the layout where each new item is already checked.
+- **Action:** ask the user, because each option changes the shared skills or adds a gate.

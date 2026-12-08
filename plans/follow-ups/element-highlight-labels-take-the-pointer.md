@@ -38,6 +38,6 @@
 - **Related:**
   - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same package label, for a host's instance highlight in `inspection_layer.tsx`. Those labels take the pointer on purpose, so B here must keep `pointerEvents="auto"` working. Neither answer depends on the other.
   - [highlight-label-clamp-has-no-rule.md](./highlight-label-clamp-has-no-rule.md): the same labels of an element highlight in `inspection_element_highlight.tsx`, whose places that item sets. Neither answer depends on the other.
-  - [use-case-highlight-unavailable.md](./use-case-highlight-unavailable.md): the same labels that only draw. Option A there draws such labels on the step frames of a use case through the workspace's overlay. Neither answer depends on the other.
+  - [use-case-highlight-unavailable.md](./use-case-highlight-unavailable.md): the same labels that only draw. Option B there draws such labels on the step frames of a use case through the workspace's overlay. Neither answer depends on the other.
 - **Recommendation:** B. One default in the package keeps every label that only draws out of the reader's way.
 - **Action:** fix after merge, apply B, because the problem predates Milestone 18, and under the process of 2026-12-05 of `plans/element-inspection.md` a finding that is not a defect of the milestone's own changes goes to a follow-up item.

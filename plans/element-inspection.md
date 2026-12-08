@@ -1699,6 +1699,12 @@ the five questions that the answers left open with design calls on
     2026-12-04. The options were the line with an instance selected only as
     A, also with nothing selected above the hint as B, and B with a selected
     frame of a variant set as C. The orchestrator of Milestone 26 chose C.
+  - The Layers head and the Selection section take `Loading element details…`
+    and `Element details aren’t available for this frame.` from one source,
+    the viewer's state of the frame's element details, so the two places
+    cannot disagree. The orchestrator of Milestone 18 stated this here on
+    2026-12-08 (review finding 304), in place of a sentence in each
+    milestone step.
 - Design call (2026-12-04): while element details load, the tree lists the
   component rows alone, below the count line, as for a frame without element
   details.
@@ -3385,6 +3391,15 @@ reports, the counts, and the failure proofs are in
   rename of `fitted` to `placed`, because `@mokly/ui` 0.26.0 ships `fitted`
   to hosts and its removal needs Cal's approval; and a record in the viewer
   alone, which must guess which view change the move made.
+- `movedBy` of `CanvasView` holds only `"host"`, so each placer of a view has
+  one spelling: Fit is `fitted: true`, the reader is an unfitted view with no
+  `movedBy`, and the host is `movedBy: "host"`. Reason: the field is not
+  released yet, and a `"reader"` value would mean the same as no key (review
+  finding 254). Rejected: a union on `fitted`, which rejects host code that
+  compiled against 0.26.0, such as a spread of a view with `fitted: true`;
+  and one field `placedBy` in place of `fitted` and `movedBy`, which removes
+  the released `fitted`. Both need Cal's approval, and
+  `plans/follow-ups/canvas-view-placer-two-fields.md` asks him.
 - `panBy` of the canvas stage's handle keeps its two-argument form, and its
   optional third argument names who moves, `"reader"` by default. Reason: a
   host's call keeps its behaviour, and a required argument would be a new
@@ -3516,8 +3531,10 @@ orchestrator accepted each one.
     (review finding 152). Rejected: a listener for each list of links, such
     as the Variants list alone, which the next list forgets, and a pan at
     each route installation while the sheet is open, which also pans Back
-    and Forward, a case that no requirement covers
-    (`plans/follow-ups/sheet-pan-for-caused-selections.md` asks it).
+    and Forward, a case that no requirement covers.
+    `plans/follow-ups/sheet-pan-for-caused-selections.md` asks whether the
+    canvas pans when a press in the open sheet causes a selection but names
+    none.
   - A Used by link in the open sheet is one of the sheet's own controls, so
     its selection pans. The ticked sub-TODO of the pan names only the
     Variants of the Browse tab and Inspect's instance list, and this call
@@ -4282,11 +4299,9 @@ apply in Inspect only.
 - [ ] Show the state of a frame whose element details are not available.
       The line "Element details aren’t available for this frame." stays
       below the Selection head while the tree's head shows it too (design
-      call of 2026-12-03 in "The Layers tree"). The Layers head and the
-      Selection section take this line, and the line
-      `Loading element details…`, from one source, the viewer's state of the
-      frame's element details, whose pending part
-      `packages/viewer/src/shell/element_details_loading.ts` reads.
+      call of 2026-12-03 in "The Layers tree"). Both places take the line
+      from one source, as the design call of 2026-12-04 in "The Layers tree"
+      on `Loading element details…` says.
 - [ ] Update the section "Select on a frame" of the shipped guide
       `docs/guides/catalogue/details.md` for element selection, with the
       `external docs implementor`.
@@ -5312,10 +5327,9 @@ which Milestone 30 draws.
       line ends without element details, the rows stay (design calls of
       2026-12-04 in "The Layers tree"). The model of Milestone 21 gives this
       state and these rows. This milestone builds the last part of the
-      answer, so delete the item, and fix the links to it. The Layers head and
-      the Selection section take the line from one source, the viewer's
-      pending state of the frame's element details
-      (`packages/viewer/src/shell/element_details_loading.ts`).
+      answer, so delete the item, and fix the links to it. The head and the
+      Selection section take the line from one source, as the design call of
+      2026-12-04 in "The Layers tree" on `Loading element details…` says.
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
@@ -5637,12 +5651,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       open, and the element rows open at the default depth and on the
       selection's path. When the state ends without element details, the rows
       stay (design calls of 2026-12-04 in "The Layers tree"). Milestone 19
-      shows it in the head and deletes the item. The Layers head and the
-      Selection section take the line from one source, the viewer's pending
-      state of the frame's element details
-      (`packages/viewer/src/shell/element_details_loading.ts`), or the model
-      that replaces it, and the test of a failed check that ends the line
-      moves with it.
+      shows it in the head and deletes the item.
       Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
 - [x] Apply option B of item 130,
       [`page-change-after-check-stops-element-clicks.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), in

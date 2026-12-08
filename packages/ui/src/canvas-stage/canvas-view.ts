@@ -44,8 +44,11 @@ export type CanvasMover = "host" | "reader";
  */
 export interface CanvasView {
   fitted: boolean;
-  /** `"host"` where the host's move ended the fit; absent for the reader. */
-  movedBy?: CanvasMover | undefined;
+  /**
+   * `"host"` where the host's move ended the fit. A view that the reader
+   * moved has no `movedBy`, so the reader has one spelling.
+   */
+  movedBy?: "host";
   x: number;
   y: number;
   zoom: number;

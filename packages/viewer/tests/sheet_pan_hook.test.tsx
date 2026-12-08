@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { act } from "@testing-library/react";
 
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
+import { routeFromUrl } from "../src/shell/routes.js";
+import type { ShellClickEvent } from "../src/shell/store_browser_routes.js";
 
-import { press, testPan } from "./sheet_pan_hook_fixture.js";
+import { press, testPan, VARIANT } from "./sheet_pan_hook_fixture.js";
 
 testPan(
   "a waiting pan moves the canvas once, as the host, only after the page scroll ends",
@@ -90,5 +92,69 @@ testPan(
     assert.equal(probe.elements!.takePanelRoute(), undefined);
     await scrolled();
     assert.deepEqual(probe.pans, [[0, -162, "host"]]);
+  },
+);
+
+/** A primary click on the panel's link, as the shell root hears it. */
+function panelLink(view: { container: HTMLElement }): ShellClickEvent {
+  const link = view.container.querySelector("section a[href]");
+  assert.ok(link instanceof HTMLAnchorElement);
+  return {
+    altKey: false,
+    button: 0,
+    ctrlKey: false,
+    currentTarget: view.container,
+    defaultPrevented: false,
+    metaKey: false,
+    preventDefault() {},
+    shiftKey: false,
+    target: link,
+  } as ShellClickEvent;
+}
+
+/** A Back or Forward step of the browser to an entry's address. */
+function historyStep(path: string): void {
+  act(() => {
+    history.pushState(null, "", `/view/${path}/`);
+    window.dispatchEvent(new window.PopStateEvent("popstate"));
+  });
+}
+
+testPan(
+  "a press on a panel link pans once, when its route installs",
+  async ({ layout, probe, scrolled, view }) => {
+    act(() => probe.store!.onShellClick(panelLink(view)));
+    assert.equal(location.pathname, `/view/${VARIANT}/`);
+    layout.runFrames();
+    assert.deepEqual(probe.pans, [[0, -162, "host"]]);
+    await scrolled();
+    assert.deepEqual(probe.pans, [[0, -162, "host"]]);
+  },
+);
+
+testPan(
+  "a history step with no press pans nothing",
+  async ({ layout, probe }) => {
+    historyStep(VARIANT);
+    layout.runFrames();
+    // The waiting request still waits for its page scroll.
+    assert.deepEqual(probe.pans, []);
+  },
+);
+
+testPan(
+  "a history step to another route removes a waiting record, so a step to its own route pans nothing",
+  async ({ layout, probe, view }) => {
+    const link = view.container.querySelector("section a[href]");
+    assert.ok(link);
+    const pressed = routeFromUrl(
+      probe.store!.catalogue,
+      new URL(`/view/${VARIANT}/`, location.href),
+    );
+    act(() => probe.elements!.pressRoute(link, pressed));
+    historyStep("product/browse/home");
+    historyStep(VARIANT);
+    layout.runFrames();
+    assert.deepEqual(probe.pans, []);
   },
 );

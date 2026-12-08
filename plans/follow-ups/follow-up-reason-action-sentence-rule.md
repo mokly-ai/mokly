@@ -46,6 +46,7 @@
   - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` fixed `probe-clip-reads-every-ancestor.md` and deleted it. The same branch wrote the **Reason** and the **Action** of `probe-nested-range-candidate-search.md` again, as one sentence each, after Cal chose on 2026-12-01 that the frame probe budget grows as needed.
   - The 176 fields on `main` that the count of **Problem** found.
 - **Related:**
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt of "Checking new items", which its option B makes report every break of the item layout. One pull request can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.

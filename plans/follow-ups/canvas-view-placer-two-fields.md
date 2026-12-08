@@ -1,0 +1,37 @@
+# CanvasView spells its placer in two fields
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2: options C and D of the check of finding 254.
+- **Location:**
+  - `packages/ui/src/canvas-stage/canvas-view.ts`: `CanvasView` with `fitted` and the optional `movedBy`, `viewPlacer`, and `panView`.
+  - `packages/ui/src/canvas-stage/use-canvas-view.ts`: `openedView` and the refit, which read who placed a view.
+  - `packages/ui/README.md`, the paragraph of `CanvasStage` on `fitted` and `movedBy`.
+  - `docs/guides/start/upgrade.md`, section "Update @mokly/ui imports", which lists removals of `@mokly/ui`.
+- **Reason:** Each change to one spelling breaks host code that compiled against `@mokly/ui` 0.26.0, so Cal must approve it first.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Placer:** who placed a canvas view: Fit, the reader with a pan or a zoom, or the host with a move of its own.
+  - **`CanvasView`:** the published type of `@mokly/ui/canvas-stage` for the zoom and the position of the section, which `onViewChange` gives to hosts.
+- **Background:**
+  - `@mokly/ui` 0.26.0 ships `CanvasView` with `fitted: boolean`, which is true while Fit placed the view.
+  - The branch `calummoore/element-inspection-browse-and-inspect-62jf` added the optional field `movedBy`, which is `"host"` where the host's move ended the fit, so that the phone's pan above the panel sheet does not carry to the next entry. A view that the reader moved has no `movedBy`.
+  - That branch also typed `movedBy` as `"host"` alone, so each placer has one spelling: Fit is `fitted: true`, the reader is an unfitted view with no `movedBy`, and the host is `movedBy: "host"`.
+  - The type still allows a fitted view with `movedBy: "host"`, which the canvas never makes and `viewPlacer` reads as Fit.
+  - A discriminated union on `fitted` passes a host value of type `{ fitted: boolean; x; y; zoom }`, but rejects host code that spreads a view and sets `fitted: true`. No code in this repository does that. A check compiled each case with TypeScript 6.0.3, `strict`, and `exactOptionalPropertyTypes`.
+  - One field `placedBy: "fit" | "reader" | "host"` in place of `fitted` and `movedBy` changes 37 code lines that name `fitted` or `movedBy`, in `canvas-view.ts`, `use-canvas-view.ts`, `canvas-view.test.ts`, `canvas-stage.test.tsx`, `canvas-stage-kept.test.tsx`, and `canvas-point-zoom.test.tsx`, and removes the released `fitted`.
+  - The repository's Status section accepts breaking changes that improve correctness, but the always-on rules make a removal of functionality on `origin/main` and a stricter rule for hosts wait for the user's approval.
+- **Problem:** `CanvasView` holds the placer in two fields, so it can hold a fitted view with `movedBy: "host"`, a state that the canvas never makes and a host can still write.
+- **Impact if no action:** A host that builds or compares views can write or meet that extra state, and each later reader of the type must know which field wins.
+- **Root question:** Does the published `CanvasView` give each placer exactly one spelling, at the cost of a change that host code written for 0.26.0 can notice?
+- **Options:**
+  - **A.** Keep `fitted` with the optional `movedBy: "host"`, as the branch ships it. It breaks no host, and the extra state stays possible. Effort: Small.
+  - **B.** Make `CanvasView` a discriminated union on `fitted`: a fitted member with `movedBy?: never`, and an unfitted member with `movedBy?: "host"`. Give `fitted: false` its literal type in `panView`. It rejects host code that spreads a view and sets `fitted: true`. Effort: Small.
+  - **C.** Replace `fitted` and `movedBy` with one required field `placedBy: "fit" | "reader" | "host"`. Update the UI README, and list the removed `fitted` in `docs/guides/start/upgrade.md`. It breaks each host that reads or writes `fitted`. Effort: Medium.
+- **Left out:** A field `placedBy` beside `fitted`, because the two fields can disagree. The mark beside the view, in `CanvasKeptView` or a third argument of `onViewChange`, because a host that keeps only the view then loses it. A public export of `viewPlacer`, because the type keeps both spellings.
+- **Wider fix:** C. One field gives each placer one spelling, and no second field must agree with it.
+- **Previous examples:** On 2026-12-08 the branch `calummoore/element-inspection-browse-and-inspect-62jf` renamed `fitted` to `placed` and then took the rename back, because 0.26.0 ships `fitted` and its removal needs Cal's approval.
+- **Recommendation:** B. It removes the extra state at Small effort, and the one host pattern that it rejects has no user in this repository; C is the full form if Cal accepts a removal.
+- **Action:** ask the user, because B is a stricter type for hosts and C removes a released field, and both are a change of a published API.

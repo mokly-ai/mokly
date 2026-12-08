@@ -24,8 +24,9 @@
   - **C.** Add the rule to the `implementation-review` skill, so that the finding check runs the problem on the base. It covers reviews only, not items that an implementor writes. Effort: Small.
 - **Left out:** A check that reads each item for the claim, because a claim in words needs a run, not a text check.
 - **Wider fix:** B. The writer of each item then checks the claim where it is made.
-- **Previous examples:** The first text of `plans/follow-ups/phone-variant-route-keeps-desktop-size.md` on the branch `calummoore/element-inspection-browse-and-inspect-62jf`, which deferred the problem with no run on the base.
+- **Previous examples:** The first text of `plans/follow-ups/phone-variant-route-keeps-desktop-size.md`, at commit `707eff312` of the branch `calummoore/element-inspection-browse-and-inspect-62jf`, which deferred the problem with no run on the base.
 - **Related:**
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md), [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md), and [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same skill files of the `plans` skill. They wait for the user, who can answer them together.
   - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the item whose claim started this one. Its claim now rests on a run on the base. Neither answer depends on the other.
 - **Recommendation:** B. One sentence in the shared skill turns each such reason into a fact.
 - **Action:** ask the user, because B changes the shared skills, which live outside this repository.

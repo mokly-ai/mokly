@@ -15,7 +15,10 @@
   `crates/mokly-server/code.md`, `crates/mokly-server/delivery.md`,
   `crates/mokly-html/prepared-roots.md`, `crates/mokly-html/serialization.md`,
   `crates/mokly-model/element-maps.md`, the package topic page
-  `packages/viewer/code.md`,
+  `packages/viewer/code.md`, the package changelogs
+  `packages/frame/CHANGELOG.md`, `packages/model/CHANGELOG.md`,
+  `packages/ui/CHANGELOG.md`, and `packages/viewer/CHANGELOG.md`, which option
+  B selects,
   and the fixture document
   `crates/mokly-graph/tests/fixtures/catalogue/specs/guide.md`.
 - **Reason:** The fix adds files to a check, which is stricter validation,
@@ -24,8 +27,8 @@
 - **Source:** Implementation.
 - **Category:** Test.
 - **Terms:**
-  - **Topic page:** a Markdown file beside a crate's `README.md` that holds
-    one part of a long README, such as `crates/mokly-graph/rendering.md`.
+  - **Topic page:** a Markdown file beside the `README.md` of a crate or a
+    package that holds one part of a long README, such as `crates/mokly-graph/rendering.md`.
   - **Link check:** the test `tests/markdown_links.test.ts`, which resolves
     each local link and anchor of the files that it selects.
 - **Background:**
@@ -54,29 +57,34 @@
     `./assets/public.svg` resolves. The two Markdown documents under
     `crates/mkc-mokly-contract/fixtures/` are under a cloud path, so the check
     reads them already.
-- **Problem:** A broken link or anchor in a crate topic page passes every
-  check.
+- **Problem:** A broken link or anchor in a topic page of a crate or a
+  package passes every check.
 - **Impact if no action:** A rename or a moved heading can break a link in a
   topic page, and no test reports it.
 - **Root question:** How does the link check cover every Markdown page that
-  documents a crate?
+  documents a crate or a package?
 - **Options:**
   - **A.** Change nothing. It costs no work, but a broken link or anchor in
     a topic page keeps passing the gate. Effort: Small.
-  - **B.** Select every Markdown file under `crates/` in the link check. It
-    costs one more path rule in the file filter of the test. It also selects
-    the fixture document `crates/mokly-graph/tests/fixtures/catalogue/specs/guide.md`,
-    so a later fixture document must keep its local links resolvable, and
-    it covers no topic page outside `crates/`. Effort: Small.
+  - **B.** Select every Markdown file under `crates/` and `packages/` in the
+    link check. It costs one more path rule in the file filter of the test.
+    It covers `packages/viewer/code.md`, whose 67 local links and one anchor
+    all resolve today. It also selects the fixture document
+    `crates/mokly-graph/tests/fixtures/catalogue/specs/guide.md` and the
+    package changelogs `packages/frame/CHANGELOG.md`,
+    `packages/model/CHANGELOG.md`, `packages/ui/CHANGELOG.md`, and
+    `packages/viewer/CHANGELOG.md`, which hold no local link today, so a later
+    fixture document or changelog must keep its local links resolvable.
+    Effort: Small.
   - **C.** Select each Markdown file that a selected file links, so the
     check follows the links from each README to its topic pages. It also
-    covers topic pages outside `crates/`. It costs a second pass that reads
+    covers topic pages outside `crates/` and `packages/`. It costs a second pass that reads
     the linked pages, and a topic page that no selected file links stays
     unchecked. Effort: Medium.
 - **Left out:** Fold the topic pages back into each README: the 300-line
   rule for READMEs splits them on purpose.
-- **Wider fix:** B, because it covers each new topic page without a change
-  to the test.
+- **Wider fix:** B, because it covers each new topic page under `crates/`
+  and `packages/` without a change to the test.
 - **Previous examples:** The topic pages `crates/mokly-graph/cache.md` and
   `crates/mokly-server/background.md`, which predate this item.
 - **Related:**
@@ -84,8 +92,11 @@
   - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
     its option C moves a section of `examples/basic/README.md` into a topic
     page beside it, which the link test reads only after the same kind of
-    change. That option waits for the answer here. [markdown-check-lacks-pr-39-rules.md](markdown-check-lacks-pr-39-rules.md): the same test file. Its options B, C, and D add stricter rules to `tests/markdown_links.test.ts`, and B here adds the files that those rules then read. Both items wait for the user, who can answer them together. [shell-readme-length.md](shell-readme-length.md): the same cause. Its options split `packages/viewer/src/shell/README.md`, and the link check reads a split page only when the page is named `README.md`. B here covers only `crates/`, and C here would cover such a page too. [key-code-names-have-no-existence-check.md](key-code-names-have-no-existence-check.md): the same test file and the same pages. Its option B checks the Key Code lists of each `README.md`, and topic pages hold Key Code lists too, such as `crates/mokly-model/element-maps.md` and `crates/mokly-graph/rendering.md`. That check reaches them only when it reads the pages that B or C here selects.
-- **Recommendation:** B. One path rule covers every crate page, and the
-  pages pass today.
+    change. That option waits for the answer here.
+  - [markdown-check-lacks-pr-39-rules.md](markdown-check-lacks-pr-39-rules.md): the same test file. Its options B, C, and D add stricter rules to `tests/markdown_links.test.ts`, and B here adds the files that those rules then read. Both items wait for the user, who can answer them together.
+  - [shell-readme-length.md](shell-readme-length.md): the same cause. Its options split `packages/viewer/src/shell/README.md`, and the link check reads a split page only when the page is named `README.md`. B and C here both cover such a page.
+  - [key-code-names-have-no-existence-check.md](key-code-names-have-no-existence-check.md): the same test file and the same pages. Its option B checks the Key Code lists of each `README.md`, and topic pages hold Key Code lists too, such as `crates/mokly-model/element-maps.md` and `crates/mokly-graph/rendering.md`. That check reaches them only when it reads the pages that B or C here selects.
+- **Recommendation:** B. One path rule covers every topic page of a crate
+  or a package, and the pages pass today.
 - **Action:** ask the user, because B adds files to a check, which is
   stricter validation.

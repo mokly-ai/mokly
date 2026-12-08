@@ -10,6 +10,7 @@ import { renderToString } from "react-dom/server";
 import {
   HighlightLabel,
   LabelLayer,
+  labelLayerBoxes,
 } from "../src/highlight-label/highlight-label.js";
 
 import { assertSameElement } from "./dom-assertions.js";
@@ -129,4 +130,36 @@ test("each press of a label selects its instance", () => {
   fireEvent.click(label);
   fireEvent.click(label);
   assert.equal(presses, 2);
+});
+
+test("the layer's reader gives the box of each label that shows, with the instance that it names", () => {
+  const layer = createRef<HTMLDivElement>();
+  render(
+    <LabelLayer ref={layer}>
+      <HighlightLabel
+        instanceKey="toolbar"
+        left={0}
+        text="Toolbar · main"
+        top={0}
+      />
+      <HighlightLabel
+        instanceKey="action"
+        left={0}
+        text="Action · hidden"
+        top={0}
+      />
+    </LabelLayer>,
+  );
+  assert.ok(layer.current);
+  screen.getByRole("button", { name: "Toolbar · main" }).getBoundingClientRect =
+    () => ({ top: 330, bottom: 349, height: 19, width: 120 }) as DOMRect;
+  // The other label has no box, as happy-dom gives each element by default.
+  assert.deepEqual(
+    labelLayerBoxes(layer.current).map(({ box, instanceKey }) => ({
+      bottom: box.bottom,
+      instanceKey,
+      top: box.top,
+    })),
+    [{ bottom: 349, instanceKey: "toolbar", top: 330 }],
+  );
 });

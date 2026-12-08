@@ -14,12 +14,15 @@ import { registerDom } from "./canvas_frame_fixture.js";
 
 /**
  * The boxes that the drawn parts give: the selected instance spans y 200 to
- * 250, the label of the outermost Toolbar y 330 to 349, below it.
+ * 250, the label of the outermost Toolbar y 330 to 349, below it, and the
+ * label of the outermost Navigation y 150 to 169, above it. Each other part,
+ * such as a handle or a tag, has no box.
  */
 const BOXES: Record<string, { top: number; bottom: number }> = {
   bar: { top: 48, bottom: 100 },
   panel: { top: 334.5, bottom: 844 },
   selection: { top: 200, bottom: 250 },
+  navigation: { top: 150, bottom: 169 },
   toolbar: { top: 330, bottom: 349 },
 };
 
@@ -57,6 +60,12 @@ function drawn(t: TestContext) {
       />
       <LabelLayer ref={layer}>
         <HighlightLabel
+          instanceKey="navigation"
+          left={0}
+          text="Navigation · main"
+          top={0}
+        />
+        <HighlightLabel
           instanceKey="toolbar"
           left={0}
           text="Toolbar · main"
@@ -67,7 +76,7 @@ function drawn(t: TestContext) {
   );
   // The sheet's top at its compact height is its own top here.
   Object.defineProperty(panel.current, "offsetParent", { value: null });
-  const bottom = (selected: CanvasSelected) =>
+  const marks = (selected: CanvasSelected) =>
     measureSheetPan(
       {
         entryBar: bar.current,
@@ -77,16 +86,17 @@ function drawn(t: TestContext) {
         selection: selection.current,
       },
       selected,
-    )?.marks.bottom;
-  return { bottom, unmount: () => view.unmount() };
+    )?.marks;
+  return { marks, unmount: () => view.unmount() };
 }
 
 test("an outermost selection counts the highlight labels, which the layer draws at its depth", (t) => {
-  const { bottom, unmount } = drawn(t);
+  const { marks, unmount } = drawn(t);
   try {
-    assert.equal(
-      bottom({ kind: "instance", frame: "f", key: "toolbar", copy: undefined }),
-      349,
+    // The labels widen the marks; the selection's own top stays the anchor.
+    assert.deepEqual(
+      marks({ kind: "instance", frame: "f", key: "toolbar", copy: undefined }),
+      { anchor: 200, bottom: 349, top: 150 },
     );
   } finally {
     unmount();
@@ -94,11 +104,11 @@ test("an outermost selection counts the highlight labels, which the layer draws 
 });
 
 test("a nested selection counts no highlight label of the outermost depth", (t) => {
-  const { bottom, unmount } = drawn(t);
+  const { marks, unmount } = drawn(t);
   try {
-    assert.equal(
-      bottom({ kind: "instance", frame: "f", key: "action", copy: undefined }),
-      250,
+    assert.deepEqual(
+      marks({ kind: "instance", frame: "f", key: "action", copy: undefined }),
+      { anchor: 200, bottom: 250, top: 200 },
     );
   } finally {
     unmount();

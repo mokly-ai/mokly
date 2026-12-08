@@ -15,7 +15,7 @@
 - **Impact if no action:** Readers learn a path that never runs, and a test keeps it alive. The cost is small.
 - **Root question:** Should canvas input always name its frame?
 - **Options:**
-  - **A.** Make `frame` required in the listener of `useCanvasFrameInput`, in `focusChange`, in `Focused`, and in `routeFrameInput`. Delete the no-frame branch, the `frame ?? …` fallbacks, and the doc comment sentences about them. Delete `canvasWithoutFrame` and its two tests, which the `testing` skill allows for dead code; the frame tests at `canvas_input.test.ts:75-133` keep the coverage of the wheel rate, the pinch, and the keys. Record the search that shows no caller without a frame in the commit. Effort: Small.
+  - **A.** Make `frame` required in the listener of `useCanvasFrameInput`, in `focusChange`, in `Focused`, and in `routeFrameInput`. Delete the no-frame branch, the `frame ?? …` fallbacks, and the doc comment sentences about them. Delete `canvasWithoutFrame` and its two tests, which the `testing` skill allows for dead code; the frame tests at `canvas_input.test.ts:75-171`, from "a forwarded wheel zooms about its point" to "a canvas key from inside a frame", keep the coverage of the wheel rate, the pinch, and the keys. Record the search that shows no caller without a frame in the commit. Effort: Small.
   - **B.** Keep the path and its tests, as a fallback for a future caller without a frame. Effort: Small.
 - **Left out:** Moving all forwarded input into the `@mokly/ui` handle, such as `handle.input(event, point)`. It changes where all forwarded input lives, which is wider than this question, and it does not remove the dead branch.
 - **Wider fix:** A. A required frame lets the type stop a caller without a frame.

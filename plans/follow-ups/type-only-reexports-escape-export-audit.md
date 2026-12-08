@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: the wider fix B of finding 156, with two instances that the check of that finding found.
 - **Location:**
   - `docs/protocol/verification-ratchets.md:225-226`, which says that type-only exports erased from JavaScript are not internal-export findings.
-  - `scripts/verification/ratchets/internal-exports.mjs`, the audit of unused internal exports.
+  - `scripts/verification/ratchets/internal-exports.mjs`, the audit of unused internal exports, and `scripts/verification/ratchets/module-graph.mjs`, whose `recordTypeReexport` (line 116) records a type-only re-export apart from the exports that the audit checks.
   - `packages/viewer/src/shell/use_comparison.ts:36`: `export type { ComparisonPresentation } from "./comparison_presentation.js";`, which no module imports from `use_comparison.ts`.
   - `packages/viewer/src/shell/workspace_data.ts:24`: `export type { UsageLink } from "@mokly/model";`, which no module imports from `workspace_data.ts`.
 - **Reason:** The fix makes the audit stricter, and a stricter check needs the user's approval.
@@ -13,7 +13,7 @@
 - **Source:** Review.
 - **Category:** Dead code.
 - **Terms:**
-  - **Type-only re-export:** a line such as `export type { X } from "./owner.js"` that passes a type of another module on. The JavaScript output drops it.
+  - **Type-only re-export:** a line such as `export type { X } from "./owner.js"` that passes on a type of another module, and that the JavaScript output drops.
   - **Unused internal export audit:** the ratchet in `scripts/verification/ratchets/internal-exports.mjs` that fails when a module outside a package entry point exports a name that no module imports.
 - **Background:**
   - The `typescript` skill says to import a name from its owner module and not to re-export it.
@@ -24,13 +24,14 @@
 - **Impact if no action:** Each new unused type-only re-export stays until a review finds it, and the two known lines stay.
 - **Root question:** Does the unused internal export audit also report an unused named type-only re-export outside an entry point?
 - **Options:**
-  - **A.** Keep the audit. Delete the two known lines by hand. Effort: Small.
-  - **B.** Extend the audit to named type-only re-exports outside entry points, change the sentence at `docs/protocol/verification-ratchets.md:225-226`, and delete the two known lines, so that the baseline stays empty for this kind. Effort: Medium.
+  - **A.** Keep the audit. Delete the two known lines by hand. It costs two lines, and the next unused type re-export again waits for a review. Effort: Small.
+  - **B.** Extend the audit to named type-only re-exports outside entry points, change the sentence at `docs/protocol/verification-ratchets.md:225-226`, and delete the two known lines, so that the baseline `xtask/unused-internal-exports.txt`, which is empty today, stays empty for this kind. Effort: Medium.
   - **C.** Add a lint rule against `export … from` outside the public entry files. It is a new lint, which also needs the user, and it also rejects re-exports that are used. Effort: Medium.
 - **Left out:** A report-only script, because no one reads a report that no gate runs.
 - **Wider fix:** B. The audit then finds each new unused type re-export.
 - **Previous examples:** The re-export of `SheetPanRequest` in `packages/viewer/src/shell/use_sheet_pan.ts` on the branch `calummoore/element-inspection-browse-and-inspect-62jf`, which its review fix deleted. Commit `623f1affd` of that branch made two other exports of the pan files private after the audit failed on them.
 - **Related:**
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): it takes the same audit as the model for a Rust check. Neither answer depends on the other.
   - [test-helper-unused-exports.md](./test-helper-unused-exports.md): the same audit, `internal-exports.mjs`, which that item also makes stricter. Both wait for the user, who can answer them together.
   - [mokly-package-internal-export-audit.md](./mokly-package-internal-export-audit.md): the same audit, for `packages/mokly/src/`, which it does not scan yet. Neither answer depends on the other.
 - **Recommendation:** B. The existing audit then covers the kind that the review found three times.

@@ -1,0 +1,41 @@
+# A waiting press record can pan a history step
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2: the new problem of the check of finding 253, with the wider fix E of the check of finding 251 and C of the check of finding 253.
+- **Location:**
+  - `packages/viewer/src/shell/root_context.tsx`, `ShellElements`: `pressRoute`, `onPanelPress`, and `takePanelRoute`, which keep the press record.
+  - `packages/viewer/src/shell/store_host.ts`, `navigateFrame` and the controlled commit of `PendingNavigation`, the requests of an embedded root that skip `pressRoute`.
+  - `packages/viewer/src/shell/use_sheet_pan.ts`, the effect that takes the record at each route installation.
+  - `packages/viewer/src/shell/store_browser_actions.ts` and `packages/viewer/src/shell/store_host_routes.ts`, the click handlers that call `pressRoute`.
+  - `packages/viewer/src/shell/store_routes.ts`, `installShellRoute`, which option B makes store the mark.
+  - `packages/viewer/src/shell/README.md`, the paragraph on the phone sheet pan and the press record.
+- **Reason:** The structural fix reverses the branch's design call on the press record and waits for the answer to `plans/follow-ups/sheet-pan-for-caused-selections.md`, which the user decides.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Press record:** the route that the last press on a link in the right panel asked for, which `ShellElements` keeps until `takePanelRoute` reads it.
+  - **Sheet pan:** the move of the phone canvas that puts a selection above the open panel sheet.
+  - **Controlled embedded root:** a viewer that a host embeds and whose routes the host installs, through a commit that matches a waiting request.
+- **Background:**
+  - On a phone, a press on a link in the open panel sheet records the link's route. When that route installs, `useSheetPan` takes the record and pans the selection that the route names. A press on a link elsewhere forgets the record.
+  - A design call of 2026-12-08 on the phone pan says: "A history step is no press, so it carries no mark and does not pan."
+  - The case needs a controlled embedded host, a press in the open phone sheet whose route the host has not installed yet, and a history step to that route, so it is rare.
+  - In a controlled embedded root, a panel press asks the host for its route, and the record waits until the host installs it. A frame link and a host's history step are requests that skip `pressRoute`, so they do not forget the waiting record.
+  - The host's later installation of that route then pans, against the design call and against the doc comment of `pressRoute` ("a press elsewhere forgets the last one").
+  - The embedded store already keeps each request as a `PendingNavigation` until the host's matching commit, and that object carries the request's fragment and frame navigation.
+  - The record lives in `ShellElements`, not in the request, because `store_host.ts` stood at its 300-line cap when the branch built it.
+- **Problem:** In a controlled embedded root, a panel press whose route the host has not installed yet keeps its record through a frame link or a history step, and the host's later installation of that route pans the canvas. A read of the code found this; nobody ran it.
+- **Impact if no action:** In a host that controls its routes, a Back or Forward step on a phone can move the canvas although the reader pressed nothing in the sheet.
+- **Root question:** How does only the installation that a panel press started pan the canvas, in every root?
+- **Options:**
+  - **A.** Forget the record at each route request that skips `pressRoute`: a frame link, a host call, and a history step. It is a direct fix, and a later kind of request must remember the rule. Effort: Small.
+  - **B.** Let the mark ride its own installation: the click handlers pass the panel mark through `transition` and `install` in the standalone root and through `PendingNavigation` in the embedded root, `installShellRoute` stores it with the installation, and `useSheetPan` reads it. `takePanelRoute` and the waiting record go, and `onPanelPress` stays for a route that already shows. It splits `store_host.ts` under its cap and reverses the branch's design call on the press record. Effort: Medium.
+- **Left out:** Change nothing, because the plan's rule that a history step does not pan stays broken. A browser spec, because only a controlled host holds a waiting record, and a unit test of `hostClick` reaches that state directly.
+- **Wider fix:** B. No record waits, so a new source of routes carries no mark by default.
+- **Previous examples:** None found.
+- **Related:**
+  - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the same pan and the same requests. Its answer, one rule for every press in the open sheet, can replace the press mark, so B here waits for it.
+- **Recommendation:** B. It removes the waiting record and with it the forget rule, so no kind of request can leave a stale mark.
+- **Action:** ask the user, because B reverses a design call of the branch that built the press record and waits for the answer to `plans/follow-ups/sheet-pan-for-caused-selections.md`.

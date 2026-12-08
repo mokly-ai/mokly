@@ -40,6 +40,9 @@ import { flush } from "./data_fakes.js";
 
 const PATH = "components/action";
 
+/** A saved variant of the set, which a link in the panel opens. */
+export const VARIANT = "components/action/default";
+
 /**
  * The boxes of the parts that the pan measures, at 390 x 844: the entry
  * bar ends at y 100, the compact sheet starts at y 334.5, and the selection
@@ -156,6 +159,7 @@ function Root({
         }}
       >
         <button type="button">In the sheet</button>
+        <a href={`/view/${VARIANT}/`}>The Default variant</a>
       </section>
       <div data-part="bar" ref={elements?.entryBar} />
       <div data-part="selection" ref={elements?.selection} />

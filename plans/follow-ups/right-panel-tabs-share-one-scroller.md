@@ -13,10 +13,10 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Right panel:** the panel beside the canvas of the viewer shell, with the tabs Browse, Inspect, and Changes. On a phone it opens as a bottom sheet.
-  - **Tab body:** the content of one tab. The right panel keeps the body of every tab mounted, and the bodies of the tabs that do not show carry `hidden`.
+  - **Right panel:** the panel beside the canvas of the viewer shell, with the tabs Browse, Inspect, and Changes, which opens as a bottom sheet on a phone.
+  - **Tab body:** the content of one tab, which the right panel keeps mounted, and which carries `hidden` while another tab shows.
   - **Panel scroller:** the one element with `data-floating-scroll` in `floating-panel.tsx`, which scrolls the body of every tab.
-  - **Reveal request:** a counter of the canvas selection that each new selection raises. Inspect then scrolls its Selection section to its top.
+  - **Reveal request:** a counter of the canvas selection that a selection which asks to show itself raises, so Inspect scrolls Selection to its top.
 - **Background:**
   - All tab bodies sit in the one panel scroller, so they share one scroll offset.
   - The branch `calummoore/element-inspection-browse-and-inspect-62jf` added the Browse tab. Its review fix holds a reveal request that arrives while Inspect hides, and scrolls Selection to its top once Inspect shows. Before that fix, a press on a Variants row in the Browse tab scrolled the Browse tab up, because the hidden Selection section had no box.
@@ -25,14 +25,15 @@
 - **Impact if no action:** A reader who scrolls the Browse tab and then opens Inspect can miss Selection above the view, and must scroll back up. Each new scroll rule of a tab must guard against the other tabs.
 - **Root question:** How does each tab of the right panel keep its own scroll offset?
 - **Options:**
-  - **A.** Give each tab body its own scroll region inside the panel: `FloatingPanel` scrolls the shown body, not one shared element, and the phone sheet keeps its grabber and its heights. A hidden body then cannot move the shown one, and each tab keeps its own offset. Add a browser spec that scrolls the Browse tab, opens Inspect, and expects Selection at the top. Effort: Medium.
-  - **B.** Keep one scroller, and save and restore the offset of each tab at each change of the tab. It needs a store field for each tab, and a hidden body can still move the shared offset while it hides. Effort: Medium.
-  - **C.** Keep one scroller, and scroll to the top at each change of the tab. Each tab then starts at its head, and the reader loses the place in a tab that they leave and open again. Effort: Small.
+  - **A.** Keep one scroller, and scroll to the top at each change of the tab. Each tab then starts at its head, and the reader loses the place in a tab that they leave and open again. Effort: Small.
+  - **B.** Give each tab body its own scroll region inside the panel: `FloatingPanel` scrolls the shown body, not one shared element, and the phone sheet keeps its grabber and its heights. A hidden body then cannot move the shown one, and each tab keeps its own offset. Add a browser spec that sets up the offset in Inspect itself: in a short window, it selects a frame's label in Inspect, opens Props and Usage so that Inspect is taller than the panel, scrolls Inspect to its end, and asserts that Inspect moved. The spec then switches tabs: it expects the Browse tab at its own top, not at the offset of Inspect, and Inspect, opened again, at the end where the reader left it. `tests/browser/canvas_selection_reveal.spec.ts` already sets up its offset in Inspect in the same way. A spec that only scrolls the Browse tab and then opens Inspect passes also before the fix while Inspect fits the panel, because the browser sets the shared offset back to 0. Effort: Medium.
+  - **C.** Keep one scroller, and save and restore the offset of each tab at each change of the tab. It needs a store field for each tab, and a hidden body can still move the shared offset while it hides. Effort: Medium.
 - **Left out:** A change of `scrollToStartWithin` alone, because it fixes the scroll of a hidden section but not the shared offset at a change of the tab.
-- **Wider fix:** A. One scroll region for each tab body removes the class of a tab that moves another.
+- **Wider fix:** B. One scroll region for each tab body removes the class of a tab that moves another.
 - **Previous examples:** On the branch `calummoore/element-inspection-browse-and-inspect-62jf`, a press on a Variants row in the Browse tab scrolled the hidden Selection section of `WorkspaceInspect` (`packages/viewer/src/shell/workspace_inspect.tsx`), and its fix holds the reveal until Inspect shows.
 - **Related:**
+  - [inspect-reveal-skipped-after-restore.md](./inspect-reveal-skipped-after-restore.md): the same scroll of Inspect to Selection, which can skip after a restore. Neither answer depends on the other.
   - [inspect-body-owns-selection-section.md](./inspect-body-owns-selection-section.md): the same Inspect body and its Selection section. Neither answer depends on the other.
   - [design-panels-scroll-only-in-chromium.md](./design-panels-scroll-only-in-chromium.md): the scroll of the panels of the design mockups. Neither answer depends on the other.
-- **Recommendation:** A. Each tab gets its own offset, and no hidden tab can move the one that shows.
-- **Action:** fix after merge, apply A, because the fix changes the scroll model of `FloatingPanel`, and the planned Layers tree rebuilds the scroll regions of Inspect.
+- **Recommendation:** B. Each tab gets its own offset, and no hidden tab can move the one that shows.
+- **Action:** fix after merge, apply B, because the fix changes the scroll model of `FloatingPanel`, and the planned Layers tree rebuilds the scroll regions of Inspect.

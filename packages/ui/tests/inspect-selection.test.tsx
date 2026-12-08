@@ -10,8 +10,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { createRef } from "react";
 
-import { CanvasSelection } from "../src/canvas-selection/canvas-selection.js";
+import {
+  CanvasSelection,
+  canvasSelectionBoxes,
+} from "../src/canvas-selection/canvas-selection.js";
 import {
   InspectSelection,
   type InspectSelectionState,
@@ -207,4 +211,34 @@ test("the pill names the selection's component, first prop and padding, and open
   });
   fireEvent.click(pill);
   assert.equal(opened, 1);
+});
+
+test("the selection's reader gives the boxes of its outline and its handles, and none of a tag that the canvas hides", () => {
+  const selection = createRef<HTMLDivElement>();
+  render(
+    <CanvasSelection
+      box={{ x: 0, y: 0, width: 120, height: 26 }}
+      kind="instance"
+      name="Action"
+      ref={selection}
+      size={{ width: 120, height: 26 }}
+    />,
+  );
+  assert.ok(selection.current);
+  const box = (top: number) => () =>
+    ({ top, bottom: top + 8, height: 8, width: 8 }) as DOMRect;
+  selection.current.getBoundingClientRect = () =>
+    ({ top: 200, bottom: 250, height: 50, width: 120 }) as DOMRect;
+  // The handles show; the tags, which the canvas hides below 60% zoom, have
+  // no box, as happy-dom gives each element by default.
+  const handles = selection.current.querySelectorAll<HTMLElement>(
+    ".mbk-canvas-selection-handle",
+  );
+  handles.forEach((handle, index) => {
+    handle.getBoundingClientRect = box(196 + index);
+  });
+  assert.deepEqual(
+    canvasSelectionBoxes(selection.current).map(({ top }) => top),
+    [200, 196, 197, 198, 199, 200, 201, 202, 203],
+  );
 });
