@@ -14,20 +14,43 @@ use crate::diagnostic::Code;
 use crate::error::CatalogueError;
 use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
+/// Each case drops the first field of the case before. The fields of each
+/// case run against the documented order, so the order of the message cannot
+/// come from the text.
 #[test]
 fn parts_shape_rejects_a_flat_part_field_before_schema_validation() {
-    let error = parse(
-        r#"{"parts":[{"dir":"docs"}],"renderer":"renderer.tsx"}"#,
-        "mokly.config.json",
-    )
-    .unwrap_err();
-    let CatalogueError::Config(issue) = error else {
-        panic!("expected a configuration error")
-    };
-    assert_eq!(
-        issue.message,
-        "renderer: a configuration with parts sets this field in a part, not at the top level"
-    );
+    for (fields, first) in [
+        (
+            r#""storybook":".storybook","stylesheets":[],"postcss":"postcss.config.mjs","renderer":"renderer.tsx","roots":[{"dir":"specs"}]"#,
+            "roots",
+        ),
+        (
+            r#""storybook":".storybook","stylesheets":[],"postcss":"postcss.config.mjs","renderer":"renderer.tsx""#,
+            "renderer",
+        ),
+        (
+            r#""storybook":".storybook","stylesheets":[],"postcss":"postcss.config.mjs""#,
+            "postcss",
+        ),
+        (
+            r#""storybook":".storybook","stylesheets":[]"#,
+            "stylesheets",
+        ),
+        (r#""storybook":".storybook""#, "storybook"),
+    ] {
+        let text = format!(r#"{{"parts":[{{"dir":"docs"}}],{fields}}}"#);
+        let CatalogueError::Config(issue) = parse(&text, "mokly.config.json").unwrap_err() else {
+            panic!("expected a configuration error for {text}")
+        };
+        assert_eq!(issue.code, Code::ConfigInvalid, "{text}");
+        assert_eq!(
+            issue.message,
+            format!(
+                "{first}: a configuration with parts sets this field in a part, not at the top level"
+            ),
+            "{text}"
+        );
+    }
 }
 
 #[test]
