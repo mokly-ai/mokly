@@ -109,6 +109,7 @@ pub fn observe(
 
 /// Retain physical proof and the supplier chain needed by declared style owners.
 /// Only the selectors and rules that can give a record stay, as `RuleObservation` states.
+/// A kept selector keeps one match proof for each distinct chain, as `proof` states.
 pub fn observe_owned(
     stylesheet: &str,
     matching: &DocumentMatching,
@@ -165,11 +166,19 @@ pub fn observe_owned(
 
 /// Detach the matches of one selector. A resolved selector with no match gives no record,
 /// so it gives no proof.
+///
+/// Only the first match of each chain stays, in match order. The chain is the identity of
+/// the element's region link and, in an owned call, of its input link. The match tree
+/// builder gives the elements of one component region one region link. Matches with one
+/// chain give equal proofs. Each reader combines the answers of the proofs with `any` or a
+/// set, so a later equal proof changes no answer. Every proof of one call has the owner of
+/// the call, so the owner is no part of the chain.
 fn proof(
     selector: &SelectorMatch,
     [before, after]: [Option<&MatchTree>; 2],
     owner: Option<&str>,
 ) -> Option<SelectorProof> {
+    let mut chains = BTreeSet::new();
     let matches: Vec<_> = selector
         .elements
         .iter()
@@ -179,9 +188,14 @@ fn proof(
                 ReviewSide::After => after,
             }?;
             let element = tree.elements.get(matched.element)?;
-            Some(MatchProof {
+            let inputs = owner.map(|_| &element.input_regions);
+            let chain = (
+                element.regions.identity(),
+                inputs.map(ContainmentPath::identity),
+            );
+            chains.insert(chain).then(|| MatchProof {
                 regions: element.regions.clone(),
-                inputs: owner.map(|_| element.input_regions.clone()),
+                inputs: inputs.cloned(),
                 trusted_owner: owner.map(str::to_owned),
             })
         })

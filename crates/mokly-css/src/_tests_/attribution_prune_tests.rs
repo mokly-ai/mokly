@@ -1,4 +1,5 @@
-//! Observations keep only the selectors and the rules that can give a record.
+//! Observations keep only the selectors, the rules, and the match proofs that can change a
+//! record.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,33 +16,77 @@ use crate::rules::diff;
 /// One kept selector: its text, its unresolved flag, and the region paths of each match.
 type KeptSelector<'a> = (&'a str, bool, Vec<Vec<&'a str>>);
 
+/// One kept match proof: its region paths, its input paths, and its trusted owner.
+type KeptProof<'a> = (Vec<&'a str>, Option<Vec<&'a str>>, Option<&'a str>);
+
+/// One `p` element with the given classes, region chain, and input chain.
+fn paragraph(classes: &str, regions: &ContainmentPath, inputs: &ContainmentPath) -> MatchElement {
+    MatchElement {
+        name: "p".into(),
+        namespace: "http://www.w3.org/1999/xhtml".into(),
+        attributes: BTreeMap::from([("class".into(), classes.into())]),
+        parent: None,
+        children: Vec::new(),
+        text: true,
+        regions: regions.clone(),
+        input_regions: inputs.clone(),
+        owner: EvidenceOwner::Entry,
+        ignored: false,
+    }
+}
+
 /// Observe a stylesheet on an added view: no before document, and an empty before sheet.
-/// The view holds one `.hit` paragraph in the root region of `card`.
-fn observe_added(route: &str, css: &str, owner: Option<&str>) -> Vec<RuleObservation> {
-    let tree = MatchTree {
-        elements: vec![MatchElement {
-            name: "p".into(),
-            namespace: "http://www.w3.org/1999/xhtml".into(),
-            attributes: BTreeMap::from([("class".into(), "hit".into())]),
-            parent: None,
-            children: Vec::new(),
-            text: true,
-            regions: ContainmentPath::default().with_region(Containment {
-                instance: None,
-                path: "card".into(),
-                root: true,
-            }),
-            input_regions: ContainmentPath::default(),
-            owner: EvidenceOwner::Entry,
-            ignored: false,
-        }],
-    };
+fn observe_view(
+    route: &str,
+    css: &str,
+    elements: Vec<MatchElement>,
+    owner: Option<&str>,
+) -> Vec<RuleObservation> {
+    let tree = MatchTree { elements };
     let matching = match_document(
         &diff(&collect(b""), &collect(css.as_bytes())),
         None,
         Some(&tree),
     );
     attribution::observe_owned(route, &matching, None, Some(&tree), owner)
+}
+
+/// Observe a stylesheet on an added view that holds one `.hit` paragraph in the root region
+/// of `card`.
+fn observe_added(route: &str, css: &str, owner: Option<&str>) -> Vec<RuleObservation> {
+    let card = ContainmentPath::default().with_region(Containment {
+        instance: None,
+        path: "card".into(),
+        root: true,
+    });
+    let elements = vec![paragraph("hit", &card, &ContainmentPath::default())];
+    observe_view(route, css, elements, owner)
+}
+
+fn paths(path: &ContainmentPath) -> Vec<&str> {
+    path.iter().map(|region| region.path.as_str()).collect()
+}
+
+/// Each kept selector with the chains and the trusted owner of each kept proof.
+fn proofs(rules: &[RuleObservation]) -> Vec<(&str, Vec<KeptProof<'_>>)> {
+    rules
+        .iter()
+        .flat_map(|rule| &rule.selectors)
+        .map(|selector| {
+            let proofs = selector
+                .matches
+                .iter()
+                .map(|proof| {
+                    (
+                        paths(&proof.regions),
+                        proof.inputs.as_ref().map(paths),
+                        proof.trusted_owner.as_deref(),
+                    )
+                })
+                .collect();
+            (selector.selector.as_str(), proofs)
+        })
+        .collect()
 }
 
 fn kept(rules: &[RuleObservation]) -> Vec<(&str, &RuleIdentity, Vec<KeptSelector<'_>>)> {
@@ -156,5 +201,70 @@ fn an_unresolved_whole_sheet_keeps_its_unresolved_record() {
     assert_eq!(
         attribution::attribute(pages.iter()).pages,
         [unresolved.clone(), unresolved]
+    );
+}
+
+/// The match tree builder gives the elements of one component region one shared region link.
+/// Slot content in that region shares the link, but it has its own input chain.
+#[test]
+fn observe_keeps_one_proof_for_each_distinct_chain() {
+    let outside = ContainmentPath::default();
+    let card = outside.with_region(Containment {
+        instance: None,
+        path: "card".into(),
+        root: true,
+    });
+    let badge = card.with_region(Containment {
+        instance: Some("badge-1".into()),
+        path: "badge".into(),
+        root: false,
+    });
+    let linked = observe_view(
+        "static/card.css",
+        ".one{color:red}.two{color:blue}",
+        vec![
+            paragraph("one two", &card, &outside),
+            paragraph("two", &badge, &outside),
+            paragraph("one two", &card, &outside),
+            paragraph("one", &card, &outside),
+        ],
+        None,
+    );
+    assert_eq!(
+        proofs(&linked),
+        [
+            (".one", vec![(vec!["card"], None, None)]),
+            (
+                ".two",
+                vec![
+                    (vec!["card"], None, None),
+                    (vec!["badge", "card"], None, None),
+                ],
+            ),
+        ]
+    );
+    let owned = observe_view(
+        "document",
+        ".hit{color:red}",
+        vec![
+            paragraph("hit", &badge, &badge),
+            paragraph("hit", &badge, &card),
+            paragraph("hit", &badge, &badge),
+        ],
+        Some("card"),
+    );
+    assert_eq!(
+        proofs(&owned),
+        [(
+            ".hit",
+            vec![
+                (
+                    vec!["badge", "card"],
+                    Some(vec!["badge", "card"]),
+                    Some("card")
+                ),
+                (vec!["badge", "card"], Some(vec!["card"]), Some("card")),
+            ],
+        )]
     );
 }

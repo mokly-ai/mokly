@@ -190,7 +190,11 @@ of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
   trusted owner of a selector. `ContainmentPath` gets an identity accessor for
   its shared link. My call: every reader of a match proof, `own_root`, `kept`,
   `owner`, and `changes_owner`, gives the same answer for equal chains, and
-  `reduce` collects the owners into a set.
+  `reduce` collects the owners into a set. The trusted owner is the owner of
+  the call, the same for every proof of one call, so the key holds only the
+  identities of the region link and the input link. When both sides use one
+  tree, the before and the after match of one element share one chain, so
+  they keep one proof.
 - Share the strings. `RuleObservation.stylesheet` becomes an `Arc<str>` made
   once for each view and stylesheet. `RuleObservation.identity` becomes an
   `Arc<RuleIdentity>`, and `OwnPageMatches` keys on it. The consumer interns
@@ -326,14 +330,25 @@ Evidence: `.context/added-views-build-memory/red/milestone-4-before.txt` and
 
 Depends on: 4
 
-- [ ] Red test in `crates/mokly-css/src/_tests_/attribution_tests.rs`:
+- [x] Red test in `crates/mokly-css/src/_tests_/attribution_prune_tests.rs`:
       `observe_keeps_one_proof_for_each_distinct_chain`. A selector that
       matches three elements in one component region keeps one proof, and
-      one that matches elements in two regions keeps two.
-- [ ] Add the identity accessor to `ContainmentPath` and deduplicate the
+      one that matches elements in two regions keeps two. In an owned call,
+      two elements in one region with different input chains keep two
+      proofs.
+- [x] Add the identity accessor to `ContainmentPath` and deduplicate the
       proofs in `observe_owned`.
-- [ ] Break the deduplication on purpose, see the test fail, and restore it.
-- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+- [x] Lower the proof and copy counts of three tests that use one tree for
+      both sides from 2 to 1:
+      `linked_and_inline_proof_share_storage_after_the_tree_is_released`,
+      `attribution_consumes_observations_without_cloning_their_ancestry`,
+      and `detached_inline_and_linked_proof_expose_the_same_physical_regions`.
+- [x] Break each part of the deduplication on purpose, see the test fail each
+      time, and restore it.
+- [x] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+
+Evidence: `.context/added-views-build-memory/red/milestone-5-before.txt` and
+`.context/added-views-build-memory/red/milestone-5-break.txt`.
 
 ## Milestone 6: Observations share routes and identities
 
