@@ -37,7 +37,7 @@ import {
 /**
  * Own the workspace's highlight: the masks and labels of the instances that
  * each shown frame's view owns, and their geometry refreshes. A press of a
- * label selects its instance through `onLabel`.
+ * label selects its instance, with the label's copy, through `onLabel`.
  */
 export function useWorkspaceInspection(
   input: WorkspaceInspectionInput,
@@ -235,9 +235,7 @@ export function useWorkspaceInspection(
       <WorkspaceInspectionOverlay
         labels={labels}
         measured={measured}
-        onSelect={(label) =>
-          latest.current.input.onLabel(label.session, label.key)
-        }
+        onSelect={(label) => latest.current.input.onLabel(label)}
       />
     ),
   };

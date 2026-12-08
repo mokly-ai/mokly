@@ -30,10 +30,15 @@ export function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+/**
+ * A reader of a registry frame whose usage gives `rangeKeys` their ranges
+ * `r-0`, `r-1`, and so on, so a key that occurs twice has two copies.
+ */
 export function boxModelReaderFixture(
   t: TestContext,
   supported = true,
   boundaries: readonly InstanceBoundary[] = [],
+  rangeKeys: readonly string[] = [firstKey, secondKey],
 ) {
   const requests: {
     key: string;
@@ -82,7 +87,7 @@ export function boxModelReaderFixture(
         props: {},
         propsKey: "c".repeat(64),
       })),
-      ranges: [firstKey, secondKey].map((instanceKey, index) => ({
+      ranges: rangeKeys.map((instanceKey, index) => ({
         id: `r-${index}`,
         target: { kind: "instance", instanceKey },
       })),

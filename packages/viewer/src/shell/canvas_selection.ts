@@ -9,15 +9,32 @@
  * instance that leaves its frame's ready usage, clear an instance. An element
  * also needs ready usage. It stays while element details are checked again
  * on the same document. On a variant set the frame stays selected, so its
- * Props keep their variant. A
+ * Props keep their variant. An instance keeps its chosen copy beside its key:
+ * a route's instance takes the first copy until the frame's next boundary
+ * list gives the copy that shows, under `canvas_shown_copy.ts`, and a ready
+ * usage whose ranges of the key no longer hold the chosen copy gives the
+ * first copy. A
  * frame that follows the selection's scheme moves only from the frame that
  * it followed, so a route's own choice in the same render wins.
  */
 
+import {
+  shownCopyReducer,
+  type CanvasListAction,
+  type CanvasListRequest,
+} from "./canvas_shown_copy.js";
+import { keptCopy } from "./instance_copies.js";
+
 /** What the canvas holds selected. */
 export type CanvasSelected =
   | { kind: "frame"; frame: string }
-  | { kind: "instance"; frame: string; key: string }
+  | {
+      kind: "instance";
+      frame: string;
+      key: string;
+      /** The range id of the chosen copy, while the frame's usage names it. */
+      copy: string | undefined;
+    }
   | { kind: "element"; frame: string; element: number };
 
 /** The state of each frame that the selection follows. */
@@ -26,8 +43,11 @@ export interface CanvasFrameState {
   generation: number | undefined;
   /** Whether the frame stands on the canvas. */
   shown: boolean;
-  /** The keys of the frame's ready usage, or none while it is not ready. */
-  usage: ReadonlySet<string> | undefined;
+  /**
+   * The copies of each instance of the frame's ready usage, by the key, or
+   * none while it is not ready.
+   */
+  usage: ReadonlyMap<string, readonly string[]> | undefined;
   /** The check state of the selected element's frame. */
   elements?:
     | { kind: "idle" | "pending" | "unavailable" | "unsupported" }
@@ -43,6 +63,8 @@ export interface CanvasSelectionState {
   /** Counts the requests to scroll Inspect to its Selection section. */
   reveal: number;
   selected: CanvasSelected | undefined;
+  /** The instance whose chosen copy waits for the frame's next boundary list. */
+  listRequest: CanvasListRequest | undefined;
 }
 
 export const NO_SELECTION: CanvasSelectionState = {
@@ -50,6 +72,7 @@ export const NO_SELECTION: CanvasSelectionState = {
   pending: undefined,
   reveal: 0,
   selected: undefined,
+  listRequest: undefined,
 };
 
 export type CanvasSelectionAction =
@@ -75,13 +98,20 @@ export type CanvasSelectionAction =
       frames: ReadonlyMap<string, CanvasFrameState>;
       /** Whether a cleared instance or element leaves its frame selected. */
       set: boolean;
-    };
+    }
+  | CanvasListAction;
 
 function selectedNow(
   state: CanvasSelectionState,
   selected: CanvasSelected | undefined,
 ): CanvasSelectionState {
-  return { ...state, generation: undefined, pending: undefined, selected };
+  return {
+    ...state,
+    generation: undefined,
+    pending: undefined,
+    selected,
+    listRequest: undefined,
+  };
 }
 
 /** The selection after an instance or element leaves its frame. */
@@ -102,12 +132,20 @@ function reconciled(
   if (pending) {
     const frame = frames.get(pending.frame);
     if (!frame?.usage) return state;
-    if (!frame.usage.has(pending.key)) return { ...state, pending: undefined };
+    const copies = frame.usage.get(pending.key);
+    if (!copies) return { ...state, pending: undefined };
+    const routed: CanvasSelected = {
+      kind: "instance",
+      ...pending,
+      copy: copies[0],
+    };
     return {
       generation: frame.generation,
       pending: undefined,
       reveal: state.reveal + 1,
-      selected: { kind: "instance", ...pending },
+      selected: routed,
+      // A boundary list after the selection tells which copy shows.
+      listRequest: copies.length > 1 ? { selected: routed } : undefined,
     };
   }
   const selected = state.selected;
@@ -117,6 +155,7 @@ function reconciled(
   if (selected.kind === "frame") return state;
   if (state.generation !== undefined && frame.generation !== state.generation)
     return clearFrameContent(state, selected.frame, set);
+  let next = state;
   if (selected.kind === "element") {
     const elements = frame.elements;
     if (
@@ -127,11 +166,16 @@ function reconciled(
       (elements.kind === "ready" && selected.element >= elements.count)
     )
       return clearFrameContent(state, selected.frame, set);
-  } else if (frame.usage && !frame.usage.has(selected.key))
-    return clearFrameContent(state, selected.frame, set);
-  if (state.generation === undefined && frame.generation !== undefined)
-    return { ...state, generation: frame.generation };
-  return state;
+  } else if (frame.usage) {
+    const copies = frame.usage.get(selected.key);
+    if (!copies) return clearFrameContent(state, selected.frame, set);
+    const copy = keptCopy(copies, selected.copy);
+    if (copy !== selected.copy)
+      next = { ...state, selected: { ...selected, copy } };
+  }
+  if (next.generation === undefined && frame.generation !== undefined)
+    return { ...next, generation: frame.generation };
+  return next;
 }
 
 export function canvasSelectionReducer(
@@ -171,5 +215,8 @@ export function canvasSelectionReducer(
         : state;
     case "reconcile":
       return reconciled(state, action.frames, action.set);
+    case "scrolled":
+    case "listed":
+      return shownCopyReducer(state, action);
   }
 }

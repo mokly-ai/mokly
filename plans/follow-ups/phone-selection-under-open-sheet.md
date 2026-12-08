@@ -91,8 +91,8 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`packages/viewer/src/shell/workspace_selection_view.tsx:115-120` and
-    `:152-156`).
+    (`reveal` at `packages/viewer/src/shell/workspace_selection_view.tsx:113-120`,
+    and the `select` callback of `useWorkspaceSelection` at `:150-154`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
@@ -350,13 +350,16 @@
     follow the frame picker, so the stage hook `useSheetPan`, which Milestone
     30 of `plans/element-inspection.md` drew for C here, must place the
     selection of each picked frame.
-  - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
-    the same rule. Under C here, which Cal chose on 2026-12-04, a row press
-    in the open sheet also pans the canvas, as the section "Compact Layout"
-    of `docs/protocol/mokly-shell-device-chrome.md` says. Cal's option D
-    there, of 2026-12-04, sets which copy of an instance the page scroll of
-    the section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md`
-    targets.
+  - [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md),
+    deleted on 2026-12-08: the same rule. Under C here, which Cal chose on
+    2026-12-04, a row press in the open sheet also pans the canvas, as the
+    section "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md`
+    says. That item asked whether a selection in Inspect points at the
+    instance or at one copy, when one instance renders in several places. Cal
+    chose its option D on 2026-12-04, and the canvas selection now keeps the
+    chosen copy of an instance beside its key. The page scroll of the section
+    "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` targets that
+    copy.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
     deleted on 2026-12-07: the same rules. Its option C was a check of the
     phone sheet rules of the mockups over every artboard, and those rules

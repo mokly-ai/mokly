@@ -12,8 +12,9 @@
   `onKeyDown`, which reaches `shellKeyDown` through
   `packages/viewer/src/shell/store_host.ts:286`);
   `packages/viewer/src/shell/canvas_input.ts:84` (`listenForShellKeys`);
-  `packages/viewer/src/shell/use_canvas_selection.ts:201-205` (the clear on a
-  forwarded `escape`, through `useCanvasEscape`); `docs/protocol/mokly-shell-design-tag-picker.md:38-40`.
+  `packages/viewer/src/shell/use_canvas_selection.ts:225-232` (the step up of
+  `useCanvasSelection` on
+  a forwarded `escape`, through `useCanvasEscape`); `docs/protocol/mokly-shell-design-tag-picker.md:38-40`.
 - **Reason:** The change that forwards Escape from canvas frames owned only
   the canvas selection and the search field, and the fix belongs in the
   shell's own bindings, which the tag picker's outside click never extended
@@ -44,11 +45,12 @@
   selection's own Escape listener skips a cancelled keydown, so in the shell
   Escape first closes an open picker and keeps the selection. A click inside a
   canvas frame fires no event in the shell's document. Since 2026-11-23 the
-  viewer clears the canvas selection on a forwarded Escape, which
-  `shellKeyDown` never hears.
+  viewer acts on a forwarded Escape, which `shellKeyDown` never hears. Since
+  2026-12-08 that Escape steps the canvas selection up one level, and it
+  clears the selection of an outermost component.
 - **Problem:** With the picker open, a click on an element in a canvas frame
-  leaves the picker open. Escape pressed in that frame then clears the canvas
-  selection, and the picker stays open. In the shell, the same Escape closes
+  leaves the picker open. Escape pressed in that frame then steps the canvas
+  selection up, and the picker stays open. In the shell, the same Escape closes
   the picker and keeps the selection.
 - **Screenshot:** A capture after the first check under **Evidence** showed
   the Tags panel still open below the search field, and Inspect's Selection
@@ -68,7 +70,7 @@
     then press Escape while focus is in the shell: the picker closes, and the
     Toolbar stays selected.
 - **Impact if no action:** A reader who opens the picker and then clicks into
-  a frame keeps an open picker over the canvas. Escape pressed there clears
+  a frame keeps an open picker over the canvas. Escape pressed there changes
   the selection instead of closing the picker.
 - **Root question:** How does the tag picker close when the reader works
   inside a canvas frame?
@@ -78,7 +80,7 @@
   - **B.** Let a forwarded Escape close an open picker first and keep the
     selection, as the shell's own Escape does. The shell's key bindings also
     hear the `mokly-shell-key` event through `listenForShellKeys`, and the
-    selection skips its clear while the picker is open. A test sends a
+    selection skips its step while the picker is open. A test sends a
     forwarded `escape` with the picker open and checks both results.
     Effort: Small.
   - **C.** Count a click into a canvas frame as an outside click, and also
@@ -87,7 +89,7 @@
     same-origin and cross-origin frames alike. B still covers a picker that
     stays open, such as after a move into a frame by Tab. Tests check that a
     click into a frame closes an open picker, and that a forwarded Escape
-    closes it before it clears the selection. Effort: Small.
+    closes it before it changes the selection. Effort: Small.
 - **Left out:** Reading clicks inside a cross-origin frame from the host,
   because the browser does not allow it. A new frame event for each click in
   a frame, because the shell's window already tells it when focus moves into

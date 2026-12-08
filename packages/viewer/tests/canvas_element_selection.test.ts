@@ -52,7 +52,12 @@ const map: ElementMapV1 = {
     [3, 0, 1, 2, null, null, null, 0],
   ],
 };
-const toolbar = { kind: "instance", frame, key: "toolbar" } as const;
+const toolbar = {
+  kind: "instance",
+  frame,
+  key: "toolbar",
+  copy: "r-0",
+} as const;
 const toolbarElement = { kind: "element", frame, element: 1 } as const;
 
 test("a ready click can select an entry element or an element held by the previously selected component", () => {
@@ -101,7 +106,7 @@ test("clicking a component's text in its parent keeps the selection, and a neste
     );
     assert.deepEqual(
       canvasClickSelection({ ...click, key: "action", element: 3 }),
-      { kind: "instance", frame, key: "action" },
+      { kind: "instance", frame, key: "action", copy: "r-2" },
       selected.kind,
     );
   }
@@ -140,7 +145,7 @@ test("an element selection clears on replacement, lost usage, a missing map, or 
   const ready: CanvasFrameState = {
     generation: 1,
     shown: true,
-    usage: new Set(["toolbar"]),
+    usage: new Map([["toolbar", ["r-0"]]]),
     elements: { kind: "ready", count: 4 },
   };
   const select = (selected: CanvasSelected) =>

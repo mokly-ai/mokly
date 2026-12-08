@@ -61,17 +61,26 @@ const fixtureMap: ElementMapV1 = {
   rows: [[0, 0, null, 0, null, 1, null, 2166136261]],
 };
 
+/**
+ * A viewer of the home screen whose frames mount through the test's mounts.
+ * `page` gives the screen's usage and map, and `tab` the tab that the
+ * right panel shows.
+ */
 export async function elementHost(
   t: TestContext,
   {
     mapStatus = 200,
     mounted = elementMount(),
     mobileMounted = elementMount(),
+    page = { usage, map: fixtureMap },
+    tab = "Changes",
     viewport = "desktop",
   }: {
     mapStatus?: number;
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
+    page?: { usage: MountedUsage; map: ElementMapV1 };
+    tab?: "Changes" | "Inspect";
     viewport?: "desktop" | "both";
   } = {},
 ) {
@@ -82,7 +91,7 @@ export async function elementHost(
   const index = rawIndexFixture();
   const details = rawDetailFixtures().current;
   const home = details[screenPath]!;
-  home.views = home.views.map((view) => ({ ...view, usage }));
+  home.views = home.views.map((view) => ({ ...view, usage: page.usage }));
   const screens = index.screens.find(({ path }) => path === screenPath)!;
   const view = screens.views.find(({ viewport }) => viewport === "desktop")!;
   const mobileView = screens.views.find(
@@ -118,7 +127,7 @@ export async function elementHost(
   const reads: string[] = [];
   const transport: ViewerTransport = async ({ url }) => {
     reads.push(url.pathname);
-    return atMapUrl(url.href, fixtureMap, mapStatus);
+    return atMapUrl(url.href, page.map, mapStatus);
   };
   const hovered: InstanceEvent[] = [];
   const clicked: InstanceEvent[] = [];
@@ -154,10 +163,13 @@ export async function elementHost(
   fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
   act(() => ref.current?.select({ viewport }));
   await act(flush);
+  if (tab === "Inspect") {
+    // Inspect reads the map of each frame that shows when the tab opens.
+    fireEvent.click(rendered.getByRole("tab", { name: "Inspect" }));
+    await act(flush);
+  }
   assert.equal(
-    rendered
-      .getByRole("tab", { name: "Changes" })
-      .getAttribute("aria-selected"),
+    rendered.getByRole("tab", { name: tab }).getAttribute("aria-selected"),
     "true",
   );
   return {

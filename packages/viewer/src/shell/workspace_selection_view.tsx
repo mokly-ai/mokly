@@ -25,10 +25,7 @@ import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { frameInstanceRef } from "./frame_instances.js";
-import {
-  useOptionalShellFrameRegistry,
-  type ShellFrameSession,
-} from "./frame_registry.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useInstanceBoxModel } from "./instance_box_model.js";
 import {
   pillDetails,
@@ -39,6 +36,7 @@ import { selectionOverlay } from "./selection_overlay.js";
 import { useShellStore } from "./store_context.js";
 import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 /** The nominal size of a frame, by its kind and its measured size. */
 function nominalSize(
@@ -82,7 +80,7 @@ export function useWorkspaceSelection({
   const reading = useInstanceBoxModel(
     registry,
     session,
-    selected?.kind === "instance" ? selected.key : undefined,
+    selected?.kind === "instance" ? selected : undefined,
   );
   const record = selectedInstanceRecord(selected, frames, previewViews);
   const name = record
@@ -169,9 +167,9 @@ export function useWorkspaceSelection({
           }}
         />
       ) : null,
-    selectLabel: (labelled: ShellFrameSession, key: string) => {
-      const frame = sessionFrame(picks.sessions, labelled);
-      if (frame) picks.selectInstance(frame, key, true);
+    selectLabel: (label: WorkspaceHighlightLabel) => {
+      const frame = sessionFrame(picks.sessions, label.session);
+      if (frame) picks.selectInstance(frame, label.key, true, label.copy);
     },
     set: {
       chosen: plan?.variantPath,

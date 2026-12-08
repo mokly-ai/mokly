@@ -101,7 +101,7 @@
     renders the whole shell. It moves by `history.pushState` and a `popstate`
     event, as `packages/viewer/tests/browser_history_state.test.tsx:62-68`
     does.
-  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
+  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:120`
     does not fit. It passes no initial details, and it creates its data
     source inside the call without returning it.
   - The viewer fixture has one page. `docs/protocol/fixtures/catalogue-v10.json`

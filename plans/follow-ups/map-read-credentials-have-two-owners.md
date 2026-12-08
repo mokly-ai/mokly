@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problems of the check of finding 155 of review round 2, with option D of that check. One of them, the untested override of the standalone shell, was outside the scope of that review.
-- **Location:** `packages/viewer/src/shell/store.tsx:182` (the store derives the mode from `context.embedded`). `packages/viewer/src/shell/frame_registry.tsx:164` (the default `same-origin` of the `credentials` prop) and lines 171-184 (the prop reaches the map reads). `packages/viewer/src/shell/frame_element_cache.ts:17` and lines 40-46 (the cache passes the mode on). `packages/viewer/src/catalogue/element_map_fetch.ts:20-35` (`fetchElementMap`, with its `credentials` parameter at line 23). `packages/viewer/src/standalone/shell.tsx:139-141` (the read environment of the standalone shell).
+- **Location:** `packages/viewer/src/shell/store.tsx:182` (the store derives the mode from `context.embedded`). `packages/viewer/src/shell/frame_registry.tsx:166` (the default `same-origin` of the `credentials` prop) and lines 173-186 (the prop reaches the map reads). `packages/viewer/src/shell/frame_element_cache.ts:17` and lines 40-46 (the cache passes the mode on). `packages/viewer/src/catalogue/element_map_fetch.ts:20-35` (`fetchElementMap`, with its `credentials` parameter at line 23). `packages/viewer/src/standalone/shell.tsx:139-141` (the read environment of the standalone shell).
 - **Reason:** Behaviour does not change, and the second owner costs the same to remove later.
 
 - **Source:** Review.
@@ -13,11 +13,11 @@
   - **Host transport:** the optional `transport` prop of `@mokly/viewer`. The viewer passes its own reads to it, and the host chooses their credentials.
 - **Background:**
   - The shell fetch rules say that an embedded viewer omits credentials on its own reads, and that the standalone shell sends `same-origin` credentials (`docs/protocol/mokly-shell-fences.md`, sections "Fetch And Fences" and "Host Transport"). The user chose `same-origin` for the standalone shell on 2026-11-12, for private preview proxies.
-  - The store passes `credentials={context.embedded ? "omit" : "same-origin"}` to the frame registry (`store.tsx:182`). The registry's prop has the default `same-origin` (`frame_registry.tsx:164`). The registry passes the mode to the map cache, and the cache passes it to `fetchElementMap`, which sets it on the read.
+  - The store passes `credentials={context.embedded ? "omit" : "same-origin"}` to the frame registry (`store.tsx:182`). The registry's prop has the default `same-origin` (`frame_registry.tsx:166`). The registry passes the mode to the map cache, and the cache passes it to `fetchElementMap`, which sets it on the read.
   - The read environment of the standalone shell wraps `win.fetch` and sets `credentials: "same-origin"` on every read (`standalone/shell.tsx:139-141`). So every standalone read of a comparison document, a previous version, or a map sends `same-origin`, whatever mode the caller asks for.
   - The store always passes a mode, so the registry's default never applies. `fetchJson` and the previous-version reads ask for `omit` and leave the mode to the fetch of the caller (`packages/viewer/src/catalogue/sources.ts:76`).
 - **Problem:**
-  - The `same-origin` values at `store.tsx:182` and `frame_registry.tsx:164` decide no read. Only the embedded `omit` takes effect, so the map reads have two owners of one rule.
+  - The `same-origin` values at `store.tsx:182` and `frame_registry.tsx:166` decide no read. Only the embedded `omit` takes effect, so the map reads have two owners of one rule.
   - No Node test pins the override of the standalone shell. With the override removed, all 968 viewer Node tests still passed at review time. This part predates pull request #732.
 - **Impact if no action:** A reader of the store takes it as the owner of the standalone mode, and a change there has no effect. A change of the standalone read environment can drop `same-origin` from every standalone read with no test failing.
 - **Root question:** Which one place decides the credentials of the viewer's own reads, and which test pins it for each host?
@@ -34,5 +34,6 @@
   - `plans/follow-ups/viewer-credential-rule.md`: the same rule. Its **Background** cites `store.tsx:182`, which D removes, and its option A describes the standalone `same-origin` rule that D keeps in the read environment. Update its pointer in the change that applies D.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same file. D updates the `store.tsx:182` pointer of `viewer-credential-rule.md`, and option A there updates the README pointers of that item. One change can do both.
   - `plans/follow-ups/transport-test-per-read-kind.md`: the same class of test. Its option B, a table typed by read kind for the cloud transport, is the cloud twin of the left-out C here. One answer can cover both.
+  - `plans/follow-ups/serve-map-404-outlives-undo.md`: the same registry. Both items cite the registry of `packages/viewer/src/shell/frame_registry.tsx:173-188` and `packages/viewer/src/shell/frame_element_cache.ts`. D here removes the `credentials` prop, one of the inputs of the registry memo that that item names as the only reset of the map cache.
 - **Recommendation:** D. One place decides each host's mode, and the new test pins it, with no change of behaviour.
 - **Action:** fix after merge, apply D, because behaviour does not change and the removal costs the same later.

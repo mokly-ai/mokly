@@ -247,13 +247,15 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol: `follow-up-protocol-pointers-by-section.md` asks the user
+    for the class rule, its option G, so this item proposes no other wider
+    fix.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None in this item, because
+  `follow-up-protocol-pointers-by-section.md` asks the user for the class
+  rule, its option G.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
@@ -281,11 +283,12 @@
     it re-anchors the line pointers that later changes moved in another open
     item, the item of the confined PostCSS inputs.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
-    the same class, for line pointers into protocol pages. That item asks the
-    user for a rule of the shared skills. Under it, an item points to each
-    protocol rule with a section link and the opening words of the rule. This
-    item proposes no rule for code pointers, because the `documentation`
-    skill holds the wider rule. One branch can fix the code pointers here and
+    the same class, for line pointers into protocol pages and into code. That
+    item asks the user for a rule of the shared skills. Under it, an item
+    points to each protocol rule with a section link and the opening words of
+    the rule. That item now also holds G for code pointers: an item names code
+    by path and symbol with no line number, which conflicts with B here. This
+    item proposes no rule of its own. One branch can fix the code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and

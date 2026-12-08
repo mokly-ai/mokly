@@ -27,12 +27,12 @@
 - **Options:**
   - **A.** Re-anchor each pointer above at the fixing branch's commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as the `onCreateProject` example above does. A reader then finds a moved target by its name. Cost: the lines can still drift. Effort: Small.
-- **Left out:** A rule in the shared skills for anchors, because `follow-up-protocol-pointers-by-section.md` already asks the user for one. A check that each cited line exists, because a moved line usually still exists.
-- **Wider fix:** None, because the shared `documentation` skill already holds the rule for this class.
+- **Left out:** A rule in the shared skills for anchors, because `follow-up-protocol-pointers-by-section.md` already asks the user for the class rule, its option G. A check that each cited line exists, because a moved line usually still exists.
+- **Wider fix:** None in this item, because `follow-up-protocol-pointers-by-section.md` asks the user for the class rule, its option G.
 - **Previous examples:** Commit `a41725b48` corrected the install-step lines in `install-step-back-opens-new-workspace.md`. `folder-evidence-line-pointers.md` and its history list earlier cases.
 - **Related:**
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the same class and the same fix for other items. One branch can fix both.
-  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for protocol pointers, such as the one into `product-accounts-and-roles.md` above. Its answer can change how that one is written.
+  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for protocol pointers, such as the one into `product-accounts-and-roles.md` above, and it also asks for the code rule of its option G, which names code by path and symbol with no line number. Its answer can change how that one is written, and G conflicts with B here.
   - `plans/follow-ups/vite-items-stale-facts.md`: the same class and fix.
 - **Recommendation:** B. It fixes every pointer above at the cost of A and keeps each easy to find after the next move.
 - **Action:** fix after merge, apply B, because the review found it after both fix rounds of that branch.
