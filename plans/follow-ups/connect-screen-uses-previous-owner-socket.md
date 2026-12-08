@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 302.
-- **Location:** `crates/mkc-api/src/connect/link/screen.rs:17` and `:45`, `crates/mkc-api/src/connect/link/check.rs:53` and `:69`, `crates/mkc-api/src/connect/link/task.rs:80-83`, `crates/mkc-api/src/connect/link/registry.rs:110-115`, `crates/mkc-api/src/application_server.rs:46`, and `crates/mkc-api/src/application_composition.rs:172`.
+- **Location:** `crates/mkc-api/src/connect/link/screen.rs:17` and `:45`, `crates/mkc-api/src/connect/link/check.rs:53` and `:69`, `crates/mkc-api/src/connect/link/task.rs:80-83`, `crates/mkc-api/src/connect/link/registry.rs:110-115`, `crates/mkc-api/src/application_server.rs:46`, and `crates/mkc-api/src/application_composition.rs:173`.
 - **Reason:** A Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` until the agents panel adds its session host.
 - **Category:** Product bug.
 
@@ -17,14 +17,14 @@
   - A branch sandbox runs `mokly connect`, which holds one link socket to an API replica. The replica that accepts the socket writes its socket claim to the link row in Postgres and adds the socket to its registry.
   - `screen` sends one screen request to the serve of a link. It uses the socket in the registry of its own replica when there is one, at `screen.rs:17`. Else it reads the replica that the link row names and sends the request to the internal screen route of that replica.
   - The internal screen route uses only the registry of its own replica, in `screen_local` at `screen.rs:45`.
-  - The machine dials a new socket only after its previous socket ended on its side, at `crates/mokly-cli/src/connect/link.rs:46`. So after a move, the socket on the previous replica cannot return data.
+  - The machine dials a new socket only after its previous socket ended on its side, at `crates/mokly-cli/src/connect/link.rs:48`. So after a move, the socket on the previous replica cannot return data.
   - The previous replica learns of the move only at the next run of the link's own check, up to 30 seconds later, at `check.rs:53`.
   - The heartbeat deadline of a socket is 60 seconds after its last activity. `PONG_TIMEOUT` sets the 60 seconds, at `crates/mokly-link/src/limits.rs:24`. A close request keeps the current deadline, and later activity does not move it, at `crates/mokly-link/src/socket/lifecycle.rs:56-69` and `:89-97`.
   - `send` of the host link does not refuse a request after a close request, at `crates/mokly-link/src/host/link.rs:73-83`. So a closing socket whose machine is gone ends up to 60 seconds after its last activity, and it takes screen requests until then.
   - The socket task removes the registry entry only after the socket ends, at `task.rs:80-83`. It keeps its admission slot until the task ends, after the release of its claim, as the section "Limits" of the connected-machines page requires.
   - The store already uses the socket claim to stop a replaced socket from writing status or releasing the new socket, through `claimed_link` at `crates/mkc-store-pg/src/connect_socket.rs:37`.
   - A Postgres trigger sends a `connect-link` notice for each change of a link, a change of its replica included. Each replica receives the notices through `subscribe` of its live relay, at `crates/mkc-live-interface/src/relay.rs:85`, with a gap event after a reconnect.
-  - The API starts its live relay at serve time, in `LiveComposition::start` at `crates/mkc-api/src/live/handler.rs:49-57`, which `application_server.rs:46` calls. The link listener is built earlier, at `crates/mkc-api/src/application_composition.rs:172`, so it has no relay today.
+  - The API starts its live relay at serve time, in `LiveComposition::start` at `crates/mkc-api/src/live/handler.rs:49-57`, which `application_server.rs:46` calls. The link listener is built earlier, at `crates/mkc-api/src/application_composition.rs:173`, so it has no relay today.
   - No production code calls `screen` yet. The session host of the agents panel will be its first caller.
 - **Problem:**
   - Both screen entry points take a socket from the registry without a check of its claim. After a move, the previous replica keeps the earlier socket until its next check. A screen request there waits on that dead socket and then fails, while the current socket could answer.

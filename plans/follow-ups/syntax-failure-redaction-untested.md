@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
 - **Location:**
   - The tests: `crates/mokly-cli/src/_tests_/output_tests.rs`, with `failures_are_plain_or_rich_with_redaction_before_width_bounds` and `short_secrets_never_change_codes_or_fixed_error_copy`.
-  - The code under test: `Style::failure` at `crates/mokly-cli/src/output.rs:71-128`, `Failure::Syntax` and `syntax_detail` in `crates/mokly-cli/src/errors.rs`, the parser `parse` at `crates/mokly-cli/src/parsing.rs:38`, which returns `Failure::Syntax` at `:152`, and `Redactor::safe` in `crates/mokly-cli/src/redaction.rs`.
+  - The code under test: `Style::failure` at `crates/mokly-cli/src/output.rs:71-127`, `Failure::Syntax` and `syntax_detail` in `crates/mokly-cli/src/errors.rs`, the parser `parse` at `crates/mokly-cli/src/parsing.rs:38`, which returns `Failure::Syntax` at `:152`, and `Redactor::safe` in `crates/mokly-cli/src/redaction.rs`.
   - The rules: the section "Token Exposure" of `docs/protocol/mokly-upload.md`, and the rule that each error line escapes its control characters in `docs/protocol/mokly-terminal-errors.md:57-58`.
 - **Reason:** No test covered the syntax text on `origin/main` either, so the review of the Mokly connect plan put the gap outside its scope.
 

@@ -7,7 +7,7 @@
   - The shared `rust` skill of `Firna-AI/skills`. Its `references/files-and-modules.md` holds the module rules for Rust crates, with the visibility rule in its section "Visibility and modules". It has no rule against a copy of a rule of another crate.
   - The repository rules of `AGENTS.md`, under "Repository rules".
   - The repository suite of the gate, whose commands are in `xtask/src/check/commands.rs`.
-  - The two cases that raised the item, which the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn` removes: the SemVer grammar in `crates/mokly-link/src/wire/semver.rs` and `crates/mokly-model/src/output/semver.rs`, and the `Retry-After` reader `retry_after` in `crates/mokly-link/src/machine/dial.rs:198-205` and `crates/mokly-cli/src/connect/exchange.rs:164-171`.
+  - The two cases that raised the item, which the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn` removes. The SemVer grammar had a copy in `crates/mokly-link/src/wire/semver.rs`. Its one home is now `mokly_version` in `crates/mokly-model/src/output/semver.rs`. The `Retry-After` reader `retry_after` had copies in `crates/mokly-link/src/machine/dial.rs` and `crates/mokly-cli/src/connect/exchange.rs`. Its one home is now `crates/mokly-link/src/machine/retry.rs`.
 - **Reason:** The options change the shared skills of every repository, add a repository rule, or add a gate, and they trade cost against reach with no clear winner.
 
 - **Terms:**
