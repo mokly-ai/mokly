@@ -2318,7 +2318,7 @@ folder run in the graph of the first part with one until Milestone 10.
 - [x] Test: two parts that name two folders give each part's stories the
       preview of their own folder, in `tests/sidecar_storybook_folders.test.ts`.
       Break: a story gets the preview of the other part.
-- [ ] Update the field tables of `docs/guides/authoring/config.md`: the root
+- [x] Update the field tables of `docs/guides/authoring/config.md`: the root
       table loses `storybook`, and the part and top-level tables gain it.
 - [x] Run `cargo xtask mokly-fixtures`, and commit its output.
 - [x] Update the README of `crates/mokly-catalogue`.

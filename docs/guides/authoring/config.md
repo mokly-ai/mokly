@@ -34,13 +34,12 @@ module. Mokly can also run Storybook's `main.*` to select source files.
 
 A root selects authored files and determines their path prefix.
 
-| Field         | Purpose                                                                            |
-| ------------- | ---------------------------------------------------------------------------------- |
-| `dir`         | Select a source directory relative to the base folder.                             |
-| `files`       | Select files with globs relative to `dir`. This field requires `dir`.              |
-| `path`        | Add a prefix to the derived catalogue paths.                                       |
-| `transparent` | Remove named directories from derived paths.                                       |
-| `storybook`   | Set a Storybook folder relative to the base folder, and an optional published URL. |
+| Field         | Purpose                                                               |
+| ------------- | --------------------------------------------------------------------- |
+| `dir`         | Select a source directory relative to the base folder.                |
+| `files`       | Select files with globs relative to `dir`. This field requires `dir`. |
+| `path`        | Add a prefix to the derived catalogue paths.                          |
+| `transparent` | Remove named directories from derived paths.                          |
 
 The default root is `specs`. Default patterns include mockup modules,
 Storybook stories, HTML screens, HTML components, HTML pages, YAML use cases,
@@ -52,22 +51,43 @@ Mokly rejects a file that matches more than one configured root. Keep product
 helpers outside the entry patterns unless they export a definition. Imported
 helpers remain watched and protected source inputs.
 
-Set `storybook` to a folder path or an object. The object requires `config`
-and accepts an optional `url` for the published Storybook. For folder setup
-and preview file order, see
-[Choose a Storybook folder](/docs/authoring/storybook/#choose-a-storybook-folder).
+## Storybook folder
 
+`storybook` names the Storybook folder of a part. In a flat configuration, set
+it at the top level. In a configuration with `parts`, set it in each part.
+A part has at most one Storybook folder.
+
+Set `storybook` to a folder path or an object. The path is relative to the
+part's base folder. The object requires `config`, which holds the path, and
+accepts an optional `url` for the published Storybook.
+
+```json
+{
+  "storybook": {
+    "config": ".storybook",
+    "url": "https://storybook.example.com/"
+  }
+}
+```
+
+Without `storybook`, a part uses `.storybook` in its base folder when that
+folder exists. Mokly does not look for `.storybook` in parent folders.
+
+For preview file order, see
+[Choose a Storybook folder](/docs/authoring/storybook/#choose-a-storybook-folder).
 For URL setup and link behavior, see
 [Link to your published Storybook](/docs/authoring/storybook/#link-to-your-published-storybook).
 
 ### Read stories from `main.*`
 
-Set `storybook` and omit `dir` to use the `stories` list in the folder's
-`main.*`.
+Set `storybook` and omit `dir` from a root to use the `stories` list in the
+folder's `main.*`. A root without `dir` needs a part that sets `storybook`.
+The default `.storybook` folder is not enough.
 
 ```json
 {
-  "roots": [{ "storybook": ".storybook" }]
+  "storybook": ".storybook",
+  "roots": [{}]
 }
 ```
 
@@ -233,6 +253,7 @@ The configuration declares no output directory and no build recipe.
 | `repoRoot`                  | Repository root; the configuration directory is the default                                    |
 | `colorSchemes`              | A unique set that includes `light`; the default is light only                                  |
 | `stylesheets`               | Ordered route rules with shared and scheme-specific CSS, in a flat configuration               |
+| `storybook`                 | The Storybook folder and an optional published URL, in a flat configuration                    |
 | `renderer`                  | A local module that wraps React renders with product providers, in a flat configuration        |
 | `postcss`                   | A local module that supplies consumer PostCSS plugins, in a flat configuration                 |
 | `compiler`                  | `"mokly"`, the default, or `"vite"` to compile with the project's Vite setup                   |
@@ -243,7 +264,7 @@ The configuration declares no output directory and no build recipe.
 | `watch`                     | Additional watch rules and the debounce interval                                               |
 
 A configuration sets `parts` or the flat fields `roots`, `renderer`,
-`postcss`, and `stylesheets`, not both.
+`postcss`, `stylesheets`, and `storybook`, not both.
 
 `compiler` also accepts an object with a required `name`. Only `"vite"`
 accepts `config`, which names an optional Vite file:
@@ -280,13 +301,14 @@ level and apply to every part.
 }
 ```
 
-| Field         | Meaning                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `dir`         | The base folder of the part, relative to the configuration file; the configuration's directory is the default |
-| `roots`       | The source roots of the part; the default is `specs` in the base folder                                       |
-| `renderer`    | A local module that wraps the React renders of the part's entries                                             |
-| `postcss`     | A local module that supplies consumer PostCSS plugins for the part                                            |
-| `stylesheets` | Ordered route rules for the documents of the part's entries                                                   |
+| Field         | Meaning                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `dir`         | The base folder of the part, relative to the configuration file; the configuration's directory is the default  |
+| `roots`       | The source roots of the part; the default is `specs` in the base folder                                        |
+| `renderer`    | A local module that wraps the React renders of the part's entries                                              |
+| `postcss`     | A local module that supplies consumer PostCSS plugins for the part                                             |
+| `stylesheets` | Ordered route rules for the documents of the part's entries                                                    |
+| `storybook`   | The Storybook folder of the part and an optional published URL; the default is `.storybook` in the base folder |
 
 The paths of a part resolve from its base folder. In a flat configuration, the
 base folder is the configuration's directory. `repoRoot`, `parts[].dir`,
