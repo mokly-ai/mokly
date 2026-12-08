@@ -209,8 +209,9 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Viewer Frame Adapter](./mokly-frame-adapter.md)
 - [Viewer Markers And Multi-Instance Highlights](./mokly-viewer-markers.md)
 - [Viewer Preview Palette](./mokly-viewer-palette-preview.md)
-- [Viewer Selection, Events And Shell State](./mokly-viewer-selection.md)
+- [Viewer Selection, Events And Imperative Use](./mokly-viewer-selection.md)
 - [Viewer Semantic Palette](./mokly-viewer-palette.md)
+- [Viewer Shell Tree And State](./mokly-viewer-shell-state.md)
 
 ## Design Mockups
 

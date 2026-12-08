@@ -8,8 +8,8 @@
   - `packages/ui/src/highlight-label/highlight-label.tsx:124` (`interactive`), `:137` (`pointerEvents`), and `:155-159`, where a label with `interactive={false}` draws a `span`.
   - `packages/viewer/src/viewer/inspection_element_highlight.tsx:123-130`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx:128`: the workspace's labels that only draw, which pass `pointerEvents: "none"`.
-  - `packages/ui/README.md:419-422`: the sentence on `HighlightLabel`.
-  - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 102-107: the element highlight rule.
+  - `packages/ui/README.md:421-424`: the sentence on `HighlightLabel`.
+  - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 117-122: the element highlight rule.
 - **Reason:** The labels of a host's element highlight took the pointer before the branch that found this, and that branch kept the rules of a host's features as they were.
 
 - **Source:** Implementation.

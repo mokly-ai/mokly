@@ -1,7 +1,7 @@
 # Active Catalogue Visibility
 
-This continues the [selection contract](./mokly-viewer-selection.md), whose
-[shell state](./mokly-viewer-selection.md#shell-tree-and-state) derives the
+This continues the [selection contract](./mokly-viewer-selection.md). The
+[shell state](./mokly-viewer-shell-state.md#shell-tree-and-state) derives the
 route from the URL. It defines how the catalogue shows the active row after
 each route change. The [catalogue navigation contract](./mokly-navigation.md)
 defines the links that change the route.
@@ -42,14 +42,14 @@ navigated destination stays open so the active row stays visible.
 
 Enhanced navigation preserves the selected viewport and colour scheme, and it
 selects the right panel's tab under the
-[panel rule](./mokly-viewer-selection.md#shell-tree-and-state). Filters and
+[panel rule](./mokly-viewer-shell-state.md#shell-tree-and-state). Filters and
 search stay unchanged when the destination is already visible. Destination
 queries for the view axes and removed-entry snapshots follow the
 [shell destination contract](./mokly-shell-destinations.md).
 
 ## Related Docs
 
-- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer selection, events and imperative use](./mokly-viewer-selection.md)
 - [Catalogue navigation](./mokly-navigation.md)
 - [Variant navigation](./mokly-variant-navigation.md)
 - [Navigation disclosure persistence](./mokly-disclosure-persistence.md)

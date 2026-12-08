@@ -14,7 +14,7 @@
 - **Background:**
   - The markers page says that `highlightInstances` rejects any mismatch with the frame adapter's `missing-instance` error and leaves the prior highlight unchanged (`docs/protocol/mokly-viewer-markers.md:125-129`).
   - The element references page says that a reference whose frame or key does not match makes a highlight or a scroll reject with `missing-instance`, "as for an absent instance key" (`docs/protocol/mokly-element-references.md:29-33`).
-  - The selection page says that obsolete promises reject with `disposed` (`docs/protocol/mokly-viewer-selection.md:157-158`).
+  - The selection page says that obsolete promises reject with `disposed` (`docs/protocol/mokly-viewer-selection.md:161-162`).
   - `highlightInstances` and `scrollToInstance` pass each error to the failure report, and they reject with its plain `Error`, "This instance is unavailable in the current view." The element methods reject with the `FrameError` and its code.
 - **Problem:** For an absent instance key, both instance methods reject with a plain `Error` with no `code`. A run at review time confirmed it for both methods, and the code before pull request #732 did the same. Two contract pages say `missing-instance`.
 - **Impact if no action:** A host that follows the contract and reads `error.code` cannot tell a stale instance reference, such as a comment on a removed component, from another failure. The two element pages that point at the instance rule then describe a rule that the instance methods do not keep.

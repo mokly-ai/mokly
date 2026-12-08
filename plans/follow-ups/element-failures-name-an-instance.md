@@ -12,10 +12,16 @@
   - **Element operation:** a host call that works on referenced elements: `highlightElements`, `scrollToElement`, or `startPick("element")`.
   - **`onError`:** the host callback that receives one product-safe message for a failure of the viewer, with a code such as `frame`.
 - **Background:**
-  - The selection contract says that an async failure rejects the handle promise and emits one product-safe `onError` without private paths (`docs/protocol/mokly-viewer-selection.md:159-161`). No protocol page states the words of the message.
+  - The selection contract says that an async failure rejects the handle promise and emits one product-safe `onError` without private paths (`docs/protocol/mokly-viewer-selection.md:163-165`). No protocol page states the words of the message.
   - `viewerFailures` picks the message from the code and the error. For the code `frame`, without another known case, the message is "This instance is unavailable in the current view." (`failures.ts:40`).
   - The element operations report their failures through `reportElement`, which calls the same report with the code `frame` (`host_bridge.tsx:102-108`). So the failures of `highlightElements`, `scrollToElement`, and an element pick get the instance message. A failed element pick that was already active reports through `reportElement` too (`host_bridge_handle.ts:126-130`). A shown element highlight reports its measurement error through `reportFrameError`, which calls the report with the code `frame` directly (`host_bridge.tsx:164-170`).
   - The browser test "frame failures end picking once and reject one handle with one safe error" checks the instance message for an instance pick (`tests/browser/viewer_async.spec.ts:280-285`).
+  - On 2026-12-05 Cal set the process for the rest of the element inspection plan. He answers only these questions:
+    - A new gate, rejection, or stricter validation.
+    - A change of a stored format or a frame message.
+    - A reversal of one of his decisions.
+    - A new rule for hosts.
+  - The agent settles each other question as a design call. A finding that is not a defect of a milestone's own changes goes into a follow-up item, which does not ask Cal before a branch takes it. A change of the copy of a message is none of Cal's questions.
 - **Problem:** A failed element operation reports a message that names an instance, although the host asked for an element.
 - **Impact if no action:** A host that shows the message tells its reader that an instance is unavailable after an element request failed.
 - **Root question:** Which message does `onError` give for a failed element operation?
@@ -33,5 +39,6 @@
   - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same report. A failed second boundary read of an element highlight reports a `frame` error through `reportFrameError`, and option D there adds a rejection through `reportElement`. Both give the message that A here changes. Neither answer depends on the other.
   - [scroll-to-instance-rejection-follows-pick.md](./scroll-to-instance-rejection-follows-pick.md): options that conflict. A here gives element failures their own message, and the end of an element pick reports first, so `scrollToInstance` then rejects with the element message during an element pick. Its option C chooses the rejection by the kind of the call. Build both in one change.
   - [instance-call-rejections-lack-missing-instance.md](./instance-call-rejections-lack-missing-instance.md): the same file, `packages/viewer/src/host/failures.ts`. That item makes instance methods reject an absent key with the `missing-instance` `FrameError`. Neither item waits for the other.
+  - `plans/follow-ups/element-limit-failure-spreads-to-shared-reads.md`: the same report and the same source. The spread error there reaches `reportFrameError` (`packages/viewer/src/viewer/host_bridge.tsx:164-170`), which reports the instance message that A here changes. Both items come from the check of finding 46 of review round 1 of pull request #732. Neither answer depends on the other.
 - **Recommendation:** A. It names the target that the host asked for, and it keeps the shipped instance message.
 - **Action:** fix after merge, apply A, because the defect is wording only, and copy is not one of Cal's questions under the process of 2026-12-05.

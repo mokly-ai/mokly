@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. A highlight does not end an active instance pick yet. [Milestone 33 of the element inspection plan](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) ends it with `cancelled`.
 
 ## Purpose And Boundary
 
@@ -133,7 +133,9 @@ single-reference sugar over this operation; `highlightInstance(null)` also
 clears. The package masks, outlines, catalogue labels and accessible instance
 lists of a single highlight are reused, and label text remains `Component · id`.
 
-Picking temporarily owns the same presentation. Frame replacement, picking,
+Picking temporarily owns the same presentation. A highlight that takes the
+presentation from an active pick ends the pick once with
+`reason: "cancelled"`. Frame replacement, picking,
 evidence changes and superseded async work follow the main
 [viewer lifecycle](./mokly-viewer-selection.md#selection-events-and-imperative-use). If
 ready evidence or any referenced key disappears, every mask and label in the

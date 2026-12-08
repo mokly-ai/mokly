@@ -83,7 +83,7 @@ the frames that they do not compare.
 - A change of a viewport toggle sets `viewport` to the viewport that stays on,
   or to Both while both are on, as one selection change. A controlled host
   receives it as a proposal, and the standalone shell writes it to its
-  [address](./mokly-viewer-selection.md#shell-tree-and-state).
+  [address](./mokly-viewer-shell-state.md#shell-tree-and-state).
 - The scheme toggles are view state of the shell, apart from the selection, as
   the zoom is. In-shell navigation keeps them, and a full page load turns both
   on.

@@ -15,8 +15,8 @@
 - **Background:**
   - When the frame of a shown element highlight fails a later runtime check, the layer calls `onUnavailable` (`inspection_element_highlight.tsx:74-78`). The bridge passes `clearElementHighlight` there, which calls `clearInspection` only when the shown presentation is an element highlight and no call is pending (`host_bridge.tsx:157-163`).
   - While the check fails, the layer hides its masks and labels with a render guard (`inspection_element_highlight.tsx:89-90`), but the presentation stays.
-  - A rejected `highlightElements` call changes nothing, so the old presentation stays after it (`docs/protocol/mokly-viewer-element-host-features.md:111-115`).
-  - The element host features page says that element highlights follow the lifecycle of their instance forms (lines 116-117). The markers page says that every mask and label of a highlight clears when ready evidence disappears (`docs/protocol/mokly-viewer-markers.md:139-141`).
+  - A rejected `highlightElements` call changes nothing, so the old presentation stays after it (`docs/protocol/mokly-viewer-element-host-features.md:126-130`).
+  - The element host features page says that element highlights follow the lifecycle of their instance forms (lines 131-132). The markers page says that every mask and label of a highlight clears when ready evidence disappears (`docs/protocol/mokly-viewer-markers.md:141-143`).
 - **Problem:** Take these steps. Show an element highlight on frame F. Start a second `highlightElements` call and hold it. Make F fail its runtime check. Make the second call reject. Then let a later check of F pass. The old highlight draws again, because the clear was skipped while the second call was pending. A run at review time showed this.
 - **Impact if no action:** A highlight that the viewer dropped for a page that no longer matched its map comes back, with no call of the host. A host that drew a comment pin for that highlight cannot tell that the element changed.
 - **Root question:** How does a shown element highlight clear for good when its frame fails a runtime check while another highlight call is pending?
@@ -30,5 +30,6 @@
 - **Related:**
   - `plans/follow-ups/element-highlight-clears-at-measurement-error.md`: the same clear path, `clearElementHighlight` and `reportFrameError`. That item changes what a measurement error clears. Do both in one change, or keep the pending rule of A here in its fix.
   - `plans/follow-ups/element-host-fixture-teardown-kills-test.md`: the same case. A test that ended in the state above had its Node process killed in teardown. The test of A here needs that fixture to tear down.
+  - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the same highlight state. Option C here, one lifecycle owner for both highlight forms, rewrites the highlight state of the bridge, which option B there also changes. If both are chosen, build them as one owner.
 - **Recommendation:** A. It keeps the "a rejected call changes nothing" rule for the call, and it clears the old highlight for good with a small change. C best protects the codebase. C is not applied or split off here, because it is Large and belongs in one change with the owners that those two items plan.
 - **Action:** fix after merge, apply A, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

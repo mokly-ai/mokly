@@ -1,5 +1,7 @@
 # @mokly/ui
 
+Status: `CanvasView` still carries `fitted` and the optional `movedBy`. [Milestone 33 of the element inspection plan](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) replaces them with `placedBy`.
+
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
@@ -267,9 +269,9 @@ the stage's centre, for a wheel or a pinch over the host's chrome, and
 section by a distance as the reader, as a drag does, such as for the plain
 wheel that a frame forwards; a third argument, `"host"`, moves it as the host
 instead, such as to show a selection above a sheet. A `CanvasView` says with
-`fitted` whether Fit placed it, and an unfitted view carries `movedBy:
-"host"` where the host's move ended the fit; a view that the reader moved,
-also with a zoom, has no `movedBy`. A host's move of the reader's view keeps
+`placedBy` who placed it: `"fit"` for Fit, `"reader"` for a pan or a zoom of
+the reader, and `"host"` where the host's move ended the fit. A host's move of
+the reader's view keeps
 it the reader's, and a reader's move of the host's view makes it the
 reader's. The host listens for the keys where
 they belong, such as on a whole document or on one root, and a later control,

@@ -159,7 +159,7 @@ that frame too.
 
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
 - [Instance copies](./mokly-viewer-instance-copies.md)
-- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer selection, events and imperative use](./mokly-viewer-selection.md)
 - [Component pages and screen inspection](./mokly-component-explorer.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame box model](./mokly-frame-box-model.md)

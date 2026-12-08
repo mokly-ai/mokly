@@ -34,6 +34,9 @@
     `mount` callback instead of one animation frame. Every assertion stayed.
     The test then passed 20 of 20 repetitions, but it no longer covers this
     order.
+  - `0989c26d` and `881a566e` are commits of the branch of PR #224. The pull
+    request merged as the squash commit `f93afceaa`, so this repository does
+    not hold them.
 - **Problem:** A host can call `startPick()` and then `cancelPick()` after it
   renders a new `frameAdapter` and before React installs it. In 11 of 20
   runs of `tests/browser/viewer_async.spec.ts` at `0989c26d`, the
@@ -69,6 +72,16 @@
     `packages/viewer/src/viewer/picking.ts` and the same `startPick` call at
     `packages/viewer/src/viewer/host_bridge_handle.ts:106`. Option C here and
     option E of that item each make one owner of the pick lifecycle.
+  - `plans/follow-ups/pick-end-at-another-claim.md`: the same wider fix. Its
+    wider fix is one owner of the pick lifecycle for both targets, as option C
+    here makes one owner that settles every pick. Cal chose its option B on
+    2026-12-08, and Milestone 33 of `plans/element-inspection.md` builds it.
+    Neither answer depends on the other.
+  - `plans/follow-ups/browser-evaluate-promise-collected.md`: the same
+    failure text from another cause. That item records "Promise was
+    collected" for page work of the browser specs that Chromium can drop, and
+    the pick promise here that never settles gives the same text. Neither
+    answer depends on the other.
 - **Recommendation:** C. It follows the rule that a frame
   replacement ends host picking, for every order of events.
 - **Action:** fix after merge, apply C, because an unsettled

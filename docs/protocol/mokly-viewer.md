@@ -235,7 +235,7 @@ stage scroll container.
 
 ## Shell Tree And State
 
-The [viewer selection contract](./mokly-viewer-selection.md#shell-tree-and-state)
+The [viewer shell state contract](./mokly-viewer-shell-state.md#shell-tree-and-state)
 defines the shell tree and its state.
 
 ## Host Independence
