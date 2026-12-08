@@ -61,6 +61,7 @@ pub(super) fn params(source_root: &str) -> Bundle {
         entry_files: vec![format!("{source_root}-entries")],
         parts: vec![BundlePart {
             renderer: Some("renderer.tsx".into()),
+            storybook: None,
         }],
         file_parts: Default::default(),
         stories_files: Vec::new(),
@@ -86,6 +87,7 @@ pub(super) fn params_at(root: &str) -> Bundle {
         entry_files: vec![format!("{root}/specs/entries")],
         parts: vec![BundlePart {
             renderer: Some("renderer.tsx".into()),
+            storybook: None,
         }],
         file_parts: Default::default(),
         stories_files: Vec::new(),
@@ -152,6 +154,7 @@ pub(super) fn cache_params(root: &str, namespace: &str) -> Bundle {
         entry_files: vec!["specs/entries".into()],
         parts: vec![BundlePart {
             renderer: Some("renderer.tsx".into()),
+            storybook: None,
         }],
         file_parts: Default::default(),
         stories_files: Vec::new(),

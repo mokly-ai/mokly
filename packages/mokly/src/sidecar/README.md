@@ -136,7 +136,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `handleRenderer` gives.
 - [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
   `rendererFiles`, the renderer module of each part once, in part order,
-  `partRenderers`, the renderer modules of the parts of a list of files, and
+  `graphRenderers`, the renderer modules that a Vite folder graph runs, and
   `handleRenderer`. On both compile paths, `handleRenderer` gives a screen or
   component render the renderer of the part of the module that its handle
   names, from the exports of the graph of that module.
@@ -772,8 +772,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   virtual entry then holds only the preview of its own folder. With one
   folder or none, the one graph imports the renderer of each part. With
   several folders, each folder graph defers the renderer of each part whose
-  entry modules or stories files compile in it, which `partRenderers` gives,
-  also when the graph has no entry module.
+  entry modules or stories files compile in it, which `graphRenderers` gives,
+  also when the graph has no entry module. The renderer of a part without
+  such files goes to the graph of the Storybook folder of the part, or to the
+  first graph when that folder does not exist.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:

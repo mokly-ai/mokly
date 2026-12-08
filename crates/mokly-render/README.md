@@ -43,8 +43,11 @@ Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
 one location before the diagnostic code. Bundle requests list the parts, each
 with the renderer that `ResolvedModules::renderers` gives it, the resolved
-repository-relative path under which the module graph names it, and they give
-each entry module and stories file its part. Render input keys and stylesheet
+repository-relative path under which the module graph names it, and with the
+effective Storybook folder of the part. They give each entry module and
+stories file its part. The render environment leaves out the folder of a
+part, which reaches the keys through the folder graph and the selected
+preview of each entry. Render input keys and stylesheet
 roots use the same form of the renderer that `ResolvedConfig::renderer` gives,
 the renderer of the first part that names one. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.

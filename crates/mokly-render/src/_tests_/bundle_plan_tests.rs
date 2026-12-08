@@ -111,6 +111,7 @@ fn plan_records_match_resolution_settings_and_require_current_evidence() {
             Bundle {
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
+                    storybook: None,
                 }],
                 file_parts: BTreeMap::from([("entry.ts".into(), 0)]),
                 ..original.clone()

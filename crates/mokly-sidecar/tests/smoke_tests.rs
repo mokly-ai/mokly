@@ -87,6 +87,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                 ],
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
+                    storybook: None,
                 }],
                 stories_files: vec!["button.stories.tsx".into()],
                 file_parts: BTreeMap::from([

@@ -37,6 +37,8 @@ pub(crate) struct RenderEnvironment {
 /// Every bundle setting except the source root, the entry lists, and the evaluation.
 #[derive(Serialize)]
 struct Settings {
+    /// The renderer of each part. The Storybook folder of a part reaches the
+    /// keys through the folder graph and the selected preview of each entry.
     parts: Vec<BundlePart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     instance_name_props: Option<Vec<String>>,
@@ -191,6 +193,7 @@ fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_
             .iter()
             .map(|part| BundlePart {
                 renderer: part.renderer.as_deref().map(|path| paths.map(path)),
+                storybook: None,
             })
             .collect(),
         instance_name_props: params.instance_name_props.clone(),

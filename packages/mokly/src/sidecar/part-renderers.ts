@@ -22,14 +22,20 @@ export function rendererFiles({ parts }: PartSettings): string[] {
 }
 
 /**
- * The renderer module of each part of `files`, once each, in part order: the
- * renderers that a Vite folder graph of those files runs.
+ * The renderer modules that a Vite folder graph of `files` runs, once each, in
+ * part order: the renderer of each part of `files`, and of each part without
+ * an entry module and without a stories file whose Storybook folder `selects`
+ * the graph.
  */
-export function partRenderers(
+export function graphRenderers(
   params: FilePartSettings,
   files: readonly string[],
+  selects: (storybook: string | undefined) => boolean,
 ): string[] {
+  const filed = new Set(Object.values(params.fileParts ?? {}));
   const parts = new Set(files.map((file) => params.fileParts?.[file]));
+  for (const [part, { storybook }] of (params.parts ?? []).entries())
+    if (!filed.has(part) && selects(storybook)) parts.add(part);
   return rendererFiles({
     parts: (params.parts ?? []).filter((_, part) => parts.has(part)),
   });

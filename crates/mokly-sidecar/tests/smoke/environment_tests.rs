@@ -67,6 +67,7 @@ fn child_checks_environment() {
                 entry_files: vec!["component.mockup.tsx".into()],
                 parts: vec![BundlePart {
                     renderer: Some("renderer.tsx".into()),
+                    storybook: None,
                 }],
                 stories_files: Vec::new(),
                 file_parts: BTreeMap::from([("component.mockup.tsx".into(), 0)]),

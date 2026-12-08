@@ -65,6 +65,12 @@ pub struct BundlePart {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub renderer: Option<String>,
+    /// The effective Storybook folder of the part, as a repository-relative
+    /// path: the folder that its `storybook` field names, or `.storybook` in its
+    /// base folder. The sidecar checks whether the folder exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub storybook: Option<String>,
 }
 
 /// Setup inputs needed by both JavaScript and stylesheet compilation.

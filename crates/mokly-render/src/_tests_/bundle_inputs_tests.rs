@@ -30,26 +30,30 @@ fn side() -> SideInputs {
 
 #[test]
 fn the_bundle_request_uses_the_resolved_renderer_identity() {
-    for (file, renderer, expected) in [
+    for (file, renderer, expected, folder) in [
         (
             "/repo/app/mokly.config.json",
             "../renderer.tsx",
             "renderer.tsx",
+            "app/.storybook",
         ),
         (
             "/repo/mokly.config.json",
             "app/../renderer.tsx",
             "renderer.tsx",
+            ".storybook",
         ),
         (
             "/repo/mokly.config.json",
             "lib/./renderer.tsx",
             "lib/renderer.tsx",
+            ".storybook",
         ),
         (
             "/repo/mokly.config.json",
             "lib//renderer.tsx",
             "lib/renderer.tsx",
+            ".storybook",
         ),
     ] {
         let config = ResolvedConfig {
@@ -69,11 +73,53 @@ fn the_bundle_request_uses_the_resolved_renderer_identity() {
         assert_eq!(
             params(&config, &[], &side()).parts,
             [BundlePart {
-                renderer: Some(expected.into())
+                renderer: Some(expected.into()),
+                storybook: Some(folder.into()),
             }],
             "{renderer}"
         );
     }
+}
+
+#[test]
+fn the_bundle_request_names_the_storybook_folder_of_each_part() {
+    let config = ResolvedConfig {
+        input: Config {
+            parts: Some(vec![
+                PartConfig {
+                    dir: Some("first".into()),
+                    ..PartConfig::from_flat(&Config::default())
+                },
+                PartConfig {
+                    dir: Some("second".into()),
+                    storybook: Some(StorybookConfig::Folder("../shared/.storybook".into())),
+                    ..PartConfig::from_flat(&Config::default())
+                },
+            ]),
+            ..Default::default()
+        },
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules {
+            renderers: vec![Some("first/renderer.tsx".into()), None],
+            ..Default::default()
+        },
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
+    assert_eq!(
+        params(&config, &[], &side()).parts,
+        [
+            BundlePart {
+                renderer: Some("first/renderer.tsx".into()),
+                storybook: Some("first/.storybook".into()),
+            },
+            BundlePart {
+                renderer: None,
+                storybook: Some("shared/.storybook".into()),
+            },
+        ]
+    );
 }
 
 #[test]

@@ -90,3 +90,50 @@ test("two parts in one Storybook folder graph wrap their own screens and compone
     assert.doesNotMatch(component.html, /data-part="first"/, `${folders}`);
   }
 });
+
+test("the graph of the Storybook folder of a part without JavaScript files compiles its renderer, or the first graph when that folder does not exist", async (context) => {
+  const first = "first/renderer.tsx";
+  const second = "second/renderer.tsx";
+  const ready = { status: "ready" } as const;
+  const fixture = await folderGraphSidecar(context, {
+    [home]: screen("Home"),
+    [first]: renderer("first"),
+    [second]: renderer("second"),
+  });
+  // The second part has only HTML screens, which the request does not list.
+  for (const [storybook, expected] of [
+    [app, { [central]: { [first]: ready }, [app]: { [second]: ready } }],
+    [
+      "packages/ui/.storybook",
+      { [central]: { [first]: ready, [second]: ready }, [app]: {} },
+    ],
+  ] as const) {
+    await fixture.worker.replaceWorker();
+    const { compiled } = await fixture.compile({
+      ...fixture.params,
+      entryFiles: [home],
+      storiesFiles: [],
+      storybookFolders: {},
+      parts: [
+        { renderer: first, storybook: central },
+        { renderer: second, storybook },
+      ],
+      fileParts: { [home]: 0 },
+      viteInputs: {
+        rebuildFiles: [],
+        storybookFolders: [central, app],
+        entryFolders: { [home]: central },
+      },
+    });
+    assert.deepEqual(
+      Object.fromEntries(
+        (compiled.vite?.folderGraphs ?? []).map(({ folder, renderers }) => [
+          folder,
+          renderers,
+        ]),
+      ),
+      expected,
+      storybook,
+    );
+  }
+});

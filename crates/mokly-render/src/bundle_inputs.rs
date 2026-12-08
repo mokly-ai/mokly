@@ -97,8 +97,10 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .modules
             .renderers
             .iter()
-            .map(|renderer| BundlePart {
+            .enumerate()
+            .map(|(part, renderer)| BundlePart {
                 renderer: renderer.clone(),
+                storybook: Some(config.storybook_folder(part)),
             })
             .collect(),
         stories_files: files

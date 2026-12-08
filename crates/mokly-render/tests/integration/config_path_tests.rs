@@ -89,7 +89,8 @@ fn a_renderer_named_through_a_parent_segment_and_link_keeps_its_stylesheet() {
     assert!(
         renderers.iter().all(|parts| parts
             == &[BundlePart {
-                renderer: Some("renderer.tsx".into())
+                renderer: Some("renderer.tsx".into()),
+                storybook: Some("app/.storybook".into()),
             }]),
         "{renderers:?}"
     );

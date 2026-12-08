@@ -6,4 +6,10 @@ export type BundlePart = {
  * Optional consumer renderer module of the part, as a repository-relative
  * path without `.` or `..` segments.
  */
-renderer?: string, };
+renderer?: string,
+/**
+ * The effective Storybook folder of the part, as a repository-relative
+ * path: the folder that its `storybook` field names, or `.storybook` in its
+ * base folder. The sidecar checks whether the folder exists.
+ */
+storybook?: string, };
