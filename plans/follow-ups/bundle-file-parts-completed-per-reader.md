@@ -1,0 +1,36 @@
+# Each sidecar reader fills in a missing file part
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 2 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix that the final call split off the test of the first-part rule, with the new problem of its check.
+- **Location:** `packages/mokly/src/sidecar/part-renderers.ts:20-25`, `partOfFile`, which gives a file without a part the first part, `:31-39`, `filedParts`, `:55-67`, `graphRenderers`, and `:74-85`, `handleRenderer`. `packages/mokly/src/sidecar/vite-renderer.ts:23`, where `replayViteRenderers` calls `partOfFile`. `packages/mokly/src/sidecar/vite-setups.ts:92-98`, `fileSetup`, `:107-113`, `stylesheetSetup`, and `:120-126`, `reactSetup`. `packages/mokly/src/sidecar/session.ts:102-111`, the `bundle` case of the session up to its `reuse` call. `packages/mokly/src/sidecar/bundle.ts:79`, `bundle`, and `:121-146`, `bundleWith`. `packages/mokly/src/sidecar/compiled.ts:139-166`, `reuse`, which compares the JSON of the stored and the new params. `packages/mokly/src/sidecar/bundle-recipe.ts:196`, where the bundle identity hashes `fileParts`. `crates/mokly-sidecar/src/bundle_params.rs:36-39`, the optional `file_parts` field. `crates/mokly-render/src/bundle_inputs.rs:85-94`, where the core maps every file. The regression test `tests/sidecar_file_without_part.test.ts`.
+- **Reason:** Only a hand-built request reaches the fallback, the regression test already guards each reader, and the completion changes `session.ts` and `bundle.ts`, which the configuration parts change does not need to touch.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Part:** one product of a catalogue, with its own base folder, renderer, and setup. The `parts` field of a `bundle` request lists them in configuration order.
+  - **`fileParts`:** the optional field of the `bundle` request that gives the part of each entry module and stories file, by its position in `parts`.
+  - **Hand-built request:** a `bundle` request that a test or another caller writes by hand. The core always maps every file.
+  - **Reader:** a sidecar function that reads the part of a file to choose its setup, its renderer, or the graph that selects React.
+- **Background:**
+  - The configuration parts plan records the design call of 2026-12-08: a file without a part takes the first part, and only a hand-built request has such a file. The comment of `stylesheetSetup` states the same rule for a part that the request does not have.
+  - The core maps every entry module and stories file in `bundle_inputs.rs:85-94`. `fileParts` stays optional, so that an empty map is left out of the request. Four Vite test fixtures send no `fileParts`: `vite_review.ts`, `vite_incremental.ts`, `vite_lookup.ts`, and `vite_react_alias.ts`.
+  - Commit `63da40732` gave each reader the rule through one function, `partOfFile`, which returns `fileParts?.[file] ?? 0`. Before it, only `fileSetup` and the Storybook folder lookup of `packages/mokly/src/sidecar/storybook-folders.ts` applied the rule, so a file without a part compiled with the setup of the first part but without its renderer.
+  - Commit `e948cbe78` added `tests/sidecar_file_without_part.test.ts`. It calls `handleRenderer`, `reactSetup`, and `replayViteRenderers` with two parts and a `fileParts` that leaves out one screen, and expects the renderer and the setup of the first part.
+- **Problem:**
+  - Each reader applies the rule only because it calls `partOfFile`. A new reader that reads `params.fileParts?.[file]` itself, or that collects `Object.values(fileParts)`, gives such a file no part, and no type stops it.
+  - A part index outside `parts` gets two answers. `fileSetup` at `vite-setups.ts:97` and `stylesheetSetup` at `:112` fall back to `setups[0]`, so they give the setup of the first part. `handleRenderer`, `graphRenderers`, `replayViteRenderers`, and `reactSetup` find no part at that index, so they give no renderer and skip the file. Only a hand-built request can send such an index.
+- **Impact if no action:** A hand-built request with an unmapped file or an index outside `parts` can compile a file with the setup of the first part and no renderer. A new reader can bring back the first case, and only the regression test notices it for the readers that it covers.
+- **Root question:** How does every reader of a `bundle` request give the first part to a file whose part the request does not give, also a reader added later?
+- **Options:**
+  - **A.** Keep `partOfFile` in each reader and the regression test. Leave an index outside `parts` as it is. Cost: the rule holds only for the readers that call `partOfFile`. Effort: Small.
+  - **B.** Complete `fileParts` once where a `bundle` request enters the sidecar: in the session `bundle` case before `reuse`, and in `bundle` and `bundleWith`. The completing function gives each entry module and stories file without a part, and each file whose index lies outside `parts`, the first part. Every reader then gets the first part, also one that skips `partOfFile`, and `fileSetup` and the renderer readers agree on an index outside `parts`. Test the completing function, and test one reader through `bundleWith`. Cost: `reuse` compares the JSON of the stored params with the new params, so both sides must be completed. The bundle identity hashes `fileParts`, so a hand-built request gets a new identity once. Effort: Medium.
+- **Left out:**
+  - Send each file together with its part in the request, and delete the fallback. A request without a part then does not compile in TypeScript. It makes the request stricter and changes the type in two crates, so only the user can approve it, and it adds nothing to B for this class.
+  - Map every file in every test request and delete the fallback. Each reader would again need its own way to handle a missing part, which fails the goal.
+  - Only these approaches exist, because the rule either stays in each reader, moves to the request boundary, or moves into the request type.
+- **Wider fix:** B. The request carries a part for each file before any reader runs, so no reader can miss the rule.
+- **Previous examples:** Commit `63da40732`, where `handleRenderer`, `graphRenderers`, `replayViteRenderers`, and `reactSetup` read `params.fileParts?.[file]` without the fallback before it added `partOfFile`.
+- **Recommendation:** B. It applies the rule once for every reader and gives an index outside `parts` the same answer everywhere, at the cost of two entry points.
+- **Action:** fix after merge, apply B, because only a hand-built request reaches the fallback and B changes files outside the configuration parts change.

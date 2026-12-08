@@ -1,0 +1,35 @@
+# PostCSS records find their context by text prefix
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 2 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix that the final call split off the test of PostCSS result release.
+- **Location:** `crates/mokly-render/src/postcss_cache.rs:20-28`, `CssCache` and its `records` map with string keys, `:45-59`, `purge`, which matches the prefix `{id}:`, `:68-88`, `insert`, which charges `key.capacity()`, and `:169-174`, `result_key`, which writes the prefix. `crates/mokly-render/src/postcss.rs:116-121`, where `process_input` builds the key, `:172-176`, `cached`, and `:179-208`, `request`. `crates/mokly-render/src/postcss_turns.rs:17-24`, the failure memo `Failures`, and `:47-63`, `Turn::failure` and `Turn::fail`, which take the same key. `crates/mokly-render/src/leases.rs:73`, `ContextLease`, which sends the id of an ended context at `:155`. The tests that write string keys: `crates/mokly-render/src/_tests_/postcss_cache_charge_tests.rs:44-70`, `crates/mokly-render/src/_tests_/postcss_retention_tests.rs:111`, `:124`, `:146`, and `:167`, and `crates/mokly-render/src/_tests_/postcss_lock_tests.rs:214`. The regression test `retiring_a_context_purges_its_results_and_keeps_those_of_another_context` at `crates/mokly-render/src/_tests_/postcss_key_tests.rs:68-119`.
+- **Reason:** The regression test already fails when the prefix goes, and the typed key changes the cache, the failure memo, and three test files that the configuration parts change does not need to touch.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **PostCSS context:** the id of one side attempt, in `SideInputs.context`. The sidecar keeps the PostCSS children of each context apart.
+  - **Result key:** the key of one PostCSS result in `CssCache.records` and of its failure memo. `result_key` builds it.
+  - **Purge:** `CssCache::purge`. It drops the records and the scan of each context whose lease ended.
+  - **Context lease:** `ContextLease`, the owner of one context. When it ends, it sends the context id on `CssCache.releases`.
+- **Background:**
+  - The core caches each PostCSS result in `CssCache.records`. One cache serves the whole runtime, as `Runtime.css` at `crates/mokly-render/src/runtime.rs:84`, under one 64 MiB bound, `limit` at `postcss_cache.rs:38`.
+  - `result_key` builds each key as the context, a colon, and a digest of the JSON of the whole `ProcessCss` request. The request already holds the context, so the digest alone keeps the keys of two contexts apart. Only `purge` reads the prefix.
+  - The purge is lazy. A lease only queues its id, and the next `cached`, `insert`, or `trim` calls `purge`, which removes each record whose key starts with `{id}:`.
+  - Commit `1d8ed89c7` moved the key code into `result_key`. Commit `790fed257` added the regression test. It processes one stylesheet in the contexts `ended` and `kept` through one shared cache, retires the lease of `ended`, purges, and expects only the record of `kept`. It fails when `result_key` drops the prefix.
+- **Problem:** Two places agree on a text format that no type holds. `result_key` writes `{context}:`, and `purge` matches `starts_with("{id}:")`. A key without the prefix, or with another separator, compiles, and `purge` then frees nothing for its context. Only the one regression test guards the link.
+- **Impact if no action:** A later key builder that skips the prefix, or a test change that hides it, leaves the records of ended contexts in the cache until the 64 MiB bound clears every record, also the live ones. Output stays right, but Serve slows down.
+- **Root question:** How does the cache free the results of an ended context by construction, whatever the format of the key?
+- **Options:**
+  - **A.** Keep the string key and the regression test. Cost: the link stays a text format that one test guards. Effort: Small.
+  - **B.** Key `records` by a `ResultKey` type with the fields `context` and `digest`. `result_key` returns it, `purge` compares `key.context` with the released id, and `cached`, `request`, and `insert` take a `ResultKey`. `Turn::failure` and `Turn::fail` take the digest, because each `Turns` belongs to one context. The byte charge counts both strings of the key in `insert` and `purge`. The tests that write string keys build a `ResultKey`. Keep the regression test as it is. Cost: the charge, lock, and retention tests change. Effort: Medium.
+  - **C.** Group `records` by context, as `scans` already is: a map from the context to a map from the digest to the record. `purge` then removes one entry, and `result_key` and the failure memo use only the digest. Keep the regression test. Cost: the running byte charge must count each context key once for each group, so `insert`, `clear`, `purge`, and the recount of the charge test change, and so do the string keys of the charge, lock, and retention tests. Effort: Medium.
+- **Left out:**
+  - A test that asserts that `result_key` starts with `{context}:`. It copies the format from the code and does not test the release, and the `testing` skill says that a copied constant protects nothing.
+  - One function that builds the prefix for `result_key` and `purge`. A new key builder can still skip it, and B and C delete the prefix.
+  - Records owned by each `PostCss`. The records of an ended context would then live until its graph drops, which is after `retire`, so it fails the goal.
+- **Wider fix:** B. A key without its context cannot exist, and `purge` compares a field, not a text prefix.
+- **Previous examples:** None found. Before commit `1d8ed89c7`, `process_input` built the key inline, and the lock tests wrote each key as a literal, so a key without the prefix failed them.
+- **Recommendation:** B. It ties each record to its context by type and keeps the byte charge as it is, while C must also change how the charge counts the context keys.
+- **Action:** fix after merge, apply B, because the regression test already guards the behaviour and B reaches three test files outside the change.
