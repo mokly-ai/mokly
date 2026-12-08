@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Weak};
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::delivery_inputs::DeliveryInputs;
@@ -44,6 +45,10 @@ impl RenderGraph for JavaScriptGraph {
         mut catalogue: PreparedCatalogue,
         output: Option<&Path>,
     ) -> mokly_graph::error::Result<Arc<dyn RenderGeneration>> {
+        let vite = match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        };
         let _preparation = FinishPreparation(catalogue.javascript.generation.as_ref().and_then(
             |generation| {
                 self.runtime
@@ -55,9 +60,7 @@ impl RenderGraph for JavaScriptGraph {
                     .and_then(|prepared| prepared.context.clone())
             },
         ));
-        if (config.is_vite()
-            || config.modules.postcss.is_some()
-            || catalogue.javascript.generation.is_some())
+        if (vite || config.modules.postcss.is_some() || catalogue.javascript.generation.is_some())
             && let Some(warning) = self.runtime.base_warning()
             && !catalogue.warnings.contains(&warning)
         {
@@ -78,7 +81,7 @@ impl RenderGraph for JavaScriptGraph {
             }
         };
         let warnings = catalogue.warnings.clone();
-        let vite_config = config.is_vite().then(|| config.file.clone());
+        let vite_config = vite.then(|| config.file.clone());
         match graph.prepare(config, catalogue, output) {
             Ok(generation) => {
                 if let Some(file) = vite_config {
@@ -108,6 +111,10 @@ impl JavaScriptGraph {
         config: &ResolvedConfig,
         catalogue: &mut PreparedCatalogue,
     ) -> Result<(Arc<dyn RenderGraph>, StylesheetAttempt)> {
+        let vite = match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        };
         let mut side = self.runtime.side(config);
         let cache = self.runtime.cache_handle();
         let assets = sources::reader(&self.runtime, config, &side);
@@ -148,7 +155,7 @@ impl JavaScriptGraph {
                 .compiler
                 .as_ref();
             let mut vite_generation;
-            let generation = if config.is_vite()
+            let generation = if vite
                 && let Some(digest) =
                     bundle_styles::local_input_digest(compiler, config, &declarations)?
             {
@@ -188,7 +195,7 @@ impl JavaScriptGraph {
                 generation.class_maps_digest,
                 digest(&table)
             );
-            if config.is_vite() {
+            if vite {
                 identity.push(':');
                 identity.push_str(&generation.environment);
             }
@@ -235,7 +242,7 @@ impl JavaScriptGraph {
                     react_entries: &react_entries,
                     previews: &story_previews,
                     loaders: &side.module_resolution.loaders,
-                    vite: config.is_vite(),
+                    vite,
                 },
             )?;
             inputs = DeliveryInputs {

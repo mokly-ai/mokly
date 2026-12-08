@@ -7,11 +7,12 @@ export type MoklyConfig = {
  */
 $schema?: string,
 /**
- * Root definitions in configured order.
+ * Root definitions of the flat shape, in configured order.
  */
 roots?: Array<RootConfig>,
 /**
- * Product parts in configuration order. When absent, the flat fields form one part.
+ * Parts of the parts shape, in configuration order. Without it, the flat
+ * shape forms one part.
  */
 parts?: Array<PartConfig>,
 /**
@@ -27,15 +28,15 @@ colorSchemes?: Array<"light" | "dark">,
  */
 instanceNameProps?: Array<string>,
 /**
- * Optional consumer React provider module.
+ * Optional React provider module of the flat shape.
  */
 renderer?: string,
 /**
- * Optional consumer PostCSS module.
+ * Optional PostCSS module of the flat shape.
  */
 postcss?: string,
 /**
- * Compiler selected for JavaScript compilation.
+ * Compiler of the catalogue; Mokly's own compiler by default.
  */
 compiler?: CompilerConfig,
 /**
@@ -43,7 +44,7 @@ compiler?: CompilerConfig,
  */
 moduleResolution?: ModuleResolution,
 /**
- * Ordered route-to-stylesheet rules.
+ * Ordered route-to-stylesheet rules of the flat shape.
  */
 stylesheets?: Array<StylesheetRule>,
 /**
@@ -58,32 +59,33 @@ watch?: WatchConfig, };
 // prettier-ignore
 export type PartConfig = {
 /**
- * Configuration-relative base folder. The configuration folder is the default.
+ * Configuration-relative base folder; the configuration directory by default.
  */
 dir?: string,
 /**
- * Root definitions in this part's base folder.
+ * Root definitions relative to the base folder.
  */
 roots?: Array<RootConfig>,
 /**
- * React renderer module in this part's base folder.
+ * React renderer module relative to the base folder.
  */
 renderer?: string,
 /**
- * PostCSS module in this part's base folder.
+ * PostCSS module relative to the base folder.
  */
 postcss?: string,
 /**
- * Route-to-stylesheet rules in this part's base folder.
+ * Route-to-stylesheet rules whose local paths resolve from the base folder.
  */
 stylesheets?: Array<StylesheetRule>, };
 
 // prettier-ignore
 export type RootConfig = {
 /**
- * Config-relative existing directory, empty when Storybook supplies it.
+ * Existing directory relative to the base folder of the part, empty when
+ * Storybook supplies the directories.
  */
-dir: string,
+dir?: string,
 /**
  * Safe relative POSIX globs, or the default entry globs.
  */
@@ -97,14 +99,15 @@ path?: string,
  */
 transparent?: Array<string>,
 /**
- * Config-relative existing Storybook folder, or the repository default.
+ * Existing Storybook folder relative to the base folder of the part, or the
+ * repository default.
  */
 storybook?: StorybookConfig, };
 
 // prettier-ignore
 export type StorybookConfig = string | {
 /**
- * Folder path relative to the configuration file.
+ * Folder path relative to the base folder of the part.
  */
 config: string,
 /**
@@ -125,7 +128,7 @@ export type CompilerOptions = {
  */
 name: CompilerName,
 /**
- * Configuration-relative path to the optional Vite setup file.
+ * Configuration-relative path to the optional file of the Vite adapter.
  */
 config?: string, };
 

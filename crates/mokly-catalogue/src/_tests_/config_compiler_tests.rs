@@ -3,6 +3,7 @@
 use serde_json::json;
 
 use crate::config_validation::parse;
+use crate::diagnostic::Code;
 use crate::error::CatalogueError;
 
 #[test]
@@ -39,7 +40,11 @@ fn compiler_options_reject_unknown_fields() {
 #[test]
 fn mokly_compiler_preserves_existing_configuration_key_bytes() {
     let original = r#"{"$schema":null,"roots":null,"parts":null,"repoRoot":null,"colorSchemes":["light"],"renderer":null,"postcss":null,"moduleResolution":null,"stylesheets":null,"review":null,"watch":null}"#;
-    for text in ["{}", r#"{"compiler":"mokly"}"#] {
+    for text in [
+        "{}",
+        r#"{"compiler":"mokly"}"#,
+        r#"{"compiler":{"name":"mokly"}}"#,
+    ] {
         let config = parse(text, "mokly.config.json").unwrap();
         assert_eq!(serde_json::to_string(&config).unwrap(), original);
     }
@@ -64,5 +69,9 @@ fn mokly_compiler_rejects_config() {
     let CatalogueError::Config(issue) = error else {
         panic!("expected a configuration error")
     };
-    assert!(issue.message.contains("compiler.config"));
+    assert_eq!(issue.code, Code::ConfigInvalid);
+    assert_eq!(
+        issue.message,
+        "compiler.config: the mokly compiler does not accept config"
+    );
 }

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::preparation::PreparedCatalogue;
@@ -71,7 +72,10 @@ pub(crate) fn validate(
                 || path.contains(['\\', ':', '?', '#', '\0'])
                 || path.split('/').any(|part| matches!(part, "" | "." | ".."))
                 || !(lowercase.ends_with(".css")
-                    || config.is_vite() && vite::stylesheet(&lowercase))
+                    || match config.compiler() {
+                        CompilerName::Mokly => false,
+                        CompilerName::Vite => vite::stylesheet(&lowercase),
+                    })
             {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),

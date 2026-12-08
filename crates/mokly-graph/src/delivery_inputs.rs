@@ -58,7 +58,8 @@ pub struct DeliveryInputs {
     pub story_previews: BTreeMap<String, String>,
     /// Imported assets known before document planning and validation.
     pub imported_assets: Vec<ImportedAsset>,
-    /// Component parent path to config-relative declared public CSS, in authored order.
+    /// Component parent path to its declared public CSS, as repository paths
+    /// resolved from the base folder of the component's part, in authored order.
     pub component_stylesheets: BTreeMap<String, Vec<String>>,
     /// Parent definition path to its exporting entry module, independent of attribution.
     pub entry_modules: BTreeMap<String, String>,

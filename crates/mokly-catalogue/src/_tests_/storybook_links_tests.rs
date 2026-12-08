@@ -2,6 +2,7 @@
 
 use serde_json::json;
 
+use crate::config_parts::PartConfig;
 use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
 
 #[test]
@@ -46,6 +47,26 @@ fn render_keys_use_the_effective_storybook_folder() {
         );
         assert_eq!(
             config.roots[0].render_key_settings().storybook,
+            expected,
+            "{authored}"
+        );
+        let parts = ResolvedConfig {
+            input: Config {
+                parts: Some(vec![
+                    PartConfig::from_flat(&Config::default()),
+                    PartConfig {
+                        dir: Some("docs".into()),
+                        ..PartConfig::from_flat(&config.input)
+                    },
+                ]),
+                ..Default::default()
+            },
+            roots: vec![config.roots[0].clone(), config.roots[0].clone()],
+            ..config
+        };
+        let settings = parts.render_key_settings().parts.unwrap();
+        assert_eq!(
+            settings[1].roots.as_ref().unwrap()[0].storybook,
             expected,
             "{authored}"
         );

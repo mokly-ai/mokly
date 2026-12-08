@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::{invalid_path_text, relative};
+use crate::config_compiler::CompilerConfig;
 use crate::config_links;
 use crate::config_paths::confined_to_repository;
 use crate::config_postcss;
-use crate::config_types::{CompilerConfig, ResolvedConfig, ResolvedModules};
+use crate::config_types::{ResolvedConfig, ResolvedModules};
 use crate::config_validation::invalid;
 use crate::error::Result;
 
@@ -24,7 +25,7 @@ pub(crate) struct ValidatedInputs {
 /// One confined lexical input and the source-tree identity it projects to.
 #[derive(Debug)]
 pub(crate) struct ProjectedInput {
-    /// Normalized config-relative input in the source tree.
+    /// Normalized lexical input in the source tree.
     pub(crate) path: PathBuf,
     /// Projected target inside the repository.
     pub(crate) identity: PathBuf,
@@ -51,15 +52,10 @@ pub(crate) fn validate_inputs(
             sources.extend(module.sources());
         }
         if let Some(path) = &part.renderer {
-            let setting = if config.input.parts.is_some() {
-                format!("parts[{part_index}].renderer")
-            } else {
-                "renderer".into()
-            };
             let module = confined_at(
                 tree,
                 config,
-                &setting,
+                &config.part_setting(part_index, "renderer"),
                 &config.part_local_path(part_index, path),
                 path,
                 false,
@@ -81,11 +77,8 @@ pub(crate) fn validate_inputs(
                         && !path.starts_with("https://")
                         && !path.starts_with("http://")
                     {
-                        let setting = if config.input.parts.is_some() {
-                            format!("parts[{part_index}].stylesheets[{rule_index}]")
-                        } else {
-                            format!("stylesheets[{rule_index}]")
-                        };
+                        let setting =
+                            config.part_setting(part_index, &format!("stylesheets[{rule_index}]"));
                         sources.extend(
                             confined_at(
                                 tree,

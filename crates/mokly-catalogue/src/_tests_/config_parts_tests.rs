@@ -7,9 +7,12 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::config::{ConfigLoader, Loader};
+use crate::config_parts::PartConfig;
+use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
 use crate::config_validation::parse;
 use crate::diagnostic::Code;
 use crate::error::CatalogueError;
+use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
 #[test]
 fn parts_shape_rejects_a_flat_part_field_before_schema_validation() {
@@ -28,13 +31,13 @@ fn parts_shape_rejects_a_flat_part_field_before_schema_validation() {
 }
 
 #[test]
-fn parts_must_not_be_empty() {
+fn an_empty_parts_list_fails_and_names_parts() {
     let error = parse(r#"{"parts":[]}"#, "mokly.config.json").unwrap_err();
     let CatalogueError::Config(issue) = error else {
         panic!("expected a configuration error")
     };
     assert_eq!(issue.code, Code::ConfigInvalid);
-    assert!(issue.message.contains("parts"), "{}", issue.message);
+    assert_eq!(issue.message, "parts: [] has less than 1 item");
 }
 
 #[test]
@@ -101,42 +104,83 @@ fn repeated_resolved_root_directory_across_parts_fails_with_the_part_setting() {
 }
 
 #[test]
-fn a_part_directory_link_outside_repo_root_names_the_part_setting() {
-    let tree = Arc::new(Unimock::new((
+fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
+    let root = |dir: &str, storybook: Option<&str>| RootConfig {
+        dir: dir.into(),
+        files: None,
+        path: None,
+        transparent: None,
+        storybook: storybook.map(|folder| StorybookConfig::Folder(folder.into())),
+    };
+    let part = |dir: &str, roots: Vec<RootConfig>| PartConfig {
+        dir: Some(dir.into()),
+        roots: Some(roots),
+        renderer: None,
+        postcss: None,
+        stylesheets: None,
+    };
+    let stories = root("", Some(".storybook"));
+    let specs = root("specs", None);
+    let mut config = ResolvedConfig {
+        input: Config {
+            parts: Some(vec![
+                part("ui", vec![stories.clone()]),
+                part("docs", vec![specs.clone()]),
+            ]),
+            ..Default::default()
+        },
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: Default::default(),
+        authored_inputs: Vec::new(),
+        roots: vec![
+            ResolvedRoot {
+                input: stories,
+                directory: "/repo/.storybook".into(),
+                identity: "/repo/.storybook".into(),
+                storybook: ".storybook".into(),
+            },
+            ResolvedRoot {
+                input: specs,
+                directory: "/repo/docs/specs".into(),
+                identity: "/repo/docs/specs".into(),
+                storybook: ".storybook".into(),
+            },
+        ],
+    };
+    let tree = Unimock::new(
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| {
-                let (identity, kind, lexical_kind) =
-                    if path == Path::new("/settings/mokly.config.json") {
-                        (path.into(), FileKind::File, FileKind::File)
-                    } else if path == Path::new("/settings/repository") {
-                        ("/repo".into(), FileKind::Directory, FileKind::Symlink)
-                    } else if path == Path::new("/outside") {
-                        (path.into(), FileKind::Directory, FileKind::Symlink)
-                    } else {
-                        return Ok(None);
-                    };
                 Ok(Some(Node {
-                    identity,
-                    kind,
-                    lexical_kind,
+                    identity: path.into(),
+                    kind: FileKind::Directory,
+                    lexical_kind: FileKind::Directory,
                 }))
             }),
-        SourceTreeMock::read
-            .next_call(matching!((path) if *path == Path::new("/settings/mokly.config.json")))
-            .returns(Ok(
-                br#"{"repoRoot":"repository","parts":[{"dir":"../outside"}]}"#.to_vec(),
-            )),
-    )));
-    let CatalogueError::Config(issue) = Loader { tree }
-        .load(Path::new("/settings"), Some("mokly.config.json"))
-        .unwrap_err()
-    else {
-        panic!("expected a configuration error")
-    };
+    );
+    let reader = Unimock::new(
+        StorybookReaderMock::read
+            .some_call(matching!(_))
+            .returns(Ok(StorybookStories {
+                main: ".storybook/main.ts".into(),
+                entries: ["ui/buttons", "ui/forms"]
+                    .map(|directory| StorybookEntry {
+                        directory: directory.into(),
+                        files: "*.stories.tsx".into(),
+                        ..Default::default()
+                    })
+                    .into(),
+                inputs: Default::default(),
+                dependency_directories: Vec::new(),
+            })),
+    );
+    storybook_roots::expand(&mut config, &tree, &reader).unwrap();
     assert_eq!(
-        issue.message,
-        "parts[0].dir: ../outside is outside repoRoot"
+        (0..config.roots.len())
+            .map(|index| config.part_index_for_root(index))
+            .collect::<Vec<_>>(),
+        [0, 0, 1]
     );
 }
 

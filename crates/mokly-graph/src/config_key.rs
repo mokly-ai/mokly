@@ -1,7 +1,8 @@
 //! Resolved source identities participate in configuration keys without absolute paths.
 
 use mokly_catalogue::config::relative;
-use mokly_catalogue::config_types::{CompilerConfig, ResolvedConfig};
+use mokly_catalogue::config_compiler::CompilerConfig;
+use mokly_catalogue::config_types::ResolvedConfig;
 use serde_json::json;
 
 use crate::key::{NodeKey, NodeKind, data_key};

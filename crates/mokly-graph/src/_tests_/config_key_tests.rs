@@ -1,39 +1,33 @@
 //! Configuration keys include every authored part.
 
-use std::fs;
-
-use mokly_catalogue::config::{ConfigLoader, Loader};
-use mokly_catalogue::working_tree::WorkingTree;
-use tempfile::TempDir;
+use mokly_catalogue::config_parts::PartConfig;
+use mokly_catalogue::config_types::{Config, ResolvedConfig};
 
 use super::resolved;
 
 #[test]
 fn editing_the_second_part_renderer_moves_the_configuration_key() {
-    let directory = TempDir::new().unwrap();
-    let root = directory.path();
-    fs::create_dir_all(root.join("first/specs")).unwrap();
-    fs::create_dir_all(root.join("second/specs")).unwrap();
-    fs::write(root.join("first/renderer.tsx"), "export default {};").unwrap();
-    fs::write(root.join("second/renderer.tsx"), "export default {};").unwrap();
-    fs::write(root.join("second/other.tsx"), "export default {};").unwrap();
-    let config = root.join("mokly.config.json");
-    fs::write(
-        &config,
-        r#"{"parts":[{"dir":"first","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"},{"dir":"second","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"}]}"#,
-    )
-    .unwrap();
-    let loader = Loader {
-        tree: std::sync::Arc::new(WorkingTree),
+    let key = |renderer: &str| {
+        let part = |dir: &str, renderer: &str| PartConfig {
+            dir: Some(dir.into()),
+            renderer: Some(renderer.into()),
+            ..PartConfig::from_flat(&Config::default())
+        };
+        let config = ResolvedConfig {
+            input: Config {
+                parts: Some(vec![
+                    part("first", "renderer.tsx"),
+                    part("second", renderer),
+                ]),
+                ..Default::default()
+            },
+            file: "/repo/mokly.config.json".into(),
+            repo_root: "/repo".into(),
+            modules: Default::default(),
+            authored_inputs: Vec::new(),
+            roots: Vec::new(),
+        };
+        resolved(&config, "test")
     };
-    let before = loader.load(root, None).unwrap();
-    let before = resolved(&before, "test");
-    fs::write(
-        &config,
-        r#"{"parts":[{"dir":"first","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"},{"dir":"second","roots":[{"dir":"specs"}],"renderer":"other.tsx"}]}"#,
-    )
-    .unwrap();
-    let after = loader.load(root, None).unwrap();
-    let after = resolved(&after, "test");
-    assert_ne!(before, after);
+    assert_ne!(key("renderer.tsx"), key("other.tsx"));
 }

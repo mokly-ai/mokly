@@ -173,61 +173,72 @@ fn a_linked_repository_rejects_roots_outside_its_resolved_target() {
     );
 }
 
-#[test]
-fn a_part_resolves_its_paths_from_its_base_folder() {
-    let tree = Arc::new(Unimock::new((
+/// A tree that holds each part path both in the base folder `docs` and in the
+/// configuration directory, so that a path from the wrong base still loads.
+fn two_bases_tree(config: &'static [u8]) -> Arc<dyn SourceTree> {
+    Arc::new(Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| {
-                let (identity, kind) = if path == Path::new("/repo/mokly.config.json") {
-                    (path.into(), FileKind::File)
-                } else if path == Path::new("/repo")
-                    || path == Path::new("/repo/docs")
-                    || path == Path::new("/repo/docs/specs")
-                    || path == Path::new("/repo/packages")
+                let kind = if [
+                    "",
+                    "/docs",
+                    "/specs",
+                    "/docs/specs",
+                    "/packages",
+                    "/docs/packages",
+                ]
+                .iter()
+                .any(|folder| path == Path::new(&format!("/repo{folder}")))
                 {
-                    (path.into(), FileKind::Directory)
-                } else if path == Path::new("/repo/docs/renderer.tsx")
-                    || path == Path::new("/repo/docs/postcss.mjs")
-                    || path == Path::new("/repo/docs/styles.css")
-                    || path == Path::new("/repo/vite.config.ts")
-                    || path == Path::new("/repo/packages/package.json")
-                {
-                    (path.into(), FileKind::File)
+                    FileKind::Directory
+                } else if path.extension().is_some() {
+                    FileKind::File
                 } else {
                     return Ok(None);
                 };
                 Ok(Some(Node {
-                    identity,
+                    identity: path.into(),
                     kind,
                     lexical_kind: kind,
                 }))
             }),
         SourceTreeMock::read
             .next_call(matching!((path) if *path == Path::new("/repo/mokly.config.json")))
-            .returns(Ok(
-                br#"{"parts":[{"dir":"docs","roots":[{"dir":"specs"}],"renderer":"renderer.tsx","postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["styles.css"]}]}],"compiler":{"name":"vite","config":"vite.config.ts"},"moduleResolution":{"packageRoots":["packages"]}}"#.to_vec(),
-            )),
-    )));
-    let resolved = Loader { tree }
+            .returns(Ok(config.to_vec())),
+    )))
+}
+
+#[test]
+fn a_part_resolves_its_paths_from_its_base_folder() {
+    let load = |config: &'static [u8]| {
+        Loader {
+            tree: two_bases_tree(config),
+        }
         .load(Path::new("/repo"), Some("mokly.config.json"))
-        .unwrap();
+        .unwrap()
+    };
+    let resolved = load(
+        br#"{"parts":[{"dir":"docs","roots":[{"dir":"specs"}],"renderer":"renderer.tsx","postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["styles.css"]}]}],"moduleResolution":{"packageRoots":["packages"]}}"#,
+    );
     assert_eq!(resolved.roots[0].directory, Path::new("/repo/docs/specs"));
     assert_eq!(resolved.renderer().as_deref(), Some("docs/renderer.tsx"));
-    assert_eq!(resolved.postcss(), None);
+    assert_eq!(resolved.postcss().as_deref(), Some("docs/postcss.mjs"));
     assert_eq!(
-        resolved.part_repository_path(0, "postcss.mjs").as_deref(),
-        Some("docs/postcss.mjs")
+        resolved
+            .authored_inputs
+            .iter()
+            .filter(|path| path.ends_with("styles.css"))
+            .collect::<Vec<_>>(),
+        [Path::new("/repo/docs/styles.css"); 2]
     );
-    assert_eq!(
-        resolved.part_repository_path(0, "styles.css").as_deref(),
-        Some("docs/styles.css")
-    );
+    assert_eq!(resolved.package_roots(), ["packages"]);
+    let resolved =
+        load(br#"{"parts":[{"dir":"docs"}],"compiler":{"name":"vite","config":"vite.config.ts"}}"#);
     assert_eq!(
         resolved.modules.compiler_config.as_deref(),
         Some("vite.config.ts")
     );
-    assert_eq!(resolved.package_roots(), vec!["packages".to_owned()]);
 }
 
 #[test]
@@ -242,7 +253,7 @@ fn a_missing_part_directory_names_the_part_setting() {
                         kind: FileKind::File,
                         lexical_kind: FileKind::File,
                     })
-                } else if path == Path::new("/repo") {
+                } else if path == Path::new("/repo") || path == Path::new("/repo/specs") {
                     Some(Node {
                         identity: path.into(),
                         kind: FileKind::Directory,
@@ -255,7 +266,9 @@ fn a_missing_part_directory_names_the_part_setting() {
             }),
         SourceTreeMock::read
             .next_call(matching!((path) if *path == Path::new("/repo/mokly.config.json")))
-            .returns(Ok(br#"{"parts":[{"dir":"missing"}]}"#.to_vec())),
+            .returns(Ok(
+                br#"{"parts":[{"roots":[{"dir":"specs"}]},{"dir":"missing"}]}"#.to_vec(),
+            )),
     )));
     let CatalogueError::Config(issue) = Loader { tree }
         .load(Path::new("/repo"), Some("mokly.config.json"))
@@ -263,9 +276,8 @@ fn a_missing_part_directory_names_the_part_setting() {
     else {
         panic!("expected a configuration error")
     };
-    assert!(
-        issue.message.starts_with("parts[0].dir:"),
-        "{}",
-        issue.message
+    assert_eq!(
+        issue.message,
+        "parts[1].dir: part is not an existing directory: missing"
     );
 }

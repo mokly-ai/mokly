@@ -139,7 +139,12 @@ impl Discovery for Discoverer {
             }
             let globs = match globs::for_root(root) {
                 Ok(globs) => globs,
-                Err(reason) => return Err(invalid(format!("roots[{configured}].files: {reason}"))),
+                Err(reason) => {
+                    return Err(invalid(format!(
+                        "{}.files: {reason}",
+                        config.root_setting(configured)
+                    )));
+                }
             };
             let mut walk = Walk {
                 tree: self.tree.as_ref(),

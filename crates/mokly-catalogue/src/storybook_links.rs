@@ -36,21 +36,34 @@ impl ResolvedRoot {
 }
 
 impl ResolvedConfig {
-    /// Project authored settings with each configured root's effective Storybook folder.
+    /// Project authored settings with each configured root's effective Storybook
+    /// folder, in the flat shape and in each part of the parts shape.
     pub fn render_key_settings(&self) -> Config {
         let mut input = self.input.clone();
-        if let Some(roots) = &mut input.roots {
-            for (index, root) in self.roots.iter().enumerate() {
-                if let Some(authored) = roots.get_mut(root.configured_index(index)) {
-                    authored.storybook = Some(root.storybook_key());
+        for (index, root) in self.roots.iter().enumerate() {
+            let configured = root.configured_index(index);
+            let authored = match &mut input.parts {
+                Some(parts) => {
+                    let (part, position) = self.configured_root(configured);
+                    parts
+                        .get_mut(part)
+                        .and_then(|part| part.roots.as_mut()?.get_mut(position))
                 }
+                None => input
+                    .roots
+                    .as_mut()
+                    .and_then(|roots| roots.get_mut(configured)),
+            };
+            if let Some(authored) = authored {
+                authored.storybook = Some(root.storybook_key());
             }
         }
         input
     }
 }
 
-pub(crate) fn validate_in_part(root: &RootConfig, index: usize, part: Option<usize>) -> Result<()> {
+/// Check the published Storybook URL of a root, which messages name as `setting`.
+pub(crate) fn validate(root: &RootConfig, setting: &str) -> Result<()> {
     if let Some(url) = root.storybook_url()
         && !Url::parse(url).is_ok_and(|parsed| {
             matches!(parsed.scheme(), "http" | "https")
@@ -61,12 +74,8 @@ pub(crate) fn validate_in_part(root: &RootConfig, index: usize, part: Option<usi
                 && parsed.fragment().is_none()
         })
     {
-        let setting = part.map_or_else(
-            || format!("roots[{index}].storybook.url"),
-            |part| format!("parts[{part}].roots[{index}].storybook.url"),
-        );
         return Err(invalid(format!(
-            "{setting}: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
+            "{setting}.storybook.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
         )));
     }
     Ok(())

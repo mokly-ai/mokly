@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_catalogue::config_types;
+use mokly_catalogue::config_typescript;
 use mokly_model::typescript;
 use mokly_sidecar::typescript::generate;
 
@@ -219,7 +219,7 @@ fn generated_sources(workspace: &Path) -> Vec<(PathBuf, String)> {
     )];
     sources.push((
         workspace.join("packages/mokly/src/generated/config/MoklyConfig.ts"),
-        config_types::typescript(),
+        config_typescript::generate(),
     ));
     sources.extend(
         typescript::catalogue_modules()

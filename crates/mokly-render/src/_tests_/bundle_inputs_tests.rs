@@ -1,7 +1,9 @@
 //! Bundle settings use resolved renderer and Storybook paths.
 
+use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{
     Config, ResolvedConfig, ResolvedModules, ResolvedRoot, RootConfig, StorybookConfig,
+    StylesheetRule,
 };
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_catalogue::storybook_roots::{self, StorybookReaderMock, StorybookStories};
@@ -131,4 +133,52 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
         to_value(bundle).unwrap()["storybookFolders"],
         json!({"specs/button.stories.ts": ".storybook"}),
     );
+}
+
+#[test]
+fn the_bundle_settings_key_covers_the_roots_of_every_part_and_no_stylesheet_rule() {
+    let part = |root: &str| PartConfig {
+        dir: Some("second".into()),
+        roots: Some(vec![RootConfig {
+            dir: root.into(),
+            files: None,
+            path: None,
+            transparent: None,
+            storybook: None,
+        }]),
+        ..PartConfig::from_flat(&Config::default())
+    };
+    let key = |second: PartConfig| {
+        let config = ResolvedConfig {
+            input: Config {
+                parts: Some(vec![PartConfig::from_flat(&Config::default()), second]),
+                ..Default::default()
+            },
+            file: "/repo/mokly.config.json".into(),
+            repo_root: "/repo".into(),
+            modules: ResolvedModules::default(),
+            authored_inputs: Vec::new(),
+            roots: Vec::new(),
+        };
+        let side = side();
+        cache_key(
+            &config,
+            &params(&config, &[], &side),
+            &side,
+            &Unimock::new(()),
+        )
+        .unwrap()
+    };
+    let before = key(part("specs"));
+    assert_ne!(key(part("screens")), before);
+    let styled = PartConfig {
+        stylesheets: Some(vec![StylesheetRule {
+            r#match: "**".into(),
+            stylesheets: vec!["site.css".into()],
+            light_stylesheets: None,
+            dark_stylesheets: None,
+        }]),
+        ..part("specs")
+    };
+    assert_eq!(key(styled), before);
 }

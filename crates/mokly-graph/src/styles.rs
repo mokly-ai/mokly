@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use globset::{GlobBuilder, GlobMatcher};
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::names::ModuleNames;
 use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
@@ -22,12 +23,12 @@ pub(crate) fn register_modules(
     names: &mut ModuleNames,
     bundle: &Bundle,
 ) -> Result<()> {
-    if config.is_vite() {
-        return Ok(());
+    match config.compiler() {
+        CompilerName::Mokly => names
+            .register(&bundle.css_modules)
+            .map_err(|source| GraphError::Css { source }),
+        CompilerName::Vite => Ok(()),
     }
-    names
-        .register(&bundle.css_modules)
-        .map_err(|source| GraphError::Css { source })
 }
 
 /// Compiled stylesheet `match` globs and registered routes for one generation.
@@ -35,20 +36,20 @@ pub(crate) fn register_modules(
 /// off on every platform, because globset turns it on by default only where `\` is not
 /// a path separator, so the same pattern would match differently on Windows.
 pub(crate) struct Matchers {
-    globs: Vec<(usize, GlobMatcher)>,
+    globs: Vec<GlobMatcher>,
     routes: OnceLock<StylesheetRoutes>,
 }
 
 impl Matchers {
     pub(crate) fn new(config: &ResolvedConfig) -> Result<Self> {
         let mut matchers = Vec::new();
-        for (part, rule) in config.stylesheet_rules() {
+        for (_, rule) in config.stylesheet_rules() {
             match GlobBuilder::new(&rule.r#match)
                 .literal_separator(true)
                 .backslash_escape(false)
                 .build()
             {
-                Ok(glob) => matchers.push((part, glob.compile_matcher())),
+                Ok(glob) => matchers.push(glob.compile_matcher()),
                 Err(source) => {
                     return Err(invalid(
                         &rule.r#match,
@@ -96,6 +97,8 @@ pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<Sty
 }
 
 /// The standalone stylesheet roots that the catalogue config or components declare.
+/// Each declared path is a repository path, resolved from the base folder of its
+/// component's part.
 pub fn local_roots(
     config: &ResolvedConfig,
     component_stylesheets: &BTreeMap<String, Vec<String>>,
@@ -123,19 +126,14 @@ pub fn local_roots(
             });
         }
     }
-    for paths in component_stylesheets.values() {
-        for path in paths {
-            let Some(logical) = config.declared_repository_path(path) else {
-                continue;
-            };
-            roots.entry(logical.clone()).or_insert(StylesheetRoot {
-                path: logical.clone(),
-                stylesheets: vec![logical],
-                excluded: Default::default(),
-                vite_folder: None,
-                local_css: true,
-            });
-        }
+    for path in component_stylesheets.values().flatten() {
+        roots.entry(path.clone()).or_insert(StylesheetRoot {
+            path: path.clone(),
+            stylesheets: vec![path.clone()],
+            excluded: Default::default(),
+            vite_folder: None,
+            local_css: true,
+        });
     }
     roots
 }
@@ -151,8 +149,10 @@ pub(crate) struct LinkInput<'a> {
     pub(crate) resources: &'a BTreeMap<String, ResourcePlan>,
 }
 
-/// Build ordered stylesheet links. Local values without a repository path are skipped;
-/// loading and declaration validation reject them for normal inputs.
+/// Build ordered stylesheet links. A configured local value resolves from the base
+/// folder of the part of the matching rule, and a declared value is already a
+/// repository path. Local values without a repository path are skipped; loading
+/// and declaration validation reject them for normal inputs.
 pub(crate) fn links<'a>(
     input: &LinkInput<'_>,
     module_links: impl IntoIterator<Item = &'a String>,
@@ -172,32 +172,30 @@ pub(crate) fn links<'a>(
     let mut shared = Vec::new();
     let mut specific = Vec::new();
     let mut matched_part = 0;
-    for (rule, matcher) in config.stylesheet_rules().into_iter().zip(&matchers.globs) {
-        let (part, rule) = rule;
-        let (matcher_part, matcher) = matcher;
-        debug_assert_eq!(part, *matcher_part);
+    for ((part, rule), matcher) in config.stylesheet_rules().into_iter().zip(&matchers.globs) {
         if !matcher.is_match(format!("{path}/index.html")) {
             continue;
         }
         matched_part = part;
-        shared = rule.stylesheets.clone();
+        shared = rule.stylesheets;
         specific = match scheme {
-            ColorScheme::Light => rule.light_stylesheets.clone().unwrap_or_default(),
-            ColorScheme::Dark => rule.dark_stylesheets.clone().unwrap_or_default(),
+            ColorScheme::Light => rule.light_stylesheets.unwrap_or_default(),
+            ColorScheme::Dark => rule.dark_stylesheets.unwrap_or_default(),
         };
         break;
     }
-    let configured: Vec<_> = shared
+    let configured = |path: &String| {
+        if external(path) {
+            Some(path.clone())
+        } else {
+            config.part_repository_path(matched_part, path)
+        }
+    };
+    let configured_paths: Vec<_> = shared
         .iter()
         .chain(&specific)
         .filter(|path| !path.starts_with('$'))
-        .filter_map(|path| {
-            if external(path) {
-                Some(path.clone())
-            } else {
-                config.part_repository_path(matched_part, path)
-            }
-        })
+        .filter_map(configured)
         .collect();
     let component_paths = || {
         components
@@ -209,36 +207,27 @@ pub(crate) fn links<'a>(
                     .into_iter()
                     .flatten()
             })
-            .filter(|path| {
-                config
-                    .declared_repository_path(path)
-                    .is_some_and(|logical| !configured.contains(&logical))
-            })
+            .filter(|path| !configured_paths.contains(path))
             .cloned()
     };
     let mut ordered = Vec::new();
     let mut marker = false;
-    for value in shared {
+    for value in &shared {
         if value == "$componentStylesheets" {
             ordered.extend(component_paths());
             marker = true;
         } else {
-            ordered.push(value);
+            ordered.extend(configured(value));
         }
     }
     if !marker {
         ordered.extend(component_paths());
     }
-    ordered.extend(specific);
+    ordered.extend(specific.iter().filter_map(configured));
     for path in ordered {
         let href = if external(&path) {
             path
-        } else if let Some(css) = registered.local.get(&path).or_else(|| {
-            config
-                .part_repository_path(matched_part, &path)
-                .or_else(|| config.declared_repository_path(&path))
-                .and_then(|logical| registered.local.get(&logical))
-        }) {
+        } else if let Some(css) = registered.local.get(&path) {
             routes::relative(route, css)
         } else {
             continue;

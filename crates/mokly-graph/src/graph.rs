@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::names::ModuleNames;
@@ -178,8 +179,10 @@ impl Graph {
                     .chain(bundle.dependency_digests.keys().cloned())
                     .filter(|path| {
                         let reported = bundle.plugin_inputs.contains_key(path);
-                        let vite_dependency =
-                            config.is_vite() && bundle.dependency_digests.contains_key(path);
+                        let vite_dependency = match config.compiler() {
+                            CompilerName::Mokly => false,
+                            CompilerName::Vite => bundle.dependency_digests.contains_key(path),
+                        };
                         let protected = reported || bundle.imported_by.contains_key(path);
                         (!vite_dependency || protected)
                             && (!path.split('/').any(|part| part == "node_modules")

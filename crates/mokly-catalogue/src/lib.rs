@@ -2,12 +2,16 @@
 
 #![warn(unreachable_pub)]
 pub mod config;
+pub mod config_compiler;
 mod config_inputs;
 mod config_links;
+pub mod config_parts;
 mod config_paths;
 mod config_postcss;
+mod config_roots;
 mod config_source_packages;
 pub mod config_types;
+pub mod config_typescript;
 pub mod config_validation;
 mod config_warnings;
 mod control_order;
@@ -75,9 +79,6 @@ pub mod yaml_limits;
 mod yaml_positions;
 mod yaml_value;
 
-#[cfg(test)]
-#[path = "_tests_/config_parts_tests.rs"]
-mod config_parts_tests;
 #[cfg(test)]
 #[path = "_tests_/html_token_span_tests.rs"]
 mod html_token_span_tests;

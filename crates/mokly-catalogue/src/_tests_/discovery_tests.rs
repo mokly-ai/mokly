@@ -8,8 +8,9 @@ use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
+use crate::config_parts::PartConfig;
 use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
-use crate::discovery::{Discoverer, Discovery};
+use crate::discovery::{Discoverer, Discovery, Inventory};
 use crate::error::CatalogueError;
 use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
@@ -199,8 +200,7 @@ fn an_escaping_story_names_the_configured_root_and_stories_entry() {
     );
 }
 
-#[test]
-fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
+fn overlapping_discovery(config: &ResolvedConfig) -> crate::error::Result<Inventory> {
     let children = || {
         vec![
             Child {
@@ -231,11 +231,31 @@ fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
             .next_call(matching!(_))
             .returns(Ok(children())),
     )));
+    let discovery: &dyn Discovery = &Discoverer { tree: mock };
+    discovery.discover(config, None)
+}
+
+#[test]
+fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
     let mut config = config();
     config.roots.push(config.roots[0].clone());
-    let discovery: &dyn Discovery = &Discoverer { tree: mock };
     error(
         "file specs/home.md is matched by roots[0] and roots[1]",
-        discovery.discover(&config, None),
+        overlapping_discovery(&config),
+    );
+}
+
+#[test]
+fn overlapping_roots_of_two_parts_name_each_part() {
+    let mut config = config();
+    config.roots.push(config.roots[0].clone());
+    let part = PartConfig {
+        roots: Some(vec![config.roots[0].input.clone()]),
+        ..PartConfig::from_flat(&Config::default())
+    };
+    config.input.parts = Some(vec![part.clone(), part]);
+    error(
+        "file specs/home.md is matched by parts[0].roots[0] and parts[1].roots[0]",
+        overlapping_discovery(&config),
     );
 }

@@ -427,8 +427,8 @@ view after the edit and counts real process starts and hello calls.
   metadata identity of a compilation with captured and durable reuse evidence,
   or none.
 - [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request
-  and uses the resolved render settings for the bundle settings key. Part
-  renderers and stylesheet rules resolve from their part base folders.
+  and uses the resolved render settings and the roots of every part for the
+  bundle settings key.
   It also supplies the identity of preloaded Storybook main data for
   [`src/bundle.rs`](./src/bundle.rs) to use when reusing evaluated definitions.
 - [`src/edit_plans.rs`](./src/edit_plans.rs) defines `Records`, the plan
@@ -522,6 +522,9 @@ view after the edit and counts real process starts and hello calls.
   already covers the files that its transform reports as dependencies, in the
   keys of the documents that link it.
   `local_input_digest` covers the configured and declared stylesheet roots.
+  [`src/declarations.rs`](./src/declarations.rs) checks the stylesheets that
+  each component declares and resolves each from the base folder of the
+  component's part.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that
   the renderer or the selected preview already delivers. It reads each such

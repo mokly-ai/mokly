@@ -83,8 +83,13 @@ fn component_stylesheets_resolve_from_the_component_part_base_folder() {
         "import {defineComponent} from '@mokly/mokly'; export default defineComponent({title:'Extra',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},stylesheets:['css/extra.css'],render:()=> <p>Extra</p>});",
     );
     consumer.write("package/css/extra.css", ".extra { color: teal; }");
+    consumer.write("css/extra.css", ".extra { color: red; }");
     let generation = consumer.generation(consumer.prepare().unwrap());
     let rendered = generation.render("extra/index.mobile.html").unwrap();
     let html = String::from_utf8_lossy(&rendered.bytes);
-    assert!(html.contains("extra.css"), "{html}");
+    assert!(
+        html.contains(r#"<link rel="stylesheet" href="../styles/package/css/extra.css">"#),
+        "{html}"
+    );
+    assert!(!html.contains("styles/css/extra.css"), "{html}");
 }

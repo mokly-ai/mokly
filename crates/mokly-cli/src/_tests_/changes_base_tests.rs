@@ -3,7 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::{CompilerConfig, CompilerName, Config, StylesheetRule};
+use mokly_catalogue::config_compiler::{CompilerConfig, CompilerName};
+use mokly_catalogue::config_types::{Config, StylesheetRule};
 use mokly_compare::dependency_types::Tier;
 use mokly_compare::error::Error;
 use unimock::{MockFn, Unimock, matching};

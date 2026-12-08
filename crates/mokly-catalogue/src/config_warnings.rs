@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::relative;
+use crate::config_compiler::CompilerName;
+use crate::config_parts::part_setting;
 use crate::config_types::{Config, ResolvedConfig};
 use crate::diagnostic::{Warning, WarningSubject, json_quoted};
 use crate::discovery::{SourceFile, SourceKind};
@@ -40,10 +42,14 @@ pub(crate) fn collect(
             ),
         })
         .collect();
-    if config.is_vite() {
-        collect_vite_replaced_settings(&config.input, &subject, &mut warnings);
-    } else if let Some(scan) = scan {
-        collect_storybook_mocks(config, files, tree, scan, &subject, &mut warnings);
+    match (config.compiler(), scan) {
+        (CompilerName::Vite, _) => {
+            collect_vite_replaced_settings(&config.input, &subject, &mut warnings);
+        }
+        (CompilerName::Mokly, Some(scan)) => {
+            collect_storybook_mocks(config, files, tree, scan, &subject, &mut warnings);
+        }
+        (CompilerName::Mokly, None) => {}
     }
     warnings
 }
@@ -108,16 +114,13 @@ fn collect_vite_replaced_settings(
         message,
     };
     let resolution = config.module_resolution.as_ref();
-    let mut fields = Vec::new();
-    if let Some(parts) = &config.parts {
-        fields.extend(parts.iter().enumerate().filter_map(|(index, part)| {
-            part.postcss
-                .as_ref()
-                .map(|_| format!("parts[{index}].postcss"))
-        }));
-    } else if config.postcss.is_some() {
-        fields.push("postcss".into());
-    }
+    let named = config.parts.is_some();
+    let fields = config
+        .effective_parts()
+        .into_iter()
+        .enumerate()
+        .filter(|(_, part)| part.postcss.is_some())
+        .map(|(index, _)| part_setting(named, index, "postcss"));
     for field in fields {
         warnings.push(warning(format!(
             "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."

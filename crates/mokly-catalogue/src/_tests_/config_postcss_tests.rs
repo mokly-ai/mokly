@@ -6,8 +6,9 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::config_compiler::{CompilerConfig, CompilerName};
 use crate::config_postcss;
-use crate::config_types::{CompilerConfig, CompilerName, Config, ResolvedConfig};
+use crate::config_types::{Config, ResolvedConfig};
 use crate::config_validation;
 use crate::diagnostic::Code;
 use crate::error::CatalogueError;
@@ -54,21 +55,23 @@ fn empty_and_non_string_postcss_values_use_the_path_diagnostic() {
             .map(str::to_owned)
             .unwrap_or_else(|| value.to_string());
         for vite in [false, true] {
-            let error = config_validation::parse(
-                &json!({
-                    "postcss": value,
-                    "compiler": if vite { "vite" } else { "mokly" }
-                })
-                .to_string(),
-                "mokly.config.json",
-            )
-            .unwrap_err();
-            assert_message(
-                error,
-                format!(
-                    "postcss must name a base-folder-relative module inside repoRoot: {display}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+            let compiler = if vite { "vite" } else { "mokly" };
+            for (config, setting) in [
+                (json!({"postcss": value, "compiler": compiler}), "postcss"),
+                (
+                    json!({"parts": [{}, {"postcss": value}], "compiler": compiler}),
+                    "parts[1].postcss",
                 ),
-            );
+            ] {
+                let error =
+                    config_validation::parse(&config.to_string(), "mokly.config.json").unwrap_err();
+                assert_message(
+                    error,
+                    format!(
+                        "{setting} must name a base-folder-relative module inside repoRoot: {display}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+                    ),
+                );
+            }
         }
     }
 }

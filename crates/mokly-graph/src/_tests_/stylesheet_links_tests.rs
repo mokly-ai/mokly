@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use mokly_catalogue::config_types::{ResolvedConfig, ResolvedModules};
+use mokly_catalogue::config_parts::PartConfig;
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules, StylesheetRule};
 use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 use mokly_model::axes::ColorScheme;
 
-use super::{LinkInput, Matchers, links};
+use super::{LinkInput, Matchers, links, local_roots};
 use crate::delivery_inputs::{DeliveryInputs, RendererFolders};
 use crate::key::NodeKey;
 use crate::stylesheet_routes::linked_resource;
@@ -171,5 +172,68 @@ fn folder_documents_link_their_renderer_or_story_preview_in_order() {
             false
         ),
         Vec::<String>::new(),
+    );
+}
+
+#[test]
+fn part_paths_link_the_stylesheets_of_their_own_base_folder() {
+    let part = |dir: &str, stylesheets: &[&str]| PartConfig {
+        dir: Some(dir.into()),
+        stylesheets: Some(vec![StylesheetRule {
+            r#match: "**".into(),
+            stylesheets: stylesheets.iter().map(|path| (*path).into()).collect(),
+            light_stylesheets: None,
+            dark_stylesheets: None,
+        }]),
+        ..PartConfig::from_flat(&Config::default())
+    };
+    let config = ResolvedConfig {
+        input: Config {
+            parts: Some(vec![
+                part("site", &["styles.css", "$componentStylesheets"]),
+                part("..", &["styles.css"]),
+            ]),
+            ..Default::default()
+        },
+        file: "/repo/tools/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
+    let declared = BTreeMap::from([("card".into(), vec!["ui/card.css".to_owned()])]);
+    assert_eq!(
+        local_roots(&config, &declared)
+            .into_keys()
+            .collect::<Vec<_>>(),
+        ["styles.css", "tools/site/styles.css", "ui/card.css"]
+    );
+    let local = |path: &str| {
+        let mut plan = resource(path, ViteStylesheetFolder::Standard(String::new()));
+        plan.root.vite_folder = None;
+        plan.root.local_css = true;
+        (format!("styles/{path}"), plan)
+    };
+    let resources =
+        BTreeMap::from(["styles.css", "tools/site/styles.css", "ui/card.css"].map(local));
+    let inputs = DeliveryInputs {
+        component_stylesheets: declared,
+        ..Default::default()
+    };
+    assert_eq!(
+        links(
+            &LinkInput {
+                matchers: &Matchers::new(&config).unwrap(),
+                config: &config,
+                path: "card",
+                route: "card/index.mobile.html",
+                scheme: ColorScheme::Light,
+                components: &["card".into()],
+                inputs: &inputs,
+                resources: &resources,
+            },
+            &Vec::new(),
+        ),
+        ["../styles/tools/site/styles.css", "../styles/ui/card.css"]
     );
 }

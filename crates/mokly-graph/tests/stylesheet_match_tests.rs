@@ -74,7 +74,7 @@ fn parent_segments_inside_the_repository_share_normalized_stylesheet_routes() {
         DeliveryInputs {
             component_stylesheets: BTreeMap::from([(
                 "card".into(),
-                vec!["../css/component.css".into()],
+                vec!["css/component.css".into()],
             )]),
             ..Default::default()
         },

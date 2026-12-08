@@ -1,0 +1,128 @@
+//! Resolve the configured roots of every part from the base folder of their part.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use mokly_source_interface::tree::{Node, SourceTree};
+
+use crate::config::{normalize, project, relative};
+use crate::config_parts::part_setting;
+use crate::config_paths::{DirectoryKind, DirectorySetting, storybook_folder};
+use crate::config_types::{Config, DEFAULT_STORYBOOK_FOLDER, ResolvedRoot, RootConfig};
+use crate::config_validation::invalid;
+use crate::error::Result;
+
+/// One configured root before its existence checks.
+struct Projected<'a> {
+    /// The name of the root in messages, such as `parts[1].roots[0]`.
+    name: String,
+    /// The lexical base folder of the part of the root.
+    base: &'a Path,
+    /// The authored root.
+    root: RootConfig,
+    /// The lexical directory and its projection, when the root names `dir`.
+    directory: Option<(PathBuf, Option<Node>)>,
+}
+
+/// Resolve the roots of every part in configuration order. The text,
+/// traversal, and repeat checks of every root run before the existence checks
+/// of any root.
+pub(crate) fn resolve(
+    tree: &dyn SourceTree,
+    input: &Config,
+    bases: &[PathBuf],
+    repo_root: &Path,
+    identities: &mut BTreeMap<PathBuf, Option<Node>>,
+) -> Result<Vec<ResolvedRoot>> {
+    let named = input.parts.is_some();
+    let mut projected = Vec::new();
+    let mut directories = BTreeSet::new();
+    for ((part, config), base) in input.effective_parts().into_iter().enumerate().zip(bases) {
+        let roots = config.roots.unwrap_or_else(|| vec![default_root()]);
+        for (position, root) in roots.into_iter().enumerate() {
+            let name = part_setting(named, part, &format!("roots[{position}]"));
+            let directory = if root.dir.is_empty() {
+                None
+            } else {
+                let path = normalize(&base.join(&root.dir));
+                directory_setting(&name, &root).lexical(&path, repo_root)?;
+                if !directories.insert(path.clone()) {
+                    return Err(invalid(format!(
+                        "{name}.dir: duplicate directory {}",
+                        root.dir
+                    )));
+                }
+                let node = project(tree, &path, &relative(&path, repo_root), identities)?;
+                Some((path, node))
+            };
+            projected.push(Projected {
+                name,
+                base,
+                root,
+                directory,
+            });
+        }
+    }
+    projected
+        .into_iter()
+        .map(|root| checked(tree, repo_root, root))
+        .collect()
+}
+
+/// Check that the directory of a root exists, and resolve its Storybook folder.
+fn checked(
+    tree: &dyn SourceTree,
+    repo_root: &Path,
+    projected: Projected<'_>,
+) -> Result<ResolvedRoot> {
+    let Projected {
+        name,
+        base,
+        root,
+        directory,
+    } = projected;
+    let directory = match directory {
+        Some((path, node)) => {
+            Some(directory_setting(&name, &root).projected(tree, path, node, repo_root)?)
+        }
+        None => None,
+    };
+    let storybook = match &root.storybook {
+        Some(value) => storybook_folder(
+            tree,
+            base,
+            repo_root,
+            format!("{name}.storybook"),
+            value.folder(),
+        )?,
+        None => DEFAULT_STORYBOOK_FOLDER.into(),
+    };
+    let (directory, identity) = directory.unwrap_or_else(|| {
+        let path = repo_root.join(&storybook);
+        (path.clone(), path)
+    });
+    Ok(ResolvedRoot {
+        input: root,
+        directory,
+        identity,
+        storybook: storybook.into(),
+    })
+}
+
+fn directory_setting<'a>(name: &str, root: &'a RootConfig) -> DirectorySetting<'a> {
+    DirectorySetting {
+        name: format!("{name}.dir"),
+        value: &root.dir,
+        kind: DirectoryKind::Root,
+    }
+}
+
+fn default_root() -> RootConfig {
+    RootConfig {
+        dir: "specs".into(),
+        files: None,
+        path: None,
+        transparent: None,
+        storybook: None,
+    }
+}

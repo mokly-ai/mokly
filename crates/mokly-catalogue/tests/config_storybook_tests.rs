@@ -49,37 +49,62 @@ fn both_storybook_field_forms_resolve_against_the_config_and_default_to_repo_roo
 fn missing_and_non_directory_storybook_paths_name_the_field() {
     let root = TempDir::new().unwrap();
     fs::write(root.path().join("storybook.json"), "{}").unwrap();
+    fs::create_dir_all(root.path().join("tools/stories")).unwrap();
     for folder in ["../missing", "../storybook.json"] {
-        let config = format!(
-            r#"{{"repoRoot":"..","roots":[{{"dir":"specs","storybook":{{"config":"{folder}"}}}}]}}"#
-        );
-        let CatalogueError::Config(issue) = load(root.path(), &config).unwrap_err() else {
-            panic!()
-        };
-        assert_eq!(issue.code, Code::ConfigInvalid);
-        assert_eq!(
-            issue.message,
-            format!("roots[0].storybook: not an existing directory: {folder}")
-        );
+        let storybook = format!(r#"{{"config":"{folder}"}}"#);
+        for (fields, setting) in [
+            (
+                format!(r#""roots":[{{"dir":"specs","storybook":{storybook}}}]"#),
+                "roots[0].storybook",
+            ),
+            (
+                format!(
+                    r#""parts":[{{}},{{"roots":[{{"dir":"stories","storybook":{storybook}}}]}}]"#
+                ),
+                "parts[1].roots[0].storybook",
+            ),
+        ] {
+            let config = format!(r#"{{"repoRoot":"..",{fields}}}"#);
+            let CatalogueError::Config(issue) = load(root.path(), &config).unwrap_err() else {
+                panic!()
+            };
+            assert_eq!(issue.code, Code::ConfigInvalid);
+            assert_eq!(
+                issue.message,
+                format!("{setting}: not an existing directory: {folder}")
+            );
+        }
     }
 }
 
 #[cfg(unix)]
 #[test]
-fn storybook_folders_cannot_escape_lexically_or_through_a_link() {
+fn directory_settings_cannot_escape_lexically_or_through_a_link() {
     let root = TempDir::new().unwrap();
     let outside = TempDir::new().unwrap();
     std::os::unix::fs::symlink(outside.path(), root.path().join("linked")).unwrap();
     for folder in ["../linked", "../.."] {
-        let config =
-            format!(r#"{{"repoRoot":"..","roots":[{{"dir":"specs","storybook":"{folder}"}}]}}"#);
-        let CatalogueError::Config(issue) = load(root.path(), &config).unwrap_err() else {
-            panic!()
-        };
-        assert_eq!(issue.code, Code::ConfigInvalid);
-        assert_eq!(
-            issue.message,
-            format!("roots[0].storybook: {folder} is outside repoRoot")
-        );
+        for (fields, setting) in [
+            (
+                format!(r#""roots":[{{"dir":"specs","storybook":"{folder}"}}]"#),
+                "roots[0].storybook",
+            ),
+            (format!(r#""roots":[{{"dir":"{folder}"}}]"#), "roots[0].dir"),
+            (
+                format!(r#""parts":[{{}},{{"dir":"{folder}"}}]"#),
+                "parts[1].dir",
+            ),
+        ] {
+            let config = format!(r#"{{"repoRoot":"..",{fields}}}"#);
+            let CatalogueError::Config(issue) = load(root.path(), &config).unwrap_err() else {
+                panic!()
+            };
+            assert_eq!(issue.code, Code::ConfigInvalid);
+            assert_eq!(
+                issue.message,
+                format!("{setting}: {folder} is outside repoRoot"),
+                "{config}"
+            );
+        }
     }
 }

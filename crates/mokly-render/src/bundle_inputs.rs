@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_graph::types::RenderGeneration;
@@ -19,8 +20,9 @@ pub(crate) fn vite_setup(
     runtime: &Runtime,
     config: &ResolvedConfig,
 ) -> Option<Arc<ViteSetupInputs>> {
-    if !config.is_vite() {
-        return None;
+    match config.compiler() {
+        CompilerName::Mokly => return None,
+        CompilerName::Vite => {}
     }
     let last = runtime.vite_inventory(config);
     let sources = last.as_ref().map_or(&[][..], |generation| {
@@ -55,7 +57,10 @@ impl Runtime {
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .as_ref()
-            .filter(|(file, _)| config.is_vite() && file == &config.file)
+            .filter(|(file, _)| match config.compiler() {
+                CompilerName::Mokly => false,
+                CompilerName::Vite => file == &config.file,
+            })
             .and_then(|(_, generation)| generation.upgrade())
     }
 }
@@ -77,7 +82,10 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .collect();
     }
     Bundle {
-        vite: config.is_vite(),
+        vite: match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        },
         vite_inputs,
         evaluation: None,
         entry_files: files
@@ -118,7 +126,13 @@ pub(crate) fn cache_key(
         })
         .collect();
     let input = config.render_key_settings();
-    match serde_json::to_vec(&(params, input, roots)) {
+    let parts: Vec<_> = input
+        .parts
+        .iter()
+        .flatten()
+        .map(|part| (&part.dir, &part.roots))
+        .collect();
+    match serde_json::to_vec(&(params, &input.roots, parts, roots)) {
         Ok(bytes) => Ok(digest(&bytes)),
         Err(source) => Err(InternalError::Json { source }.into()),
     }
