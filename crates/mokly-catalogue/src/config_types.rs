@@ -14,7 +14,7 @@ use crate::storybook_roots::ResolvedStorybook;
 
 /// Storybook folder of a part without a `storybook` field, relative to the base
 /// folder of the part. It counts only when it exists.
-pub const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
+pub(crate) const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
 
 /// Data-only JSON configuration, validated before resolution.
 #[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, TS)]
