@@ -33,7 +33,7 @@
   - The esbuild path sets `importedAsset` for a default asset import and for
     a `file` loader import, at `packages/mokly/src/sidecar/bundle-recipe.ts:95-108`.
     The Vite path sets it for each Vite asset module, at
-    `packages/mokly/src/sidecar/vite-graph.ts:127-134`.
+    `packages/mokly/src/sidecar/vite-graph.ts:160-167`.
   - On 2026-12-01, commit `8205845b3` applied the guide part of option D. The
     section "Loader choices" of `docs/guides/authoring/styles.md` is now the
     one home of the loader details. It calls the value of a `file` loader

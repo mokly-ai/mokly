@@ -27,7 +27,7 @@ a use of the story component `Button`, and `Body` is a use of the story
 component `memo(forwardRef(Body))`. A sibling wrapper of the same inner
 component is not a use, such as `forwardRef(X)` for the story component
 `memo(X)`. The rule is the same in each graph and across
-[folder graphs](./mokly-vite-adapter-folder-graphs.md#one-entry-for-each-value).
+[folder graphs](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value).
 Decision: the lookup in one graph and the lookup across folder graphs apply
 this one rule. A rule for each lookup was rejected, because a component could
 then record a use from another folder graph and miss it in its own graph.

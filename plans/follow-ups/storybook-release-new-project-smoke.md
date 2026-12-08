@@ -7,8 +7,10 @@
   `calummoore/mokly-storybook-integration`.
 - **Location:** None. The work runs in a new scratch project outside this
   repository.
-- **Reason:** The task needs the published `@mokly/mokly` release that holds
-  the Storybook support, and that release exists only after the branch
+- **Reason:** The task needs a published `@mokly/mokly` release that holds
+  the Storybook support, which merged as #664 on 2026-12-03, and the
+  configuration parts change, whose format the steps below use, and that
+  release exists only after the branch `calummoore/mokly-config-parts-jx9q`
   merges into `main` and its release pull request merges.
 
 - **Terms:**
@@ -18,15 +20,27 @@
     holds `main.ts` and `preview.ts`. Its example stories files are
     `src/stories/Button.stories.ts`, `Header.stories.ts`, and
     `Page.stories.ts`, beside `Configure.mdx`.
-  - **Storybook folder:** the folder of a root that holds `main.*` and
-    `preview.*`. A root names it with its `storybook` field. Without the
-    field, the folder is `.storybook` in the repository root, when that
-    folder exists. `docs/protocol/mokly-storybook.md`, section "Storybook
-    Folders", holds the rule.
-  - **Vite adapter:** Mokly's optional compile path. The top-level `vite`
-    field of `mokly.config.json`, `true` or an object, turns it on. Without
-    the field, or with `false`, Mokly compiles with its own esbuild setup.
-    `docs/protocol/mokly-vite-adapter.md` holds its rules.
+  - **Part:** one product of a catalogue, with its own base folder, roots,
+    and Storybook folder. A configuration without `parts` is one part, whose
+    base folder is the folder of `mokly.config.json`. The user chose parts
+    on 2026-12-03, option E, "parts as the unit of setup".
+  - **Storybook folder:** the folder of a part that holds `main.*` and
+    `preview.*`. A part names it with its `storybook` field, which sits at
+    the top level of a configuration without `parts`. Without the field, the
+    folder is `.storybook` in the part's base folder, when that folder
+    exists. The user chose that default on 2026-12-04, answer A of the
+    decision on the default Storybook folder of a part. Before the parts
+    change, each root had its own `storybook` field.
+    `docs/protocol/mokly-storybook.md`, section "Storybook Folders", holds
+    the rule.
+  - **Vite adapter:** Mokly's optional compile path. The top-level
+    `compiler` field of `mokly.config.json` turns it on with `"vite"`, or
+    with an object such as `{ "name": "vite" }`. Without the field, or with
+    `"mokly"`, Mokly compiles with its own esbuild setup. The user chose the
+    `compiler` field on 2026-12-06, answer B of the decision on a
+    generic field for the compiler. It replaced the `vite` field, `true` or
+    an object, with no alias. `docs/protocol/mokly-vite-adapter.md` and
+    `docs/protocol/mokly-configuration-compiler.md` hold its rules.
   - **Serve, Browse, and Changes:** `mokly serve` serves the catalogue and
     watches its sources. Browse lists the entries. Changes compares the
     working tree with the merge base of `HEAD` and the base that `--base`
@@ -39,7 +53,8 @@
     links, and in `docs/protocol/mokly-vite-adapter.md` and its continuation
     pages. The user guides are `docs/guides/authoring/storybook.md` and
     `docs/guides/authoring/vite.md`.
-  - Before the merge, the branch checked 13 Storybook patterns in new small
+  - Before the merge, the branch `calummoore/mokly-storybook-integration`
+    checked 13 Storybook patterns in new small
     projects. They installed archives that `npm pack --ignore-scripts` made
     from a local build: the CLI, the viewer, the UI, model, and frame
     packages, and the Linux x64 platform package. The run used Node 24.22.1,
@@ -66,10 +81,13 @@
     `@mokly/viewer`, as `docs/protocol/npm-release.md` says. The CLI tags
     are `vX.Y.Z`, and the root `CHANGELOG.md` lists each release.
 - **Task:**
-  1. Find the first release that holds the Storybook support: the first
-     `v` tag that contains the merge commit of the branch,
+  1. Find the first release that holds the configuration parts change: the
+     first `v` tag that contains the merge commit of the branch
+     `calummoore/mokly-config-parts-jx9q`,
      `git tag --contains {merge commit} --list "v*" --sort=version:refname`.
-     Use it below as `{version}`.
+     Use it below as `{version}`. An earlier release with the Storybook
+     support reads `roots[].storybook` and `vite`, and it rejects the
+     configuration of step 4.
   2. In an empty folder outside this repository, run
      `npm create vite@latest smoke -- --template react-ts --no-interactive`,
      then `npm install` in `smoke`. Add Storybook 10 with
@@ -82,8 +100,10 @@
      reports a peer conflict, the platform package that npm installs,
      `node --version`, and `npm --version`.
   4. Write `mokly.config.json` in `smoke` with
-     `{ "roots": [{ "storybook": ".storybook" }] }`, so that Mokly selects
-     the stories files from the `stories` field of `.storybook/main.ts`.
+     `{ "storybook": ".storybook", "roots": [{}] }`, so that Mokly selects
+     the stories files from the `stories` field of `.storybook/main.ts`. A
+     root without `dir` needs a part that sets `storybook`. The default
+     `.storybook` folder is not enough.
      Add `.context/` and `.mokly-export-reservations/` to `.gitignore`. Run
      `git init`, and commit every file.
   5. Without the Vite adapter, run
@@ -104,8 +124,8 @@
      rendered value, such as an arg. Open Changes in the same Serve. Check
      that Changes lists that entry as changed, and no other entry. Then stop
      Serve and run `git checkout -- .`.
-  8. Add `"vite": true` to `mokly.config.json`, commit it, and repeat steps
-     5 to 7.
+  8. Add `"compiler": "vite"` to `mokly.config.json`, commit it, and repeat
+     steps 5 to 7.
   9. Add `src/lib/session.ts`, which exports `userName()` that returns
      `Ada`, and `src/lib/__mocks__/session.ts`, which exports the same
      `userName()` that returns `Mock`. Make `src/stories/Button.tsx` render
@@ -113,7 +133,7 @@
      `sb.mock(import("../src/lib/session.ts"));`, with
      `import { sb } from "storybook/test";`, to `.storybook/preview.ts`, and
      commit. With the adapter, check that the Button documents show `Mock`.
-     Then remove `"vite": true`. Check that
+     Then remove `"compiler": "vite"`. Check that
      `npx --no-install mokly build --no-changes --out .context/site` gives one
      `storybook-mock-without-vite` warning that names `.storybook/preview.ts`,
      and that the same build with `--strict` fails.
@@ -125,7 +145,8 @@
   are a peer conflict at install, a Storybook setup that the newest
   Storybook 10 or Vite 8 release breaks, and a Changes or watch defect. More
   projects adopt the release while the task waits.
-- **Needs:** The npm release that holds the Storybook support, access to the
+- **Needs:** The npm release that holds the Storybook support and the
+  configuration parts change, access to the
   npm registry, a Node release in the range
   `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0` that
   `docs/protocol/mokly-package.md` gives, Git, and a browser for Serve.

@@ -113,17 +113,19 @@ fn storybook_link_keys(dir: Option<&str>) {
     );
 
     let build = |url: Option<&str>| {
-        let mut root = json!({"storybook": {"config": ".storybook"}});
+        let mut root = json!({});
         if let Some(dir) = dir {
             root["dir"] = json!(dir);
         }
+        let mut storybook = json!({"config": ".storybook"});
         if let Some(url) = url {
-            root["storybook"]["url"] = json!(url);
+            storybook["url"] = json!(url);
         }
         consumer.write(
             "mokly.config.json",
             &json!({
                 "roots": [{"dir": "specs"}, root],
+                "storybook": storybook,
                 "colorSchemes": ["light"],
                 "renderer": renderer,
                 "moduleResolution": {"packageRoots": ["plugins"]},

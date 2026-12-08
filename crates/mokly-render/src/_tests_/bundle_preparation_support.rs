@@ -83,8 +83,8 @@ pub(super) fn config(postcss: bool) -> ResolvedConfig {
         file: "/repo/mokly.config.json".into(),
         repo_root: "/repo".into(),
         modules: ResolvedModules {
-            renderer: Some("renderer.ts".into()),
-            postcss: postcss.then(|| "postcss.mjs".into()),
+            renderers: vec![Some("renderer.ts".into())],
+            postcss_modules: vec![postcss.then(|| "postcss.mjs".into())],
             ..ResolvedModules::default()
         },
         authored_inputs: vec![],

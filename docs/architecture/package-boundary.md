@@ -6,16 +6,17 @@ Status: No receiver checks the catalogue content of an upload yet. The [receiver
 
 Mokly owns the mechanics shared by any mockup catalogue. A consumer owns
 everything that gives a screen application meaning or appearance. The boundary
-is enforced through the package layout, a renderer module, declarative paths,
-and synthetic tests.
+is enforced through the package layout, the renderer module of each
+[part](../protocol/mokly-configuration-parts.md), declarative paths, and
+synthetic tests.
 
 | Mokly owns                                                  | Consumer owns                                    | Configured at the boundary        |
 | ----------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
 | Discovery, paths, the catalogue model, and validation       | Product screens, components, and fixture data    | Roots and file globs              |
 | HTML templating: substitution, slots, `mokly-if`, viewports | Product component library                        | Module resolution for the sidecar |
-| Sidecar bundling and React, page, and Storybook renders     | Theme, tokens, providers, and the renderer       | Renderer module and stylesheets   |
-| Stylesheet bundling and PostCSS orchestration               | Imported CSS, fonts, images, and PostCSS plugins | `postcss` module                  |
-| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                   | The `vite` field                  |
+| Sidecar bundling and React, page, and Storybook renders     | Theme, tokens, providers, and the renderer       | A part's renderer and stylesheets |
+| Stylesheet bundling and PostCSS orchestration               | Imported CSS, fonts, images, and PostCSS plugins | A part's `postcss` module         |
+| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                   | The `compiler` field              |
 | The render cache and the static output transaction          | Product CSS, fonts, and images                   | Watch inputs                      |
 | Safe paths and catalogue navigation                         | Product route semantics                          | Declared `path` and `movedFrom`   |
 | Git comparison and Review-ignore rules                      | Comparison policy                                | The comparison base               |
@@ -34,9 +35,9 @@ sidecar resolves React from the side's configuration directory through its modul
 JavaScript authoring input into one graph, so component trees use one React
 runtime.
 
-The renderer module is the only place an app installs theme providers,
-collects React Native Web styles, injects product fonts, or establishes other
-render context. Those actions depend on app-owned packages and policy, so
+The renderer module of each part is the only place an app installs theme
+providers, collects React Native Web styles, injects product fonts, or
+establishes other render context. Those actions depend on app-owned packages and policy, so
 moving them into Mokly would make it app-specific. Module resolution is
 likewise consumer-owned: aliases, conditions, package fields, extensions, and
 package roots describe the consumer component tree, and Mokly applies them
@@ -135,8 +136,8 @@ A `.page.html` file or a `definePage` callback supplies a complete HTML
 document; a Markdown file matched by a root defines a
 [document](../protocol/mokly-documents.md). Mokly composes a page or document
 in Rust, or runs the page callback through `renderPage`, while the source
-stays protected and watched. The configured renderer wraps screen and
-component views; pages keep their own documents. [Paths and roots](../protocol/mokly-paths.md)
+stays protected and watched. The renderer of each part wraps the screen and
+component renders of that part; pages keep their own documents. [Paths and roots](../protocol/mokly-paths.md)
 determine identity for every kind, and [move detection](../protocol/mokly-moves.md)
 pairs entries across commits.
 

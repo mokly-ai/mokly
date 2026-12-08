@@ -12,9 +12,9 @@ reference. Each input maps to the render graph node it feeds:
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
 | the configuration file and the [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs)                                                | config                            |
 | HTML screens, components, and pages, use case files, Markdown documents, and `_folder.json` records under a root                                                   | entry source                      |
-| entry modules, stories files, the renderer module, and every module the sidecar's `bundle` reports                                                                 | bundle generation, render inputs  |
+| entry modules, stories files, the renderer module of each part, and every module the sidecar's `bundle` reports                                                    | bundle generation, render inputs  |
 | the [inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve) under the Vite adapter                                                             | bundle generation, render inputs  |
-| the consumer PostCSS module and the file and directory dependencies `processCss` reports                                                                           | stylesheet bundle                 |
+| the PostCSS module of each part and the file and directory dependencies `processCss` reports                                                                       | stylesheet bundle                 |
 | configured stylesheets, imported CSS, their nested imports, the assets they reference, and the files and candidates, present or absent, that resolve those imports | stylesheet bundle                 |
 | fonts, images, embedded documents, and other files in the public closure of a composed document                                                                    | the documents that reference them |
 | paths named by a `watch.rules` entry of the [configuration contract](./mokly-configuration.md)                                                                     | the rule's action                 |
@@ -65,8 +65,9 @@ inputs changes, and only then:
 - the consumed bytes or the ordered imports of a module in its closure: the
   entry module and every module that it imports, directly or through other
   modules;
-- the closure of the renderer module, for an entry module, or the closure of
-  the preview file of the stories file's
+- the closure of the renderer module of the entry module's
+  [part](./mokly-configuration-parts.md#membership-and-order), for an entry
+  module, or the closure of the preview file of the stories file's
   [Storybook folder](./mokly-storybook.md#storybook-folders), for a stories
   file;
 - the class map of a CSS Module in the closure. A stylesheet edit that keeps
@@ -100,6 +101,12 @@ inputs changes, and only then:
   call whose mocked module the setup compiles without a `__mocks__` file. It is
   an input of the setup, so it moves the key of every entry that it compiles.
 
+Decision: the key of an entry module holds the closure of the renderer of its
+own part only, so that an edit of one part's renderer moves only the keys of
+that part's views. A key with the closure of every renderer was rejected,
+because an edit of one renderer would then render the views of every part
+again.
+
 With several Vite
 [folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
 the closure and the class maps of an entry module or a stories file are those
@@ -107,13 +114,13 @@ of its own graph, and the
 [setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
 move its key. A story registration counts in the graph of its stories file
 and in each other graph where a
-[key](./mokly-vite-adapter-folder-graphs.md#one-entry-for-each-value) of its
+[key](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value) of its
 component leads to a value. In each such graph, the modules that define or
 export that value decide which keys the registration moves.
 
-When the module graph does not name the configured renderer, every entry
-module uses the whole bundle as its key. A stories file also uses the whole
-bundle when its folder has a preview and the
+When the module graph does not name the renderer of an entry module's part,
+that entry module uses the whole bundle as its key. A stories file also uses
+the whole bundle when its folder has a preview and the
 [selection record](./mokly-sidecar-recipes.md#preview-selection) has no graph
 name for it. The path or title of a definition that an installed
 package makes through the unattributed API moves every key. The sidecar does

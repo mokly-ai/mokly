@@ -20,6 +20,12 @@ impl RenderError {
     pub(crate) fn diagnostic(&self) -> Option<RuntimeDiagnostic> {
         let message = match self {
             Self::Sidecar { source } => return source.diagnostic(),
+            Self::Renderer { message } => {
+                return Some(RuntimeDiagnostic {
+                    code: RuntimeCode::Bundle,
+                    message: message.clone(),
+                });
+            }
             Self::Css {
                 source: CssError::Runtime { source },
             } => return Some(source.clone()),

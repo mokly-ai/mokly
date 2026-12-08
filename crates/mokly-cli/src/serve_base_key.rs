@@ -33,7 +33,7 @@ impl BaseKey {
         let roots = config
             .roots
             .iter()
-            .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
+            .map(|root| (&root.input, &root.directory, &root.identity))
             .collect::<Vec<_>>();
         let bytes = match serde_json::to_vec(&(
             config.render_key_settings(),

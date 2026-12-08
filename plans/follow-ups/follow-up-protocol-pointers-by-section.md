@@ -57,11 +57,14 @@
     which commit `c35afa6fe` of the same branch wrote on 2026-11-25, pointed
     at other text, and the rule was at lines 157 to 158. Ten pointers of
     `plans/follow-ups/strict-warning-summaries.md` had drifted on `main`.
-  - Other items still point at wrong lines of that page:
-    `vite-replay-computed-imports.md:58` cites line 161 for a rule at lines
-    155 to 156, `vite-setup-error-location.md:32` cites line 161 for a rule
-    at lines 156 to 158, and `worker-native-load-versions.md:34` cites line
-    156 for a rule at lines 149 to 151.
+  - Other items still point at wrong lines of that page. At commit
+    `e948cbe78`, `vite-replay-computed-imports.md:63` cites line 161 for a
+    rule at lines 136 to 138 ("The diagnostic of a transform or resolution
+    failure names the logical module ..."), `vite-setup-error-location.md:32`
+    cites line 161 for a rule at lines 138 to 140 ("A failure to load the
+    setup names the Vite config file ..."), and
+    `worker-native-load-versions.md:34` cites line 156 for a rule at lines
+    131 to 133 ("Node then loads it and its own imports at evaluation").
 - **Impact if no action:** A later branch can edit the wrong rule, or miss the
   rule that it must keep. Three items told a later branch to change a rule at
   a wrong line: `vite-tailwind-scan-scopes.md`,
@@ -98,7 +101,10 @@
     they cite. Effort: Small.
   - **F.** Do D, and turn each of the 801 line pointers into protocol pages,
     in 291 items, into a section link in one pass. Cost: each pointer needs
-    a read of its rule, which takes more than a day. Effort: Large.
+    a read of its rule, which takes more than a day. About 200 of these
+    pointers already carry a section link and the opening words since
+    commit `6b314c153`, so for them F only deletes the line number.
+    Effort: Large.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
     no test apart from the link check, the repository rules forbid a test
@@ -142,6 +148,25 @@
       rule on PostCSS and Vite record keys, and the same README edits moved
       that rule 10 lines down.
     - The fix gave each pointer the opening words of its rule.
+  - On 2026-12-08 round 1 of the review of the branch
+    `calummoore/mokly-config-parts-jx9q` compared the text of each cited
+    line range at the merge base `b561a50c6` and at the reviewed commit
+    `8678c062f`, and counted each range whose text differs. In 77 items that
+    the branch did not edit, 192 line pointers into `docs/` led to other
+    text: 157 to text at other lines of the same page, and about 35 to text
+    that the branch rewrote or moved to a new page. 25 pointers in 8 items
+    that the branch edited drifted the same way, and so did 17 pointers in
+    13 items into READMEs and crate docs. 4 of these 17 point into crate
+    docs named `code.md` and `delivery.md`, not into READMEs. A later rerun
+    at the same two commits gave the same 192 and 17, and 27 pointers in 10
+    edited items in place of 25 in 8.
+  - Commit `6b314c153` of the same branch then re-anchored 250 of these doc
+    pointers in 91 items: 200 into protocol pages, 27 into guides, and 23
+    into READMEs and crate docs. It mapped each pointer to its new lines by
+    exact text, and read the rewritten and split rules by hand. Beside 186
+    of the re-anchored protocol pointers it added a section link and the
+    opening words of the rule, and 14 more already had a section link. It
+    kept every line pointer, because this item asks the user about the form.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol

@@ -111,11 +111,11 @@ composed documents, one per view, kept in the render cache
         `---- Changes: comparison over the base commit's sources
 ```
 
-1. The [configuration](../protocol/mokly-configuration.md) names the roots,
-   the renderer module, the stylesheets, the module resolution settings, and
-   the comparison base. Its filesystem paths are relative to the
-   configuration file, and the configuration contract gives the base of each
-   glob.
+1. The [configuration](../protocol/mokly-configuration.md) names the parts of
+   the catalogue, each with its roots, renderer module, PostCSS module, and
+   stylesheets, and the module resolution settings and the comparison base.
+   The paths of a part are relative to its base folder, and the configuration
+   contract gives the base of each other path and glob.
 2. Discovery walks each root once. A file's suffix gives its kind, and its
    place in the root gives its [path](../protocol/mokly-paths.md). The core
    parses HTML, YAML, and Markdown. The sidecar bundles the JavaScript inputs
@@ -144,10 +144,11 @@ and renders again only the definitions whose render input key moved. A
 component rendered with the same props on many screens renders once.
 
 The render input key belongs to one entry module. It covers the modules that
-the entry module imports, directly or through other modules, the renderer or
-Storybook preview modules, their class maps, the paths and titles of the
-definitions that they export or declare, their resolution files, and the
-bundle settings and dependency installation. It contains no source root. The
+the entry module imports, directly or through other modules, the renderer of
+its part or the Storybook preview modules, their class maps, the paths and
+titles of the definitions that they export or declare, their resolution files,
+and the bundle settings and dependency installation. It contains no source
+root. The
 [watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
 lists the inputs and the render inputs that are unsupported. Both sides of
 Changes share the render cache, and an unchanged base view reuses the head's

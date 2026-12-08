@@ -4,8 +4,11 @@ use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use mokly_css::types::ProcessedCss;
+use mokly_model::material::digest;
+use mokly_sidecar::methods::ProcessCss;
 use mokly_sidecar::results::Css;
 
+use crate::error::{InternalError, Result};
 use crate::postcss_scan::Scan;
 
 #[derive(Clone)]
@@ -157,6 +160,16 @@ impl CssRecord {
                     .sum::<usize>()
         });
         size_of::<Self>() + result + processed
+    }
+}
+
+/// The key of the result and of the failure memo of one sidecar request: its context,
+/// which `CssCache::purge` matches as the prefix, and a digest of the whole request.
+/// Each field that the sidecar reads, the PostCSS module included, then keys the result.
+pub(crate) fn result_key(request: &ProcessCss) -> Result<String> {
+    match serde_json::to_vec(request) {
+        Ok(bytes) => Ok(format!("{}:{}", request.context, digest(&bytes))),
+        Err(source) => Err(InternalError::Json { source }.into()),
     }
 }
 

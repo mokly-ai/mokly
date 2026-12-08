@@ -13,7 +13,7 @@ Unknown root identity includes all descendants conservatively.
 A sample measures only processes that the sidecar owns. It discovers new
 descendants at spawn, at the first sample after `processCss`, at the first
 sample after the start of a
-[prepared PostCSS child](./mokly-sidecar-postcss.md#prepared-contexts), and
+[prepared PostCSS child](./mokly-sidecar-postcss-preparation.md#prepared-contexts), and
 every 64 samples. So recycling and default admission count a child that a
 `prepareContext` request starts. They count a child that a `processCss` request
 starts in the same way, also after a failed `prepareContext`. A Node binary

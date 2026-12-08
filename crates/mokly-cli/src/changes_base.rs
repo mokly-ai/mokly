@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory};
 use mokly_catalogue::preparation::Builder;
@@ -164,7 +165,11 @@ impl NativeBase {
         let mut runtime = self
             .runtime
             .for_base(tree.clone(), VERSION.into(), base.clone());
-        if config.vite() && base.is_some() {
+        let vite = match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        };
+        if vite && base.is_some() {
             let index = request.sources.sources.index()?;
             runtime = runtime.with_vite_base_env(base_vite_env::setup_sources(
                 &request.working_config.repo_root,

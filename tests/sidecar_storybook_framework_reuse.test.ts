@@ -41,7 +41,8 @@ test("conflicting Storybook framework reads make a Serve edit compilation inelig
     ...params,
     capture: "serveEdit",
     storiesFiles: [file, secondStory],
-    storybookFolders: { [file]: folder, [secondStory]: secondFolder },
+    parts: [{ storybook: folder }, { storybook: secondFolder }],
+    fileParts: { [file]: 0, [secondStory]: 1 },
   });
   assert.match(compiled.storybookReact?.[folder] ?? "", /fixture-framework/);
   assert.match(

@@ -35,7 +35,7 @@ async function exportPackage(
   const params = bundleParams({
     sourceRoot: root,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });

@@ -19,8 +19,12 @@
     `testedStorybookRange`, and `:51`, the failure message of a `main.*`
     read. `packages/mokly/src/sidecar/storybook-vite.ts:159`, the failure
     message of a Storybook setup load.
-  - `docs/protocol/mokly-storybook-main.md:105-107` and
-    `docs/protocol/mokly-vite-adapter-storybook.md:44-46`, which call the
+  - `docs/protocol/mokly-storybook-main.md:108-110`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "When
+    Storybook's loader fails on a `main.*` ...") and
+    `docs/protocol/mokly-vite-adapter-storybook.md:45-47`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "The message names the folder and says ..."), which call the
     Storybook range tested.
   - `package.json:79-82` and `package-lock.json:24576-24577`, the Storybook
     packages of the workspace.
@@ -91,14 +95,23 @@
     failure message of a `main.*` read in `loadMain` and of a Storybook setup
     load, at `storybook-vite.ts:159`, give the installed Storybook version
     and then `(tested ^10.6.2)`.
-  - `docs/protocol/mokly-storybook-main.md:105-107` says that the message names
+  - `docs/protocol/mokly-storybook-main.md:108-110`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "When
+    Storybook's loader fails on a `main.*` ...") says that the message names
     "the Storybook range that Mokly's tests cover", with no version.
-    `docs/protocol/mokly-vite-adapter-storybook.md:44-46` calls `^10.6.2` the
+    `docs/protocol/mokly-vite-adapter-storybook.md:45-47`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "The message names the folder and says ...") calls `^10.6.2` the
     tested Storybook range.
-  - `docs/protocol/mokly-storybook-main.md:108-110` rejects a version check,
+  - `docs/protocol/mokly-storybook-main.md:111-113`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures):
+    "Decision: Mokly reads `main.*` with Storybook's own ...") rejects a version
+    check,
     because it adds a new error. `docs/protocol/mokly-vite-adapter.md:54-55`
     rejects one for Vite in the same words.
-    `docs/protocol/mokly-vite-adapter-storybook.md:46-47` rejects a new error
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-49`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "When Storybook's preset loader fails, the message ...") rejects a new error
     for a folder whose Storybook setup does not load.
   - The workspace installs `@storybook/builder-vite`, `@storybook/nextjs-vite`,
     and `@storybook/react-vite` at exactly 10.6.2, and `@storybook/react` at
@@ -148,8 +161,10 @@
     refuse an install with a peer conflict for each newer Vite 8. For
     Storybook, `testedStorybookRange` and the two messages then name the
     locked release in place of `^10.6.2`. The sentence at
-    `docs/protocol/mokly-vite-adapter-storybook.md:46` names it too, and
-    `docs/protocol/mokly-storybook-main.md:107` names a tested release in place of a
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-48`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "When Storybook's preset loader fails, the message ...") names it too, and
+    `docs/protocol/mokly-storybook-main.md:110` ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "Decision: Mokly reads `main.*` with Storybook's own ...") names a tested release in place of a
     range. Effort: Medium.
   - **C.** Add version profiles for the adapter integration suite. For
     Storybook, the profiles run the render test of the two frameworks with
@@ -180,8 +195,9 @@
   - **E.** Add a Vite build and a Storybook render to the release smoke:
     - Install the declared floor in the smoke consumer, then the newest
       release of the range.
-    - For each version, run `mokly build` with `"vite": true` on a fixture
-      with a CSS Module and a stylesheet URL.
+    - For each version, run `mokly build` with `"compiler": "vite"` on a
+      fixture with a CSS Module and a stylesheet URL. The user chose the
+      `compiler` field on 2026-12-06, in place of the `vite` field.
     - Check the class names and the asset route in the output.
     - Install the newest Storybook 10 release in the same consumer, and
       render the `react-vite` and `nextjs-vite` fixtures there.

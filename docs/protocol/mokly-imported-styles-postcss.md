@@ -4,13 +4,15 @@ This is the PostCSS and inventory companion to the
 [imported stylesheet contract](./mokly-imported-styles.md).
 [Exact diagnostics](./mokly-imported-styles-errors.md) apply throughout. Under
 the [Vite adapter](./mokly-vite-adapter-styles.md#stylesheet-transforms), the
-project's Vite setup takes the place of the `postcss` module.
+Vite setup takes the place of the `postcss` module of each part.
 
 ## PostCSS Module
 
-The optional top-level `postcss` configuration names a config-relative
-regular `.ts`, `.mts`, `.js`, `.mjs`, or `.cjs` module inside the repository;
-there is no discovery. The module default-exports a non-array object whose
+The optional `postcss` field of a
+[part](./mokly-configuration-parts.md#part-fields) names a regular `.ts`,
+`.mts`, `.js`, `.mjs`, or `.cjs` module inside the repository, relative to the
+[base folder](./mokly-configuration-parts.md#paths) of the part; there is no
+discovery. The module default-exports a non-array object whose
 `plugins` is an ordered array of PostCSS 8 plugins, that is instances,
 uncalled creators with `postcss: true`, plain plugin functions, and objects
 with a `postcss` factory, or an insertion-ordered record that maps package
@@ -19,12 +21,16 @@ source maps. Any other key, a missing or invalid `plugins`, an escaping path,
 or a failed package resolution fails configuration. PostCSS normalizes array
 elements; a normalization failure maps to the indexed diagnostic.
 
-The sidecar loads the module under its
-[consumer PostCSS rules](./mokly-sidecar.md#consumer-postcss): once per explicit stylesheet
-context, in a fresh isolated module context, with the plugins instantiated
-once and reused for every stylesheet of that context, so a stateful plugin
-cannot keep candidates across contexts or watched rebuilds. The core supplies
-the context id, source root, repository roots, and resolution settings with each request.
+The sidecar loads each module under its
+[consumer PostCSS rules](./mokly-sidecar.md#consumer-postcss): once for each
+pair of explicit stylesheet context and module, in a fresh isolated module
+context. The plugins are instantiated once and reused for every stylesheet
+that the module transforms in that context. So a stateful plugin cannot keep
+candidates across contexts, modules, or watched rebuilds. The PostCSS modules
+of all parts share the one [context](./mokly-sidecar-postcss.md#contexts) of
+each graph preparation. With each request, the core supplies the context id,
+the module of the root's owner part, the source root, repository roots, and
+resolution settings.
 `disposeContext` releases that context independently of bundle generations. The sidecar
 bundles the module's local imports with esbuild, resolves every bare package
 import from its importer with Node's `import` conditions, and externalizes
@@ -50,10 +56,11 @@ under the [dependency tiers](./mokly-comparison.md#sides).
 The core calls `processCss` once per distinct effective stylesheet input,
 with `from` set to the physical source path and `map: false`, after
 renderer-exclusion pruning and before CSS Modules scoping and `lightningcss`
-bundling. The effective input is the pair of the source path and the set of
-local prelude imports pruned from that file for this root; the same file
-with different pruning is a distinct input, and equal inputs are processed
-once per generation. Mokly supplies PostCSS; the consumer supplies the
+bundling. The effective input is the source path, the set of local prelude
+imports pruned from that file for this root, and the PostCSS module of the
+root's owner part. The same file with different pruning or another module is
+a distinct input, and equal inputs are processed once per generation. Mokly
+supplies PostCSS; the consumer supplies the
 plugins and their versions. The request has the sidecar's `processCss`
 deadline. A plugin that throws fails with the catalogued diagnostic; a
 sidecar crash, timeout, or protocol error uses the sidecar's fail-closed
@@ -129,8 +136,9 @@ reported ancestor, or use
 `source(none)` with explicit authored trees. Mokly never silently skips an
 otherwise public matching file because Tailwind did not list it
 individually. A component or CSS Module that needs Tailwind context but not
-emitted CSS uses `@reference`; when the renderer already delivers Tailwind,
-the entry's direct Tailwind import is pruned and `@apply` needs `@reference`.
+emitted CSS uses `@reference`; when the renderer of the entry's part already
+delivers Tailwind, the entry's direct Tailwind import is pruned and `@apply`
+needs `@reference`.
 
 ## Dependency Retention
 

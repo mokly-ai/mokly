@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 204 and its check. The check added the decorated class case.
-- **Location:** `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, and `:43-107`, the `declaredNames` rule, `packages/mokly/src/sidecar/export-name-cache.ts:69`, the Babel parser plugins, `packages/mokly/src/sidecar/vite-graph-compile.ts:102`, where each graph compile calls `viteDeclaringExports`, `packages/mokly/src/sidecar/vite-evaluate.ts:174-195`, where the evaluator fills the declaration record of each graph, `packages/mokly/src/sidecar/vite-plugin.ts:148-208`, the `moklyVitePlugin` function, and `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value".
+- **Location:** `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, and `:43-107`, the `declaredNames` rule, `packages/mokly/src/sidecar/export-name-cache.ts:69`, the Babel parser plugins, `packages/mokly/src/sidecar/vite-graph-compile.ts:102`, where each graph compile calls `viteDeclaringExports`, `packages/mokly/src/sidecar/vite-evaluate.ts:174-195`, where the evaluator fills the declaration record of each graph, `packages/mokly/src/sidecar/vite-plugin.ts:148-208`, the `moklyVitePlugin` function, and `docs/protocol/mokly-vite-adapter-graph-values.md`, section "One Entry For Each Value".
 - **Reason:** Only a catalogue with two or more Storybook folders under the Vite adapter meets the bug, with a component that a plugin generates or that the export parser rejects.
 
 - **Source:** Review.
@@ -22,7 +22,7 @@
     names no file.
 - **Background:**
   - The section "One Entry For Each Value" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md` has this rule. Each
+    `docs/protocol/mokly-vite-adapter-graph-values.md` has this rule. Each
     copy of a registered value, in each graph that loads its module, matches
     the same catalogue entry. A registered value is a definition that Mokly
     registers, or the `component` of a stories meta.
@@ -159,5 +159,5 @@
   comparison run.
 - **Done when:** Each module that a folder graph evaluates gives its exports
   declaring keys, and the status line of
-  `docs/protocol/mokly-vite-adapter-folder-graphs.md` no longer names this
+  `docs/protocol/mokly-vite-adapter-graph-values.md` no longer names this
   item.
