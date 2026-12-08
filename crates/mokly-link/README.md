@@ -24,6 +24,14 @@ and fragments. Pass that endpoint to `ExchangeAnswer::parse` to obtain the
 validated dial target. The target binds the link token to the exchange
 origin.
 
+`ExchangeAnswer::parse` checks `hostOrigin` with the host origin rule of
+`mokly-model`, which Serve's `--host-origin` option also uses. So the machine
+accepts only a `hostOrigin` that its serve admits. The parser refuses a
+missing or invalid value with `AnswerError::HostOrigin`. `AcceptedExchange`
+gives the serialized origin as a `HostOrigin`, such as `https://app.example`
+for `HTTPS://App.Example:443`. A host that writes an `ExchangeAnswer` gives
+`hostOrigin` as a `HostOrigin` too, and it serializes as a plain JSON string.
+
 Each HTTP/2 stream has a 1 MiB window. Each connection has a 16 MiB window.
 The request authority selects the channel. The machine returns 405 to CONNECT
 on every channel, including extended CONNECT.

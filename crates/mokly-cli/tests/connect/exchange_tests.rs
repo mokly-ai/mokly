@@ -25,7 +25,7 @@ async fn connect_exchange_posts_only_the_exact_wire_fields_to_the_endpoint() {
             .await
             .unwrap();
         assert_eq!(answer.target.link_token().expose(), TOKEN);
-        assert_eq!(answer.host_origin, "https://host.example");
+        assert_eq!(answer.host_origin.as_str(), "https://host.example");
 
         let captured = host.requests.recv().await.unwrap();
         assert_eq!(captured.method, Method::POST);

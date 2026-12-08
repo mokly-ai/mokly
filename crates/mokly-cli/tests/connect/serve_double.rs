@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use mokly_cli::connect::lines::Reporter;
 use mokly_cli::connect::serve::launch::{LaunchError, ServeEvent, ServeLauncher, ServeProcess};
 use mokly_cli::connect::serve::select::SelectedCli;
+use mokly_model::host_origin::HostOrigin;
 use tokio::sync::{mpsc, oneshot};
 
 pub(super) struct Launch(pub(super) mpsc::UnboundedSender<Started>);
@@ -17,7 +18,7 @@ impl ServeLauncher for Launch {
         &self,
         _: &SelectedCli,
         _: &Path,
-        _: &str,
+        _: &HostOrigin,
         _: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (events, receiver) = mpsc::unbounded_channel();

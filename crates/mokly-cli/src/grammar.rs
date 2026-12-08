@@ -1,8 +1,9 @@
 //! Complete end-state command grammar.
 
 use clap::{ArgAction, Args, Parser, Subcommand};
+use mokly_model::host_origin::{HostOrigin, HostOriginError};
 use mokly_publish::redaction::Secret;
-use mokly_server::host_origin::{HostOrigin, HostOriginError};
+use mokly_server::host_origin::{HostHeaders, HostHeadersError};
 
 use crate::version::VERSION;
 
@@ -80,7 +81,7 @@ pub struct Serve {
     pub port: Option<u16>,
     /// Let one host page origin read and frame the catalogue.
     #[arg(long, value_name = "ORIGIN", value_parser = host_origin)]
-    pub host_origin: Option<HostOrigin>,
+    pub host_origin: Option<HostHeaders>,
     /// Watch source files (the default).
     #[arg(long, conflicts_with = "no_watch")]
     pub watch: bool,
@@ -247,14 +248,22 @@ fn positive(value: &str) -> std::result::Result<usize, String> {
     }
 }
 
-fn host_origin(value: &str) -> std::result::Result<HostOrigin, String> {
-    match value.parse::<HostOrigin>() {
-        Ok(origin) => Ok(origin),
-        Err(HostOriginError::Invalid) => Err(
-            "host origin must have the form scheme://host[:port] and must not be a file: origin"
-                .into(),
-        ),
-        Err(HostOriginError::Wildcard) => Err("host origin must not have * in its host".into()),
+fn host_origin(value: &str) -> std::result::Result<HostHeaders, String> {
+    let invalid =
+        "host origin must have the form scheme://host[:port] and must not be a file: origin";
+    let origin = match value.parse::<HostOrigin>() {
+        Ok(origin) => origin,
+        Err(HostOriginError::Invalid) => return Err(invalid.into()),
+        Err(HostOriginError::Wildcard) => {
+            return Err("host origin must not have * in its host".into());
+        }
+        Err(HostOriginError::Separator) => {
+            return Err("host origin must not have ; or , in its host".into());
+        }
+    };
+    match HostHeaders::new(&origin) {
+        Ok(headers) => Ok(headers),
+        Err(HostHeadersError::HeaderValue) => Err(invalid.into()),
     }
 }
 

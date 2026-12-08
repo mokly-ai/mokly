@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use mokly_model::host_origin::HostOrigin;
 use serde::Serialize;
 use thiserror::Error;
 use url::Url;
@@ -18,8 +19,8 @@ pub struct ExchangeAnswer {
     pub link_token: LinkToken,
     /// The socket URL on the exchange origin.
     pub link_url: Url,
-    /// The origin that the local serve process admits.
-    pub host_origin: String,
+    /// The serialized origin that the local serve process admits.
+    pub host_origin: HostOrigin,
     /// The URL for viewing the checkout.
     pub viewer_url: Url,
 }
@@ -29,8 +30,8 @@ pub struct ExchangeAnswer {
 pub struct AcceptedExchange {
     /// The credential and same-origin socket address that the machine can dial.
     pub target: DialTarget,
-    /// The origin that the local serve process admits.
-    pub host_origin: String,
+    /// The serialized origin that the local serve process admits.
+    pub host_origin: HostOrigin,
     /// The URL for viewing the checkout.
     pub viewer_url: Url,
 }
@@ -96,7 +97,8 @@ pub enum AnswerError {
     /// The link URL includes user information.
     #[error("[mokly-link/exchange] linkUrl contains user information")]
     LinkCredentials,
-    /// The host origin includes components other than its scheme, host, and port.
+    /// The host origin is missing, or it is not a valid host origin under the rule of
+    /// [`HostOrigin`] that the serve of the machine applies.
     #[error("[mokly-link/exchange] invalid hostOrigin")]
     HostOrigin,
     /// The viewer URL is missing or is not absolute.
@@ -141,9 +143,9 @@ impl ExchangeAnswer {
         let Ok(host_origin) = fields.decode::<String>("hostOrigin") else {
             return Err(AnswerError::HostOrigin);
         };
-        if !valid_origin(&host_origin) {
+        let Ok(host_origin) = host_origin.parse::<HostOrigin>() else {
             return Err(AnswerError::HostOrigin);
-        }
+        };
 
         let Ok(viewer) = fields.decode::<String>("viewerUrl") else {
             return Err(AnswerError::ViewerUrl);
@@ -180,18 +182,6 @@ fn link_url(value: &str, endpoint: &Url) -> Result<Url, AnswerError> {
         return Err(AnswerError::LinkCredentials);
     }
     Ok(url)
-}
-
-fn valid_origin(value: &str) -> bool {
-    let Some((_, authority)) = value.split_once("://") else {
-        return false;
-    };
-    !authority.ends_with(':')
-        && !authority.contains(['/', '\\', '?', '#', '@'])
-        && !value
-            .chars()
-            .any(|character| character.is_whitespace() || character.is_control())
-        && Url::parse(value).is_ok_and(|url| url.has_host())
 }
 
 fn viewer_url(value: &str) -> Result<Url, AnswerError> {

@@ -35,7 +35,7 @@
 - **Wider fix:** B. One function then builds the headers of both answers, and the event stream is the only route whose `HEAD` answer the route code builds apart from its `GET` answer.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: the same function, `dispatch` in `crates/mokly-server/src/application.rs:102-115`. Its option B changes how `HostOrigin::apply`, which `dispatch` calls, finds the media type of an answer, and this item changes how `dispatch` treats the body of a `HEAD` answer.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: the same function, `dispatch` in `crates/mokly-server/src/application.rs:102-115`. Its option B changes how `HostHeaders::apply`, which `dispatch` calls, finds the media type of an answer, and this item changes how `dispatch` treats the body of a `HEAD` answer.
   - `plans/follow-ups/authored-requests-need-temporary-space.md`: a weak link. The same code, the step of `dispatch` that drops the body of a `HEAD` answer, at `crates/mokly-server/src/application.rs:111-113`. A and B here change that step, so that the `HEAD` answer of the event stream keeps a body of unknown size until axum drops it. Its option B lets an authored `HEAD` answer skip the staged body. Neither item waits for the other.
 - **Recommendation:** B. It gives the `HEAD` answer the exact headers of the stream, as the runtime contract requires, and it opens no stream.
 - **Action:** fix after merge, apply B, because the answer is base code outside the review scope of the branch that found it, no known client reads its length, and the fix does not get harder after the merge.

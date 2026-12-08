@@ -10,8 +10,8 @@ members' own machines need are under "Later work". Cal answered decisions
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
 2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
-Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, each as a
-follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
+Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, and
+Milestone 14 sends items 500 and 501 of 2026-12-08, each as a follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
 under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
@@ -2553,7 +2553,7 @@ smoke test of a host page on another origin.
       1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
       with it.
       Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.
-- [ ] Decisions 215 C and 216 B: move the host origin rule of
+- [x] Decisions 215 C and 216 B: move the host origin rule of
       `crates/mokly-server/src/host_origin.rs` into a crate that both
       `mokly-link` and `mokly-server` use, add the refusal of a host that
       holds `;` or `,`, and make the link check of the exchange answer
@@ -2561,3 +2561,29 @@ smoke test of a host page on another origin.
       Close `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`
       and `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`
       with it.
+      Branch: `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`.
+
+      My calls of 2026-12-08:
+
+      - The rule lives in `mokly-model`, because `mokly-link` and
+        `mokly-server` already depend on it. It has no internal or cloud
+        dependency, so it makes no cycle. It has `url`, and it already holds
+        the field grammars of the exchange request. Not chosen: a new
+        `mokly-*` crate, because it adds a manifest, a README, and gate
+        entries for one type.
+      - `HostOrigin` holds only a valid, serialized host origin, and `FromStr`
+        is its only constructor. So the answer that a host writes and the
+        answer that a machine accepts can hold only a value that Serve admits.
+      - The rule checks `*` before `;` and `,`, so a host with both gets the
+        `*` detail.
+      - Serve keeps no parser. `HostHeaders` builds its two header values
+        once from `HostOrigin`. The CLI maps the header failure, which cannot
+        happen in practice, to the existing invalid detail. So each failure
+        stays a `cli-invalid` before Serve listens.
+      - `connect` carries the host origin as a `HostOrigin` down to the
+        argument list of Serve, so no code in `connect` passes an unchecked
+        value. Serve serializes the value again, so it admits the same
+        origin.
+      - The new `cli-invalid` detail is
+        `host origin must not have ; or , in its host`. The two existing
+        details stay as they were.
