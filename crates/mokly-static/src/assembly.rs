@@ -94,6 +94,7 @@ impl Assembler for CatalogueAssembler {
     ) -> Result<Artifact> {
         let (writer, WrittenViews { usage, before }) = views.finish();
         let (base, comparison) = match changes {
+            PassChanges::Disabled => return Err(InternalError::IncompleteDocuments.into()),
             PassChanges::Ready(result) => (
                 result.snapshot.base_ref.as_str(),
                 Some((result, before.ok_or(InternalError::IncompleteDocuments)?)),

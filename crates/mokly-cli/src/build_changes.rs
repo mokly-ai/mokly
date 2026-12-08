@@ -14,7 +14,7 @@ use mokly_graph::error::{GraphError, InternalError};
 use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error;
 
-use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild};
+use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PassViews, PreparedBuild};
 use crate::build_prepare::PreparedHead;
 use crate::changes_diagnostics;
 use crate::grammar::Build;
@@ -61,7 +61,7 @@ impl CatalogueBuild {
                     let output =
                         ViewOutput::new(writer, head.generation.clone(), base.generation().clone())
                             .map_err(|source| BuildError::Static { source })?;
-                    Some(output)
+                    Some(PassViews::with_base(output))
                 } else {
                     None
                 };
@@ -134,6 +134,23 @@ impl CatalogueBuild {
             source: Box::new(source),
             warnings: warnings.clone(),
         })
+    }
+}
+
+impl ViewSink for PassViews {
+    fn view(
+        &self,
+        key: ViewKey,
+        before: Option<(&str, &Artifact)>,
+        after: Option<(&str, &Artifact)>,
+    ) -> mokly_compare::error::Result<()> {
+        self.output.view(key, before, after)
+    }
+}
+
+impl PassSink for PassViews {
+    fn discard_comparison(&self) -> mokly_compare::error::Result<()> {
+        self.output.discard_comparison()
     }
 }
 

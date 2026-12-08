@@ -94,6 +94,13 @@ impl Comparison for CountedComparison {
         self.inner.compare_pass(input)
     }
 
+    fn head_pass(
+        &self,
+        input: mokly_compare::build_head_pass::HeadPassInput<'_>,
+    ) -> Result<mokly_graph::types::RenderSummary> {
+        self.inner.head_pass(input)
+    }
+
     fn capture_head(&self, after: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         let _pass = self.counts.begin(after.as_ref());
         self.inner.capture_head(after)
@@ -121,3 +128,7 @@ mod render_count_support;
 #[cfg(test)]
 #[path = "_tests_/render_counts_tests.rs"]
 mod render_counts_tests;
+
+#[cfg(test)]
+#[path = "_tests_/render_count_pass_tests.rs"]
+mod render_count_pass_tests;

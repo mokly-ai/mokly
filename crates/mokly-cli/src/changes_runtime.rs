@@ -152,6 +152,14 @@ impl ChangesService for PhasedChanges {
         self.changes.capture_head(head)
     }
 
+    fn head_pass(
+        &self,
+        head: Arc<dyn RenderGeneration>,
+        sink: &dyn mokly_compare::comparison_types::ViewSink,
+    ) -> Result<mokly_graph::types::RenderSummary> {
+        self.changes.head_pass(head, sink)
+    }
+
     fn classify(
         &self,
         config: &ResolvedConfig,

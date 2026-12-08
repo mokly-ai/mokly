@@ -9,10 +9,10 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::error::GraphError;
 use mokly_graph::types::{RenderGeneration, RenderSummary};
 use mokly_model::axes::EntryKind;
-use mokly_static::assembly_pass::ViewOutput;
 
 use crate::build::{
-    BuildChanges, BuildError, BuildSummary, CatalogueBuild, PassStage, PreparedBuild, strict_count,
+    BuildChanges, BuildError, BuildSummary, CatalogueBuild, PassStage, PassViews, PreparedBuild,
+    strict_count,
 };
 use crate::grammar::Build;
 
@@ -155,7 +155,7 @@ impl PreparedHead {
         generation: Arc<dyn RenderGeneration>,
         mut summary: RenderSummary,
         changes: BuildChanges,
-        views: Option<ViewOutput>,
+        views: Option<PassViews>,
     ) -> PreparedBuild {
         mokly_catalogue::diagnostic::normalize_warnings(&mut summary.warnings);
         PreparedBuild {

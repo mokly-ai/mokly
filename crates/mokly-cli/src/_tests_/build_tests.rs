@@ -28,6 +28,9 @@ use crate::build::{BuildError, BuildService, CatalogueBuild};
 use crate::cancellation::{BuildCancellation, Cancellation};
 use crate::grammar::{Build, Common};
 
+#[path = "build/head_pass_tests.rs"]
+mod head_pass_tests;
+
 pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         input: Config::default(),

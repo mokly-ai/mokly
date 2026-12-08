@@ -17,7 +17,7 @@ use mokly_static::fingerprint::InputTree;
 use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction::{self, Transaction};
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage, PassViews};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
@@ -188,9 +188,9 @@ impl Builder {
         let rendered = self
             .render
             .prepare(request.cwd, request.options, Some(&mut stage))?;
-        if rendered.views.is_some() {
+        if rendered.views.as_ref().is_some_and(PassViews::has_base) {
             self.drain.release_idle();
-        } else {
+        } else if rendered.views.is_none() {
             stage.protect(rendered.generation.as_ref())?;
         }
         self.phases.warnings(&rendered.summary.warnings);
@@ -216,11 +216,11 @@ impl Builder {
         let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
             (Some(views), BuildChanges::Ready(result)) => {
                 self.assembler
-                    .assemble_pass(assembly, views, PassChanges::Ready(result))
+                    .assemble_pass(assembly, views.output, PassChanges::Ready(result))
             }
             (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
                 .assembler
-                .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
+                .assemble_pass(assembly, views.output, PassChanges::Unavailable(base_ref)),
             (None, BuildChanges::Unavailable { base_ref, .. }) => {
                 self.assembler
                     .assemble(assembly, stage.writer()?, Some(base_ref))
@@ -286,3 +286,7 @@ impl transaction::Cancellation for StaticCancellation {
 #[cfg(test)]
 #[path = "_tests_/static_build/mod.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/stage_support.rs"]
+pub(crate) mod stage_support;

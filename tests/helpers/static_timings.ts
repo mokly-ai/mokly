@@ -18,6 +18,15 @@ export interface Timing {
   views?: number;
   leadViews?: number;
   leadPeakBytes?: number;
+  headDocuments?: number;
+  baseDocuments?: number;
+  sharedRenders?: number;
+  headRenders?: number;
+  baseRenders?: number;
+  headReadMs?: number;
+  baseReadMs?: number;
+  comparisonMs?: number;
+  writeMs?: number;
   uncapturedViews?: number;
   retainedBytes?: number;
   encodedBytes?: number;

@@ -19,6 +19,8 @@ use crate::reuse_usage;
 pub(crate) mod view_sink {
     //! An ordered view handoff while both compared artifacts are still available.
 
+    use std::fmt;
+
     use mokly_graph::cache::Artifact;
 
     use crate::comparison_types::ViewKey;
@@ -34,6 +36,12 @@ pub(crate) mod view_sink {
             before: Option<(&str, &Artifact)>,
             after: Option<(&str, &Artifact)>,
         ) -> Result<()>;
+    }
+
+    impl fmt::Debug for dyn ViewSink + '_ {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("ViewSink")
+        }
     }
 }
 

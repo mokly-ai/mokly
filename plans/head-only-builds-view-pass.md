@@ -204,35 +204,40 @@ Add each new signature first, with a body that returns a wrong value. Then add
 each test and see it fail on an assertion about the behaviour. Save the
 failing output under `.context/head-only-builds-view-pass/red/`.
 
-- [ ] Add the stubs: `Comparison::head_pass` with its input and
+The first implementor session stopped on a rate limit on 2026-12-07, and the
+retry completed the milestone on 2026-12-08. The failing output is in
+`.context/head-only-builds-view-pass/red/`, and the orchestrator's check is in
+`.context/head-only-builds-view-pass/check/m2-orchestrator/`.
+
+- [x] Add the stubs: `Comparison::head_pass` with its input and
       `PassProgress`, `ChangesService::head_pass` with the forwards of
       `Changes`, `PhasedChanges`, `CountedComparison`, and the reuse
       `Attempt`, the head-only `ViewOutput`, `PassChanges::Disabled`, and the
       pass kind of `PreparedBuild`.
-- [ ] Engine test in `crates/mokly-compare/tests`: with one worker and five
+- [x] Engine test in `crates/mokly-compare/tests`: with one worker and five
       views, the page of the first view is written before the read of the
       third view ends, and the pages are written in route order.
-- [ ] Engine test: after a head failure the pass writes no more pages, reads
+- [x] Engine test: after a head failure the pass writes no more pages, reads
       every other view, and reports every failure in route order.
-- [ ] Engine test: a failed stage write stops the writes, the pass reads every
+- [x] Engine test: a failed stage write stops the writes, the pass reads every
       view, a head failure takes precedence, and with no head failure the
       write error returns.
-- [ ] Engine test: a cancelled command renders and writes no view.
-- [ ] Engine test: the progress counts each successful head read once and no
+- [x] Engine test: a cancelled command renders and writes no view.
+- [x] Engine test: the progress counts each successful head read once and no
       failed read.
-- [ ] `static_build` test: a head-only build protects the output and opens the
+- [x] `static_build` test: a head-only build protects the output and opens the
       stage inside the pass, before its first write, releases no idle
       sidecars, and assembles with `PassChanges::Disabled`. After an
       unavailable base preparation, it assembles with
       `PassChanges::Unavailable` and releases none.
-- [ ] `CatalogueBuild` test: `--no-changes` opens the stage before
+- [x] `CatalogueBuild` test: `--no-changes` opens the stage before
       `head_pass`, and a strict warning fails after the pass, with the stage
       open, so `static_build` abandons it.
-- [ ] `CatalogueBuild` test: an unavailable base preparation runs
+- [x] `CatalogueBuild` test: an unavailable base preparation runs
       `head_pass` with the stage and returns `BuildChanges::Unavailable`.
-- [ ] `render_counts` test: `CountedComparison::head_pass` publishes `0 of N`
+- [x] `render_counts` test: `CountedComparison::head_pass` publishes `0 of N`
       and one count for each successful read.
-- [ ] Node timing test: a `--no-changes` build and a build with an
+- [x] Node timing test: a `--no-changes` build and a build with an
       unavailable base emit `output.views` directly under `output.write`, with
       the totals above, its `render.cache` record, every `render.document`
       under it, and no `review.capture-side`.

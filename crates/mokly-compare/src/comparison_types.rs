@@ -11,6 +11,7 @@ use mokly_model::review::{EntryChangeReason, ReviewResultV8, ReviewState};
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 
 use crate::build_comparison::{CompletedPass, PassInput};
+use crate::build_head_pass::HeadPassInput;
 use crate::comparison_capture;
 use crate::comparison_capture::CaptureSide;
 use crate::comparison_error::CompareResult;
@@ -116,6 +117,9 @@ impl fmt::Debug for ComparisonResult {
 pub trait Comparison: Send + Sync {
     /// Compare uncaptured sides while the build writes and validates the views.
     fn compare_pass(&self, input: PassInput<'_>) -> mokly_graph::error::Result<CompletedPass>;
+
+    /// Validate and write a head generation without a base side.
+    fn head_pass(&self, input: HeadPassInput<'_>) -> Result<mokly_graph::types::RenderSummary>;
 
     /// Validate and retain bounded base inputs before comparison begins.
     fn capture_base(&self, before: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
