@@ -3130,14 +3130,15 @@ Depends on: every other milestone
 
 Action: orchestrator.
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`,
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`,
       including `cargo xtask mokly-fixtures --check`.
-- [ ] Run the mockup check of `AGENTS.md` for
+- [x] Run the mockup check of `AGENTS.md` for
       `examples/basic/mokly.config.json`, and build the root
       `mokly.config.json`. Both keep the flat shape.
-- [ ] Confirm that no status line links this plan, and that no temporary state
+- [x] Confirm that no status line links this plan, and that no temporary state
       of C32 remains.
-- [ ] Commit with Conventional Commits and push the branch.
+- Evidence: `.context/config-parts/gate.log` and `.context/config-parts/m14/`.
+- [x] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
       apply the fix rule: fix the `fix now` findings, record follow-up items
