@@ -10,11 +10,14 @@ use axum::http::{Method, Request, StatusCode, header};
 use axum::response::Response;
 use chrono::Utc;
 use mkc_auth::runtime::SystemRuntime;
+use mkc_billing::entitlements::DatabaseEntitlements;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_domain::values::SessionAgent;
-use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner};
+use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner, TurnLogin};
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::store::Callback;
 use runner_protocol::credentials::{LoginKind, TurnCredential};
+use runner_protocol::sensitive::SensitiveString;
 use runner_sidecar::logins::{
     GitHubLogin, LoginId, LoginRefusal, LoginStore, LoginStoreError, ModelLogin, TokenLock,
 };
@@ -25,13 +28,17 @@ use uuid::Uuid;
 
 use crate::agent_logins::tests::{ACCOUNT, fixture_with_materials, item, put};
 use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
-use crate::model_gateway::composition::{ModelGateway, assemble, compose};
+use crate::model_gateway::composition::{ModelGateway, MoklyCredits, assemble, compose};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
 
+use super::grants::login_store;
+
 /// The API origin of the fixture's settings.
 pub(super) const API_ORIGIN: &str = "https://api.mokly.example";
+/// Mokly's Anthropic API key of the replica with a local provider.
+pub(super) const MOKLY_KEY: &str = "mokly-test-key";
 
 /// The keys of `MKC_SECRET_KEYS` of the serving API, in their order.
 pub(super) fn materials() -> Vec<(String, [u8; 32])> {
@@ -61,6 +68,10 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
     let materials = materials();
     let parts = order.map(|index| materials[index].clone());
     let runtime = Arc::new(SystemRuntime);
+    let credits = MoklyCredits {
+        key: MoklyKey::Off,
+        entitlements: Arc::new(DatabaseEntitlements::default()),
+    };
     compose(
         &parts,
         key_ring(),
@@ -68,14 +79,18 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
         runtime,
         API_ORIGIN,
         None,
+        credits,
     )
     .unwrap()
 }
 
-/// A replica whose provider is the local upstream, for logins with no upstream.
+/// A replica with the Mokly key and GitHub's own App settings whose provider
+/// is the local upstream, for logins with no upstream.
 pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
     let runtime = Arc::new(SystemRuntime);
-    let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone(), None);
+    let logins = login_store(fixture.store.clone(), runtime.clone())
+        .with_mokly_key(Some(SensitiveString::new(MOKLY_KEY)));
+    let mokly_credits = logins.holds_mokly_key();
     let provider = Url::parse(upstream).unwrap();
     let logins = Arc::new(LocalProvider { logins, provider });
     assemble(
@@ -84,6 +99,8 @@ pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway 
         fixture.store.clone(),
         runtime,
         API_ORIGIN,
+        mokly_credits,
+        Arc::new(DatabaseEntitlements::default()),
     )
     .unwrap()
 }
@@ -143,14 +160,14 @@ pub(super) async fn connect(fixture: &Fixture, body: &Value) -> AgentLogin {
     login.unwrap()
 }
 
-/// Start a turn of the owner on `login` now in a new session, with the
-/// issuer's credential.
+/// Start a turn of the owner on the personal `login` now in a new session,
+/// with the issuer's credential.
 pub(super) fn start_turn(
     fixture: &Fixture,
     issuer: &dyn TurnCredentialIssuer,
     login: AgentLogin,
 ) -> (Uuid, TurnCredential) {
-    start_turn_by(fixture, issuer, Reader::Owner, login)
+    start_turn_by(fixture, issuer, Reader::Owner, TurnLogin::Personal(login))
 }
 
 /// Start a turn of `starter` on `login` now in a new session, with the
@@ -159,7 +176,7 @@ pub(super) fn start_turn_by(
     fixture: &Fixture,
     issuer: &dyn TurnCredentialIssuer,
     starter: Reader,
-    login: AgentLogin,
+    login: TurnLogin,
 ) -> (Uuid, TurnCredential) {
     let session = Uuid::now_v7();
     let branch = Uuid::now_v7();

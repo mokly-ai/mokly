@@ -1,4 +1,4 @@
-"""Encryption keys from preview deployment through API startup, and the title key export."""
+"""Encryption keys from preview deployment through API startup, and the API's mounted key files."""
 
 import base64
 import json
@@ -101,6 +101,7 @@ class PreviewSecretKeysTests(unittest.TestCase):
         for name, setting, value in (
             ("secret-keys", "MKC_SECRET_KEYS", "test-key:" + "A" * 43),
             ("title-key", "MKC_TITLE_KEY", "sk-ant-test-title-key"),
+            ("anthropic-api-key", "MKC_ANTHROPIC_API_KEY", "sk-ant-test-mokly-key"),
         ):
             with self.subTest(setting=setting), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)

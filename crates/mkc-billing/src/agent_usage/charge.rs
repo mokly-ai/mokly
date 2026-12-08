@@ -31,50 +31,52 @@ pub struct AgentCharge {
 }
 
 impl DatabaseEntitlements {
-    /// Charge an answer on Mokly credits in the caller's serializable transaction.
-    pub fn charge_model_usage(
+    /// Charge one usage entry against the pool of its period, with the overage
+    /// price that the policy holds at the time of the charge.
+    pub(crate) fn charge(
         &self,
         queries: &mut dyn Queries,
-        entry_id: Uuid,
-        organization: OrganizationId,
-        payer: UserId,
-        usage: &ModelUsage,
-        at: DateTime<Utc>,
+        entry: AgentUsageEntry<'_>,
     ) -> Result<AgentCharge> {
-        let tokens = usage.tokens;
-        self.charge(
-            queries,
-            AgentUsageEntry {
-                id: entry_id,
-                organization,
-                occurred_at: at,
-                source: AgentUsageSource::Model(AgentModelUsage {
-                    turn_id: &usage.turn_id,
-                    login_id: &usage.login_id,
-                    payer,
-                    model: usage.model.as_deref(),
-                    input_tokens: tokens.input.map(count),
-                    output_tokens: tokens.output.map(count),
-                    cache_read_tokens: tokens.cache_read.map(count),
-                    cache_write_tokens: tokens.cache_write.map(count),
-                    cache_write_1h_tokens: tokens.cache_write_1h.map(count),
-                    provider_usage: usage.provider_usage.as_deref(),
-                    partial: usage.partial,
-                }),
-                cost_nanocents: model_cost_nanocents(usage),
-                split: AgentChargeSplit::default(),
-            },
-        )
-    }
-
-    fn charge(&self, queries: &mut dyn Queries, entry: AgentUsageEntry<'_>) -> Result<AgentCharge> {
+        let overage = self.current_overage();
         let snapshot = PoolSnapshot::for_update(
             queries,
             entry.organization,
             entry.occurred_at,
-            self.overage.as_ref(),
+            overage.as_ref(),
         )?;
         record_charge(queries, entry, snapshot)
+    }
+}
+
+/// The ledger entry of one answer on Mokly credits, at its list price.
+pub(crate) fn model_entry(
+    entry_id: Uuid,
+    organization: OrganizationId,
+    payer: UserId,
+    usage: &ModelUsage,
+    at: DateTime<Utc>,
+) -> AgentUsageEntry<'_> {
+    let tokens = usage.tokens;
+    AgentUsageEntry {
+        id: entry_id,
+        organization,
+        occurred_at: at,
+        source: AgentUsageSource::Model(AgentModelUsage {
+            turn_id: &usage.turn_id,
+            login_id: &usage.login_id,
+            payer,
+            model: usage.model.as_deref(),
+            input_tokens: tokens.input.map(count),
+            output_tokens: tokens.output.map(count),
+            cache_read_tokens: tokens.cache_read.map(count),
+            cache_write_tokens: tokens.cache_write.map(count),
+            cache_write_1h_tokens: tokens.cache_write_1h.map(count),
+            provider_usage: usage.provider_usage.as_deref(),
+            partial: usage.partial,
+        }),
+        cost_nanocents: model_cost_nanocents(usage),
+        split: AgentChargeSplit::default(),
     }
 }
 

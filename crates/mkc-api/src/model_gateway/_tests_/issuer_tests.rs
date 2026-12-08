@@ -8,8 +8,9 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::DateTime;
 use mkc_domain::ids::UserId;
-use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind};
+use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind, TurnLogin};
 use mkc_store_interface::agent_turns::{AgentTurnsMock, NewAgentTurn};
+use mkc_store_interface::error::Error;
 use mkc_store_interface::github_token::GitHubTokensMock;
 use runner_protocol::credentials::{LoginKind, TurnCredential};
 use runner_protocol::turns::Agent;
@@ -28,21 +29,39 @@ const STARTER: UserId = UserId(Uuid::from_u128(5));
 const GRANT: Uuid = Uuid::from_u128(6);
 const GIT_ROUTE: &str = "https://api.example.test/gateway/v1/git/credential";
 
-fn issuer() -> TurnIssuer {
+/// The issuer of a gateway that holds a Mokly key when `mokly_credits` holds.
+fn issuer(mokly_credits: bool) -> TurnIssuer {
     let keys = derive_keys(&[("primary".into(), [7; 32])]).unwrap();
     TurnIssuer::new(
         keys.signing,
         "https://api.example.test/gateway".into(),
         GIT_ROUTE.into(),
+        mokly_credits,
     )
 }
 
-fn subscription() -> AgentLogin {
-    AgentLogin {
+fn subscription() -> TurnLogin {
+    TurnLogin::Personal(AgentLogin {
         id: LOGIN,
         kind: AgentLoginKind::Subscription,
         refused: false,
-    }
+    })
+}
+
+/// Queries that record each inserted turn row and find no grant.
+fn recording(rows: &Arc<Mutex<Vec<NewAgentTurn>>>) -> Unimock {
+    let inserted = rows.clone();
+    Unimock::new((
+        AgentTurnsMock::insert_agent_turn
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {
+                inserted.lock().unwrap().push(turn.clone());
+                Ok(())
+            })),
+        GitHubTokensMock::usable_github_token
+            .some_call(matching!(&STARTER))
+            .returns(Ok(None)),
+    ))
 }
 
 fn claims(credential: &TurnCredential) -> Claims {
@@ -53,21 +72,10 @@ fn claims(credential: &TurnCredential) -> Claims {
 #[test]
 fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap() {
     let rows = Arc::new(Mutex::new(Vec::new()));
-    let inserted = rows.clone();
-    let mut queries = Unimock::new((
-        AgentTurnsMock::insert_agent_turn
-            .some_call(matching!(_))
-            .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {
-                inserted.lock().unwrap().push(turn.clone());
-                Ok(())
-            })),
-        GitHubTokensMock::usable_github_token
-            .some_call(matching!(&STARTER))
-            .returns(Ok(None)),
-    ));
+    let mut queries = recording(&rows);
     let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
 
-    let credential = issuer()
+    let credential = issuer(false)
         .issue(
             &mut queries,
             SESSION,
@@ -116,7 +124,7 @@ fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
     ));
     let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
 
-    let credential = issuer()
+    let credential = issuer(false)
         .issue(
             &mut queries,
             SESSION,
@@ -132,4 +140,54 @@ fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
         Some("00000000-0000-0000-0000-000000000006")
     );
     assert_eq!(credential.git_credential_url.as_deref(), Some(GIT_ROUTE));
+}
+
+#[test]
+fn a_workspace_login_and_mokly_credits_sign_api_key_tokens_that_name_their_login() {
+    let workspace = TurnLogin::Workspace(AgentLogin {
+        id: LOGIN,
+        kind: AgentLoginKind::ApiKey,
+        refused: false,
+    });
+    let cases = [
+        (workspace, "00000000-0000-0000-0000-000000000003"),
+        (TurnLogin::MoklyCredits, "mokly-claude"),
+    ];
+    for (login, login_id) in cases {
+        let rows = Arc::new(Mutex::new(Vec::new()));
+        let mut queries = recording(&rows);
+        let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+
+        let credential = issuer(true)
+            .issue(&mut queries, SESSION, TURN, STARTER, login, started_at)
+            .unwrap();
+
+        assert_eq!(credential.login_kind, LoginKind::ApiKey, "{login:?}");
+        assert_eq!(claims(&credential).login_id, login_id, "{login:?}");
+        let rows = rows.lock().unwrap();
+        let stored: Vec<_> = rows.iter().map(|row| row.login_id.as_str()).collect();
+        assert_eq!(stored, [login_id], "{login:?}");
+    }
+}
+
+#[test]
+fn only_a_gateway_with_a_mokly_key_signs_a_turn_on_mokly_credits() {
+    let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+    let without_key = issuer(false);
+    let rows = Arc::new(Mutex::new(Vec::new()));
+    let mut queries = recording(&rows).no_verify_in_drop();
+
+    let issued = without_key.issue(
+        &mut queries,
+        SESSION,
+        TURN,
+        STARTER,
+        TurnLogin::MoklyCredits,
+        started_at,
+    );
+
+    assert!(matches!(issued, Err(Error::Internal(_))));
+    assert_eq!(*rows.lock().unwrap(), [], "inserted turn rows");
+    assert!(!without_key.mokly_credits());
+    assert!(issuer(true).mokly_credits());
 }

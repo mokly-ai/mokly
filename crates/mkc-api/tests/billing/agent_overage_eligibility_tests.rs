@@ -3,6 +3,7 @@
 use chrono::Duration;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
+use mkc_billing::overage_price::{OverageVerification, OverageVerificationOutcome};
 use mkc_domain::ids::ProjectId;
 use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::agent_usage::AgentChargeSplit;
@@ -16,7 +17,7 @@ use uuid::Uuid;
 
 use crate::installed::seed_installed_repository;
 
-use super::agent_usage_support::{Ledger, model, time, verified_policy};
+use super::agent_usage_support::{Ledger, model, time, verified_policy, verified_price};
 use super::harness::Harness;
 use super::lifecycle_support::report_subscription;
 use super::review_fixes_support::{live_workspace, parse_workspace};
@@ -105,6 +106,60 @@ fn unbillable_team_periods_keep_included_use_and_absorb_overage() {
         });
     }
     assert_eq!(db.reports(), vec![]);
+}
+
+/// The API builds its policy on the shared verification state, so each charge
+/// past the Team pool must read the overage price from that state.
+#[test]
+fn shared_overage_verification_bills_team_charges_past_the_pool() {
+    let Some(db) = Ledger::open() else { return };
+    let policy = DatabaseEntitlements::with_overage_verification(OverageVerification::new(
+        OverageVerificationOutcome::Verified(verified_price()),
+    ));
+    let (team, payer) = db.workspace(Plan::Team);
+    db.subscription(team, time(5), time(29), false);
+    db.limit(team, 1);
+    let credits_id = Uuid::now_v7();
+
+    let credits = db.transaction(|queries| {
+        policy
+            .charge_model_usage(queries, credits_id, team, payer, &model(801), time(6))
+            .unwrap()
+            .split
+    });
+    let minutes = db.transaction(|queries| {
+        let end = time(7) + Duration::seconds(72_200);
+        policy
+            .charge_sandbox_time(queries, Uuid::now_v7(), team, Uuid::now_v7(), time(7), end)
+            .unwrap()
+            .split
+    });
+
+    // One Editor's pool holds 800 cents and 72 000 seconds. 801 web searches
+    // cost 801 cents, and 200 seconds past the pool cost 200 / 60 × 0.3 = 1
+    // cent, so each charge puts 1 cent into the 100 cents of overage room.
+    assert_eq!(
+        credits,
+        AgentChargeSplit {
+            pool_nanocents: 800_000_000_000,
+            overage_nanocents: 1_000_000_000,
+            ..AgentChargeSplit::default()
+        }
+    );
+    assert_eq!(
+        minutes,
+        AgentChargeSplit {
+            pool_seconds: 72_000,
+            overage_nanocents: 1_000_000_000,
+            ..AgentChargeSplit::default()
+        }
+    );
+    let reports: Vec<_> = db
+        .reports()
+        .into_iter()
+        .map(|(_, cents, period_start, occurred_at)| (cents, period_start, occurred_at))
+        .collect();
+    assert_eq!(reports, [(1, time(5), time(6)), (1, time(5), time(7))]);
 }
 
 #[test]

@@ -9,6 +9,7 @@ pub mod catalogue;
 mod desktop;
 pub mod github;
 pub mod maintenance;
+pub mod mokly_keys;
 pub mod preview;
 pub mod proxy;
 pub mod publications;

@@ -23,7 +23,7 @@ locals {
     "origin-tls-key", "origin-tls-cert", "origin-tls-id", "github-app-key",
     "github-client-secret", "github-webhook-secret", "publish-smoke-token",
     "catalogue-signing-key", "postmark-token", "stripe-catalogue-key", "stripe-secret-key",
-    "stripe-webhook-secret", "e2b-api-key", "secret-keys", "title-key"
+    "stripe-webhook-secret", "e2b-api-key", "secret-keys", "title-key", "anthropic-api-key"
   ])
 }
 resource "google_secret_manager_secret" "this" {
@@ -45,7 +45,7 @@ locals {
     api = toset([
       "catalogue-signing-key", "github-app-key", "github-client-secret", "github-webhook-secret",
       "postmark-token", "stripe-secret-key", "stripe-webhook-secret", "e2b-api-key", "secret-keys",
-      "title-key"
+      "title-key", "anthropic-api-key"
     ])
     catalogue = toset(["catalogue-signing-key"])
   }

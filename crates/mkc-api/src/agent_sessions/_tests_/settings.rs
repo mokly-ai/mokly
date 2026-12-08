@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
@@ -30,7 +31,7 @@ impl TitleSetup {
 }
 
 /// The settings of one scratch database, with the optional GitHub settings,
-/// sealing keys, and title key.
+/// sealing keys, title key, and Mokly key.
 pub(super) fn settings(
     database_url: &str,
     files: &Path,
@@ -38,6 +39,7 @@ pub(super) fn settings(
     secret_keys: Vec<SecretKey>,
     http_loopback: bool,
     title_key: TitleKey,
+    mokly_key: MoklyKey,
 ) -> Settings {
     let address = "127.0.0.1:0".parse().unwrap();
     Settings {
@@ -53,6 +55,7 @@ pub(super) fn settings(
         billing: None,
         builds: None,
         secret_keys,
+        mokly_claude_key: mokly_key,
         http_loopback,
         title_key,
         publications: PublicationSettings {

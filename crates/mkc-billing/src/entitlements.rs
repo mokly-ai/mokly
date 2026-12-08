@@ -4,8 +4,11 @@ use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::store::Queries;
+use uuid::Uuid;
 
-use crate::agent_usage::{AgentPool, NANOCENTS_PER_CENT, PoolSnapshot, trial_left};
+use crate::agent_usage::{
+    AgentCharge, AgentPool, ModelUsage, NANOCENTS_PER_CENT, PoolSnapshot, model_entry, trial_left,
+};
 use crate::error::{Error, ErrorResultExt, Feature, Result};
 use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
 
@@ -57,11 +60,23 @@ pub trait Entitlements: Send + Sync {
         organization: OrganizationId,
         at: DateTime<Utc>,
     ) -> Result<bool>;
+    /// Charge an answer on Mokly credits in the caller's serializable transaction.
+    ///
+    /// A repeated `entry_id` charges nothing again and returns the first split.
+    fn charge_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        organization: OrganizationId,
+        payer: UserId,
+        usage: &ModelUsage,
+        at: DateTime<Utc>,
+    ) -> Result<AgentCharge>;
 }
 
 /// Database-backed entitlement policy with startup price verification.
 pub struct DatabaseEntitlements {
-    pub(crate) overage: Option<VerifiedOveragePrice>,
+    overage: Option<VerifiedOveragePrice>,
     shared_overage: Option<OverageVerification>,
 }
 
@@ -82,7 +97,8 @@ impl DatabaseEntitlements {
         }
     }
 
-    fn current_overage(&self) -> Option<VerifiedOveragePrice> {
+    /// The verified overage price of the shared state, else the startup one.
+    pub(crate) fn current_overage(&self) -> Option<VerifiedOveragePrice> {
         self.shared_overage
             .as_ref()
             .and_then(OverageVerification::current)
@@ -191,6 +207,21 @@ impl Entitlements for DatabaseEntitlements {
         Ok(
             PoolSnapshot::read(queries, organization, at, self.current_overage().as_ref())?
                 .sandbox_available(),
+        )
+    }
+
+    fn charge_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        organization: OrganizationId,
+        payer: UserId,
+        usage: &ModelUsage,
+        at: DateTime<Utc>,
+    ) -> Result<AgentCharge> {
+        self.charge(
+            queries,
+            model_entry(entry_id, organization, payer, usage, at),
         )
     }
 }

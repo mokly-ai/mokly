@@ -24,7 +24,8 @@ impl DatabaseEntitlements {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<AgentCharge> {
-        let overage = self.overage.as_ref();
+        let overage = self.current_overage();
+        let overage = overage.as_ref();
         let mut snapshot = PoolSnapshot::for_update(queries, organization, start, overage)?;
         let saved = queries
             .sandbox_charge_slices(organization, interval_id)

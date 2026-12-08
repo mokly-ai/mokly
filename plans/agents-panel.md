@@ -3055,6 +3055,72 @@ My calls of 2026-12-06, under decision 181 C. Cal can reverse each one.
   serves the turn that picked it, because a turn keeps its login until it
   ends (decision 14).
 
+My calls of 2026-12-08, from the last TODO of this milestone, under decision
+181 C. Cal can reverse each one.
+
+- Each stable environment has one Mokly key: an Anthropic API key in the
+  Secret Manager ID `mkc-{environment}-anthropic-api-key`. Helm mounts it
+  into the API with CSI while `moklyCredits.enabled` is true, and the API
+  reads it at startup as `MKC_ANTHROPIC_API_KEY`. A pull request preview and
+  local development have no Mokly key, so they serve no Mokly credits.
+  Reason: the task asked for the shape of the other `mkc-` secrets, with
+  names for `main-preview` and production, and decision 1100 did not choose
+  a second key (its option C).
+- A turn on Mokly credits names the fixed login ID `mokly-claude` in its
+  token. A stored login has a UUID, so it never takes that ID. A new Mokly
+  key keeps the ID, and the gateway reads the key at each request, so a
+  running turn goes on with the new key. Reason: a Mokly key gets no mark
+  (decision 1100 A), so it needs no new ID at each replace, as decision 401
+  D gives the logins of members.
+- The usage sink meters only `mokly-claude` (decision 50 B). It charges each
+  record in one transaction to the turn's workspace, with the session's
+  starter as the payer, and it makes no second attempt. A failed charge logs
+  an error, and Mokly absorbs that answer. Reason: only the starter sends
+  (`agent-sessions.md`), the gateway calls the sink once for each record,
+  and the monthly comparison of `agent-usage.md` finds a lost record.
+- The revocation store refuses each request of a turn on Mokly credits
+  while the turn's workspace and starter have no Mokly credits. It refuses
+  a Git request of that turn too. Reason: the call of 2026-12-02 above puts
+  the refusal in the revocation store, which sees no route, and Milestone 11
+  stops the turn.
+- The turn issuer takes the login that the order of decision 14 picks. For
+  Mokly credits it names `mokly-claude`, and it says whether the gateway
+  holds a Mokly key. Reason: Milestone 11 then counts Mokly credits as none
+  where no key exists.
+- An invalid `MKC_ANTHROPIC_API_KEY` stops the API at startup, as an invalid
+  `MKC_SECRET_KEYS` does. A key follows the rule of a stored key: 1 to 4096
+  visible ASCII characters. Reason: a rollout with a bad key then fails at
+  once, and the earlier pods keep serving. Replaced on 2026-12-08 by the
+  call below, after the merge of Milestone 35.
+- An invalid `MKC_ANTHROPIC_API_KEY` no longer stops the API. The API starts
+  with no Mokly key, so it serves no Mokly credits, and it logs the alert
+  line of a refused Mokly key, `mokly key refused`, with the class
+  `invalid`, so that the alert of decision 1100 A notifies the operators.
+  An absent or empty value configures no key and logs one info line.
+  Reason: an optional feature key must not stop the API, as Milestone 35
+  decided for the title key, and the always-on rules prefer a warning over
+  a failure when the input is recoverable. A pod that restarts with a bad
+  key would otherwise stop every API route, not only Mokly credits.
+- Review 1600 of this TODO: parallel requests can pass the credits check
+  before the first charge lands. My call under rule 185 is option D of the
+  finding, which Milestone 46 builds. The protocol pages state the bound
+  now, with a status line that links that milestone.
+- The alert of a refused Mokly key notifies at most once in 5 minutes and
+  closes 30 minutes after the last refusal, as the alert of a stopped
+  overage report does.
+- The chart refuses `moklyCredits.enabled` in a pull request preview and
+  without `agentLogins.enabled`, as it refuses billing in a pull request
+  preview. Reason: the flag mounts no key in a preview, and without the key
+  list the API serves no gateway, so an operator would turn on Mokly credits
+  that cannot work. Neither flag is on `origin/main`, so rule 185 makes this
+  a design call.
+- The check of a new build sandbox template also refuses the variables
+  `MKC_ANTHROPIC_API_KEY` and `MKC_SECRET_KEYS`, as it refuses the API's
+  other secrets. Reason: user build code runs in that sandbox. Neither
+  variable is on `origin/main`, so rule 185 makes this a design call. After
+  the merge of Milestone 35, review round 2 found the title key missing from
+  the same list, so the check refuses `MKC_TITLE_KEY` too.
+
 **Calls from GitHub access (Milestone 32)**
 
 My calls of 2026-12-08, under decision 181 C. Cal can reverse each one. The
@@ -3645,14 +3711,15 @@ Depends on: 3, 4, 6
       Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Refuse a request whose turn no longer runs in Postgres. Milestone 11
       records the end of each turn. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
-- [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
+- [x] Plug in the usage sink of Milestone 18, and refuse a request when the
       pool and its overage limit are spent. Add Mokly's own keys, the hidden
       logins of Mokly credits, in the same change, with the operator's step
       that puts a new Mokly key in place, and decision 1100 A: the login
       store logs an error with a fixed text for each refusal report of a
       Mokly key, and a log-based alert policy in Terraform notifies the
       operators. The runbook says that Anthropic's billing emails cover a
-      billing failure.
+      billing failure. Branch:
+      `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`.
 - [x] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
       use one copy of `runner-protocol`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Propose, as a decision, how an operator learns that Anthropic refused
@@ -3664,7 +3731,8 @@ Depends on: 3, 4, 6
       marks `refresh-rejected`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 
 The briefs, the reports, the test evidence and the check logs are in
-`.context/agents-panel/m8/`.
+`.context/agents-panel/m8/`. Those of the last TODO are in
+`.context/agents-panel/m8-usage-sink/`.
 
 ## Milestone 9: Session sandbox
 
@@ -3801,7 +3869,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 46
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -3867,7 +3935,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 46
 - [ ] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
-- [ ] Show the answers of Open pull request as Milestone 46 draws them: the
+- [ ] Show the answers of Open pull request as Milestone 47 draws them: the
       link of a 200 answer, the sign-in notice for `github-sign-in-required`,
       and a line for `pull-request-no-commits`, `start-branch-missing` and
       `permission-denied`, which GitHub's refusal of the member gives
@@ -4597,7 +4665,56 @@ to.
       route answers only the scoped token of a running turn, and that the
       end of a turn revokes it.
 
-## Milestone 46: Mockups of the answers of Open pull request
+## Milestone 46: Hold the cost of each request on Mokly credits
+
+Depends on: 8
+
+Review finding 1600 of the last TODO of Milestone 8, a High security
+finding. The revocation store checks a turn's Mokly credits when each request
+starts, and the usage sink charges each answer when it ends. Code in the
+sandbox holds the turn token, so it can start many requests at once, and each
+one passes the check. Mokly then absorbs every answer past the credits, with
+no bound. The finding check of 2026-12-08 also found that a project delete
+removes the turn row by cascade, so the sink charges no answer of that turn
+that is still in progress. My call of 2026-12-08 under rule 185 (option D of
+the finding): Mokly holds the largest cost of each request before the gateway
+forwards it. Mokly credits stay off until this milestone is complete, because
+no plan work reaches `main` before the plan's pull request, and both stable
+overlays keep `moklyCredits.enabled` false.
+
+- [ ] Give `runner-sidecar` a request-start hook and a request-end hook for
+      a backend, in a pull request in `Firna-AI/agent-runner`, and move the
+      pin to its merge. The start hook sees the turn token's claims, the
+      route, the body's model and `max_tokens`, and the body's size, and it
+      can refuse the request. The end hook sees the status of the answer.
+      A request that the start hook refused gives no end call.
+- [ ] Hold the largest cost of each metered request of a turn on Mokly
+      credits for its payer, in Postgres, before the gateway forwards it.
+      The largest cost is the list price of the body's model for its input
+      and for `max_tokens` of output. A hold takes at most the credits that
+      are left, so the payer keeps the last credits, and only one request at
+      a time can run past them. Refuse the request when no credits are left
+      after the payer's other holds. The end hook ends a hold of a failed
+      answer, and the usage record ends the hold of a 2xx answer. An expiry
+      ends the hold of a lost record. The Git route and `count_tokens` take
+      no hold.
+- [ ] Charge each answer to the payer that its hold names, so that a
+      project delete during the answer still charges it. Keep the refusal
+      of each request of a turn whose Mokly credits are spent, its Git
+      requests and `count_tokens` included, as `model-gateway.md`
+      "Metering" states (review 1606). Whether the start hook or the
+      revocation store refuses them is a design call of this milestone.
+- [ ] Tests: parallel requests of one payer never pass the credits that are
+      left by more than one request, a failed answer ends its hold, and an
+      answer that ends after its project was deleted is charged.
+- [ ] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
+      that link this milestone.
+
+If no agent-runner release can come in time, the fallback is option E of the
+finding: a Mokly layer around the gateway router reads the body and holds the
+largest cost itself.
+
+## Milestone 47: Mockups of the answers of Open pull request
 
 Tags: mockup
 

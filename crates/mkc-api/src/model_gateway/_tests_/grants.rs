@@ -9,7 +9,9 @@ use axum::http::{Method, Request, StatusCode, header};
 use axum::response::Response;
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock, SystemRuntime};
+use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_config::github::{GitHubSettings, WEB_ORIGIN};
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_store_interface::github_token::GitHubTokenWrite;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use runner_protocol::credentials::TurnCredential;
@@ -23,7 +25,7 @@ use uuid::Uuid;
 
 use crate::agent_sessions::tests::support::{Fixture, Reader};
 use crate::github_grant::{self, GrantBinding};
-use crate::model_gateway::composition::{ModelGateway, compose};
+use crate::model_gateway::composition::{ModelGateway, MoklyCredits, compose};
 use crate::model_gateway::github_logins::GitHubApp;
 use crate::model_gateway::login_store::PostgresLoginStore;
 
@@ -57,6 +59,10 @@ pub(super) fn github_replica(fixture: &Fixture, web_origin: &str) -> ModelGatewa
         Arc::new(SystemRuntime),
         API_ORIGIN,
         Some(&github_settings(web_origin)),
+        MoklyCredits {
+            key: MoklyKey::Off,
+            entitlements: Arc::new(DatabaseEntitlements::default()),
+        },
     )
     .unwrap()
 }

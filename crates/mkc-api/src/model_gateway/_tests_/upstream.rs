@@ -26,15 +26,21 @@ pub(super) struct Upstream {
 }
 
 impl Upstream {
-    /// Answer each request with `status` until `finish`.
+    /// Answer each request with `status` and a JSON body with no usage until
+    /// `finish`.
     pub(super) fn start(status: u16) -> Self {
+        Self::answering(status, r#"{"id":"answer"}"#)
+    }
+
+    /// Answer each request with `status` and the JSON `body` until `finish`.
+    pub(super) fn answering(status: u16, body: &'static str) -> Self {
         let server = Arc::new(Server::http("127.0.0.1:0").unwrap());
         let origin = format!("http://{}", server.server_addr().to_ip().unwrap());
         let serving = server.clone();
         let thread = thread::spawn(move || {
             serving
                 .incoming_requests()
-                .map(|request| answer(request, status))
+                .map(|request| answer(request, status, body))
                 .collect()
         });
         Self {
@@ -51,19 +57,19 @@ impl Upstream {
     }
 }
 
-fn answer(mut request: Request, status: u16) -> Recorded {
-    let mut body = String::new();
-    request.as_reader().read_to_string(&mut body).unwrap();
+fn answer(mut request: Request, status: u16, body: &str) -> Recorded {
+    let mut received = String::new();
+    request.as_reader().read_to_string(&mut received).unwrap();
     let recorded = Recorded {
         path: request.url().to_owned(),
-        body,
+        body: received,
         authorization: header_value(&request, "authorization"),
         api_key: header_value(&request, "x-api-key"),
         beta: header_value(&request, "anthropic-beta"),
         user_agent: header_value(&request, "user-agent"),
     };
     let content_type = Header::from_bytes("Content-Type", "application/json").unwrap();
-    let response = Response::from_string(r#"{"id":"answer"}"#)
+    let response = Response::from_string(body)
         .with_status_code(StatusCode(status))
         .with_header(content_type);
     request.respond(response).unwrap();

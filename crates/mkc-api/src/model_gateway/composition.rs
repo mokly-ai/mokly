@@ -1,11 +1,13 @@
-//! Compose the gateway with its Postgres stores, the turn issuer, and the
-//! source of the members' GitHub tokens.
+//! Compose the gateway with its Postgres stores, its usage sink, the turn
+//! issuer, and the source of the members' GitHub tokens.
 
 use std::sync::Arc;
 
 use axum::Router;
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_store_interface::store::Store;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
@@ -18,8 +20,10 @@ use super::github_logins::GitHubApp;
 use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
+use super::mokly_keys::served_key;
 use super::revocation_store::PostgresRevocationStore;
 use super::token_source::GatewayTokenSource;
+use super::usage_sink::MoklyUsageSink;
 
 /// The path under which the API serves the gateway routes.
 const GATEWAY_PATH: &str = "/gateway";
@@ -51,11 +55,20 @@ impl ModelGateway {
     }
 }
 
+/// What the gateway needs to serve and charge Mokly credits.
+pub(crate) struct MoklyCredits {
+    /// The `MKC_ANTHROPIC_API_KEY` setting. Only a set key serves Mokly credits.
+    pub(crate) key: MoklyKey,
+    /// The policy that checks and charges the Mokly credits of each turn.
+    pub(crate) entitlements: Arc<dyn Entitlements>,
+}
+
 /// Compose the gateway over the logins and grants that `key_ring` sealed and
 /// the turn rows.
 ///
 /// `key_parts` is the key list of `MKC_SECRET_KEYS`, in its order. Without
 /// `github`, the API's GitHub settings, the gateway holds no GitHub login.
+/// The Mokly key setting logs one line here, as `served_key` says.
 pub(crate) fn compose(
     key_parts: &[(String, [u8; 32])],
     key_ring: Arc<KeyRing>,
@@ -63,34 +76,47 @@ pub(crate) fn compose(
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
     github: Option<&GitHubSettings>,
+    credits: MoklyCredits,
 ) -> Result<ModelGateway> {
     let github = github
         .map(GitHubApp::new)
         .transpose()
         .context("read the GitHub token URL")?;
-    let logins = Arc::new(PostgresLoginStore::new(
-        store.clone(),
-        key_ring,
-        runtime.clone(),
-        github,
-    ));
-    assemble(key_parts, logins, store, runtime, api_origin)
+    let MoklyCredits { key, entitlements } = credits;
+    let logins = PostgresLoginStore::new(store.clone(), key_ring, runtime.clone(), github)
+        .with_mokly_key(served_key(key));
+    let mokly_credits = logins.holds_mokly_key();
+    assemble(
+        key_parts,
+        Arc::new(logins),
+        store,
+        runtime,
+        api_origin,
+        mokly_credits,
+        entitlements,
+    )
 }
 
 /// Compose the gateway with the given login store.
+///
+/// `mokly_credits` says whether `logins` holds a Mokly key, and
+/// `entitlements` checks and charges the Mokly credits of each turn.
 pub(super) fn assemble(
     key_parts: &[(String, [u8; 32])],
     logins: Arc<dyn LoginStore>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
+    mokly_credits: bool,
+    entitlements: Arc<dyn Entitlements>,
 ) -> Result<ModelGateway> {
     let keys = derive_keys(key_parts).context("derive turn-token keys")?;
+    let usage = MoklyUsageSink::new(store.clone(), runtime.clone(), entitlements.clone());
     let gateway = Gateway::new(GatewaySettings {
         keys: keys.verifying,
         logins,
-        revocations: Arc::new(PostgresRevocationStore::new(store, runtime)),
-        usage: None,
+        revocations: Arc::new(PostgresRevocationStore::new(store, runtime, entitlements)),
+        usage: Some(Arc::new(usage)),
     })
     .context("initialize model gateway")?;
     let gateway = Arc::new(gateway);
@@ -102,6 +128,7 @@ pub(super) fn assemble(
             keys.signing,
             gateway_url,
             git_credential_url,
+            mokly_credits,
         )),
         github_tokens: Arc::new(GatewayTokenSource { gateway }),
     })

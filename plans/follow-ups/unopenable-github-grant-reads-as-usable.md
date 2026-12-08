@@ -32,5 +32,6 @@
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: option B here gives `AgentPullRequestService` the key ring in the composition arm that its option C changes, and the route tests then need sealed grants, as its option C does.
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
   - `plans/follow-ups/store-rows-lack-round-trip-tests.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, where the save of the kept grant writes its columns. Neither item waits for the other.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: a shared cause. A dropped key of the key list leaves grants that read as usable, so its leak rule for the key list names this effect.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

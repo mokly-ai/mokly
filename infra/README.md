@@ -40,6 +40,12 @@ Stable releases mount `title-key` into the API through CSI when
 never mount it, so their sessions use the first line of the first message as
 the title. See [Session title key](../docs/ops/secrets.md#session-title-key).
 
+Stable releases mount `anthropic-api-key`, the Mokly key that pays for Mokly
+credits, into the API through CSI when `moklyCredits.enabled` is true. Both
+stable overlays keep it false until an operator provisions the key. PR
+previews have no Mokly key. Terraform provides an alert when Anthropic
+refuses the key. See [Mokly keys](../docs/ops/mokly-keys.md).
+
 Cloud builds use an explicit `builds.enabled` group beside GitHub in stable
 app-config JSON. The API alone receives the E2B key through CSI. The chart
 requires GitHub and at least two API replicas. PR releases and unprovisioned

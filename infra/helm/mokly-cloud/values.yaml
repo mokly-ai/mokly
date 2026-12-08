@@ -34,6 +34,8 @@ agentLogins:
   enabled: false
 sessionTitles:
   enabled: false
+moklyCredits:
+  enabled: false
 builds:
   enabled: false
   template: ""

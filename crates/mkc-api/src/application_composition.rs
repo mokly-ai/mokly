@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
 use mkc_config::title_key::TitleKey;
@@ -32,6 +33,7 @@ use crate::health::{DatabaseHealth, HealthCheck, SystemHealthClock};
 use crate::live::access::DatabaseSocketAccess;
 use crate::live::handler::LiveComposition;
 use crate::model_gateway;
+use crate::model_gateway::composition::MoklyCredits;
 use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
@@ -149,6 +151,7 @@ impl ConfiguredApplicationFactory {
             runtime.clone(),
             settings.http_loopback,
         );
+        let mokly_key = mem::replace(&mut settings.mokly_claude_key, MoklyKey::Off);
         let model_gateway = match key_ring {
             Some(key_ring) => Some(Arc::new(model_gateway::composition::compose(
                 &key_parts,
@@ -157,6 +160,10 @@ impl ConfiguredApplicationFactory {
                 runtime.clone(),
                 &settings.api_origin,
                 settings.github.as_ref(),
+                MoklyCredits {
+                    key: mokly_key,
+                    entitlements: billing.entitlements.clone(),
+                },
             )?)),
             None => None,
         };
