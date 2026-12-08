@@ -163,6 +163,7 @@
   added the sliding capture window for that reason.
 - **Related:**
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same code. Its options A and B change `Reads::run` of the head-only pass, at `crates/mokly-compare/src/build_head_pass.rs:104-118`, which option B here schedules through the capture window. The change that lands second keeps the report rule of that item. Neither item waits for the other.
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same ordered stream. That item moves the CSS analysis off the consumer, so a slow consumer holds the window less.
   - `plans/follow-ups/ordered-results-helper.md`: it keeps index order in a
     shared stream helper, which conflicts with B's completion-order writes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: it changes

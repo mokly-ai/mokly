@@ -10,6 +10,7 @@ use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::session::Session;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderSummary};
 use mokly_graph::view_validation::ViewValidation;
+use mokly_model::review::ReviewEntry;
 
 use crate::comparison::{ComparisonPlan, Engine};
 use crate::comparison_error::CompareResult;
@@ -209,16 +210,34 @@ impl Engine {
                 pairs,
             ) = comparison.map_err(PassFailure::Comparison)?;
             input.steps.step(Step::Comparing);
-            Ok(self.finish_comparison(
+            let mut result = self.finish_comparison(
                 input.request,
                 originals.clone(),
                 pairing,
                 &paths,
                 memo.as_ref(),
                 pairs,
-            ))
+            );
+            free_review_rules(&mut result.review.entries);
+            Ok(result)
         })();
         Ok(CompletedPass { head, comparison })
+    }
+}
+
+/// Free the rule records of every review view, the variant views under a parent included.
+/// The classification documents keep the same records, and the entry details read them
+/// there. No host writes the review result, so its copy only holds memory until the build
+/// ends. Each list is replaced, not cleared, so that its buffer goes back. Serve compares
+/// without the view pass, so its review keeps the records.
+fn free_review_rules(entries: &mut [ReviewEntry]) {
+    for entry in entries {
+        for view in &mut entry.views {
+            view.rules = Vec::new();
+        }
+        if let Some(variants) = &mut entry.variants {
+            free_review_rules(variants);
+        }
     }
 }
 

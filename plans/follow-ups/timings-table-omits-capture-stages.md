@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that a finding check of its second review round found outside the scope.
-- **Location:** `docs/protocol/mokly-review-timings.md:7-8`, the sentence that points to the core span table. `docs/protocol/mokly-timings.md:41-73`, the core span table. `crates/mokly-cli/src/serve_trace_stages.rs:51-54`, the four stage names that the table lacks.
+- **Location:** `docs/protocol/mokly-review-timings.md:7-8`, the sentence that points to the core span table. `docs/protocol/mokly-timings.md:41-74`, the core span table. `crates/mokly-cli/src/serve_trace_stages.rs:51-54`, the four stage names that the table lacks.
 - **Reason:** The gap is already on `origin/main`, and the branch that found it changes no timing doc.
 
 - **Source:** Review.
@@ -29,13 +29,14 @@
   - **B.** Narrow the sentence in `docs/protocol/mokly-review-timings.md:7-8` to the stages that the table names, and describe the four capture stages in a short list on that page. Effort: Small.
 - **Left out:**
   - A test or a check that compares the stage list of `serve_trace_stages.rs` with the table: the repository rules say that no test asserts the words of a protocol page.
-  - One row for each stage: four rows bring the page to its cap for no gain over A.
+  - One row for each stage: four rows take the page over its cap for no gain over A.
 - **Wider fix:** None that the rules allow. A check of the table against the code would test the words of a protocol page, and the `documentation` skill already says that a behaviour change updates the doc of that behaviour, although that rule missed this case and the previous example.
 - **Previous examples:** `plans/follow-ups/docs-text-errors-2026-12-01.md`, where `docs/protocol/mokly-sidecar-timings.md` does not name all the work of the span `sidecar.bundle.mapped-lookups`.
 - **Related:**
   - `plans/follow-ups/capture-encode-span-omits-packing.md`: it changes what `review.capture-encode` measures. Write the row for the meaning that stands after that item, or update the row with it.
   - `plans/follow-ups/stylesheet-cache-across-restarts.md`: it adds two budget rows to `docs/protocol/mokly-timings.md`. The page has three lines left before its cap, so the two items share that room.
-  - `plans/follow-ups/render-document-span-counts-cache-hits.md` (`:131-133` and `:134-136`), `render-store-resume-state-record.md` (`:138-140`), `measurement-workload-proof-count.md` (`:183`), `eager-base-competes-with-head-usage.md` (`:185`), and `bundle-cache-request-cost.md` (`:192`) cite lines of `docs/protocol/mokly-timings.md` below the table. A new row moves those lines, so update their line numbers in the same change.
-  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same table and timing pages. Its work edits the timing pages for the view pass, and the timing records that Cal chose on 2026-12-04 change the core span table at `docs/protocol/mokly-timings.md:41-73`. The table already has a row for the `output.views` span, which that work keeps.
+  - `plans/follow-ups/render-document-span-counts-cache-hits.md`, `render-store-resume-state-record.md`, `measurement-workload-proof-count.md`, `eager-base-competes-with-head-usage.md`, `bundle-cache-request-cost.md`, `view-pass-progress-and-timings.md`, and `css-analysis-span-covers-whole-view.md` cite lines of `docs/protocol/mokly-timings.md` below the table. Most of those citations are already one line off since the `output.views` row of 2026-12-07 (`dd92c9bca`). A new row moves those lines, so check each citation against the page and update it in the same change.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same table and timing pages. Its work edits the timing pages for the view pass, and the timing records that Cal chose on 2026-12-04 change the core span table at `docs/protocol/mokly-timings.md:41-74`. Its row for the new `output.views` span is in the table since 2026-12-07, so it needs no more room on the page.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: the same core span table. Its option D adds one row, so the two items share the lines below the cap.
 - **Recommendation:** A. One line keeps the table the single list of stages that `docs/protocol/mokly-review-timings.md` says it is.
 - **Action:** fix after merge, apply A, because the gap predates the branch that found it, and that branch changes no timing doc.

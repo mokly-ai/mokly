@@ -54,7 +54,7 @@
       has two paths. A session of the view pass goes through
       `ViewPass::schedule`, at `crates/mokly-graph/src/view_pass.rs:52-67`.
       When that session has slot reads, as the base pass session of every
-      build with Changes has (`crates/mokly-compare/src/build_comparison.rs:131-133`),
+      build with Changes has (`crates/mokly-compare/src/build_comparison.rs:132-134`),
       it runs the stream on its own `ThreadWorkers` pool
       (`view_pass.rs:41-43` and `:58-63`), so it never reaches the workers
       or their CLI wrappers. A pass session without slot reads forwards to
@@ -67,7 +67,7 @@
     writes read their views through the stream. Since 2026-12-03, a build
     with Changes captures no side. Its view pass reads both sides through the
     stream of the base `Session`, at
-    `crates/mokly-compare/src/comparison_views.rs:221`. The head-only pass of
+    `crates/mokly-compare/src/comparison_views.rs:226`. The head-only pass of
     a build without Changes reads its views through the stream of the head
     `Session`, at `crates/mokly-compare/src/build_head_pass.rs:74`. That
     session has no view pass, so it forwards to its workers at

@@ -71,8 +71,8 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:108-110`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:130-134` and
-    `:161-164`). The reads of the slots that the stream already admitted have
+    (`crates/mokly-compare/src/comparison_pipeline.rs:131-135` and
+    `:162-165`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
     runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
@@ -230,6 +230,7 @@
   the E2B cloud build sandbox measured that commit. So that branch added the
   task without the stop skip, and the skip waits for this item.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same slot jobs. Under the option A of that item, those jobs also run the CSS analysis.
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, work that goes on after an interrupt. A head read of the head-only pass that ends after an interrupt still advances the render count.
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same class, build work
     that continues after a stop signal. Its cause is not known, and the
@@ -251,7 +252,7 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:126-135`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:127-136`, whose failure
     is the failed stage write that makes `consume` return `false` here.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change
     `RenderWorkers::comparison_stream` and `comparison_tasks` and their

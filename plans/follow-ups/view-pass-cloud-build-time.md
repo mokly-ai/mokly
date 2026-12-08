@@ -36,6 +36,7 @@
   - Read access to the Deploy runs of this repository and their artifacts.
 - **Done when:** `docs/ops/build-template.md` records a managed pull request build of Conductive with the first release that contains the view pass, beside a managed build of the same pull request with the baseline release, each with its interval, its release, its Conductive commit, and its template build reference.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same Conductive build time on `mokly-build-v11`. That item speeds up builds with many added views.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: the same pin bump. It measures a managed push build of the default branch, which runs without Changes. A merge of the pin bump into the default branch of Conductive starts that push build, so one pin bump can serve both tasks.
   - `plans/follow-ups/runner-base-install-not-measured.md`: the same build. It needs a comparison build of a real repository in the runner template, and the managed pull request builds of step 3 and step 4 are such builds.
   - `plans/follow-ups/index-room-under-file-ceiling.md`: a risk to step 4. The catalogue index of Conductive is near the file ceiling of a publication, so a newer Conductive commit can fail to publish.
