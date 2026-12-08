@@ -18,6 +18,7 @@ import {
   loadingLayersViolations,
   selectedLayersRows,
 } from "./helpers/design_layers.js";
+import { layersMarkViolations } from "./helpers/design_layers_marks.js";
 import {
   expectationViolations,
   tagViolations,
@@ -174,10 +175,12 @@ test(
 );
 
 test(
-  "a selection opens its own row in the Layers tree, whatever its kind",
+  "a selection opens and marks its own row in the Layers tree, whatever its kind",
   setup,
   async () => {
     const catalogue = await served();
+    // Each Inspect copy marks only the row of a selected instance or element.
+    assert.deepEqual(layersMarkViolations(catalogue), []);
     const views = (path: string) =>
       catalogue.views.filter((view) => view.path === path);
     // The selected link of View details shows its text element. A phone

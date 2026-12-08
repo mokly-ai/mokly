@@ -30,6 +30,8 @@
 - **Left out:** A test that reads `controls.css` and checks the text of the `::after` rule. It checks one rule's text, not the press, so a positioned wrapper elsewhere passes it. Fewer than three approaches are real, because the choice is between the two direct presses and a sweep of every row.
 - **Wider fix:** C. It covers the press area and the hover fill of every drawn list in one sweep.
 - **Previous examples:** None found.
-- **Related:** [canvas-covered-link-sweep.md](canvas-covered-link-sweep.md): the same kind of sweep, with `document.elementFromPoint`, for the live page links of the Canvas artboards. One answer can settle both.
+- **Related:**
+  - [canvas-covered-link-sweep.md](canvas-covered-link-sweep.md): the same kind of sweep, with `document.elementFromPoint`, for the live page links of the Canvas artboards. One answer can settle both.
+  - [test-helper-comments-cite-plan-calls.md](test-helper-comments-cite-plan-calls.md): the same range. That item rewords the comment at `docs/mockups/src/_tests_/responsive.spec.ts:66`, which cites decision 38, inside the sweep at `:44-92` where B and C here add steps. The branch that comes second keeps the comment true for the steps of the other.
 - **Recommendation:** C. It checks the press and the hover on every drawn list, so a list with its own frame cannot lose either without notice.
 - **Action:** ask the user, because C adds a test for a whole class of defect, and the user approves each such test.

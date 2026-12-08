@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, `plans/follow-ups/design-catalogue-rule-checks.md`, which Milestone 32 builds, and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -3066,6 +3066,89 @@ The docs implementor of the milestone made these calls on the same day:
   the Linux result there. The calls of Milestone 29 make the same choice for a
   Storybook folder below such a name.
 
+### Design calls of Milestone 32
+
+The orchestrator of the Milestone 32 workspace made these calls on
+2026-12-07. Each settles a detail inside Cal's answer B of 2026-12-06 to
+item 146. That answer approved one check of the Layers mark rule over every
+Inspect copy of the design mockups as a test for the class. The briefs, the
+reports, the counts, and the failure proofs are in
+`.context/element-inspection/m32/`.
+
+- The check runs in the existing test "a selection opens and marks its own row
+  in the Layers tree, whatever its kind" of `tests/design_catalogue.test.ts`,
+  over the one Serve of the example in that file. Its code is
+  `layersMarkViolations` in the new helper
+  `tests/helpers/design_layers_marks.ts`. Reason: each Node test file runs in
+  its own process, so a new test file would serve and render the whole
+  example a second time. A new test in the file needs five lines, and the
+  file would then pass its 300-line cap. The mark belongs to the requirement
+  of the opened row: the section "Open Rows" of
+  `docs/protocol/mokly-viewer-layers.md` says that a selection opens its own
+  row and marks it. Rejected: a new test file, which serves the example again,
+  for about 25 seconds. Rejected: a move of another test of the file into a
+  helper, which changes code outside the milestone.
+- An Inspect copy is each Layers tree of a design document whose next sibling
+  element is Inspect's details, as the Inspect body of the mockups draws them.
+  A Layers tree without these details, such as a sample of the Layers tree in
+  the design library, is no copy. The check reads every copy in the markup, in
+  each document of each saved state. This includes the cleared copy that only
+  a phone shows after a frame pick. A copy whose details hold no Selection
+  section is outside the rule, and the check skips it. No copy does so on
+  2026-12-07. A copy with more than one Selection section breaks the rule.
+  Reason: the rule names the copies that draw both parts, and the markup holds
+  each copy, whatever the CSS shows.
+- The check tells the four kinds of the Selection section apart by marks that
+  the other kinds do not draw. The hint draws its paragraph, apart from the
+  note on element details. A selected element draws its Tag row. A selected
+  frame draws the Frame chip in its head and its Variant and Scheme rows. A
+  selected instance draws a component chip in its head and its source line,
+  and no Tag row. A chip that names a screen is not a component chip. A
+  section that matches no kind, or more than one, breaks the rule. The hint
+  matches by its class, not by its words. Reason: the mockups name no kind in
+  their markup, and the milestone changes no mockup. A change of the hint's
+  copy then does not break the check.
+- The check counts the marked rows of each copy, the rows with the selected
+  state. It does not check which row has the mark. Reason: Cal's rule counts
+  the marked rows. A check of which row has the mark would be stricter than
+  his answer, and the direct checks of named states already compare the
+  marked row.
+- The check fails once for each of the four kinds that no copy shows. Reason:
+  the rule names the four kinds, and a change of the markup must not let the
+  check pass on no copy.
+- A copy that shows a selected instance or element and draws no rows, such as
+  a tree that waits for usage, breaks the rule. No copy does so on
+  2026-12-07. Reason: the rule asks for exactly one marked row for these
+  kinds, with no exception.
+- Each **Related** entry of the 11 follow-up items that linked the deleted
+  item keeps its place. It links the item at commit `b28ac2068`, the last
+  commit that holds it, and it says what Cal chose and what now exists. Each
+  reference in this plan becomes the same permalink, also the code span in a
+  ticked TODO of Milestone 30, as Milestone 31 did for the item of
+  Milestone 28. Reason: each item must stand alone after the merge, and the
+  path names a deleted file.
+- The docs pass corrected each line number of
+  `tests/design_catalogue.test.ts` that a follow-up item cites. Two of them
+  were already wrong before this milestone, in
+  `plans/follow-ups/design-fit-exceptions-lack-expectations.md` and
+  `plans/follow-ups/props-first-retry-values-unchecked.md`. Reason: the
+  milestone moves the lines of that file, and a follow-up item for two stale
+  numbers would cost more than the fix.
+- No README names the new check. Reason: the READMEs that describe
+  `tests/design_catalogue.test.ts` list only some of its checks, and none of
+  its Layers checks, so no sentence becomes false.
+
+The docs implementor of the milestone made these calls on the same day:
+
+- The **Related** entries write the options of the deleted item in the past
+  tense, such as "Its option C was a check of the phone sheet rules". Reason:
+  C was never built, and "checks" would say that it runs.
+- The entry in `plans/follow-ups/canvas-tab-links-pair-by-hand.md` names the
+  rule that no check covers: each Close panel link opens a design whose phone
+  documents draw no sheet. Reason: `tests/helpers/design_rules.ts` already
+  checks that every link opens an existing design entry, so "no check reads
+  the Close panel links" would be false.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -4395,8 +4478,8 @@ and 19 build them after this milestone.
       Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
 - [x] Update the **Location** and the **Background** of the item, and of each
       other follow-up item that names a redrawn artboard, such as
-      `plans/follow-ups/design-catalogue-rule-checks.md`. The item stays until
-      Milestones 18 and 19 build the rule.
+      [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md).
+      The item stays until Milestones 18 and 19 build the rule.
       Branch: `calummoore/element-inspection-phone-sheet-mockups-ui49`.
 - [x] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
       through `npm run dev`.
@@ -6013,24 +6096,46 @@ Apply Cal's answer B of 2026-12-06 to item 146: one check of the Layers mark
 rule over every Inspect copy of the design mockups. Cal approved this test for
 the class.
 
-- [ ] Apply option B of item 146,
-      `plans/follow-ups/design-catalogue-rule-checks.md`. In every Inspect copy
+- [x] Apply option B of item 146,
+      [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+      which this milestone deleted on 2026-12-07. In every Inspect copy
       of the design catalogue that draws the Layers tree and the Selection
       section, the tree marks exactly one row when the section shows a
       selected instance or element. It marks no row when the section shows the
       hint or a selected frame of a variant set. Cal did not take options C
       and D, so no check covers the phone sheet rules over every artboard.
-  - [ ] Add the check to the design catalogue tests, in a helper under
+      Branch: `calummoore/element-inspection-layers-mark-check-m32-ie6u`.
+  - [x] Add the check to the design catalogue tests, in a helper under
         `tests/helpers/` or in a new test file, because
         `tests/design_catalogue.test.ts` has 296 lines of its 300-line cap.
         The check reads every Inspect copy of every design document that the
         build writes. It fails when it finds no copy of a kind that the rule
-        names, so that a changed markup cannot make it pass on no copy.
-  - [ ] Show that the check can fail: remove the mark from one copy in a
+        names, so that a changed markup cannot make it pass on no copy. The
+        check is `layersMarkViolations` in the new
+        `tests/helpers/design_layers_marks.ts`, which the existing test "a
+        selection opens and marks its own row in the Layers tree, whatever its
+        kind" runs, and the test file has 299 lines. It reads 284 Inspect
+        copies, with copies of each of the four kinds, and every copy follows
+        the rule.
+        Branch: `calummoore/element-inspection-layers-mark-check-m32-ie6u`.
+  - [x] Show that the check can fail: remove the mark from one copy in a
         scratch build, and see the check fail with the name of that copy.
-  - [ ] Delete the item, and fix the links to it. Each item whose
+        With the mark removed in `design/canvas/layers/element`, the check
+        failed and named the selection copy of the two desktop documents of
+        that state, which alone draw it.
+        Branch: `calummoore/element-inspection-layers-mark-check-m32-ie6u`.
+  - [x] Delete the item, and fix the links to it. Each item whose
         **Related** line says what option C of the item would check says
-        that Cal chose B on 2026-12-06.
+        that Cal chose B on 2026-12-06. Each of the 11 items that linked the
+        item now links it at commit `b28ac2068`, and each entry that named
+        option C says that Cal chose B on 2026-12-06.
+        Branch: `calummoore/element-inspection-layers-mark-check-m32-ie6u`.
+
+Evidence: `.context/element-inspection/m32/` holds the briefs under
+`prompts/`, the reports `non-ui-report.md` and `docs-report.md`, the counts
+`non-ui-counts.md`, the timing `non-ui-timing.md`, the failure proofs under
+`proofs/`, the ledger `ledger.md`, and the orchestrator's checks in
+`orchestrator-static-count.txt` and under `logs/`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

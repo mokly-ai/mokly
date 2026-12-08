@@ -328,6 +328,14 @@
     adoption table. Its options check the drawn shared link with no page
     list. A new screen that draws the link then needs no adoption edit for
     that rule.
+  - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same files.
+    Its option C changes the class, text, and walk reads of
+    `tests/helpers/design_appearance_views.ts` and the import of
+    `withAncestors` in `tests/helpers/design_catalogue_checks.ts`. G here
+    replaces the startup list at `design_appearance_views.ts:17-21`, and D
+    here changes the inputs of `inventoryViolations` at
+    `design_catalogue_checks.ts:27`. The changes touch other lines and do
+    not conflict.
 - **Recommendation:** D and G. D gives the three runners one list of design
   screens, and G, which Cal chose on 2026-12-04, derives the top bar lists
   from it.
