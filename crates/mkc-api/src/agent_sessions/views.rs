@@ -6,13 +6,16 @@ use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentSession, SessionActor, SessionEvent, SessionEventKind,
+    AgentBranchRead, AgentSession, SessionActor, SessionEvent, SessionEventKind,
 };
 use serde::Serialize;
 use utoipa::openapi::schema::AdditionalProperties;
 use utoipa::openapi::{RefOr, Schema};
 use utoipa::{PartialSchema, ToSchema};
 use uuid::Uuid;
+
+use crate::viewer::projection::{pull_request_url, pull_state};
+use crate::viewer::views::PullState;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -63,10 +66,22 @@ pub(crate) struct AgentBranchView {
     start_branch: String,
     creator: Actor,
     created_at: DateTime<Utc>,
+    /// Whether the newest tip that GitHub reported for the branch's name, in
+    /// the project's linked repository, names a commit.
+    #[serde(rename = "onGitHub")]
+    on_github: bool,
+    /// The branch's pull request in the project's linked repository, or null.
+    #[schema(required)]
+    pull_request: Option<AgentBranchPullRequestView>,
 }
 
-impl From<AgentBranch> for AgentBranchView {
-    fn from(branch: AgentBranch) -> Self {
+impl From<AgentBranchRead> for AgentBranchView {
+    fn from(read: AgentBranchRead) -> Self {
+        let AgentBranchRead {
+            branch,
+            on_github,
+            pull_request,
+        } = read;
         Self {
             id: branch.id,
             project_id: branch.project_id,
@@ -74,6 +89,41 @@ impl From<AgentBranch> for AgentBranchView {
             start_branch: branch.start_branch,
             creator: branch.creator.into(),
             created_at: branch.created_at,
+            on_github,
+            pull_request: pull_request.map(|pull| {
+                AgentBranchPullRequestView::new(
+                    &pull.repository,
+                    pull.number,
+                    pull.open,
+                    pull.merged,
+                )
+            }),
+        }
+    }
+}
+
+/// The pull request of an agent branch.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[schema(as = AgentBranchPullRequest)]
+pub(crate) struct AgentBranchPullRequestView {
+    #[schema(minimum = 1)]
+    number: i64,
+    #[schema(inline)]
+    state: PullState,
+    /// The pull request on GitHub, with the repository's current name.
+    #[schema(format = "uri")]
+    url: String,
+}
+
+impl AgentBranchPullRequestView {
+    /// The view of pull request `number` of `repository`, the repository's
+    /// current `owner/name`.
+    pub(crate) fn new(repository: &str, number: i64, open: bool, merged: bool) -> Self {
+        Self {
+            number,
+            state: pull_state(open, merged),
+            url: pull_request_url(repository, number),
         }
     }
 }

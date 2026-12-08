@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use mkc_config::github::GitHubSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
@@ -28,10 +29,12 @@ impl TitleSetup {
     }
 }
 
-/// The settings of one scratch database, with the optional sealing keys and title key.
+/// The settings of one scratch database, with the optional GitHub settings,
+/// sealing keys, and title key.
 pub(super) fn settings(
     database_url: &str,
     files: &Path,
+    github: Option<GitHubSettings>,
     secret_keys: Vec<SecretKey>,
     http_loopback: bool,
     title_key: TitleKey,
@@ -46,7 +49,7 @@ pub(super) fn settings(
         desktop_client: false,
         mail: Mail::Log,
         preview_sign_in: None,
-        github: None,
+        github,
         billing: None,
         builds: None,
         secret_keys,

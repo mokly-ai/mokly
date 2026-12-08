@@ -10,6 +10,7 @@ use axum::http::request::Builder;
 use axum::http::{Method, Request, header};
 use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::Runtime;
+use mkc_config::github::GitHubSettings;
 use mkc_config::secret_keys::SecretKey;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
@@ -101,32 +102,35 @@ impl Fixture {
     }
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
-        Self::build(
-            Arc::new(test_runtime(collide)),
-            Vec::new(),
-            false,
-            TitleSetup::off(),
-        )
+        let runtime = Arc::new(test_runtime(collide));
+        Self::build(factory(runtime), None, Vec::new(), false, TitleSetup::off())
     }
 
     pub(super) fn with_titles(titles: TitleSetup) -> Option<Self> {
-        Self::build(Arc::new(test_runtime(false)), Vec::new(), false, titles)
+        let runtime = Arc::new(test_runtime(false));
+        Self::build(factory(runtime), None, Vec::new(), false, titles)
     }
 
     pub(crate) fn with_agent_logins(
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
     ) -> Option<Self> {
+        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
         Self::build(
-            Arc::new(test_runtime(false).no_verify_in_drop()),
+            factory(runtime),
+            None,
             secret_keys,
             http_loopback,
             TitleSetup::off(),
         )
     }
 
-    fn build(
-        runtime: Arc<dyn Runtime>,
+    /// The API that `factory` composes over a seeded scratch schema, with
+    /// `github` as its GitHub settings and the title key and title model
+    /// factory of `titles`.
+    pub(super) fn build(
+        factory: ConfiguredApplicationFactory,
+        github: Option<GitHubSettings>,
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
         titles: TitleSetup,
@@ -134,13 +138,13 @@ impl Fixture {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
         let app = ConfiguredApplicationFactory {
-            runtime,
             title_models: titles.models,
-            ..Default::default()
+            ..factory
         }
         .compose(settings(
             schema.scoped_url(),
             files.path(),
+            github,
             secret_keys,
             http_loopback,
             titles.key,
@@ -187,46 +191,13 @@ impl Fixture {
         };
         (actual, body)
     }
+}
 
-    pub(super) async fn start(&self, reader: Reader) -> Value {
-        self.create_branch(PROJECT, reader, "feat/review", "First message")
-            .await["session"]
-            .clone()
-    }
-
-    pub(super) async fn create_branch(
-        &self,
-        project: ProjectId,
-        reader: Reader,
-        start_branch: &str,
-        message: &str,
-    ) -> Value {
-        self.response(
-            post(
-                reader,
-                &branches(project),
-                json!({"startBranch": start_branch, "message": message}),
-            ),
-            201,
-        )
-        .await
-    }
-
-    pub(super) async fn add_session(
-        &self,
-        reader: Reader,
-        session: &Value,
-        message: &str,
-    ) -> Value {
-        self.response(
-            post(
-                reader,
-                &format!("{}/sessions", branch(PROJECT, &session["agentBranchId"])),
-                json!({"message": message}),
-            ),
-            201,
-        )
-        .await
+/// The application factory of the fixture, with `runtime`.
+pub(super) fn factory(runtime: Arc<dyn Runtime>) -> ConfiguredApplicationFactory {
+    ConfiguredApplicationFactory {
+        runtime,
+        ..Default::default()
     }
 }
 

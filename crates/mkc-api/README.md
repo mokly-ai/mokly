@@ -100,7 +100,10 @@ lease ends, five minutes after the take. When a database outage lasts past
 that end, another replica can take the lease. Its refresh with the spent
 refresh token is refused, the grant is marked, and the member signs in again.
 The renewal list names each unmarked grant whose newest tokens are older than
-30 days. A refusal report for a GitHub login marks its grant.
+30 days. A refusal report for a GitHub login marks its grant. Open pull
+request takes a fresh token of a kept grant from the gateway with
+`Gateway::github_token`. The gateway first refreshes an expiring grant under
+the same lease, and Mokly keeps no refresh path of its own.
 
 The revocation store lets a token start a request only while its
 `agent_turns` row has the token's digest, no revocation and no end. A
@@ -255,6 +258,12 @@ branch name, read sessions and their events, and record starter-only messages
 and stops. `PUT` and `DELETE` on a session's `hidden` path hide and show its
 tab for the reader only, and every session view carries the reader's `hidden`
 flag.
+The branch read and the start's answer give `onGitHub` and `pullRequest`.
+`openAgentBranchPullRequest`, a `POST` on a branch's `pull-request` path,
+opens the branch's pull request into its start branch with the reader's own
+GitHub token. It stores GitHub's answer, so the branch read shows the pull
+request at once. Without the GitHub settings or the gateway, the route
+answers `operation-unavailable`.
 `listStartBranches` at `/v1/projects/{projectId}/start-branches` lists the
 Start from branches of the project's linked repository: the default branch
 first, then the observed branches that GitHub did not delete, newest change
@@ -512,7 +521,7 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, `WorkerIntervals`, and `title_models`, the factory of the session title model, for embedded use.
+- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, `WorkerIntervals`, and `title_models`, the factory of the session title model, for embedded use. A test puts a GitHub token source double in its `github_tokens` field. Production leaves the field empty and uses the gateway's source.
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. The login routes and the model gateway share one key ring.
 - [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the upgraded sockets, waits for the build worker to hand off its work, and then stops the gateway.
 - [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key.
@@ -520,6 +529,7 @@ setting or test detection that selects the fake runner. The
 - [model_gateway/github_logins.rs](./src/model_gateway/github_logins.rs) — `GitHubApp` and the GitHub login reads, the renewal list and the refusal mark over the kept grants.
 - [model_gateway/token_lease.rs](./src/model_gateway/token_lease.rs) and [token_lock.rs](./src/model_gateway/token_lock.rs) — the rotation lease of a grant, which a dropped wait or a dropped right gives back, and `GitHubTokenLock`, its compare-and-write save.
 - [model_gateway/commit_author.rs](./src/model_gateway/commit_author.rs) — `commit_author`, the Git author of a member's turns from the member's GitHub identity.
+- [github_token_source.rs](./src/github_token_source.rs) — `GitHubTokenSource`, the source of a fresh access token of a kept grant. [model_gateway/token_source.rs](./src/model_gateway/token_source.rs) — `GatewayTokenSource`, the production source, which asks the gateway with `Gateway::github_token`.
 - [github_grant.rs](./src/github_grant.rs) — the sealed document of a grant and the associated data that binds it to the grant, the member and the GitHub account.
 - [github/kept_grant.rs](./src/github/kept_grant.rs) — the grant that a sign-in or a connection keeps in its identity transaction.
 - [agent_sessions/start_branches.rs](./src/agent_sessions/start_branches.rs) — `listStartBranches`: the query, the page and the `StartBranch` view.
@@ -573,12 +583,15 @@ setting or test detection that selects the fake runner. The
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub` and `pullRequest`.
+- [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, opens the pull request and stores GitHub's answer. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
+- [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish.
+- [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.
 - [viewer/share_validation.rs](./src/viewer/share_validation.rs) — validates a share selection against the stored screen/view selections through the indexed existence query, without opening an artifact.
-- [viewer/projection.rs](./src/viewer/projection.rs) — the pure projections of rows and index screens to the API views, including `failureCode`, the Changes state and the `catalogueScreen`, `viewport`, `scheme` key order of a share URL.
+- [viewer/projection.rs](./src/viewer/projection.rs) — the pure projections of rows and index screens to the API views, including `failureCode`, the Changes state and the `catalogueScreen`, `viewport`, `scheme` key order of a share URL. Its `pull_state` and `pull_request_url` give the state and the URL of a pull request to the viewer and the agent branch read, and the builds use the same URL.
 - [viewer/publication_state.rs](./src/viewer/publication_state.rs) — maps stored publication states and failures to API enums.
 - [builds/service.rs](./src/builds/service.rs) — member-only build reads and scheduling.
 - [builds/views.rs](./src/builds/views.rs), [builds/state.rs](./src/builds/state.rs) and [builds/step.rs](./src/builds/step.rs) — build schemas and API-owned value mappings, with a nullable `BuildStep`.
@@ -604,13 +617,14 @@ setting or test detection that selects the fake runner. The
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md)
-- [GitHub App](../../docs/protocol/cloud/github-app.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
+- [GitHub App](../../docs/protocol/cloud/github-app.md), [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md), [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md) and [Cloud build API](../../docs/protocol/cloud/cloud-build-api.md)
 - [Billing](../../docs/protocol/cloud/billing.md) and [Billing workers](../../docs/protocol/cloud/billing-workers.md)
 - [Publication ingest](../../docs/protocol/cloud/publication-ingest.md) and [Publication upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md) and [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md)
 - [Agent logins](../../docs/protocol/cloud/agent-logins.md) and [Model gateway](../../docs/protocol/cloud/model-gateway.md)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)

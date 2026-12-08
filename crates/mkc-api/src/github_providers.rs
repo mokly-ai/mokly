@@ -16,7 +16,7 @@ use mkc_github_interface::checks::Checks;
 use mkc_github_interface::credentials::{Clock, Secret, Tokens};
 use mkc_github_interface::http::Http;
 use mkc_github_interface::identity::Identities;
-use mkc_github_interface::pull_requests::PullRequests;
+use mkc_github_interface::pull_requests::{PullRequests, UserPullRequests};
 use mkc_github_interface::repositories::Repositories;
 use mkc_github_interface::webhooks::WebhookVerifier;
 
@@ -36,6 +36,8 @@ pub struct GitHubProviders {
     pub repositories: Arc<dyn Repositories>,
     /// Current PR metadata and provider review/comment operations.
     pub pull_requests: Arc<dyn PullRequests>,
+    /// Pull requests that a member opens with the member's own user token.
+    pub user_pull_requests: Arc<dyn UserPullRequests>,
     /// Check-run transport for publication and build check delivery.
     pub checks: Arc<dyn Checks>,
     /// Shared cached installation credentials.
@@ -89,6 +91,7 @@ impl GitHubProviderFactory for SystemGitHubProviderFactory {
             identities: github.clone(),
             repositories: github.clone(),
             pull_requests: github.clone(),
+            user_pull_requests: github.clone(),
             checks: github,
             tokens,
             verifier: Arc::new(HmacVerifier {

@@ -215,7 +215,7 @@ pub(super) fn send_fence(connection: &mut PgConnection, project: ProjectId, fenc
     send_control(connection, project, "test-fence", fence, 0);
 }
 
-fn send_control(
+pub(super) fn send_control(
     connection: &mut PgConnection,
     project: ProjectId,
     kind: &str,

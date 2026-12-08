@@ -1,4 +1,5 @@
-//! Compose the gateway with its Postgres stores and the turn issuer.
+//! Compose the gateway with its Postgres stores, the turn issuer, and the
+//! source of the members' GitHub tokens.
 
 use std::sync::Arc;
 
@@ -10,6 +11,7 @@ use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
 
 use crate::error::{ApiErrorResultExt, Result};
+use crate::github_token_source::GitHubTokenSource;
 use crate::secret_sealing::KeyRing;
 
 use super::github_logins::GitHubApp;
@@ -17,6 +19,7 @@ use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
 use super::revocation_store::PostgresRevocationStore;
+use super::token_source::GatewayTokenSource;
 
 /// The path under which the API serves the gateway routes.
 const GATEWAY_PATH: &str = "/gateway";
@@ -25,7 +28,8 @@ const CLAUDE_MODEL_PATH: &str = "/v1/model/claude";
 /// The gateway's Git credential route, which a turn credential can name.
 const GIT_CREDENTIAL_PATH: &str = "/v1/git/credential";
 
-/// The composed model gateway and the issuer of turn credentials.
+/// The composed model gateway, the issuer of turn credentials, and the source
+/// of the members' GitHub tokens.
 pub(crate) struct ModelGateway {
     /// The gateway that every replica of its router shares.
     pub(crate) gateway: Arc<Gateway>,
@@ -35,6 +39,9 @@ pub(crate) struct ModelGateway {
         expect(dead_code, reason = "No production path starts a turn yet.")
     )]
     pub(crate) issuer: Arc<dyn TurnCredentialIssuer>,
+    /// The source of a fresh token of a member's kept grant, which the gateway
+    /// refreshes under the grant's rotation right.
+    pub(crate) github_tokens: Arc<dyn GitHubTokenSource>,
 }
 
 impl ModelGateway {
@@ -86,14 +93,16 @@ pub(super) fn assemble(
         usage: None,
     })
     .context("initialize model gateway")?;
+    let gateway = Arc::new(gateway);
     let gateway_url = format!("{api_origin}{GATEWAY_PATH}{CLAUDE_MODEL_PATH}");
     let git_credential_url = format!("{api_origin}{GATEWAY_PATH}{GIT_CREDENTIAL_PATH}");
     Ok(ModelGateway {
-        gateway: Arc::new(gateway),
+        gateway: gateway.clone(),
         issuer: Arc::new(TurnIssuer::new(
             keys.signing,
             gateway_url,
             git_credential_url,
         )),
+        github_tokens: Arc::new(GatewayTokenSource { gateway }),
     })
 }

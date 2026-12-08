@@ -1,7 +1,7 @@
 //! Member-only branch lists, exact session reads, and event windows.
 
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_store_interface::agent_sessions::AgentSession;
+use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -15,10 +15,7 @@ use super::views::AgentSessionView;
 
 impl ProjectMember<'_> {
     pub(super) fn get_branch(&self, queries: &mut dyn Queries, id: Uuid) -> Result<Reply> {
-        let branch = queries
-            .agent_branch(self.project().id, id)
-            .context("read project agent branch")?
-            .ok_or(ApiError::NotFound)?;
+        let branch = branch_read(queries, self.project().id, id)?;
         Ok(Reply::ok(Payload::AgentBranch(branch.into())))
     }
 
@@ -88,6 +85,18 @@ impl ProjectMember<'_> {
             next_cursor,
         })))
     }
+}
+
+/// Read a project's agent branch with the GitHub facts of its read.
+pub(super) fn branch_read(
+    queries: &mut dyn Queries,
+    project: ProjectId,
+    id: Uuid,
+) -> Result<AgentBranchRead> {
+    queries
+        .agent_branch_read(project, id)
+        .context("read project agent branch")?
+        .ok_or(ApiError::NotFound)
 }
 
 pub(super) fn session(

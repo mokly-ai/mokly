@@ -1,0 +1,18 @@
+SELECT b.id, b.project_id, b.name, b.start_branch, b.creator_id, b.creator_name, b.created_at,
+    EXISTS (
+        SELECT 1 FROM github_branches t
+        WHERE t.repository_id = r.id AND t.name = b.name AND t.head_sha IS NOT NULL
+    ) AS on_github,
+    pr.number AS pull_number, pr.open AS pull_open, pr.merged AS pull_merged,
+    r.full_name AS repository
+FROM agent_branches b
+LEFT JOIN github_project_repositories l ON l.project_id = b.project_id
+LEFT JOIN github_repositories r ON r.id = l.repository_id
+LEFT JOIN LATERAL (
+    SELECT p.number, p.open, p.merged FROM github_pull_requests p
+    WHERE p.repository_id = r.id AND p.head_ref = b.name
+      AND p.head_repository_id = r.github_id AND p.base_repository_id = r.github_id
+    ORDER BY p.open DESC, (p.open AND p.base_ref = b.start_branch) DESC, p.number DESC
+    LIMIT 1
+) pr ON true
+WHERE b.project_id = $1 AND b.id = $2
