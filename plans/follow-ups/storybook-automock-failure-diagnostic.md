@@ -36,9 +36,10 @@
     message to the diagnostic output of the command.
   - **`app()` setup:** The setup that the optional file of the
     `compiler.config` field returns through `app()` for a Storybook folder.
-    The user chose the `compiler` field on 2026-12-06. It replaced the
-    `vite` field and its `vite.config` option. It has no mock
-    plugins, so the `sb.mock()` calls of that folder have no effect.
+    It has no mock plugins, so the `sb.mock()` calls of that folder have no
+    effect. The user chose the `compiler` field on 2026-12-06, answer B of
+    the decision on a generic field for the compiler. It replaced the `vite` field
+    and its `vite.config` option.
 - **Background:**
   - A preview's `sb.mock()` call can ask for an automock or a spy of an
     imported file or package. Under the Vite adapter, Mokly applies

@@ -34,7 +34,7 @@
     user chose parts on 2026-12-03, option E, "parts as the unit of setup".
     Under the Vite adapter, each part has one setup: the merged setup of its
     Storybook folder, or else the app setup of its base folder.
-  - **Folder graph:** The setup and the module graph of one setup. When the
+  - **Folder graph:** The module graph that one Vite setup compiles. When the
     parts have several setups, such as several Storybook folders, each setup
     has its own folder graph. Parts with one setup share its graph.
   - **Compiled recipe:** The record of a Vite compile: each module fetch and

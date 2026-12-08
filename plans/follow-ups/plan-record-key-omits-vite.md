@@ -8,8 +8,9 @@
   `ResolutionSettings` and its `From<&Bundle>` conversion, the key of a kept
   plan record. `docs/protocol/mokly-sidecar-plans.md:84-94`, the rule for that
   key and its decision. `crates/mokly-sidecar/src/bundle_params.rs:19`, `:23`,
-  and `:37`, the `vite`, `vite_inputs`, and `instance_name_props` fields of the
-  bundle settings.
+  and `:43`, the `vite`, `vite_inputs`, and `instance_name_props` fields of the
+  bundle settings. The line numbers of this item are those of the working
+  tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** The mismatch is older than the branches that found it, and the
   recommended fix changes the key rule in force on the protocol page, which
   waits for the user.
@@ -70,12 +71,13 @@
   - `viteInputs` is absent without the Vite adapter, at
     `crates/mokly-render/src/bundle_inputs.rs:22-25`. Its fields are
     `rebuildFiles`, `storybookFolders`, `entryFolders`, `config`, and
-    `baseEnv`, at `crates/mokly-sidecar/src/bundle_params.rs:55-74`.
+    `baseEnv`, at `crates/mokly-sidecar/src/bundle_params.rs:70-92`.
     `config` holds the optional file that `compiler.config` names.
     `entryFolders` holds one row for each entry module, at
-    `bundle_inputs.rs:70-82`, and `storybookFolders` holds the folder of each
-    root, at `:37-42`. The Vite setup key keeps only `config` and `baseEnv` of
-    these fields, at `packages/mokly/src/sidecar/vite-context.ts:128-133`.
+    `bundle_inputs.rs:70-82`, and `storybookFolders` holds each distinct
+    Storybook folder of the roots once, in root order, at `:36-42`. The Vite
+    setup key keeps only `config` and `baseEnv` of these fields, at
+    `packages/mokly/src/sidecar/vite-context.ts:129-134`.
   - `instanceNameProps` reaches only `resolveInstanceId`, at
     `packages/mokly/src/sidecar/story-use-instance.ts:70`, so it cannot change
     an import target.
@@ -123,7 +125,7 @@
     left-out field. A new bundle setting then fails to compile until someone
     places it, as `setupFields` places each bundle setting for the Vite setup
     key with `satisfies Record<keyof BundleParams, boolean>`, at
-    `packages/mokly/src/sidecar/vite-context.ts:114-127`. Cost: as A. Effort:
+    `packages/mokly/src/sidecar/vite-context.ts:114-128`. Cost: as A. Effort:
     Small.
 - **Left out:** A key of every bundle setting except the evaluation digest,
   because the decision in force rejected it: an added catalogue entry then
@@ -135,7 +137,7 @@
   the four key fields were every bundle setting that the page did not leave
   out. #664, commit `e7631becf`, added `vite`, `viteInputs`, and
   `instanceNameProps` to the bundle settings, but not to the key or to the
-  left-out list. `packages/mokly/src/sidecar/vite-context.ts:114-127` already
+  left-out list. `packages/mokly/src/sidecar/vite-context.ts:114-128` already
   classifies each bundle setting for the Vite setup key.
 - **Related:**
   - `plans/follow-ups/plan-names-first-at-every-bound.md`: the same code.

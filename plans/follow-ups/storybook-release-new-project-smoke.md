@@ -7,12 +7,11 @@
   `calummoore/mokly-storybook-integration`.
 - **Location:** None. The work runs in a new scratch project outside this
   repository.
-- **Reason:** The task needs the published `@mokly/mokly` release that holds
-  the Storybook support and the configuration parts change, and that release
-  exists only after the branch of the parts change,
-  `calummoore/mokly-config-parts-jx9q`, merges into `main` and its release
-  pull request merges. The Storybook support merged as #664 on 2026-12-03.
-  The steps below use the configuration format of the parts change.
+- **Reason:** The task needs a published `@mokly/mokly` release that holds
+  the Storybook support, which merged as #664 on 2026-12-03, and the
+  configuration parts change, whose format the steps below use, and that
+  release exists only after the branch `calummoore/mokly-config-parts-jx9q`
+  merges into `main` and its release pull request merges.
 
 - **Terms:**
   - **`react-vite` Storybook project:** a React project that Storybook's own
@@ -29,7 +28,8 @@
     `preview.*`. A part names it with its `storybook` field, which sits at
     the top level of a configuration without `parts`. Without the field, the
     folder is `.storybook` in the part's base folder, when that folder
-    exists. The user chose that default on 2026-12-04. Before the parts
+    exists. The user chose that default on 2026-12-04, answer A of the
+    decision on the default Storybook folder of a part. Before the parts
     change, each root had its own `storybook` field.
     `docs/protocol/mokly-storybook.md`, section "Storybook Folders", holds
     the rule.
@@ -37,7 +37,8 @@
     `compiler` field of `mokly.config.json` turns it on with `"vite"`, or
     with an object such as `{ "name": "vite" }`. Without the field, or with
     `"mokly"`, Mokly compiles with its own esbuild setup. The user chose the
-    `compiler` field on 2026-12-06. It replaced the `vite` field, `true` or
+    `compiler` field on 2026-12-06, answer B of the decision on a
+    generic field for the compiler. It replaced the `vite` field, `true` or
     an object, with no alias. `docs/protocol/mokly-vite-adapter.md` and
     `docs/protocol/mokly-configuration-compiler.md` hold its rules.
   - **Serve, Browse, and Changes:** `mokly serve` serves the catalogue and
@@ -52,7 +53,8 @@
     links, and in `docs/protocol/mokly-vite-adapter.md` and its continuation
     pages. The user guides are `docs/guides/authoring/storybook.md` and
     `docs/guides/authoring/vite.md`.
-  - Before the merge, the branch checked 13 Storybook patterns in new small
+  - Before the merge, the branch `calummoore/mokly-storybook-integration`
+    checked 13 Storybook patterns in new small
     projects. They installed archives that `npm pack --ignore-scripts` made
     from a local build: the CLI, the viewer, the UI, model, and frame
     packages, and the Linux x64 platform package. The run used Node 24.22.1,

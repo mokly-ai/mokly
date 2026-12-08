@@ -39,7 +39,11 @@
     through the project's own Vite setup.
 - **Background:**
   - Each entry names an item, the text that is wrong, and the fact that holds.
-    The line numbers hold on 2026-12-03, at the head of the branch above.
+    The line numbers hold on 2026-12-03, at the head of the branch above,
+    except in the two groups on the stylesheet record key and on
+    `vite-replaced-settings-act-as-inputs.md`. The code pointers of those
+    two groups hold on 2026-12-08, in the working tree of the branch
+    `calummoore/mokly-config-parts-jx9q`.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
@@ -140,7 +144,8 @@
       `crates/mokly-css/src/_tests_/compiler_tests.rs:149` → the
       `CssProcessorMock::process` expectation at
       `crates/mokly-css/src/_tests_/compiler_tests.rs:247`.
-  - The stylesheet record key after #664, in two items:
+  - The stylesheet record key after #664, in two items. The code pointers of
+    this group hold on 2026-12-08:
     - Since #664 on 2026-12-03, `stylesheets::attempt` builds the key from
       `config.render_key_settings()`, at
       `crates/mokly-render/src/stylesheets.rs:57`.
@@ -152,7 +157,7 @@
       `storybook` setting from each root to the part.
     - The same function feeds the render and comparison keys, for example at
       `crates/mokly-graph/src/config_key.rs:11` and
-      `crates/mokly-render/src/bundle_inputs.rs:128`.
+      `crates/mokly-render/src/bundle_inputs.rs:145`.
     - Under the Vite adapter, `attempt` also appends `:vite:`, the source
       root, and the `Debug` text of `side.vite_inputs`, at
       `crates/mokly-render/src/stylesheets.rs:64-68`. It then appends the
@@ -168,7 +173,8 @@
       whole authored configuration and `config.input`. The fields `review`,
       `watch`, and `schema` still enter the key.
   - `vite-replaced-settings-act-as-inputs.md:246-247` names four sites that
-    "read `config.input` directly":
+    "read `config.input` directly". The code pointers of this group hold on
+    2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
     - `stylesheets.rs:61` and `config_key.rs:10` → since #664,
       `crates/mokly-render/src/stylesheets.rs:57` and

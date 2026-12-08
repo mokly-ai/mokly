@@ -7,12 +7,13 @@
   Its finding check lowered the severity from High to Low, changed the
   recommendation from B to D, and found the default config case at
   `vite-config.ts:95` outside the scope of that review.
-- **Location:** Lines at commit `3d4b495db`:
+- **Location:** Lines of the working tree of the branch
+  `calummoore/mokly-config-parts-jx9q` on 2026-12-08:
   - `packages/mokly/src/sidecar/vite-config-bundle.ts:21`, `bundleViteConfig`,
     and line 98, where its esbuild resolve hook returns early for the entry
     point.
-  - `packages/mokly/src/sidecar/vite-config.ts:35`, where `loadViteConfig`
-    takes the named file or the default file, `:40`,
+  - `packages/mokly/src/sidecar/vite-config.ts:23`, where `loadViteConfig`
+    takes the named file or the default file at lines 30-33, `:40`,
     `loadOptionalViteConfig`, `:51`, `loadConfig`, which both call, `:63`,
     the source root check of the optional file, `:66`, the call of
     `bundleViteConfig`, and `:95`, `configFile`, the lookup of the default
@@ -20,14 +21,14 @@
   - `packages/mokly/src/sidecar/storybook-vite-postcss.ts:53`, where the
     PostCSS repair calls `bundleViteConfig`, and `:117`, its root check of
     each candidate.
-  - `packages/mokly/src/sidecar/storybook-vite.ts:94-104`, where the
+  - `packages/mokly/src/sidecar/storybook-vite.ts:111-121`, where the
     `viteConfigPath` builder option reaches `loadViteConfig`.
-  - `packages/mokly/src/sidecar/vite-setup.ts:83`, where `setupSnapshot` runs
+  - `packages/mokly/src/sidecar/vite-setup.ts:84`, where `setupSnapshot` runs
     after the setup loads.
   - `packages/mokly/src/sidecar/vite-setup-snapshot.ts:130`, `confinedInputs`,
     and `packages/mokly/src/sidecar/resolution-inputs.ts:115`, `metadataPath`.
-  - `packages/mokly/src/sidecar/module-paths.ts:120`, `ModulePaths.name`,
-    which throws at lines 129 to 131, and `:153`, `ModulePaths.location`, the
+  - `packages/mokly/src/sidecar/module-paths.ts:122`, `ModulePaths.name`,
+    which throws at lines 131 to 133, and `:155`, `ModulePaths.location`, the
     repository mapping.
   - `packages/mokly/src/sidecar/paths.ts:147`, the error of `confinedFile`.
   - `crates/mokly-catalogue/src/config_inputs.rs:99-111`, the core's check of
@@ -48,7 +49,9 @@
     The user chose the `compiler` field on 2026-12-06. It replaced the
     `vite` field and its `vite.config` option. The default export of the
     optional file chooses the Vite setup of each Storybook folder and each
-    app setup of the parts. The section "The Optional File" of
+    app setup of the parts. The call for each app setup of a part, and the
+    `setupFolder` field of each call, are not built yet: Milestone 10 of the
+    configuration parts change builds them. The section "The Optional File" of
     `docs/protocol/mokly-vite-adapter-storybook.md` defines it.
   - **Config entry:** A Vite config file that Mokly bundles in memory and then
     runs to load a setup. The default `vite.config.*`, the file of the
@@ -91,7 +94,8 @@
     `source is outside sourceRoot: {file}`, at `paths.ts:147`.
   - The default `vite.config.*`, which `configFile` finds at
     `vite-config.ts:95`, goes to the bundler with no check. So does the file
-    of `viteConfigPath`, which `storybook-vite.ts:103` makes absolute.
+    of `viteConfigPath`, which `loadViteConfig` makes absolute at
+    `vite-config.ts:33`.
   - The PostCSS repair skips each candidate outside the source root and the
     selected dependency roots, at `storybook-vite-postcss.ts:117`, before it
     bundles one. So a check in the bundler adds no rejection there.
@@ -160,7 +164,7 @@
   an input, and Vite does not load it. The section "Inputs And Serve" of
   `docs/protocol/mokly-vite-adapter-inputs.md` states that rule. The core's
   check of the optional file at
-  `crates/mokly-catalogue/src/config_inputs.rs:197-198` also runs before the
+  `crates/mokly-catalogue/src/config_inputs.rs:99-111` also runs before the
   file runs.
 - **Related:**
   - `plans/follow-ups/vite-config-modules-own-url.md`: the same code. Its

@@ -20,7 +20,7 @@
     - requires that Node loads
     - PostCSS plugin loads and their bundles
     - CSS `@import` in the Rust CSS resolver
-    - the Vite adapter, the compile path that `"compiler": "vite"` in `mokly.config.json` turns on. There the project's Vite setup selects the file of a bundled import and of a stylesheet `@import`. Mokly's bundle of the Vite config file selects the file of an import in that file, and Node loads its run-time requires.
+    - the Vite adapter, the compile path that `"compiler": "vite"` in `mokly.config.json` turns on. The user chose the `compiler` field on 2026-12-06, in place of the `vite` field. There the project's Vite setup selects the file of a bundled import and of a stylesheet `@import`. Mokly's bundle of the Vite config file selects the file of an import in that file, and Node loads its run-time requires.
   - The consumers of an import need some of the same facts:
     - the side, head or base, whose files the import must use
     - the written path, which is the path that the load names, such as a link, before Node follows links

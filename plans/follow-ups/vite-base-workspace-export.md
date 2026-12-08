@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Vite adapter:** The compile path, turned on by `"compiler": "vite"` in `mokly.config.json`, in which the project's Vite setup selects each file, in place of the default esbuild path.
+  - **Vite adapter:** The compile path, turned on by `"compiler": "vite"` in `mokly.config.json`, in which the project's Vite setup selects each file, in place of the default esbuild path. The user chose the `compiler` field on 2026-12-06, in place of the `vite` field.
   - **Changes, head, and base:** Changes is Mokly's comparison of the head, the render of the working tree, with a base, the render of a Git commit.
   - **Working installation:** The `node_modules` folder of the working tree, whose links to workspace packages lead to the package folders of the head.
   - **Source rule:** The workspace package source rule, which loads a matching source file, such as `src/old.ts`, in place of a build file, such as `dist/old.js`.

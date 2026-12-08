@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 352 and its check. The check added options D, E, and F and the setup edit case.
-- **Location:** `crates/mokly-render/src/bundle_styles.rs:116-129`, the `local_input_digest` function, `crates/mokly-render/src/graph.rs:150-161`, where the Vite path adds that digest to the environment of the side, `crates/mokly-graph/src/render_calculation.rs:120-171`, the `build_folders` function, which copies the environment into each folder graph at lines 127-131, `crates/mokly-graph/src/render_preparation.rs:102`, where the environment joins the shared part of every key, `crates/mokly-render/src/vite_stylesheets.rs:77`, the `root_folder` method, and `:91`, the `record_inputs` method, `crates/mokly-render/src/vite_folder_graphs.rs:44-54`, the `include_styles` function, `packages/mokly/src/sidecar/vite-compiler.ts:123-179`, the `stylesheet` method, `crates/mokly-sidecar/src/results.rs:147`, the `ViteCss` result type, generated as `packages/mokly/src/generated/sidecar/ViteCssResult.ts`, `packages/mokly/src/sidecar/vite-project-config.ts:40`, the `stylesheetFolder` function, and `tests/vite_stylesheet_watch.test.ts:44`.
+- **Location:** `crates/mokly-render/src/bundle_styles.rs:116-129`, the `local_input_digest` function, `crates/mokly-render/src/graph.rs:157-168`, where the Vite path adds that digest to the environment of the side, `crates/mokly-graph/src/render_calculation.rs:120-171`, the `build_folders` function, which copies the environment into each folder graph at lines 127-131, `crates/mokly-graph/src/render_preparation.rs:98`, where the environment joins the shared part of every key, `crates/mokly-render/src/vite_stylesheets.rs:77-88`, the `root_folder` method, and `:91`, the `record_inputs` method, `crates/mokly-render/src/vite_folder_graphs.rs:44-54`, the `include_styles` function, `packages/mokly/src/sidecar/vite-compiler.ts:123-179`, the `stylesheet` method, `crates/mokly-sidecar/src/results.rs:147`, the `ViteCss` result type, generated as `packages/mokly/src/generated/sidecar/ViteCssResult.ts`, `packages/mokly/src/sidecar/vite-project-config.ts:40`, the `stylesheetFolder` function, and `tests/vite_stylesheet_watch.test.ts:44`. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** Only a catalogue whose parts have two or more Vite setups, such as two Storybook folders, meets the cost, and the fix changes the result of the sidecar's stylesheet transform, a boundary type with generated TypeScript.
 
 - **Source:** Review.
@@ -42,13 +42,15 @@
     2026-12-06, answer A of the decision on the setup of a stylesheet that
     another part holds. It replaced the location steps that ended with the
     folder of the first root that names one.
-  - The configuration parts change, on the branch
-    `calummoore/mokly-config-parts-jx9q`, builds the owner part rule in the
-    core before it merges. It deletes the first-folder step of
-    `root_folder` and of `stylesheetFolder`, and the `rootStorybookFolder`
-    parameter of the stylesheet transform. Read the code at the branch head
-    before the work: the selection then sits in the core, as option F
-    below says.
+  - The owner part rule is not built yet. Milestone 11 of the configuration
+    parts change, on the branch `calummoore/mokly-config-parts-jx9q`, builds
+    it before that branch merges. The core then sends the setup of the owner
+    part with each stylesheet transform, and Milestone 11 deletes the
+    `rootStorybookFolder` parameter of the transform, every location step
+    and the first-folder fallback of `stylesheetFolder`, and the
+    `standalone_roots` of `ViteStylesheets`, which `root_folder` reads. Read
+    the code at the head of `main` before the work: the selection then sits
+    in the core, as the merged option F below says.
   - The same page says that the render input key of an entry comes from the
     module graph of its own graph.
   - The section "Invalidation Through The Render Graph" of
@@ -59,17 +61,19 @@
     plugin loads or reports during a transform an input of the setup.
   - Vite 8.3.8 reports each `@import` of a stylesheet with `addWatchFile`.
     `@tailwindcss/vite` reports each file that it scans.
-  - Before the parts change, the core makes the first selection step, in
-    `root_folder`, and the sidecar makes the other steps, in
-    `stylesheetFolder`. The sidecar then adds the
-    setup inputs of every other setup to the metadata inputs of the result,
-    at `vite-compiler.ts:155-165`.
+  - Until Milestone 11, the core makes the first selection step, the folder
+    of the deepest root that holds the stylesheet, in `root_folder`. The
+    sidecar makes the other steps in `stylesheetFolder`: the deepest folder
+    whose parent holds the stylesheet, then the first folder, as
+    `owner ?? first` at `vite-project-config.ts:65`. The sidecar then adds
+    the setup inputs of every other setup to the metadata inputs of the
+    result, at `vite-compiler.ts:155-165`.
   - With two or more setups, the side's environment holds no setup digest,
     because the compiled recipe has no single setup, at
     `packages/mokly/src/sidecar/vite-recipe.ts:75-80`.
 - **Problem:**
   - `local_input_digest` merges the evidence of all standalone stylesheets
-    into one digest. `graph.rs:150-157` adds it to the environment of the
+    into one digest. `graph.rs:157-168` adds it to the environment of the
     side, and `build_folders` copies that environment into the key of every
     folder graph.
   - So when only the `ui` setup reports a file during a stylesheet
@@ -94,16 +98,15 @@
   - **C.** Collect JavaScript and stylesheet evidence in one record at the
     setup boundary, and build the keys after each setup supplied both kinds.
     This changes the order of preparation. Effort: Large.
-  - **D.** Group the evidence in the core only, with the first selection
-    step:
-    - When `root_folder` gives a folder that has a folder graph, add the
-      evidence of that stylesheet to the `resolution_digests` of that graph.
-    - Keep all other evidence in the digest of the side.
+  - **D.** Group the evidence in the core only, with the setup that the
+    core selects:
+    - After Milestone 11, the core knows the setup of the owner part of each
+      standalone stylesheet. Add the evidence of that stylesheet to the
+      `resolution_digests` of the folder graph of that setup.
     - Keep the full digest in the fallback key, and keep the path of one
-      folder unchanged. Add a two-folder test.
-    - Cost: a stylesheet outside every root still moves the keys of every
-      folder, and the inputs of other setups still cross folders. Effort:
-      Small.
+      setup unchanged. Add a two-setup test.
+    - Cost: the inputs of other setups still cross setups, because the
+      sidecar still adds them to each stylesheet result. Effort: Small.
   - **E.** Apply B, and split the result by setup:
     - The sidecar returns the selected folder with each stylesheet result.
     - It puts the inputs of the other setups into a separate field, which
@@ -121,14 +124,11 @@
       type, `packages/mokly/src/generated/sidecar/ViteCssResult.ts`.
     - Cost: one more result field and its generated type. The cached bundle
       keeps the selected folder. Effort: Medium.
-  - **F.** Move the whole selection into the core. The core knows the
-    configuration order. The bundle result already carries the Storybook
-    setup candidates and the directories that they selected, in the
-    `storybook_setups` field at `crates/mokly-sidecar/src/vite_recipe.rs:35`.
-    The core sends `storybookFolder`, and the sidecar selection and
-    `rootStorybookFolder` go. The parts change does this move for the owner
-    part rule. So after that change, F needs only the evidence split of E.
-    Effort: Large before the parts change.
+  - **F.** Merged into E. It moved the whole selection into the core, so
+    that the core sends the setup of each stylesheet and the sidecar
+    selection and `rootStorybookFolder` go. Milestone 11 of the parts change
+    makes that move for the owner part rule, so after the merge only the
+    evidence split of E stays.
 - **Left out:**
   - Drop the evidence of standalone stylesheets. A file that configured CSS
     reports must still move the JavaScript keys of the same setup, as the

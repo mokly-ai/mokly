@@ -22,16 +22,20 @@
     `crates/mokly-cli/src/serve_base_key.rs:28`, `comparison_fence` at
     `crates/mokly-cli/src/serve_changes_native.rs:134`,
     `bundle_inputs::cache_key` at
-    `crates/mokly-render/src/bundle_inputs.rs:115`, and
+    `crates/mokly-render/src/bundle_inputs.rs:132`, and
     `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:44`,
     which formats the projection at line 57.
   - `crates/mokly-graph/src/planning.rs:149`, where each document key takes
     the configuration key.
   - `crates/mokly-catalogue/src/config_warnings.rs:104`,
     `collect_vite_replaced_settings`, which reads the authored fields.
-  - `crates/mokly-catalogue/src/config_compiler.rs`, the `compiler` field and
+  - `crates/mokly-catalogue/src/config_types.rs:44-46`, the `compiler`
+    field, and `crates/mokly-catalogue/src/config_compiler.rs:65`,
     `selects_mokly`, which leaves out a field that selects Mokly's own
-    compiler.
+    compiler when serde serializes it. `CompilerOptions`, the object form of
+    the field, is at `config_compiler.rs:44`.
+  - The line numbers of this item are those of the working tree of the
+    branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** The fix reaches every configuration field and all six key
   sites, beyond the Storybook link work of the branch that found it.
 
@@ -100,8 +104,12 @@
     answer B of the decision on a generic field for the compiler. It replaced
     the `vite` field with no alias. Serde leaves the field out when it
     selects `"mokly"`, so no field, `"mokly"`, and `{ "name": "mokly" }` give
-    the same bytes. `"vite"` and `{ "name": "vite" }` both turn the Vite
-    adapter on with no optional file, but they give different bytes.
+    the same JSON bytes at the five sites that serialize the projection.
+    `stylesheets::attempt` formats the projection with `{:?}` instead, at
+    `stylesheets.rs:55-57`, and `Debug` ignores `skip_serializing_if`. So
+    those three forms give three different settings strings there. `"vite"`
+    and `{ "name": "vite" }` both turn the Vite adapter on with no optional
+    file, but they give different bytes at every site.
   - `$schema` is an editor schema reference. Mokly never fetches or runs it.
     Serde writes it as `null` when it is absent, so each change of `$schema`
     gives different bytes. `examples/basic/mokly.config.json` sets it to a
@@ -115,8 +123,10 @@
     must stay available to the warnings.
 - **Problem:** The key sites hash the written form of each field, not its
   effect. So `"compiler": "vite"` against `"compiler": { "name": "vite" }`,
-  or a new or moved `$schema`,
-  moves every document key, although neither changes an output.
+  or a new or moved `$schema`, moves every document key, although neither
+  changes an output. At the stylesheet site, no `compiler` field against
+  `"compiler": "mokly"` or `{ "name": "mokly" }` also moves every stylesheet
+  record key and the PostCSS context identity.
 - **Impact if no action:** Such an edit renders every document again,
   reloads every frame in Serve, and changes every published `documentKey`.
   Each new field or key site can bring the defect back.
@@ -129,8 +139,8 @@
   - **D.** Build one configuration identity for every key site. Effort:
     Medium.
     - One function of `mokly-catalogue` builds it from the resolved
-      configuration. It destructures `Config`, `PartConfig`, and `RootConfig`
-      exhaustively.
+      configuration. It destructures `Config`, `PartConfig`, `RootConfig`,
+      and `CompilerOptions` exhaustively.
     - Each field enters by its resolved value. Examples are the effective
       Storybook folder of each part, the selected compiler as one name with
       its resolved options, the resolved renderer and PostCSS paths of each
@@ -145,6 +155,8 @@
     - Test that equal effects give equal identities. Cover no `storybook`
       field, the folder string, and the object with and without `url`.
       Cover `"compiler": "vite"` against `"compiler": { "name": "vite" }`,
+      no `compiler` field against `"mokly"` and `{ "name": "mokly" }` at
+      the stylesheet site,
       and a configuration with and without `$schema`.
     - Cost: it reaches all six key sites and every field.
   - **E.** Map the known equal forms before each key site hashes. Examples

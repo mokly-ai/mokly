@@ -61,14 +61,23 @@
     read the route that registration gave its source. So A or C below changes
     the route in one place.
   - The renderer route of a later folder graph copies the path of the
-    graph's Storybook folder, such as `dot-storybook`, or the base folder of
-    the app setup of a part, through `route` and `route_segment` in
+    graph's Storybook folder, such as `dot-storybook`, through `route` and
+    `route_segment` in
     `crates/mokly-css/src/paths.rs` and the route of `Compiler::prepare` at
     `crates/mokly-css/src/compiler.rs:56`. So C below also changes that
     route. Since the user's answer of 2026-12-01, its folder part writes a
     segment as `x~` and the hexadecimal of its source bytes only when its
     route form fails the portable segment rule. Under C, `.storybook` gives
     `dot.storybook`, which passes the rule, so the two fixes compose.
+  - The configuration parts change adds a second form of that route, for the
+    app setup of a part without a Storybook folder:
+    `styles/{base folder path}/vite-app/{renderer module path}.css`, where
+    the path of the repository root is written as the escaped empty segment
+    `x~`. The section "Routes Of Later Graphs" of
+    `docs/protocol/mokly-imported-styles-graph-routes.md:21-24` states it.
+    That form is not built yet. Milestones 10 and 11 of the parts change
+    build the app setup and its route. A dot segment of the base folder path
+    takes the same `dot-` form, so C below changes that route too.
 - **Problem:**
   - A CSS `url()` can read a file named `.svg`, which passes the SVG
     extension check. Its route ends in `dot-svg`, so Serve and Mokly Cloud
@@ -151,6 +160,11 @@
   - `plans/follow-ups/route-naming-strategy-review.md`: the same route rule.
     B here is the broad renaming of that item, so one answer settles both. A
     or C here changes only the spelling of the current route form.
+  - `plans/follow-ups/css-root-route-diagnostic.md`: the same code. Both
+    items read the route check of `Compiler::prepare`, at
+    `crates/mokly-css/src/compiler.rs:56-68`. C here changes the route form
+    that this check tests, and that item changes how a failure of the check
+    reaches the terminal. Neither item waits for the other.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

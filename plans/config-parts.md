@@ -2798,7 +2798,7 @@ no status line.
         `side-specific-render-store-identity.md` and
         `serve-edit-salted-identities.md`, as
         `docs/protocol/mokly-render-store.md` now does.
-- [ ] Run the fresh check of rewritten items that the `plans` skill gives.
+- [x] Run the fresh check of rewritten items that the `plans` skill gives.
       Save its report under `.context/config-parts/`.
 
 ## Milestone 14: Verification, commit, review, and pull request

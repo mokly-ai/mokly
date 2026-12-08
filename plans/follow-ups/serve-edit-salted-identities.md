@@ -10,7 +10,7 @@
   - `packages/mokly/src/sidecar/bundle-recipe.ts:176` to line 185 and line 262
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
-  - `crates/mokly-render/src/graph.rs:185` to line 199.
+  - `crates/mokly-render/src/graph.rs:190` to line 206.
   - `crates/mokly-graph/src/graph.rs:260` to line 270
     (`Graph::prepare_generation`).
   - `crates/mokly-server/src/changes_execution.rs:141` to line 150
@@ -60,11 +60,11 @@
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
     - `generationId` at `packages/mokly/src/sidecar/compiled.ts:31` hashes the
-      identity. `crates/mokly-render/src/graph.rs:150` to line 162 hashes the
+      identity. `crates/mokly-render/src/graph.rs:192` to line 202 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:270` to line 280.
+      `crates/mokly-graph/src/graph.rs:260` to line 270.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
@@ -329,6 +329,11 @@
   fresh identity for `full` compiles with a package-name `extends`. There the
   core describes the bundle again, and whole-bundle views render again.
 - **Related:**
+  - [side-specific-render-store-identity.md](./side-specific-render-store-identity.md):
+    the same identity code in `packages/mokly/src/sidecar/bundle-recipe.ts`
+    and `crates/mokly-render/src/persistent_identity.rs`. That item names the
+    identity inputs independently of the side, and this item covers the salt
+    of a Serve edit compile. Neither item waits for the other.
   - [fallback-keys-checkout-folder.md](./fallback-keys-checkout-folder.md):
     the same code. That item removes the checkout folder from document keys,
     and this item covers the runtime key. Each item can merge alone.

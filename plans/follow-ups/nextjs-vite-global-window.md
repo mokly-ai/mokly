@@ -59,9 +59,16 @@
     stories.
   - On 2026-11-06 the user also chose that a catalogue with a Storybook
     folder loads Storybook's merged setup for every JavaScript entry. So
-    stories compile as in their own Storybook. The section "Storybook's
-    Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md` states
-    the rule.
+    stories compile as in their own Storybook. On 2026-12-03 the user chose
+    parts, option E, "parts as the unit of setup", which replaced that rule.
+    A part is one product of the catalogue. Each Storybook folder of the
+    parts gets Storybook's merged setup, and the entries of a part without a
+    Storybook folder use the app setup of the part's base folder. The section
+    "Storybook's Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md`
+    and `docs/protocol/mokly-vite-adapter-folder-graphs.md:81-85` state the
+    rule. The app setup of a part is not built yet: Milestone 10 of the
+    configuration parts change builds it. Until then, those entries run in
+    the graph of the first Storybook folder, when the catalogue has one.
   - Mokly already changes that setup for the Node render. A design call of
     2026-11-06 removes Storybook's browser-only plugins. A design call of
     2026-11-27 removes the define of the whole `import.meta.env` object of

@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Vite adapter:** the optional compile path that compiles JavaScript through the project's own Vite setup, turned on with `"compiler": "vite"` in `mokly.config.json`.
+  - **Vite adapter:** the optional compile path that compiles JavaScript through the project's own Vite setup, turned on with `"compiler": "vite"` in `mokly.config.json`. The user chose the `compiler` field on 2026-12-06, in place of the `vite` field.
   - **Server environment:** the Vite environment in which Mokly's module runner runs modules. Vite decides there which imports Node loads directly and which imports its runner transforms.
   - **External package:** a package that Node loads directly instead of Vite's runner.
 - **Background:**
@@ -29,6 +29,8 @@
 - **Left out:** Transforming every package in the runner: Vite's runner cannot run CommonJS.
 - **Wider fix:** C. One rule then decides each import, as Vite decides it.
 - **Previous examples:** The branch's review round 2 found that Mokly gave Node the transform entry of React Native Web instead of its external entry.
-- **Related:** `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the same code in `packages/mokly/src/sidecar/vite-fetch.ts`. B and C here send more imports through the runner of Vite, so more fetch records of the compiled recipe hold code. That item stores the code of each module once in each graph.
+- **Related:**
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the same code in `packages/mokly/src/sidecar/vite-fetch.ts`. B and C here send more imports through the runner of Vite, so more fetch records of the compiled recipe hold code. That item stores the code of each module once in each graph.
+  - `plans/follow-ups/worker-native-load-versions.md`: the same rule. That item records that a retained worker trusts the native modules that Node already loaded, and its option C works against the rule here for which packages Node loads natively. Decide the two items together.
 - **Recommendation:** C. It removes the copy of Vite's rule instead of patching each difference.
 - **Action:** fix after merge, apply C, because the remaining cases need rare setups, and the change is Large.

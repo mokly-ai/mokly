@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 203, with the two new problems of its check.
-- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:142-146`, in the `scan` function, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:44-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:91-105`, the `roots` function, which keeps the first root of each key at `:101-103`. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:138-174`, the `scan_roots` function. `crates/mokly-graph/src/graph.rs:131`, where the stylesheet bundles give the watch inputs, and `:162-198`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the folder-prefixed form for a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:51-58`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:55`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:46` and `:63-75`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. `tests/storybook_folder_graph_renderer_links.test.ts`.
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:142-146`, in the `scan` function, where each preview root gets its folder. `crates/mokly-css/src/types.rs:16-17`, the `vite_folder` field of a stylesheet root, `:43-49`, the `route_prefix` method, and `:92`, the `Bundle` type. `crates/mokly-graph/src/styles.rs:91-105`, the `roots` function, which keeps the first root of each key at `:101-103`. `crates/mokly-graph/src/stylesheet_routes.rs:61-80`, the `module_links` method. `crates/mokly-render/src/stylesheets.rs:138-174`, the `scan_roots` function. `crates/mokly-graph/src/graph.rs:126-131`, where the stylesheet bundles give the watch inputs, and `:174-195`, where they give the protected sources. `crates/mokly-css/src/compiler.rs:56-63`, the route of a root, in the folder-prefixed form for a route prefix. `crates/mokly-graph/src/stylesheet_keys.rs:51-58`, where the route enters the stylesheet key only for a route prefix. `crates/mokly-graph/src/stylesheet_routes.rs:55`, where the module routes are keyed by the module path alone. `docs/protocol/mokly-vite-adapter-folder-graphs.md:46` and `:63-75`, section "The Graph Of Each File". `docs/protocol/mokly-imported-styles-graph-routes.md:12-60`. `tests/storybook_folder_graph_renderer_links.test.ts`. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`, and it merged as #664 on 2026-12-03. The protocol requires each folder graph to transform the CSS of its own preview, but it gives no delivery route for two sheets from one preview file, so each option adds a requirement.
 
 - **Source:** Review.
@@ -24,8 +24,11 @@
   - **Route prefix:** the folder part of the route of a later graph's
     renderer sheet. `route_prefix` gives the Storybook folder path, such as
     `packages/ui/.storybook`, and the route writes it as
-    `styles/packages/ui/dot-storybook/`. The route of the app setup of a part
-    names its base folder and `vite-app`, such as `styles/apps/site/vite-app/`.
+    `styles/packages/ui/dot-storybook/`. `route_prefix` gives only a
+    Storybook folder, at `crates/mokly-css/src/types.rs:43-49`. The route of
+    the app setup of a part names its base folder and `vite-app`, such as
+    `styles/apps/site/vite-app/`. That route is not built yet: Milestone 11
+    of the configuration parts change builds it.
   - **Protected sources:** the inventory of source files of the catalogue,
     in `CatalogueModel.sources` at `crates/mokly-model/src/catalogue.rs:209`.
     Serve and the static output never deliver them as public files, under
@@ -50,12 +53,13 @@
     part has its own renderer, and each story document links the renderer
     sheet of its own part from the graph of that part. The user chose that
     link on 2026-12-06, answer B of the decision on the renderer stylesheet
-    of a story document.
+    of a story document. The renderer sheet of each part is not built yet:
+    Milestone 8 of the configuration parts change builds it.
   - Each stylesheet root holds its folder in its `vite_folder` field, at
     `types.rs:16-17`. `scan` at `bundle_style_roots.rs:142-146` gives each
     preview root
     the folder form `Standard`, which has no route prefix, at
-    `types.rs:44-49`. Only the renderer root of a later graph gets the form
+    `types.rs:43-49`. Only the renderer root of a later graph gets the form
     `PrefixedRenderer`.
   - `roots` in `styles.rs:91-105` keys each root by its module path and its
     route prefix, and it keeps the first root of each key. So the preview
@@ -67,11 +71,11 @@
     each folder resolves a preview stylesheet alias differently, the stories
     of the later folder get the first folder's CSS.
   - When only a later folder's build of the shared preview reaches CSS,
-    `scan_roots` gives the first folder no root, in `stylesheets.rs`. The
+    `scan_roots` gives the first folder no root, at `stylesheets.rs:165`. The
     stories of the first folder then link the later folder's sheet.
   - A file that only the dropped root reads, such as a nested `@import`
-    behind a folder alias, misses the Serve watch, at `graph.rs:130`, and the
-    protected sources, at `:178-196`.
+    behind a folder alias, misses the Serve watch, at `graph.rs:126-131`, and the
+    protected sources, at `:174-195`.
   - No test covers a preview that two folders share.
 - **Screenshot:** None, because no repository with two Storybook folders that
   share a preview file exists to render the case, and the probe of
@@ -136,6 +140,10 @@
     changes the same preview drop sets in `prepare_roots`.
   - [route-naming-strategy-review.md](./route-naming-strategy-review.md): its
     open answer can change the route text of B and C.
+  - [preparation-passes-skip-cancel-check.md](./preparation-passes-skip-cancel-check.md):
+    a weak link, the same registration loop. C here gives each folder graph
+    its own roots, so the loop takes more passes, and that item adds a
+    cancellation check before each pass. Neither item waits for the other.
   - [closure-root-compiles-twice-in-batch.md](./closure-root-compiles-twice-in-batch.md):
     a weak link, the same code. `prepare_roots` reads the closure of each
     preview root through `closure_bundle`, so C here adds such a read for each
