@@ -1,3 +1,4 @@
+import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
 import { optional, useDesignInstance } from "../../../library/composition.js";
 import { emptyState } from "../../../library/preview/empty-state.js";
 import { useRenderedAppearance } from "../../../parts/appearance.js";
@@ -25,9 +26,10 @@ export type PreviousStatus = "failed" | "loading";
 
 /**
  * The shell's state after a previous version could not be loaded: its title,
- * its sentence, and Retry, which repeats the request. Retry opens the
- * artboard that shows the same entry loading again, where one does, and is
- * a picture of itself otherwise.
+ * its sentence, and Try again, which repeats the request, as every other
+ * recovery of the shell does. Try again opens the artboard that shows the
+ * same entry loading again, where one does, and is a picture of itself
+ * otherwise.
  */
 function PreviousUnavailable({
   retry,
@@ -37,7 +39,7 @@ function PreviousUnavailable({
   return (
     <emptyState.Component
       moklyInstance={useDesignInstance("empty")}
-      actionLabel="Retry"
+      actionLabel={CONTROLS_COPY.retry}
       body="The previous version could not be loaded."
       title="Previous version unavailable"
       {...optional("destination", retry)}
@@ -65,9 +67,9 @@ function DocumentEntryBar({ entry }: { entry: CanvasEntry }) {
  * The canvas of a removed entry while its previous version loads, or after
  * its request failed: the shell's state in place of the section, in the
  * card of the home guidance. While it loads, one busy status line; after a
- * failure, the shell's title and sentence with Retry. The compact entry bar
- * keeps the Removed status, and a screen's frame picker lists its historical
- * views, which the catalogue index names.
+ * failure, the shell's title and sentence with Try again. The compact entry
+ * bar keeps the Removed status, and a screen's frame picker lists its
+ * historical views, which the catalogue index names.
  */
 export function PreviousVersionState({
   entry,
@@ -78,7 +80,7 @@ export function PreviousVersionState({
   entry: CanvasEntry;
   /** The historical frames that a screen's picker lists. */
   frames: readonly CanvasFrameSpec[];
-  /** The artboard that Retry opens: the same entry loading again. */
+  /** The artboard that Try again opens: the same entry loading again. */
   retry?: CanvasDestination | undefined;
   status: PreviousStatus;
 }) {

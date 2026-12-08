@@ -127,7 +127,7 @@ export const canvasRemovedVariantScreen = defineScreen({
           loading:
             "Save failed on Inspect while its previous version loads: the canvas holds the status line in place of the section. Inspect shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
           unavailable:
-            "Save failed on Inspect after its previous version could not be loaded: the canvas says so, with Retry, and the head reads Description couldn’t be loaded., with Try again. Both load the previous version again, which shows it loading.",
+            "Save failed on Inspect after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },
       ),
     ],

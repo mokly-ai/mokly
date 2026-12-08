@@ -66,8 +66,8 @@ function Page({
 
 /**
  * Printing tips while its previous version loads, and Style notes after its
- * request failed. No artboard shows Style notes loading again, so its Retry
- * is a picture. A reading frame has no frame picker.
+ * request failed. No artboard shows Style notes loading again, so its Try
+ * again is a picture. A reading frame has no frame picker.
  */
 function PendingPage({
   failed,
@@ -116,8 +116,8 @@ function lightOnlyDesign(details: PendingDetails | undefined) {
  * light version under Dark, and the head's label then says so. A removed
  * document loads its reading frame from its own preview file, apart from
  * its detail. So while the detail loads, or after its load failed, the
- * frame still shows the previous version, with no Retry, and only the head
- * waits or fails. On a phone, the Inspect sheet is then open.
+ * frame still shows the previous version, with no Try again, and only
+ * the head waits or fails. On a phone, the Inspect sheet is then open.
  */
 function LightOnly({
   details,
@@ -194,7 +194,7 @@ export const canvasRemovedDocumentScreen = defineScreen({
       removedState(
         "unavailable",
         "Unavailable",
-        "Style notes after its previous version could not be loaded: the canvas says so, and Retry repeats the request.",
+        "Style notes after its previous version could not be loaded: the canvas says so, and Try again repeats the request.",
         (viewport) => <PendingPage failed viewport={viewport} />,
       ),
       removedState(
@@ -214,7 +214,7 @@ export const canvasRemovedDocumentScreen = defineScreen({
       removedState(
         "inspect-unavailable",
         "Inspect unavailable",
-        "Payment terms on Inspect after its detail could not be loaded. The reading frame still shows the previous version, with no Retry. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
+        "Payment terms on Inspect after its detail could not be loaded. The reading frame still shows the previous version, with no Try again. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.failed} viewport={viewport} />
         ),
