@@ -70,11 +70,6 @@ fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<Duration
     line
 }
 
-/// Success and move diagnostics are retained with the accepted comparison only.
-pub fn summary(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> SafeText {
-    summary_with_duration(style, changes, redactor, None)
-}
-
 /// Complete a comparison with the elapsed time that the one-shot phase owner
 /// measured.
 pub fn summary_with_duration(

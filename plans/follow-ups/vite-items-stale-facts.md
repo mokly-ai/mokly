@@ -97,7 +97,8 @@
     - `vite-static-build-input-evidence.md`: `vite-compiler.ts:82` →
       `vite-graph-compile.ts:75-76`, `vite-compiler.ts:95-96`, and the
       stylesheet check at `:155-156`.
-      `crates/mokly-cli/src/static_build.rs:207` → `:204`.
+      `crates/mokly-cli/src/static_build.rs:207` → `:235`, the final input
+      check before installation.
       `vite-context.ts:112` → `:172`. `vite-setup-snapshot.ts:154` → `:172`,
       `verifySetup`. `crates/mokly-static/src/fingerprint.rs:198` →
       `:205-206`. `crates/mokly-static/src/fingerprint_evidence.rs:76` →

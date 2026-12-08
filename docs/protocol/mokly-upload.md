@@ -110,13 +110,15 @@ with `git-uncommitted` under the
 
 ## Token Exposure
 
-A terminal line holds Mokly's fixed copy, the numbers that Mokly formats, and
-input. Input is text from outside Mokly: an argument, an environment value, a
-configuration value, a path, a URL, a Git name, an answer of a receiver or a
-host, the output of a child process, or the text of a system error. Mokly
-redacts the `--token` value and the `MOKLY_TOKEN` value in input, also when the
-value fails the token grammar. Each match that overlaps input becomes
-`[redacted]`, also a match that starts in the fixed copy. Matches that overlap
+A terminal line holds fixed copy, the numbers that Mokly formats, and input.
+Fixed copy is the words that the command writes itself: codes, headlines, hints,
+labels, and the words of its own errors, warnings, and status lines. Input is
+every other text, such as an argument, an environment or configuration value, a
+path, a URL, a Git name, an answer of a receiver or a host, the output of a
+child process, the text of a system error, or the message of a source diagnostic
+or a library error. Mokly redacts the `--token` and `MOKLY_TOKEN` values in
+input, also a value that fails the token grammar. Each match that overlaps input
+becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches
 become one marker. Fixed copy and the numbers that Mokly formats print
 unchanged, also when they hold the value. No value changes a marker.
 

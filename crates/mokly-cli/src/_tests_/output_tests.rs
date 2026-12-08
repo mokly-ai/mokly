@@ -2,7 +2,7 @@
 
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::output::{Mode, Reporter, Style, bounded, select};
+use crate::output::{Mode, Reporter, Style, select};
 use crate::parsing::{ParseError, parse};
 use crate::redaction::{Message, Redactor};
 
@@ -119,16 +119,6 @@ fn redaction_matches_mixed_case_percent_escapes_without_matching_similar_text() 
         redactor.redact(&Message::new().input("a%2fb%3d%3e")),
         "a%2fb%3d%3e"
     );
-}
-
-#[test]
-fn truncation_preserves_complete_sequences_and_unicode_columns() {
-    assert_eq!(bounded("abcdef", 4), "abc…");
-    assert_eq!(bounded("界界界", 5), "界界…");
-    assert_eq!(bounded("\x1b[31mabcdef\x1b[0m", 4), "\x1b[31mabc…\x1b[0m");
-    assert_eq!(bounded("abc\x1b[31", 80), "abc");
-    assert_eq!(bounded("abcdef", 1), "…");
-    assert_eq!(bounded("abc", 0), "abc");
 }
 
 #[test]

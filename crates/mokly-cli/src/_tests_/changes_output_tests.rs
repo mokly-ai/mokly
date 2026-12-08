@@ -51,19 +51,12 @@ fn rich_changes_glyphs_are_colored_and_plain_output_has_no_ansi() {
         reason: "base validation failed",
         diagnostics: vec![],
     };
-    let text = crate::changes_output::summary(
-        &style,
-        &unavailable,
-        &crate::redaction::Redactor::default(),
-    );
+    let text =
+        changes_output::summary_with_duration(&style, &unavailable, &Redactor::default(), None);
     assert!(text.contains("\x1b[33m!\x1b[0m Changes unavailable"));
     style.mode = Mode::Plain;
     assert_eq!(
-        crate::changes_output::summary(
-            &style,
-            &unavailable,
-            &crate::redaction::Redactor::default()
-        ),
+        changes_output::summary_with_duration(&style, &unavailable, &Redactor::default(), None),
         ""
     );
 }
@@ -88,7 +81,12 @@ fn warning_formatting_preserves_existing_bytes_at_every_width() {
                 };
                 rows.push(format!(
                     "{mode:?}/{color}/{columns}: {:?} {:?} {:?} {:?}",
-                    changes_output::summary(&style, &changes, &Redactor::default()),
+                    changes_output::summary_with_duration(
+                        &style,
+                        &changes,
+                        &Redactor::default(),
+                        None
+                    ),
                     serve_output::changes_unavailable(
                         &style,
                         &Message::new().input("base validation failed"),

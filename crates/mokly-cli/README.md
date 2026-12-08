@@ -557,6 +557,14 @@ changed.
   the one terminal owner of Serve. It erases progress before each durable
   line, holds one cache notice until `Progress::ready` writes the readiness
   layout, and drops that notice when startup fails or is cancelled.
+  [`src/serve_diagnostics.rs`](./src/serve_diagnostics.rs) defines
+  `ServeDiagnostics`, which redacts each diagnostic line of Serve once,
+  bounds it in rich mode, and writes it through `ServeProgress`.
+- [`src/diagnostic_lines.rs`](./src/diagnostic_lines.rs) defines
+  `DiagnosticLines`, the diagnostic stream of a command. Sidecar text
+  arrives through `Diagnostics::emit` as one input part, and Mokly's own
+  warnings arrive through `DiagnosticLines::line` as a `Message`, so their
+  fixed words print unchanged.
 - [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
@@ -566,7 +574,7 @@ changed.
   `Application`.
 - [`src/serve_services.rs`](./src/serve_services.rs) shares one pool and
   cache across Serve preparation and live views. It gives the sidecar gate
-  the command's `Diagnostics` reporter. `ServeServices::new` takes that
+  the command's `DiagnosticLines` stream. `ServeServices::new` takes that
   `ServeOutput` and creates the one announcement flag of the Serve process.
   `ServeServices::head_published` sets the flag that gives each later head
   preparation the `ServeEdit` capture mode. `entry_serve.rs` calls it after
@@ -644,11 +652,25 @@ changed.
   [`src/redaction/mod.rs`](./src/redaction/mod.rs) select the reporter, fix the error
   categories and recovery copy, and redact tokens and terminal controls.
   `select` in `output.rs` returns `Reporter::Text` with a `Mode`, or
-  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. The
-  redactor collects the `--token`, `--code`, and `MOKLY_TOKEN` values before
-  validation, so it also redacts a malformed value. `Redactor::with_secret`
-  adds one more secret: the binary adds the `MOKLY_CONNECT_CODE` value, and
-  `connect` adds the link token after the exchange.
+  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. Each terminal line is
+  a `Message` of fixed parts, which are Mokly's own `&'static str` copy,
+  computed parts, and input parts, which hold every other text. A computed
+  part is a value whose type implements `Computed`, such as an integer, a
+  `SocketAddr`, or a newtype whose doc comment proves that its text holds no
+  input. `Redactor::redact` hides each secret occurrence that overlaps an
+  input part, in one pass over the original text, escapes the control
+  characters of input, and returns `SafeText`. `SafeText` is the only text
+  that `Terminal` and the `connect` `Output` trait accept, and each of its
+  methods, such as the display width bound `SafeText::bounded`, only removes
+  text or adds fixed, computed, or safe text. The redactor collects the
+  `--token`, `--code`, and `MOKLY_TOKEN` values before validation, so it
+  also redacts a malformed value. `Redactor::with_secret` adds one more
+  secret: the binary adds the `MOKLY_CONNECT_CODE` value, and `connect` adds
+  the code of its settings and, after the exchange, the link token.
+- [`src/computed_values.rs`](./src/computed_values.rs) defines the computed
+  newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
+  which format elapsed times, clock times, and the Serve URL from values
+  that Mokly measures or binds.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

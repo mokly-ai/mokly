@@ -3,7 +3,7 @@
 use std::fmt;
 use std::ops::{Add, Deref};
 
-use crate::output::bounded;
+use unicode_width::UnicodeWidthChar;
 
 use super::message::Computed;
 
@@ -48,9 +48,9 @@ impl SafeText {
         self.0.push_str(&text.repeat(count));
     }
 
-    /// Truncate the text to `columns` display columns, as
-    /// [`bounded`] does. It removes text and adds only the fixed ellipsis and
-    /// the fixed colour reset.
+    /// Truncate the text to `columns` display columns, or to 80 when
+    /// `columns` is 0, and keep each complete ANSI CSI sequence. It removes
+    /// text and adds only the fixed ellipsis and the fixed colour reset.
     pub fn bounded(&self, columns: usize) -> SafeText {
         Self(bounded(&self.0, columns))
     }
@@ -156,3 +156,58 @@ impl FromIterator<SafeText> for SafeText {
         Self(texts.into_iter().map(|text| text.0).collect())
     }
 }
+
+/// Truncate by display columns, retaining complete ANSI CSI sequences.
+fn bounded(text: &str, columns: usize) -> String {
+    let columns = if columns > 0 { columns } else { 80 };
+    let mut tokens = Vec::new();
+    let mut characters = text.chars().peekable();
+    let mut width = 0;
+    while let Some(character) = characters.next() {
+        if character == '\x1b' {
+            let mut sequence = String::from(character);
+            if characters.next() != Some('[') {
+                continue;
+            }
+            sequence.push('[');
+            let mut complete = false;
+            for character in characters.by_ref() {
+                sequence.push(character);
+                if ('@'..='~').contains(&character) {
+                    complete = true;
+                    break;
+                }
+            }
+            if complete {
+                tokens.push((sequence, 0));
+            }
+        } else {
+            let size = character.width().unwrap_or(0);
+            width += size;
+            tokens.push((character.to_string(), size));
+        }
+    }
+    if width <= columns {
+        return tokens.into_iter().map(|(token, _)| token).collect();
+    }
+    let mut result = String::new();
+    let mut kept = 0;
+    let mut styled = false;
+    for (token, width) in tokens {
+        if kept + width > columns - 1 {
+            break;
+        }
+        styled |= token.starts_with('\x1b');
+        kept += width;
+        result.push_str(&token);
+    }
+    result.push('…');
+    if styled {
+        result.push_str("\x1b[0m");
+    }
+    result
+}
+
+#[cfg(test)]
+#[path = "_tests_/safe_text_tests.rs"]
+mod safe_text_tests;

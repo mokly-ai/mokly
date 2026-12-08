@@ -41,6 +41,16 @@ Design calls, each made by the orchestrator of this branch on 2026-12-08:
   a fixed method, because each new call site could pick wrong.
 - `Computed` is an explicit trait for Mokly's own values. Each
   implementation states why its text holds no input.
+- The message of a source diagnostic or a library error reaches the CLI as
+  one string, so it stays one input part. Reason: option F, as the item
+  described it, covers the call sites of the CLI. The follow-up item
+  `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`
+  asks Cal about structured parts from the producing crates.
+- The help text counts as fixed copy, because the help contract fixes its
+  bytes. A shipped escaped `\u000a` between graph diagnostics keeps its
+  bytes.
+- The review compares against `205ef13e7`, the plan-branch commit that this
+  branch starts from, because PR #750 reviews its own diff.
 - The first-pass review runs on Opus 5.5 at max effort, as the `models`
   skill names it. The task message first named Sonnet 5.5; the plan
   orchestrator withdrew that on 2026-12-08.
@@ -123,8 +133,12 @@ Depends on: 4
 Depends on: 5
 
 - [x] Delete `Redactor::safe` and `Redactor::safe_lines`.
-- [ ] Update the `mokly-cli` and `mokly-publish` READMEs.
-- [ ] Delete the item `short-secrets-garble-fixed-terminal-words.md` and
+- [x] Delete `mokly_compare::locations::plain_line`,
+      `build_output::summary` and `changes_output::summary`, which the
+      change left without a caller, and move the width truncation into
+      `SafeText::bounded`.
+- [x] Update the `mokly-cli`, `mokly-publish` and `mokly-compare` READMEs.
+- [x] Delete the item `short-secrets-garble-fixed-terminal-words.md` and
       update each reference to it and each item whose facts changed.
 
 ## Milestone 7: Verification, commit, review, and pull request

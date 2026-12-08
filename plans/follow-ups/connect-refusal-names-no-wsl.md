@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the WSL hint of the former item `connect-wsl-refusal-and-mac-proof.md`, which a fresh check of the new follow-up items split in two.
-- **Location:** The summary and the hint of `connect-unsupported-platform` at `crates/mokly-cli/src/codes.rs:79-83`. The refusal at `crates/mokly-cli/src/entry_connect.rs:52-62` for a platform other than Unix, at `:74-76` for a Unix other than Linux and macOS, and its detail in `unsupported` at `:236-243`. The plain error line of `Style::error` at `crates/mokly-cli/src/output.rs:171-182`, and `Style::error_with_recovery` at `:150-164`, which `crates/mokly-cli/src/connect/exchange.rs:64-71` already uses. The section "Platforms" at `docs/protocol/mokly-connect.md:218-221`, the plain error rule at `docs/protocol/mokly-terminal-errors.md:44-45`, the row at `:133`, and the section "What This Crate Does" of `crates/mokly-cli/README.md:389-391`.
+- **Location:** The summary and the hint of `connect-unsupported-platform` at `crates/mokly-cli/src/codes.rs:79-83`. The refusal at `crates/mokly-cli/src/entry_connect.rs:53-63` for a platform other than Unix, at `:75-77` for a Unix other than Linux and macOS, and its detail in `unsupported` at `:239-246`. The plain error line that `Style::error` writes through `plain_line` in `crates/mokly-cli/src/output.rs`, and `Style::error_with_recovery` in the same file, which `crates/mokly-cli/src/connect/exchange.rs:67-74` already uses. The section "Platforms" at `docs/protocol/mokly-connect.md:218-221`, the plain error rule at `docs/protocol/mokly-terminal-errors.md:44-45`, the row at `:135`, and the section "What This Crate Does" of `crates/mokly-cli/README.md:389-391`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes, which run Linux, and no route gives a member a code, so no member has a reason to run `connect` on Windows yet.
 
 - **Terms:**
@@ -24,13 +24,13 @@
   - The same code covers both refusals: on Windows, and on a Unix other than Linux and macOS. So the hint must also fit the second one.
   - No test reads the text of this refusal.
   - Under WSL, the Linux binary of the package runs. `plans/follow-ups/connect-untested-on-wsl-and-mac.md` runs `connect` there once.
-  - `docs/protocol/mokly-connect.md` is near its cap of 250 lines. `docs/protocol/mokly-terminal-errors.md` has 197 lines.
+  - `docs/protocol/mokly-connect.md` is near its cap of 250 lines. `docs/protocol/mokly-terminal-errors.md` has 199 lines.
   - One question of this task fails the decision test, so it is a design call of 2026-12-07, made when a fresh check of the new follow-up items found it:
     - `unsupported` prints the refusal with `Style::error_with_recovery`, with the new hint as its recovery, so that the plain line ends with the hint. The detail stays. Reason: the design of 2026-12-02 asks for a message that names WSL in every output, and `connect-unsupported-version` already keeps its recovery in the plain line in the same way. A detail that names WSL was not chosen, because rich output would then give WSL twice, in the detail and in the hint.
 - **Task:**
   - Change the hint of `connect-unsupported-platform` in `crates/mokly-cli/src/codes.rs` to "Run mokly connect on Linux or macOS, or in WSL on Windows."
   - Print the refusal in `unsupported` with `Style::error_with_recovery`, by the design call of 2026-12-07. The plain line is then `[mokly/connect-unsupported-platform] mokly connect runs on Linux and macOS only. Run mokly connect on Linux or macOS, or in WSL on Windows.`
-  - Give the row of `connect-unsupported-platform` at `docs/protocol/mokly-terminal-errors.md:133` the same hint. Add one sentence to that page: the plain line of `connect-unsupported-platform` ends with its hint.
+  - Give the row of `connect-unsupported-platform` at `docs/protocol/mokly-terminal-errors.md:135` the same hint. Add one sentence to that page: the plain line of `connect-unsupported-platform` ends with its hint.
   - Add one sentence to the section "Platforms" of `docs/protocol/mokly-connect.md`: the refusal tells the user to run the command in WSL on Windows.
   - Keep `docs/protocol/mokly-connect.md` at or below 250 lines with real text. Do not join lines to stay under the cap.
   - Add one sentence to the section "What This Crate Does" of `crates/mokly-cli/README.md:389-391`: the hint of the refusal names WSL, and `unsupported` keeps it in the plain line through `Style::error_with_recovery`.

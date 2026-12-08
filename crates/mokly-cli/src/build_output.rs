@@ -1,4 +1,4 @@
-//! Build warning, diagnostic, and discovery-summary presentation.
+//! Build warning, diagnostic, and catalogue-summary presentation.
 
 use std::path::Path;
 
@@ -51,12 +51,6 @@ fn subject(subject: &WarningSubject) -> Message {
     Message::new()
         .fixed(kind)
         .input(Value::String(path.clone()))
-}
-
-/// Discovery-only success. Plain mode adds no phase line and names no output.
-pub fn summary(style: &Style, summary: &BuildSummary, redactor: &Redactor) -> SafeText {
-    catalogue_summary(style, summary)
-        + &crate::changes_output::summary(style, &summary.changes, redactor)
 }
 
 /// Catalogue counts shared by build and Serve without comparison status. The

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:129-193`, which has no banner, and the section "Ends" at `:195-216`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:105-157`, which writes each line of `connect`, with `Lines::status` at `:153-156`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
+- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:129-193`, which has no banner, and the section "Ends" at `:195-216`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:124-195`, which writes each line of `connect`, with `Lines::warning` at `:132-135`, which takes a `Message` of fixed and input parts, and `Lines::status` at `:188-194`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no member reads the terminal of `connect` yet.
 
 - **Terms:**

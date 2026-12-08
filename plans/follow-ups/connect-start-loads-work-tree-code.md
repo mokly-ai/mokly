@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-05, from round 2 of the review of the branch `calummoore/mokly-connect-181-c-settlements-pqsm`, its list of problems outside the scope: "`crates/mokly-cli/src/entry.rs`: dynamic-loader variables can load work-tree libraries before `prepare_connect_environment` runs."
 - **Location:**
-  - The start: `main` at `crates/mokly-cli/src/main.rs:109`, the read of the code at `crates/mokly-cli/src/entry.rs:36`, and `prepare` at `crates/mokly-cli/src/entry_connect.rs:148`, which reads the start folder at `:157` and finds the configuration from it at `:164`.
-  - The filter of the children: `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:152-169`, which `run` calls at `crates/mokly-cli/src/entry_connect.rs:73`, and the list of search variables, `SEARCH_PATHS` at `crates/mokly-cli/src/connect/environment.rs:22-41`.
-  - The selection of the CLI that serves, at each start of serve: `crates/mokly-cli/src/connect/serve/supervisor.rs:55`.
+  - The start: `main` at `crates/mokly-cli/src/main.rs:111`, the read of the code at `crates/mokly-cli/src/entry.rs:35`, and `prepare` at `crates/mokly-cli/src/entry_connect.rs:149`, which reads the start folder at `:158` and finds the configuration from it at `:165`.
+  - The filter of the children: `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:178-195`, which `run` calls at `crates/mokly-cli/src/entry_connect.rs:74`, and the list of search variables, `SEARCH_PATHS` at `crates/mokly-cli/src/connect/environment.rs:22-41`.
+  - The selection of the CLI that serves, at each start of serve: `crates/mokly-cli/src/connect/serve/supervisor.rs:56`.
   - The npm launcher: the first line of `packages/mokly/bin/mokly.mjs`, `#!/usr/bin/env node`, `executeNative` at `packages/mokly/src/execution.mjs:8-10`, and the environment that `packages/mokly/src/runtime.mjs:43-56` gives it.
   - The release builds: the Linux build at `scripts/release/native_build.mjs:20-35`, and the signing of the desktop app at `.github/workflows/desktop-release.yml:182-190`, which option F can copy.
   - The requirements: the section "Secrets" of `docs/protocol/mokly-connect.md`, and the section "Codes" of `docs/protocol/cloud/connected-machines.md`.
