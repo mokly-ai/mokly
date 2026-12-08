@@ -1524,6 +1524,26 @@ Decided 2026-12-06, Cal: **D**.
 Not chosen: **A**, keep the process. **B**, only the parallel start. **C**,
 B and one review round, with no answers in one pass.
 
+### 185. What needs Cal's answer: the plan and unshipped work
+
+Decided 2026-12-08, Cal, as a standing rule beside decision 181 C:
+
+- The plan is the agents' tool to track their work. An agent changes it
+  freely as it learns, and a change of the plan needs no approval.
+- An item that only changes work that is not on `origin/main` yet, such as
+  a protocol page, a route or a rule that only an unmerged branch holds, is
+  a normal fix or a design call, not a question. Before an agent asks Cal,
+  it checks each "ask the user" line against `origin/main`.
+- Cal still answers a new gate or rejection of shipped behaviour, a change
+  of a stored format on `origin/main`, a change of the shared skills, a
+  reversal of one of his decisions, and a change of output that
+  `origin/main` ships.
+
+Under this rule, the orchestrator settled these items on 2026-12-08 as
+design calls, which Cal can reverse: 1500 F (Milestone 34), item 501 B and
+item 470 G of the `mokly-connect` follow-up items, and item 218 B (no list of
+host origins until a host needs one).
+
 ### 1100. No operator alert when Mokly keys fail: A
 
 Decided 2026-12-08, Cal: **A**. The login store logs an error with a fixed text for each refusal report of a Mokly key, and a log-based alert policy in Terraform notifies the operators, as for a stopped overage report. A billing failure needs no alert of Mokly, because Anthropic's billing emails reach Cal, and the runbook of the Mokly keys says so. Not chosen: B to I, as below, and two options added on 2026-12-08 after the item was asked: J, a job that reads Anthropic's API key list with an Admin API key and alerts on a key that is not active or expires soon, and K, J plus a check of Anthropic's usage report against the turns on Mokly credits. The item as it was asked follows.
@@ -3572,11 +3592,13 @@ One sandbox for each agent branch (decision 180).
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
       of `@mokly/mokly` that contains `connect`. The template installs only
-      `claude` as an agent, at the version that the runner pin names. The
-      start order and the start folder of `connect` wait for the answer to
-      item 470 of the `mokly-connect` follow-up items
-      (`connect-start-loads-work-tree-code.md`), whose recommended option
-      starts `connect` right after the clone, outside the work tree.
+      `claude` as an agent, at the version that the runner pin names. By
+      item 470 G of the `mokly-connect` follow-up items (rule 185), the
+      template starts `connect` right after the clone, before the install or
+      any other code of the branch runs, from a folder outside the work
+      tree, with an absolute `--config`, and with only absolute entries
+      outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
+      variable.
 - [ ] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
