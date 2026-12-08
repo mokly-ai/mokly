@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the second open question of `plans/follow-ups/connect-machine-logins.md`, which a fresh check of the new follow-up items found.
-- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`. The machine ID and `checkoutId`: the section "Checkout" of the same page. The exchange request at `docs/protocol/mokly-connect-link.md:25-49`, with the refusal of an extra field at `:48`, and the version rule at `:243-246`. The request on the machine, `ExchangeRequest` at `crates/mokly-link/src/wire/exchange/request.rs:42`, and in the API, `deny_unknown_fields` at `crates/mkc-api/src/connect/input.rs:16`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, and the filter of the env file at `:106-108`, of `Firna-AI/agent-runner` at commit `00656b3`.
+- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`. The machine ID and `checkoutId`: the section "Checkout" of the same page. The exchange request in the section "Exchange" of `docs/protocol/mokly-connect-link.md:26-49`, with the refusal of an extra field at `:49`, and the version rule in the section "Versions" at `:245-248`. The request on the machine, `ExchangeRequest` at `crates/mokly-link/src/wire/exchange/request.rs:42`, and in the API, `deny_unknown_fields` at `crates/mkc-api/src/connect/input.rs:16`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, and the filter of the env file at `:106-108`, of `Firna-AI/agent-runner` at commit `00656b3`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own sandboxes, which never use a machine login, so the question waits for the later work for members' own machines.
 
 - **Source:** Design.
@@ -28,7 +28,7 @@
   - So no input tells `connect` or the host that several members share a machine, or which kind of login a program holds.
   - The exchange request has an exact list of fields. The link page says: "A host refuses a body with a missing, extra or invalid field." The API applies the rule through `deny_unknown_fields`.
   - The link page also says: "A change that an earlier machine or host cannot read takes a new `linkVersion`." The API checks the body before the version, so it answers a body with an extra field with 400 `validation-failed`, not with 426.
-  - `docs/protocol/mokly-connect-link.md` has 248 lines, two below the cap of 250 lines for a protocol page.
+  - `docs/protocol/mokly-connect-link.md` is near its cap of 250 lines.
 - **Problem:** Decision 15 D forbids a subscription as the machine login of a shared machine, but nothing can tell a shared machine or the kind of a machine login.
 - **Impact if no action:** Members who share one user account of a machine can run their turns on the subscription of one person, against decision 15 D.
 - **Root question:** How does a machine that several members share keep a subscription out of its machine login?

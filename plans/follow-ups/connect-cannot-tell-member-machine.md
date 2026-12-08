@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the first open question of `plans/follow-ups/connect-machine-logins.md`, which a fresh check of the new follow-up items found.
-- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`, `Connect` at `crates/mokly-cli/src/grammar.rs:151`, its help snapshot `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap`, and `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:72-111`, which builds the runner settings of `connect`. The 200 answer of the exchange at `docs/protocol/mokly-connect-link.md:50-68`, and the rule for a new answer field at `:247-248`. The answer of the host at `crates/mkc-api/src/connect/exchange.rs:72-82`, and its type `LinkGrant` at `crates/mkc-api/src/connect/views.rs:12-22`, the OpenAPI schema `ConnectLinkGrant` of `docs/api/openapi.json`. The parser of the machine, `ExchangeAnswer` at `crates/mokly-link/src/wire/exchange/answer.rs:16`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21` of `Firna-AI/agent-runner` at commit `00656b3`.
+- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`, `Connect` at `crates/mokly-cli/src/grammar.rs:151`, its help snapshot `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap`, and `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:72-111`, which builds the runner settings of `connect`. The 200 answer of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:51-70`, and the rule for a new answer field in the section "Versions" at `:249-250`. The answer of the host at `crates/mkc-api/src/connect/exchange.rs:72-82`, and its type `LinkGrant` at `crates/mkc-api/src/connect/views.rs:12-22`, the OpenAPI schema `ConnectLinkGrant` of `docs/api/openapi.json`. The parser of the machine, `ExchangeAnswer` at `crates/mokly-link/src/wire/exchange/answer.rs:16`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21` of `Firna-AI/agent-runner` at commit `00656b3`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own sandboxes, which never use a machine login, so the question waits for the later work for members' own machines.
 
 - **Source:** Design.
@@ -24,7 +24,7 @@
   - The host issues each code. In v1 each code belongs to a branch sandbox. `plans/follow-ups/connect-a-machine.md` adds codes that a member gets in the app.
   - A 200 answer of the exchange holds `linkToken`, `linkUrl`, `hostOrigin` and `viewerUrl`. The machine ignores other fields.
   - The answer of Mokly Cloud is the type `LinkGrant`, the OpenAPI schema `ConnectLinkGrant`. A new field changes the schema, so `cargo xtask openapi` must write `docs/api/openapi.json` and the generated client of the app again.
-  - The link page says: "A new answer field needs no new version only when the 200 answer stays within 64 KiB." The page has 248 lines, two below the cap of 250 lines for a protocol page.
+  - The link page says: "A new answer field needs no new version only when the 200 answer stays within 64 KiB." The page is near its cap of 250 lines.
   - In v1 the session template of the branch sandbox starts `connect`. A member starts it by hand, with the command that the app gives.
   - A code is 128 random bits in URL-safe base64, so `connect` cannot read the kind of a code.
 - **Problem:** Decision 15 D needs a runner setting that only a member's machine turns on, but no input of `connect` tells it where it runs.
@@ -46,7 +46,7 @@
   - `plans/follow-ups/connect-a-machine.md`: it adds the codes of members, which the host of option B knows.
   - `plans/follow-ups/connect-member-link.md`: only a member's link may turn on the machine login.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Option A adds an option of the command, which the option table of the guide then lists.
-  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same page. Its options A to D change the section "Versions" of `docs/protocol/mokly-connect-link.md`, where option B here relies on the rule for a new answer field at `:247-248`. Both items add text to that page, which has 248 lines, two below the cap of 250.
+  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same page. Its options A to D change the section "Versions" of `docs/protocol/mokly-connect-link.md`, where option B here relies on the rule for a new answer field at `:249-250`. Both items add text to that page, which is near its cap of 250 lines.
 - **Recommendation:** B. The host issues each code and knows whether it belongs to a member, so no input of a machine turns the setting on in a Mokly sandbox, and members pass no extra option.
 - **Action:** ask the user, because each option adds an input of the public command or of the link that no requirement covers, and that input decides where a turn may run with no turn token.
 

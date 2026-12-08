@@ -160,10 +160,13 @@ cargo nextest run -p mokly-cli -E 'test(connect)'
 checks the Unix build of the binary, not the command. One test checks that
 `libgit2-sys` builds its bundled libgit2. The other reads the shared libraries
 of the `mokly` binary of the test build, with `readelf -d` on Linux and
-`otool -L` on macOS. It fails when the file name of one of them starts with
-`libz.` or `libgit2.`, so a library such as `libzstd.so.1` passes. The test
-needs `readelf` or `otool`. The names of these two tests do not contain
-`connect`, so the command above does not select them.
+`otool -L` on macOS. It runs the tool with `LC_ALL=C`, because a translated
+tool prints text that the test cannot read. It fails when the tool lists no
+shared library, because every dynamic binary needs a system library. It also
+fails when the file name of a listed library starts with `libz.` or
+`libgit2.`, so a library such as `libzstd.so.1` passes. The test needs
+`readelf` or `otool`. The names of these two tests do not contain `connect`,
+so the command above does not select them.
 
 A test that publishes only to reach the upload step uses
 `rejecting_endpoint()` in [`publish_support`](./publish_support/mod.rs). Its

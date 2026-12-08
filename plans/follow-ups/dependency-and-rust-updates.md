@@ -82,5 +82,8 @@
     add a crate that links a library of the build host. Under option C of
     that item, the release then fails until a reviewer adds the library to
     its list or removes the link.
+  - `plans/follow-ups/items-quote-moved-crate-versions.md`: a weak link, the
+    same file, `Cargo.lock`. The updates of this task move locked releases
+    that items name. Under option C of that item, those sentences stay true.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).

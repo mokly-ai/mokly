@@ -3,6 +3,13 @@
 use std::path::Path;
 use std::process::Command;
 
+/// The tool that lists the shared libraries of a binary, and its flag.
+#[cfg(target_os = "linux")]
+const LIBRARY_TOOL: (&str, &str) = ("readelf", "-d");
+/// The tool that lists the shared libraries of a binary, and its flag.
+#[cfg(target_os = "macos")]
+const LIBRARY_TOOL: (&str, &str) = ("otool", "-L");
+
 #[test]
 fn libgit2_build_uses_the_vendored_library() {
     assert!(
@@ -13,7 +20,23 @@ fn libgit2_build_uses_the_vendored_library() {
 
 #[test]
 fn mokly_binary_has_no_dynamic_zlib_or_libgit2_dependency() {
-    let libraries = linked_libraries();
+    let (tool, flag) = LIBRARY_TOOL;
+    let output = Command::new(tool)
+        .args([flag, env!("CARGO_BIN_EXE_mokly")])
+        .env("LC_ALL", "C")
+        .output()
+        .unwrap_or_else(|error| panic!("{tool} is required to inspect mokly: {error}"));
+    assert!(
+        output.status.success(),
+        "{tool} failed for mokly: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let libraries = linked_libraries(&listing);
+    assert!(
+        !libraries.is_empty(),
+        "{tool} listed no shared library of mokly. Its output:\n{listing}"
+    );
     let bundled = libraries
         .iter()
         .filter(|library| is_bundled_library(library))
@@ -34,17 +57,8 @@ fn is_bundled_library(library: &str) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn linked_libraries() -> Vec<String> {
-    let output = Command::new("readelf")
-        .args(["-d", env!("CARGO_BIN_EXE_mokly")])
-        .output()
-        .unwrap_or_else(|error| panic!("readelf is required to inspect mokly: {error}"));
-    assert!(
-        output.status.success(),
-        "readelf failed for mokly: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout)
+fn linked_libraries(listing: &str) -> Vec<String> {
+    listing
         .lines()
         .filter_map(|line| line.split_once("Shared library: ["))
         .filter_map(|(_, rest)| rest.strip_suffix("]"))
@@ -53,17 +67,8 @@ fn linked_libraries() -> Vec<String> {
 }
 
 #[cfg(target_os = "macos")]
-fn linked_libraries() -> Vec<String> {
-    let output = Command::new("otool")
-        .args(["-L", env!("CARGO_BIN_EXE_mokly")])
-        .output()
-        .unwrap_or_else(|error| panic!("otool is required to inspect mokly: {error}"));
-    assert!(
-        output.status.success(),
-        "otool failed for mokly: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout)
+fn linked_libraries(listing: &str) -> Vec<String> {
+    listing
         .lines()
         .skip(1)
         .filter_map(|line| line.split_whitespace().next())

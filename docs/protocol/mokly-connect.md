@@ -60,10 +60,10 @@ with no absolute entry is not set. A child process gets `PYTHONUSERBASE` only
 when it is absolute, and `BASH_ENV` only when it is absolute and holds no `$`
 and no backquote, because Bash expands the value before it reads the file. This
 rule changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and
-`PERL5LIB`. Decision: absolute entries only, so that no child finds code of the
-work tree through these variables. The rule is no boundary for the credentials
-of a turn, because serve and the agent processes run code of the checkout by
-design. A refusal to start was rejected, because it adds a failure.
+`PERL5LIB`. Decision: absolute entries only, because a relative or empty entry
+resolves in the work tree. The rule is no boundary for the credentials of a
+turn, because serve and the agent processes run code of the checkout by design.
+A refusal to start was rejected, because it adds a failure.
 
 ## Checkout
 

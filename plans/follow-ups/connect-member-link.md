@@ -35,7 +35,7 @@
   - `plans/follow-ups/connect-start-loads-work-tree-code.md` found that this command can start the copy of `@mokly/mokly` that the checkout installs. Its open decision can change the command and its start folder.
   - Under `npx` in the checkout, npm puts the absolute `node_modules/.bin` folders of the start folder and of each parent first in `PATH`, by `setPATH` in `@npmcli/run-script/lib/set-path.js:27-37` of npm 11.21.0.
   - Before any thread starts, `connect` keeps the absolute entries of `PATH`, so each child of `connect` then searches those folders of the checkout first. The member's command decides that start.
-  - The machine ID lives in the state folder of the user, as the section "Checkout" of `docs/protocol/mokly-connect.md` says at lines 89-99. `checkoutId` hashes the machine ID, the real path of the work tree root, and the configuration path.
+  - The machine ID lives in the state folder of the user, as the section "Checkout" of `docs/protocol/mokly-connect.md` says at lines 87-97. `checkoutId` hashes the machine ID, the real path of the work tree root, and the configuration path.
   - So on a computer where several members use one user account, each member gets the same machine ID, and the same `checkoutId` for one checkout.
   - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
   - Three questions of this work fail the decision test, so they are design calls of 2026-12-07, made when a fresh check of the new follow-up items found them:

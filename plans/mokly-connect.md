@@ -641,17 +641,21 @@ commands.
 
 Settled on 2026-12-07, my call under decision 181 C, after the options check
 of item 471: **K**. The filter of E and H stays as built, and the section
-"Secrets" of `docs/protocol/mokly-connect.md` states its reason: no child
-finds code of the work tree through these variables. The rule is no boundary
-for the credentials of a turn, because serve runs the CLI of the checkout and
-its catalogue modules, and each `claude` of a turn reads the project settings
-of the checkout and runs the commands of the branch, as the same user. Not
-chosen: **G**, a list of named variables for every child, and **J**, the
-removal of the variables that carry options, because they close no route that
-code of the work tree lacks, and the list of G is a product decision that can
-drop variables that render code and Git need. Not chosen: **L**, G for the
-agent processes only, with a new agent-runner pin, and **M**, G with names that
-the host adds, for the same reason. The harm itself waits in
+"Secrets" of `docs/protocol/mokly-connect.md` states its reason: the filter
+keeps relative and empty entries, which resolve in the work tree, from each
+child. The rule is no boundary for the credentials of a turn, because serve
+runs the CLI of the checkout and its catalogue modules, and each `claude` of a
+turn reads the project settings of the checkout and runs the commands of the
+branch, as the same user. Not chosen: **G**, a list of named variables for
+every child, and **J**, the removal of the variables that carry options,
+because they close no route that code of the work tree lacks, and the list of G
+is a product decision that can drop variables that render code and Git need.
+Not chosen: **L**, G for the agent processes only, with a new agent-runner pin,
+and **M**, G with names that the host adds, for the same reason. Not chosen:
+**I**, only the absolute entries outside the work tree, because the filter runs
+before `connect` reads the checkout, so it can judge an entry only by the start
+folder, and serve and the agent processes run code of the checkout by design,
+so I gives that code no less reach. The harm itself waits in
 [`branch-sandbox-turns-share-credentials.md`](./follow-ups/branch-sandbox-turns-share-credentials.md)
 and
 [`turn-github-token-outlives-turn.md`](./follow-ups/turn-github-token-outlives-turn.md).

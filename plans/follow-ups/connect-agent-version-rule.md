@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:41-48`, and the section "Output" at `docs/protocol/mokly-connect.md:131-195`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:41-48`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, and their template installs the exact pinned version.
 
 - **Source:** Design.
@@ -36,7 +36,7 @@
     - unchecked, because the version is newer than the pin
     - not offered, with the version that works
   - The design of 2026-12-02 for the mockups: the warning of an unchecked agent version, and an agent that the machine does not offer.
-  - `docs/protocol/mokly-connect.md` has 250 lines, the cap of a protocol page. New forms of the `agent` line go in its section "Output".
+  - `docs/protocol/mokly-connect.md` is near its cap of 250 lines. New forms of the `agent` line go in its section "Output".
 - **Problem:** Cal's answer of 2026-12-03 ends at "agent-runner should neg". Nobody knows whether the rest narrows choice D, so nobody can build the rule.
 - **Impact if no action:** On a member's machine, agent-runner offers Claude Code only at exactly 2.1.318. A self-update of `claude` then removes the agent from the offer of the machine.
 - **Root question:** How does agent-runner treat an agent program on a member's machine whose version differs from its pin?
@@ -63,8 +63,8 @@
   - `plans/follow-ups/connect-machine-logins.md`: the machine's own programs of this rule read the machine login of that item.
   - `plans/follow-ups/connect-members-guide.md`: the guide names the versions that work.
   - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the banner prints before the `agent` lines.
-  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which has 250 lines, the cap of a protocol page.
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links, the same page at its cap. Options A, B, D, G and H of the first add a rule for hosts to the section "Secrets" of `docs/protocol/mokly-connect.md`. Option C of the second changes the input that the same section states, and its recommended option A states a new limit on the same page.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which is near its cap of 250 lines.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links, the same page, near its cap of 250 lines. Options A, B, D, G and H of the first add a rule for hosts to the section "Secrets" of `docs/protocol/mokly-connect.md`. Option C of the second changes the input that the same section states, and its recommended option A states a new limit on the same page.
   - `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`: its options C and D also need an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: the same code and a shared pin move. Its option A adds a login kind to the offer that `Program::probe` builds, in the `AgentOffer` that option A here also changes. Each needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
