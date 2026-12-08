@@ -15,6 +15,7 @@ use mokly_sidecar::vite_css::ViteCssModuleMaps;
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
 use crate::render_environment::ClassMaps;
+use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
@@ -128,14 +129,14 @@ pub(crate) fn local_input_digest(
     Ok((!styles.inputs.is_empty()).then(|| styles.fingerprint()))
 }
 
-/// Prepare the CSS Modules of a bundle. `renderer` is the renderer whose
-/// stylesheet root the bundle delivers.
+/// Prepare the CSS Modules of a bundle. `renderers` gives the renderer roots of the
+/// bundle and the renderer closures that its other roots drop.
 pub(crate) fn prepare(
     compiler: &dyn ClassMapCompiler,
     modules: &BTreeMap<String, Vec<String>>,
     graphs: &[JavaScriptFolderGraph],
     params: &Bundle,
-    renderer: Option<&str>,
+    renderers: &RendererRoots,
     previews: &BTreeMap<String, String>,
 ) -> Result<BundleStyles> {
     let entries: Vec<_> = params
@@ -150,9 +151,8 @@ pub(crate) fn prepare(
         ModuleRoots {
             modules,
             graphs,
-            renderer,
+            renderers,
             entries: &entries,
-            react_entries: &BTreeSet::new(),
             previews,
             loaders,
             vite: params.vite,
@@ -162,7 +162,7 @@ pub(crate) fn prepare(
     if params.vite {
         let preview_paths: BTreeSet<_> = previews.values().map(String::as_str).collect();
         for root in roots {
-            let preview = (renderer != Some(root.path.as_str())
+            let preview = (!renderers.modules.contains(&root.path)
                 && preview_paths.contains(root.path.as_str()))
             .then_some(root.path.as_str());
             let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);

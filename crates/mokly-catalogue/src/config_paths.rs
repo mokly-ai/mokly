@@ -138,11 +138,6 @@ impl ResolvedConfig {
         confined_to_repository(&self.repo_root, &[&path]).then(|| relative(&path, &self.repo_root))
     }
 
-    /// The configured renderer module's resolved repository-relative identity.
-    pub fn renderer(&self) -> Option<String> {
-        self.modules.renderer.clone()
-    }
-
     /// The resolved repository-relative identity of the renderer module of a
     /// part, when the part names one.
     pub fn part_renderer(&self, part: usize) -> Option<&str> {

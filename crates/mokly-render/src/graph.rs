@@ -7,7 +7,7 @@ use std::sync::{Arc, Weak};
 use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_graph::delivery_inputs::DeliveryInputs;
+use mokly_graph::delivery_inputs::{DeliveryInputs, RendererLinks};
 use mokly_graph::document_store::Persistence;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::fragments::MemoFragments;
@@ -21,7 +21,6 @@ use mokly_model::material::digest;
 use mokly_sidecar::bindings::{Bindings, EntryBinding};
 use mokly_sidecar::methods::Call;
 
-use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
 use crate::fragments::Fragments;
 use crate::imported_assets;
@@ -29,10 +28,7 @@ use crate::leases::FinishPreparation;
 use crate::runtime::Runtime;
 use crate::source_lease::LeasedTree;
 use crate::stylesheets::StylesheetAttempt;
-use crate::{
-    bundle_attempt, bundle_styles, declarations, definition_handle, sources, stylesheets,
-    vite_folder_graphs,
-};
+use crate::{bundle_styles, declarations, module_styles, sources, stylesheets};
 
 pub(crate) struct JavaScriptGraph {
     pub(crate) runtime: Runtime,
@@ -126,7 +122,7 @@ impl JavaScriptGraph {
             dependency_aliases: side.dependency_aliases.clone(),
             render_keys: None,
             stylesheet_roots: Vec::new(),
-            renderer_folders: None,
+            renderer_links: RendererLinks::default(),
             story_previews: BTreeMap::new(),
             imported_assets: Vec::new(),
             component_stylesheets: BTreeMap::new(),
@@ -200,7 +196,6 @@ impl JavaScriptGraph {
                 identity.push_str(&generation.environment);
             }
             let fingerprint = digest(identity.as_bytes());
-            let renderer = config.renderer();
             let keys = with_catalogue_inputs(config, catalogue, generation, |inputs| {
                 self.runtime.render_keys(inputs, NodeKey(fingerprint))
             });
@@ -214,36 +209,13 @@ impl JavaScriptGraph {
                 }),
                 cache.clone(),
             ));
-            let entry_modules: BTreeMap<_, _> = catalogue
-                .javascript
-                .entries
-                .iter()
-                .map(|(path, source)| {
-                    (
-                        path.clone(),
-                        definition_handle::split(&source.handle).0.to_owned(),
-                    )
-                })
-                .collect();
-            let modules: Vec<_> = entry_modules.values().cloned().collect();
-            let react_entries = vite_folder_graphs::react_entries(&catalogue.javascript.entries);
-            let story_previews = bundle_attempt::story_previews(
-                &generation.storybook_previews,
-                &generation.modules,
-                &config.storybook_folders(&catalogue.inventory.files),
-            );
-            let stylesheet_roots = prepare_roots(
+            let styles = module_styles::prepare(
                 compiler,
-                ModuleRoots {
-                    modules: &generation.modules,
-                    graphs: &generation.folder_graphs,
-                    renderer: renderer.as_deref(),
-                    entries: &modules,
-                    react_entries: &react_entries,
-                    previews: &story_previews,
-                    loaders: &side.module_resolution.loaders,
-                    vite,
-                },
+                config,
+                catalogue,
+                generation,
+                &side.module_resolution.loaders,
+                vite,
             )?;
             inputs = DeliveryInputs {
                 persistence: None,
@@ -252,19 +224,16 @@ impl JavaScriptGraph {
                 style_references: self.runtime.style_references.clone(),
                 dependency_aliases: side.dependency_aliases.clone(),
                 render_keys: Some(keys),
-                stylesheet_roots,
-                renderer_folders: vite_folder_graphs::renderer_folders(
-                    &generation.folder_graphs,
-                    &react_entries,
-                ),
-                story_previews,
+                stylesheet_roots: styles.roots,
+                renderer_links: styles.renderer_links,
+                story_previews: styles.story_previews,
                 component_stylesheets: declarations,
                 imported_assets: imported_assets::prepare(
                     assets.as_ref(),
                     &config.repo_root,
                     generation,
                 )?,
-                entry_modules,
+                entry_modules: styles.entry_modules,
             };
         }
         inputs.persistence = self

@@ -29,6 +29,11 @@ const styleLinks = (html: string) =>
 
 for (const vite of [false, true]) {
   const adapter = vite ? "Vite" : "esbuild";
+  // Each part links its own copy of the renderer stylesheet. Under Vite, the second
+  // part's graph delivers its copy at the route of its Storybook folder.
+  const secondRenderer = vite
+    ? "styles/dot-storybook/renderer.tsx.css"
+    : renderer;
 
   test(`${adapter} links each folder's preview CSS in story order and delivers a dot-folder CSS asset`, async (context) => {
     const root = await consumer(context, {
@@ -85,7 +90,7 @@ ${story}
     const entry = "styles/packages/ui/specs/package.stories.tsx.css";
     assert.deepEqual(styleLinks(packageStory), [
       configured,
-      ...(!vite ? [renderer] : []),
+      renderer,
       packagePreview,
       entry,
     ]);
@@ -93,11 +98,7 @@ ${story}
     const previewCss = await generated(root, packagePreview);
     assert.match(previewCss, /\.preview-theme\s*\{[^}]*color: teal/u);
     assert.match(previewCss, /\.preview-tokens\s*\{/u);
-    assert.equal(
-      [...previewCss.matchAll(/\.renderer-tokens\s*\{/gu)].length,
-      vite ? 1 : 0,
-      previewCss,
-    );
+    assert.doesNotMatch(previewCss, /\.renderer-tokens\s*\{/u);
     const cssAsset = /url\("?([^")]+)"?\)/u.exec(previewCss)?.[1];
     assert.ok(cssAsset, previewCss);
     assert.equal(
@@ -127,7 +128,7 @@ ${story}
     const defaultStory = await generated(root, "default/index.mobile.html");
     assert.deepEqual(styleLinks(defaultStory), [
       configured,
-      ...(!vite ? [renderer] : []),
+      secondRenderer,
       rootPreview,
     ]);
     assert.match(
@@ -137,7 +138,7 @@ ${story}
     for (const entry of ["home", "card"])
       assert.deepEqual(
         styleLinks(await generated(root, `${entry}/index.mobile.html`)),
-        [configured, renderer],
+        [configured, secondRenderer],
         entry,
       );
   });

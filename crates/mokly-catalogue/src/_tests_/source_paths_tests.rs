@@ -36,7 +36,6 @@ fn rooted_provider_sources_fail_before_projection() {
             file: "/repo/mokly.config.json".into(),
             repo_root: "/repo".into(),
             modules: ResolvedModules {
-                renderer: Some("renderer.tsx".into()),
                 renderers: vec![Some("renderer.tsx".into())],
                 ..Default::default()
             },

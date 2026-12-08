@@ -58,7 +58,6 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             file: "/repo/mokly.config.json".into(),
             repo_root: "/repo".into(),
             modules: ResolvedModules {
-                renderer: Some("renderer.tsx".into()),
                 renderers: vec![Some("renderer.tsx".into())],
                 ..ResolvedModules::default()
             },

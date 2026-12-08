@@ -79,7 +79,7 @@ impl Matchers {
         resources: &BTreeMap<String, ResourcePlan>,
     ) -> &StylesheetRoutes {
         self.routes
-            .get_or_init(|| StylesheetRoutes::registered(resources, config.renderer().as_deref()))
+            .get_or_init(|| StylesheetRoutes::registered(resources, &config.modules.renderers))
     }
 }
 

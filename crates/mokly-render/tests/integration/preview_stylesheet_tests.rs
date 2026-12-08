@@ -129,6 +129,53 @@ fn package_root_preview(vite: bool) {
 }
 
 #[test]
+fn a_preview_keeps_a_file_that_only_the_renderer_of_another_part_of_its_folder_imports() {
+    let fixture = Consumer::new();
+    // Both parts have the default Storybook folder of the repository root.
+    fixture.write(
+        "mokly.config.json",
+        r#"{"colorSchemes":["light"],"parts":[
+            {"roots":[{"dir":"first"}],"renderer":"first/renderer.tsx"},
+            {"roots":[{"dir":"second"}],"renderer":"second/renderer.tsx"}
+        ]}"#,
+    );
+    fixture.write(
+        "first/renderer.tsx",
+        "import '../shared/only-first.css'; import '../shared/both.css'; \
+         export default ({node}) => <main>{node}</main>;",
+    );
+    fixture.write(
+        "second/renderer.tsx",
+        "import '../shared/both.css'; export default ({node}) => <main>{node}</main>;",
+    );
+    fixture.write("shared/only-first.css", ".only-first {color: teal}");
+    fixture.write("shared/both.css", ".both {color: navy}");
+    fixture.write(
+        ".storybook/preview.tsx",
+        "import '../shared/only-first.css'; import '../shared/both.css'; export default {};",
+    );
+    for (part, name) in [("first", "home"), ("second", "label")] {
+        fixture.write(
+            &format!("{part}/{name}.stories.tsx"),
+            "export default { render: () => <p>Story</p> }; export const Primary = {};",
+        );
+    }
+    let generation = fixture.generation(fixture.prepare().unwrap());
+    let preview = "styles/dot-storybook/preview.tsx.css";
+    let css = generation.resource(preview).unwrap().unwrap();
+    let css = str::from_utf8(&css).unwrap();
+    assert!(css.contains(".only-first"), "{css}");
+    assert!(!css.contains(".both"), "{css}");
+    assert_eq!(
+        generation.plans()["label/index.mobile.html"].stylesheets,
+        [
+            "../styles/second/renderer.tsx.css".to_owned(),
+            format!("../{preview}"),
+        ]
+    );
+}
+
+#[test]
 fn a_build_with_preview_css_and_a_javascript_image_writes_only_public_paths() {
     let fixture = Consumer::single();
     fixture.write(

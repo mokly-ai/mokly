@@ -158,7 +158,7 @@ pub(super) fn prepare(
     };
     let config = ResolvedConfig {
         modules: ResolvedModules {
-            renderer: input.renderer.clone(),
+            renderers: vec![input.renderer.clone()],
             postcss: input.postcss.clone(),
             ..ResolvedModules::default()
         },

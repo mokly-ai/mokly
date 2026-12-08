@@ -63,9 +63,6 @@ pub(crate) fn validate_inputs(
                 LinkDiagnostic::KeepExisting,
             )?;
             renderer = Some(relative(&module.identity, &config.repo_root));
-            if modules.renderer.is_none() {
-                modules.renderer.clone_from(&renderer);
-            }
             sources.extend(module.sources());
         }
         modules.renderers.push(renderer);

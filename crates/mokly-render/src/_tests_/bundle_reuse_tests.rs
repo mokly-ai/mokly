@@ -221,7 +221,6 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
             file: "/repo/mokly.config.json".into(),
             repo_root: "/repo".into(),
             modules: ResolvedModules {
-                renderer: Some("renderer.tsx".into()),
                 renderers: vec![Some("renderer.tsx".into())],
                 ..Default::default()
             },

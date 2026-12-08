@@ -127,9 +127,10 @@ retention disabled.
   document to the render store after validation succeeds.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
-  generation and the stores that related generations share. With several Vite
-  folder graphs, its `RendererFolders` gives the folders in configuration order
-  and the folder of each React screen and component module. Its
+  generation and the stores that related generations share. Its
+  `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
+  documents of each part link, with the folder of its graph under several Vite
+  folder graphs, and the part of each React screen and component module. Its
   `component_stylesheets` holds the declared stylesheets of each component as
   repository paths. `ImportedAsset` holds metadata for one opaque asset
   import.

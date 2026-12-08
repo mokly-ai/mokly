@@ -29,9 +29,10 @@ its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
 runtime. Each attempt has fresh source and dependency snapshots. An HTML-only catalogue with no renderer has
 no bundle, class-map exchange, description, or render request. With one graph,
-a configured renderer is bundled and inventoried even without JavaScript
-entries. With several Vite folder graphs, each graph that renders a React
-screen or component bundles its own renderer stylesheet with its own setup.
+the renderer of each part is bundled and inventoried even without JavaScript
+entries. With several Vite folder graphs, the graph of each part bundles its
+own copy of the stylesheet of the part's renderer, with its own setup, when a
+screen, component, or story document of the part links that copy.
 Consumer PostCSS can run without a JavaScript bundle.
 
 Catalogue preparation resolves paths, variants, controls, schemas, props,
@@ -48,8 +49,8 @@ effective Storybook folder of the part. They give each entry module and
 stories file its part. The render environment leaves out the folder of a
 part, which reaches the keys through the folder graph and the selected
 preview of each entry. Render input keys and stylesheet
-roots use the same form of the renderer that `ResolvedConfig::renderer` gives,
-the renderer of the first part that names one. PostCSS requests carry logical
+roots use the same form of the renderer of each part, which
+`ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.
 Each PostCSS request names the PostCSS module by `ResolvedConfig::postcss`, in
 the same form as the renderer. Each PostCSS context uses an owned child process
@@ -82,8 +83,8 @@ directories before inherited values for package resolvers that read `NODE_PATH`.
 
 The graph installs every definition binding and uses `MemoFragments` for
 screens, components, stories, and pages. A fragment key uses the render input
-key of the handle's entry module: its module closure, the renderer or
-Storybook preview closure, the class maps, bindings, and resolution files of
+key of the handle's entry module: its module closure, the closure of the
+renderer of its part or of its Storybook preview, the class maps, bindings, and resolution files of
 that closure, and the bundle environment. The bundle environment names each
 path below the working repository root by its POSIX path relative to that
 root, and the root itself as `.`. It names each path below the cache namespace
@@ -475,7 +476,9 @@ view after the edit and counts real process starts and hello calls.
   `DependencyUsage`, which records the dependency directories that renders
   read.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
-  source of each subsystem failure.
+  source of each subsystem failure. `RenderError::Renderer` is the
+  `bundle-failed` failure of a renderer copy that a document links and that did
+  not compile in its folder graph.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
   same composition path and initializes their `DeliveryInputs` metadata.
   It gives the graph and fragment provider the cache handle of their side.
@@ -533,31 +536,40 @@ view after the edit and counts real process starts and hello calls.
   each component declares and resolves each from the base folder of the
   component's part.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
-  `prepare_roots`, which excludes from each later root the stylesheets that
-  the renderer or the selected preview already delivers. It reads each such
+  `prepare_roots`, which excludes from each later root the stylesheets that a
+  renderer or the selected preview already delivers. It reads each such
   closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
   Module as delivered only when that earlier bundle has a class map for its
-  path. With several folder graphs, it reads the renderer, preview, and entry
-  roots from the module graph of their own graph and gives each root its
-  folder. Only a graph that has the renderer and a screen or component entry
-  gets a renderer root. Each such root after the first gets
-  `ViteStylesheetFolder::PrefixedRenderer` with the source path of its
-  Storybook folder, and `mokly-css` writes the route that names that folder.
-  Only the roots of screen and component entries leave out the files of the
-  renderer closure of their own graph. Preview and stories file roots keep
-  them.
+  path. An entry module or stories file root leaves out the closure of the
+  renderer of its own part, and a preview root only the files that the
+  closures of the renderers of all parts with its Storybook folder hold. With
+  several folder graphs, it reads the renderer, preview, and entry roots from
+  the module graph of their own graph, gives each root its folder, and leaves
+  out the closures of that graph. Each renderer copy that the stylesheet list
+  selects is a root of its graph, and a selected copy that did not compile
+  fails with `RenderError::Renderer`. Each copy of a renderer module after the
+  first gets `ViteStylesheetFolder::PrefixedRenderer` with the source path of
+  its Storybook folder, and `mokly-css` writes the route that names that
+  folder.
+- [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
+  stylesheets. `RendererRoots` holds the renderer roots of a generation and
+  the renderers whose closures the other roots leave out: each renderer once
+  with one graph, and under folder graphs the copy of each part whose
+  renderer stylesheet a document links, in the graph of the part's Storybook
+  folder or the first graph. `links` gives `mokly-graph` the `RendererLinks`
+  that select the renderer stylesheets of each document, and `linked_parts`
+  gives the parts with a screen, a component, or a story.
+  [`src/module_styles.rs`](./src/module_styles.rs) prepares the module roots of
+  a generation with both.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
-  closure, stylesheet order, CSS Module bindings, and render input keys. A
-  graph has the renderer of `ResolvedConfig::renderer` when the renderer
-  state of that module in the graph is ready. `include_styles` adds the
+  closure, stylesheet order, CSS Module bindings, and render input keys, and
+  the `FolderRenderer` state of each renderer that it defers. A render input
+  key of the graph holds the closure of the renderer of its part only when
+  that renderer is ready in the graph. `include_styles` adds the
   stylesheet inputs and the class map digests of each folder.
   `react_entries` lists the modules that export a screen or a component.
-  `renderer_folders` gives the folders of the graphs in configuration order
-  and maps each such module of a graph to the folder of that graph.
-  `mokly-graph` uses them to select the renderer stylesheets that each screen
-  and component document links.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's

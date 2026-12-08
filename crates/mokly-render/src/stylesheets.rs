@@ -55,7 +55,7 @@ pub(crate) fn attempt(
     let mut settings = format!(
         "{:?}:{:?}:{:?}:{:?}:{resolution:?}:{:?}:{:?}",
         config.render_key_settings(),
-        (&config.modules.renderer, &config.modules.postcss),
+        (&config.modules.renderers, &config.modules.postcss),
         config.postcss().map(|_| &side.source_root),
         side.module_resolution,
         dependency_roots(side),

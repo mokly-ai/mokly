@@ -242,8 +242,6 @@ impl ResolvedConfig {
 /// Configured module identities and retained source resolution settings.
 #[derive(Clone, Debug, PartialEq, Default, Serialize)]
 pub struct ResolvedModules {
-    /// Renderer module's repository-relative POSIX identity.
-    pub renderer: Option<String>,
     /// The renderer module identity of each part, in configuration order, and
     /// none for a part without a renderer.
     pub renderers: Vec<Option<String>>,

@@ -8,6 +8,7 @@ use mokly_sidecar::methods;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::render_environment::ClassMaps;
+use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapsMock;
 
 #[test]
@@ -80,9 +81,16 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("orphan.module.css".into(), vec![]),
     ]);
     assert_eq!(
-        super::prepare(&compiler, &modules, &[], &params, None, &BTreeMap::new())
-            .unwrap()
-            .maps,
+        super::prepare(
+            &compiler,
+            &modules,
+            &[],
+            &params,
+            &RendererRoots::default(),
+            &BTreeMap::new()
+        )
+        .unwrap()
+        .maps,
         expected
     );
 }

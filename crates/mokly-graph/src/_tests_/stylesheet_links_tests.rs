@@ -8,9 +8,9 @@ use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 use mokly_model::axes::ColorScheme;
 
 use super::{LinkInput, Matchers, links, local_roots};
-use crate::delivery_inputs::{DeliveryInputs, RendererFolders};
+use crate::delivery_inputs::{DeliveryInputs, RendererCopy, RendererLinks};
 use crate::key::NodeKey;
-use crate::stylesheet_routes::linked_resource;
+use crate::stylesheet_routes::{ModuleDocument, linked_resource};
 use crate::types::ResourcePlan;
 
 const RENDERER: &str = "src/renderer.tsx";
@@ -51,29 +51,36 @@ fn encoded_stylesheet_href_resolves_to_its_generated_resource() {
 }
 
 #[test]
-fn folder_documents_link_their_renderer_or_story_preview_in_order() {
+fn folder_documents_link_their_own_part_renderer_first_then_story_preview_in_order() {
     let config = ResolvedConfig {
         input: Default::default(),
         file: "/repo/mokly.config.json".into(),
         repo_root: "/repo".into(),
         modules: ResolvedModules {
-            renderer: Some(RENDERER.into()),
+            renderers: vec![Some(RENDERER.into()), Some(RENDERER.into())],
             ..Default::default()
         },
         authored_inputs: Vec::new(),
         roots: Vec::new(),
     };
+    let copy = |folder: &str| {
+        Some(RendererCopy {
+            module: RENDERER.into(),
+            folder: Some(folder.into()),
+        })
+    };
+    // The web part comes first, and the ui part's graph delivers the later copy.
     let inputs = DeliveryInputs {
-        renderer_folders: Some(RendererFolders {
-            order: vec!["web/.storybook".into(), "ui/.storybook".into()],
-            by_module: [
-                ("web/home.tsx".into(), "web/.storybook".into()),
-                ("ui/card.tsx".into(), "ui/.storybook".into()),
-            ]
-            .into(),
-        }),
+        renderer_links: RendererLinks {
+            parts: vec![copy("web/.storybook"), copy("ui/.storybook")],
+            react_modules: [("web/home.tsx".into(), 0), ("ui/card.tsx".into(), 1)].into(),
+        },
         story_previews: [("ui/card.stories.tsx".into(), "ui/preview.ts".into())].into(),
-        entry_modules: [("card".into(), "ui/card.tsx".into())].into(),
+        entry_modules: [
+            ("card".into(), "ui/card.tsx".into()),
+            ("home".into(), "web/home.tsx".into()),
+        ]
+        .into(),
         ..Default::default()
     };
     let standard = |folder: &str| ViteStylesheetFolder::Standard(folder.into());
@@ -102,34 +109,40 @@ fn folder_documents_link_their_renderer_or_story_preview_in_order() {
             resource("ui/card.tsx", standard("ui/.storybook")),
         ),
     ]);
+    let web = "../styles/src/renderer.tsx.css";
+    let ui = "../styles/ui/dot-storybook/src/renderer.tsx.css";
     let matchers = Matchers::new(&config).unwrap();
-    for (module, story, components, expected) in [
+    for (part, module, story, components, expected) in [
+        (0, "web/home.tsx", false, vec![], vec![web]),
         (
-            "web/home.tsx",
-            false,
-            vec![],
-            vec!["../styles/src/renderer.tsx.css"],
-        ),
-        (
+            1,
             "ui/card.tsx",
             false,
             vec![],
-            vec![
-                "../styles/ui/dot-storybook/src/renderer.tsx.css",
-                "../styles/ui/card.tsx.css",
-            ],
+            vec![ui, "../styles/ui/card.tsx.css"],
         ),
+        (1, "ui/plain.screen.html", false, vec![], vec![ui]),
         (
-            "ui/plain.screen.html",
+            0,
+            "web/embedded.screen.html",
             false,
-            vec![],
-            vec!["../styles/src/renderer.tsx.css"],
+            vec!["card".into()],
+            vec![web, ui],
         ),
         (
+            1,
+            "ui/embedded.screen.html",
+            false,
+            vec!["home".into(), "card".into()],
+            vec![ui, web],
+        ),
+        (
+            1,
             "ui/card.stories.tsx",
             true,
-            vec!["card".into()],
+            vec!["home".into()],
             vec![
+                ui,
                 "../styles/ui/preview.ts.css",
                 "../styles/ui/card.stories.tsx.css",
             ],
@@ -138,17 +151,20 @@ fn folder_documents_link_their_renderer_or_story_preview_in_order() {
         let route = "card/index.mobile.html";
         let module_links = matchers.routes(&config, &resources).module_links(
             &inputs,
-            route,
-            module,
-            &components,
-            story,
+            &ModuleDocument {
+                route,
+                part,
+                module,
+                components: &components,
+                story,
+            },
         );
         assert_eq!(
             links(
                 &LinkInput {
                     matchers: &matchers,
                     config: &config,
-                    part: 0,
+                    part,
                     path: "card",
                     route,
                     scheme: ColorScheme::Light,
@@ -167,10 +183,13 @@ fn folder_documents_link_their_renderer_or_story_preview_in_order() {
     assert_eq!(
         no_renderer.routes(&config, &BTreeMap::new()).module_links(
             &inputs,
-            "plain/index.mobile.html",
-            "ui/plain.screen.html",
-            &[],
-            false
+            &ModuleDocument {
+                route: "plain/index.mobile.html",
+                part: 1,
+                module: "ui/plain.screen.html",
+                components: &[],
+                story: false,
+            },
         ),
         Vec::<String>::new(),
     );

@@ -60,14 +60,16 @@ The working tree follows symbolic links, so `link/renderer.tsx` gives
 links, so a module path that it accepts keeps its lexical form.
 `ResolvedModules::renderers` holds the resolved renderer of each part, in
 configuration order, and none for a part without a renderer.
-`ResolvedConfig::renderer` and `ResolvedConfig::postcss` return the resolved
-form of the first part, in configuration order, that names the module. Validation messages still repeat the authored values, and the authored
+`ResolvedConfig::part_renderer` returns the resolved renderer of one part, and
+`ResolvedConfig::file_renderers` gives each entry module and stories file the
+renderer of its part. `ResolvedConfig::postcss` returns the resolved form of
+the first part, in configuration order, that names a PostCSS module. Validation messages still repeat the authored values, and the authored
 inputs still hold both the lexical and the physical path of each module.
 
 `mokly-render` and `mokly-graph` read each configured module from
 `ResolvedModules` in the resolved form, which is the form in which the module
 graph names each module. Bundle requests, render input keys, the stylesheet
-roots and links of the renderer, and the module that each PostCSS request
+roots and links of each renderer, and the module that each PostCSS request
 names use that form.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
@@ -310,8 +312,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
-  paths, and `package_roots` in that form. Its `renderer` and `postcss`
-  accessors return the resolved module paths. The shared
+  paths, and `package_roots` in that form. Its `part_renderer`,
+  `file_renderers`, and `postcss` accessors return the resolved module paths.
+  The shared
   `confined_to_repository` predicate checks configured input paths against the
   resolved repository root, and `DirectorySetting` is the one check of the
   directory settings.

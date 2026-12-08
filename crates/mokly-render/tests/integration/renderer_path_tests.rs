@@ -1,6 +1,6 @@
-//! The renderer of each part wraps the renders of its part and moves only the keys
-//! of the views that it wraps. A renderer that a configuration names through `..`
-//! still moves the keys it renders.
+//! The renderer of each part wraps the renders of its part, moves only the keys of
+//! the views that it wraps, and gives its stylesheet to the documents of its part. A
+//! renderer that a configuration names through `..` still moves the keys it renders.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -100,6 +100,31 @@ fn an_edit_of_one_part_renderer_moves_only_the_keys_of_the_views_that_it_wraps()
         moved(&before, &after),
         BTreeSet::from(["away".into(), "badge".into(), "board".into()])
     );
+}
+
+#[test]
+fn a_document_links_its_own_part_renderer_stylesheet_first() {
+    let consumer = two_parts(true);
+    consumer.write(
+        "second/specs/plain.screen.html",
+        "---\ntitle: Plain\n---\n\n<p>Plain</p>\n",
+    );
+    let generation = consumer.generation(consumer.prepare().unwrap());
+    let first = "../styles/first/renderer.tsx.css";
+    let second = "../styles/second/renderer.tsx.css";
+    for (path, expected) in [
+        ("home", vec![first]),
+        ("away", vec![second]),
+        ("badge", vec![second]),
+        // The only React content of this HTML screen of the first part is a component
+        // of the second part.
+        ("board", vec![first, second]),
+        // This HTML screen of the second part has no React content.
+        ("plain", vec![second]),
+    ] {
+        let plan = &generation.plans()[&format!("{path}/index.mobile.html")];
+        assert_eq!(plan.stylesheets, expected, "{path}");
+    }
 }
 
 /// Every document key of the configuration in `app/`, which names `../renderer.tsx`.

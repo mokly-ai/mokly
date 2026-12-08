@@ -25,13 +25,23 @@ pub struct ImportedAsset {
     pub module: String,
 }
 
-/// Folder graph order and the exporting modules that render with each graph's renderer.
-#[derive(Clone, Debug)]
-pub struct RendererFolders {
-    /// Folder paths in configuration order.
-    pub order: Vec<String>,
-    /// React screen and component modules mapped to their folder paths.
-    pub by_module: BTreeMap<String, String>,
+/// One bundled copy of the stylesheet of a renderer module.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct RendererCopy {
+    /// Repository-relative renderer module.
+    pub module: String,
+    /// Under folder graphs, the Storybook folder of the graph that bundles the copy.
+    pub folder: Option<String>,
+}
+
+/// The renderer stylesheets that documents link.
+#[derive(Clone, Debug, Default)]
+pub struct RendererLinks {
+    /// The copy of the renderer stylesheet that the documents of each part link, in
+    /// configuration order, and none for a part without a renderer.
+    pub parts: Vec<Option<RendererCopy>>,
+    /// React screen and component modules mapped to their parts.
+    pub react_modules: BTreeMap<String, usize>,
 }
 
 /// Validated source metadata supplied by a bundle and description adapter, and the stores
@@ -52,8 +62,8 @@ pub struct DeliveryInputs {
     pub render_keys: Option<Arc<RenderKeys>>,
     /// Renderer, preview, and entry-module CSS roots from the module graph.
     pub stylesheet_roots: Vec<StylesheetRoot>,
-    /// Renderer folder information, present when folder graphs are active.
-    pub renderer_folders: Option<RendererFolders>,
+    /// The renderer stylesheet of each part and the part of each React module.
+    pub renderer_links: RendererLinks,
     /// Stories file to its selected preview module.
     pub story_previews: BTreeMap<String, String>,
     /// Imported assets known before document planning and validation.
@@ -75,7 +85,7 @@ impl Default for DeliveryInputs {
             dependency_aliases: BTreeMap::new(),
             render_keys: None,
             stylesheet_roots: Vec::new(),
-            renderer_folders: None,
+            renderer_links: RendererLinks::default(),
             story_previews: BTreeMap::new(),
             imported_assets: Vec::new(),
             component_stylesheets: BTreeMap::new(),

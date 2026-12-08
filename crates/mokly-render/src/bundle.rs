@@ -20,6 +20,7 @@ use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
 use crate::render_environment::RenderEnvironment;
+use crate::renderer_copies::RendererRoots;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
@@ -93,16 +94,18 @@ pub(crate) fn describe(
     let story_previews = |selected, modules| {
         bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
     };
-    let renderer = config.renderer();
+    let renderers =
+        |selected, graphs| RendererRoots::new(config, files, selected, graphs, &BTreeSet::new());
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
+        let selected = &previous.render.storybook_previews;
         let maps = bundle_styles::prepare(
             compiler.as_ref(),
             &previous.modules,
             &previous.folder_graphs,
             &params,
-            renderer.as_deref(),
-            &story_previews(&previous.render.storybook_previews, &previous.modules),
+            &renderers(selected, &previous.folder_graphs),
+            &story_previews(selected, &previous.modules),
         )?;
         let digest = maps.fingerprint();
         if let Some(existing) = candidates
@@ -138,14 +141,17 @@ pub(crate) fn describe(
     let mut folder_graphs = vite_folder_graphs::graphs(&result);
     let maps = match prepared_maps {
         Some(maps) => maps,
-        None => bundle_styles::prepare(
-            compiler.as_ref(),
-            &modules,
-            &folder_graphs,
-            &params,
-            renderer.as_deref(),
-            &story_previews(&bundle_attempt::selected_previews(&result), &modules),
-        )?,
+        None => {
+            let selected = bundle_attempt::selected_previews(&result);
+            bundle_styles::prepare(
+                compiler.as_ref(),
+                &modules,
+                &folder_graphs,
+                &params,
+                &renderers(&selected, &folder_graphs),
+                &story_previews(&selected, &modules),
+            )?
+        }
     };
     let class_maps_digest = maps.fingerprint();
     let needs_evaluation = match live_leases.get(&result.generation) {
