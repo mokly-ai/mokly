@@ -2883,7 +2883,6 @@ dependencies = [
  "rpc-error",
  "sandbox-e2b",
  "sandbox-interface",
- "semver",
  "serde",
  "serde_json",
  "sha2",

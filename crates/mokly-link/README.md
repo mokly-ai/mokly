@@ -53,6 +53,12 @@ a string.
 Use `wire::Branch::new` to check a Git branch for the exchange and status
 lines. The connect command must warn and send `null` when this check fails.
 
+A host parses an exchange body with `ExchangeRequest::parse`. It reads
+`linkVersion` before the other fields. It returns
+`RequestError::UnsupportedVersion` for a positive version other than 1,
+whatever the other fields hold, and the host answers that with 426. Each other
+`RequestError` is a body that the host refuses.
+
 The host reads a status channel through `StatusLines`. As a stream, it gives
 the usable lines. `StatusLines::read` also gives a `wire::status::UnusableLine`
 for each line that the host ignores: `TooLarge` above 4 KiB, `Malformed` when

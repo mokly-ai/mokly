@@ -54,42 +54,55 @@ impl FromStr for HostOrigin {
     type Err = HostOriginError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let Some((scheme, authority)) = value.split_once("://") else {
-            return Err(HostOriginError::Invalid);
-        };
-        if authority.ends_with(':')
-            || authority.contains(['/', '\\', '?', '#', '@'])
-            || value
-                .chars()
-                .any(|character| character.is_whitespace() || character.is_control())
-            || scheme.eq_ignore_ascii_case("file")
-        {
-            return Err(HostOriginError::Invalid);
-        }
-        let Ok(url) = Url::parse(value) else {
-            return Err(HostOriginError::Invalid);
-        };
-        let Some(host) = url.host_str().filter(|host| !host.is_empty()) else {
-            return Err(HostOriginError::Invalid);
-        };
-        if host.contains('*') {
-            return Err(HostOriginError::Wildcard);
-        }
-        if host.contains([';', ',']) {
-            return Err(HostOriginError::Separator);
-        }
-        if url.origin().is_tuple() {
-            return Ok(Self(url.origin().ascii_serialization()));
-        }
-        let port = url
-            .port()
-            .map_or_else(String::new, |port| format!(":{port}"));
-        Ok(Self(format!(
-            "{}://{}{port}",
-            url.scheme(),
-            host.to_ascii_lowercase()
-        )))
+        stable(serialize(value)?)
     }
+}
+
+/// Keep a built form only when a second pass of the rule gives the same form.
+fn stable(form: String) -> Result<HostOrigin, HostOriginError> {
+    match serialize(&form) {
+        Ok(again) if again == form => Ok(HostOrigin(form)),
+        Ok(_) | Err(_) => Err(HostOriginError::Invalid),
+    }
+}
+
+/// Check a value against the host origin rule, and build its serialized form.
+fn serialize(value: &str) -> Result<String, HostOriginError> {
+    let Some((scheme, authority)) = value.split_once("://") else {
+        return Err(HostOriginError::Invalid);
+    };
+    if authority.ends_with(':')
+        || authority.contains(['/', '\\', '?', '#', '@'])
+        || value
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+        || scheme.eq_ignore_ascii_case("file")
+    {
+        return Err(HostOriginError::Invalid);
+    }
+    let Ok(url) = Url::parse(value) else {
+        return Err(HostOriginError::Invalid);
+    };
+    let Some(host) = url.host_str().filter(|host| !host.is_empty()) else {
+        return Err(HostOriginError::Invalid);
+    };
+    if host.contains('*') {
+        return Err(HostOriginError::Wildcard);
+    }
+    if host.contains([';', ',']) {
+        return Err(HostOriginError::Separator);
+    }
+    if url.origin().is_tuple() {
+        return Ok(url.origin().ascii_serialization());
+    }
+    let port = url
+        .port()
+        .map_or_else(String::new, |port| format!(":{port}"));
+    Ok(format!(
+        "{}://{}{port}",
+        url.scheme(),
+        host.to_ascii_lowercase()
+    ))
 }
 
 #[cfg(test)]
