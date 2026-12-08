@@ -1,6 +1,6 @@
 # Startup Diagnostics And Scale Fixtures
 
-Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. A `build` or `publish` with Changes does not emit `output.views` yet, and its view pass runs under `review.compare-views` in `changes.classify`. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) emits the pass span for that build.
+Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. A view pass with a base side does not emit `output.views` yet, and it runs under `review.compare-views` in `changes.classify`. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) emits the pass span for that pass.
 
 ## Opt-In Timings
 

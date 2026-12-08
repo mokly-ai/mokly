@@ -11,6 +11,8 @@ use mokly_model::runtime_diagnostic::RuntimeCode;
 #[expect(dead_code, reason = "the fixture module exposes preparation helpers")]
 mod engine_support;
 mod head_pass_support;
+#[path = "head_pass_tests/records.rs"]
+mod records;
 #[expect(
     dead_code,
     reason = "the pass fixture also serves the comparison tests"
