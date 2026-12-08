@@ -1,8 +1,9 @@
 # mkc-store-interface
 
 The typed transactional persistence contracts of Mokly Cloud. The services
-(`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform, GitHub and
-viewer and agent session services in `mkc-api`) run their queries through the `Store` trait and
+(`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform, GitHub,
+viewer, agent session and agent login services and the model gateway in
+`mkc-api`) run their queries through the `Store` trait and
 the query traits defined here, and `mkc-store-pg` implements them for
 Postgres. Depend on it from a service or from a database implementation; a
 service never depends on the Postgres crate.
@@ -39,6 +40,16 @@ sealed credential replacements. Each replacement reserves a new ID. The
 first refusal applies only to its login ID. A turn reads candidates for its
 starter and workspace together. `TurnLoginCandidates::select` picks the
 ready personal login, then the ready workspace login, then Mokly credits.
+`agent_login_by_id` is the one read that returns a sealed credential: a
+`StoredAgentLogin` with its owner, agent, kind, key ID and ciphertext, for
+the model gateway to open.
+
+[`AgentTurns`](./src/agent_turns.rs) keeps one record for each turn of the
+model gateway. `insert_agent_turn` writes the turn's session, the login ID of
+its token, the token's digest, its start and its expiry. `agent_turn_permits`
+is true only while the record has the given digest, no revocation and no
+end. `revoke_agent_turn` sets the revocation time once, for a matching digest
+only, and `end_agent_turn` sets the end time once.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or
@@ -204,6 +215,8 @@ service.
 ### Key Code
 
 - [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, and the queries for starts and event writes.
+- [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
+- [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns` and `NewAgentTurn`, the turn records that the model gateway writes, checks and revokes.
 
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 

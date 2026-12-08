@@ -397,6 +397,10 @@ comma-separated list of `keyId:base64url` pairs. Each key contains 32 random
 bytes encoded as base64url without padding. Use a unique ID for each key.
 The first key seals new values. All listed keys can open values that they sealed.
 
+The API also derives the keys that sign and check the turn tokens of the
+model gateway from this list. The first key signs new turn tokens, and the
+first two keys check them. Without the list, the API serves no model gateway.
+
 Let [Foundation](./foundation.md) create the stable secret IDs and grant each
 environment's API service account access to its own ID.
 
@@ -420,9 +424,22 @@ start the API pods with the mounted key. Check that `GET /v1/configuration`
 returns `agentLogins: true`. The default and both stable overlays set the flag
 to `false` until provisioning.
 
-For a rotation, add a version with the new key first and the previous keys
-after it. Restart the API pods to load the new version. Keep every key that
-still opens a stored value.
+Rotate in two restarts, because the API pods restart one at a time and the
+old pods must know the new key before a new pod uses it:
+
+1. Add a version with the new key in second place: the current first key,
+   then the new key, then the earlier keys. Restart the API pods, and wait
+   until each pod runs the new version. Each pod then opens values and
+   checks turn tokens of the new key, but still seals and signs with the
+   current first key.
+2. Add a version with the new key first, then the previous first key, then
+   the earlier keys. Restart the API pods again.
+3. Keep the previous first key in second place for at least 2 hours 10
+   minutes after the second restart, the life of a turn token. A turn token
+   signed by a key in third place or later stops working. So start the next
+   rotation only after that time.
+
+Keep every key that still opens a stored value.
 
 ## Preview Secrets
 

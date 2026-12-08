@@ -1,6 +1,6 @@
 # Persistence Boundaries
 
-Status: GitHub App user tokens and refresh tokens are not stored yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds their encrypted storage.
+Status: GitHub App user tokens and refresh tokens are not stored yet, and no turn writes its turn row yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds their encrypted storage, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) writes the row and the end of each turn.
 
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
@@ -71,6 +71,8 @@ name no user reads.
 | agent_sessions              | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_messages      | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
+| agent_turns                 | mkc-store-pg | model gateway in mkc-api                                   |
+| agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 
@@ -80,6 +82,14 @@ creator's ID and name. A session keeps its starter's ID and name, its nullable
 title and its event sequence. The first message, session and any new agent
 branch commit together. Events are messages and stops. Branches and sessions
 have no end state.
+
+Each turn of a session has one `agent_turns` row. The row holds the turn's
+login ID, its start and the expiry of its turn token. It keeps a SHA-256
+digest of the token, never the token. It also keeps the times of the token's
+revocation and of the turn's end. The start of a turn writes its row, the
+model gateway writes the revocation, and the end of the turn writes the end.
+The gateway reads the row at each request, as
+[Model gateway](./model-gateway.md#turn-tokens) says.
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.

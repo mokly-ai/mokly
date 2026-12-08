@@ -17,6 +17,7 @@ use crate::check_runtime::{CheckWorkerLoop, TokioCheckClock};
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
+use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
 
 impl Application for ApiApplication {
@@ -62,7 +63,11 @@ impl ApiApplication {
             origins: self.origins.clone(),
             billing_configured: self.settings.billing.is_some(),
         };
-        builder.build()
+        let router = builder.build()?;
+        Ok(match &self.model_gateway {
+            Some(model_gateway) => router.merge(model_gateway.router()),
+            None => router,
+        })
     }
 
     async fn serve_router(
@@ -116,6 +121,13 @@ impl ApiApplication {
             clock: Arc::new(TokioCheckClock),
         };
         let reconciliation: &dyn WorkerLoop = &reconciliation;
+        let renewal = LoginRenewalLoop {
+            gateway: self
+                .model_gateway
+                .as_ref()
+                .map(|model_gateway| model_gateway.gateway.clone()),
+        };
+        let renewal: &dyn WorkerLoop = &renewal;
         let serving = async {
             let result = tokio::select! {
                 result = server.into_future() => result.context("serve API"),
@@ -124,12 +136,16 @@ impl ApiApplication {
                 () = check_worker.run() => Ok(()),
                 () = billing_worker.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
+                () = renewal.run() => Ok(()),
             };
             live.shutdown();
             result
         };
         let result = serve_with_handoff(shutdown, signal, serving, builds.run()).await;
         live.wait().await;
+        if let Some(model_gateway) = &self.model_gateway {
+            model_gateway.gateway.finish().await;
+        }
         result
     }
 }

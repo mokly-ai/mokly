@@ -4,6 +4,7 @@
 
 mod agent_logins;
 mod agent_sessions;
+mod agent_turns;
 mod auth_prune;
 mod billing_checkout;
 mod billing_customer;
@@ -50,6 +51,7 @@ mod retry;
 pub mod runner;
 pub mod runtime;
 mod session;
+pub mod store_error;
 mod token;
 mod transaction;
 mod user;

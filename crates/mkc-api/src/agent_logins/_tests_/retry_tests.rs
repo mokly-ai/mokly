@@ -50,9 +50,11 @@ fn retry_reuses_the_reserved_login_id_and_sealed_credential() {
                 .some_call(matching!())
                 .returns(DateTime::UNIX_EPOCH),
         ))),
-        keys: KeyRing::new([("retry-key".into(), [5; 32])])
-            .unwrap()
-            .unwrap(),
+        keys: Arc::new(
+            KeyRing::new([("retry-key".into(), [5; 32])])
+                .unwrap()
+                .unwrap(),
+        ),
         http_loopback: false,
     };
     let input = serde_json::from_str(r#"{"kind":"api-key","apiKey":"retry-credential"}"#).unwrap();

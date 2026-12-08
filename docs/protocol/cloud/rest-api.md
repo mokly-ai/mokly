@@ -21,6 +21,8 @@ The running router serves exactly the document's methods, paths and operation
 IDs, including deferred operations. The document is the route registry;
 a separate registry is rejected because it can disagree with the contract.
 Anonymous-read capabilities agree with the document's security requirements.
+The [model gateway](./model-gateway.md) under `/gateway` is not part of the
+REST API. Agent-runner owns its routes, so the document does not list them.
 
 Schema names, wire shapes, required fields, nullability and finite values
 match the API's serialized data. A field that is always present stays required

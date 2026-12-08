@@ -81,6 +81,23 @@ In PR previews, the `mokly-cloud-live` Ingress sends `/v1/live/` requests on
 the API host to the `api` Service. It uses the `mkc-preview` ingress class and
 sets the read and send timeouts to 3,600 seconds.
 
+## Model Gateway Routing
+
+In stable environments, the GCE Ingress sends `/gateway/*` on the API host to
+the `api-gateway` Service. This Service targets the API pods on their `http`
+port. Its BackendConfig sets a 3,600-second timeout, so that a long model
+answer can stream to its end.
+
+In PR previews, the `mokly-cloud-gateway` Ingress sends `/gateway/` requests
+on the API host to the `api-gateway` Service. It uses the `mkc-preview`
+ingress class and sets the read and send timeouts to 3,600 seconds. It sets
+the body limit to `100m` and turns off request and response buffering.
+
+The chart renders these routes with the API's other routes. The API serves
+the gateway only while it has `MKC_SECRET_KEYS`, as
+[Agent login encryption keys](../../../docs/ops/secrets.md#agent-login-encryption-keys)
+says.
+
 ## Preview Values And Origins
 
 `render-values.py preview-pr-N` supplies `environment: preview-pr`, integer
@@ -225,9 +242,9 @@ template change, review every generated diff, then rerun the checks.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
-- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular and live requests, and `Certificate/catalogue-tls`.
+- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live and model gateway requests, and `Certificate/catalogue-tls`.
 - `templates/network-policy.yaml`, `templates/network-preview.yaml` and `templates/_network.tpl` — the default-deny policies and their preview egress rules.
-- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` in stable environments.
+- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` in stable environments and `api-gateway` in both database modes.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.

@@ -17,6 +17,8 @@ use crate::error::{ApiError, Result};
 use crate::operation::Operation;
 use crate::pagination::Pagination;
 
+use super::credential::{ApiKeyCredential, EndpointCredential, SubscriptionCredential};
+
 pub(crate) enum Action {
     List(Pagination),
     Set(SessionAgent, SetAgentLogin),
@@ -117,54 +119,64 @@ enum CredentialInput {
     },
 }
 
-/// Credential fields persisted inside the sealed JSON document.
-#[derive(Serialize)]
-#[serde(untagged, rename_all_fields = "camelCase")]
-pub(super) enum Credential<'a> {
-    /// A provider API key.
-    ApiKey { api_key: &'a str },
-    /// The URL and key for an own endpoint.
-    Endpoint { api_key: &'a str, url: &'a str },
-    /// A setup token.
-    Subscription { token: &'a str },
-}
-
 impl SetAgentLogin {
-    /// Validate the submitted values and return only the fields to seal.
-    pub(super) fn credential(
-        &self,
-        http_loopback: bool,
-    ) -> Result<(AgentLoginKind, Credential<'_>)> {
-        let (kind, credential, secret) = match self {
-            Self::Shared(SetWorkspaceAgentLogin(CredentialInput::ApiKey { api_key })) => (
-                AgentLoginKind::ApiKey,
-                Credential::ApiKey { api_key },
-                api_key,
-            ),
+    /// Validate the submitted values and encode the fields to seal.
+    pub(super) fn credential(&self, http_loopback: bool) -> Result<(AgentLoginKind, Vec<u8>)> {
+        match self {
+            Self::Shared(SetWorkspaceAgentLogin(CredentialInput::ApiKey { api_key })) => {
+                validate_secret(api_key)?;
+                Ok((
+                    AgentLoginKind::ApiKey,
+                    encode(&ApiKeyCredential {
+                        api_key: api_key.clone(),
+                    })?,
+                ))
+            }
             Self::Shared(SetWorkspaceAgentLogin(CredentialInput::Endpoint { url, api_key })) => {
                 if !valid_endpoint(url, http_loopback) {
                     return Err(ApiError::ValidationFailed);
                 }
-                (
+                validate_secret(api_key)?;
+                Ok((
                     AgentLoginKind::Endpoint,
-                    Credential::Endpoint { api_key, url },
-                    api_key,
-                )
+                    encode(&EndpointCredential {
+                        api_key: api_key.clone(),
+                        url: url.clone(),
+                    })?,
+                ))
             }
-            Self::Subscription(SubscriptionLogin { token, .. }) => (
-                AgentLoginKind::Subscription,
-                Credential::Subscription { token },
-                token,
-            ),
-        };
-        if secret.is_empty()
-            || secret.len() > SECRET_BYTES
-            || !secret.bytes().all(|byte| byte.is_ascii_graphic())
-        {
-            return Err(ApiError::ValidationFailed);
+            Self::Subscription(SubscriptionLogin { token, .. }) => {
+                validate_secret(token)?;
+                Ok((
+                    AgentLoginKind::Subscription,
+                    encode(&SubscriptionCredential {
+                        token: token.clone(),
+                    })?,
+                ))
+            }
         }
-        Ok((kind, credential))
     }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-api/agent_logins/input] cannot encode credential")]
+struct CredentialEncoding;
+
+fn encode<T: Serialize>(credential: &T) -> Result<Vec<u8>> {
+    match serde_json::to_vec(credential) {
+        Ok(bytes) => Ok(bytes),
+        Err(_) => Err(ApiError::internal(CredentialEncoding)),
+    }
+}
+
+fn validate_secret(secret: &str) -> Result<()> {
+    if secret.is_empty()
+        || secret.len() > SECRET_BYTES
+        || !secret.bytes().all(|byte| byte.is_ascii_graphic())
+    {
+        return Err(ApiError::ValidationFailed);
+    }
+    Ok(())
 }
 
 fn valid_endpoint(value: &str, http_loopback: bool) -> bool {

@@ -45,9 +45,17 @@ Checkout sessions, subscriptions, confirmed seat items and leased seat
 commands, the Stripe delivery queue with the same lease boundary, and the one
 statement that counts distinct active users by their strongest seat kind.
 
-Agent login reads select the ID and kind. The turn login query reads both
-owners in one statement. Credential replacement locks the existing ID
-and writes the kind, key ID and ciphertext together.
+Agent login metadata reads select the ID, the kind and the refusal mark. The
+turn login query reads both owners in one statement. Credential replacement
+locks the existing ID and writes the kind, key ID and ciphertext together.
+The read of one login by ID also selects its owner, agent, key ID and
+ciphertext, for the model gateway. It fails on a row whose owner, agent or
+kind it does not know.
+
+The agent turn queries insert one row for each turn. The permit check matches
+the turn ID and the token digest, and needs no revocation and no end. A
+revocation sets its time once and only for a matching digest. An end sets its
+time once.
 
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
@@ -213,8 +221,11 @@ and provider calls stay in the service.
 ### Key Code
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log.
-- [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, and record the first refusal for an ID.
+- [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
+- [Agent turn tests](./tests/agent_turns_tests.rs) check permits, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
+- [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store and both model gateway stores use it.
 
 - [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
 - [transaction.rs](./src/transaction.rs) — one attempt: serializable for writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.

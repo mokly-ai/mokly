@@ -47,6 +47,8 @@ mkc-email-postmark.workspace = true
 mkc-live = { workspace = true }
 mkc-live-interface = { workspace = true, features = ["openapi"] }
 mkc-live-pg = { workspace = true }
+runner-sidecar.workspace = true
+runner-protocol.workspace = true
 internal-error.workspace = true
 axum = { version = "0.8.9", features = ["ws"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
@@ -70,6 +72,10 @@ ring = "0.17.14"
 futures-util = "0.3.34"
 tokio-util = { version = "0.7.20", features = ["rt"] }
 tungstenite = { version = "0.29.0", default-features = false }
+ed25519-dalek = { version = "3.0.0", default-features = false }
+sha2 = "0.11.2"
+base64 = "0.23.1"
+async-trait = "0.1.92"
 
 [lints]
 workspace = true

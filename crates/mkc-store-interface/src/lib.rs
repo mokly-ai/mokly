@@ -4,6 +4,7 @@
 
 pub mod agent_logins;
 pub mod agent_sessions;
+pub mod agent_turns;
 pub mod auth_prune;
 pub mod billing_checkout;
 pub mod billing_customer;

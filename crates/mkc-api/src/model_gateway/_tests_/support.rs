@@ -1,0 +1,203 @@
+//! The Postgres fixture, the logins, and the turns of the gateway tests.
+
+#![allow(clippy::unwrap_used)]
+
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use axum::body::{Body, to_bytes};
+use axum::http::{Method, Request, StatusCode, header};
+use axum::response::Response;
+use chrono::Utc;
+use mkc_auth::runtime::SystemRuntime;
+use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
+use mkc_store_interface::store::Callback;
+use runner_protocol::credentials::{LoginKind, TurnCredential};
+use runner_sidecar::logins::{
+    GitHubLogin, LoginId, LoginRefusal, LoginStore, LoginStoreError, ModelLogin, TokenLock,
+};
+use serde_json::Value;
+use url::Url;
+use uuid::Uuid;
+
+use crate::agent_logins::tests::{ACCOUNT, fixture_with_materials, item, put};
+use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
+use crate::model_gateway::composition::{ModelGateway, assemble, compose};
+use crate::model_gateway::issuer::TurnCredentialIssuer;
+use crate::model_gateway::login_store::PostgresLoginStore;
+use crate::secret_sealing::KeyRing;
+
+/// The API origin of the fixture's settings.
+const API_ORIGIN: &str = "https://api.mokly.example";
+
+/// The keys of `MKC_SECRET_KEYS` of the serving API, in their order.
+fn materials() -> Vec<(String, [u8; 32])> {
+    vec![
+        ("first".into(), [1; 32]),
+        ("second".into(), [2; 32]),
+        ("third".into(), [3; 32]),
+    ]
+}
+
+fn key_ring() -> Arc<KeyRing> {
+    Arc::new(KeyRing::new(materials()).unwrap().unwrap())
+}
+
+/// The API, with login keys and loopback endpoints, over a scratch schema.
+pub(super) fn gateway_fixture() -> Option<Fixture> {
+    fixture_with_materials(&materials(), true)
+}
+
+/// The gateway that the fixture's API composed.
+pub(super) fn served(fixture: &Fixture) -> &ModelGateway {
+    fixture.model_gateway.as_deref().unwrap()
+}
+
+/// Another API replica over the same database, with the keys in `order`.
+pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
+    let materials = materials();
+    let parts = order.map(|index| materials[index].clone());
+    let runtime = Arc::new(SystemRuntime);
+    compose(
+        &parts,
+        key_ring(),
+        fixture.store.clone(),
+        runtime,
+        API_ORIGIN,
+    )
+    .unwrap()
+}
+
+/// A replica whose provider is the local upstream, for logins with no upstream.
+pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
+    let runtime = Arc::new(SystemRuntime);
+    let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone());
+    let provider = Url::parse(upstream).unwrap();
+    let logins = Arc::new(LocalProvider { logins, provider });
+    assemble(
+        &materials(),
+        logins,
+        fixture.store.clone(),
+        runtime,
+        API_ORIGIN,
+    )
+    .unwrap()
+}
+
+/// The Postgres login store, with the local upstream in place of the provider.
+struct LocalProvider {
+    logins: PostgresLoginStore,
+    provider: Url,
+}
+
+#[async_trait]
+impl LoginStore for LocalProvider {
+    async fn model_login(&self, id: &str) -> Result<Option<ModelLogin>, LoginStoreError> {
+        let login = self.logins.model_login(id).await?;
+        Ok(login.map(|login| ModelLogin {
+            upstream: login.upstream.or_else(|| Some(self.provider.clone())),
+            ..login
+        }))
+    }
+
+    async fn github_login(&self, id: &str) -> Result<Option<GitHubLogin>, LoginStoreError> {
+        self.logins.github_login(id).await
+    }
+
+    async fn lock_tokens(&self, id: &LoginId) -> Result<Box<dyn TokenLock>, LoginStoreError> {
+        self.logins.lock_tokens(id).await
+    }
+
+    async fn login_refused(
+        &self,
+        id: &LoginId,
+        refusal: LoginRefusal,
+    ) -> Result<(), LoginStoreError> {
+        self.logins.login_refused(id, refusal).await
+    }
+}
+
+/// Connect the owner's personal login through the login route, and read it.
+pub(super) async fn connect(fixture: &Fixture, body: &Value) -> AgentLogin {
+    fixture
+        .response(put(Reader::Owner, &item(ACCOUNT), body), 200)
+        .await;
+    let mut login = None;
+    fixture
+        .store
+        .read(&mut Callback(&mut |queries| {
+            let owner = AgentLoginOwner::User(Reader::Owner.id());
+            login = queries.agent_login(owner, SessionAgent::Claude)?;
+            Ok(())
+        }))
+        .unwrap();
+    login.unwrap()
+}
+
+/// Start a turn on `login` now in a new session, with the issuer's credential.
+pub(super) fn start_turn(
+    fixture: &Fixture,
+    issuer: &dyn TurnCredentialIssuer,
+    login: AgentLogin,
+) -> (Uuid, TurnCredential) {
+    let session = Uuid::now_v7();
+    let branch = Uuid::now_v7();
+    let turn = Uuid::now_v7();
+    let started_at = Utc::now();
+    let actor = SessionActor {
+        id: Reader::Owner.id(),
+        name: Reader::Owner.name().into(),
+    };
+    let mut credential = None;
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            queries.insert_agent_branch(&AgentBranch {
+                id: branch,
+                project_id: PROJECT,
+                name: format!("starter/{}", session.simple()),
+                start_branch: "main".into(),
+                creator: actor.clone(),
+                created_at: started_at,
+            })?;
+            queries.insert_agent_session(&SessionStart {
+                id: session,
+                project_id: PROJECT,
+                agent_branch_id: branch,
+                agent: SessionAgent::Claude,
+                starter: actor.clone(),
+                created_at: started_at,
+            })?;
+            credential = Some(issuer.issue(queries, session, turn, login, started_at)?);
+            Ok(())
+        }))
+        .unwrap();
+    (turn, credential.unwrap())
+}
+
+/// A Claude Code model request at the issued model base, with the turn token.
+pub(super) fn model_request(credential: &TurnCredential) -> Request<Body> {
+    let base = Url::parse(&credential.gateway_url).unwrap();
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri(format!("{}/v1/messages", base.path()))
+        .header("anthropic-beta", "claude-code-20250219")
+        .header(header::USER_AGENT, "claude-cli/1")
+        .header(header::CONTENT_TYPE, "application/json");
+    let token = credential.token.expose();
+    let request = match credential.login_kind {
+        LoginKind::Token => request.header(header::AUTHORIZATION, format!("Bearer {token}")),
+        LoginKind::ApiKey => request.header("x-api-key", token),
+    };
+    request.body(Body::from("{}")).unwrap()
+}
+
+/// Assert the gateway's refusal of a turn token that cannot start a request.
+pub(super) async fn assert_invalid_turn(response: Response) {
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let body = to_bytes(response.into_body(), 1024).await.unwrap();
+    let body: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(body["error"]["code"], "turn_token_invalid");
+}

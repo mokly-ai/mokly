@@ -2,6 +2,7 @@
 
 use crate::agent_logins::AgentLogins;
 use crate::agent_sessions::AgentSessions;
+use crate::agent_turns::AgentTurns;
 use crate::billing_checkout::BillingCheckoutSessions;
 use crate::billing_customer::BillingCustomers;
 use crate::billing_delivery::BillingDeliveries;
@@ -76,6 +77,7 @@ pub trait Queries:
     + ViewerReads
     + PublicationScreens
     + AgentSessions
+    + AgentTurns
     + AgentLogins
 {
 }

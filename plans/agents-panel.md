@@ -80,7 +80,8 @@ on 2026-12-03, and decisions 150 to 180 and 190 on 2026-12-04.
 The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
-Decisions 400 to 403 of Milestone 6 wait for Cal's answer.
+Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04. Decision 1100
+of Milestone 8 waits for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -1344,6 +1345,109 @@ Decided 2026-12-06, Cal: **D**.
 Not chosen: **A**, keep the process. **B**, only the parallel start. **C**,
 B and one review round, with no answers in one pass.
 
+### 1100. No operator alert when Mokly keys fail
+
+Asked 2026-12-06 by Milestone 8, whose TODO asks for this choice as a
+decision. The options check of that day rewrote the root question, added
+options F to I, and changed the recommendation from A to F. Its report is in
+`.context/agents-panel/m8/reports/options-check-1100.md`.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** Milestone 8; `docs/protocol/cloud/model-gateway.md`, "Refused
+  Logins"; `infra/terraform/environment/alerts.tf`.
+- **Terms:**
+  - **Mokly key:** one of Mokly's own Anthropic API keys. It pays for each
+    turn on Mokly credits. The gateway holds it as a hidden login, and no
+    pane shows it.
+  - **Refusal report:** the gateway's call to Mokly's login store when a
+    provider refuses a login until its owner acts. For an API key, only an
+    HTTP 401 gives a report.
+- **Background:**
+  - Decision 403 C: Mokly marks a member's or a workspace's refused login,
+    the Agents panes show the mark, and the login order skips it.
+  - Every turn that no personal or workspace login serves runs on a Mokly
+    key: each trial credit on Free and each Team pool (decisions 11, 13 and
+    14).
+  - The gateway reports a refused Mokly key as it reports any login. No
+    member owns the key, so no pane shows a mark and nobody replaces it.
+  - Other failures of Mokly's provider account stop the same turns with no
+    refusal report: a billing failure (HTTP 402), a spend limit, a
+    permission error, or a rate limit.
+  - Log-based alert policies in Terraform already notify the operators of
+    dead letters, and the Milestone 19 branch adds one when an overage
+    report stops (decision 502 F).
+- **Problem:** No rule says how an operator learns that Anthropic refused a
+  Mokly key, or that Mokly's provider account stopped serving.
+- **Impact if no action:** Each turn on Mokly credits fails, in every
+  workspace, until a member's complaint reaches an operator.
+- **Root question:** How does an operator learn at once that turns on Mokly
+  credits fail at the provider, for a cause that only Mokly can fix? The
+  options check of 2026-12-06 rewrote this question from the refusal of a
+  key alone.
+- **Options:**
+  - **A.** The login store logs an error with a fixed text for each refusal
+    report of a Mokly key, and a log-based alert policy in Terraform
+    notifies the operators, as for a stopped overage report. Effort: Small.
+  - **B.** A, plus a mark on the Mokly key. While the key is marked, the
+    login order counts Mokly credits as none, so a member without a login
+    sees the no-login notice in place of a failed turn. Effort: Medium.
+  - **C.** A, plus a second Mokly key. While one key is marked, the gateway
+    serves Mokly credits with the other key, so turns go on while an
+    operator replaces the refused key. Effort: Medium.
+  - **D.** The API emails an operator address at the first refusal of each
+    Mokly key. Effort: Medium.
+  - **E.** A status command of the API lists each Mokly key with its mark,
+    and the monthly usage runbook runs it. Alone it finds a refused key up
+    to a month late, so it serves only as a step of another option's
+    runbook. Effort: Small.
+  - **F.** A, plus an alert on the outcome. A status job every five minutes
+    counts the turns on Mokly credits that ended with no usage record, and a
+    log-based alert fires when the count passes a small threshold. It finds
+    each cause: a refused key, a billing failure, a permission error, a rate
+    limit or a gateway fault. It drops the assumption that the refusal
+    report is the signal (the TODO's words). It fires after a few failed
+    turns, not at the first, and its count needs the turn ends of
+    Milestone 11. Effort: Medium.
+  - **G.** A, plus the provider account's own guards against a billing
+    failure: automatic credit reload, a spend limit above the expected
+    month, and the provider's billing emails to an operator address. The
+    runbook records each setting. An operator sets them in the provider's
+    console, outside Terraform, and they cover only a refused key and
+    billing. Effort: Small.
+  - **H.** A timed job sends one small request with each Mokly key, and a
+    log-based alert fires when the provider refuses it. It finds a refused
+    key or a billing failure also while no turn runs. Each run costs a
+    fraction of a US cent, and a provider outage also fires the alert.
+    Effort: Medium.
+  - **I.** An agent-runner change gives the usage sink a record of each
+    failed answer of a metered login, with its HTTP status, and Mokly logs a
+    fixed text for a lasting status of a Mokly key beside the line of A. It
+    changes an agent-runner rule and needs a new pin. Effort: Large.
+- **Left out:**
+  - A mark that only a database read shows, because nobody reads it in
+    time.
+  - Workload identity federation in place of a stored Mokly key, because a
+    billing failure still stops every turn with no alert, and it needs a new
+    credential kind in agent-runner.
+- **Wider fix:** F. It alerts on the outcome, so it still works when the
+  failure changes shape. A to E and I must know the status that failed.
+- **Previous examples:** The dead-letter alerts in
+  `infra/terraform/environment/alerts.tf`, and the stopped overage report of
+  decision 502 F.
+- **Related:** Decision 403 C marks the logins of members and workspaces.
+  The usage-sink TODO of Milestone 8 adds the Mokly keys and builds the
+  answer.
+- **Recommendation:** F. A sees only a 401, so it misses a billing failure
+  or a spend limit of the account that pays for Mokly credits, and F keeps
+  A's line and adds an alert that works for any cause. The runbook of F can
+  record the settings of G, which need no code. The first recommendation
+  was A.
+- **Action:** ask the user, because the plan's TODO asks for this choice as
+  a decision, and it adds behaviour at a boundary that no requirement
+  covers.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -2071,6 +2175,52 @@ yet.
   Milestone 4 write, which a raw SQL test beside the build notice test does
   not.
 
+**Calls from the model gateway (Milestone 8)**
+
+My calls of 2026-12-06, under decision 181 C. Cal can reverse each one.
+
+- The API serves the gateway router under the path `/gateway` of its own
+  listener, beside the REST routes and outside their layers. A Service
+  `api-gateway` with a 3600-second timeout serves that path, as `api-live`
+  serves the live channel. A turn's gateway URL is
+  `{API origin}/gateway/v1/model/claude`. Reason: the live channel already
+  runs this way, and a second port would add a container port, a health
+  check and a network rule for no gain.
+- A new table `agent_turns` holds each turn: its session, the login ID of
+  its token, the SHA-256 digest of its token, its start, its expiry, and the
+  times of the token's revocation and of the turn's end. The revocation
+  store lets a token start a request only when its turn row exists with the
+  same digest, no revocation and no end. A revocation writes the turn row,
+  so each replica sees it after the commit. Milestone 11 writes the end.
+  Reason: each turn has one token, so the turn row serves as the deny list,
+  and the check of a running turn reads the same row.
+- A turn token expires 2 hours 10 minutes after its turn starts. Reason:
+  "a little after" the 2-hour cap of decision 42 B. The 10 minutes cover the
+  stop of a turn at the cap, and the end record and the revocation close the
+  token sooner.
+- The API derives an Ed25519 signing key from each key of `MKC_SECRET_KEYS`
+  with HKDF-SHA256 under a turn-token label, with the key's ID as `kid`. The
+  first key signs, and the gateway checks the first two. Reason: the key
+  list already rotates with the earlier key kept second, so a rotation stops
+  no running turn, and no second secret, Helm value or operator step is
+  needed (decision 402 A). Left out: a separate signing secret, because it
+  repeats the provisioning of decision 402 A for the same rotation.
+- No stored login of this milestone rotates, because API keys, own
+  endpoints and setup tokens never refresh (decision 400 A). So the login
+  store gives no rotation right, names no login for renewal, and holds no
+  GitHub login. Milestone 32 builds the rotation lock and the
+  compare-and-write save with the first login that rotates, the members'
+  GitHub tokens. Reason: a lock with no rotating login has no caller.
+- Mokly's own keys, the hidden logins of Mokly credits, come with the usage
+  sink in the open TODO of this milestone. Reason: only a metered turn may
+  use them, and the meter needs Milestone 19. Until then the gateway serves
+  personal and workspace logins only.
+- A refusal report for an ID that names no stored login marks nothing.
+- The login store opens each stored login at each read, with the key ring
+  of the login routes, and keeps no copy. A login with a refusal mark still
+  serves the turn that picked it, because a turn keeps its login until it
+  ends (decision 14).
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -2307,10 +2457,11 @@ The reports, the check logs and the screenshots of the panes are in
 
 Depends on: 3, 4, 6
 
-- [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
+- [x] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
-      key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `d0ea263`, the merge of
+      key with two `kid` values. Milestone 11 calls the issuer when it
+      starts a turn. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+- [x] Add `runner-sidecar` at commit `d0ea263`, the merge of
       [PR #23](https://github.com/Firna-AI/agent-runner/pull/23) on
       2026-12-05. It holds the store traits of PR #16, the spawn lint of
       PR #17, the usage sink of PR #18, decisions 20 E, 21 C and 22 A of
@@ -2318,26 +2469,38 @@ Depends on: 3, 4, 6
       and the fixed-token login kind and the refusal report of decisions
       400 A and 403 C.
       Implement its
-      `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
-      each guarantee of the agent-runner page `docs/sidecar-stores.md`:
-      one rotation lock for each login across replicas, a durable
-      compare-and-write save, coherent reads while a lock is held, and a
-      revocation that every replica sees before it returns.
-- [ ] Build the gateway with `Gateway::new`, serve `Gateway::router()` from
+      `LoginStore` and `RevocationStore` over Postgres, with each
+      guarantee of the agent-runner page `docs/sidecar-stores.md`:
+      coherent reads, and a revocation that every replica sees before it
+      returns. The rotation lock, the `TokenLock` save and the reads
+      under a lock moved to Milestone 32 on 2026-12-06, because no login
+      of this milestone rotates (the calls from the model gateway).
+      Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+- [x] Build the gateway with `Gateway::new`, serve `Gateway::router()` from
       `mkc-api` on its own Kubernetes Service with a long timeout, run
       `Gateway::renew_logins()`, and call `Gateway::finish()` at shutdown.
-- [ ] Refuse a request whose turn no longer runs in Postgres.
+      Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+- [x] Refuse a request whose turn no longer runs in Postgres. Milestone 11
+      records the end of each turn. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
-      pool and its overage limit are spent.
-- [ ] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
-      use one copy of `runner-protocol`.
-- [ ] Propose, as a decision, how an operator learns that Anthropic refused
-      one of Mokly's own keys.
-- [ ] Read a stored subscription as `ModelCredential::FixedToken`, with the
+      pool and its overage limit are spent. Add Mokly's own keys, the hidden
+      logins of Mokly credits, in the same change, with the operator's step
+      that puts a new Mokly key in place and the answer to decision 1100.
+      This TODO waits for the merge of Milestone 19, whose
+      charge and pool reads it uses: on 2026-12-08 Milestone 19 is still
+      not merged into the primary branch, so it stays open.
+- [x] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
+      use one copy of `runner-protocol`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+- [x] Propose, as a decision, how an operator learns that Anthropic refused
+      one of Mokly's own keys: decision 1100, asked on 2026-12-08. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+- [x] Read a stored subscription as `ModelCredential::FixedToken`, with the
       login kind `token`, and implement `LoginStore::login_refused` over the
       mark of Milestone 6 (decisions 400 A and 403 C): `Unauthorized` and
       `UnauthorizedAfterRefresh` mark `unauthorized`, and `RefreshRefused`
-      marks `refresh-rejected`.
+      marks `refresh-rejected`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
+
+The briefs, the reports, the test evidence and the check logs are in
+`.context/agents-panel/m8/`.
 
 ## Milestone 9: Session sandbox
 
@@ -2810,6 +2973,13 @@ Conductive's `docs/protocol/github-tokens.md` says.
 - [ ] Add the Git credential route that the runner's helper calls with a
       turn token. It answers the turn starter's user token only while the
       turn runs, and refuses an ended or unknown turn.
+- [ ] Give the gateway's login store the members' GitHub logins:
+      `github_login`, one rotation right for each login across replicas
+      (`lock_tokens`), a durable compare-and-write `TokenLock::save`,
+      coherent reads while a right is held, and the renewal list, with each
+      guarantee of the agent-runner page `docs/sidecar-stores.md`. Moved
+      from Milestone 8 on 2026-12-06, because these are the first logins
+      that rotate.
 - [ ] Give each turn the starter's commit author: the display name of the
       GitHub account, or its login, and its GitHub no-reply address.
 - [ ] Check at each start that the project has a linked repository with an
@@ -3078,6 +3248,9 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - `notice-trigger-column-coverage.md` (900), the blocked wider fix of the
   review of Milestone 5: a completeness check for the change lists of every
   notice trigger.
+- `mokly-key-failure-text-reaches-members.md`, which the options check of
+  decision 1100 found on 2026-12-06: what a member sees when a turn on Mokly
+  credits fails at the provider.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 

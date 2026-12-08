@@ -92,6 +92,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "api-gateway"}'
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -907,6 +922,12 @@ spec:
     - host: "br-main.preview.api.example.invalid"
       http:
         paths:
+          - path: /gateway/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
           - path: /v1/live/*
             pathType: ImplementationSpecific
             backend:
@@ -998,6 +1019,24 @@ apiVersion: cloud.google.com/v1
 kind: BackendConfig
 metadata:
   name: api-live
+spec:
+  securityPolicy:
+    name: "mkc-main-preview"
+  timeoutSec: 3600
+  connectionDraining: { drainingTimeoutSec: 30 }
+  healthCheck:
+    type: HTTP
+    requestPath: "/v1/health"
+    port: 8080
+    checkIntervalSec: 10
+    timeoutSec: 5
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: api-gateway
 spec:
   securityPolicy:
     name: "mkc-main-preview"

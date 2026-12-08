@@ -3,9 +3,11 @@
 {{- if $cloudsql }}
 {{- $services = append $services "api-live" }}
 {{- end }}
+{{- $services = append $services "api-gateway" }}
 {{- range $name := $services }}
 {{- $live := eq $name "api-live" }}
-{{- $workloadName := ternary "api" $name $live }}
+{{- $gateway := eq $name "api-gateway" }}
+{{- $workloadName := ternary "api" $name (or $live $gateway) }}
 {{- $workload := index $.Values $workloadName }}
 {{- if $workload.enabled }}
 ---
@@ -32,7 +34,7 @@ metadata:
 spec:
   securityPolicy:
     name: {{ printf "mkc-%s" (include "mkc.environment" $) | quote }}
-  timeoutSec: {{ ternary 3600 30 $live }}
+  timeoutSec: {{ ternary 3600 30 (or $live $gateway) }}
   connectionDraining: { drainingTimeoutSec: 30 }
   healthCheck:
     type: HTTP

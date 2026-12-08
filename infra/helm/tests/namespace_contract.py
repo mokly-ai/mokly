@@ -146,6 +146,10 @@ def check_workloads(documents, defaults, postgres_image):
             {"key": "secret-keys", "path": "secret-keys"}]}}
         assert sources == ([SIGNING_SECRET, preview] if name == "api" else [SIGNING_SECRET])
     assert resource(documents, "Deployment", "api")["spec"]["strategy"] == {"type": "Recreate"}
+    gateway = resource(documents, "Service", "api-gateway")
+    assert not gateway["metadata"].get("annotations")
+    assert gateway["spec"]["selector"] == {"app.kubernetes.io/name": "api"}
+    assert gateway["spec"]["ports"] == [{"name": "http", "port": 8080, "targetPort": "http"}]
     api = pods["api"]["containers"][0]
     env = environment(api)
     assert env["MKC_MAILER"] == {"value": "log"}
@@ -192,6 +196,18 @@ def check_ingress(documents):
     for rule, name in zip(spec["rules"], ("api", "app", "catalogue")):
         assert rule["http"]["paths"] == [{"path": "/", "pathType": "Prefix", "backend": {
             "service": {"name": name, "port": {"name": "http"}}}}]
+    gateway = resource(documents, "Ingress", "mokly-cloud-gateway")
+    assert gateway["metadata"]["annotations"] == {
+        "nginx.ingress.kubernetes.io/proxy-body-size": "100m",
+        "nginx.ingress.kubernetes.io/proxy-buffering": "off",
+        "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+        "nginx.ingress.kubernetes.io/proxy-request-buffering": "off",
+        "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
+    }
+    assert gateway["spec"]["rules"] == [{"host": hosts[0], "http": {"paths": [{
+        "path": "/gateway/", "pathType": "Prefix",
+        "backend": {"service": {"name": "api-gateway", "port": {"name": "http"}}},
+    }]}}]
     certificate = resource(documents, "Certificate", "catalogue-tls")
     assert certificate["metadata"]["annotations"] == {"helm.sh/resource-policy": "keep"}
     assert certificate["spec"] == {

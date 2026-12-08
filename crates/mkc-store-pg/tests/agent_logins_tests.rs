@@ -11,6 +11,8 @@ use uuid::Uuid;
 
 #[path = "agent_logins/refusal_tests.rs"]
 mod refusal_tests;
+#[path = "agent_logins/sealed_read_tests.rs"]
+mod sealed_read_tests;
 #[path = "agent_logins/support.rs"]
 mod support;
 

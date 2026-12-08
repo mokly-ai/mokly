@@ -5,8 +5,9 @@ factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
 GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
-`mkc-build-sandbox` and the file stores), serves every `/v1` operation, maps
-every outcome to HTTP, and runs the GitHub delivery, check delivery, build,
+`mkc-build-sandbox` and the file stores), serves every `/v1` operation and the
+model gateway under `/gateway`, maps every outcome to HTTP, and runs the
+GitHub delivery, check delivery, build,
 billing delivery and seat workers in the same process. Use the binary for
 local development and deployments, or `ApplicationFactory` to embed the server
 in a test. It serves no app pages and no publication HTML;
@@ -17,6 +18,7 @@ in a test. It serves no app pages and no publication HTML;
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
 publication uploads, viewer reads, cloud builds, agent branches, session records and agent logins.
+Serve the model gateway of agent turns.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -65,6 +67,37 @@ kind. An absent or empty setting disables the login routes and sets
 `agentLogins` to false in `GET /v1/configuration`. When the setting is
 unset, the development launcher creates and reuses a private key in
 `.context/secret-keys`. Set an empty value to disable local login routes.
+
+The same key list turns on the
+[model gateway](../../docs/protocol/cloud/model-gateway.md), the
+`runner-sidecar` gateway of agent-runner. The API serves its router under
+`/gateway` on the API listener, beside the `/v1` routes and outside their
+layers, so its answers carry no `rpc-error` envelope, CORS grant or request
+ID. The `api-gateway` Service gives these requests a 3,600-second timeout, as
+the [Helm chart](../../infra/helm/mokly-cloud/README.md#model-gateway-routing)
+says. Without the key list, the API serves no gateway.
+
+The gateway's login store opens each stored personal or workspace login at
+each read, with the key ring of the login routes, and keeps no copy. A
+subscription becomes a fixed token, and an own endpoint keeps its address as
+the upstream. A refusal report marks a refused key or token `unauthorized`,
+and a refused refresh `refresh-rejected`. A report for an unknown ID marks
+nothing. No stored login refreshes, so the store gives no rotation right and
+holds no GitHub login.
+
+The revocation store lets a token start a request only while its
+`agent_turns` row has the token's digest, no revocation and no end. A
+revocation commits before the gateway answers. The API derives one Ed25519
+key from each of the first two keys of `MKC_SECRET_KEYS` with HKDF-SHA256,
+with the key's ID as `kid`. The first key signs turn tokens, and the gateway
+checks the tokens of both.
+
+The turn issuer signs one token for each turn, which expires 2 hours 10
+minutes after the turn starts. It writes the turn row with a digest of the
+token, and the turn credential names `{API origin}/gateway/v1/model/claude`.
+No production path starts a turn yet, and the gateway has no usage sink and
+no Mokly key. At shutdown, the API stops HTTP requests and the login renewal,
+waits for the live sockets, and then calls `Gateway::finish`.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
 member. The API starts one hub with the Postgres relay when it begins serving.
@@ -410,8 +443,17 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
 - [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
-- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers.
-- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the upgraded sockets and waits for the build worker to hand off its work.
+- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. The login routes and the model gateway share one key ring.
+- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the upgraded sockets, waits for the build worker to hand off its work, and then stops the gateway.
+- [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key.
+- [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read and marks the login of each refusal report.
+- [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows.
+- [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
+- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token, with a life of 2 hours 10 minutes, and writes its turn row in the caller's transaction.
+- [model_gateway/renewal.rs](./src/model_gateway/renewal.rs) — `LoginRenewalLoop`, which runs the gateway's login renewal beside the other workers, and waits forever when the API has no gateway.
+- [model_gateway/blocking.rs](./src/model_gateway/blocking.rs) — runs the synchronous store calls of both gateway stores on the blocking pool.
+- [agent_logins/credential.rs](./src/agent_logins/credential.rs) — the sealed JSON document of each stored login kind, which the login routes write and the gateway opens.
+- [secret_sealing.rs](./src/secret_sealing.rs) — `KeyRing`, which seals each stored login with AES-256-GCM for the login routes and opens it for the gateway.
 - [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
@@ -490,6 +532,7 @@ setting or test detection that selects the fake runner. The
 - [Publication ingest](../../docs/protocol/cloud/publication-ingest.md) and [Publication upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
+- [Agent logins](../../docs/protocol/cloud/agent-logins.md) and [Model gateway](../../docs/protocol/cloud/model-gateway.md)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md), [Publish smoke](../../docs/ops/publish-smoke.md), [Build template](../../docs/ops/build-template.md), [Maintenance](../../docs/ops/maintenance.md) and [Check recovery](../../docs/ops/check-recovery.md)

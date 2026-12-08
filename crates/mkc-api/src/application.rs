@@ -24,6 +24,7 @@ use crate::github_providers::{GitHubProviderFactory, SystemGitHubProviderFactory
 use crate::github_worker::worker::DeliveryWorker;
 use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
+use crate::model_gateway::composition::ModelGateway;
 use crate::preview_seed::service::PreviewSeeder;
 use crate::upload::UploadHandler;
 use crate::worker_intervals::WorkerIntervals;
@@ -89,6 +90,7 @@ pub(crate) struct ApiApplication {
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
+    pub(crate) model_gateway: Option<Arc<ModelGateway>>,
     pub(crate) intervals: WorkerIntervals,
 }
 

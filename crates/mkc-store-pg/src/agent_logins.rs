@@ -7,7 +7,7 @@ use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{
     AgentLogin, AgentLoginKind, AgentLoginOwner, AgentLoginRefusal, AgentLoginWrite, AgentLogins,
-    TurnLoginCandidates,
+    StoredAgentLogin, TurnLoginCandidates,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
@@ -22,6 +22,37 @@ enum InvalidRecord {
 }
 
 impl AgentLogins for PgQueries<'_> {
+    fn agent_login_by_id(&mut self, id: Uuid) -> Result<Option<StoredAgentLogin>> {
+        agent_logins::table
+            .find(id)
+            .select((
+                agent_logins::id,
+                agent_logins::subject_kind,
+                agent_logins::subject_id,
+                agent_logins::agent,
+                agent_logins::kind,
+                agent_logins::secret_key_id,
+                agent_logins::secret,
+            ))
+            .first::<(Uuid, String, Uuid, String, String, String, Vec<u8>)>(self.connection)
+            .optional()
+            .context("read stored agent login")?
+            .map(
+                |(id, owner_kind, owner_id, agent, kind, secret_key_id, secret)| {
+                    stored_login(
+                        id,
+                        &owner_kind,
+                        owner_id,
+                        &agent,
+                        &kind,
+                        secret_key_id,
+                        secret,
+                    )
+                },
+            )
+            .transpose()
+    }
+
     fn agent_login(
         &mut self,
         owner: AgentLoginOwner,
@@ -138,4 +169,34 @@ fn metadata(id: Uuid, kind: &str, refused: bool) -> Result<AgentLogin> {
     let kind =
         AgentLoginKind::parse(kind).ok_or_else(|| Error::internal(InvalidRecord::Metadata))?;
     Ok(AgentLogin { id, kind, refused })
+}
+
+fn stored_login(
+    id: Uuid,
+    owner_kind: &str,
+    owner_id: Uuid,
+    agent: &str,
+    kind: &str,
+    secret_key_id: String,
+    secret: Vec<u8>,
+) -> Result<StoredAgentLogin> {
+    let owner = match owner_kind {
+        "user" => AgentLoginOwner::User(owner_id.into()),
+        "organization" => AgentLoginOwner::Organization(owner_id.into()),
+        _ => return Err(Error::internal(InvalidRecord::Metadata)),
+    };
+    let agent = match agent {
+        "claude" => SessionAgent::Claude,
+        _ => return Err(Error::internal(InvalidRecord::Metadata)),
+    };
+    let kind =
+        AgentLoginKind::parse(kind).ok_or_else(|| Error::internal(InvalidRecord::Metadata))?;
+    Ok(StoredAgentLogin {
+        id,
+        owner,
+        agent,
+        kind,
+        secret_key_id,
+        secret,
+    })
 }

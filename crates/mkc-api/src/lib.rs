@@ -43,6 +43,7 @@ mod input;
 mod live;
 pub mod live_clock;
 pub mod maintenance;
+mod model_gateway;
 mod operation;
 mod operation_policy;
 mod pagination;
