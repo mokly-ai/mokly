@@ -2,11 +2,13 @@
  * The canvas selection of a screen's or a component's workspace. In
  * Inspect, a click on a frame selects the innermost instance under the
  * pointer, unless the click follows a link, and a host pick takes the click
- * in either tab. The empty canvas and Escape clear the selection. A route's
- * instance and a variant set's routed saved variant select on arrival. Each
- * frame's session tells the selection when the frame's document is replaced
- * or the instance leaves its ready usage. The workspace holds the state, so
- * the compact layout can show a variant set's selected frame alone.
+ * in either tab. The empty canvas clears the selection, and Escape steps it
+ * up one level. Each new instance selection takes the first copy of its key.
+ * A route's instance and a variant set's routed saved variant select on
+ * arrival. Each frame's session tells the selection when the frame's
+ * document is replaced or the instance leaves its ready usage. The workspace
+ * holds the state, so the compact layout can show a variant set's selected
+ * frame alone.
  */
 
 import {
@@ -20,6 +22,7 @@ import {
 } from "react";
 
 import { useCanvasEscape } from "./canvas_escape.js";
+import { escapeAction } from "./canvas_escape_step.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import {
   canvasSelectionReducer,
@@ -39,6 +42,7 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
+import { firstCopy, readyRanges } from "./instance_copies.js";
 import { useShellStore } from "./store_context.js";
 
 /** The canvas selection, and how a reader changes it. */
@@ -51,7 +55,10 @@ export interface WorkspaceCanvasSelection {
   reveal(): void;
   /** Select a frame of a variant set. */
   selectFrame(frame: string): void;
-  /** Select an instance on a frame; `reveal` scrolls Inspect to Selection. */
+  /**
+   * Select an instance on a frame, with the first copy of its key; `reveal`
+   * scrolls Inspect to Selection.
+   */
   selectInstance(frame: string, key: string, reveal: boolean): void;
 }
 
@@ -192,16 +199,24 @@ export function useCanvasSelection({
       dispatch({
         type: "select",
         generation: session.generation,
-        selected: { kind: "instance", frame, key: event.key },
+        selected: {
+          kind: "instance",
+          frame,
+          key: event.key,
+          copy: firstCopy(readyRanges(session.usage), event.key),
+        },
         reveal: true,
       });
     });
   }, [registry]);
 
-  // Escape clears the selection under the canvas's Escape rule.
+  // Escape steps the selection up under the canvas's Escape rule.
   useCanvasEscape(() => {
-    if (latest.current.selecting() && latest.current.state.selected)
-      dispatch({ type: "clear" });
+    const { selecting, sessions, state } = latest.current;
+    if (!selecting() || !state.selected) return;
+    const session = sessions.get(state.selected.frame);
+    const elements = session && registry?.elements.getState(session);
+    dispatch(escapeAction(state, session, elements));
   });
 
   return useMemo(
@@ -221,7 +236,12 @@ export function useCanvasSelection({
         dispatch({
           type: "select",
           generation: sessions.get(frame)?.generation,
-          selected: { kind: "instance", frame, key },
+          selected: {
+            kind: "instance",
+            frame,
+            key,
+            copy: firstCopy(readyRanges(sessions.get(frame)?.usage), key),
+          },
           reveal,
         }),
     }),

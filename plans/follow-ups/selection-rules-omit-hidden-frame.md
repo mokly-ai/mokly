@@ -93,11 +93,14 @@
     selection names the frame's map. Milestone 7 of
     `plans/element-inspection.md` built E and deleted that item. This item
     adds a rule to that paragraph. Neither answer depends on the other.
-  - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
-    the same reducer. Under Cal's answer D of 2026-12-04 to that item, the
-    selection of `packages/viewer/src/shell/canvas_selection.ts` keeps a
-    chosen copy beside the instance key. The clear that A here states also
-    clears that copy. Neither answer depends on the other.
+  - [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md),
+    deleted on 2026-12-08: the same reducer. That item asked whether a
+    selection in Inspect points at the instance or at one copy, when one
+    instance renders in several places. Cal chose its option D on 2026-12-04,
+    and the canvas selection now keeps the chosen copy of an instance beside
+    its key. The selection of `packages/viewer/src/shell/canvas_selection.ts`
+    holds that copy. The clear that A here states also clears that copy.
+    Neither answer depends on the other.
 - **Recommendation:** A. It states what the product already does, so that the
   pages, the product, and the mockups agree.
 - **Action:** ask the user, because A adds a requirement for a behaviour at

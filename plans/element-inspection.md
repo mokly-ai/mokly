@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles `plans/follow-ups/instance-copies-share-one-outline.md` under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -2091,7 +2091,7 @@ the five questions that the answers left open with design calls on
   [the item `region-placement-repeats-region-order.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/region-placement-repeats-region-order.md), the table holds
   no third value, the placement among the regions with the same key. The
   alignment counts that placement from region order. Under his answer B of the
-  same day to `plans/follow-ups/layers-region-without-elements.md`, each region
+  same day to [`layers-region-without-elements.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-region-without-elements.md), each region
   that holds no element also records its place. The place is its parent
   element and its position among the children of that parent. Milestone 25
   builds both in one change of the map format.
@@ -2473,9 +2473,9 @@ pending state of element details. They stand in the design section "Browse
 and Inspect", in its parts "Highlight components" and "The Layers tree".
 
 - The outline of a selected instance with copies follows option B of
-  `plans/follow-ups/instance-copies-share-one-outline.md`, without the wire
+  [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md), without the wire
   change of that option. On 2026-12-04 Cal chose option D of
-  `plans/follow-ups/layers-instance-copies-selection.md`. The selection keeps
+  [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md). The selection keeps
   the chosen copy beside the instance key. The marked row, the opened path,
   the outlines, the scroll, and Escape use that copy. So the outline and the
   size tag use the boxes of the chosen copy's range. A selected copy shows no
@@ -2508,7 +2508,7 @@ in `.context/element-inspection/m27/`.
 - Before the frame's runtime check passes, a row of the Layers tree gives the
   first copy of an instance, as a component click in that state does. The
   chosen copy is Cal's answer D of 2026-12-04 to
-  `plans/follow-ups/layers-instance-copies-selection.md`. Reason: before the
+  [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md). Reason: before the
   check passes, a frame can scroll to a later copy only through an element
   request, and it can make none. Rejected: the row's own copy with a scroll
   that waits for the check, and no row for a later copy while element details
@@ -2526,7 +2526,7 @@ in `.context/element-inspection/m27/`.
   `docs/protocol/mokly-viewer-instance-copies.md` states the rule, and
   Milestone 21 builds it.
   - Note of 2026-12-04: under Cal's answer B of that day to item 142,
-    `plans/follow-ups/route-copy-differs-from-scrolled-range.md`, and the
+    [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md), and the
     call on the copy of a route below, a route no longer takes the first copy
     always. It takes the first copy that shows a box after the selection,
     else the first copy, as the section "Chosen Copy" of
@@ -2543,7 +2543,7 @@ consequence of a recorded rule. The protocol pages state the first five.
   names no element before a passed check.
 - A row and a click on a frame without element details take the first copy.
   Reason: Cal's answer D of 2026-12-04 to
-  `plans/follow-ups/layers-instance-copies-selection.md` gives the first copy
+  [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md) gives the first copy
   to "a frame without element details", and such a frame cannot scroll to a
   later copy.
 - An Escape from an element gives the copy that holds the element. Reason: a
@@ -2581,10 +2581,10 @@ protocol pages state them.
   shows the copy that a click there would give. A row of a later copy that
   holds no element scrolls to the element beside its recorded place, else
   to the parent element of that place. No frame message changes. This is
-  option D of `plans/follow-ups/text-only-copies-lack-a-target.md`. Reason:
+  option D of [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md). Reason:
   it names the exact copy where the data can, keeps the row rule of Cal's
   answer D of 2026-12-04 to
-  `plans/follow-ups/layers-instance-copies-selection.md`, and keeps the
+  [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md), and keeps the
   version 6 messages. Rejected: the first copy for every such click, with a
   row that leaves the page still (A) or scrolls near the copy (B), a hit
   range in the frame's click event with a scroll to a range (C), a row that
@@ -2624,7 +2624,7 @@ settles a detail of an answer of Cal of that day, and the protocol pages state
 both.
 
 - The copy of a route and of a host call, under Cal's answer B of 2026-12-04
-  to `plans/follow-ups/route-copy-differs-from-scrolled-range.md`. A route
+  to [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md). A route
   selects its instance with no scroll of the frame's page, as today. Its
   chosen copy is the first copy whose range shows a box in the frame's first
   list of instance boundaries after the selection, else the first copy. Until
@@ -3728,7 +3728,7 @@ also checks a frame whose page changed while no check was due.
       the code.
       Branch: `calummoore/element-inspection-element-selection-m7-310o`.
 - [x] Apply option B of item 130,
-      `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, in
+      [`plans/follow-ups/page-change-after-check-stops-element-clicks.md`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), in
       the viewer. Run the runtime check of a frame again after each
       `geometry` event of that frame while it shows in Inspect. Until a check
       passes again, the frame is a frame without element details, and
@@ -5114,7 +5114,7 @@ answers of 2026-12-04 to items 125, 126, 127, and 142, and the Layers part of
 his answer to item 130, in the viewer's model. It builds four design calls of
 2026-12-04 too. The call on the outline of a copy changes only the boxes that
 the viewer gives the canvas selection. Call 2 of the orchestrator of this
-plan, option D of `plans/follow-ups/text-only-copies-lack-a-target.md`, gives
+plan, option D of [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md), gives
 the copy of a click when no copy holds the clicked element. The label call
 keeps the copy at whose box a clicked highlight label stands. The route call
 of the orchestrator of Milestone 27 gives a route the copy that shows after
@@ -5143,7 +5143,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       component and the unavailable line of a frame that holds no page
       (design calls of 2026-12-03 in "The Layers tree").
 - [ ] Apply option B of item 125,
-      `plans/follow-ups/layers-region-without-elements.md`. The row of a region
+      [`layers-region-without-elements.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-region-without-elements.md). The row of a region
       that holds no element stands at the place that the map of Milestone 25
       records for it. Such a region is, for example, an instance that renders
       nothing or only text, or a slot that holds only text. The place is the
@@ -5153,7 +5153,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       as the section "Rows" of `docs/protocol/mokly-viewer-layers.md` says.
       Delete the item, and fix the links to it.
 - [ ] Apply option D of item 126,
-      `plans/follow-ups/layers-instance-copies-selection.md`. When one instance
+      [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md). When one instance
       renders in several places, the selection keeps the instance key and
       keeps the chosen copy beside it.
   - [ ] A row gives its copy. A canvas click gives the copy that holds the
@@ -5169,7 +5169,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         Escape use that copy. Props, Used by, and the host events keep the
         key. No frame message changes.
   - [ ] Apply the design call of 2026-12-04 on option D of
-        `plans/follow-ups/text-only-copies-lack-a-target.md` in "Design calls
+        [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md) in "Design calls
         of Milestone 27". When no copy holds the clicked element, a click
         gives the first copy that lies directly in that element: a copy whose
         nearest enclosing element is that element. The parents of the map
@@ -5197,8 +5197,8 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         variant set, has a test, at
         `packages/viewer/tests/canvas_selection.test.ts:77-89`.
   - [ ] Delete the item,
-        `plans/follow-ups/instance-copies-share-one-outline.md`, and
-        `plans/follow-ups/text-only-copies-lack-a-target.md`, and fix the
+        [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md), and
+        [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md), and fix the
         links to them.
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. The model gives the
@@ -5214,7 +5214,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       stay (design calls of 2026-12-04 in "The Layers tree"). Milestone 19
       shows it in the head and deletes the item.
 - [ ] Apply option B of item 130,
-      `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, in
+      [`page-change-after-check-stops-element-clicks.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), in
       the Layers model. Milestone 7 runs the runtime check again after each
       `geometry` event of a frame that shows in Inspect. When that check
       fails, such as after a page script adds an element, the frame is a frame
@@ -5228,7 +5228,7 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         one, and a later check that passes.
   - [ ] Delete the item, and fix the links to it.
 - [ ] Apply option B of item 142,
-      `plans/follow-ups/route-copy-differs-from-scrolled-range.md`, under the
+      [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md), under the
       call on the copy of a route of the orchestrator of Milestone 27 of
       2026-12-04 in "Design calls of Milestone 27". A route selects its
       instance with no scroll of the frame's page, and its chosen copy is the
@@ -5491,7 +5491,7 @@ answers of 2026-12-04 to items 130, 137 to 142, 144, and 145.
         section "Inspect State", name the propagation too.
         Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [x] Apply option D of item 126,
-      `plans/follow-ups/layers-instance-copies-selection.md`. State that the
+      [`plans/follow-ups/layers-instance-copies-selection.md`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md). State that the
       selection keeps the chosen copy beside the instance key. The pages are
       `docs/protocol/mokly-viewer-layers.md`, sections "Rows" and "Pointer And
       Keys", and `docs/protocol/mokly-viewer-selection-canvas.md`. The status
@@ -5616,7 +5616,7 @@ answers of 2026-12-04 to items 130, 137 to 142, 144, and 145.
         explorer.
         Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [x] Apply option B of item 125,
-      `plans/follow-ups/layers-region-without-elements.md`. In
+      [`plans/follow-ups/layers-region-without-elements.md`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-region-without-elements.md). In
       `docs/protocol/mokly-viewer-layers.md`, section "Rows", state the place
       of the row of a region that holds no element. Such a region is an
       instance that renders nothing, or a slot that holds only text. The row
@@ -5844,7 +5844,7 @@ references page, and the comparison tree page with its code.
       Regenerate the TypeScript types with `cargo xtask generate-types`.
       Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
 - [x] Apply option B of item 125,
-      `plans/follow-ups/layers-region-without-elements.md`. For each region
+      [`plans/follow-ups/layers-region-without-elements.md`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-region-without-elements.md). For each region
       that holds no element, the map records its parent element and its
       position among the children of that parent. A region whose own content
       is only nested regions with elements needs no record.

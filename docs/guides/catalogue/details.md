@@ -45,9 +45,10 @@ innermost component under the pointer. The canvas outlines it with handles
 and tags for its component and its size. Selection then lists the props and
 slots that it received, its size and box model, and its component's source
 file, and its component chip opens the component's page. Selecting an
-instance under Components does the same. Click the empty canvas, or press
-Escape, to clear the selection. A click that follows a link selects nothing,
-and so does a click while Changes is the selected tab.
+instance under Components does the same. Click the empty canvas to clear the
+selection. Press Escape to select the component that holds the selected one,
+or to clear the selection when no component holds it. A click that follows a
+link selects nothing, and so does a click while Changes is the selected tab.
 
 ## Stylesheet evidence
 

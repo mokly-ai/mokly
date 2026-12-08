@@ -722,12 +722,27 @@ selection under the
 [selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md):
 in Inspect, a click on a frame selects the innermost instance under the
 pointer, a click that follows a link selects nothing, a host pick takes the
-click in either tab, and the empty canvas and Escape clear the selection.
-Escape acts on the whole document of a standalone shell and only on an
-embedded root, and Highlight components and a host pick take it first. An
-Escape that a canvas frame's document forwards arrives as the
-`mokly-shell-key` event of `canvas_input.ts` on the same target, and it clears
-the selection under the same rule. A
+click in either tab, and the empty canvas clears the selection. Escape steps
+the selection up one level under the
+[Escape rule](../../../../docs/protocol/mokly-viewer-element-selection.md#escape-and-hover),
+which the pure rule of `canvas_escape_step.ts` decides. From an element, it
+selects the holding component when the element is a top element of that
+component's region, and otherwise the parent element. From an instance, it
+selects the component that holds the chosen copy. From a frame, an outermost
+instance, or an entry's child of `body`, it clears the selection. Escape acts
+on the whole document of a standalone shell and only on an embedded root, and
+Highlight components and a host pick take it first. An Escape that a canvas
+frame's document forwards arrives as the `mokly-shell-key` event of
+`canvas_input.ts` on the same target, and it steps the selection up under the
+same rule. `holding_component.ts` gives the holding component of an element
+or of a copy: the innermost instance range around its region, through slot
+ranges, up to the root range. An instance selection keeps the chosen copy
+beside its key, as the range id `r-n` of one copy, under the
+[instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
+`instance_copies.ts` lists the copies of each key. Each way of selecting an
+instance takes the first copy of its key, and an Escape takes the copy that
+holds the instance or the element that it steps up from. A ready usage that
+no longer gives the chosen copy to the key gives the first copy. A
 frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. An element selection stays while the viewer
 checks the same document again with ready usage. It clears if the frame settles
@@ -735,14 +750,14 @@ without element details or the checked map lacks the selected number. Loss of
 ready usage also clears it. A variant set keeps the
 frame selected when its instance or element selection clears. The pure rule
 in `canvas_click_selection.ts` uses the map's owner region and the usage
-range parents to decide whether a click would select a component or an
-element. A request to show the selection is an
-event: each explicit choice and each route's instance counts once, and
-Inspect scrolls to its Selection section at each count, so a usage revision
-never opens or scrolls it. `workspace_picks.ts` joins the selection to the
-canvas: in the compact layout a variant set's selected frame is the picked
-frame, which follows the selection's scheme, and a pick of another row
-opens that row's entry. `root_context.tsx` shares the root ref, drag
+range parents, through `holding_component.ts`, to decide whether a click
+would select a component or an element. A request to show the selection is an
+event: each explicit choice, each Escape step, and each route's instance
+counts once, and Inspect scrolls to its Selection section at each count, so a
+usage revision never opens or scrolls it. `workspace_picks.ts` joins the
+selection to the canvas: in the compact layout a variant set's selected frame
+is the picked frame, which follows the selection's scheme, and a pick of
+another row opens that row's entry. `root_context.tsx` shares the root ref, drag
 state, focus targets, host slots, the dock's controls, named scroll regions,
 and the shown canvas. Containers use package refs for focus
 and measurement. `focus_after.ts` moves focus after a recovery action of the
@@ -790,6 +805,21 @@ When a registry session ends, its element controller publishes the unavailable
 state and cancels its checks before registry consumers refresh their selection,
 markers, highlights and picks. A later session starts with the shared map cache
 and its own first runtime check.
+`layers_model.ts` builds the model of one frame's
+[Layers tree](../../../../docs/protocol/mokly-viewer-layers.md) from the frame's
+usage and its element state, which `frameLayersSources` reads from a registry
+session. The model gives the head's usage line and element-details line as
+states, not copy. While the usage is ready, its tree holds the element,
+component, and slot rows of a frame with element details, which
+`layers_element_links.ts` links, or the component rows alone, which
+`layers_links.ts` links. The links are typed arrays that one pass over the
+map fills in page order. `layers_rows.ts` names each row, gives the path of a
+canvas selection, and lists the rows under open rows, at a cost that follows
+the number of rows that show. `layers_open_rows.ts` holds the rows that the
+reader or a selection opened or closed on one canvas frame, by row id, so they
+stay when the element rows join or leave the tree and across a new document of
+that frame. Another frame starts at the default depth. No container draws the
+tree yet.
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
@@ -1057,6 +1087,8 @@ frame adapter.
 
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, interaction preparation, and pick checks.
+- [`layers_model.ts`](./layers_model.ts) gives the Layers tree of one frame's
+  page: the head's states, the rows, and the inputs of a registry session.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their
