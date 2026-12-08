@@ -88,7 +88,7 @@ Decision 502 is my design call of 2026-12-05 under decision 181 C, which Cal
 can reverse.
 Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
-Decision 1100 of Milestone 8 waits for Cal's answer.
+Cal answered decision 1100 of Milestone 8 on 2026-12-08.
 
 ### 1. How the agent runs in every place: G
 
@@ -1523,7 +1523,9 @@ Decided 2026-12-06, Cal: **D**.
 Not chosen: **A**, keep the process. **B**, only the parallel start. **C**,
 B and one review round, with no answers in one pass.
 
-### 1100. No operator alert when Mokly keys fail
+### 1100. No operator alert when Mokly keys fail: A
+
+Decided 2026-12-08, Cal: **A**. The login store logs an error with a fixed text for each refusal report of a Mokly key, and a log-based alert policy in Terraform notifies the operators, as for a stopped overage report. A billing failure needs no alert of Mokly, because Anthropic's billing emails reach Cal, and the runbook of the Mokly keys says so. Not chosen: B to I, as below, and two options added on 2026-12-08 after the item was asked: J, a job that reads Anthropic's API key list with an Admin API key and alerts on a key that is not active or expires soon, and K, J plus a check of Anthropic's usage report against the turns on Mokly credits. The item as it was asked follows.
 
 Asked 2026-12-06 by Milestone 8, whose TODO asks for this choice as a
 decision. The options check of that day rewrote the root question, added
@@ -1893,6 +1895,11 @@ I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
   login a new ID at each replace. The agent-runner docs state the rule.
 - **203 D, 208 D, 210 D, 211 D, 212 D, 213 A**: the plan `mokly-connect`
   records them.
+
+### Answers of 2026-12-08 recorded in other places
+
+- **473 A and 474 C** (follow-up items of the plan `mokly-connect`):
+  Milestone 45 records and builds them.
 
 ### Decisions in Firna-AI/agent-runner
 
@@ -3229,9 +3236,11 @@ Depends on: 3, 4, 6
 - [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
       pool and its overage limit are spent. Add Mokly's own keys, the hidden
       logins of Mokly credits, in the same change, with the operator's step
-      that puts a new Mokly key in place and the answer to decision 1100.
-      Milestone 19 merged on 2026-12-08 (#765), so this TODO now waits
-      only for the answer to decision 1100.
+      that puts a new Mokly key in place, and decision 1100 A: the login
+      store logs an error with a fixed text for each refusal report of a
+      Mokly key, and a log-based alert policy in Terraform notifies the
+      operators. The runbook says that Anthropic's billing emails cover a
+      billing failure.
 - [x] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
       use one copy of `runner-protocol`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Propose, as a decision, how an operator learns that Anthropic refused
@@ -4086,6 +4095,54 @@ either yet. `agent-usage.md` ("Where Readers See It") gives the copy.
 
 The report and the screenshots are in `.context/agents-panel/m43-m20/`, with
 the report in `reports/m43.md` and the pictures under `m43/`.
+
+## Milestone 45: A GitHub token for each turn
+
+Depends on: 32
+
+Cal answered two follow-up items of the plan `mokly-connect` on 2026-12-08:
+
+- **473 A:** the sessions of several members keep sharing the sandbox of
+  their branch, as in Conductive (its decision 121). The docs state the
+  risk: while a turn runs, code of another session in the same sandbox can
+  use the turn token and the GitHub token of that turn.
+- **474 C:** each turn gets a GitHub token of its own, scoped to the
+  repository of the branch, and the API revokes it when the turn ends. The
+  member's user token never enters a sandbox. The API makes the token with
+  GitHub's `POST /applications/{client_id}/token/scoped` from the user
+  token of the turn's starter, with the permissions `contents: write`,
+  `pull_requests: write` and `metadata: read`, and revokes it with
+  `DELETE /applications/{client_id}/token`. Both calls use the client ID
+  and the client secret of the App.
+
+GitHub's docs do not give three facts that 474 C depends on: the lifetime of
+a scoped token, whether its revoke leaves the user token working, and
+whether a refresh of the user token ends a scoped token in a running turn.
+GitHub cannot scope a token to one branch, so during the turn a copied
+token can push to each branch of the repository that the member can push
+to.
+
+- [ ] State 473 A and 474 C in the section "Agent Branches" of
+      `docs/protocol/cloud/github-app-requests.md`, and in each other page
+      that describes the Git credential route, with a status line that
+      links this milestone. Say that work outside the repository of the
+      branch, such as a private Git dependency from another repository,
+      gets no token, and that branch protection of the default branch is
+      the guard against a push to it.
+- [ ] Test the three facts against a real GitHub App, with the client
+      secret of a test App that Cal grants. If a refresh of the user token
+      ends a scoped token, and a new scoped token at the next Git request
+      does not cover it, ask Cal: option E of item 474, an installation
+      token for each turn, reverses part of decision 180.
+- [ ] Give each turn a scoped token at its first Git request, keep it for
+      the turn, and revoke it when the turn ends. A failed revoke is
+      retried and logged, and the token then lives to its own expiry.
+      Whether the Mokly login store or the Git route of agent-runner makes
+      the token is a design call. A change in agent-runner needs its own
+      pull request there and a new pin.
+- [ ] Test that no sandbox receives a user token, that the Git credential
+      route answers only the scoped token of a running turn, and that the
+      end of a turn revokes it.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
