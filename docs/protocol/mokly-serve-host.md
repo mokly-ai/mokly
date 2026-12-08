@@ -1,5 +1,7 @@
 # Serve Host Origin
 
+Status: The refusal of a host that holds `;` or `,` is not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds it.
+
 `mokly serve --host-origin {origin}` lets one host page on another origin use
 the serve. The host page reads the catalogue, follows live updates, frames
 the documents, inspects them through the
@@ -45,6 +47,7 @@ these rules holds:
 - The [URL parser](https://url.spec.whatwg.org/#concept-url-parser) of the
   WHATWG URL Standard accepts it, and its host is not empty.
 - Its scheme is not `file`, in any letter case.
+- Its parsed host is not `*`, and holds no `*`, `;` or `,`.
 
 The scheme can be any other scheme. The opaque origin `null` and a `file:`
 origin are not host origins, as the
@@ -52,10 +55,12 @@ origin are not host origins, as the
 says.
 
 Serve admits exactly one host origin. A second `--host-origin` fails with
-`cli-invalid`. A value that is not a valid host origin, or whose host is `*`
-or holds `*`, fails with `cli-invalid` before Serve listens, as other invalid
-Serve arguments do, under the
-[terminal error contract](./mokly-terminal-errors.md).
+`cli-invalid`. A value that is not a valid host origin fails with
+`cli-invalid` before Serve listens, as other invalid Serve arguments do, under
+the [terminal error contract](./mokly-terminal-errors.md). Decision: Serve
+refuses `*`, `;` and `,` in the host, because Serve writes the host origin into
+`frame-ancestors`, where `*` is a wildcard and `;` and `,` end the source list.
+Such a host would let other origins frame the pages.
 
 Serve replaces the value with the serialized origin that the URL parser
 gives, such as `https://app.example` for `HTTPS://App.Example:443`. The host

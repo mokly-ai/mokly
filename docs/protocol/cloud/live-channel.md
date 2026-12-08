@@ -21,8 +21,7 @@ scheme. A successful upgrade answers 101 Switching Protocols. The route is an
 operation of the [OpenAPI document](../../api/openapi.json), as
 [Contract source](./rest-api.md#contract-source) requires of every route, and
 it requires the session. The `/v1/live/` prefix keeps every socket under one
-path, so that the deployment can give sockets a longer idle timeout than REST
-requests.
+path, so the deployment can give sockets a longer idle timeout than requests.
 
 ## Authentication And Access
 

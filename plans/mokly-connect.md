@@ -8,8 +8,9 @@ Mokly's own E2B sandboxes only, with Claude only. The parts that only
 members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
-design calls under agents-panel decision 181 C. Decisions 214, 215 and 216 are open. Whether
-Futex and Firna are one owner stays a fact for Cal under 204.
+design calls under agents-panel decision 181 C. Cal answered decision 214 on
+2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
+Whether Futex and Firna are one owner stays a fact for Cal under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -891,7 +892,13 @@ as it was asked follows.
 - **Action:** ask the user, because A adds a new rejection, which decision
   181 C of the agents-panel plan leaves to Cal.
 
-### 214. No access to the preview database and pods (open)
+### 214. No access to the preview database and pods: A
+
+Decided 2026-12-07, Cal: **A**. He pre-approved the secret
+`gcloud_mokly_writer` for the Milestone 12 workspace and asked whether it was
+enough for the test. It was: its service account had each right of A in
+`mkc-preview-pr-750`, and the proof ran the same day. The item as it was asked
+follows.
 
 - **Severity:** High. **Effort:** Small.
 - **Source:** Implementation, item 480 of Milestone 12.
@@ -937,7 +944,16 @@ as it was asked follows.
 - **Action:** ask the user, because only Cal can grant a cluster credential
   or drop part of a milestone check.
 
-### 215. The link accepts a host origin that Serve refuses (open)
+### 215. The link accepts a host origin that Serve refuses: C
+
+Decided 2026-12-08, Cal. **C**: one host origin rule in a crate that `mokly-link` and
+`mokly-server` both use. The link check of the exchange answer and Serve's
+`--host-origin` check call it, so a `hostOrigin` that Serve refuses is a
+refusal of the exchange, and `connect` ends with `connect-refused`. The rule
+holds the checks of decisions 210 D and 216 B. Not chosen: A (copy Serve's
+rule into the link check), B (`connect` runs Serve's parser before it starts
+Serve). Cal asked why Serve refuses a `*` host; the answer is under 216. The
+item as it was asked follows.
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
 - **Source:** Implementation, item 450 of the 210 D and 211 D branch.
@@ -962,7 +978,18 @@ as it was asked follows.
 - **Action:** ask the user, because each option adds a refusal, which
   decision 181 C of the agents-panel plan leaves to Cal.
 
-### 216. A `;` or `,` host splits the framing policy (open)
+### 216. A `;` or `,` host splits the framing policy: B
+
+Decided 2026-12-08, Cal. **B**: a host origin whose host holds `;` or `,` is invalid, as a host
+that is `*` or holds `*` is; Serve refuses it with `cli-invalid`, and by 215 C
+the link check refuses it too. Not chosen: A (no change), C (refuse each host
+that is not a valid CSP host source, the wider fix), D and E (leave the value
+out of the framing policy). Why the rule refuses `*` (decision 210 D): Serve
+writes the host origin into `Access-Control-Allow-Origin` and into
+`frame-ancestors`. In a CSP source, `*` is a wildcard, so `https://*` would let
+every `https:` site frame Serve's pages and talk to the frame probe, while
+CORS, which compares exactly, would admit no site at all. One value must
+name one origin in both headers. The item as it was asked follows.
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Implementation, item 451 of the 210 D and 211 D branch.
@@ -987,6 +1014,39 @@ as it was asked follows.
   is the option with no refusal.
 - **Action:** ask the user, because B and C add a refusal and D and E change
   the framing rule.
+
+### 217. No check of the connect chart before production (open)
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation, item 481 of Milestone 12.
+- **Category:** Process.
+- **Location:** `.github/workflows/preview.yml:466-469`,
+  `infra/scripts/smoke.py` and `.github/workflows/deploy.yml:540-619`. The
+  full item is `plans/follow-ups/pr-preview-runs-main-chart.md`.
+- **Background:** A PR preview runs the pull request's images with the chart
+  of `main`, because the credentialed release trusts only `main`. So the
+  connect objects of the chart (the connect Service and its Ingress path,
+  the two connect NetworkPolicies, and the internal route on port 8090) first
+  run on `main-preview` after the merge. The smoke check there checks health,
+  sign-in and the app, but no connect route.
+- **Problem:** No environment proves the connect objects before production.
+- **Impact if no action:** A wrong connect object can reach production, and
+  the first branch sandbox of the agents panel meets the fault.
+- **Root question:** How does a change of the Helm chart, the connect objects
+  first, get proven on the shared cluster before production relies on it?
+- **Options:** A, a rule in `docs/ops/preview.md` and a manual post-merge
+  proof on `main-preview` for each chart change (Small). B, two smoke
+  requests: an unknown code gets 400 and a bad link token gets 401 (Medium).
+  C, after the `main-preview` smoke, probe the internal route of each API pod
+  on port 8090 from a catalogue pod (421) and an app pod (no answer)
+  (Medium). D, B and C (Medium). E, an operator installs the chart into a
+  scratch namespace before each merge with a chart change (Medium).
+- **Wider fix:** D.
+- **Recommendation:** D. Three cheap requests make the existing gate cover
+  the link and the internal route for every later change. A fits if no new
+  gate is wanted before the agents panel uses the link.
+- **Action:** ask the user, because B, C and D add checks to the gate before
+  production.
 
 ## Design
 
@@ -2111,9 +2171,12 @@ Depends on: 5, 6, 8, 9, 14
       a screen through the internal route, and see the runner `hello` at a
       test handler.
       Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
-- [ ] Run the same proof against a preview environment from an E2B sandbox,
-      through the connect Service. Record the outward address of several
-      sandboxes, for the risk of the exchange rate window.
+- [x] Run the same proof against a preview environment from an E2B sandbox.
+      Record the outward address of several sandboxes, for the risk of the
+      exchange rate window. The part through the connect Service moved to
+      the post-merge follow-up on 2026-12-07, because a PR preview runs the
+      chart of `main`.
+      Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
   - [x] Record the outward address of several E2B sandboxes. 13 sandboxes
         had 13 different addresses, also five that started together.
         Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
@@ -2127,10 +2190,12 @@ Depends on: 5, 6, 8, 9, 14
         `connect-code-invalid`, and a bad link token gets 401
         `connect-token-invalid`.
         Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
-  - [ ] Run the exchange, the online link, a screen request through the
+  - [x] Run the exchange, the online link, a screen request through the
         internal route, the replacement (4409) and a replica stop (1001)
-        against that preview. Waits for decision 214.
-- [ ] Save the evidence under `.context/mokly-connect/`.
+        against that preview. Decision 214 A gave the access.
+        Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
+- [x] Save the evidence under `.context/mokly-connect/`.
+      Branch: `calummoore/mokly-connect-m12-live-proof-7zol`.
 
 My calls of 2026-12-07 in the workspace of the live proof:
 
@@ -2162,10 +2227,36 @@ My calls of 2026-12-07 in the workspace of the live proof:
   #750. Reason: two pushes cancelled both such runs before they had jobs, as
   [the follow-up item](./follow-ups/preview-runs-cancel-privileged-deploy.md)
   records.
+- Under decision 214 A, each call that needs the cluster loads the service
+  account into a memory-only folder that the call deletes, and each command
+  names the namespace `mkc-preview-pr-750`. The proof tool creates the codes
+  through `ConnectService::create_code` over a port-forward to the preview
+  Postgres. Reason: the credential leaves no file behind, and no command can
+  reach another namespace.
+- The replica stop deletes the API pod, which sends `SIGTERM`. Reason:
+  decision 214 A names that right, and a rollout restart changes the
+  Deployment.
+- A screen request goes from inside the pod of the holding replica. Reason:
+  the NetworkPolicy admits only pods, and the preview binds the internal
+  route on loopback, as the next call says.
+- The proof through the connect Service moves to the post-merge follow-up.
+  Reason: the credentialed preview release checks out trusted `main`, so a
+  PR preview runs the PR's images with the chart of `main`. The preview of
+  #750 had none of the connect objects of the chart, so the link went
+  through the general API Ingress. The Service `api-connect` renders only in
+  Cloud SQL mode, so `main-preview` is the first environment that has it,
+  after the merge. The `plans` skill puts a smoke test that needs the merged
+  change in the post-merge section.
+  [The follow-up item](./follow-ups/pr-preview-runs-main-chart.md) records
+  the gap, and the wrong assumption of two earlier items.
+- One more short run with a third code measured the exit status after
+  `SIGTERM`. Reason: the wrapper of the E2B script recorded 143, the status
+  of its own interrupted `wait`, and its correction then measured 0.
 
 Evidence of the branch: `.context/mokly-connect/m12/` in its workspace, with
-the local proof in `main/README.md`, the E2B runs in `e2b/SUMMARY.md`, and the
-access needs of the preview proof in `step2-preview-runbook.md`.
+the local proof in `main/README.md`, the E2B runs in `e2b/SUMMARY.md`, the
+preview proof in `step2/README.md`, and the access needs of the preview proof
+in `step2-preview-runbook.md`.
 
 ## Milestone 13: Verification, commit, review, and pull request
 
@@ -2241,6 +2332,15 @@ them up.
 - [ ] After the npm release with `connect`, the session template of
       agents-panel Milestone 9 pins that release (D5), and a branch sandbox
       in production shows its live screens.
+- [ ] After the merge into `main`, run the preview proof of Milestone 12
+      against `main-preview`, the first environment that runs the connect
+      chart: from an E2B sandbox, an exchange with a code made through
+      `ConnectService::create_code`, the link through the connect Service and
+      its `/v1/connect/` path, the link online in `connect_links`, a screen
+      request sent from one API pod to the replica that holds the link on
+      port 8090, 4409 on a second exchange, and 1001 on a replica stop. It
+      needs a cluster identity with access to `main-preview` and its Cloud
+      SQL database.
 
 ## Milestone 14: Serve admits a host origin
 
@@ -2332,3 +2432,11 @@ smoke test of a host page on another origin.
       1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
       with it.
       Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.
+- [ ] Decisions 215 C and 216 B: move the host origin rule of
+      `crates/mokly-server/src/host_origin.rs` into a crate that both
+      `mokly-link` and `mokly-server` use, add the refusal of a host that
+      holds `;` or `,`, and make the link check of the exchange answer
+      (`crates/mokly-link/src/wire/exchange/answer.rs`) use the same rule.
+      Close `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`
+      and `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`
+      with it.
