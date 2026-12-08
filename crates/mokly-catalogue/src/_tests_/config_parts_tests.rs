@@ -7,12 +7,9 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::config::{ConfigLoader, Loader};
-use crate::config_parts::PartConfig;
-use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
 use crate::config_validation::parse;
 use crate::diagnostic::Code;
 use crate::error::CatalogueError;
-use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
 /// Each case drops the first field of the case before. The fields of each
 /// case run against the documented order, so the order of the message cannot
@@ -123,87 +120,6 @@ fn repeated_resolved_root_directory_across_parts_fails_with_the_part_setting() {
     assert_eq!(
         issue.message,
         "parts[1].roots[0].dir: duplicate directory specs"
-    );
-}
-
-#[test]
-fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
-    let root = |dir: &str| RootConfig {
-        dir: dir.into(),
-        files: None,
-        path: None,
-        transparent: None,
-    };
-    let part = |dir: &str, roots: Vec<RootConfig>, storybook: Option<&str>| PartConfig {
-        dir: Some(dir.into()),
-        roots: Some(roots),
-        renderer: None,
-        postcss: None,
-        stylesheets: None,
-        storybook: storybook.map(|folder| StorybookConfig::Folder(folder.into())),
-    };
-    let stories = root("");
-    let specs = root("specs");
-    let mut config = ResolvedConfig {
-        input: Config {
-            parts: Some(vec![
-                part("ui", vec![stories.clone()], Some(".storybook")),
-                part("docs", vec![specs.clone()], None),
-            ]),
-            ..Default::default()
-        },
-        file: "/repo/mokly.config.json".into(),
-        repo_root: "/repo".into(),
-        modules: Default::default(),
-        authored_inputs: Vec::new(),
-        roots: vec![
-            ResolvedRoot {
-                input: stories,
-                directory: "/repo/ui/.storybook".into(),
-                identity: "/repo/ui/.storybook".into(),
-                storybook: Default::default(),
-            },
-            ResolvedRoot {
-                input: specs,
-                directory: "/repo/docs/specs".into(),
-                identity: "/repo/docs/specs".into(),
-                storybook: Default::default(),
-            },
-        ],
-    };
-    let tree = Unimock::new(
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, path| {
-                Ok(Some(Node {
-                    identity: path.into(),
-                    kind: FileKind::Directory,
-                    lexical_kind: FileKind::Directory,
-                }))
-            }),
-    );
-    let reader = Unimock::new(
-        StorybookReaderMock::read
-            .some_call(matching!(_))
-            .returns(Ok(StorybookStories {
-                main: "ui/.storybook/main.ts".into(),
-                entries: ["ui/buttons", "ui/forms"]
-                    .map(|directory| StorybookEntry {
-                        directory: directory.into(),
-                        files: "*.stories.tsx".into(),
-                        ..Default::default()
-                    })
-                    .into(),
-                inputs: Default::default(),
-                dependency_directories: Vec::new(),
-            })),
-    );
-    storybook_roots::expand(&mut config, &tree, &reader).unwrap();
-    assert_eq!(
-        (0..config.roots.len())
-            .map(|index| config.part_index_for_root(index))
-            .collect::<Vec<_>>(),
-        [0, 0, 1]
     );
 }
 
