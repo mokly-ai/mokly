@@ -1,6 +1,6 @@
 # Agent Sessions: Names And Tabs
 
-Status: The API proposes branch names and stores the hidden tabs, but no session has a title yet, the app has no New branch dialog, and the app shows no tab row. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the New branch dialog with its read of the proposed name, and the tab row with its × and its session history, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the session titles.
+Status: The API proposes branch names, names each session and stores the hidden tabs, but the app has no New branch dialog and shows no tab row. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the New branch dialog with its read of the proposed name, and the tab row with its × and its session history.
 
 This is the names and tabs sub-contract of [Agent sessions](./agent-sessions.md):
 the name of each agent branch, the title of each session, the tabs that each
@@ -33,8 +33,50 @@ session history.
 
 ## Session Titles
 
-- A small model names each session from its first message. Until then, the
-  session's tab says Untitled.
+- Each session gets one title, from its first message. The session read
+  carries it as `title`, which is null until the title is set.
+- Mokly starts the title when it stores the first message. Until the title is
+  set, the session's tab says Untitled.
+- The write of the title sends an `agent-session` notice, as
+  [Notices](./agent-sessions.md#notices) says.
+- A title never changes after it is set. Mokly writes a title only while the
+  session has none.
+- A small model, Claude Haiku 5.5 of Anthropic with thinking off, names the
+  task of the first message in three to five plain words.
+- Mokly pays for each title with a title key of its own. A title uses no
+  pool, no Mokly credits, and no personal or workspace login, as
+  [Agent usage](./agent-usage.md#the-meter) and
+  [Login order](./agent-logins.md#login-order) say.
+- The title key is not one of the keys of Mokly credits. It never goes
+  through the model gateway, and it never reaches a sandbox.
+- Mokly sends Anthropic the first 4,000 characters of the first message for
+  the title, and no other part of the session.
+- The title is the first line with text of the model's answer, as plain text:
+  without surrounding quotes, the Markdown marks `#`, `*` and `` ` ``, or a
+  leading `Title:` label, with each underscore as a space and each run of
+  white space as one space, trimmed, and cut to 60 characters.
+- Mokly tries the model at most three times for each session. A refusal of
+  the model ends the tries.
+- After the last failed try, after a refusal, or when Mokly has no title key,
+  the title is the fallback. The fallback is the first line with text of the
+  first message, with each run of white space as one space, trimmed, and cut
+  to 60 characters, with no ellipsis.
+- Each limit of 60 characters counts Unicode scalar values.
+- With no title key, Mokly sends no part of the first message to Anthropic.
+- A start refuses blank text, as
+  [Agent sessions: routes](./agent-sessions-routes.md) says, so every session
+  gets a title.
+- Decision: Mokly pays for each title with its own title key, with the first
+  line of the first message as the fallback. Reason: the title then shows
+  while the sandbox starts, costs Mokly about a hundredth of a US cent, spends
+  no member's login, and every session gets a title, which
+  [Open pull request](./github-app-requests.md#open-pull-request) needs.
+- Decision: the turn's login, a direct call on the login order, and the agent
+  naming its own session were not chosen, because they make a login pay for a
+  call that is not a turn or wait for the first turn. A charge to the pool, a
+  model of another provider or of Google Cloud, and the first line alone were
+  not chosen, because they spend the workspace's credits, send the message to
+  one more company, need more setup for the same result, or give weaker names.
 
 ## Hidden Tabs
 

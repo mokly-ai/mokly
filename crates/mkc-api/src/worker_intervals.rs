@@ -5,8 +5,9 @@ use std::time::Duration;
 /// How long each polling worker loop pauses.
 ///
 /// Production uses [`WorkerIntervals::default`]: a one-second pause for each
-/// webhook delivery loop, five seconds between check delivery passes, and two
-/// seconds after a build claim that finds no build. An embedded composition,
+/// webhook delivery loop, five seconds between check delivery passes, two
+/// seconds after a build claim that finds no build, and a 30-second poll of the
+/// session title loop between the wakes of the starts. An embedded composition,
 /// such as an integration test, may set a shorter pause, so it does not wait
 /// for work that the loop would start at once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +20,8 @@ pub struct WorkerIntervals {
     pub check_delivery: Duration,
     /// The build claim loop, after a claim that finds no build.
     pub build_claim: Duration,
+    /// The session title loop, when no start wakes it.
+    pub session_titles: Duration,
 }
 
 impl Default for WorkerIntervals {
@@ -28,6 +31,7 @@ impl Default for WorkerIntervals {
             billing_delivery: Duration::from_secs(1),
             check_delivery: Duration::from_secs(5),
             build_claim: Duration::from_secs(2),
+            session_titles: Duration::from_secs(30),
         }
     }
 }

@@ -39,6 +39,11 @@ Foundation creates `secret-keys` for each stable environment. Only that
 environment's API Google account can read it. See
 [Agent login encryption keys](../../docs/ops/secrets.md#agent-login-encryption-keys)
 for provisioning and enablement.
+Foundation also creates `title-key` for each stable environment. Only that
+environment's API Google account can read it. See
+[Session title key](../../docs/ops/secrets.md#session-title-key) for
+provisioning, imports, enablement, rotation and revocation.
+
 Foundation also creates `anthropic-api-key`, the Mokly key, for each stable
 environment. Only that environment's API Google account can read it. See
 [Mokly keys](../../docs/ops/mokly-keys.md) for provisioning and enablement.

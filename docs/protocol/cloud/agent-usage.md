@@ -178,6 +178,8 @@ login pays for a turn.
   charges each part to its period. A retry of the interval keeps its original
   allocation. Paused time and builds use no minutes.
 - Mokly counts no use of a personal or a workspace login.
+- A [session title](./agent-sessions-names-and-tabs.md#session-titles) uses
+  no pool and no Mokly credits. Mokly pays for it with a title key of its own.
 - Each month, an operator compares the usage records with the providers'
   reports, because a partial record can count less than the provider bills.
 

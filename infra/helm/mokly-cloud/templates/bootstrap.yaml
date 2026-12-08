@@ -71,6 +71,10 @@ spec:
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-secret-keys/versions/latest"
         path: "secret-keys"
       {{- end }}
+      {{- if and (eq $name "api") $.Values.sessionTitles.enabled }}
+      - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-title-key/versions/latest"
+        path: "title-key"
+      {{- end }}
       {{- if and (eq $name "api") $.Values.moklyCredits.enabled }}
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-anthropic-api-key/versions/latest"
         path: "anthropic-api-key"

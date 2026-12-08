@@ -1,0 +1,45 @@
+# The legal drawings differ from their sources
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No, because the fix reads the same four sources however many legal edits come first.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope: the review's entry for the Privacy sections and the finding check's entry for the Terms and Security drawings.
+- **Location:** `docs/mockups/src/screens/design/site/parts/legal-documents.tsx:51`, `:61`, `:68` (the `PRIVACY` object), `:100`, `:148`, `:167` and `:176`; the sources `apps/site/src/content/legal/terms.md`, `privacy.md` and `security.md`.
+- **Reason:** The difference dates from the first commit of the drawing, and the branch of the Added line changes neither these drawn sections nor their sources.
+
+- **Source:** Review.
+- **Category:** Mockup.
+- **Terms:**
+  - **Legal document:** one of the four site pages Terms, Privacy, Complaints and Security, each a Markdown file in `apps/site/src/content/legal/`.
+  - **Legal drawing:** the drawn page of a legal document in the design mockups, built from one object of `legal-documents.tsx`.
+- **Background:**
+  - Each legal drawing shows the title, the introduction and three abridged sections of its document. Each drawn section has a number, a title and a short body.
+  - The drawn sections are these sections of the sources: Terms 1, 3 and 4; Privacy 1, 2 and 5; Security 1, 3 and 5; Complaints 1, 2 and 3. The drawing numbers them 1, 2 and 3.
+  - Checked in the working tree of the branch of the Added line:
+    - Terms: "2. Accounts and security" (line 51) and "3. Customer content" (line 61). `terms.md` has "3. Accounts and security" and "4. Customer content", after "2. Who may use Mokly".
+    - Privacy: "3. Hosting and transfers" (line 100). `privacy.md` has "5. Hosting and international transfers".
+    - Security: "2. Authentication and sessions" (line 167) and "3. Publication isolation" (line 176). `security.md` has "3. Authentication and sessions" and "5. Publication isolation".
+    - The Security introduction (line 148) says "This page summarises how Mokly protects account, project, repository and publication data." `security.md` says "This page summarizes how Mokly protects account, workspace, project, repository and publication data."
+    - The Complaints drawing matches `complaints.md` in its introduction and its section titles.
+  - History: the drawing came in commit `6d4f4f6cf` of 2026-11-24 with these numbers and this introduction. The sources already had today's numbers and introduction then. So the drawing renumbered its excerpt from the start, and no source changed after it. No record says why. The likely cause is that the excerpt numbered its three sections in order.
+  - Which side is right:
+    - `docs/protocol/cloud/site-legal.md:9-10` makes the four Markdown files the legal-document source.
+    - `site-legal.md:17-18` says that each document carries its complete numbered section inventory, so the section numbers are part of the required document.
+    - The drawing calls its own text "the approved text of the four legal documents" (`legal-documents.tsx:2`), and `docs/mockups/README.md:44` and `:247` call it the approved legal pages and the approved legal text.
+    - `docs/protocol/cloud/site-mockups.md:12-13` makes the mockups the visual source of truth for design refinements. A section number and the words of an introduction are legal content, not a design refinement.
+    - So the requirements settle the side: the Markdown is right, and the drawing follows it. A fix of the drawing changes no requirement and is not blocked.
+- **Problem:** Three legal drawings number their sections differently from their sources, and the Security drawing changes the words of its introduction, although the drawing calls its text the approved text.
+- **Screenshot:** None, because this docs pass builds no mockups and opens no browser. The item quotes each different text in full above.
+- **Impact if no action:** The mockups are part of the spec, and they show legal text that the site does not show. A reader who checks the site against the drawing finds sections under numbers that the site gives to other sections.
+- **Root question:** How does each legal drawing show the section numbers, the section titles and the introduction of its approved source?
+- **Options:**
+  - **A.** Correct the five section titles and the Security introduction in `legal-documents.tsx` by hand to the words and the numbers of the sources. Keep the short bodies. Effort: Small.
+  - **B.** After `plans/follow-ups/legal-drawings-copy-front-matter.md` adds its import of each legal Markdown file, each drawing names its sections by their numbers in the source, such as Terms 1, 3 and 4. It takes the title of each named section from the `##` heading with that number, and the introduction from the first paragraph after the front matter. It keeps the short bodies. Effort: Small.
+  - **C.** Change the Markdown sources to match the drawings. It changes the legal text that `site-legal.md` makes the source, so it waits for the user. Effort: Small.
+- **Left out:** Draw each whole legal document from its source, with every section and its full body. It turns three abridged sections into the full documents, which changes the design of the drawing, and B already removes the copy of every number and title.
+- **Wider fix:** B. It removes the hand copy of each drawn section title and of each introduction, so a later legal edit cannot leave them stale. A only corrects today's copies.
+- **Previous examples:** `plans/follow-ups/legal-drawings-copy-front-matter.md`, the same class for the effective date and the title. `plans/follow-ups/account-pane-github-note-differs.md` is a mockup and product difference that no requirement settles, so it asks the user.
+- **Related:**
+  - `plans/follow-ups/legal-drawings-copy-front-matter.md`: the same objects of `legal-documents.tsx`, and B builds on its import. Apply that item first.
+  - `plans/follow-ups/legal-pages-omit-two-providers.md`: its option A edits Privacy sections 2 and 5, which the Privacy drawing abridges at `legal-documents.tsx:83-101`.
+- **Recommendation:** B. It is the structural wider fix, nothing blocks it, and after the import of the related item it is a small change in one file.
+- **Action:** fix after merge, apply B, because B builds on the import of `plans/follow-ups/legal-drawings-copy-front-matter.md`, which also waits until after the merge.

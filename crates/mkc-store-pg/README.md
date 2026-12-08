@@ -123,11 +123,13 @@ complete newest-first key. Messages and their events commit together, and
 session row locks protect sequence allocation. A name check reads whether a
 project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
-hidden tabs of a reader among given sessions.
-The branch read is one statement, `branch_read.sql`. It joins the project's
-linked repository, the stored tip of the branch's name and the branch's pull
-request by head ref. The first session read gives the title and the first
-message of a branch's oldest session.
+hidden tabs of a reader among given sessions. The branch read is one statement,
+`branch_read.sql`. It joins the project's linked repository, the stored tip of
+the branch's name and the branch's pull request by head ref. The first session
+read gives the title and the first message of a branch's oldest session. A title
+claim holds the oldest session with no title and no live claim, and skips a
+session that another transaction locked. A title write fills only an empty title
+and ends the claim. Only the write sends a live notice.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and
@@ -246,7 +248,7 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, and [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid.
+- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, read the payer of a turn with `agent_turn_payer`, and record a revocation or an end.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.

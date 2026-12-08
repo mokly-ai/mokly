@@ -1,7 +1,8 @@
 /**
  * The four legal documents. Each is a page frame on the canvas, labelled
- * with its source file, holding the Legal kicker, the title, the effective
- * date, the ruled body and the links to the other legal documents.
+ * with its source file, holding the Legal kicker, the title, the document's
+ * own effective date, the ruled body and the links to the other legal
+ * documents.
  */
 
 import "./styles/shared.js";
@@ -9,6 +10,7 @@ import "./styles/legal.js";
 
 import { MockLink } from "@mokly/mokly";
 
+import { readableDate } from "./parts/changelog-facts.js";
 import { SiteLayout } from "./parts/chrome.js";
 import { SiteKicker } from "./parts/labels.js";
 import {
@@ -42,7 +44,10 @@ function PolicyScreen({
             <SiteKicker>Legal</SiteKicker>
             <h1>{document.title}</h1>
             <p className="site-policy-date">
-              Effective <time dateTime="2026-11-22">22 November 2026</time>
+              Effective{" "}
+              <time dateTime={document.effective}>
+                {readableDate(document.effective)}
+              </time>
             </p>
           </div>
           <div className="site-document-body site-policy-body">

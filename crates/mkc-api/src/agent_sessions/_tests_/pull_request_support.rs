@@ -20,6 +20,7 @@ use crate::secret_sealing::{KeyRing, SealedSecret};
 
 use super::pull_request_doubles::{DoubleProviders, Doubles, token_source};
 use super::runtime::test_runtime;
+use super::settings::TitleSetup;
 use super::support::{Fixture, Reader, factory};
 
 /// Which optional parts of Open pull request the API has.
@@ -48,7 +49,8 @@ pub(super) fn fixture(doubles: &Arc<Doubles>, parts: Parts) -> Option<Fixture> {
     } else {
         Vec::new()
     };
-    Fixture::build(factory, parts.github.then(settings), keys, false)
+    let github = parts.github.then(settings);
+    Fixture::build(factory, github, keys, false, TitleSetup::off())
 }
 
 /// Keep a grant of `reader` with placeholder tokens, as a sign-in does.

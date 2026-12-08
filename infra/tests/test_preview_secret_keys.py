@@ -98,21 +98,23 @@ class PreviewSecretKeysTests(unittest.TestCase):
             self.assertNotIn(value, result.stdout + result.stderr)
 
     def test_api_entrypoint_exports_key_only_when_the_file_exists(self):
-        for name, variable in (("secret-keys", "MKC_SECRET_KEYS"),
-                               ("anthropic-api-key", "MKC_ANTHROPIC_API_KEY")):
-            with self.subTest(file=name), tempfile.TemporaryDirectory() as temporary:
+        for name, setting, value in (
+            ("secret-keys", "MKC_SECRET_KEYS", "test-key:" + "A" * 43),
+            ("title-key", "MKC_TITLE_KEY", "sk-ant-test-title-key"),
+            ("anthropic-api-key", "MKC_ANTHROPIC_API_KEY", "sk-ant-test-mokly-key"),
+        ):
+            with self.subTest(setting=setting), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)
                 file = directory / name
-                value = "test-key:" + "A" * 43
                 file.write_text(value)
                 observed = directory / "observed"
                 variables = dict(
                     os.environ, MKC_SECRETS_DIR=temporary, MKC_API_BIN="/bin/sh", MKC_TEST_OBSERVED=str(observed),
                 )
-                variables.pop(variable, None)
+                variables.pop(setting, None)
                 command = [
                     "/bin/sh", str(ROOT / "infra/docker/entrypoint.sh"), "-c",
-                    f'printf "%s" "${{{variable}-unset}}" > "$MKC_TEST_OBSERVED"',
+                    f'printf "%s" "${{{setting}-unset}}" > "$MKC_TEST_OBSERVED"',
                 ]
                 mounted = subprocess.run(command, env=variables, capture_output=True, text=True, timeout=10)
                 self.assertEqual(mounted.returncode, 0, mounted.stderr)

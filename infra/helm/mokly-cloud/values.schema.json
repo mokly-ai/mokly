@@ -148,6 +148,14 @@
         }
       }
     },
+    "sessionTitles": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
     "moklyCredits": {
       "type": "object",
       "properties": {

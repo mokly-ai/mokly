@@ -17,6 +17,7 @@ from namespace_contract import (
     check_preview_sign_in_rollout_marker,
 )
 from runtime_settings import check_runtime_settings
+from title_key_contract import check_title_key
 
 ROOT = Path(__file__).resolve().parents[3]
 CHART = ROOT / "infra/helm/mokly-cloud"
@@ -81,6 +82,7 @@ def check(update=False):
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
             check_api_secrets(environment, options, run)
+            check_title_key(environment, options, run)
             for workload in ("api", "app", "catalogue"):
                 spec = chart_support.resource(documents, "Deployment", workload)["spec"]
                 min_ready = spec.get("minReadySeconds", 0)

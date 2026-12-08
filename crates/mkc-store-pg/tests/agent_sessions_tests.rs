@@ -26,6 +26,9 @@ mod github_notices;
 #[path = "agent_sessions/github_notice_cases.rs"]
 mod github_notice_cases;
 
+#[path = "agent_sessions/titles.rs"]
+mod titles;
+
 use self::support::{run, time};
 
 #[test]

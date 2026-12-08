@@ -45,6 +45,14 @@ renders use the log mailer and have no site-origin setting.
 enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
 
+`sessionTitles` accepts `enabled`, a boolean. The default and every
+overlay set it to false. When it is true, a stable release mounts the
+`title-key` CSI entry into the API only, and the entrypoint exports it as
+`MKC_TITLE_KEY`. PR releases never mount it, also when the flag is true. Add a
+secret version before you set the flag, because the CSI mount fails while the
+secret has no version. See
+[Session title key](../../../docs/ops/secrets.md#session-title-key).
+
 `builds` defaults to `enabled: false`. Stable app-config JSON can enable it
 with `template` and `deploymentId`, plus optional `perProcess` (1–16, default 4) and `deniedDestinations` (up to 32 IPs or CIDRs). An empty list renders no
 deny variable. Enabled builds require GitHub and `scaling.minReplicas >= 2`.
@@ -281,6 +289,7 @@ template change, review every generated diff, then rerun the checks.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases, and the two refused `moklyCredits.enabled` renders: in a PR release and without `agentLogins.enabled`.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/title_key_contract.py` — the check of the optional `title-key` mount: the stable API only, only with the flag, and never in a PR preview.
 
 ### Related Docs
 

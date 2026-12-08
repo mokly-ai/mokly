@@ -75,6 +75,13 @@ credentials. Every configured key can open matching rows. An absent or
 empty value gives an empty key list. A malformed value fails startup
 with `Error::Invalid("MKC_SECRET_KEYS")`.
 
+`MKC_TITLE_KEY` is the optional Anthropic API key of the session title calls.
+`read_title_key` gives `TitleKey::Off` for an absent or empty value, and
+`TitleKey::Set` for 1 to 4,096 visible ASCII characters. Every other value,
+also a value that is not Unicode, gives `TitleKey::Invalid`. No value of this
+setting fails startup. `TitleSecret` holds the key, with a redacted `Debug`
+and no serialization.
+
 `MKC_ANTHROPIC_API_KEY` is Mokly's own optional Anthropic API key, which pays
 for each turn on Mokly credits. `Settings.mokly_claude_key` holds it as a
 `MoklyKey`, which has no debug, display, clone or serialization output. An
@@ -156,6 +163,7 @@ check compares the documented and the rendered settings in both directions.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
+- [title_key.rs](./src/title_key.rs) — `read_title_key`, `TitleKey` and `TitleSecret`, the optional key of the session title calls.
 - [mokly_keys.rs](./src/mokly_keys.rs) — `MoklyKey` and `read_mokly_claude_key`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.

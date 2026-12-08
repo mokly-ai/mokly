@@ -19,6 +19,7 @@ use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
 use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
+use crate::session_titles::runtime::TitleWorkerLoop;
 
 impl Application for ApiApplication {
     fn serve(&self) -> Pin<Box<dyn Future<Output = Result<()>> + Send + '_>> {
@@ -137,6 +138,13 @@ impl ApiApplication {
                 .map(|model_gateway| model_gateway.gateway.clone()),
         };
         let renewal: &dyn WorkerLoop = &renewal;
+        let titles = TitleWorkerLoop {
+            worker: self.titles.worker.clone(),
+            wake: self.titles.wake.clone(),
+            clock: Arc::new(TokioCheckClock),
+            interval: self.intervals.session_titles,
+        };
+        let titles: &dyn WorkerLoop = &titles;
         let serving = async {
             let result = tokio::select! {
                 result = server.into_future() => result.context("serve API"),
@@ -148,6 +156,7 @@ impl ApiApplication {
                 () = overage_verifier.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
                 () = renewal.run() => Ok(()),
+                () = titles.run() => Ok(()),
             };
             live.shutdown();
             result

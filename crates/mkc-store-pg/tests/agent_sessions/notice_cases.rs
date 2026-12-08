@@ -15,7 +15,7 @@ use mkc_store_interface::agent_sessions::{
 use mkc_store_interface::error;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
-use mkc_store_interface::store::{Decision, Queries, Transaction};
+use mkc_store_interface::store::{Callback, Decision, Queries, Store, Transaction};
 use mkc_store_interface::user::User;
 use tokio::sync::broadcast;
 use uuid::Uuid;
@@ -172,6 +172,43 @@ pub(super) fn record_case(
     let marker = Uuid::now_v7();
     send_control(connection, project, "test-case", marker, cases.len() as i64);
     cases.push(Case::new(name, marker, expected));
+}
+
+/// Record the title job's writes: a claim sends no notice, the title write sends one, and a
+/// second title write changes nothing.
+pub(super) fn record_title_cases(
+    store: &dyn Store,
+    connection: &mut PgConnection,
+    project: ProjectId,
+    session: Uuid,
+    cases: &mut Vec<Case>,
+) {
+    store
+        .transaction(&mut Callback(&mut |queries| {
+            let claimed = queries.claim_agent_session_title(time(3), time(4))?;
+            assert_eq!(claimed, Some(session));
+            Ok(())
+        }))
+        .unwrap();
+    record_case(connection, project, "title claim", vec![], cases);
+    for (name, title, written, expected) in [
+        (
+            "title",
+            "Named session",
+            true,
+            vec![agent_session_notice(session, 2)],
+        ),
+        ("second title", "Renamed session", false, vec![]),
+    ] {
+        store
+            .transaction(&mut Callback(&mut |queries| {
+                let changed = queries.set_agent_session_title(session, title)?;
+                assert_eq!(changed, written, "{name}");
+                Ok(())
+            }))
+            .unwrap();
+        record_case(connection, project, name, expected, cases);
+    }
 }
 
 pub(super) fn send_fence(connection: &mut PgConnection, project: ProjectId, fence: Uuid) {

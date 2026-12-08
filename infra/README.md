@@ -35,6 +35,11 @@ Stable releases mount `secret-keys` into the API through CSI when
 PR previews enable agent logins and keep a generated key in their namespace.
 See [Agent login encryption keys](../docs/ops/secrets.md#agent-login-encryption-keys).
 
+Stable releases mount `title-key` into the API through CSI when
+`sessionTitles.enabled` is true. Every overlay keeps it false, and PR previews
+never mount it, so their sessions use the first line of the first message as
+the title. See [Session title key](../docs/ops/secrets.md#session-title-key).
+
 Stable releases mount `anthropic-api-key`, the Mokly key that pays for Mokly
 credits, into the API through CSI when `moklyCredits.enabled` is true. Both
 stable overlays keep it false until an operator provisions the key. PR

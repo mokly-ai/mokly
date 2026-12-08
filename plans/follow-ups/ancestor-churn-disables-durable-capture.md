@@ -247,6 +247,20 @@
       loop, 6 of 6 runs passed. The branch
       `calummoore/mokly-storybook-integration` gave that build its own cache
       home.
+    - An occurrence on 2026-12-08, not traced: on the branch
+      `calummoore/agents-panel-m35-session-tabs-crsp`, which changes nothing
+      under `crates/mokly-*`, `cargo xtask check --suite repository` failed at
+      test 2486 of 3625.
+      `added_modules_keep_current_plans_but_stale_candidates_reject_them` in
+      `crates/mokly-render/tests/integration/plan_candidate_tests.rs`
+      panicked at line 136, where it expects a sent plan, with "assertion
+      `left == right` failed: stale=false, left: false, right: true" after
+      0.896 s, while the full suite ran in parallel. A rerun alone passed 10
+      of 10 runs, in 1.2 to 1.5 s each:
+      `cargo nextest run --locked -p mokly-render --test integration_tests -E 'test(added_modules_keep_current_plans_but_stale_candidates_reject_them)' --stress-count 10`.
+      The suspected source is the one above: another writer changed an
+      ancestor folder during a capture, under the load of the full run. The
+      checkout is not inside a `.context` folder.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors
