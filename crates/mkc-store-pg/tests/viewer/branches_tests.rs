@@ -1,7 +1,11 @@
 //! Branch unions, fallback defaults, deletion observations and keyset boundaries.
 
+use chrono::{DateTime, Utc};
+use mkc_domain::ids::RepositoryId;
+use mkc_store_interface::error::Result;
 use mkc_store_interface::github_refs::Branch;
 use mkc_store_interface::publication::PublicationState;
+use mkc_store_interface::store::Queries;
 
 use super::support::{run, time};
 
@@ -76,6 +80,41 @@ fn no_repository_uses_newest_ready_default_including_timestamp_ties() {
         assert_eq!(
             q.viewer_branches(fixture.project, None, 100)?[0].key.name,
             "zeta"
+        );
+        Ok(())
+    });
+}
+
+/// The stored head and commit date of the repository's only branch.
+fn stored(
+    q: &mut dyn Queries,
+    repository: RepositoryId,
+) -> Result<(Option<String>, Option<DateTime<Utc>>)> {
+    let row = q.github_branches(repository)?.remove(0);
+    Ok((row.head_sha, row.committed_at))
+}
+
+#[test]
+fn the_commit_date_stays_with_the_head_of_the_newest_observation() {
+    run(&mut |q, fixture| {
+        let branch = |head: &str, observed: i64, committed: i64| Branch {
+            repository_id: fixture.repository.id,
+            name: "main".into(),
+            head_sha: Some(head.repeat(40)),
+            updated_at: time(observed),
+            committed_at: Some(time(committed)),
+        };
+        let repository = fixture.repository.id;
+        q.save_github_branch(&branch("b", 20, 15))?;
+        q.save_github_branch(&branch("a", 10, 5))?;
+        assert_eq!(
+            stored(q, repository)?,
+            (Some("b".repeat(40)), Some(time(15)))
+        );
+        q.save_github_branch(&branch("c", 30, 25))?;
+        assert_eq!(
+            stored(q, repository)?,
+            (Some("c".repeat(40)), Some(time(25)))
         );
         Ok(())
     });

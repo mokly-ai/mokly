@@ -70,9 +70,9 @@ reads unmarked grants saved strictly before the cutoff through a partial
 index.
 
 The start branch query lists the default branch of the project's linked
-repository first, with the time of its observation when it has a head, then
-the repository's other branches with a head, newest observation first, then
-bytewise name, in one statement. Its search compares the lowercased name with
+repository first, with its `committed_at` when it has a head, then the
+repository's other branches with a head, newest `committed_at` first with null
+dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
 
 The publication modules enforce the conditional lifecycle transitions, the
