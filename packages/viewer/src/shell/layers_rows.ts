@@ -43,7 +43,7 @@ export interface LayersRow {
 }
 
 /** A row's id, which names the same row in each tree of one frame. */
-export function rowId(tree: LayersTree, row: number): string {
+function rowId(tree: LayersTree, row: number): string {
   const { elements } = tree.links;
   if (row < elements) return `element:${row}`;
   const { id, target } = tree.usage.ranges[row - elements]!;
@@ -62,7 +62,7 @@ function writer(tree: LayersTree, slot: ComponentSlotRecord | undefined) {
 }
 
 /** What a row names. */
-export function rowLayer(tree: LayersTree, row: number): LayersLayer {
+function rowLayer(tree: LayersTree, row: number): LayersLayer {
   const { elements } = tree.links;
   if (row < elements && tree.map)
     return { kind: "element", element: row, name: elementName(tree.map, row) };
@@ -97,7 +97,7 @@ export function rowLayer(tree: LayersTree, row: number): LayersLayer {
  * gives the key stands for the first copy, as the selection's next reconcile
  * makes it. A frame, and no selection, have no row.
  */
-export function selectionRow(
+function selectionRow(
   tree: LayersTree,
   selected: CanvasSelected | undefined,
 ): number | undefined {

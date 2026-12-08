@@ -65,7 +65,7 @@ export class LinksBuilder {
  * The instance range that holds each range, or `NO_ROW`: the innermost
  * instance range around it, through slot ranges, up to the root range.
  */
-export function rangeHolders(
+function rangeHolders(
   ranges: readonly ComponentRangeRecord[],
 ): Int32Array {
   const holders = new Int32Array(ranges.length).fill(NO_ROW);
