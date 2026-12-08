@@ -68,6 +68,7 @@
   - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: the same code and a shared pin move. Its option A adds a login kind to the offer that `Program::probe` builds, in the `AgentOffer` that option A here also changes. Each needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
 - **Recommendation:** A. It is the choice that Cal recorded on 2026-12-03, and B rests only on a guess at the cut words.
 - **Action:** ask the user, because his answer of 2026-12-03 stops at "agent-runner should neg", and no option is clearly best until he gives the rest.
 

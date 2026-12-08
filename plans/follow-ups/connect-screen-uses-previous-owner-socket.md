@@ -48,5 +48,7 @@
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, the same file `crates/mkc-api/src/connect/link/registry.rs`, because its option G changes `admit` there.
   - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same code. Its option E changes `State::screen` at `crates/mkc-api/src/connect/link/screen.rs:12-37` and `screen_local` at `:40-47`, which this item names at `screen.rs:17` and `:45`. The two fixes do not conflict.
   - `plans/follow-ups/connect-member-link.md`: a weak link, the same check. That item adds a role check of the member to the link's own check in `crates/mkc-api/src/connect/link/check.rs`, whose timing options D and E here change.
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same code, the socket claim. Its option C thins the `connect-link` notices that option D here reads, and its options D and E delay the claim.
+  - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same file, `crates/mkc-api/src/connect/link/registry.rs`. Its option E changes `admit`.
 - **Recommendation:** D. It ends the registry entry of the earlier socket as soon as the link moves, with no Postgres read for each screen request. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` before the agents panel adds its session host.

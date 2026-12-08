@@ -1,0 +1,39 @@
+# No alert warns before link slots run out
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, the split-off option E of finding 522.
+- **Location:**
+  - The admission: `Registry::admit` at `crates/mkc-api/src/connect/link/registry.rs:59-69`, which refuses an upgrade with `UpgradeError::Unavailable` on a stopping replica or at the cap.
+  - The cap: `api.connectLinksPerProcess` at `infra/helm/mokly-cloud/values.yaml:63` and the default at `crates/mkc-config/src/connect.rs:7`.
+  - The alerts: `infra/terraform/environment/alerts.tf`, with the two dead-letter policies `publication_dead_letters` and `billing_dead_letters`, and their contract test `infra/terraform/environment/contracts.tftest.hcl`.
+  - The rules: the section "Limits" of `docs/protocol/cloud/connected-machines.md`, and the capacity rule for operators beside `MKC_CONNECT_LINKS_PER_PROCESS` under "Workload settings" in `docs/ops/environment.md`.
+- **Reason:** Option E adds a log line in `mkc-api` and an alert policy in `infra/terraform`, and no link opens in production before the agents panel starts branch sandboxes.
+
+- **Terms:**
+  - **Link:** the one outbound WebSocket that `mokly connect` holds from a branch sandbox to the API.
+  - **Branch sandbox:** the E2B sandbox that runs `mokly connect` for one branch of the agents panel, the cloud feature that runs agents on branches.
+  - **Cap:** the setting `MKC_CONNECT_LINKS_PER_PROCESS`, the most link sockets that one API process holds. The default is 14.
+- **Background:**
+  - Each branch sandbox holds one link. An API process at its cap refuses a new link upgrade with 503 `unavailable`, and `mokly connect` retries after its delay. A stopping replica also refuses with 503 during a rollout.
+  - A stable environment runs 2 to 6 API pods, so it holds 28 to 84 links. A PR preview runs one API pod, because `infra/helm/mokly-cloud/templates/_helpers.tpl:68-69` requires one replica, so it holds 14 links. The API autoscaler reads CPU only, and an idle link uses almost no CPU.
+  - A workspace has at most two unpaused branch sandboxes, by the section "Limits" of `connected-machines.md`. So 28 links need at least 14 workspaces with active sandboxes at once. No link opens in production today.
+  - The branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn` applies option A. `docs/ops/environment.md` then states the capacity rule for operators: links held equal API pods times the cap, the autoscaler ignores links, and a 503 `unavailable` on the link upgrade outside a rollout means that the pods are full.
+  - How the capacity itself grows is a separate choice, which waits for the user in `plans/follow-ups/connect-link-capacity-does-not-grow.md`. Each of its options still needs an operator who knows when the pods fill up.
+- **Problem:** No signal tells the operator before the first refusal. The operator learns of full pods only from the users, or by reading the 503 answers in the logs by hand.
+- **Impact if no action:** When the pods fill up, new branch sandboxes get no live screens and no agent session, and the first sign reaches the users, not the operator.
+- **Root question:** How does the operator learn that the API pods are near their link capacity, before a branch sandbox is refused?
+- **Options:**
+  - **A.** The capacity rule in `docs/ops/environment.md` only, which the branch above applies. The operator reads the 503 answers by hand. Cost: nothing warns before a refusal. Effort: Small.
+  - **E.** `Registry::admit` logs one warning with its own message at each upward crossing of a share of the cap, for example 11 of 14. It logs one more at the first refusal at the cap. It logs crossings, not refused retries, so the log volume does not follow the retry rate. `infra/terraform/environment/alerts.tf` adds a log-match policy for these messages, like the two dead-letter policies, with its contract test and a link to the capacity rule in `docs/ops/environment.md`. Cost: the operator still raises the floor or the pod size by hand. Effort: Medium.
+  - **F.** An alert policy that matches the existing error log of the 503 answer of a link upgrade. It needs no API change. Cost: it fires only after refusals start, and also when a stopping replica refuses during a rollout. Effort: Small.
+- **Left out:**
+  - Scale the pods on links, so that no alert is needed. That is option C of `plans/follow-ups/connect-link-capacity-does-not-grow.md`, which answers the other question. Its pods still stop at 6, so an alert still helps.
+- **Wider fix:** E. It warns for every later cap value, because it counts a share of the cap, not a fixed number.
+- **Previous examples:** The two dead-letter alert policies in `infra/terraform/environment/alerts.tf`, which match one log message of the maintenance job.
+- **Related:**
+  - `plans/follow-ups/connect-link-capacity-does-not-grow.md`: the same cause. That item holds the choice of how the capacity grows. E here tells the operator when to apply its answer.
+  - `plans/follow-ups/connect-account-session-cap.md`: the same code. Its option B adds a rule to the link upgrade, and E here changes `Registry::admit`. One change of the admission can carry both.
+  - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: the same file, `crates/mkc-api/src/connect/link/registry.rs`. A change of `admit` there and here touches the same registry state.
+- **Recommendation:** E. It tells the operator before the pods are full, so that the operator can raise the floor or the pod size before a sandbox is refused. F is the smaller step, but it fires only after the first refusal.
+- **Action:** fix after merge, apply E, because E adds code in `mkc-api` and an alert policy in `infra/terraform`, and no link opens in production before the agents panel starts branch sandboxes.

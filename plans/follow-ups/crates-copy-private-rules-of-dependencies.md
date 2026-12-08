@@ -1,0 +1,41 @@
+# Crates copy rules that another crate holds
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, item 537, raised from the blocked wider fix of findings 524 and 525, options F and G of the check of 525.
+- **Location:**
+  - The shared `rust` skill of `Firna-AI/skills`. Its `references/files-and-modules.md` holds the module rules for Rust crates, with the visibility rule in its section "Visibility and modules". It has no rule against a copy of a rule of another crate.
+  - The repository rules of `AGENTS.md`, under "Repository rules".
+  - The repository suite of the gate, whose commands are in `xtask/src/check/commands.rs`.
+  - The two cases that raised the item, which the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn` removes: the SemVer grammar in `crates/mokly-link/src/wire/semver.rs` and `crates/mokly-model/src/output/semver.rs`, and the `Retry-After` reader `retry_after` in `crates/mokly-link/src/machine/dial.rs:198-205` and `crates/mokly-cli/src/connect/exchange.rs:164-171`.
+- **Reason:** The options change the shared skills of every repository, add a repository rule, or add a gate, and they trade cost against reach with no clear winner.
+
+- **Terms:**
+  - **Rule:** a function that checks or reads one value, such as a grammar or a header. Two crates need one rule when both must give the same answer.
+  - **Copy detection check:** a tool, such as `jscpd`, that reports blocks of code that repeat across files.
+- **Background:**
+  - `mokly-link` depends on `mokly-model`. It held a copy of the private SemVer grammar of `mokly-model`, `output/semver.rs`. The two 36-line files differed only in the first doc comment line and in the visibility of `valid`.
+  - `mokly-cli` held a copy of the private `Retry-After` reader of `mokly-link`. The two copies already differed: the dialer read the header after any status but 101 and 401, and the exchange client after 429 and 503 only.
+  - The branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn` gives each of the two rules one shared public function and deletes the copies.
+  - The same class has a case between sibling crates. `mokly-link` and `mokly-server` each checked the host origin, and neither depends on the other. Commit `16ca2a292` moved the rule into their shared dependency `mokly-model`, by the user's decision of 2026-12-08.
+  - The class also has a case with a public rule. `mokly-link` exports its exchange parser, `pub fn parse` at `crates/mokly-link/src/wire/exchange/request.rs:135`. The API in `crates/mkc-api/src/connect/` keeps its own parser of the same request, although `mkc-api` already depends on `mokly-link`. `plans/follow-ups/connect-exchange-checks-body-before-version.md` records it.
+  - The visibility rule of the `rust` skill says: "Default to the narrowest visibility that works: private first, then `pub(super)` or `pub(crate)`, and `pub` only for intentional external API." An author who needs a private rule of another crate then copies it, instead of making it public.
+- **Problem:** An author who needs a rule that another workspace crate holds copies it, instead of calling one home of the rule. The copies then drift, and no test compares them when each copy is private.
+- **Impact if no action:** Each new copy can drift, as the `Retry-After` copies did, and a review has to find each one.
+- **Root question:** How does each rule that two workspace crates need keep one home?
+- **Options:**
+  - **A.** Change nothing. Reviews keep finding copies. Effort: Small.
+  - **F.** A rule in the shared `rust` skill: when a crate needs a rule that another workspace crate holds, call it from one home. Make it public in the crate that owns it, when that crate is a dependency, or move it to a shared dependency of both. Do not copy it. The rule states that a rule that another workspace crate needs counts as intentional external API under the visibility rule. Cost: it changes the skills of every repository that uses them, so it needs the user. It works only where an agent reads the skill. Effort: Medium.
+  - **G.** A copy detection check, such as `jscpd`, over `crates/` and `xtask/` in the repository suite, with a baseline of the copies that exist today. It catches each new copy of any rule. Cost: it is a new gate, with a new tool, a baseline to keep, and false matches in tests. Effort: Large.
+  - **H.** The rule of F under "Repository rules" in `AGENTS.md`, for this repository only. Every agent of this repository reads it at the start of a session. Cost: other repositories keep the gap, and the visibility rule of the shared skill still reads as the opposite. A new repository rule waits for the user. Effort: Small.
+- **Left out:**
+  - One shared home crate for each case, as commit `16ca2a292` did for the host origin. It is the direct fix of each case, and F and H ask for it. Alone, it does not stop the next copy.
+  - A new crate for all shared field grammars. One shared function does not justify a manifest, a README and gate entries, and the shared home of F is better on every point.
+- **Wider fix:** F prevents the class by rule in every repository. G catches it, and it is blocked as a new gate.
+- **Previous examples:** Commit `16ca2a292`, the host origin rule. `plans/follow-ups/connect-exchange-checks-body-before-version.md`, the exchange parser. The SemVer and `Retry-After` copies above.
+- **Related:**
+  - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a case of the class, which waits for the user. Its option C makes the API parse the exchange with `mokly-link`. This item does not change its options or settle it.
+  - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same class on the cloud receiver. It plans to replace the receiver's own copies with `mokly-model` types.
+  - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: a wider class. One rule has two copies, a Python test and an `xtask` function, in two languages. F, G and H here do not reach it, so its own fix stays.
+- **Recommendation:** F. It reaches each author before the copy exists, in every repository, and it settles the conflict with the visibility rule where that rule lives. H is the smaller step for this repository only. G catches more, but it costs a gate and a tool.
+- **Action:** ask the user, because F changes the shared skills of every repository, H adds a repository rule and G adds a gate, and the options trade cost against reach with no clear winner.

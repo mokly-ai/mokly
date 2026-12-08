@@ -23,6 +23,7 @@
   - It also covers the policy change for the loopback origin.
 - **Impact if no action:** The desktop shell stays without its main feature.
 - **Needs:** The owner's choice to start local mode. A new public interface of `@mokly/mokly` changes a requirement, so the owner approves the plan first.
+- **Related:** `plans/follow-ups/serve-outlives-a-killed-connect.md`: a rule that local mode would follow. Its option C adds a Serve host rule that ends Serve when its host ends.
 - **Done when:** The `desktop-local-mode` plan exists on a branch, or the owner drops local mode.
 
 The effort covers the plan only. The later contract, bridge and viewer work need their own grades in that plan.

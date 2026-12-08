@@ -65,6 +65,8 @@
   - `plans/follow-ups/connect-machine-states-in-panel.md`: the panel lists the open links that the refusal names. It also shows the end that options C and D add.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: it holds the cap of each process of decision 19 E, in the same section "Limits" of `docs/protocol/cloud/connected-machines.md`.
   - `plans/follow-ups/connect-exchange-checks-body-before-version.md`: a weak link, the same page and code. Its options change the section "Versions" of `docs/protocol/mokly-connect-link.md`, the page that needs the new rule for the refusal message here. Its Background relies on the answer classes at `crates/mokly-cli/src/connect/exchange.rs:153-160`, which this work changes: 426 prints the update hint, and each other refusal prints its status.
+  - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same code. Its option E changes `Registry::admit`, and option B here adds a rule to the link upgrade, so one change of the admission can carry both.
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same rule. Its option B reopens the limits decision of 2026-12-03, whose account cap this item holds.
 - **Recommendation:** A. It frees a slot only when the member needs one, and it never ends an online link.
 - **Action:** ask the user, because option A changes decision 19 E of 2026-12-03, where Cal chose E over F, and no later decision covers that.
 
