@@ -8,8 +8,8 @@ import { useDocumentTitle } from "../../layout/document-title";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { writeLastProject } from "../../navigation/last-opened";
 import { publicationPath } from "../../navigation/paths";
+import { openSettingsOver } from "../../settings/dialog-opening";
 import type { SurfaceId } from "../../settings/panes";
-import { paneQuery } from "../../settings/routes";
 import { useReaderScheme } from "../../theme/scheme";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
@@ -161,14 +161,15 @@ export function ViewerScreen({
   }, [go, state.selection]);
   const follow = useCallback((href: string) => router.push(href), [router]);
   // Settings is one entry over the viewer, and it changes only this page's
-  // query, so it is written rather than routed like every other panel.
+  // query, so it is written rather than routed like every other panel. The
+  // project's name names this page in the way back from the Billing route.
   const openSettings = useCallback(
     (pane: SurfaceId, opener: OverlayOpener) => {
       closeMenus();
       overlayOpening(opener);
-      writeAddress(paneQuery(pathname, pane, search), false);
+      openSettingsOver(pane, { pathname, search, title: project.name });
     },
-    [closeMenus, pathname, search],
+    [closeMenus, pathname, search, project.name],
   );
   const account = useAccountActions(closeMenus, (pane) =>
     openSettings(pane, "account"),

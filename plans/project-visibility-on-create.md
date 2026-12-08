@@ -159,6 +159,31 @@ The design of decision 4 B and the Checkout record, made by the agent on
   the project's viewer or the workspace's default page, as on `main`. Cal
   decides in `plans/follow-ups/widened-billing-route-loses-its-page.md`
   whether it opens over the opening record's page instead.
+- The Milestone 8 implementor's calls of 2026-12-08:
+  - The opening record also keeps the history entry that the dialog is drawn
+    on: the id that the router keeps in the entry. A replace, a reload and a
+    traversal back to the entry keep that id, and the router gives each entry
+    that it pushes a new one. The compact hand-over replaces the page on the
+    same entry, so the route's visit came from the page exactly when the
+    reader is on that entry, at the route's address, or at the page's own
+    address while the router still moves to the route. A visit that the
+    settings index pushes has another entry, and a typed address has none
+    until the router writes one. So the two visits are told apart without a
+    new address key.
+  - The control that opens the dialog over a page names the page by its
+    title, the setup form's or the project's name, and the opening record
+    keeps it. A later record of the same page keeps the title after a reload.
+    A page that no control named, such as one reached by a typed address with
+    the dialog's query, keeps the way back to the settings index, because the
+    bar names where it leads.
+  - The Checkout record is made in the step that sends the reader to
+    Checkout, only when the tab leaves or the desktop window opens Checkout
+    in the system browser. The window's record lapses.
+  - The route reads both records once, as it opens, so its bar stays the same
+    while the route reads its scope and while it leaves. The way back undoes
+    the entry that the page's control pushed when this document pushed it,
+    and otherwise replaces the route with the page. A landing's way back
+    replaces the landing and ends its return.
 
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
 - [Billing](../docs/protocol/cloud/billing.md).

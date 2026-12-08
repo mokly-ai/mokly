@@ -17,6 +17,7 @@ import type { WaitingIdentity } from "./account-shell";
 import {
   CliForm,
   CliFormStep,
+  cliFormTitle,
   configPathField,
   repositoryField,
 } from "./cli-form-layout";
@@ -192,6 +193,7 @@ export function CliFormScreen({
             onChange={answers.chooseVisibility}
             workspace={workspace}
             disabled={write.working}
+            formTitle={cliFormTitle}
           />
         }
         submit={

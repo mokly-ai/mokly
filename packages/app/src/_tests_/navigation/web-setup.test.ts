@@ -61,6 +61,7 @@ const settings: SettingsContextValue = {
   leaveConfirmed: () => undefined,
   href: () => "",
   goToPane: () => undefined,
+  checkout: { openedOver: () => undefined, landingCleared: () => undefined },
 };
 
 /**

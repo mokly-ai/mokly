@@ -1,10 +1,5 @@
 # Billing Subscriptions
 
-Status: The tab does not make a Checkout record yet, and a Checkout landing
-does not keep its record until the return ends.
-[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
-builds both.
-
 This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in

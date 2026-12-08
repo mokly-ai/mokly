@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim. The full-screen Billing route does not go back to the page that it replaced yet. [Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record) builds the way back.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the

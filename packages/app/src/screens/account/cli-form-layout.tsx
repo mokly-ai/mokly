@@ -6,6 +6,9 @@ import { AccountShell } from "./account-shell";
 import type { ShellWait, WaitingIdentity } from "./account-shell";
 import { completedSteps } from "./setup-progress";
 
+/** The CLI form's title, which also names it in a way back to it. */
+export const cliFormTitle = "Publish with the CLI";
+
 /** The form's two text fields, named once for the form and for its wait. */
 export const repositoryField = {
   label: "Repository",
@@ -39,7 +42,7 @@ export function CliFormStep({
   return (
     <AccountShell
       screen="account-cli-form"
-      title="Publish with the CLI"
+      title={cliFormTitle}
       identity={identity}
       step={3}
       complete={completedSteps({ workspace: true, installed: connected })}

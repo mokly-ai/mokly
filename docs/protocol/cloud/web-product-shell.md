@@ -1,10 +1,5 @@
 # Web Product Shell
 
-Status: The full-screen Billing route does not go back to the page that it
-replaced yet.
-[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
-builds the way back.
-
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for

@@ -22,7 +22,11 @@ import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import { chosenRepository, loadRepositoryChoices } from "./repository-choices";
 import { RepositoryField } from "./repository-field";
-import { RepositoryForm, RepositoryStep } from "./repository-form";
+import {
+  RepositoryForm,
+  RepositoryStep,
+  repositoryStepTitle,
+} from "./repository-form";
 import { useRepositoryProject } from "./repository-project";
 import { useSetupAnswers } from "./setup-answers";
 import { planGates, VisibilityChoice } from "./visibility-choice";
@@ -258,6 +262,7 @@ export function ChooseRepositoryScreen({
               onChange={answers.chooseVisibility}
               workspace={workspace}
               disabled={write.working}
+              formTitle={repositoryStepTitle}
             />
           }
           submit={

@@ -3,12 +3,8 @@ import { visibilityLines } from "../../api/labels";
 import type { Plan, Visibility, Workspace } from "../../api/types";
 import { Choice } from "../../components/controls";
 import { PlanConsequence } from "../../components/plan-consequence";
-import {
-  useAddressPathname,
-  useAddressSearch,
-  writeAddress,
-} from "../../navigation/address";
-import { paneQuery } from "../../settings/routes";
+import { useAddressPathname, useAddressSearch } from "../../navigation/address";
+import { openSettingsOver } from "../../settings/dialog-opening";
 
 /** The visibilities, in the order the choice offers them. */
 const options = [
@@ -34,6 +30,11 @@ type VisibilityChoiceProps =
       workspace: Workspace;
       /** While Create project's write runs, the choice holds what was sent. */
       disabled: boolean;
+      /**
+       * The title of the form that draws the choice, which names the form in
+       * the way back from the Billing pane that Open billing opens over it.
+       */
+      formTitle: string;
       waiting?: false;
     }
   | {
@@ -66,7 +67,10 @@ export function VisibilityChoice(props: VisibilityChoiceProps) {
         disabled={props.waiting || props.disabled}
       />
       {!props.waiting && planGates(props.workspace.plan, props.value) && (
-        <PrivateOnTeam canUpgrade={props.workspace.role === "owner"} />
+        <PrivateOnTeam
+          canUpgrade={props.workspace.role === "owner"}
+          formTitle={props.formTitle}
+        />
       )}
     </div>
   );
@@ -76,9 +80,16 @@ export function VisibilityChoice(props: VisibilityChoiceProps) {
  * The plan consequence of Private on the free plan. An owner's Open billing
  * opens the Billing pane of the settings dialog over this form, which keeps
  * the reader's answers beneath it, as the repository field's manage link
- * opens the GitHub accounts pane; everyone else is asked to find an owner.
+ * opens the GitHub accounts pane, and names the form by its title for the
+ * pane's way back; everyone else is asked to find an owner.
  */
-function PrivateOnTeam({ canUpgrade }: { canUpgrade: boolean }) {
+function PrivateOnTeam({
+  canUpgrade,
+  formTitle,
+}: {
+  canUpgrade: boolean;
+  formTitle: string;
+}) {
   const pathname = useAddressPathname();
   const search = useAddressSearch();
   return (
@@ -86,7 +97,7 @@ function PrivateOnTeam({ canUpgrade }: { canUpgrade: boolean }) {
       sentence={privateProjectsOnTeam}
       canUpgrade={canUpgrade}
       onOpenBilling={() =>
-        writeAddress(paneQuery(pathname, "billing", search), false)
+        openSettingsOver("billing", { pathname, search, title: formTitle })
       }
       testID="open-billing"
     />

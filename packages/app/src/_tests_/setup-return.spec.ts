@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { createWorkspacePath } from "../navigation/paths";
 
 import { workspaceSettingsPathFor } from "./addresses";
-import { subscribe } from "./billing";
+import { leaveForCheckout, subscribe } from "./billing";
 import {
   downgradeToFree,
   installedRepository,
@@ -32,11 +32,11 @@ import {
 } from "./setup-walks";
 
 /**
- * The repository step keeps the reader's answers in the tab, and the tab
- * records the page beneath the Billing pane, so an owner who leaves the step
- * for Checkout comes back to it, filled, with the plan confirmed over it. The
- * record keeps the dialog's project too, so the plan confirmed is that of the
- * workspace whose Checkout ended.
+ * The repository step keeps the reader's answers in the tab, and each
+ * Checkout that the Billing pane starts keeps the page beneath the pane, so
+ * an owner who leaves the step for Checkout comes back to it, filled, with
+ * the plan confirmed over it. The record keeps the dialog's project too, so
+ * the plan confirmed is that of the workspace whose Checkout ended.
  */
 
 /** How often a Checkout return asks for the plan again while it waits. */
@@ -136,13 +136,14 @@ test("a Checkout landing returns to the step that opened Billing, with the plan 
     page.getByRole("dialog").getByRole("heading", { level: 1 }),
   ).toHaveText("Billing");
   // The dialog names its pane while it reads its scope. Upgrade to Team draws
-  // once that read has answered, which is when the tab records the step.
-  await expect(page.getByTestId("upgrade-to-team")).toBeVisible();
+  // once that read has answered, and pressing it records the step for this
+  // Checkout as the tab leaves for Stripe.
+  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
+  await leaveForCheckout(page);
 
   // Stripe's page is not served here, so the tab goes where Stripe would send
   // it after a payment: the return address the API builds names only the pane.
   await page.clock.install();
-  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
   await page.goto(`${billing}?checkout=success`);
   await expect(page).toHaveURL(
     (url) =>
@@ -182,14 +183,14 @@ test("a Checkout landing confirms the workspace that the dialog's project named,
     page,
     `${createWorkspacePath}?settings=billing&settingsProject=${projectId}`,
   );
-  // Upgrade to Team draws once the dialog's scope has answered, which is when
-  // the tab records the page.
-  await expect(page.getByTestId("upgrade-to-team")).toBeVisible();
+  // Upgrade to Team draws once the dialog's scope has answered, and pressing
+  // it records the page, with the dialog's project, for this Checkout.
+  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
+  await leaveForCheckout(page);
 
   // Checkout ends for the second workspace, whose pane the API's return
   // address names.
   await page.clock.install();
-  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
   await page.goto(`${billing}?checkout=success`);
   await expect(page).toHaveURL(
     (url) =>

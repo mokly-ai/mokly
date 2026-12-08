@@ -49,6 +49,18 @@ function currentEntry(): RoutedEntry | undefined {
 }
 
 /**
+ * The id the router keeps in the history entry the reader is on. A replace,
+ * by the router or by this application, keeps it, and so do a reload and a
+ * traversal back to the entry. The router gives each entry it pushes a new
+ * one, and an entry this application pushes keeps the id of the entry it was
+ * pushed over. Until the router has written its first entry, there is none.
+ */
+export function routedEntryId(): string | undefined {
+  const id = currentEntry()?.id;
+  return typeof id === "string" ? id : undefined;
+}
+
+/**
  * Record the entry the router is on now. Every `pushState` and
  * `replaceState` calls this, the router's and the application's alike,
  * because the router's entry is the one each of them leaves the reader on.

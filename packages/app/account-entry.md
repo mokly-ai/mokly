@@ -1,10 +1,5 @@
 # Account Entry
 
-Status: On a compact screen, the full-screen Billing route does not go back to
-the form yet, and the tab does not record the form when Checkout starts.
-[Milestone 8: App of the way back and the Checkout record](../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
-builds both.
-
 This is the account entry guide for the [App package](./README.md).
 
 Sign-in is one magic-link process for new and returning readers; GitHub

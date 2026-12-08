@@ -1,5 +1,5 @@
 import { useGlobalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PaneError } from "../components/resource-state";
 import { useCompact } from "../layout/viewport";
@@ -13,7 +13,10 @@ import { readQuery } from "../navigation/query";
 import { useSession } from "../session/context";
 
 import { useBackGuard } from "./back-guard";
+import { pageTitle, recordedPage } from "./billing-return";
+import { endCheckoutReturn } from "./checkout-record";
 import { SettingsProvider } from "./context";
+import type { CheckoutHost } from "./context";
 import { useDialogOpening } from "./dialog-opening";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
@@ -185,6 +188,17 @@ export function SettingsDialogHost() {
 
   useEffect(() => setPaneView(undefined), [requested]);
 
+  // The dialog is drawn over a page, so a Checkout started from it returns to
+  // the page beneath it now, and its landing's return ends once the pane
+  // takes the landing off the address.
+  const checkout = useMemo<CheckoutHost>(
+    () => ({
+      openedOver: () => recordedPage(pathname, search, pageTitle(pathname)),
+      landingCleared: endCheckoutReturn,
+    }),
+    [pathname, search],
+  );
+
   const scopeState = scope.state;
   useDialogOpening({
     open,
@@ -257,6 +271,7 @@ export function SettingsDialogHost() {
             leaveConfirmed,
             href,
             goToPane,
+            checkout,
           }}
         >
           {confirming && (

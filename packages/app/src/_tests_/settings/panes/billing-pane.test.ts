@@ -58,7 +58,13 @@ async function pane(read: Billing | ApiError) {
   try {
     const { html, buttons } = draw(
       recordingPage(tabAt()).page,
-      createElement(BillingPane, { workspace }),
+      createElement(BillingPane, {
+        workspace,
+        checkout: {
+          openedOver: () => undefined,
+          landingCleared: () => undefined,
+        },
+      }),
     );
     return { html, testIDs: buttons.map((button) => button.testID) };
   } finally {

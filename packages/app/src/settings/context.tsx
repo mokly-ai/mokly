@@ -3,7 +3,28 @@ import type { ReactNode } from "react";
 
 import type { Workspace, Project, Session } from "../api/types";
 
+import type { RecordedPage } from "./billing-return";
 import type { SurfaceId } from "./panes";
+
+/**
+ * What the surface tells the Billing pane about a Checkout: the page that a
+ * Checkout started now returns to, and what the pane's removal of a landing
+ * from the address means for that landing's return.
+ */
+export interface CheckoutHost {
+  /**
+   * The page this visit of the pane was opened over, now: the page beneath
+   * the dialog, or the page that the full-screen route replaced. A visit
+   * opened over no page, such as one from the settings index, has none.
+   */
+  openedOver: () => RecordedPage | undefined;
+  /**
+   * The pane took a Checkout landing of this workspace off the address. On
+   * the dialog the landing's return ends there; the full-screen layer ends
+   * it when it returns to the page.
+   */
+  landingCleared: (workspaceId: string) => void;
+}
 
 /** Everything a pane needs about the surface it is hosted on. */
 export interface SettingsContextValue {
@@ -57,6 +78,8 @@ export interface SettingsContextValue {
    * Back means the index the reader came from.
    */
   goToPane: (pane: SurfaceId) => void;
+  /** What a Checkout started or landed in the Billing pane returns to. */
+  checkout: CheckoutHost;
 }
 
 const Context = createContext<SettingsContextValue | undefined>(undefined);

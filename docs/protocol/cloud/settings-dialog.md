@@ -1,10 +1,5 @@
 # Settings Dialog
 
-Status: The full-screen Billing route does not go back to the page that it
-replaced yet, and a Checkout landing does not use a Checkout record yet.
-[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
-builds both.
-
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never

@@ -2,24 +2,46 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 
 import type { Resource } from "../data/use-resource";
-import { replaceAddress } from "../navigation/address";
+import { replaceAddress, writeAddress } from "../navigation/address";
 import { settingsPath } from "../navigation/paths";
+import { routedEntryId } from "../navigation/traversal";
 
-import { recordBillingReturn } from "./billing-return";
+import {
+  namePage,
+  pageTitle,
+  recordedPage,
+  recordOpening,
+} from "./billing-return";
 import { availablePanes, resolvePane } from "./panes";
-import { paneRoute, queryWithoutSettings } from "./routes";
+import type { SurfaceId } from "./panes";
+import { paneQuery, paneRoute, queryWithoutSettings } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
+
+/**
+ * Open the settings dialog on `pane` over the page the reader is on, as a
+ * step the reader can take back, and name the page by `title`. Below the
+ * breakpoint the dialog hands over to the pane's full-screen route, and the
+ * Billing route names the page it goes back to by this title.
+ */
+export function openSettingsOver(
+  pane: SurfaceId,
+  page: { pathname: string; search: string; title: string },
+): void {
+  namePage(page.pathname, page.title);
+  writeAddress(paneQuery(page.pathname, pane, page.search), false);
+}
 
 /**
  * What the dialog does with the page beneath it once its scope is read. Each
  * time the Billing pane opens over a product page, also by a switch to it
  * inside the open dialog, the tab records that page for the pane's workspace,
- * with the dialog's own keys, such as its project, beside it, so a Checkout
- * landing can return to it with the same scope. Below the breakpoint the pane
- * is a full-screen route, so the query form hands over to it rather than
- * rendering nothing. That route replaces the page, so the record is made
- * first.
+ * with the dialog's own keys, such as its project, beside it, the page's
+ * title, and the history entry the dialog is drawn on. Below the breakpoint
+ * the pane is a full-screen route, so the query form hands over to it rather
+ * than rendering nothing. That route replaces the page on the same history
+ * entry, so the record is made first, and it tells the route that it came
+ * from the page.
  */
 export function useDialogOpening({
   open,
@@ -49,7 +71,12 @@ export function useDialogOpening({
       }),
     );
     if (pane === "billing" && workspace) {
-      recordBillingReturn(workspace.id, pathname, search, Date.now());
+      recordOpening(
+        workspace.id,
+        recordedPage(pathname, search, pageTitle(pathname)),
+        routedEntryId(),
+        Date.now(),
+      );
     }
     if (!compact) return;
     // The pane is one that the scope gives, so it has an address; the index

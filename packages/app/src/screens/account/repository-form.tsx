@@ -4,6 +4,9 @@ import { AccountShell } from "./account-shell";
 import type { ShellWait, WaitingIdentity } from "./account-shell";
 import { completedSteps } from "./setup-progress";
 
+/** The repository step's title, which also names it in a way back to it. */
+export const repositoryStepTitle = "Choose a repository";
+
 /**
  * What the step's panel holds: its body once the step is read, or while a
  * read runs, the waiting region and a body that holds the read's name.
@@ -30,7 +33,7 @@ export function RepositoryStep({
   return (
     <AccountShell
       screen="account-choose-repository"
-      title="Choose a repository"
+      title={repositoryStepTitle}
       identity={identity}
       step={3}
       complete={completedSteps({ workspace: true, installed })}

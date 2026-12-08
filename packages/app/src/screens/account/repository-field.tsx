@@ -5,11 +5,8 @@ import { AppLink } from "../../components/app-link";
 import { ExternalLink } from "../../components/page-parts";
 import { SelectorPlaceholder } from "../../components/placeholders";
 import { useCompact } from "../../layout/viewport";
-import {
-  useAddressPathname,
-  useAddressSearch,
-  writeAddress,
-} from "../../navigation/address";
+import { useAddressPathname, useAddressSearch } from "../../navigation/address";
+import { openSettingsOver } from "../../settings/dialog-opening";
 import { paneQuery } from "../../settings/routes";
 
 import { manageDestination, repositoryOptions } from "./repository-choices";
@@ -17,6 +14,7 @@ import type {
   ManageDestination,
   RepositoryChoices,
 } from "./repository-choices";
+import { repositoryStepTitle } from "./repository-form";
 
 /** The words of the manage line's link, which the waiting form draws too. */
 const manage = "Manage repository access";
@@ -26,8 +24,9 @@ const manage = "Manage repository access";
  * reads is decided on GitHub. One account's link opens that installation's own
  * page there, in a tab of its own. Several accounts' link opens the GitHub
  * accounts pane over this step, so the dialog closes back to the form as the
- * reader left it. While the accounts are read, where the link leads is not
- * known, so the line draws its words as text in the link's box.
+ * reader left it, and names the step by its title for a way back to it.
+ * While the accounts are read, where the link leads is not known, so the
+ * line draws its words as text in the link's box.
  */
 function ManageAccess({
   destination,
@@ -48,7 +47,13 @@ function ManageAccess({
         <AppLink
           href={pane}
           className="fo-site-link"
-          onPress={() => writeAddress(pane, false)}
+          onPress={() =>
+            openSettingsOver("github", {
+              pathname,
+              search,
+              title: repositoryStepTitle,
+            })
+          }
         >
           <span>{manage}</span>
         </AppLink>

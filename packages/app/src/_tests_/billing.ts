@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 
 import { apiOrigin, stripeBind } from "./origins";
 import { stripeSignature } from "./stripe-double";
+import { checkoutOrigin } from "./stripe-routes";
 import { collaboratorPrice, editorPrice } from "./stripe-state";
 
 const provider = "http://" + stripeBind;
@@ -65,6 +66,24 @@ export interface Subscribed {
   trialEnd?: number | null;
   editors?: number;
   collaborators?: number;
+}
+
+/**
+ * Press the Billing pane's Upgrade to Team and follow the tab to Stripe's
+ * Checkout, which the suite answers with a page of its own. The tab leaves
+ * the application as it does for Stripe's real page, so the test then opens
+ * the landing that Stripe would send it back to.
+ */
+export async function leaveForCheckout(page: Page): Promise<void> {
+  await page.route(`${checkoutOrigin}/**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<p>pay</p>",
+    }),
+  );
+  await page.getByTestId("upgrade-to-team").click();
+  await page.waitForURL((url) => url.origin === checkoutOrigin);
 }
 
 /** One workspace's binding at the provider, once Checkout has made it. */

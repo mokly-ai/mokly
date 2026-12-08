@@ -6,10 +6,10 @@ import { replaceAddress } from "../navigation/address";
 import { resolveHome } from "../navigation/destinations";
 import { projectPath, settingsPath } from "../navigation/paths";
 
-import { reopenAddress, takeBillingReturn } from "./billing-return";
+import { reopenAddress } from "./billing-return";
+import type { BillingVisit } from "./billing-visit";
+import { endCheckoutReturn } from "./checkout-record";
 import type { SurfaceId } from "./panes";
-import { landingOf } from "./panes/billing-stripe";
-import type { Landing } from "./panes/billing-stripe";
 import { paneQuery, paneRoute } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
@@ -19,13 +19,14 @@ import type { SettingsScope } from "./scope";
  * surface the route is the full-screen layer, so it moves to the pane's
  * canonical address; on a wide one it hands over to the dialog, over the
  * project the scope names, or else over the workspace's destination. A
- * Checkout landing with a live record of the page beneath the Billing pane
- * hands over to that page instead, with the dialog's recorded keys back on
- * it, so the pane reads the workspace whose Checkout ended, also over a page
- * that names that workspace only through the dialog's project. The route
- * draws the dialog's wait until then, with its own ways out, so a destination
- * that is read hands over only while the route is still shown: a reader who
- * left meanwhile stays where they went.
+ * Checkout landing whose Checkout record holds a page hands over to that page
+ * instead, with the dialog's recorded keys back on it, so the pane reads the
+ * workspace whose Checkout ended, also over a page that names that workspace
+ * only through the dialog's project. The landing keeps the record, so a
+ * reload or a change of width during the confirmation keeps the page. The
+ * route draws the dialog's wait until then, with its own ways out, so a
+ * destination that is read hands over only while the route is still shown: a
+ * reader who left meanwhile stays where they went.
  */
 export function useLayerAddress({
   compact,
@@ -34,6 +35,7 @@ export function useLayerAddress({
   signedIn,
   pathname,
   search,
+  visit,
 }: {
   compact: boolean;
   requested: SurfaceId;
@@ -41,15 +43,11 @@ export function useLayerAddress({
   signedIn: boolean;
   pathname: string;
   search: string;
+  visit: BillingVisit;
 }): void {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
-  // The Checkout landing the route opened with. The compact pane takes its
-  // parameter off the address before the plan is confirmed, so it is read
-  // once, as the route opens.
-  const [landing] = useState(() =>
-    requested === "billing" ? landingOf(search) : undefined,
-  );
+  const { landing, landingPage } = visit;
   // The application renders one route at a time, so the route is shown
   // exactly while it is mounted.
   const shown = useRef(false);
@@ -75,13 +73,8 @@ export function useLayerAddress({
       return;
     }
     setRedirecting(true);
-    const workspace = scope.value.workspace;
-    const recorded =
-      landing && workspace
-        ? takeBillingReturn(workspace.id, Date.now())
-        : undefined;
-    if (recorded !== undefined) {
-      replaceAddress(router, reopenAddress(recorded, requested, search));
+    if (landingPage !== undefined) {
+      replaceAddress(router, reopenAddress(landingPage, requested, search));
       return;
     }
     const resolvedProject = scope.value.project;
@@ -110,38 +103,36 @@ export function useLayerAddress({
     scope,
     router,
     search,
-    landing,
+    landingPage,
   ]);
 
-  useCompactReturn(compact, landing, scope);
+  useCompactReturn(compact, landing, landingPage, scope);
 }
 
 /**
  * A Checkout landing on a compact surface, where the full-screen pane
- * confirms the plan. The landing takes the tab's record of the page beneath
- * the Billing pane once its workspace is read. Once that workspace reads
- * Team, or at once for a cancelled landing, the reader goes back to that page
- * in place of the landing's address. A confirmation that is delayed or fails
- * keeps the pane, which never offers Upgrade to Team again.
+ * confirms the plan. Once the landing's workspace reads Team, or at once for
+ * a cancelled landing, the reader goes back to the page of the landing's
+ * Checkout record in place of the landing's address, and the return ends
+ * there. A confirmation that is delayed or fails keeps the pane, which never
+ * offers Upgrade to Team again, and keeps the record.
  */
 function useCompactReturn(
   compact: boolean,
-  landing: Landing | undefined,
+  landing: BillingVisit["landing"],
+  landingPage: BillingVisit["landingPage"],
   scope: Resource<SettingsScope>,
 ): void {
   const router = useRouter();
-  const recorded = useRef<{ page: string | undefined } | undefined>(undefined);
+  const returned = useRef(false);
   useEffect(() => {
-    if (!compact || landing === undefined || scope.status !== "ready") return;
+    if (!compact || landing === undefined || landingPage === undefined) return;
+    if (returned.current || scope.status !== "ready") return;
     const workspace = scope.value.workspace;
     if (!workspace) return;
-    recorded.current ??= {
-      page: takeBillingReturn(workspace.id, Date.now())?.page,
-    };
-    const page = recorded.current.page;
-    if (page === undefined) return;
     if (landing === "success" && workspace.plan !== "team") return;
-    recorded.current = { page: undefined };
-    replaceAddress(router, page);
-  }, [compact, landing, scope, router]);
+    returned.current = true;
+    endCheckoutReturn(workspace.id);
+    replaceAddress(router, landingPage.page);
+  }, [compact, landing, landingPage, scope, router]);
 }
