@@ -9,10 +9,10 @@ members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
-2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
-Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, and
-Milestone 14 sends items 500 and 501 of 2026-12-08, each as a follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
-under 204.
+2026-12-07, and decisions 215, 216 and 217 on 2026-12-08. On 2026-12-08 Cal
+also answered the fact under 204: Futex and Firna are one owner. Milestone 13
+sends items 470 and 472 to 476 of 2026-12-07 to Cal, and Milestone 14 sends
+items 500 and 501 of 2026-12-08, each as a follow-up item.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -430,8 +430,12 @@ Decided 2026-12-05 as a design call under decision 181 C of the
 agents-panel plan; Cal can reverse it. The orchestrator of the agents panel
 plan passed it on. **D**: a committed `THIRD-PARTY-NOTICES` file in the four Unix native
 packages, with a pack test, and the package check accepts it for those
-targets. `LICENSE` stays MIT. G becomes a follow-up item. Whether Futex and
-Firna are one owner stays open as a fact for Cal, and it does not block D.
+targets. `LICENSE` stays MIT. G becomes a follow-up item.
+
+Cal answered the fact on 2026-12-08: Futex and Firna are one owner. The
+`THIRD-PARTY-NOTICES` text copies the current `LICENSE` of agent-runner word
+for word, so it keeps "Futex" now. If an agent-runner change names Firna in
+its `LICENSE`, the notices follow at the next pin.
 The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Medium.
@@ -1062,7 +1066,19 @@ name one origin in both headers. The item as it was asked follows.
 - **Action:** ask the user, because B and C add a refusal and D and E change
   the framing rule.
 
-### 217. No check of the connect chart before production (open)
+### 217. No check of the connect chart before production: D
+
+Cal answered on 2026-12-08: **D**. The smoke check adds two requests: an
+exchange with an unknown code gets 400, and a link upgrade with a bad token
+gets 401. After the `main-preview` smoke, a probe of the internal route of
+each API pod on port 8090 gets 421 from a catalogue pod and no answer from an
+app pod. The ops pages state both, and the change is built before the pull
+request into `main`. Not chosen: A, a rule and a manual post-merge proof,
+because production can take a wrong object before that proof. B alone,
+because it does not reach port 8090 or the NetworkPolicies. C alone, because
+it does not reach the public connect path. E, an operator install into a
+scratch namespace, because it misses the objects of Cloud SQL mode and needs
+a manual step for each chart change. The item as it was asked follows.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation, item 481 of Milestone 12.
@@ -2323,6 +2339,11 @@ Depends on: every other milestone
       Branch: `calummoore/mokly-connect-181-c-settlements-pqsm`.
 - [x] Record each item of "Later work" as a follow-up item.
       Branch: `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- [ ] Build decision 217 D before the pull request into `main`: the two
+      connect requests of the smoke check, the probe of port 8090 after the
+      `main-preview` smoke, the ops pages and
+      `docs/protocol/cloud/deployment-smoke-checks.md`, and delete
+      `plans/follow-ups/pr-preview-runs-main-chart.md`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [x] Before the pull request into `main`, take the three High follow-up
