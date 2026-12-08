@@ -23,13 +23,15 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `github-client-secret`  | API GitHub OAuth / GitHub App owner                                                    | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
 | `github-webhook-secret` | API webhook verification / GitHub App owner                                            | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
 | `e2b-api-key`           | API cloud build sandboxes / E2B team owner                                             | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
+| `title-key`             | API session titles / Anthropic account owner                                           | See [enablement, rotation and revocation](#session-title-key).                                                                                                               |
 | `publish-smoke-token`   | Operator publish proof / project owner                                                 | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
 | `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner                                  | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
 | `stripe-secret-key`     | API billing provider / Stripe account owner                                            | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
 | `stripe-webhook-secret` | API webhook verification / Stripe account owner                                        | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
 
 The chart mounts all three GitHub secrets into the API only when
-`github.enabled` is true, and `e2b-api-key` only when `builds.enabled` is true;
+`github.enabled` is true, `e2b-api-key` only when `builds.enabled` is true, and
+`title-key` only when `sessionTitles.enabled` is true;
 the entrypoint maps them to the runtime's secret
 environment variables. Disabled environments need no active GitHub secret
 versions. Disabled builds need no active E2B key version. The two API Stripe secrets follow the same rule under `billing.enabled`,
@@ -159,7 +161,8 @@ account** annotated on each Kubernetes service account. Foundation passes its
 created account emails to `modules/secrets`, which owns one scoped
 `google_secret_manager_secret_iam_member.workload` binding per workload/secret.
 The API reads its signing key, three GitHub secrets and (for stable environments)
-Postmark token, two Stripe credentials and E2B key. Catalogue reads only its signing
+Postmark token, two Stripe credentials, E2B key, agent login key list and title
+key. Catalogue reads only its signing
 key. Neither workload reads `stripe-catalogue-key`.
 Workloads cannot read origin TLS credentials or the operator's publish token. The namespace-specific
 Kubernetes-to-Google Workload Identity binding also serves Cloud SQL and GCS.
@@ -448,6 +451,71 @@ old pods must know the new key before a new pod uses it:
    rotation only after that time.
 
 Keep every key that still opens a stored value.
+
+## Session Title Key
+
+The API names each agent session with an Anthropic API key of Mokly's own,
+the title key, as
+[Session titles](../protocol/cloud/agent-sessions-names-and-tabs.md#session-titles)
+says. The title key is not a key of Mokly credits, and the model gateway never
+holds it. Without the key, each session gets the first line of its first
+message as its title, and the API logs one line at start that says so.
+
+Let [Foundation](./foundation.md) create the stable secret IDs and grant each
+environment's API service account access to its own ID. No other workload
+reads it.
+
+| Environment    | Secret Manager ID            |
+| -------------- | ---------------------------- |
+| `main-preview` | `mkc-main-preview-title-key` |
+| `production`   | `mkc-production-title-key`   |
+
+If an operator created the ID or its reader grant by hand, import both as the
+[import rule](./foundation.md#imports) times it. Set `ENVIRONMENT` to
+`main-preview` or `production`, matching the target of the reviewed plan:
+
+```sh
+terraform -chdir=infra/terraform/foundation import \
+  "module.secrets[\"$ENVIRONMENT\"].google_secret_manager_secret.this[\"title-key\"]" \
+  "projects/mokly-508518/secrets/mkc-$ENVIRONMENT-title-key"
+terraform -chdir=infra/terraform/foundation import \
+  "module.secrets[\"$ENVIRONMENT\"].google_secret_manager_secret_iam_member.workload[\"api/title-key\"]" \
+  "projects/mokly-508518/secrets/mkc-$ENVIRONMENT-title-key roles/secretmanager.secretAccessor serviceAccount:mkc-$ENVIRONMENT-api@mokly-508518.iam.gserviceaccount.com"
+```
+
+Import only resources that already exist, and do not import secret versions.
+
+PR previews never mount the key, so their sessions always get the first line
+as the title.
+
+To turn titles on in one stable environment:
+
+1. Create an Anthropic API key for that environment. Set `secret` to its ID
+   from the table, and add the key as a version without putting it in a
+   command argument:
+
+   ```bash
+   read -rs key && printf '%s' "$key" |
+     gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
+   ```
+
+2. Set `sessionTitles.enabled` to `true` in that environment's overlay under
+   `infra/helm/mokly-cloud/environments/`. Add the version first, because the
+   API's secret mount fails while the secret has no version.
+3. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership).
+   Check that the API's start logs no longer say that titles use the first
+   line, and that a new session gets a short title.
+
+To rotate the key, create a new Anthropic key and add it as a new version.
+Restart the API as [Identity Boundaries](#identity-boundaries) says, because
+the API reads the key at start. After each API pod runs the new version,
+disable the old version and delete the old key at Anthropic.
+
+To revoke the key, delete it at Anthropic first, which stops its use at once.
+Sessions then get the first line as the title. Set `sessionTitles.enabled` to
+`false` in the overlay, deploy, and then disable each version of the secret.
+Reason for this order: an API pod that starts with the flag on and no enabled
+version fails its secret mount.
 
 ## Preview Secrets
 

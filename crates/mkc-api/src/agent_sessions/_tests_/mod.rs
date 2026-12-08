@@ -19,6 +19,8 @@ mod pull_request_support;
 mod pull_request_tests;
 mod runtime;
 pub(crate) mod seed;
+mod settings;
 mod start_branch_tests;
 pub(crate) mod support;
 mod tab_tests;
+mod title_tests;

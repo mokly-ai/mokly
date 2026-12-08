@@ -24,6 +24,7 @@ mod branches;
 mod events;
 mod row;
 mod tabs;
+mod titles;
 
 impl AgentSessions for PgQueries<'_> {
     fn lock_agent_session_plan(&mut self, workspace: OrganizationId) -> Result<Option<Plan>> {
@@ -134,6 +135,22 @@ impl AgentSessions for PgQueries<'_> {
 
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool> {
         events::can_stop(self, id)
+    }
+
+    fn claim_agent_session_title(
+        &mut self,
+        now: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Option<Uuid>> {
+        titles::claim(self, now, until)
+    }
+
+    fn agent_session_first_message(&mut self, id: Uuid) -> Result<Option<String>> {
+        titles::first_message(self, id)
+    }
+
+    fn set_agent_session_title(&mut self, id: Uuid, title: &str) -> Result<bool> {
+        titles::set(self, id, title)
     }
 
     fn append_agent_session_event(

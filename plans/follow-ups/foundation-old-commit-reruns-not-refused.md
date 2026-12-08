@@ -27,7 +27,9 @@
 - **Left out:** A run that applies the newest `main`, whatever its own commit. It breaks the decision in `docs/protocol/cloud/foundation-promotion.md:81-83` that Deploy finds the Foundation run by its own commit. A GitHub environment with required reviewers. The user rejected that manual step on 2026-10-21. No other approach was found, because a run can only warn, refuse, or apply another commit.
 - **Wider fix:** B. It is a guard, which is a detection fix. No structural fix was found, because GitHub keeps the commit of a re-run.
 - **Previous examples:** None found.
-- **Related:** [`docs/ops/deploy.md#stable-environment-apply`](../../docs/ops/deploy.md#stable-environment-apply) holds the new-commit recovery guidance for the same cause: a re-run keeps its old commit. After a failed approval check, the runs of a new commit on `main` apply the fix, and the operator does not re-run the failed run. B makes such a re-run fail safely. [`foundation-gate-misses-runs-during-api-lag.md`](./foundation-gate-misses-runs-during-api-lag.md) changes how the same wait loop lists runs, so the two changes can land together.
+- **Related:**
+  - [`docs/ops/deploy.md#stable-environment-apply`](../../docs/ops/deploy.md#stable-environment-apply) holds the new-commit recovery guidance for the same cause: a re-run keeps its old commit. After a failed approval check, the runs of a new commit on `main` apply the fix, and the operator does not re-run the failed run. B makes such a re-run fail safely. [`foundation-gate-misses-runs-during-api-lag.md`](./foundation-gate-misses-runs-during-api-lag.md) changes how the same wait loop lists runs, so the two changes can land together.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`: its split can move the anchor `docs/ops/deploy.md#stable-environment-apply` that this item links.
 - **Recommendation:** B. One check in two entry points stops every re-run of an older commit, whatever the operator reads.
 - **Action:** ask the user, because condition 3 holds: B adds a new refusal to two workflows, and the always-on rules reserve that for the user.
 

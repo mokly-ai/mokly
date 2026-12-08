@@ -46,10 +46,14 @@ each agent branch whose read a stored branch tip or pull request changes.
 
 The agent branch table holds each project's unique branch names, start
 branches and creators. Session rows reference their project and agent branch,
-and hold a nullable title. Message and stop events retain actor IDs and names
-from the time of each action. The runner tables hold a checkpoint for each
-bound runner and a receipt for each event in its stream. Project deletion
-removes the branches, sessions and runner records.
+and hold a nullable title. The nullable `title_claimed_until` column holds the
+end of a title worker's claim on a session with no title. The partial index
+`agent_sessions_untitled` orders the sessions with no title by `created_at`
+and `id`, for the claim of the oldest one. The session notice trigger compares
+no claim column, so a claim sends no notice. Message and stop events retain
+actor IDs and names from the time of each action. The runner tables hold a
+checkpoint for each bound runner and a receipt for each event in its stream.
+Project deletion removes the branches, sessions and runner records.
 
 The agent login table holds one encrypted credential of each agent for
 each user or organization. Subscriptions belong to users. Deleting a
@@ -161,6 +165,7 @@ the existing rows are preserved.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
 - [Agent usage migration](./migrations/202612081200_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
 - The [GitHub grant migration](./migrations/202612081300_github_user_tokens/) adds the `github_user_tokens` grants with their lease pair constraint, identity index and renewal index, and the nullable display `name` of `github_user_identities`; its rollback drops both. Their schema is in the [GitHub identity schema](./src/schema/github_identity.rs) group.
+- The [session title migration](./migrations/202612081900_agent_session_titles/) adds the `title_claimed_until` claim column and the `agent_sessions_untitled` partial index; its rollback drops both. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.

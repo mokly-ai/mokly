@@ -14,3 +14,4 @@ pub mod proxy;
 pub mod publications;
 pub mod secret_keys;
 pub mod settings;
+pub mod title_key;

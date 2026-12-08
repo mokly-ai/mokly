@@ -3302,6 +3302,57 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   SDK. The answer to decision 1300 picks the login and the moment. Found by
   the options check of decision 1300, which corrected my first call.
 
+**Calls from the session titles of Milestone 35 (decision 1300 I)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
+
+- The title key is the optional setting `MKC_TITLE_KEY`, from the secret
+  `mkc-{environment}-title-key`, which the Helm flag `sessionTitles.enabled`
+  mounts in the stable releases only. The flag stays false until an operator
+  adds the value, because the secret mount fails without a version. PR
+  previews never get the key, so they use the fallback. Reason: Cal asked for
+  a setting and a secret like `MKC_SECRET_KEYS`.
+- An invalid key value logs one warning at start, and the API runs with the
+  fallback only. Reason: an optional feature key must not stop the API.
+- A title worker in each API replica claims the oldest session with no title
+  in Postgres for 2 minutes, makes its title, and writes it. It polls every
+  30 seconds, and a start wakes the worker of its own replica at once.
+  Reason: the title shows within seconds, a crash or a deploy loses no
+  title, and two replicas never call the model twice for one session.
+- The call sends the first 4,000 characters of the first message, with
+  effort low, 64 output tokens at most, and no sampling parameters, under
+  API version `2026-10-21`. Reason: a short name needs no more, and the
+  decision priced the call on 4,000 characters.
+- Up to 3 tries of 20 seconds each. Only a timeout, a lost connection, or
+  HTTP 408, 409, 429 or 5xx tries again, after 1 and then 2 seconds, or the
+  `retry-after` of the answer, at most 10 seconds. A refusal gives the
+  fallback at once. Reason: the retryable classes of the Messages API.
+- The model's answer loses its quotes, its Markdown marks and a leading
+  "Title:" label, each underscore becomes a space, and it is cut to 60
+  characters. An empty answer counts as a failed try. Reason: small models
+  wrap or label a name, as Conductive found.
+- The fallback is the first line with text of the first message, with each
+  run of white space as one space, cut to 60 characters, with no ellipsis.
+  Reason: the words of decision 1300 I.
+- A title is written only while the session has none, so it never changes,
+  and the write sends the session's live notice. Reason: the notice rule
+  already covers the title.
+- One warning for each fallback after a failed call or a refusal, with the
+  cause and the session, never the key or the message. With no key, one
+  line at start. Reason: decision 1300 I logs one warning, and a missing key
+  must not log once for each session.
+- A failing title key gets no alert of its own. Each fallback after a failed
+  call logs its warning with the cause, such as HTTP 401, and the session
+  still gets its title. Reason: decision 1100 A alerts on the Mokly keys of
+  the login store, and the title key is not one of them; a failing title key
+  lowers only the quality of a title.
+- The Privacy Policy and `site-legal.md` now name Anthropic, which receives
+  the first message of each session for its title, and the policy's
+  effective date moves to 2026-12-08. Stripe and E2B stay in
+  `plans/follow-ups/legal-pages-omit-two-providers.md` for Cal. Reason:
+  Cal asked to include that item where this change makes it apply, and only
+  the Anthropic part comes from the title call.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -4285,9 +4336,10 @@ Decision 175 C and my calls of decision 180.
 - [x] Store the tabs that each reader hid, with routes to hide a tab and to
       show it again from the session history. Branch:
       `calummoore/agents-panel-m35-session-tabs-crsp`.
-- [ ] Name each session from its first message with a small model, and store
-      the title. Waits for Cal's answer to decision 1300. Branch:
-      `calummoore/agents-panel-m35-session-tabs-crsp`.
+- [x] Name each session from its first message with a small model, and store
+      the title. Cal answered decision 1300 with I on 2026-12-08: a title key
+      of Mokly's own, and the first line of the first message as the
+      fallback. Branch: `calummoore/agents-panel-m35-session-tabs-crsp`.
 - [x] Propose a free branch name for the New branch dialog, and let the
       start take it back, as the calls from the docs of Milestone 30 say.
       Branch: `calummoore/agents-panel-m35-session-tabs-crsp`.

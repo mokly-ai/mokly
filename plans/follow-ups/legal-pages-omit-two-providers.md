@@ -1,0 +1,37 @@
+# The legal pages omit two data providers
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), outside its scope. Narrowed on 2026-12-08 to Stripe and E2B, when the same branch named Anthropic in the legal pages for session titles.
+- **Location:** `docs/protocol/cloud/site-legal.md`, sections "Data And Providers" and "Claim Boundary"; `apps/site/src/content/legal/privacy.md`, sections "2. Data we collect", "4. How we use data and our lawful bases", "5. Hosting and international transfers" and "6. Sharing data".
+- **Reason:** Each option changes the Privacy Policy, which `origin/main` ships, and the requirements of `docs/protocol/cloud/site-legal.md`, with no recorded user decision, and the branch that found the gap changes no legal text for Stripe and E2B.
+
+- **Terms:**
+  - **Legal pages:** the four documents that `docs/protocol/cloud/site-legal.md` defines, Terms, Privacy, Complaints and Security, whose text lives under `apps/site/src/content/legal/`.
+  - **E2B:** the sandbox provider that runs each cloud build and each branch sandbox of an agent branch, as `docs/protocol/cloud/cloud-build-sandbox.md` and `docs/protocol/cloud/agent-usage.md` name it.
+- **Background:**
+  - `site-legal.md` "Data And Providers" names Google Cloud, Cloudflare, GitHub, Postmark and Anthropic as the providers that process data. The Privacy Policy lists the same five in section 6, "Sharing data", and names the same hosting and providers in section 5.
+  - `site-legal.md` "Claim Boundary" already requires that "Any provider, region, retention, identity, control or browser storage change must update this contract and the affected Markdown in the same change."
+  - Stripe processes the billing identity and the payment data of each Team workspace. `docs/protocol/cloud/billing-subscriptions.md` owns the Checkout and Portal flows, and `docs/protocol/cloud/billing-workers.md` owns only the Stripe webhooks and the workers, as `billing-workers.md:8-9` says.
+  - E2B runs each cloud build. The build sandbox clones the project's repository, so E2B processes repository content, which can hold personal data.
+  - On 2026-12-08 the owner chose that Mokly pays for the title of each agent session with an Anthropic key of its own (`docs/protocol/cloud/agent-sessions-names-and-tabs.md`, "Session Titles"). The branch of the Added line then named Anthropic in `site-legal.md` "Data And Providers" and in sections 5 and 6 of the Privacy Policy, as the recipient of the first message of each agent session for the session title call, and moved the policy's effective date to 2026-12-08.
+  - Sections 2 and 4 of the Privacy Policy still give agent session data no data category, no purpose and no lawful basis. That was so before that branch too. Option A holds that work under "agent sessions".
+  - Anthropic also serves each turn of an agent session that runs on a Claude subscription, an Anthropic API key or Mokly credits, as `docs/protocol/cloud/agent-logins.md` and `docs/protocol/cloud/model-gateway.md` say. No customer turn runs yet. The rule of "Claim Boundary" makes the change that runs the first customer turn widen Anthropic's purpose in the legal pages from titles to turns.
+  - A search of `site-legal.md` and every file under `apps/site/src/content/legal/` on 2026-12-08 found no mention of Stripe or E2B. The Privacy Policy also never mentions billing, payment, builds or sandboxes, and names agent sessions only in the purpose of Anthropic.
+- **Problem:** The legal pages name five providers, but Stripe and E2B also process customer data in features that exist today. So the rule of `site-legal.md` "Claim Boundary" does not hold.
+- **Impact if no action:** The Privacy Policy does not tell customers who receives their payment data and their repository content. UK GDPR Article 13(1)(e) asks for the recipients or the categories of recipients, and `site-legal.md` asks for each provider.
+- **Root question:** How do the legal pages name every provider that processes customer data, as the rule of `site-legal.md` requires?
+- **Options:**
+  - **A.** Name Stripe and E2B in `site-legal.md` "Data And Providers" and in sections 5 and 6 of the Privacy Policy, each with the data that it processes. Name billing, builds and agent sessions where the Privacy Policy lists what Mokly collects and why, in sections 2 and 4. The owner reviews the text and gives the regions, which no file of the repository holds. Effort: Small.
+  - **B.** A, plus a sub-processor list on its own legal page that the Privacy Policy links, so that a new provider changes one list. It changes the four-document rule of `site-legal.md` "Source And Rendering" and the site routes that `docs/protocol/cloud/site.md` owns. Effort: Medium.
+  - **C.** A, plus a check in the gate that compares the providers that the crates and the deployment settings use with the providers that the legal pages name. A new gate needs the owner's approval. Effort: Medium.
+- **Left out:** Name Anthropic's processing of agent turns now. No customer turn runs yet, and "Claim Boundary" of `site-legal.md` says that the documents describe shipped service behaviour, so the change that runs the first customer turn names it.
+- **Wider fix:** C. The rule of `site-legal.md` "Claim Boundary" is already in force, and Stripe and E2B still came in without a legal change, so only a check stops the next case. B makes each change one line, but it does not stop a change that forgets the list.
+- **Previous examples:** Stripe (`crates/mkc-billing-stripe`) and E2B (`MKC_E2B_DEPLOYMENT_ID` of `docs/protocol/cloud/cloud-build-sandbox.md`). Both came into this repository with commit `5cba4dc4b` of 2026-11-20, which combined Mokly Cloud into it, and no legal page names them.
+- **Related:**
+  - `plans/follow-ups/cleanup-grace-wording-conflates-orphan-age.md`: the same file, `privacy.md`, and the same approval of the legal text, so one review can take both.
+  - `plans/follow-ups/legal-drawings-copy-front-matter.md`: the Privacy drawing holds a hand copy of the effective date at `docs/mockups/src/screens/design/site/parts/legal-documents.tsx:69`, and its test holds two more at `docs/mockups/src/_tests_/design-site-legal.test.ts:30-31`. If option A here moves the `effective` date of `privacy.md`, each copy must follow by hand. That item removes the drawing's copy, and the test copies stay.
+  - `plans/follow-ups/legal-drawings-differ-from-sources.md`: option A here edits Privacy sections 2 and 5, which the Privacy drawing abridges at `legal-documents.tsx:83-101`.
+  - `plans/follow-ups/closed-pr87-records-need-reconciliation.md`: the option D of its Cloudflare beacon record, at line 51, keeps the Cloudflare analytics beacon and changes the Privacy Policy. It is the only option of that item that changes the Privacy Policy, so the two changes must agree.
+- **Recommendation:** A. It brings the pages back in line with their own rule for the two providers in one small change, and the owner can add C when a further provider comes.
+- **Action:** ask the user, because option A changes the Privacy Policy, which `origin/main` ships, and the requirements of `site-legal.md` "Data And Providers", and no recorded user decision covers that change.

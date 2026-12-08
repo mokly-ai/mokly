@@ -1,0 +1,40 @@
+# The store crate README passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new store area adds a query paragraph and a Key Code line.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (pull request #780), at its merge of the primary branch `calummoore/adding-agents-panel-plan-brrd` at `cc7b8a31b`.
+- **Location:** `crates/mkc-store-pg/README.md`: the section "What This Crate Does" at lines 15-204 and the section "Key Code" at lines 249-290.
+- **Reason:** The split moves the text of many store areas, outside the session title work of the branch that found it.
+
+- **Terms:**
+  - **Key Code:** the README section that names the entry points of a crate, each with one sentence, as the `documentation` skill says.
+  - **Code page:** a Markdown page beside a README, such as `crates/mokly-graph/code.md`, that holds the Key Code entries that do not fit the README.
+  - **Topic page:** a Markdown page beside a README that holds one area of "What This Crate Does", linked from a README sentence.
+- **Background:**
+  - `crates/mkc-store-pg` holds the Postgres queries and row mappings of Mokly Cloud. The README had 297 lines at commit `d40a05cd5` of the primary branch.
+  - Milestone 34 of `plans/agents-panel.md`, "Open pull request" (pull request #779), made it 302 lines at `cc7b8a31b`. The session title work of the Added branch adds two more lines after its merge of `cc7b8a31b`, so the README has 304 lines.
+  - "What This Crate Does" spans 190 lines, mostly query rules for each store area. "Key Code" has 38 entries in two lists, at lines 251-258 and 260-289, and the longest entry, at line 251, has 607 characters.
+  - The README already says, at lines 27-28, that the doc comments of each module hold the SQL, the lock order and the index choices.
+  - `tests/markdown_links.test.ts` checks every Markdown file under `crates/mkc-`, so a code page or a topic page there stays in the link check.
+  - No page links an anchor of this README. `docs/development/cloud.md:281` and `plans/commit-ordered-catalogue.md:17` link the README itself. `plans/commit-ordered-catalogue.md:96` cites README lines 72 and 196-197, which are already out of date and lie in text that B and C move.
+- **Problem:** The README has 304 lines, past the shared rule "Keep files short. Target about 200 lines and split a file that passes 300." No gate checks the length of a README, so the gate stays green.
+- **Impact if no action:** A reader scrolls past many query rules to find one entry point, and each new store area makes a split harder.
+- **Root question:** How does the store crate README get back under 300 lines, with every fact kept?
+- **Options:**
+  - **A.** Move 30 Key Code entries into a new `crates/mkc-store-pg/code.md`, word for word. Keep eight entries in the README: `connection.rs`, `transaction.rs`, `retry.rs`, `runtime.rs`, `queries.rs`, the store errors, the runner store and the agent session queries. The code page starts with a title and the line `The [crate README](./README.md) describes the public entry points and usage.`, and Key Code ends with `See [store modules](./code.md) for more entry points.`, as `crates/mokly-graph/README.md:148` does. The README then has about 276 lines, still above the target of about 200, and it keeps the 190 lines of query rules. Effort: Small.
+  - **B.** Move the query mechanics of "What This Crate Does" into the doc comments of their modules, and keep only the boundary facts in the README. This removes README text that `origin/main` also holds, so each moved fact needs a check that its doc comment holds it, and the move deletes no fact. Effort: Medium.
+  - **C.** Split "What This Crate Does" into topic pages by store area, such as publications, billing and agent sessions, each linked from a README sentence. It adds several pages and moves the line citations of `plans/commit-ordered-catalogue.md:96`. Effort: Medium.
+- **Left out:**
+  - Leave the README as it is. It fails the goal, because the shared split rule applies to every file.
+  - Remove blank lines or join lines to fit. The always-on rules forbid compacting to stay under a limit.
+- **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the owner.
+- **Previous examples:** `crates/mokly-graph/code.md` and `crates/mokly-server/code.md` hold the Key Code overflow of their crates. The branch of the Added line moved the API section of `docs/architecture/cloud.md` into `docs/architecture/cloud-api.md`.
+- **Related:**
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README, with the same code page fix.
+  - `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/shell-readme-length.md` and `plans/follow-ups/sidecar-readme-split.md`: the same class. The mockups item asks whether Key Code holds mechanics, and the shell item moves mechanics into module comments, as B does here.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/site-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: the same class for other docs.
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: its check would report a README that grows past the rule, in the change that grows it.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: a split accounts for each rule that it moves.
+  - `plans/follow-ups/retention-protocol-restores-test-mechanics.md`: its line 24 says that this README explains the retention mechanics, which B moves into doc comments.
+- **Recommendation:** A. It reaches the limit with a word-for-word move and follows two crates of this repository. B best protects the codebase, because the `documentation` skill puts mechanics in doc comments and keeps a crate README concise.
+- **Action:** fix after merge, apply A, because the move reaches the Key Code of many store areas, outside the session title work of the branch that found it.

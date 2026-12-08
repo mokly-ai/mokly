@@ -32,6 +32,8 @@ billing:
   finalizationGraceSeconds: 3600
 agentLogins:
   enabled: false
+sessionTitles:
+  enabled: false
 builds:
   enabled: false
   template: ""
