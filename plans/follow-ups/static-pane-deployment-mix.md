@@ -64,7 +64,7 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:17-22`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:17-19`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
     under `docs/protocol/mokly-viewer.md:69-73`.
   - After the viewer accepts a document, the pane frame loads the document's

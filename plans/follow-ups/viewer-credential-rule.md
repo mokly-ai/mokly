@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision.
-- **Location:** `packages/viewer/README.md:206-207`, `packages/viewer/src/previews/README.md:28`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:61-66`, `docs/protocol/mokly-comparison-panes.md:30-34`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:159-164`.
+- **Location:** `packages/viewer/README.md:206-207`, `packages/viewer/src/previews/README.md:28`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:61-66`, `docs/protocol/mokly-comparison-panes.md:30-34`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:160-165`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -47,7 +47,7 @@
     cookie, and uses no ambient credential".
   - `packages/viewer/src/previews/README.md:28` says that `renewPreview`
     omits credentials. `renewPreview`, at
-    `packages/viewer/src/previews/request.ts:159-164`, asks for `omit`, but
+    `packages/viewer/src/previews/request.ts:160-165`, asks for `omit`, but
     the comparison environment of the standalone shell sends `same-origin`.
   - The doc comment of `fetchJson`, at
     `packages/viewer/src/catalogue/sources.ts:68`, says "An ordinary

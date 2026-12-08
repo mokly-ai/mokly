@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem inside the scope of its review that the check of review finding 206 found after the last fix round.
-- **Location:** `docs/protocol/mokly-shell-fences.md:17-26`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:69-74` and `:77-78`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:52-59`.
+- **Location:** `docs/protocol/mokly-shell-fences.md:15-24`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:69-74` and `:77-78`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:52-59`.
 - **Reason:** The six pages agree today, and the move to one home edits three protocol pages and two package guides, which is more than the last fix round of that review took on.
 
 - **Source:** Review.
@@ -12,7 +12,7 @@
   - **Deployment file:** `mokly-viewer/deployment.json`, which `mokly build` writes with the `deploymentId` of the build. A static viewer reads it to learn whether the host still serves the catalogue that the viewer installed.
   - **Deployment-file triggers:** the moments when a static viewer requests the deployment file.
 - **Background:**
-  - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, at lines 17-26, states the triggers. The shell does not request the file on the first load. A static catalogue requests it with each detail request of an in-shell navigation, and before it opens a comparison or a removed entry.
+  - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, at lines 15-24, states the triggers. The shell does not request the file on the first load. A static catalogue requests it with each detail request of an in-shell navigation, and before it opens a comparison or a removed entry.
   - The same lines also state a third trigger. The shell requests the file on the first in-shell navigation to a screen whose family file arrived with another entry, and the stage waits for the check. An embedded viewer requests the file only when it fetched the index from a URL. A missing or unreadable file changes nothing.
   - Five other pages restate the same triggers in their own words:
     - `docs/protocol/mokly-viewer.md:69-74`, and lines 77-78 for a missing file and for Serve.

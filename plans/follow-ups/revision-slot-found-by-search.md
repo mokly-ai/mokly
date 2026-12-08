@@ -79,7 +79,7 @@
     case.
   - The wire format cannot move the revision. The shell checks the top-level
     `revision` of each current family file first, under
-    `docs/protocol/mokly-shell-fences.md:32-36`. Canonical JSON sorts every
+    `docs/protocol/mokly-shell-fences.md:30-34`. Canonical JSON sorts every
     key, under `docs/protocol/mokly-catalogue-serialization.md:7-9`.
 - **Problem:** The Serve index writer scans each encoded index for its
   revision, and the family encoder parses each written file again to find its
