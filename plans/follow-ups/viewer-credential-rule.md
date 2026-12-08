@@ -118,6 +118,12 @@
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines:
     it lists the stale facts of this item that a later branch updates.
   - [direct-fetch-readers-leave-bodies-open.md](./direct-fetch-readers-leave-bodies-open.md): the same readers. `fetchJson` and `requestComparison` leave the body of a rejected answer open. Neither answer depends on the other.
+  - [map-read-credentials-have-two-owners.md](./map-read-credentials-have-two-owners.md):
+    the same rule. Its option D removes the store's mode at
+    `packages/viewer/src/shell/store.tsx:182`, which **Background** here
+    cites, and keeps the standalone `same-origin` rule in the read
+    environment of the standalone shell. The change that applies D updates
+    the pointer here. Neither item waits for the other.
 - **Recommendation:** A. It describes the recorded rule at its home and keeps
   the user's decision of 2026-11-12, which B reverses.
 - **Action:** fix after merge, apply A, because the recorded decision

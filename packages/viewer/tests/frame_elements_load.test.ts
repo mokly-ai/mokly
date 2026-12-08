@@ -176,6 +176,27 @@ test("a control preview reads its render map URL and keeps a 404 or 410 for that
   }
 });
 
+test("a control preview keeps its render map while a mounted frame holds the render and reads it again after the last one goes", async () => {
+  const identity = { kind: "render", renderId: "render-id.1" } as const;
+  const path = `/${renderElementMapPath(identity.renderId)}`;
+  const { registry, reads } = elementRegistry();
+  const mount = async () => {
+    const { session } = addFrame(registry, { identity });
+    assert.equal((await registry.elements.prepare(session)).kind, "ready");
+    return session;
+  };
+  const paths = () => reads.map(({ url }) => new URL(url).pathname);
+  const first = await mount();
+  const second = await mount();
+  registry.remove(first);
+  const third = await mount();
+  assert.deepEqual(paths(), [path]);
+  registry.remove(second);
+  registry.remove(third);
+  await mount();
+  assert.deepEqual(paths(), [path, path]);
+});
+
 test("a checked control preview cannot produce or accept a saved element reference", async () => {
   const { registry } = elementRegistry();
   const { session } = addFrame(registry, {

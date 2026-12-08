@@ -27,5 +27,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same frame hook. The identity reuse of that item keeps the probe of an unchanged frame through the equal-update rule.
+  - [element-features-lack-usage-update-tests.md](./element-features-lack-usage-update-tests.md): the same harness file. Its option D copies `packages/viewer/tests/evidence_harness.tsx` into a Node harness. Neither item waits for the other.
 - **Recommendation:** B. It turns a slow, unclear timeout into an immediate named error at Small cost.
 - **Action:** ask the user, because B adds a check that catches every case of the class, and the rules reserve such a check for the user.

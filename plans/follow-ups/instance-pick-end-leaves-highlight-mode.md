@@ -1,0 +1,44 @@
+# An ended instance pick leaves highlight mode
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 151 of review round 2, with option E of its check.
+- **Location:** `packages/viewer/src/viewer/host_bridge.tsx:140-156` (`clearInspection`, with the guard `!ownsPick` at line 151 and the call of `picking.end` at line 153), line 123 (the `off` callback of `Picking`, which calls `inspection.cancelPick()`), and `packages/viewer/src/shell/frame_inspection_controller.ts:108-113` (`cancelPick`). `packages/viewer/src/shell/frame_inspection_types.ts:5` (the claim kinds `highlight`, `pick`, and `workspace`).
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Inspection claim:** the one owner of the frames' highlight state in `ShellInspectionController` (`packages/viewer/src/shell/frame_inspection_controller.ts`). A pick, a highlight, or the Inspect panel holds it, with the kind `pick`, `highlight`, or `workspace`.
+  - **Frame mode:** the instance mode that the viewer sets on a mounted frame with `highlight(keys, mode)`: `off`, `highlight`, or `pick`. In mode `highlight` or `pick`, the frame reports hover and click only for the named keys.
+  - **Highlight components:** the switch of the Inspect panel that highlights every component. It holds the claim of kind `workspace` and sets mode `pick`.
+- **Background:**
+  - A host can call `startPick()` and `highlightInstances()` on the viewer handle. `clearInspection` ends a pick at Escape, at `cancelPick()`, at a navigation, and at changed evidence.
+  - Before pull request #732, `clearInspection` called `inspection.highlightInstances([])` whenever it owned a pick or a presentation. That call sets every frame back to mode `off`.
+  - Pull request #732 added the guard `!ownsPick` at `host_bridge.tsx:151`, so that the end of an element pick does not reset the frames. A pick end now relies on `inspection.cancelPick()`, which releases only a claim of kind `pick`.
+  - A `highlightInstances` call during an active instance pick takes the claim from the pick. The instance pick stays active.
+  - `clearInspection` calls `picking.end(reason)` last, and `Picking.end` runs the host's `onPickEnd` at once (`packages/viewer/src/viewer/picking.ts:77-88`). A host can call `highlightInstances` inside `onPickEnd`.
+  - The markers contract says that picking temporarily owns the same presentation as a highlight (`docs/protocol/mokly-viewer-markers.md`, section "Multi-Instance Highlight").
+- **Problem:**
+  - Take these steps: `startPick()`, then `highlightInstances([x])`, then Escape or `cancelPick()`. The pick ends, and the masks and labels clear. The viewer sends no `off` to the frame, so the frame keeps mode `highlight` and reports hover and click only for the key `x`.
+  - A run with the real viewer and a fake adapter recorded these frame calls. At the head: `off, pick, off, highlight`. Before pull request #732: `off, pick, off, highlight, off, off`. Of 19 instance scenarios, only this one differed, apart from fewer repeated `off` calls.
+- **Impact if no action:** The host stops getting `onInstanceHover` and `onInstanceClick` for every other instance. The screen shows no highlight, so nothing shows the cause. The host must call `highlightInstances([])` or start a new pick to recover.
+- **Root question:** When a host pick ends, which frame modes must the viewer set back to `off`, and which must it keep because another owner still shows them?
+- **Options:**
+  - **A.** In `clearInspection`, skip the reset only when an element pick ends. For an instance pick, call `inspection.highlightInstances([])` before `picking.end(reason)`. A run showed that A also turns Highlight components off at `cancelPick()`, which the head keeps on. Effort: Small.
+  - **B.** Add `clearActive()` to the inspection controller. It releases the active claim of any kind and sets the frames to `off`. The pick end calls it. `highlightInstances([])` already has the same effect (`frame_inspection_controller.ts:119-121`). Cost: a second controller method for one effect, and it also turns Highlight components off, as A does. Effort: Small.
+  - **C.** Make the inspection controller the one owner of the applied frame modes, so that each end path resets the modes that its claim set. This is option B of `plans/follow-ups/frame-mode-clears-lack-one-owner.md`. Cost: it changes who owns the frame modes of every inspection operation, which that item plans as its own change. Effort: Medium.
+  - **E.** Do A, but skip the reset at an instance pick end while the Inspect panel holds the claim, that is while `inspection.getSnapshot().active?.kind === "workspace"`. A run of E sent `off` at all four end paths, kept the end reasons of the element pick, kept a host highlight made inside `onPickEnd`, and kept Highlight components on. Cost: the host bridge names the claim kind of the Inspect panel. Effort: Small.
+- **Left out:**
+  - Keep the guard and clear nothing: it fails the goal, because the screen shows no highlight while the frames keep the mode.
+  - **D.** End every pick once with `cancelled` when another owner takes the claim, as the element pick does. It changes the end reasons of the instance pick, a rule that hosts see. `plans/follow-ups/pick-end-at-another-claim.md` asks Cal that question as its option B, so it is not an option of this item.
+  - End the pick first, then reset for any target. A host highlight made inside `onPickEnd` is then reset, and a run showed that such a call rejected with `disposed`. It can come back after option E of `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`.
+- **Wider fix:** C. It is option B of `plans/follow-ups/frame-mode-clears-lack-one-owner.md`, which already records the class.
+- **Previous examples:** `plans/follow-ups/frame-mode-clears-lack-one-owner.md` records the same class for the element operations.
+- **Related:**
+  - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the shared wider fix. C here is option B there. If B there is chosen, its owner must also clear the modes of a host highlight that replaced a pick, and keep the modes of Highlight components. E here can land first.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same code. Every option here keeps the reset before `picking.end(reason)`, because `onPickEnd` runs at once inside `Picking.end`. After option E there, the target condition of A and E here can go.
+  - `plans/follow-ups/pick-end-at-another-claim.md`: the same state, a host highlight during an instance pick. Its option B ends the instance pick when the highlight takes the claim, so this case then cannot happen. E here does not wait for that answer.
+  - `plans/follow-ups/failed-restore-ends-pick-without-event.md`: the same state. There, a failed restore of such a host highlight ends the pick without `onPickEnd`. Neither item waits for the other.
+- **Recommendation:** E. It restores the reset for instance picks at the cost of A, and it keeps Highlight components on. C best protects the codebase. C is not applied here, because `frame-mode-clears-lack-one-owner.md` already holds it as its own change, and E can land before it.
+- **Action:** fix after merge, apply E, because the fix rule defers a product bug with the severity Medium and the likelihood Rare. Test it with `cancelPick()`, Escape at the viewer root, and a click on the highlighted instance, and add a case where Highlight components stays on after `cancelPick()`. Escape in the frame alone does not catch the defect, because the frame probe leaves its mode at its own Escape (`packages/frame/src/probe/runtime.ts:205-209`).

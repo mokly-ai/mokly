@@ -30,7 +30,7 @@ type GeometryFactory<Boundary> = (
   root: HTMLElement,
 ) => GeometryScheduler<Boundary>;
 
-/** Coordinate one coalescing geometry scheduler for every registry consumer. */
+/** Coordinate one coalescing geometry scheduler for the registry consumers of one boundary kind. */
 export class FrameGeometryController<Boundary> {
   private readonly consumers = new Map<object, GeometryConsumer>();
   private readonly listeners = new Set<GeometryListener>();

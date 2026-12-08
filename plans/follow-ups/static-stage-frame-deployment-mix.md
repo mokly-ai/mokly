@@ -12,7 +12,7 @@
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:135`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
-  `packages/viewer/src/shell/stage_frame.tsx:111`,
+  `packages/viewer/src/shell/stage_frame.tsx:123`,
   `packages/viewer/src/shell/document_stage_frame.tsx:92`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
@@ -46,7 +46,7 @@
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:70`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:111`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:92`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the

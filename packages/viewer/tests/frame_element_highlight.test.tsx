@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, within } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
 import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 
 test("element highlight is atomic, replaces an instance highlight, and leaves pointer events unrestricted", async (t) => {
   const calls: string[] = [];
@@ -81,6 +82,75 @@ test("a rejected element highlight keeps the prior masks and labels", async (t) 
   await settleGeometry();
   await settleGeometry();
   assert.deepEqual(drawnHighlight(host.rendered.container), shown);
+});
+
+test("a failed runtime check in Inspect clears a shown element highlight, and a later passing check does not draw it again", async (t) => {
+  let checks = 0;
+  const mounted = elementMount(async () => {
+    if (++checks === 2) throw new FrameError("invalid-boundary");
+  });
+  mounted.listElementBoundaries = async (numbers) =>
+    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  const host = await elementHost(t, { mounted });
+  const drawn = () => {
+    const { masks, labels } = drawnHighlight(host.rendered.container);
+    return {
+      checks,
+      masks: masks.length,
+      labels: labels.map(({ text }) => text),
+    };
+  };
+  await act(() => host.handle().highlightElements([host.element]));
+  fireEvent.click(host.rendered.getByRole("tab", { name: "Inspect" }));
+  await settleGeometry();
+  const shown = drawn();
+  host.emit({ type: "geometry" });
+  await settleGeometry();
+  const afterFailedCheck = drawn();
+  host.emit({ type: "geometry" });
+  await settleGeometry();
+  const afterPassingCheck = drawn();
+  // Clear before asserting: a highlight still shown at teardown can stop the failure report.
+  await act(() => host.handle().highlightElements([]));
+  assert.deepEqual(shown, { checks: 1, masks: 1, labels: ["main.action"] });
+  assert.deepEqual(afterFailedCheck, { checks: 2, masks: 0, labels: [] });
+  assert.deepEqual(afterPassingCheck, { checks: 3, masks: 0, labels: [] });
+});
+
+test("a check that fails while an element highlight measures rejects it with invalid-boundary and ends the element pick once with evidence", async (t) => {
+  let checks = 0;
+  const mounted = elementMount(async () => {
+    if (++checks > 1) throw new FrameError("invalid-boundary");
+  });
+  const listing = deferred<void>();
+  const listed = deferred<void>();
+  mounted.listElementBoundaries = async (numbers) => {
+    listing.resolve();
+    await listed.promise;
+    return numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  };
+  const host = await elementHost(t, { mounted });
+  const handle = host.handle();
+  await act(() => handle.startPick("element"));
+  let call!: Promise<void>;
+  await act(async () => {
+    call = handle.highlightElements([host.element]);
+    call.catch(() => undefined);
+    await listing.promise;
+  });
+  host.emit({ type: "geometry" });
+  await act(flush);
+  assert.equal(checks, 2);
+  listed.resolve();
+  await act(async () => {
+    await assert.rejects(call, { code: "invalid-boundary" });
+  });
+  await settleGeometry();
+  assert.deepEqual(drawnHighlight(host.rendered.container), {
+    masks: [],
+    labels: [],
+  });
+  assert.deepEqual(host.picks, ["start", { reason: "evidence" }]);
 });
 
 /** Each drawn mask with its visibility and outline boxes, and each label. */

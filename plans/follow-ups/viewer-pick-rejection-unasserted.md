@@ -13,7 +13,7 @@
 - **Background:**
   - `docs/protocol/mokly-viewer-selection.md:159-160` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
   - The test makes the frame adapter's `mount` throw, calls `startPick`, and drops the outcome in an empty `catch`. It then asserts only the error event: `{ code: "frame", message: "This instance is unavailable in the current view." }`.
-  - `packages/viewer/src/viewer/picking.ts:51` rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:206` check the internal controllers only.
+  - `packages/viewer/src/viewer/picking.ts:52`, in `Picking.start`, rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:206` check the internal controllers only.
 - **Problem:** No test checks that the public `startPick` rejects when the mount fails, although the test title says so.
 - **Impact if no action:** A change that fulfils the public promise on a failed mount passes every test, and an embedding app then reads a failed pick as a success.
 - **Root question:** How does the test check both failure signals that the embedding app receives?

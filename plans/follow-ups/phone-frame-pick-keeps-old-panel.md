@@ -39,7 +39,7 @@
   (`shownFrames`), and the product's pick in
   `packages/viewer/src/shell/workspace_picks.ts:50-63`,
   `packages/viewer/src/shell/canvas_compact.ts:101-109`, and
-  `packages/viewer/src/shell/canvas_selection.ts:111-112`.
+  `packages/viewer/src/shell/canvas_selection.ts:115-116` (in `reconciled`).
 - **Reason:** The fix reaches about 59 phone states of screens and variant
   sets, and the stale panel is older than the branch that found it.
 
@@ -88,7 +88,7 @@
   - On a screen, a phone pick shows the picked frame alone and hides the
     others (`pickedAlone`, `packages/viewer/src/shell/canvas_compact.ts:101-109`).
     The canvas selection clears when its frame no longer shows
-    (`packages/viewer/src/shell/canvas_selection.ts:111-112`). So a pick away
+    (`packages/viewer/src/shell/canvas_selection.ts:115-116` (in `reconciled`)). So a pick away
     from the selection's frame clears the selection, and the pill goes. The
     Layers tree then lists the picked frame at its default depth.
   - The first review of 2026-12-03 found that the Layers head named the old

@@ -793,9 +793,10 @@ and its own first runtime check.
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
-Workspace masks and labels, public instance inspection, and instance markers
-share a geometry scheduler. `frame_element_geometry.ts` uses the same scheduler
-for the element targets of host markers and highlights. `frame_element_targets.ts`
+The registry has one geometry scheduler for each boundary kind. Workspace masks
+and labels, public instance inspection, and instance markers share the scheduler
+of instance targets. Host element markers and element highlights share the
+scheduler of element targets in `frame_element_geometry.ts`. `frame_element_targets.ts`
 checks the reference scope and document key. `frame_element_inspection.ts`
 measures an element highlight before the host bridge displays it and sends
 scroll requests to the frame. A usage revision supersedes any unresolved

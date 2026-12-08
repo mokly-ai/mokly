@@ -1,0 +1,32 @@
+# The element host fixture teardown killed a test
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the second new problem of the check of finding 154 of review round 2.
+- **Location:** `packages/viewer/tests/frame_element_host_fixture.tsx:78-81` (`elementHost` registers `t.after(() => unmount())`, then `registerDom(t)` and `fakeLayout(t)`) and line 152 (`unmount = rendered.unmount`). `packages/viewer/tests/canvas_frame_fixture.tsx:37-53` (`registerDom` and its teardown).
+- **Reason:** The failure showed once, in a scratch test of an open product bug, and its cause is not known.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **`elementHost`:** the Node test fixture in `packages/viewer/tests/frame_element_host_fixture.tsx` that renders the viewer with a fake element frame, for the element pick, highlight, and marker tests.
+- **Background:**
+  - `elementHost` registers the unmount of the rendered viewer with `t.after`, then registers the DOM with `registerDom(t)` and the layout mocks with `fakeLayout(t)`. Each of those helpers registers its own teardown.
+  - `node:test` runs `t.after` hooks in the order of registration, and the `t.mock` mocks of `fakeLayout` stay in place during them. A check on Node v24.21.0 showed both. So the viewer already unmounts before the DOM goes.
+  - The fixture unmounts outside `act`.
+  - The check of the element highlight rules wrote a scratch case that ends in the state of `plans/follow-ups/element-highlight-returns-after-pending-call.md`: an old highlight that draws again after a later check passes.
+- **Problem:** That case had its Node test process killed with exit code 137 after about 40 seconds, during teardown, in place of a report of its failed assertion. The case was a scratch test with no committed name, and the report of the check gives no rerun outcome. An unmount inside `act`, with the layout mocks restored, did not crash. The suspected source is the unmount outside `act` while the viewer holds the stale highlight state. The cause was not found.
+- **Impact if no action:** A failing element test can kill the test process in place of a report, and the runner gives no failure text. The gate then shows a killed process, not the failed assertion.
+- **Root question:** How does a failing element host test end with its assertion report, whatever state the viewer is in at teardown?
+- **Options:**
+  - **A.** Reproduce with the case of the steps in `element-highlight-returns-after-pending-call.md`. Then unmount inside `act`, and confirm that the case reports its failed assertion. Cost: it fixes one fixture, and the other viewer fixtures keep their own teardown. Effort: Small.
+  - **B.** Do A, and move the shared teardown into one helper that the other viewer fixtures use too, so that each fixture unmounts inside `act` before the DOM goes. Cost: it touches every viewer fixture and their tests. Effort: Medium.
+- **Left out:**
+  - A longer time limit or a retry: it hides the failure, and it is a weaker test.
+  - Fewer than three approaches are real, because the cause is not known until the reproduction.
+- **Wider fix:** B. One teardown helper gives every viewer fixture the same unmount.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/element-highlight-returns-after-pending-call.md`: the same case. Its test ends in the state that killed the process, so fix the teardown first or in the same change.
+- **Recommendation:** A. It finds the cause with the case that showed it, at the smallest cost. B waits until A finds the cause, because only then does the shared helper know what to fix.
+- **Action:** fix after merge, apply A, because the failure needs the state of an open product bug to show.

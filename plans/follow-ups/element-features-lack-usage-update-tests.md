@@ -1,0 +1,56 @@
+# Element features lack tests for new usage
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 152 of review round 2, with option D of its check, and a note outside the scope of that review on the instance forms.
+- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:47-153` (`useViewerEvidenceRestoration`, whose callback at lines 64-152 ends an element pick at lines 66-72 and measures an element highlight again at lines 97-116). `packages/viewer/src/shell/frame_session_usage.ts:31-99` (`adoptUsage`). `packages/viewer/tests/evidence_harness.tsx` (the browser spec harness to copy). `tests/browser/viewer_evidence.spec.ts` and `tests/browser/viewer_evidence_cancellation.spec.ts`.
+- **Reason:** The new harness also serves the third condition of `plans/follow-ups/element-highlight-measures-twice.md`, and its case of a ready update during an element pick waits for the answer of `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Usage update:** a frame that keeps its mounted page adopts new component usage data. The session's counter `usageRevision` rises, and the bridge's evidence callback `evidenceChanged` runs for the changed sessions (`packages/viewer/src/viewer/host_bridge_lifecycle.ts:71`).
+  - **Runtime check:** the check that a frame's page still matches its element map. A failed check makes the frame's element details unavailable.
+  - **Ready update:** a usage update whose new usage is ready and valid, and whose new runtime check passes.
+- **Background:**
+  - When the host supplies newer data for a screen, the viewer keeps the mounted frame and gives it the new usage through `mounted.updateUsage`. The frame then drops its element pick without an event (`docs/protocol/mokly-frame-elements.md`, section "Element Pick"). A mount without `updateUsage` is replaced instead (`frame_session_usage.ts:45-52`), and a pick then ends with `navigation`.
+  - `useViewerEvidenceRestoration` reacts to the new usage. For an element pick, it ends the pick with `evidence` (`host_bridge_evidence.ts:66-72`). For an element highlight, it measures again and shows the new result, or clears the highlight when the measurement fails (lines 97-116).
+  - For an element marker, the element controller makes a new element session, which reads the cached map and runs the runtime check again.
+  - The element host features page says that element highlights, element markers, and an element pick follow the lifecycle of their instance forms (`docs/protocol/mokly-viewer-element-host-features.md:116-117`).
+  - The highlight layer also clears a shown element highlight when its frame fails a later runtime check (`packages/viewer/src/viewer/inspection_element_highlight.tsx:74-78`). The element pick also ends whenever a new check of its frame fails, through the pick watch of the element controller (`packages/viewer/src/shell/frame_element_controller.ts:231-240`). So a case whose new check fails passes with the branches of the evidence callback removed.
+- **Problem:**
+  - No Node test makes a frame adopt new usage while an element feature is active. A count in all 968 viewer Node tests at review time found that `evidenceChanged` ran zero times.
+  - The browser specs `viewer_evidence.spec.ts` and `viewer_evidence_cancellation.spec.ts` use instance features only.
+  - With the pick branch at line 67 removed, every test passed. With the highlight branch at line 97 returning at once, every test passed. The typecheck rejects only a change that sends an element highlight to the instance path, because `restoreViewerEvidence` takes no `elements` presentation.
+  - A run with the real `adoptUsage` showed the element state move from `ready` to `pending` to `ready`. So the code works, and only the reaction of the host bridge lacks a test.
+  - The instance forms have the same gap, outside the scope of the review that found it. The evidence callback at `host_bridge_evidence.ts:63` has no Node test for them either, so only the browser specs cover the retained evidence of instance highlights and picks. D's harness can run those cases too.
+- **Impact if no action:** A later change can break either branch with no test failing. The viewer then keeps a pick that the frame has dropped, the host gets no `onPickEnd`, and the reader's clicks do nothing.
+- **Root question:** Which tests prove that element picks, highlights, and markers follow the lifecycle of their instance forms when a retained frame adopts new usage?
+- **Options:**
+  - **A.** Add Node tests that drive a usage update through `ShellStoreProvider` and `ViewerHostBridge`, as `packages/viewer/tests/evidence_harness.tsx` does for the browser specs. Cover three cases with a failed new check: the pick ends once with `evidence`, the shown highlight clears, and the marker returns to `visible` after a passing check. Cost: the two failed-check cases pass with the branches removed, for the reason in **Background**. Effort: Medium.
+  - **B.** Add the same three cases to `tests/browser/viewer_evidence.spec.ts` with its `window.evidence` fixture, so that they run against the built bundle. Cost: browser specs are slower, and B keeps A's failed-check trigger, so its cases also pass with the branches removed. Effort: Medium.
+  - **C.** Write one typed table of cases for each trigger, presentation kind, and pick target, shared with the tests of the element pick ends in `packages/viewer/tests/frame_element_pick_ends.test.tsx` and of the element highlight rules in `packages/viewer/tests/frame_element_highlight.test.tsx`. A new kind or target fails the typecheck until it has a case. It is a test for a class of defects, so it needs the user. Effort: Large.
+  - **D.** A's store-level Node harness, with triggers that can fail. Cost: a new harness of about the size of `evidence_harness.tsx`, and one case waits for a decision. Effort: Medium.
+    - The harness: `ShellStoreProvider` with a `comparisonEnvironment` that serves the map, frames that pass `elementMapIdentity` and take `usage` from the state, `ViewerHostBridge`, and a fake mount with the element methods and `updateUsage`.
+    - Case 1: usage that stops being ready ends an active element pick once with `evidence`. It fails without lines 66-72.
+    - Case 2: a ready update of a frame outside the pick keeps the pick. It fails without the session filter at lines 67-68.
+    - Case 3: the update of case 1 clears a shown element highlight, with no `onError`. It fails when the branch at line 97 returns at once or drops its clear.
+    - Case 4: a ready update whose new check passes keeps the masks and labels. It fails when the branch clears at each update or falls through to the instance path.
+    - No case with a failed new check: `packages/viewer/tests/frame_element_highlight.test.tsx` owns that trigger. Assert after the update settles, and assert drawn labels and pick events, not list calls.
+    - Add the case of a ready update during an element pick after `plans/follow-ups/element-pick-ends-at-ready-usage-update.md` has an answer.
+  - **E.** Move the end of the pick at a usage update into `ViewerElementPick`. Its registry listener at `host_bridge_element_pick.ts:55` ends the pick with `evidence` when a capture is no longer current, and lines 66-72 of the evidence callback go. Test it as a unit with the registry fixture. Cost: a product change on an end path that other items change too, and the highlight cases still need D's harness. Effort: Large.
+- **Left out:**
+  - A line-coverage gate for changed code: it fails the goal, because the failed-check cases run both branches and pass with the branches removed. It is also a new gate.
+  - A `renderHook` test of `useViewerEvidenceRestoration`: it tests a private helper, not the bridge.
+  - Change nothing: it fails the goal.
+- **Wider fix:** C, keyed by the trigger (usage update, failed check, frame loss), the presentation kind, and the pick target. It needs the user.
+- **Previous examples:** `plans/follow-ups/transport-test-per-read-kind.md` proposes the same kind of typed table and waits for the user. `plans/follow-ups/frame-input-listener-order-table-test.md` is a second case.
+- **Related:**
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same code. The third condition of its recommendation asks for a test of the evidence restoration of an element highlight. D's harness serves it, and D's cases assert labels, not list calls, so they guard its option B.
+  - `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`: work that waits for the answer. The case of a ready update during an element pick asserts the rule that it chooses.
+  - `plans/follow-ups/failed-restore-ends-pick-without-event.md`: the same code, the instance restoration and its catch at `host_bridge_evidence.ts:117-135`. D's harness can run the failed restore that the test of its option A needs.
+  - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same harness file. D copies `packages/viewer/tests/evidence_harness.tsx`, which that item changes. Neither item waits for the other.
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same end. Its argument for the dead clause depends on the end at `host_bridge_evidence.ts:66-72`, which E here moves. A change that applies E must check that item again.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same end path. Its option E delivers `onPickEnd` after the viewer's work, so assert the pick events after the update settles.
+- **Recommendation:** D. It has A's harness and cost, and each case fails under the break that it names. C best protects the codebase.
+- **Action:** fix after merge, apply D, because its harness also serves a condition of `plans/follow-ups/element-highlight-measures-twice.md`, and one of its cases waits for the answer of `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`.

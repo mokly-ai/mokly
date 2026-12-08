@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act, fireEvent, render } from "@testing-library/react";
 
@@ -22,7 +22,10 @@ import {
   readyUsage,
 } from "./frame_elements_fixture.js";
 
-test("a host hover listener loads and checks a shown Changes frame through the current transport", async (t) => {
+type Viewport = "mobile" | "desktop";
+
+/** A viewer of one screen whose frames have ready usage and every element method. */
+function elementViewer(t: TestContext) {
   registerDom(t);
   t.mock.method(
     HTMLIFrameElement.prototype,
@@ -48,20 +51,12 @@ test("a host hover listener loads and checks a shown Changes frame through the c
       });
     },
   };
-  const reads: string[][] = [[], []];
-  const transports = reads.map(
-    (calls): ViewerTransport =>
-      async ({ kind, url }) => {
-        calls.push(`${kind} ${url.pathname}`);
-        return atMapUrl(url.href);
-      },
-  );
   const detail = (path: string) => details[path]!;
   const onSelectionChange = () => undefined;
   const onError = (error: ViewerError) => errors.push(error);
   const viewer = (
-    viewport: "mobile" | "desktop",
-    transport: ViewerTransport,
+    viewport: Viewport,
+    transport?: ViewerTransport,
     listeners: ViewerEvents = {},
   ) => (
     <MoklyViewer
@@ -79,42 +74,87 @@ test("a host hover listener loads and checks a shown Changes frame through the c
         search: "",
         tags: [],
       }}
-      transport={transport}
+      {...(transport ? { transport } : {})}
       {...listeners}
     />
   );
-  const address = (viewport: "mobile" | "desktop") => {
+  const mapPath = (viewport: Viewport) => {
     const view = screen.views.find((view) => view.viewport === viewport)!;
-    return `element-map /${elementMapPath(view.documentKey)}`;
+    return `/${elementMapPath(view.documentKey)}`;
   };
+  return { checkCalls, errors, mapPath, mounts: () => mounts, viewer };
+}
 
-  const view = render(viewer("mobile", transports[0]!));
+const listenerCases: readonly [string, ViewerEvents][] = [
+  ["onInstanceHover", { onInstanceHover() {} }],
+  ["onInstanceClick", { onInstanceClick() {} }],
+];
+
+for (const [name, listener] of listenerCases) {
+  test(`a host ${name} listener alone loads and checks a shown Changes frame through the current transport`, async (t) => {
+    const { checkCalls, errors, mapPath, mounts, viewer } = elementViewer(t);
+    const reads: string[][] = [[], []];
+    const transports = reads.map(
+      (calls): ViewerTransport =>
+        async ({ kind, url }) => {
+          calls.push(`${kind} ${url.pathname}`);
+          return atMapUrl(url.href);
+        },
+    );
+    const address = (viewport: Viewport) => `element-map ${mapPath(viewport)}`;
+
+    const view = render(viewer("mobile", transports[0]!));
+    try {
+      await act(flush);
+      assert.deepEqual(reads, [[address("mobile")], []]);
+      assert.equal(checkCalls.length, 1);
+
+      const changes = view.getByRole("tab", { name: "Changes" });
+      fireEvent.click(changes);
+      view.rerender(viewer("desktop", transports[1]!));
+      await act(flush);
+      assert.equal(changes.getAttribute("aria-selected"), "true");
+      assert.equal(
+        view.container
+          .querySelector('iframe[data-workspace-frame="desktop"]')
+          ?.closest("[hidden]"),
+        null,
+      );
+      assert.deepEqual(reads, [[address("mobile")], []]);
+      assert.equal(checkCalls.length, 1);
+      const keptMounts = mounts();
+
+      view.rerender(viewer("desktop", transports[1]!, listener));
+      await act(flush);
+      assert.deepEqual(reads, [[address("mobile")], [address("desktop")]]);
+      assert.equal(checkCalls.length, 2);
+      assert.equal(mounts(), keptMounts);
+      assert.deepEqual(errors, []);
+    } finally {
+      view.unmount();
+    }
+  });
+}
+
+test("an embedded viewer without a transport reads element maps without credentials", async (t) => {
+  const { mapPath, viewer } = elementViewer(t);
+  const fetches: {
+    path: string;
+    credentials: RequestCredentials | undefined;
+  }[] = [];
+  t.mock.method(globalThis, "fetch", async (input: URL, init?: RequestInit) => {
+    fetches.push({ path: input.pathname, credentials: init?.credentials });
+    return atMapUrl(input.href);
+  });
+  const view = render(viewer("mobile"));
   try {
     await act(flush);
-    assert.deepEqual(reads, [[address("mobile")], []]);
-    assert.equal(checkCalls.length, 1);
-
-    const changes = view.getByRole("tab", { name: "Changes" });
-    fireEvent.click(changes);
-    view.rerender(viewer("desktop", transports[1]!));
-    await act(flush);
-    assert.equal(changes.getAttribute("aria-selected"), "true");
-    assert.equal(
-      view.container
-        .querySelector('iframe[data-workspace-frame="desktop"]')
-        ?.closest("[hidden]"),
-      null,
+    assert.deepEqual(
+      fetches
+        .filter(({ path }) => path === mapPath("mobile"))
+        .map(({ credentials }) => credentials),
+      ["omit"],
     );
-    assert.deepEqual(reads, [[address("mobile")], []]);
-    assert.equal(checkCalls.length, 1);
-    const keptMounts = mounts;
-
-    view.rerender(viewer("desktop", transports[1]!, { onInstanceHover() {} }));
-    await act(flush);
-    assert.deepEqual(reads, [[address("mobile")], [address("desktop")]]);
-    assert.equal(checkCalls.length, 2);
-    assert.equal(mounts, keptMounts);
-    assert.deepEqual(errors, []);
   } finally {
     view.unmount();
   }

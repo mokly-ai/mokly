@@ -42,7 +42,7 @@
     accepts an object or a URL through `host/types.ts` and
     `catalogue/sources.ts`. Released version-9 indexes therefore still
     reach the lookup.
-  - `packages/viewer/docs/concepts/README.md:19` tells hosts to supply
+  - `packages/viewer/docs/concepts/README.md:18-19` (section "Catalogue sources") tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
     `packages/app/package.json` names `@mokly/viewer` `0.19.0`, the version of

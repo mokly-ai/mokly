@@ -53,11 +53,12 @@ of its navigation, branding, authentication, and collaboration UI.
   on another origin.
 - **One shell for every delivery.** The same React tree renders in your
   application, in `mokly serve`, and in the static output of `mokly build`.
-  It renders in the browser. It reads the catalogue index, one detail per
+  It renders only in the browser. It reads the catalogue index, one detail per
   entry, and element maps for element features.
 - **Typed and version-checked.** The package ships TypeScript declarations
   generated from Mokly's Rust model. It rejects an index or a detail of another
-  format version with a typed error.
+  format version with a typed error. It checks each element map before element
+  features use it.
 
 ## Requirements
 
@@ -191,8 +192,8 @@ in your app and pass the object through `index` or `detail`. See the
 
 ## Responsibilities
 
-`@mokly/viewer` reads and checks the format of the catalogue index, entry
-details, and element maps. It owns the delivery fences of each detail, the
+`@mokly/viewer` owns the readers of the catalogue index, the entry details,
+and the element maps. It also owns the delivery fences of each detail, the
 shell state, and the browser entry. It manages selection, navigation,
 comparison, inspection, instance and element matching, and preview frames.
 `@mokly/ui` owns every element and every style rule of the Browse shell.

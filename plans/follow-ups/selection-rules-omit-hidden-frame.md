@@ -9,7 +9,7 @@
   (section "Selected Instance") and
   `docs/protocol/mokly-viewer-element-selection.md:141-146` (section
   "Selected Element"), the rules that clear a selection; and the product in
-  `packages/viewer/src/shell/canvas_selection.ts:111-112` and
+  `packages/viewer/src/shell/canvas_selection.ts:115-116` (in `reconciled`) and
   `packages/viewer/src/shell/canvas_compact.ts:101-109`.
 - **Reason:** The gap is older than the branch that found it, and stating the
   rule adds a requirement that the user reviews.
@@ -43,7 +43,7 @@
     of `docs/protocol/mokly-element-map.md`.
   - In the product, the reducer of the canvas selection clears a selection
     whose frame no longer shows
-    (`packages/viewer/src/shell/canvas_selection.ts:111-112`). A frame stops
+    (`packages/viewer/src/shell/canvas_selection.ts:115-116` (in `reconciled`)). A frame stops
     showing when the Frames filter hides it, or when a phone pick shows
     another frame alone (`pickedAlone`,
     `packages/viewer/src/shell/canvas_compact.ts:101-109`).

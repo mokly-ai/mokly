@@ -1,0 +1,44 @@
+# Two element pick conditions change nothing
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the two new problems of the check of finding 153 of review round 2.
+- **Location:** `packages/viewer/src/shell/frame_element_pick_errors.ts:13` (the clause `error.code === "limit" && !validFrameUsage(session)` of `endsPick`). `packages/viewer/src/viewer/host_bridge_events.ts:87-95` (the guard `owned !== pickSessions.current` at line 92).
+- **Reason:** Neither condition changes a result today, so the cleanup costs the same later and does not serve the tests of the fix round that found it.
+
+- **Source:** Review.
+- **Category:** Dead code.
+- **Terms:**
+  - **Element pick:** a host pick that `startPick("element")` starts. It ends once with `onPickEnd` and a reason.
+  - **Usage update:** a frame that keeps its mounted page adopts new component usage data, through `adoptUsage` in `packages/viewer/src/shell/frame_session_usage.ts`.
+- **Background:**
+  - `isElementPickRequestError` decides whether a rejected element request ends the active element pick with `error` (`frame_element_pick_errors.ts:18-40`). The element controller calls it in the catch of `inspect` (`packages/viewer/src/shell/frame_element_controller.ts:165-175`). Its helper `endsPick` returns true for `unavailable`, for `invalid-boundary`, and for `limit` when the session's usage is not valid (line 13).
+  - The frame contract says that a usage or marker error ends the frame's element pick, also when a request meets it, and that a box `limit` leaves the pick active (`docs/protocol/mokly-frame-elements.md`, section "Element Pick").
+  - The element pick starts only on sessions whose usage is valid (`packages/viewer/src/viewer/host_bridge_element_pick.ts:84-89`). A usage update sets the new usage and calls `registry.changed()` in the same synchronous run (`frame_session_usage.ts:38-39` and line 76). The registry listener of the bridge then calls the evidence callback (`packages/viewer/src/viewer/host_bridge_lifecycle.ts:61-71`), which ends an element pick of that session with `evidence` (`packages/viewer/src/viewer/host_bridge_evidence.ts:66-72`).
+  - The click handler of the bridge keeps the pick's session set in `owned`, runs the host's `onInstanceClick`, and then returns when `!picking.active || owned !== pickSessions.current || !owned?.has(session)` (`host_bridge_events.ts:87-95`).
+  - A new pick activates asynchronously, and `cancelPick()` sets `picking.active` to false at once.
+- **Problem:**
+  - The clause at `frame_element_pick_errors.ts:13` is never true while a pick can end. While the pick is active, its sessions have valid usage. When usage changes, the pick ends before any later rejection reaches the clause, so a later end is a no-op.
+  - The guard `owned !== pickSessions.current` at `host_bridge_events.ts:92` cannot change the result. A host that cancels the pick in `onInstanceClick` makes `picking.active` false, and a host that starts a new pick there does not activate it before the check. Probes that cancel or restart the pick in `onInstanceClick` passed without the guard.
+  - No test can fail on either condition, because no input reaches the case that each condition guards.
+  - The dead-code rules of the `git-commit` skill, applied to each condition:
+    - References: each condition is an expression inside a live function, not a named item. Its function runs, so the condition is evaluated, but the result that it guards never happens.
+    - Indirect paths: none. No string key, registry, or dynamic import names either function.
+    - Consumers outside the code: none. Neither file is an export of `@mokly/viewer`.
+    - Kept on purpose: no comment, flag, or plan TODO keeps either condition. The frame rule above binds the frame's own pick, and the viewer meets its own side through the end at the usage update.
+- **Impact if no action:** A reader takes each condition as a case that can happen, and a test cannot cover it. A later change that relies on either condition gets no protection from it.
+- **Root question:** Which conditions of the element pick's end paths can change a result, and how does the code show the others?
+- **Options:**
+  - **A.** Delete the clause at line 13 and the guard at line 92. Behaviour does not change. Record the searches of the dead-code rules in the commit. Cost: if a later change lets a pick run on invalid usage, or activates a pick inside `onInstanceClick`, it must add its own condition and test. Effort: Small.
+  - **B.** Keep both conditions, and give each a comment that names the rule that makes it false today and the change that would make it matter. Cost: two conditions stay that no test can cover. Effort: Small.
+- **Left out:**
+  - A test that reaches each condition: no input reaches either case, so no test can fail on it.
+  - Fewer than three approaches are real, because each condition can only go or stay, and a test is not possible.
+- **Wider fix:** None. The dead-code rules of the `git-commit` skill already cover the class.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/valid-frame-usage-throws.md`: the same line. `validFrameUsage` can throw inside the catch that calls the clause at line 13. A removes that call.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same end. The argument for the clause at line 13 depends on the end at `host_bridge_evidence.ts:66-72`, which option E there moves into the element pick. A change that applies E there must check the clause again.
+  - `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`: the same rule. Each of its options keeps the rule that a pick runs only on valid usage. An answer that changes that rule must check the clause at line 13 again.
+- **Recommendation:** A. Both conditions change no result, and the searches above show that no rule keeps them. When a check at the fix puts a dead-code condition in doubt, apply B to that condition, because the `git-commit` skill then treats it as functionality.
+- **Action:** fix after merge, apply A, because the deletion changes no behaviour and costs the same later.

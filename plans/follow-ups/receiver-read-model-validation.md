@@ -287,8 +287,7 @@
       `docs/protocol/cloud/publication-upload-exchange.md`, and
       `docs/protocol/cloud/viewer-catalogue.md`. From the status line of
       `docs/protocol/cloud/mokly-artifact-compatibility.md`, remove only the
-      receiver clause. Keep its clause on the element maps of the app's
-      viewer and its clause on the cloud element comments step. Update the sentence of
+      receiver clause. Keep each clause that links other work. Update the sentence of
       `crates/mkc-mokly-contract/README.md` that says which index fields the
       reader checks.
 - **Impact if no action:** Cloud already runs `@mokly/viewer` 0.19.0, which
