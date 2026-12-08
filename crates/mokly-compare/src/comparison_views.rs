@@ -35,8 +35,9 @@ use crate::reuse_digest;
 pub(crate) struct UsageView {
     /// Side that supplied the instance links.
     pub(crate) side: ReviewSide,
-    /// Original view entry address on that side.
-    pub(crate) entry: ReviewEntryAddress,
+    /// Original view entry address on that side, made once for this view and
+    /// shared with each evidence item that names it.
+    pub(crate) entry: Arc<ReviewEntryAddress>,
     /// Whether the entry supplies a component context.
     pub(crate) component: bool,
     /// Axes of this usage view.
@@ -45,12 +46,13 @@ pub(crate) struct UsageView {
     pub(crate) instances: Option<Vec<InstanceLink>>,
 }
 
-/// The only usage instance fields that affected-consumer collection reads.
+/// The only usage instance fields that affected-consumer collection reads. Each
+/// evidence item that names this instance shares its key and component path.
 pub(crate) struct InstanceLink {
     /// Instance identity within its view.
-    pub(crate) key: String,
+    pub(crate) key: Arc<str>,
     /// Component path on the view's own side.
-    pub(crate) component_id: String,
+    pub(crate) component_id: Arc<str>,
     /// Input owner's instance key, absent for entry-owned inputs.
     pub(crate) parent: Option<String>,
 }
@@ -65,8 +67,8 @@ impl InstanceLink {
             instances
                 .iter()
                 .map(|instance| Self {
-                    key: instance.key.clone(),
-                    component_id: instance.component_id.clone(),
+                    key: Arc::from(instance.key.as_str()),
+                    component_id: Arc::from(instance.component_id.as_str()),
                     parent: match &instance.owner {
                         ComponentInputOwner::Instance { instance_key } => {
                             Some(instance_key.clone())

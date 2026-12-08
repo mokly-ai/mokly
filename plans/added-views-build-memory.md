@@ -228,10 +228,11 @@ of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
   in `crates/mokly-compare/src/comparison_views.rs` become the same shared
   types. `affected::collect` clones the shared values into each evidence item.
   The consumer and `reuse_usage` build them once for each view.
-- My call: the details read only the consumer path, the side, the view axes,
-  and the last instance of each item
+- My call: the details read only the consumer path, the side, the context
+  kind, the context entry path, the view axes, the last instance, and the
+  chain length of each item
   (`crates/mokly-compare/src/projection_reference.rs:45-75`,
-  `crates/mokly-compare/src/projection_affected.rs:23-70`), and
+  `crates/mokly-compare/src/projection_affected.rs:23-115`), and
   `review_order::normalize` keys the evidence by its serialized chain, so
   shared values change no record and no order.
 
@@ -385,25 +386,29 @@ Evidence: `.context/added-views-build-memory/red/milestone-6-before.txt` and
 
 Depends on: 6
 
-- [ ] Change the types with deep copies first: `ComponentUsageContext.entry`
+- [x] Change the types with deep copies first: `ComponentUsageContext.entry`
       to `Arc<ReviewEntryAddress>`, `AffectedInstance` to `Arc<str>` fields,
       `UsageView.entry`, and the `key` and `component_id` of `InstanceLink`.
       Enable the `rc` feature of `serde` in `crates/mokly-model/Cargo.toml`.
       Move every user: `affected.rs`, `comparison_consumer.rs`,
       `reuse_usage.rs`, `projection_reference.rs`, and the projection tests.
       `review_order.rs` reads the path and the chain through the pointers.
-- [ ] Red test in a new `crates/mokly-compare/src/_tests_/affected_sharing_tests.rs`:
+- [x] Red test in a new `crates/mokly-compare/src/_tests_/affected_sharing_tests.rs`:
       `evidence_items_share_the_view_address_and_instance_strings`. One view
       with a nested impacted instance gives items whose context address is
       the usage view's allocation and whose chain strings are the usage
       links' allocations.
-- [ ] Share the values in `affected::collect`, the consumer, and
+- [x] Share the values in `affected::collect`, the consumer, and
       `reuse_usage`.
-- [ ] Break the sharing on purpose, see the test fail, and restore it.
-- [ ] Run `cargo xtask generate-types` and check that it writes no change.
-- [ ] Run `cargo nextest run -p mokly-model -p mokly-compare -p mokly-server -p mokly-cli`.
-- [ ] Check `crates/mokly-model/README.md` against the changed types, and
+- [x] Break the sharing on purpose, see the test fail, and restore it.
+- [x] Run `cargo xtask generate-types` and check that it writes no change.
+- [x] Run `cargo nextest run -p mokly-model -p mokly-compare -p mokly-server -p mokly-cli`.
+- [x] Check `crates/mokly-model/README.md` against the changed types, and
       update it when a sentence is stale. Action: `docs implementor`.
+      No sentence names the old field types, so the README needs no change.
+
+Evidence: `.context/added-views-build-memory/red/milestone-7-before.txt` and
+`.context/added-views-build-memory/red/milestone-7-break.txt`.
 
 ## Milestone 8: Local proof
 

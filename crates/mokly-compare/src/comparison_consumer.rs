@@ -230,7 +230,7 @@ impl ViewConsumer for Consumer<'_> {
                 if let (Some(entry), Some(document)) = (entry, document) {
                     result.usage.push(UsageView {
                         side,
-                        entry: address(entry),
+                        entry: Arc::new(address(entry)),
                         component: matches!(entry.content, EntryContent::Component { .. }),
                         key,
                         instances: InstanceLink::of(&document.usage),
