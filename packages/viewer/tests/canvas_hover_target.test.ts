@@ -2,8 +2,9 @@
  * What the hover outline shows at the pointer, under the element selection's
  * "Escape And Hover" and the element pick of the host features: what a click
  * at that point would select in Inspect, also another copy of the selected
- * instance, nothing where the click would keep the selection, and during a
- * host's element pick the element under the pointer in every tab.
+ * instance, nothing where the click would keep the selection, the same copy
+ * on another frame than the selection's, and during a host's element pick the
+ * element under the pointer in every tab.
  */
 
 import assert from "node:assert/strict";
@@ -91,6 +92,27 @@ test("over another copy of the selected instance the outline shows that copy, an
   // none, and over the other copy that copy.
   assert.equal(hover(badge("r-6"), 4, "workspace"), undefined);
   assert.deepEqual(hover(badge("r-6"), 2, "workspace"), badge("r-3"));
+});
+
+test("a selection on another frame is no selection for the outline: over the same copy of the same key it shows that copy on the hover's frame", () => {
+  // The Badge's first copy holds element 2 on each frame.
+  const mobile: CanvasSelected = {
+    kind: "instance",
+    frame: "mobile-light",
+    key: "badge",
+    copy: "r-3",
+  };
+  assert.deepEqual(
+    canvasHoverTarget({
+      ...base,
+      map: GALLERY.map,
+      ranges: GALLERY.usage.ranges,
+      key: "badge",
+      element: 2,
+      selected: mobile,
+    }),
+    { kind: "instance", frame, key: "badge", copy: "r-3" },
+  );
 });
 
 test("no outline shows outside Inspect or in the compact layout, under Highlight components it shows the highlighted component under the pointer, never an element, and a host's instance highlight keeps the outline of Inspect", () => {

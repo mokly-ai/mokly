@@ -26,9 +26,9 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Claim:** the inspection that holds the canvas's frames at one time:
-    `workspace` for Highlight components, `highlight` for a host's instance
-    highlight, or `pick` for a host pick.
+  - **Claim:** the one inspection that holds the canvas's frames: `workspace`
+    for Highlight components, `highlight` for a host's highlight, or `pick`
+    for a host pick.
 - **Background:**
   - The section "Clicks By Tab" of
     `docs/protocol/mokly-viewer-selection-canvas.md` says that Escape ends
@@ -48,7 +48,8 @@
   that adds `highlight` to the early return at `canvas_escape.ts:42`, so that
   Escape changes no selection while a host highlights, passes every test.
 - **Impact if no action:** A later change can stop Escape while a host
-  highlights an instance, for example for a comment, and the gate stays green.
+  highlights an instance or an element, for example for a comment, and the
+  gate stays green.
   The reader then cannot step up or clear the selection with Escape.
 - **Root question:** How does the suite prove what Escape does under each
   claim kind?
@@ -101,11 +102,13 @@
     link. Its **Location** names `useCanvasEscape` at `canvas_escape.ts`,
     whose claim test A covers and B changes. Neither item waits for the
     other.
-  - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same test
-    file and harness. Its options add Escape cases through
-    `packages/viewer/tests/canvas_shell_keys.test.tsx` and
-    `canvas_shell_keys_fixture.tsx`, where A here adds one. The cases do not
-    conflict. Neither item waits for the other.
+  - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same
+    harness. Only its option B adds an Escape check, one case, in a new test
+    built from `fakeAdapter` and `renderInShell` of
+    `packages/viewer/tests/canvas_frame_fixture.tsx`.
+    `packages/viewer/tests/canvas_shell_keys.test.tsx`, where A here adds a
+    case, imports the same fixture. The cases do not conflict. Neither item
+    waits for the other.
   - `plans/follow-ups/tag-picker-ignores-frame-input.md`: the same code, a
     weak link. That item names `useCanvasEscape` in `canvas_escape.ts` as the
     listener that frame Escapes reach, and B here changes how that listener
@@ -113,6 +116,13 @@
   - `plans/follow-ups/viewer-mutation-check.md`: the same class of evidence.
     A mutation check reports a one-line break such as a claim kind added to
     the early return of Escape. Neither item waits for the other.
+  - `plans/follow-ups/hover-target-cache-lists-its-inputs.md`: the same class
+    test. Its option C is option C here, and the claim is one value of the
+    key of the hover's target cache. Neither item waits for the other.
+  - `plans/follow-ups/element-pick-outline-waits-for-pointer.md`: the same
+    code. Both items change the pick branch of `canvas_hover.ts:75-78`: B
+    here moves it onto a typed record, and B there moves the pick's frames
+    into the claim. Neither item waits for the other.
   - `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md`: a shared wider
     fix with option C here. If the user chooses the class test there, add the
     claim axis to that item, and C here goes with it. A does not wait for

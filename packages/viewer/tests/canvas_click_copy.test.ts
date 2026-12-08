@@ -2,7 +2,8 @@
  * The copy that a canvas click gives an instance with copies, whether the
  * click names it, and what a click selects when the selected instance has
  * copies: a click on another copy selects that copy first where the click
- * names its copy, and a click that names none never moves the selection.
+ * names its copy, a click that names none never moves the selection, and a
+ * selection on another frame counts as no selection.
  */
 
 import assert from "node:assert/strict";
@@ -162,6 +163,26 @@ test("a click in another copy of the selected instance selects that copy first, 
     element: 4,
   });
   assert.equal(click(badge("r-6"), 3), undefined);
+});
+
+test("a selection on another frame is no selection for a click: a click on the same copy of the same key selects that copy on the click's frame", () => {
+  // The Badge's first copy holds element 2 on each frame.
+  const mobile: CanvasSelected = {
+    kind: "instance",
+    frame: "mobile-light",
+    key: "badge",
+    copy: "r-3",
+  };
+  assert.deepEqual(
+    canvasClickSelection({
+      ...inspect,
+      ...gallery,
+      selected: mobile,
+      key: "badge",
+      element: 2,
+    }),
+    badge("r-3"),
+  );
 });
 
 test("a click that names no copy counts by its key alone, so its fallback to the first copy never moves the selected copy", () => {

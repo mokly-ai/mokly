@@ -319,6 +319,7 @@
   - [plan-hand-offs-go-stale.md](./plan-hand-offs-go-stale.md): the same cause, from the same review: a branch does not search the live text of its own plan, here for line pointers and there for state sentences. Both propose a rule of the `plans` skill, so one skills pull request can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): options that interact. Its open pass re-anchors line pointers into code that miss their targets. If the user answers this item first, that pass uses the form of the answer.
   - [follow-up-fact-and-link-errors-2026-12-02.md](./follow-up-fact-and-link-errors-2026-12-02.md): options that interact. Its option A re-anchors line pointers into `rest-api.md` and into code. If the user answers this item first, that pass uses the form of the answer.
+  - [hover-reader-repeats-box-core.md](./hover-reader-repeats-box-core.md): the same code. Option G here names `FrameBoxReader.connect` as an example of a pointer by symbol. Under the options A and B of that item, `connect` stays in `FrameBoxReader`. Neither item waits for the other.
 - **Recommendation:** I. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. G gives each code pointer a path and a symbol that

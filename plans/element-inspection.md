@@ -3971,6 +3971,9 @@ orchestrator accepted each one.
   click outside Inspect too. Rejected: a lazy read inside the click rule,
   which complicates both callers and every test, and a cheap gate before the
   reads, which is the second copy of the rule that one entry point removes.
+  Note of 2026-12-08: the second review fix round of this milestone made the
+  usage guard read malformed usage as unavailable (finding 204 of round 2),
+  so neither a click nor the hover throws for it.
 - The Selection source line breaks a path only after a slash. Each folder
   with its slash is one part, and the file name with its line number is the
   last part, so a line number never stands apart from its file name. A part

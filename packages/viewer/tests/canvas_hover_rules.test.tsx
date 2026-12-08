@@ -3,12 +3,14 @@
  * its target: the compact layout draws no outline, the pointer's moves over
  * one target keep its outline and measure it once, a usage revision under the
  * resting pointer takes the box of an instance with one copy from the
- * frame's boundary list, and a failed measurement during a host's element
- * pick shows no outline and ends no pick.
+ * frame's boundary list, a host pick that starts under the resting pointer
+ * ends the outline of an instance, over a frame whose ready usage is
+ * malformed a change of the tab throws nothing, and a failed measurement
+ * during a host's element pick shows no outline and ends no pick.
  */
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
 
@@ -19,12 +21,29 @@ import { elementBox, elementBoxes, hover } from "./canvas_hover_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   ACTION,
+  MALFORMED_USAGE,
   renderElementCanvas,
   TOOLBAR,
 } from "./element_canvas_fixture.js";
 
 /** The Action's box, which a hover over it carries. */
 const ACTION_BOX: Box = { x: 5, y: 6, width: 70, height: 20 };
+
+/** A canvas in Inspect whose pointer rests on the Action, with its outline. */
+async function restingOnAction(t: TestContext) {
+  const canvas = await renderElementCanvas(t);
+  const { emit, hovered, plan, registry, session } = canvas;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  emit(hover(ACTION, 3, [ACTION_BOX]));
+  await act(flush);
+  assert.deepEqual(hovered(), {
+    frame: plan.key,
+    kind: "instance",
+    name: "Action",
+    box: ACTION_BOX,
+  });
+  return canvas;
+}
 
 test("in the compact layout a hover over a component shows no outline", async (t) => {
   const canvas = await renderElementCanvas(t, { narrow: true });
@@ -86,6 +105,22 @@ test("after a usage revision under the resting pointer, the outline of an instan
   });
   await act(flush);
   assert.deepEqual(hovered()?.box, moved);
+});
+
+test("a host pick that starts under the resting pointer ends the outline of an instance", async (t) => {
+  const { hovered, registry } = await restingOnAction(t);
+  // A host's pick claims the frames before it watches their elements.
+  act(() => void registry.inspection.claim("pick"));
+  await act(flush);
+  assert.equal(hovered(), undefined);
+});
+
+test("over a frame whose ready usage is malformed, a change of the tab under the resting pointer throws nothing", async (t) => {
+  const { session, showTab } = await restingOnAction(t);
+  session.usage = MALFORMED_USAGE;
+  // A throw of the outline's layout effect would reach the catcher of the
+  // viewer's root, which then shows its failure state.
+  assert.doesNotThrow(() => showTab("browse"));
 });
 
 test("during a host's element pick, a failed measurement of the element under the pointer shows no outline and reports no error to the pick", async (t) => {

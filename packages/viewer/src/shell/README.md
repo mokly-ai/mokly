@@ -832,8 +832,10 @@ of the Layers tree. One guard, `frameUsageState` of
 `frame_instances.ts`, decides which usage of a session these rules read. The
 usage is pending while the page loads or the usage is pending. It is
 unavailable without a session, for a page that failed to load, for
-unavailable usage, and for usage beyond the inspector's bounds. Else it is
-the ready usage. The Layers sources take the guard's result. Escape and the
+unavailable usage, for usage beyond the inspector's bounds, and for malformed
+usage, whose ranges do not compact or read back, or name other keys than its
+instances. Else it is the ready usage. No reader of the guard throws for
+malformed usage. The Layers sources take the guard's result. Escape and the
 frame states of the selection read it through `readyFrameUsage`, and the copy
 rules through `readyFrameRanges`. One accessor, `checkedElements` of
 `frame_element_details.ts`, gives a frame's checked map: the map of a ready

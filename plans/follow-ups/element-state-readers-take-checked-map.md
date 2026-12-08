@@ -45,21 +45,23 @@
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
-  - **Element state:** the state of a frame's element map in the viewer,
-    `FrameElementState` at
-    `packages/viewer/src/shell/frame_element_session.ts:24-29`: `idle`,
-    `unsupported`, `pending`, `ready` with the map, or `unavailable`. A new
-    element session starts `idle`, `unsupported`, or `unavailable`
-    (`initialState`, lines 61-66), never `ready`.
+  - **Element state:** the state of a frame's element map in the viewer:
+    `idle`, `unsupported`, `pending`, `ready` with the map, or `unavailable`.
   - **Region table:** the list `regions` of an element map, one entry for
     each usage range, with the range's kind and its instance or slot key.
   - **Checked map:** a ready map whose region table matches the frame's
-    current ready usage, range for range (`elementMapMatchesUsage` in
-    `packages/viewer/src/catalogue/element_map_usage.ts`). Element numbers
-    of another usage can point at wrong rows.
+    current ready usage, range for range.
   - **Usage revision:** `session.usageRevision`, which rises by one each time
     a frame adopts new usage data.
 - **Background:**
+  - `FrameElementState` at
+    `packages/viewer/src/shell/frame_element_session.ts:24-29` types the
+    element state. A new element session starts `idle`, `unsupported`, or
+    `unavailable` (`initialState`, lines 61-66), never `ready`.
+  - `elementMapMatchesUsage` in
+    `packages/viewer/src/catalogue/element_map_usage.ts` compares the region
+    table with the usage, range for range. Element numbers of another usage
+    can point at wrong rows.
   - The element inspection work decided on 2026-12-08 that a ready map counts
     only when its region table matches the frame's current usage, and that
     every reader takes the map through one checked accessor. Reason: element
@@ -73,8 +75,13 @@
     `packages/viewer/src/shell`: `use_canvas_clicks.ts:68`,
     `element_box_model.ts:40` and `:49`, and `use_selected_element.ts:64`.
     These call `checkedElements` with a usage and a state that they read
-    first: `canvas_hover_targets.ts:148`, `canvas_escape_step.ts:98`, and
-    `layers_model.ts:103`.
+    first: `canvas_hover_targets.ts:148`, `canvas_escape_step.ts:98`,
+    `layers_model.ts:103`, and `elementDetailsLine` at
+    `frame_element_details.ts:83`.
+  - The decision names six of these readers: the clicks, the hover, Escape,
+    the Layers model, the element box, and the element-details line. The
+    reader of the selected element at `use_selected_element.ts:64` also
+    calls the accessor, but the decision does not name it.
   - The six readers in **Location** read `registry.elements.getState`
     directly, or the result of `elements.prepare`, and take any `ready`
     state. They measure a marker's element, scroll to a copy, measure the
@@ -84,8 +91,8 @@
   - Today no product path gives them a ready map of another usage.
     `adoptUsage` raises the usage revision at line 38, writes the usage at
     line 39, and calls `registry.changed()` in the same task, at line 42, 46,
-    or 76. Its later calls at lines 85 and 95 come after the frame applied
-    the usage. `changed()` runs `elements.sync()` at line 159 before it tells its
+    or 76. Its later call at line 85 comes after the frame applied the usage,
+    and its call at line 95 comes after the frame failed to apply it. `changed()` runs `elements.sync()` at line 159 before it tells its
     listeners. `sync()` replaces each element session whose
     `matchesRevision()` is false, and a new element session never starts
     ready.
@@ -145,12 +152,13 @@
   - The decision of 2026-12-08 in **Background** extended an earlier rule of
     the same work, under which a ready state whose map does not match the
     current usage counts as loading in the Layers tree, to every reader. Its
-    list named the six readers that call an accessor, and not the six here.
+    list named the six readers of **Background** that call an accessor, and
+    not the six raw readers of **Location**.
 - **Related:**
   - `plans/follow-ups/valid-frame-usage-throws.md`: the same code.
-    `sessionCheckedElements` calls `readyFrameUsage`, which can throw for
-    malformed usage, and passes the throw on to each caller. A, B, and C keep
-    that call. Neither item waits for the other.
+    `sessionCheckedElements` calls `readyFrameUsage`, which, since
+    2026-12-08, reads malformed usage as unavailable. A, B, and C keep that
+    call. Neither item waits for the other.
   - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same
     class, rules of a usage update that no test runs. Neither item waits for
     the other.
@@ -175,6 +183,11 @@
     one-line changes of the checked reads in **Problem** passed every viewer
     test, the class of break that a mutation check reports. Neither item
     waits for the other.
+  - `plans/follow-ups/hover-target-cache-lists-its-inputs.md`: the same
+    code. B and C here change the state that `evidenceOf` of
+    `canvas_hover_targets.ts` keeps and checks (lines 129-151), and that
+    evidence is one value of the key of the hover's target cache. Neither
+    item waits for the other.
 - **Recommendation:** C. It is the structural fix with no limit: every
   reader through `getState` and `prepare` gets only a checked map. B is its
   Small form, with the limit of a usage write without a new revision.

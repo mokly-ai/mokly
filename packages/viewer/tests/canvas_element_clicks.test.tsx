@@ -4,7 +4,9 @@
  * click selects the element under the pointer only when that component
  * holds it, a click outside every component selects its element once the
  * frame's runtime check passed, and Highlight components and a host pick
- * keep their own rules.
+ * keep their own rules. On a frame whose ready usage is malformed, a click in
+ * the Browse tab and in Inspect throws nothing, and the later listeners of the
+ * frame's events hear it.
  */
 
 import assert from "node:assert/strict";
@@ -12,9 +14,12 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { FrameEvent } from "@mokly/frame";
+
 import { flush } from "./data_fakes.js";
 import {
   ACTION,
+  MALFORMED_USAGE,
   renderElementCanvas,
   TOOLBAR,
 } from "./element_canvas_fixture.js";
@@ -138,3 +143,21 @@ test("while Highlight components is on a click selects components only, and a ho
   emit(click(ACTION, 3));
   assert.deepEqual(selected(), toolbar);
 });
+
+for (const { mode, tab } of [
+  { mode: "browse", tab: "the Browse tab" },
+  { mode: "inspect", tab: "Inspect" },
+] as const)
+  test(`on a frame whose ready usage is malformed, a click in ${tab} throws nothing and reaches a later listener of the frame's events`, async (t) => {
+    const canvas = await renderElementCanvas(t, { mode });
+    const { emit, registry, session } = canvas;
+    session.usage = MALFORMED_USAGE;
+    const heard: FrameEvent["type"][] = [];
+    t.after(
+      registry.subscribeEvents((_session, event) => {
+        heard.push(event.type);
+      }),
+    );
+    assert.doesNotThrow(() => emit(click(ACTION, 3)));
+    assert.deepEqual(heard, ["click"]);
+  });

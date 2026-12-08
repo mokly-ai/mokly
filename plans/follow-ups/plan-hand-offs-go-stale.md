@@ -13,7 +13,7 @@
   - the section "Live and history" of `skills/plans/SKILL.md`, for option A;
   - the section "Removals and renames" of `skills/git-commit/SKILL.md`, the
     stale-reference rule, which this item does not change.
-- **Reason:** Both options change rules of the shared skills, which every
+- **Reason:** Each option changes rules of the shared skills, which every
   repository that uses them follows, and no recorded user decision covers
   the change.
 
@@ -22,31 +22,35 @@
 - **Terms:**
   - **State sentence:** a sentence of live plan text, outside the Status
     paragraph and the TODOs, that says that a part of the work is not built
-    yet, such as "No hover outline reads `clickCopy` yet".
-  - **Hand-off:** a sentence of the same text that names the milestone that
-    builds a part of the work, such as "Milestone 8 draws the hover outline
-    with that copy".
+    yet.
+  - **Hand-off:** a sentence of live plan text that names the milestone that
+    builds a part of the work.
   - **Live plan text:** in an active plan, every part except the completed
     milestones and the checked TODOs, as the section "Live and history" of
-    the `plans` skill says. A branch may change its words.
+    the `plans` skill says.
   - **Closing commit:** the commit that completes a milestone of a plan,
     because it ticks the last unchecked TODO of that milestone.
 - **Background:**
+  - A branch may change the words of live plan text. The completed
+    milestones and the checked TODOs are history, whose words stay.
   - The closing-commit rule of the `plans` skill removes or narrows each
     status line that links the milestone. It searches `docs/` and every
     `README.md` for links to the milestone heading. It does not search the
     plan itself.
   - The stale-reference rule of the `git-commit` skill applies only when a
-    change removes or renames a feature, test, fixture, command, or file.
-  - The alignment rule of the `documentation` skill covers docs, protocol
-    docs, mockups, and every `README.md`, and not plans. The skill names
-    `plans/` only for the search after a removal or a rename, and for pending
-    behaviour that a plan records.
-  - On 2026-12-08 commit `22c546e9c` wrote a state sentence and a hand-off
-    into a design call of 2026-12-04 of `plans/element-inspection.md`: "No hover outline reads
-    `clickCopy` yet, and no control calls `scrollToCopy` yet. Milestone 8
-    draws the hover outline with that copy, and Milestone 19 wires the press
-    and the scroll of a row."
+    change removes or renames a feature, test, fixture, scenario, command, or
+    file.
+  - The alignment rule in the opening paragraph of the `documentation` skill
+    covers docs, protocol docs, mockups, and every `README.md`, and not
+    plans. Its table of content homes names `plans/` and `plans/follow-ups/`
+    as the homes of a plan and of follow-up items. Apart from that table, the
+    skill names `plans/` only for the search after a removal or a rename, and
+    for pending behaviour that a plan records.
+  - On 2026-12-08 commit `22c546e9c` wrote two sentences into a design call
+    of 2026-12-04 of `plans/element-inspection.md`. The state sentence was "No
+    hover outline reads `clickCopy` yet, and no control calls `scrollToCopy`
+    yet." The hand-off was "Milestone 8 draws the hover outline with that
+    copy, and Milestone 19 wires the press and the scroll of a row."
   - On 2026-12-08 Milestone 8 of that plan built that hover outline. Its
     closing sweep updated the Status paragraph of the plan and the follow-up
     items, but not the design call. So the call said that no hover outline
@@ -79,14 +83,18 @@
     Small.
   - **C.** Do A and B. A stops a new state sentence where it starts, and B
     catches a hand-off that a writer still leaves, with the state sentence
-    beside it. Effort: Small.
+    beside it. Cost: both changes of the shared skill, the costs of A and of
+    B together. Effort: Small.
+  - **D.** Do C, and add a report-only script to the shared `plans` skill
+    that lists the live lines of a plan that name a milestone, which the
+    closing commit runs for the search of B. Cost: a new script and its test
+    in the skills repository, for a search that a text search already does.
+    Effort: Medium.
 - **Left out:**
   - A search for the word "yet" at the closing commit. It misses a state
     sentence in other words, such as "is not built", and a hand-off, which
     needs no "yet". A stops new state sentences in any words, and B finds the
     hand-offs, so C is better on every point.
-  - A script that lists the live lines of the plan that name the milestone.
-    It only automates the search of B.
   - A dated note below the stale sentence. The plan uses that form for a
     later detail of a call, but the false sentence stays above the note, so
     it fails the goal.
@@ -107,6 +115,13 @@
     its own plan, there for line pointers and here for state sentences. Both
     propose a rule of the `plans` skill, so one skills pull request can carry
     both. Neither item waits for the other.
+  - `plans/follow-ups/move-rules-miss-comments-and-pictures.md`: a weak link.
+    Its option B extends the section "Removals and renames" of the
+    `git-commit` skill, which **Location** here names. Neither item waits for
+    the other.
+  - `plans/follow-ups/item-check-skips-layout-rules.md`: a weak link. Both
+    items change the shared `plans` skill, so one skills pull request can
+    carry both answers. Neither item waits for the other.
   - `plans/follow-ups/moved-findings-leave-pages-without-status-lines.md`:
     the same class, the state of work that moves across milestones. Its
     option C makes a closing commit add a TODO to the milestone that takes
@@ -115,6 +130,6 @@
     waits for the other.
 - **Recommendation:** C. A prevents most cases at the time of writing, and B
   finds the rest at each closing commit, for two sentences in one skill.
-- **Action:** ask the user, because A and B change rules of the shared skills
-  that every repository that uses them follows, and no recorded user decision
-  covers the change.
+- **Action:** ask the user, because each option changes rules of the shared
+  skills that every repository that uses them follows, and no recorded user
+  decision covers the change.

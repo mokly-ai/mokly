@@ -1,4 +1,4 @@
-# A navigation without its click restores an old selection
+# Navigation without its click restores an old selection
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -15,8 +15,11 @@
     `click` event only under the condition at lines 169-170, and the
     `navigation` event at line 172. Line 273 sets `active` while the frame's
     highlight mode is not `off`.
-  - `packages/viewer/tests/canvas_element_clicks.test.tsx:85`, the test of the
-    record.
+  - The test of the record in
+    `packages/viewer/tests/canvas_element_clicks.test.tsx`, "a navigation takes
+    back only the selection of its own click: after a click that keeps the
+    selection, or that a host pick takes, the earlier click's selection
+    stays".
   - `docs/protocol/mokly-viewer-selection-canvas.md:166-167`, the rule that a
     selection made in Inspect stays while the Browse tab or Changes shows.
   - `docs/protocol/mokly-frame-elements.md:95-98`, section "Element Under The
@@ -34,17 +37,14 @@
 - **Category:** Product bug.
 - **Terms:**
   - **Link record:** the canvas selection from before the latest click that
-    selected, with the frame session of that click. `useCanvasClicks` keeps
-    one, so that a link's navigation can take back the selection of its own
-    click.
+    selected, with that click's frame session, which `useCanvasClicks` keeps.
   - **Marked link:** a link of the page that the frame's link rules follow,
     under `docs/protocol/mokly-frame-link-navigation.md`.
   - **Highlight mode:** the frame mode that `highlight(keys, mode)` sets:
-    `off`, `highlight`, or `pick`. A host pick sets `pick` in every tab. In
-    Inspect and in Changes, Highlight components sets `pick` and a host's
-    instance highlight sets `highlight`. While the Browse tab shows, both of
-    these keep the frames in mode `off`. In a mode other than `off`, the probe
-    reports only the hits on a highlighted component.
+    `off`, `highlight`, or `pick`.
+  - **Element check:** the runtime check that a frame's element map still
+    matches its page, in the section "Runtime Check" of
+    `docs/protocol/mokly-frame-elements.md`.
 - **Background:**
   - In Inspect, an unmodified click on a link selects, and the link does not
     follow. A modified or a middle click on a marked link selects nothing and
@@ -57,6 +57,15 @@
     one when that click selects. At a `navigation` event of the record's
     session, it restores the record's selection and drops the record. So a
     link's navigation takes back the selection of its own click.
+  - A host's instance pick sets the highlight mode `pick` in every tab
+    (`packages/viewer/src/shell/frame_inspection_controller.ts:242`). A host's
+    element pick sets mode `off` and turns on the frame's element pick
+    (`packages/viewer/src/viewer/host_bridge_element_pick.ts:99` and
+    `:125-143`). In Inspect and in
+    Changes, Highlight components sets `pick`, and a host's instance highlight
+    sets `highlight`. While the Browse tab shows, both of these keep the frames
+    in mode `off`. In a mode other than `off`, the probe reports only the hits
+    on a highlighted component.
   - The probe sends the `click` event only when the hit names an instance key,
     or, while the highlight mode is `off`, an element. It sends the
     `navigation` event in every case.
@@ -64,8 +73,8 @@
     link outside every component while the frame's element check fails, for
     example after the page added elements in the Browse tab. The other is a
     link outside every highlighted component while a highlight mode is on:
-    in the Browse tab only during a host pick, and in Inspect and Changes
-    also under Highlight components or a host's instance highlight.
+    in the Browse tab only during a host's instance pick, and in Inspect and
+    Changes also under Highlight components or a host's instance highlight.
   - Commit `62ee35652` of the branch that found this problem recorded the
     rule of the record as a design call of 2026-12-08 in
     `plans/element-inspection.md`: "A navigation restores only the selection
@@ -104,8 +113,10 @@
     lets navigate, also with no instance key and no element, so that each
     navigation follows its own click. Cost: it changes when the frame sends a
     message, the version 6 click event, and the rule of
-    `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal can answer it.
-    It also needs a probe build, the probe budget step, and new contract
+    `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal, the
+    maintainer who answers the decisions of `plans/element-inspection.md`,
+    can answer it. It also needs a probe build, a check of the probe's script
+    budget (`docs/protocol/mokly-frame-probe.md:99-104`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C
@@ -147,9 +158,17 @@
     keeps mode `highlight` with no visible highlight, so it sends no `click`
     event for a link outside the highlighted key, the highlight case here.
     Neither item waits for the other.
-  - `plans/follow-ups/valid-frame-usage-throws.md`: the same listener. A
-    throw of its usage read stops a click, and B here keeps that read.
-    Neither item waits for the other.
+  - `plans/follow-ups/valid-frame-usage-throws.md`: a weak link, the same
+    listener. Its usage read reads malformed usage as unavailable since
+    2026-12-08, and B here keeps that read. Neither item waits for the
+    other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the same case. Its gap 6 is
+    the case of **Previous examples** here: a record kept after a click that
+    selected nothing. Neither item waits for the other.
+  - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the same cause.
+    A failed clear there leaves a frame in its old instance mode, so a link
+    outside the highlighted keys sends no `click` event, and its navigation
+    restores an old record here. Neither item waits for the other.
 - **Recommendation:** B. It closes the case in every tab, at Small effort,
   and it changes no frame message.
 - **Action:** fix after merge, apply B, because the problem is outside the

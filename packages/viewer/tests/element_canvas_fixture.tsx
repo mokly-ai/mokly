@@ -5,13 +5,14 @@
  * `button.action` (3). The frame mounts with element methods and records
  * each choice of its wheel, the shell reads the page's map, and the canvas
  * selection follows the frame under the rules of a tab that the test gives.
- * The frame stands on a canvas whose Escape steps the selection up, as the
- * canvas stage asks the workspace. The test reads the box of the selection
- * and the hover outline of the canvas. `renderElementShell` renders another
- * body around the same frame, such as a workspace's selection views, can
- * narrow the shell to the compact layout, and can stand the page on another
- * frame of the Action's variant set, such as its `Default` row's, while the
- * route stays on the Action.
+ * The test can render the canvas again under the rules of another tab. The
+ * frame stands on a canvas whose Escape steps the selection up, as the canvas
+ * stage asks the workspace. The test reads the box of the selection and the
+ * hover outline of the canvas. `renderElementShell` renders another body
+ * around the same frame, such as a workspace's selection views, can narrow
+ * the shell to the compact layout, and can stand the page on another frame of
+ * the Action's variant set, such as its `Default` row's, while the route stays
+ * on the Action.
  */
 
 import assert from "node:assert/strict";
@@ -66,6 +67,12 @@ export const [TOOLBAR, ACTION] = PAGE.usage.instances.map(({ key }) => key) as [
   string,
   string,
 ];
+
+/**
+ * The page's usage without its instances. Its ranges then name keys that no
+ * instance has, so the frame's usage check rejects it as malformed.
+ */
+export const MALFORMED_USAGE: ReadyUsage = { ...PAGE.usage, instances: [] };
 
 /** What the test reads of the shell after each step. */
 export interface Seen {
@@ -227,6 +234,9 @@ export async function renderElementShell<S extends Seen>(
     emit,
     plan,
     registry,
+    /** Render the body that `next` gives in place of the first body. */
+    rerender: (next: (plan: CanvasFramePlan) => ReactNode) =>
+      view.rerender(next(plan)),
     scrolls,
     selected,
     session,
@@ -242,9 +252,12 @@ export async function renderElementCanvas(
   }: ElementShellOptions & { mode?: CanvasMode } = {},
 ) {
   const seen: Seen = {};
-  const shell = await renderElementShell(t, options, seen, (plan) => (
-    <Canvas mode={mode} plan={plan} seen={seen} />
-  ));
+  const canvas = (tab: CanvasMode) => (plan: CanvasFramePlan) => (
+    <Canvas mode={tab} plan={plan} seen={seen} />
+  );
+  const shell = await renderElementShell(t, options, seen, canvas(mode));
   const hovered = () => seen.hover;
-  return { ...shell, hovered, seen };
+  /** Render the canvas again under the rules of another tab. */
+  const showTab = (tab: CanvasMode) => shell.rerender(canvas(tab));
+  return { ...shell, hovered, seen, showTab };
 }

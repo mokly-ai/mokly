@@ -162,9 +162,10 @@
     other.
   - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same
     code. The frame click at `use_canvas_clicks.ts:58-80` reads the frame's
-    usage through the guard at lines 68 and 70, which that item says can throw
-    for malformed usage. Neither answer depends on the other.
-  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same test file and harness, `packages/viewer/tests/canvas_shell_keys.test.tsx` and `canvas_shell_keys_fixture.tsx`. Its option A adds an Escape case under a host's instance highlight. The cases do not conflict. Neither item waits for the other.
+    usage through the guard at lines 68 and 70. Since 2026-12-08 the guard
+    reads malformed usage as unavailable, and that item makes `frameUsage`
+    give one result shape. Neither answer depends on the other.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same harness, `renderInShell` of `packages/viewer/tests/canvas_frame_fixture.tsx`, which `packages/viewer/tests/canvas_shell_keys.test.tsx` imports. Its option A adds an Escape case under a host's highlight to `canvas_shell_keys.test.tsx`, and B here adds one Escape check in a new test built from the same fixture. The cases do not conflict. Neither item waits for the other.
   - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class in the viewer canvas. Its mutation run would report a change of the mode rule that every test passes. Neither item waits for the other.
   - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the listener of `useCanvasClicks` at `use_canvas_clicks.ts:58-80`, whose link record its option B changes. Neither item waits for the other.
 - **Recommendation:** B. It is the only option that checks the workspace's own

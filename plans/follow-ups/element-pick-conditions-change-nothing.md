@@ -38,7 +38,7 @@
 - **Wider fix:** None. The dead-code rules of the `git-commit` skill already cover the class.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/valid-frame-usage-throws.md`: the same line. `validFrameUsage` can throw inside the catch that calls the clause at line 13. A removes that call.
+  - `plans/follow-ups/valid-frame-usage-throws.md`: the same line. The catch that calls the clause at line 13 calls `validFrameUsage`, which, since 2026-12-08, returns false for malformed usage and no longer throws there. A removes that call, and B there makes `frameUsage` give one result shape. Neither answer depends on the other.
   - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same end. The argument for the clause at line 13 depends on the end at `host_bridge_evidence.ts:66-72`, which option E there moves into the element pick. A change that applies E there must check the clause again.
   - `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`: the same rule. Cal chose its option B on 2026-12-08, and Milestone 33 of `plans/element-inspection.md` builds it. B keeps the rule that a pick runs only on valid usage. If Milestone 33 ends the pick later than the run of the update on usage that is not valid, it must check the clause at line 13 again.
   - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same code. That item cites the catch of `inspect` (`frame_element_controller.ts:181-192`), which calls the clause at line 13 here before `onRequestError` ends the pick. Neither answer depends on the other.
