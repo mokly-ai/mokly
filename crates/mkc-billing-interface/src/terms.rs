@@ -71,13 +71,16 @@ pub struct PriceTerms<'a> {
     pub interval_count: i64,
     /// Expected recurring usage type.
     pub usage_type: &'a str,
-    /// Expected meter identity, when the price is metered.
+    /// Expected meter identity, when the price is metered. `None` on metered
+    /// terms means that the meter is not known yet.
     pub meter: Option<&'a str>,
     /// Expected tax treatment.
     pub tax_behavior: TaxBehavior,
 }
 
-/// Return the first price field that differs from the shared terms.
+/// Return the first price field that differs from the shared terms. No price
+/// matches an unknown product, and no price matches metered terms with an
+/// unknown meter.
 pub fn price_terms_mismatch(
     price: &Price,
     product_id: Option<&str>,
@@ -85,6 +88,9 @@ pub fn price_terms_mismatch(
 ) -> Option<&'static str> {
     if product_id.is_none_or(|product| price.product.id() != product) {
         return Some("product.id");
+    }
+    if terms.usage_type == "metered" && terms.meter.is_none() {
+        return Some("recurring.meter");
     }
     if price.unit_amount != Some(terms.unit_amount) {
         return Some("unit_amount");

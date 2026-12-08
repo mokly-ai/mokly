@@ -5,11 +5,11 @@ use url::form_urlencoded;
 
 use super::stripe_double::{
     COLLABORATOR_PRICE, COLLABORATOR_REPLACEMENT_PRICE, Call, EDITOR_PRICE,
-    EDITOR_REPLACEMENT_PRICE, Item, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE, PriceScenario,
-    State,
+    EDITOR_REPLACEMENT_PRICE, Item, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE, State,
 };
 use super::stripe_fixtures;
 use super::stripe_prices::{lookup_key, meter, prices};
+use super::stripe_scenarios::PriceScenario;
 use super::stripe_subscriptions::subscription_body_for;
 
 #[derive(Clone)]

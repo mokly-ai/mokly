@@ -30,10 +30,9 @@ use crate::test_server::{BoundListener, ServerThread};
 
 use super::agent_usage_support::time;
 use super::harness_data::{Principal, principal, seed_principal, settings};
-use super::stripe_double::{
-    COLLABORATOR_PRICE, EDITOR_PRICE, PriceScenario, RecordedStripe, SECRET_KEY,
-};
+use super::stripe_double::{COLLABORATOR_PRICE, EDITOR_PRICE, RecordedStripe, SECRET_KEY};
 use super::stripe_factory::RecordedBillingFactory;
+use super::stripe_scenarios::PriceScenario;
 use super::test_runtime::TestRuntime;
 
 pub(super) const APP: &str = "https://app.example.com";

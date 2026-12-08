@@ -4,10 +4,11 @@ use serde_json::json;
 
 use super::stripe_double::{
     COLLABORATOR_PRICE, COLLABORATOR_REPLACEMENT_PRICE, EDITOR_PRICE, EDITOR_REPLACEMENT_PRICE,
-    OVERAGE_METER, OVERAGE_PRICE, PriceScenario, State,
+    OVERAGE_METER, OVERAGE_PRICE, State,
 };
 use super::stripe_fixtures;
 use super::stripe_routes::Recording;
+use super::stripe_scenarios::PriceScenario;
 
 const OVERAGE_KEY: &str = "mokly_team_agent_overage_usd_month";
 

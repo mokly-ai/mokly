@@ -205,11 +205,12 @@ trustworthy seat tag, which the webhook worker's metadata mapping step relies
 on for historical prices.
 
 A missing key or mismatched field leaves that price unverified until restart,
-makes Checkout unavailable, and prevents the seat worker from starting. An unanswered
-overage read leaves overage unavailable while a background pass retries. A field
-mismatch keeps overage unavailable until restart.
-The log names the lookup key and field without a secret. Item mapping and use
-of historical prices are defined by [Price Integrity](./billing-workers.md#price-integrity).
+makes Checkout unavailable, and prevents the seat worker from starting. An
+unanswered overage read leaves overage unavailable while a background pass
+retries. A field mismatch keeps overage unavailable until restart. The log
+names the lookup key and field without a secret. Item mapping and use of
+historical prices are defined by
+[Price Integrity](./billing-workers.md#price-integrity).
 
 Commands, deployment, failures, and credentials are defined in
 [Stripe billing catalogue operations](./billing-catalogue-operations.md); the
@@ -227,24 +228,16 @@ priced per US cent, and one Stripe meter that the sync owns.
 
 - Sync lists active meters with the same cursor bound as products. It adopts
   a match by event name, creates a meter when none matches, and fails with all
-  matching identifiers if there is more than one. It repairs the display name,
-  fails on incompatible aggregation, `event_time_window`, customer mapping,
-  or value fields, and never deactivates a meter.
+  matching identifiers if there is more than one. It repairs `display_name`,
+  fails when any other owned field of the meter differs from the table, and
+  never deactivates a meter. An absent `event_time_window` differs from `null`.
 - Sync and startup look up the overage price separately from the seat prices.
-  The overage price follows the same rules with no seat-kind metadata and with
-  `recurring[meter]`, `recurring[interval_count]`, and `transform_quantity`
-  also immutable. Startup checks the referenced active meter against the table.
-- Team can use paid overage during a Stripe billing period when the subscription
-  has a confirmed item on the verified price and meter. The Team pool covers
-  use during a trial. Paid overage starts after the trial ends.
-- Checkout and seat reconciliation can proceed if overage verification fails.
-  New Checkout reservations and live subscriptions missing the metered item use
-  the verified overage price without a quantity when it is available.
-- The API keeps exact overage and reports each whole cent for the next invoice.
-  It drops the rest below one cent at period end. A report uses its occurrence
-  time and its UUID as the meter event identifier. Each attempt uses its own
-  request key. [Overage reports](./billing-workers.md#overage-reports) defines
-  retry and invoice cutoffs.
+  The overage price follows the same rules with no seat-kind metadata. Each
+  owned field of its table row except `nickname` is also immutable. Startup
+  checks the referenced active meter against the table.
+- [Overage reports](./billing-workers.md#overage-reports) defines how the API
+  reports overage to the meter.
 
 Decision: one price per US cent with one meter that the sync owns, rather than
-a price for minutes beside a price for credits, or a meter that an operator makes by hand, because Billing shows one overage amount and one owner limit.
+a price for minutes beside a price for credits, or a meter that an operator
+makes by hand, because Billing shows one overage amount and one owner limit.

@@ -117,14 +117,17 @@ another pass. Licensed seat commands leave the metered item alone.
 
 ## Overage Reports
 
-The API records the whole cents of a Team workspace's overage as reports, as
-[Agent Overage](./billing-catalogue.md#agent-overage) defines. Only a paid
-Stripe period with a confirmed metered item on the verified price and meter
-can incur an overage report. A report worker runs only while the overage price
-and its meter are verified. It sends each due report to the meter as one meter
-event for the workspace's Stripe customer. Each attempt uses its own request
-key and keeps the same meter event identifier. A lost claim cannot overwrite
-its successor's outcome.
+The API keeps the exact overage of a Team workspace. It records each whole
+cent of that overage as a report for the next invoice. It drops the rest below
+one cent at the end of the billing period. Only a paid Stripe period with a
+confirmed metered item on the verified price and meter can incur an overage
+report. A report worker runs only while the overage price and its meter are
+verified. It sends each due report to the
+[overage meter](./billing-catalogue.md#agent-overage) as one meter event for
+the workspace's Stripe customer. The event carries the report's occurrence
+time and uses the report's UUID as its identifier. Each attempt uses its own
+request key and keeps the same meter event identifier. A lost claim cannot
+overwrite its successor's outcome.
 
 The worker retries a timeout, a 5xx response, or a rate limit. The backoff
 starts at five seconds, doubles up to 30 minutes, and honors a longer Stripe

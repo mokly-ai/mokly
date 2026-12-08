@@ -3,14 +3,15 @@
 use std::sync::Arc;
 
 use mkc_billing_interface::catalogue_provider::{CatalogueProvider, CatalogueProviderMock};
+use mkc_billing_interface::meter::Meter;
 use mkc_billing_interface::objects::Price;
 use mkc_billing_interface::provider::{BillingProvider, BillingProviderMock};
 use unimock::{MockFn, Unimock, matching};
 
+use super::archive_support::fixed_run_ids;
 use super::fixtures::{
-    catalogue, overage_meter, overage_price, price, product, quantity_transform, run,
+    catalogue, overage_meter, overage_price, price, product, quantity_transform,
 };
-use crate::stripe_catalogue::run_ids::{RunIds, RunIdsMock};
 use crate::stripe_catalogue::sync::{CatalogueSync, ProviderCatalogueSync, SyncResult};
 
 #[test]
@@ -25,6 +26,45 @@ fn overage_interval_count_is_replaced() {
     let mut old = overage_price();
     old.recurring.as_mut().unwrap().interval_count = 3;
     assert_replaced(old);
+}
+
+#[test]
+fn dry_run_with_no_active_meter_would_replace_a_meterless_overage_price() {
+    let mut old = overage_price();
+    old.recurring.as_mut().unwrap().meter = None;
+    let provider = Arc::new(Unimock::new((
+        CatalogueProviderMock::list_products
+            .next_call(matching!())
+            .returns(Ok(vec![product("prod_team", true, 1)])),
+        BillingProviderMock::list_prices_by_lookup_keys
+            .next_call(matching!())
+            .returns(Ok(vec![
+                price(0, "price_editor"),
+                price(1, "price_collaborator"),
+            ])),
+        CatalogueProviderMock::list_active_meters
+            .next_call(matching!())
+            .returns(Ok(Vec::new())),
+        BillingProviderMock::list_prices_by_lookup_keys
+            .next_call(matching!())
+            .returns(Ok(vec![old])),
+    )));
+    let catalogue_provider: Arc<dyn CatalogueProvider + Send + Sync> = provider.clone();
+    let billing_provider: Arc<dyn BillingProvider + Send + Sync> = provider;
+    let lines = ProviderCatalogueSync {
+        catalogue_provider,
+        billing_provider,
+        run_ids: fixed_run_ids(),
+    }
+    .sync(&catalogue(), false)
+    .unwrap();
+    assert_eq!(
+        lines.last().map(ToString::to_string),
+        Some(
+            "price mokly_team_agent_overage_usd_month would replace price_agent_overage -> pending"
+                .into()
+        )
+    );
 }
 
 #[test]
@@ -85,7 +125,7 @@ fn assert_replaced(old: Price) {
     );
 }
 
-fn sync_with_meter(meter: mkc_billing_interface::meter::Meter) -> SyncResult {
+fn sync_with_meter(meter: Meter) -> SyncResult {
     let provider = Arc::new(Unimock::new((
         CatalogueProviderMock::list_products
             .next_call(matching!())
@@ -108,10 +148,4 @@ fn sync_with_meter(meter: mkc_billing_interface::meter::Meter) -> SyncResult {
         run_ids: fixed_run_ids(),
     }
     .sync(&catalogue(), false)
-}
-
-fn fixed_run_ids() -> Arc<dyn RunIds + Send + Sync> {
-    Arc::new(Unimock::new(
-        RunIdsMock::next.next_call(matching!()).returns(Ok(run())),
-    ))
 }

@@ -30,7 +30,12 @@ and `price-archived.json` cover each write outcome.
 `meter.json` is the agent overage meter that the single-meter read returns.
 It keeps Stripe's top-level `event_time_window` key with the value `null`.
 The `mkc-api` billing tests and the `stripe-catalogue` CLI tests build the
-meters of their Stripe doubles from it.
+meters of their Stripe doubles from it. `price-metered.json` is the agent
+overage price that the single-price read returns. It bills one US cent for
+each unit of the `meter.json` meter each month. It has
+`recurring.interval_count` 1, a `null` `transform_quantity`, and the other
+fields of Stripe's price object. The adapter's term tests change one key of
+`meter.json` or `price-metered.json` at a time.
 
 Tests replay these records through the provider-neutral `Http` trait and assert
 methods, paths, bearer selection, idempotency keys, bracketed form fields, typed

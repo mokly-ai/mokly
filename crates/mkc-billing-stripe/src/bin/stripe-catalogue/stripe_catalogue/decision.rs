@@ -201,7 +201,6 @@ fn immutable_price_matches(price: &Price, product_id: Option<&str>, fields: &Pri
             recurring.interval == fields.interval
                 && recurring.usage_type == fields.usage_type
                 && recurring.meter == fields.meter
-                && (fields.usage_type != "metered" || fields.meter.is_some())
         })
         && price.tax_behavior == Some(fields.tax_behavior)
 }

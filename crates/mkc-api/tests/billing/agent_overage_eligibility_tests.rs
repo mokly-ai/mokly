@@ -18,7 +18,7 @@ use super::agent_usage_support::{Ledger, model, time, verified_policy};
 use super::harness::Harness;
 use super::lifecycle_support::report_subscription;
 use super::review_fixes_support::{live_workspace, parse_workspace};
-use super::stripe_double::PriceScenario;
+use super::stripe_scenarios::PriceScenario;
 
 #[test]
 fn unbillable_team_periods_keep_included_use_and_absorb_overage() {

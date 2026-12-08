@@ -11,6 +11,8 @@ use tiny_http::{Header, Response, Server, StatusCode};
 
 use crate::test_server::ServerThread;
 
+use super::stripe_scenarios::PriceScenario;
+
 pub(super) const COLLABORATOR_PRICE: &str = "price_collaborator_fixture";
 pub(super) const COLLABORATOR_REPLACEMENT_PRICE: &str = "price_collaborator_replacement_fixture";
 pub(super) const EDITOR_PRICE: &str = "price_editor_fixture";
@@ -21,37 +23,6 @@ pub(super) const OVERAGE_ITEM: &str = "si_agent_overage_fixture";
 pub(super) const HISTORICAL_OVERAGE_PRICE: &str = "price_agent_overage_historical";
 pub(super) const SECRET_KEY: &str = "sk_test_fixture";
 pub(super) const WEBHOOK_SECRET: &str = "whsec_fixture_billing_secret";
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum PriceScenario {
-    #[default]
-    Complete,
-    MissingEditor,
-    WrongEditorAmount,
-    Replaced,
-    VerifiedOverage,
-    RetryingOverage,
-    OverageQuantityTransform,
-    OverageIntervalCount,
-    InvalidMeter,
-    InvalidMeterWindow,
-    InvalidMeterPayload,
-}
-
-impl PriceScenario {
-    pub(super) fn includes_overage_price(self) -> bool {
-        matches!(
-            self,
-            Self::VerifiedOverage
-                | Self::RetryingOverage
-                | Self::OverageQuantityTransform
-                | Self::OverageIntervalCount
-                | Self::InvalidMeter
-                | Self::InvalidMeterWindow
-                | Self::InvalidMeterPayload
-        )
-    }
-}
 
 #[derive(Clone, Debug)]
 pub(super) struct Call {

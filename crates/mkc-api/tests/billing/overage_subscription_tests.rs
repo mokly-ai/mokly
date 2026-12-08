@@ -18,8 +18,8 @@ use super::review_fixes_support::{
 };
 use super::stripe_double::{
     Call, EDITOR_PRICE, HISTORICAL_OVERAGE_PRICE, OVERAGE_ITEM, OVERAGE_METER, OVERAGE_PRICE,
-    PriceScenario,
 };
+use super::stripe_scenarios::PriceScenario;
 
 #[test]
 fn flexible_checkout_and_price_replacement_require_a_confirming_read() {
@@ -154,34 +154,6 @@ fn invalid_meter_stops_overage_but_keeps_checkout_and_seat_writes_available() {
 }
 
 #[test]
-fn incompatible_overage_price_terms_stop_overage_at_startup() {
-    for scenario in [
-        PriceScenario::OverageQuantityTransform,
-        PriceScenario::OverageIntervalCount,
-        PriceScenario::InvalidMeterWindow,
-        PriceScenario::InvalidMeterPayload,
-    ] {
-        let Some(app) = Harness::start_with_price_scenario(scenario) else {
-            continue;
-        };
-        let workspace = live_workspace(&app, "Incompatible agent price", "evt_incompatibleprice");
-        let calls = checkout_calls(&app);
-        assert_eq!(calls.len(), 1, "{scenario:?}");
-        assert_eq!(
-            field(&calls[0], "line_items[0][price]"),
-            Some(EDITOR_PRICE),
-            "{scenario:?}"
-        );
-        assert_eq!(
-            field(&calls[0], "line_items[1][price]"),
-            None,
-            "{scenario:?}"
-        );
-        assert_eq!(stored_overage_item(&app, &workspace), None, "{scenario:?}");
-    }
-}
-
-#[test]
 fn seat_worker_backfills_a_live_subscription_and_adopts_after_a_lost_response() {
     let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
         return;
@@ -279,7 +251,7 @@ fn credits_are_spent(app: &Harness, billing_path: &str) -> bool {
     billing["agentPool"]["creditsSpent"].as_bool().unwrap()
 }
 
-fn stored_overage_item(app: &Harness, workspace: &str) -> Option<BillingOverageItem> {
+pub(super) fn stored_overage_item(app: &Harness, workspace: &str) -> Option<BillingOverageItem> {
     let mut item = None;
     app.queries(&mut |queries| {
         item = queries

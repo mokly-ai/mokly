@@ -50,6 +50,7 @@ pub(super) fn response(name: &str) -> Response {
         "price-updated" => include_str!("../../fixtures/price-updated.json"),
         "price-archived" => include_str!("../../fixtures/price-archived.json"),
         "price-retrieved" => include_str!("../../fixtures/price-retrieved.json"),
+        "price-metered" => include_str!("../../fixtures/price-metered.json"),
         "meter" => include_str!("../../fixtures/meter.json"),
         "subscription-item-created" => {
             include_str!("../../fixtures/subscription-item-created.json")

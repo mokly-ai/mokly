@@ -105,6 +105,7 @@ Checkout is refused with `operation-unavailable` when seat price verification
 is unavailable, and with `subscription-active` when a live subscription makes
 Checkout unavailable. Seat writes use the same verified price identities;
 failed seat price verification starts neither Checkout nor the seat worker.
+Failed overage verification stops neither of them.
 An unanswered overage read leaves overage unavailable while the background
 check retries. A field mismatch leaves it unavailable until restart. When the
 shared check passes, Checkout, the seat worker and report worker use its one
