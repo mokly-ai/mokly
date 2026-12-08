@@ -4,7 +4,7 @@ import test from "node:test";
 import { createElement } from "react";
 
 import { defineComponent, definePage, defineScreen } from "@mokly/mokly";
-import type { ScreenDefinition } from "@mokly/mokly";
+import type { MoklyConfig, ScreenDefinition } from "@mokly/mokly";
 
 const metadata = {
   title: "Types",
@@ -147,6 +147,21 @@ function _invalidInputs() {
   // @ts-expect-error Page callbacks are synchronous strings.
   definePage({ ...metadata, render: async () => "document" });
   return array;
+}
+
+function _configurations(): readonly MoklyConfig[] {
+  return [
+    { roots: [{ dir: "specs" }, { storybook: ".storybook" }] },
+    {
+      compiler: { name: "vite", config: "mokly.vite.config.ts" },
+      parts: [
+        { dir: "docs" },
+        { roots: [{ storybook: { config: ".storybook" } }] },
+      ],
+    },
+    // @ts-expect-error The compiler names are mokly and vite.
+    { compiler: "webpack" },
+  ];
 }
 
 test("authoring returns one definition with its typed wrapper", () => {
