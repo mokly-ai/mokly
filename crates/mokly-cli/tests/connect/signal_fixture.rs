@@ -47,6 +47,15 @@ impl SignalSource for ControlledSignals {
     }
 }
 
+/// Fail to open, as when the command cannot register its signal handlers.
+pub(super) struct UnavailableSignals;
+
+impl SignalSource for UnavailableSignals {
+    fn open(&self) -> io::Result<Box<dyn StopSignals>> {
+        Err(io::Error::other("The test signal source cannot open."))
+    }
+}
+
 struct ChannelSignals {
     receive: mpsc::UnboundedReceiver<u64>,
     observed: mpsc::UnboundedSender<u64>,

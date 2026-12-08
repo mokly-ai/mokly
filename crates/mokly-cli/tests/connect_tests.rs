@@ -13,6 +13,8 @@ mod claude_lookup_tests;
 mod doubles;
 #[path = "connect/exchange_tests.rs"]
 mod exchange_tests;
+#[path = "connect/failure_tests.rs"]
+mod failure_tests;
 #[path = "connect/host.rs"]
 mod host;
 #[path = "connect/http.rs"]
@@ -25,6 +27,8 @@ mod lifecycle_tests;
 mod native_dependency_tests;
 #[path = "connect/origin_tests.rs"]
 mod origin_tests;
+#[path = "process_support/parallel.rs"]
+mod parallel;
 #[path = "connect/process_fixture.rs"]
 mod process_fixture;
 #[path = "connect/process_path.rs"]

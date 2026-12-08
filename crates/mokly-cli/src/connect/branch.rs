@@ -4,9 +4,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_link::machine::StatusBoard;
-use tokio::time::{Instant, MissedTickBehavior, interval_at};
 use tokio_util::sync::CancellationToken;
 
+use super::backoff::Pause;
 use super::checkout::{BranchValue, Checkout, CheckoutReader};
 use super::lines::Lines;
 
@@ -16,6 +16,7 @@ pub(super) async fn watch(
     reader: Arc<dyn CheckoutReader>,
     checkout: &Checkout,
     board: &StatusBoard,
+    pause: &dyn Pause,
     lines: Lines<'_>,
     stop: &CancellationToken,
 ) {
@@ -24,9 +25,7 @@ pub(super) async fn watch(
     };
     let mut previous_head = checkout.head_contents.clone();
     let mut previous_branch = checkout.branch.clone();
-    let mut ticks = interval_at(Instant::now() + POLL, POLL);
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
-    while stop.run_until_cancelled(ticks.tick()).await.is_some() {
+    while stop.run_until_cancelled(pause.wait(POLL)).await.is_some() {
         let reader = reader.clone();
         let head_file = checkout.head_file.clone();
         let directory = directory.to_owned();

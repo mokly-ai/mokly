@@ -199,9 +199,11 @@ async fn connect_reports_branch_changes_and_warns_for_each_invalid_name() {
 
         let feature = Branch::new("feature").unwrap();
         *run.branch.0.lock().unwrap() = (b"new HEAD".to_vec(), BranchValue::Named(feature.clone()));
+        release_branch_poll(&mut run).await;
         assert_eq!(status.next().await, Some(StatusLine::Branch(Some(feature))));
         *run.branch.0.lock().unwrap() =
             (b"invalid HEAD".to_vec(), BranchValue::Invalid(vec![0xff]));
+        release_branch_poll(&mut run).await;
         assert_eq!(status.next().await, Some(StatusLine::Branch(None)));
         link.link.close(HostClose::Ended("done".into()));
         serve.finish().await;
@@ -217,6 +219,16 @@ async fn connect_reports_branch_changes_and_warns_for_each_invalid_name() {
         );
     })
     .await;
+}
+
+/// Release the next wait of the branch watcher, which must still wait for it.
+async fn release_branch_poll(run: &mut Running) {
+    let poll = run.branch_pauses.recv().await.unwrap();
+    assert_eq!(
+        poll.release.send(()),
+        Ok(()),
+        "the branch watcher stopped waiting before its release"
+    );
 }
 
 pub(super) async fn next_serve(lines: &mut StatusLines) -> ServeState {

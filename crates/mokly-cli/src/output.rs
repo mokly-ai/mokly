@@ -116,7 +116,6 @@ impl Style {
                         "{} needs a value; use its assigned form for a value starting with -",
                         redactor.safe(option)
                     ),
-                    Failure::Syntax { .. } => redactor.safe(&failure.detail()),
                     _ => redactor.safe(&failure.detail()),
                 };
                 if self.mode == Mode::Plain {
