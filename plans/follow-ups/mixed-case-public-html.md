@@ -13,8 +13,8 @@
   `crates/mokly-graph/src/closure_walk.rs:48-59`,
   `crates/mokly-graph/src/closure_prefetch.rs:33`,
   `crates/mokly-graph/src/planning_resources.rs:60-62`,
-  `crates/mokly-compare/src/css_documents.rs:74` and `:80`,
-  `crates/mokly-compare/src/comparison_resources.rs:179` and `:205-229`,
+  `crates/mokly-compare/src/css_documents.rs:77` and `:83`,
+  `crates/mokly-compare/src/comparison_resources.rs:186` and `:212-236`,
   `crates/mokly-compare/src/resource_memo.rs:101` and `:159`,
   `crates/mokly-compare/src/resource_comparison.rs:24` and `:69`,
   `crates/mokly-server/src/public_read.rs:63-67`,
@@ -63,10 +63,10 @@
       at `crates/mokly-graph/src/planning_resources.rs:60-62`.
   - The CSS evidence reads an embedded document only when its name ends in
     lowercase `.html` or `.htm`, at
-    `crates/mokly-compare/src/css_documents.rs:74`.
+    `crates/mokly-compare/src/css_documents.rs:77`.
   - The CSS evidence reads the rules of a changed stylesheet only when its
     name ends in lowercase `.css`:
-    - `crates/mokly-compare/src/comparison_resources.rs:179` sends only those
+    - `crates/mokly-compare/src/comparison_resources.rs:186` sends only those
       names to the rule diff.
     - `crates/mokly-compare/src/resource_memo.rs:101` reads every other file
       as an opaque file, and `:159` reads `url()` and `@import` references
@@ -74,7 +74,7 @@
     - `crates/mokly-compare/src/resource_comparison.rs:24` and `:69` compare
       every other file by its digest.
   - So a changed `.CSS` file goes to the file evidence of
-    `crates/mokly-compare/src/comparison_resources.rs:205-229`. It keeps each
+    `crates/mokly-compare/src/comparison_resources.rs:212-236`. It keeps each
     view that reaches it in Changes, also when no changed rule can apply.
   - `docs/protocol/mokly-public-closure.md:56-58` says that "authored HTML and
     CSS are walked transitively". It does not say which file names are HTML
@@ -102,7 +102,7 @@
     cannot resolve a local address, the build keeps every before snapshot.
   - The closure walk and the CSS evidence decode a public `.html` or `.htm`
     file as UTF-8, at `crates/mokly-graph/src/resource_edges.rs:27-30` and
-    `crates/mokly-compare/src/css_documents.rs:80`. A browser decodes a file
+    `crates/mokly-compare/src/css_documents.rs:83`. A browser decodes a file
     that starts with a UTF-16 byte-order mark as UTF-16, before it reads any
     other encoding source. Read as UTF-8, UTF-16 text has a NUL byte after
     each `<`, so the parser opens no tag and finds no reference.
@@ -214,9 +214,9 @@
     item waits for the other, because they change different lookups.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
-    That item replaces its element rule, at lines 51-67, with one function of
+    That item replaces its element rule, at lines 54-70, with one function of
     `crates/mokly-html`. This item changes its lowercase HTML test at line
-    74, and E here its UTF-8 decoding at line 80. Both can use the same
+    77, and E here its UTF-8 decoding at line 83. Both can use the same
     `mokly-html` reader. Neither item waits for the other.
   - [style-memo-for-every-scan.md](./style-memo-for-every-scan.md): the same
     function, `urls` of `crates/mokly-graph/src/resource_edges.rs`. That
@@ -226,7 +226,12 @@
     the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
     Its option D scans the generated documents that a view embeds inside the
     slot reads of the view pass, and that scan must follow the file-kind test
-    at line 74 that this item changes. Neither item waits for the other.
+    at line 77 that this item changes. Neither item waits for the other.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    the same `evidence` call of `crates/mokly-compare/src/comparison_resources.rs`.
+    This item changes the resources that it reads, and so the stylesheet and
+    document pairs that options B and D of that item count. Neither item
+    waits for the other.
   - Other parts of the same files, with no shared cause or fix. Neither item
     of each pair waits for the other:
     - [plain-text-link-identity.md](./plain-text-link-identity.md) and

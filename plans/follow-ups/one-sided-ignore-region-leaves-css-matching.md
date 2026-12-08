@@ -35,5 +35,6 @@
   - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: A changes which frames discovery visits, so it changes the frame count of that item. Land this first or adapt the count.
   - `plans/follow-ups/ignored-css-discovery-tests-miss-a-branch.md`: it removes the `ignored` flag from `DocumentIndex::build`. This item leaves that function alone, so the two do not conflict.
   - `plans/follow-ups/css-matching-reads-qualified-attribute-names.md`: its option B also changes `matching_tree.rs`.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: the `review.css-analysis` span. Option A here changes the `ignored` mark that `crates/mokly-compare/src/css_documents.rs:41` skips, and so the stylesheet and document pairs that options B and D of that item count. Option B here changes the style walks that option C of that item moves into the span. Neither item waits for the other.
 - **Recommendation:** A. It fixes the custom property case and ordinary rules at the match target for a Medium effort. B best protects the codebase, but it is Large because it changes the retained closure records.
 - **Action:** fix after merge, apply A, because a review found the custom property case after the branch's two fix rounds and it is not critical.

@@ -10,7 +10,7 @@
   rule of a browser, from the split-off wider fix of the finding "The scan
   keeps unused iframe fallback copies", and the CSS evidence also skips the
   document of an `object` or an `embed` that has a `srcdoc` attribute.
-- **Location:** `crates/mokly-compare/src/css_documents.rs:51` and `:54-67`,
+- **Location:** `crates/mokly-compare/src/css_documents.rs:54` and `:57-70`,
   `crates/mokly-compare/src/comparison_resources.rs:186-211`,
   `crates/mokly-html/src/embeds.rs:9-15` (`source_attribute`),
   `crates/mokly-static/src/comparison_embeds.rs:77-106` (`collect_tree` of
@@ -43,8 +43,8 @@
     document links". It lists no elements. Under `:5-10`, the analysis never
     claims that a view is unchanged when a rule could apply.
   - `collect` in `crates/mokly-compare/src/css_documents.rs` walks the view's
-    composed document and the documents that it embeds. At line 51 it follows
-    only `iframe`, `object`, and `embed`. At `:54-67` it reads `srcdoc`, or
+    composed document and the documents that it embeds. At line 54 it follows
+    only `iframe`, `object`, and `embed`. At `:57-70` it reads `srcdoc`, or
     else `data` for `object` and `src` for the others. It queues each
     embedded document, so it also follows deeper levels. Its trees are
     `MatchTree` values, and `MatchElement`, at
@@ -82,7 +82,7 @@
     public frameset wrapper whose frame loads a catalogue page, and the build
     keeps the before snapshot of that page.
   - The CSS evidence reads `srcdoc` on each element of its list, at
-    `css_documents.rs:54-61`, and then skips the `data` or `src` of that
+    `css_documents.rs:57-64`, and then skips the `data` or `src` of that
     element. A browser reads `srcdoc` only on an `iframe`. So for an
     `object` or an `embed` with a `srcdoc` attribute, the evidence reads a
     document that no browser loads, and it skips the document that the
@@ -121,8 +121,8 @@
   - **A.** Change nothing. Frameset documents and `srcdoc` on an `object` or
     an `embed` are rare, and a style change of their frames stays out of
     Changes. Effort: Small.
-  - **B.** Add `frame` to the list at `css_documents.rs:51`, and read
-    `srcdoc` only on an `iframe`, at `:54`. The code at `:63-67` already
+  - **B.** Add `frame` to the list at `css_documents.rs:54`, and read
+    `srcdoc` only on an `iframe`, at `:57`. The code at `:66-70` already
     gives `frame` its `src`. Add a regression case beside
     `an_embedded_stylesheet_matches_its_own_document_and_cannot_match_the_host`:
     the view's `iframe` loads a public frameset wrapper, whose `frame` loads
@@ -197,8 +197,8 @@
     into a rule for the active source. Neither item waits for the other.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the same
     function, `collect` of `css_documents.rs`. That item changes its
-    lowercase HTML test at line 74 and its UTF-8 decoding at line 80, and
-    this item changes its element rule at lines 51-67. Both can use
+    lowercase HTML test at line 77 and its UTF-8 decoding at line 83, and
+    this item changes its element rule at lines 54-70. Both can use
     `mokly-html`. Neither item waits for the other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
     items change `collect_tree` of `EmbeddedDocuments`, at
@@ -211,6 +211,10 @@
     that a view embeds inside the slot reads of the view pass, and that scan
     must follow the element rule that this item changes. Neither item waits
     for the other.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    the same `evidence` call. This item changes the documents that it pairs,
+    and so the stylesheet and document pairs that options B and D of that
+    item count. Neither item waits for the other.
 - **Recommendation:** C. It leaves one rule for both readers, so the CSS
   evidence and the static embed scan cannot disagree on an element again. B
   fixes the evidence alone at a smaller cost.

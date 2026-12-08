@@ -44,6 +44,9 @@
   - `plans/follow-ups/css-evidence-skips-frame-documents.md`, `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`, and `plans/follow-ups/mixed-case-public-html.md` change `comparison_resources::evidence`, which A and B move.
   - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md` shares the CSS matching of one-sided views in `owned_styles.rs` and `inline_styles.rs`. An added view is one-sided.
   - `plans/follow-ups/view-pass-cloud-build-time.md` measures the same Conductive build time on `mokly-build-v11`.
+  - `plans/follow-ups/kept-views-skip-identity-interner.md` keeps the `intern` call of `Consumer::consume`, whose interner holds its set in a `RefCell`. A and B move observation work to the pass threads, so whichever item lands second keeps `intern` on the consumer thread or makes the interner safe for threads.
+  - `plans/follow-ups/move-signatures-render-one-at-a-time.md` is a weak link: the parallel move signatures that the research of 2026-12-07 kept as a wider fix, the other time cost of builds with many added views. Neither item waits for the other.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md` settles what the `review.css-analysis` span measures. The measurement method below sums that span, so a new measurement follows its answer.
 - **Recommendation:** A, because the performance orchestrator chose it on 2026-12-07. B keeps the memo order rule with less change, so the later branch brings B to the user before it starts.
 - **Action:** fix after merge, apply A, because the performance orchestrator chose A on 2026-12-07, for a later branch with its own measurement after the memory changes merge.
 
