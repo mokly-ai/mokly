@@ -3267,7 +3267,18 @@ One sandbox for each agent branch (decision 180).
 - [ ] Clone the start branch at its newest commit with a Contents-read
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
-      of `@mokly/mokly` that contains `connect`.
+      of `@mokly/mokly` that contains `connect`. The template installs only
+      `claude` as an agent, at the version that the runner pin names. The
+      start order and the start folder of `connect` wait for the answer to
+      item 470 of the `mokly-connect` follow-up items
+      (`connect-start-loads-work-tree-code.md`), whose recommended option
+      starts `connect` right after the clone, outside the work tree.
+- [ ] Read the sandbox record during the exchange of the connect code, so
+      that the link binds to the branch sandbox that asked for the code (a
+      gap that the `mokly-connect` orchestrator found on 2026-12-08).
+- [ ] In v1 the host refuses `secret.request` and offers no backend tools,
+      as the `mokly-connect` protocol pages say. State this in
+      `agent-sessions.md` where the branch sandbox is described.
 - [ ] Add the sandbox's state to the agent branch: starting, running,
       paused or lost. Pause after 10 minutes with no turn and no reader on
       the branch, and resume on the next message.
@@ -3306,6 +3317,9 @@ Depends on: 4, 9
 
 - [ ] Bind each branch sandbox to its link, and route the commands of its
       sessions to the replica that holds the link through a Postgres notice.
+- [ ] Read the `connect-link` notices for the agents panel itself, so that
+      the panel shows when the link of a branch sandbox drops or comes back.
+      The `mokly-connect` work gives no such read to the panel.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
 
@@ -3361,6 +3375,8 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
       (decision 200 F).
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
+- [ ] Update `docs/protocol/mokly-component-controls.md`, which says that a
+      React host cannot edit props, for the host of the session screens.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
       and credentialed CORS, and pass the live source to the viewer.
 - [ ] Keep the start branch's screens on the stage until serve is ready,
