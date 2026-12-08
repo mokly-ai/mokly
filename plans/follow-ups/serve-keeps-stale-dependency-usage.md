@@ -22,7 +22,7 @@
     which adds the buffered stylesheet reads to the same set.
   - Three more writers of stylesheet reads to the same set:
     `crates/mokly-render/src/sources.rs:129-137`, `SideTree::record`,
-    `crates/mokly-render/src/vite_stylesheets.rs:190-192`, and
+    `crates/mokly-render/src/vite_stylesheets.rs:159-161`, and
     `crates/mokly-render/src/postcss.rs:217-225`.
   - The five reads of the set, when Changes selects the base dependencies or
     checks a base for reuse:

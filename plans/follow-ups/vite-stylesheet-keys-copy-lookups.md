@@ -26,11 +26,11 @@
     probe.
   - `packages/mokly/src/sidecar/vite-context.ts:207-222`, the reuse of the
     transformed modules of a setup.
-  - `crates/mokly-sidecar/src/results.rs:143`, `ViteCss`, which generates
+  - `crates/mokly-sidecar/src/results.rs:147`, `ViteCss`, which generates
     `packages/mokly/src/generated/sidecar/ViteCssResult.ts`.
-  - `crates/mokly-render/src/vite_stylesheets.rs:193-201`, the mapping into
+  - `crates/mokly-render/src/vite_stylesheets.rs:162-170`, the mapping into
     the `Stylesheet` struct of `crates/mokly-css/src/vite.rs:15-30`.
-  - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:120`,
+  - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:148`,
     `crates/mokly-render/src/stylesheet_record.rs:162-163`,
     `crates/mokly-graph/src/stylesheet_keys.rs:34`, and
     `crates/mokly-render/src/stylesheet_cache.rs:99`, in
@@ -81,12 +81,12 @@
     - The stylesheet result reports its lookup files as `metadataInputs`,
       but it has no field for lookup directories, at
       `packages/mokly/src/sidecar/vite-css-transform.ts:154-162`.
-    - `ViteCss` at `crates/mokly-sidecar/src/results.rs:143` and the
+    - `ViteCss` at `crates/mokly-sidecar/src/results.rs:147` and the
       `Stylesheet` struct at `crates/mokly-css/src/vite.rs:15-30` have no
       such field either. So the mapping at
-      `crates/mokly-render/src/vite_stylesheets.rs:193-201` carries none.
+      `crates/mokly-render/src/vite_stylesheets.rs:162-170` carries none.
     - The stamp reads directories only from `Bundle.directories`, at
-      `crates/mokly-css/src/types.rs:120` and
+      `crates/mokly-css/src/types.rs:148` and
       `crates/mokly-render/src/stylesheet_record.rs:162`.
   - `resolveViteStylesheet` at
     `packages/mokly/src/sidecar/vite-stylesheet-lookup.ts:17-56` runs the
@@ -253,6 +253,10 @@
     candidates and directory lists from the evidence of a static build. D
     here adds the lookup directories of a stylesheet to its stamp and its
     watch. Give the two changes one design.
+  - `plans/follow-ups/standalone-css-misses-single-folder-probe.md`: the
+    same class. A stylesheet record of one Storybook folder candidate holds
+    no folder probe, so Serve misses the change of that folder. Neither item
+    waits for the other.
   - `plans/follow-ups/stylesheet-key-unread-settings.md`: the same class. A
     stylesheet record holds inputs that the compiler does not read, so reuse
     misses. Both items change what `CachedStylesheets::lookup` in

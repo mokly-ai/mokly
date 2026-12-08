@@ -49,9 +49,9 @@
     The user chose the `compiler` field on 2026-12-06. It replaced the
     `vite` field and its `vite.config` option. The default export of the
     optional file chooses the Vite setup of each Storybook folder and each
-    app setup of the parts. The call for each app setup of a part, and the
-    `setupFolder` field of each call, are not built yet: Milestone 10 of the
-    configuration parts change builds them. The section "The Optional File" of
+    app setup of the parts. Each call gets the `setupFolder` field, the
+    parent of the Storybook folder or the base folder of the app setup,
+    since 2026-12-08. The section "The Optional File" of
     `docs/protocol/mokly-vite-adapter-storybook.md` defines it.
   - **Config entry:** A Vite config file that Mokly bundles in memory and then
     runs to load a setup. The default `vite.config.*`, the file of the

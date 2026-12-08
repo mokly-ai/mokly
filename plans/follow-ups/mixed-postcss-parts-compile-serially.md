@@ -33,7 +33,7 @@
     entry module or a stories file root takes its own part, and a renderer,
     preview, or linked stylesheet takes the owner of the parts that link it
     (`crates/mokly-render/src/postcss_owners.rs:19-24`).
-    `StylesheetRoot::postcss` in `crates/mokly-css/src/types.rs:26` holds
+    `StylesheetRoot::postcss` in `crates/mokly-css/src/types.rs:29` holds
     the module of the owner part, or `None` when that part names no module.
   - **PostCSS context:** the one `PostCss` value that `stylesheets::attempt`
     builds for a stylesheet attempt when any part names a module. It sends

@@ -26,7 +26,7 @@
     `docs/protocol/mokly-sidecar.md` says that the setup is the side's
     `bundle` settings with empty entry and stories file lists.
   - The core builds that setup with no source files, at
-    `crates/mokly-render/src/vite_stylesheets.rs:45`, through
+    `crates/mokly-render/src/vite_stylesheets.rs:50`, through
     `crates/mokly-render/src/bundle_inputs.rs:60-105`. So it carries empty
     `entryFiles`, `storiesFiles`, and `fileParts`, the map of each file to its
     part. It keeps `parts`, each part with its renderer, its Storybook folder,

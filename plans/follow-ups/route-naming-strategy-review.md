@@ -4,8 +4,8 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-28, from the Storybook support plan, track E decision 1,
   which the user answered with option F "for now".
-- **Location:** `crates/mokly-css/src/paths.rs:9-52`, the route form and the
-  folder escape, and `:54-89`, the portable segment rule,
+- **Location:** `crates/mokly-css/src/paths.rs:11-69`, the route form and the
+  folder escape, and `:71-106`, the portable segment rule,
   `crates/mokly-graph/src/imported_assets.rs:29`,
   `crates/mkc-mokly-contract/src/paths.rs:82-86`,
   `docs/protocol/mokly-imported-styles.md` section "Routes And Ownership",
@@ -62,10 +62,9 @@
     app setup the route
     `styles/{base folder path}/vite-app/{renderer module path}.css`. It
     writes the repository root, an empty path, as the escaped empty segment
-    `x~`, such as `styles/x~/vite-app/src/renderer.tsx.css`. That route is
-    not built yet either: Milestones 10 and 11 of the parts change build the
-    app setup and its route. That call names this item as the place that can
-    change the form with the other routes.
+    `x~`, such as `styles/x~/vite-app/src/renderer.tsx.css`. Mokly builds
+    the app setup and that route since 2026-12-08. That call names this item
+    as the place that can change the form with the other routes.
   - On 2026-12-01 the user chose to escape the folder part of that
     later-graph route, and a design call of track H of the same date set the
     form of the escape. The section "Routes Of Later Graphs" of

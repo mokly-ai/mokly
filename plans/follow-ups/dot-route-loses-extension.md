@@ -4,8 +4,8 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, finding 203.
-- **Location:** `crates/mokly-css/src/paths.rs:10`, the route mapper, and
-  `:44-52`, `route_segment`, which writes the `dot-` form of one segment.
+- **Location:** `crates/mokly-css/src/paths.rs:15`, the route mapper, and
+  `:61-69`, `route_segment`, which writes the `dot-` form of one segment.
   `crates/mokly-css/src/compiler_assets.rs:109`, where Mokly accepts a CSS
   asset by the extension of its source path.
   `crates/mokly-server/src/backend_assets.rs:85` and
@@ -61,8 +61,8 @@
     read the route that registration gave its source. So A or C below changes
     the route in one place.
   - The renderer route of a later folder graph copies the path of the
-    graph's Storybook folder, such as `dot-storybook`, through `route` and
-    `route_segment` in
+    graph's Storybook folder, such as `dot-storybook`, through
+    `prefixed_renderer_route` and `route_segment` in
     `crates/mokly-css/src/paths.rs` and the route of `Compiler::prepare` at
     `crates/mokly-css/src/compiler.rs:56`. So C below also changes that
     route. Since the user's answer of 2026-12-01, its folder part writes a
@@ -74,9 +74,10 @@
     `styles/{base folder path}/vite-app/{renderer module path}.css`, where
     the path of the repository root is written as the escaped empty segment
     `x~`. The section "Routes Of Later Graphs" of
-    `docs/protocol/mokly-imported-styles-graph-routes.md:21-24` states it.
-    That form is not built yet. Milestones 10 and 11 of the parts change
-    build the app setup and its route. A dot segment of the base folder path
+    `docs/protocol/mokly-imported-styles-graph-routes.md:19-22` states it.
+    Mokly builds the app setup and that route since 2026-12-08, in
+    `prefixed_renderer_route` of `crates/mokly-css/src/paths.rs`. A dot
+    segment of the base folder path
     takes the same `dot-` form, so C below changes that route too.
 - **Problem:**
   - A CSS `url()` can read a file named `.svg`, which passes the SVG
@@ -115,7 +116,7 @@
       `.css`.
     - Cost: it changes the `dot-` spelling in the protocol, the styles guide,
       and the tests, and the example of the user's answer. The table test
-      `later_renderer_folder_routes_escape_only_rejected_segments` in
+      `later_renderer_routes_name_their_setup_and_escape_only_rejected_segments` in
       `crates/mokly-css/src/_tests_/compiler_tests.rs` expects
       `dot-storybook` and `dot-mokly-roots`, and the routes at
       `tests/storybook_renderer_styles.test.ts:45` and `:123-129` and

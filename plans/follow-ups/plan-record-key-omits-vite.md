@@ -63,7 +63,7 @@
   - A Vite request goes to `ViteCompiler.bundle` without the plan, at
     `packages/mokly/src/sidecar/session.ts:131-132`. Only the esbuild path gets
     the plan, at `:144`. A Vite result carries no plan, at
-    `packages/mokly/src/sidecar/vite-compiler.ts:115`, so Serve stores no
+    `packages/mokly/src/sidecar/vite-compiler.ts:119`, so Serve stores no
     record from a Vite compile. The items
     `plans/follow-ups/plan-names-first-at-every-bound.md` and
     `plans/follow-ups/vite-recipe-shared-module-copies.md` record the same

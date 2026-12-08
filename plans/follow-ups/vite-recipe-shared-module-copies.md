@@ -192,7 +192,7 @@
   - `plans/follow-ups/plan-names-first-at-every-bound.md`: a weak link, the
     same function `checkRecipeSize`. Above the frame limit, that function
     drops a plan before it fails. A Vite result carries no plan
-    (`packages/mokly/src/sidecar/vite-compiler.ts:105`), so the copies here
+    (`packages/mokly/src/sidecar/vite-compiler.ts:109`), so the copies here
     reach only its failure.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. That
     item changes the missing-fetch message of replay, beside the replay map

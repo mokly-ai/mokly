@@ -148,7 +148,7 @@
     this group hold on 2026-12-08:
     - Since #664 on 2026-12-03, `stylesheets::attempt` builds the key from
       `config.render_key_settings()`, at
-      `crates/mokly-render/src/stylesheets.rs:57`.
+      `crates/mokly-render/src/stylesheets.rs:66`.
     - That function, at `crates/mokly-catalogue/src/storybook_links.rs:57-69`,
       copies the authored configuration. It replaces the `storybook` setting
       of the flat shape, and of each part of the parts shape, with the
@@ -157,15 +157,16 @@
       `storybook` setting from each root to the part.
     - The same function feeds the render and comparison keys, for example at
       `crates/mokly-graph/src/config_key.rs:11` and
-      `crates/mokly-render/src/bundle_inputs.rs:145`.
+      `crates/mokly-render/src/bundle_inputs.rs:120`.
     - Under the Vite adapter, `attempt` also appends `:vite:`, the source
       root, and the `Debug` text of `side.vite_inputs`, at
-      `crates/mokly-render/src/stylesheets.rs:64-68`. It then appends the
-      `Debug` text of `transform.standalone_roots()`, at line 113.
+      `crates/mokly-render/src/stylesheets.rs:73-77`. The key holds no list
+      of the standalone stylesheet roots since 2026-12-08: each such root
+      carries its owner part, and the stylesheet node key holds that part.
   - `stylesheet-key-unread-settings.md`, against that key:
     - Lines 16 to 17 say that `attempt` builds the key from `config.input`,
       the whole authored configuration of the side.
-    - The list at lines 17 to 22 leaves out the two Vite parts above.
+    - The list at lines 17 to 22 leaves out the Vite part above.
     - The **Related** entry at line 48 says that on 2026-11-28 the key still
       holds `storybook.url`. Since #664, a `url` edit no longer moves the key,
       because the folder replaces the part's `storybook` setting.
@@ -177,9 +178,9 @@
     2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
     - `stylesheets.rs:61` and `config_key.rs:10` → since #664,
-      `crates/mokly-render/src/stylesheets.rs:57` and
+      `crates/mokly-render/src/stylesheets.rs:66` and
       `crates/mokly-graph/src/config_key.rs:11` read
-      `config.render_key_settings()`. Line 66 now appends the source root.
+      `config.render_key_settings()`. Line 68 now appends the source root.
     - That copy of `config.input` keeps the settings that the Vite adapter
       replaces, so the point of the sentence holds. Its pointers and the word
       "directly" do not.
