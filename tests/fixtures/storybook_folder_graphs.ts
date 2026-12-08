@@ -118,7 +118,7 @@ export async function folderGraphSidecar(
   const params = bundleParams({
     sourceRoot: root,
     vite: true,
-    renderer: null,
+    parts: [{}],
     entryFiles: [loose],
     storiesFiles: [appStory, uiStory],
     storybookFolders: { [appStory]: app, [uiStory]: central },

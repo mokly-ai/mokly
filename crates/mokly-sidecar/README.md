@@ -699,6 +699,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   these fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
   settings of one bundle, which the generated types name `BundleParams`.
+  `Bundle::parts` lists the parts of the configuration in configuration order,
+  each a `BundlePart` with its optional renderer, and `Bundle::file_parts`
+  gives each entry module and stories file its part.
   `Bundle::storybook_folders` maps stories files to their folders. Under
   the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch
   rules, the Storybook folders in root configuration order, and the folder of

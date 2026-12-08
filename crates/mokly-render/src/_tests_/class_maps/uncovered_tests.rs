@@ -62,7 +62,8 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
     let params = methods::Bundle {
         evaluation: None,
         entry_files: vec!["entry.ts".into()],
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         stories_files: vec![],
         instance_name_props: None,
         storybook_folders: Default::default(),
@@ -79,7 +80,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("orphan.module.css".into(), vec![]),
     ]);
     assert_eq!(
-        super::prepare(&compiler, &modules, &[], &params, &BTreeMap::new())
+        super::prepare(&compiler, &modules, &[], &params, None, &BTreeMap::new())
             .unwrap()
             .maps,
         expected

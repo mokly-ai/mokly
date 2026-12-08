@@ -70,7 +70,8 @@ fn params() -> Bundle {
     Bundle {
         evaluation: Some("new-evaluation".into()),
         entry_files: vec!["entry.ts".into()],
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         stories_files: vec![],
         instance_name_props: None,
         storybook_folders: Default::default(),

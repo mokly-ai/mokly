@@ -44,7 +44,7 @@ async function setupFixture(context: TestContext, projectHook: string) {
     bundleParams({
       sourceRoot: root,
       entryFiles: [],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [projectStory, nextStory],
       storybookFolders: { [nextStory]: "next/.storybook" },
     }),

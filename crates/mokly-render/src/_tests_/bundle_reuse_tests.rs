@@ -222,6 +222,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
             repo_root: "/repo".into(),
             modules: ResolvedModules {
                 renderer: Some("renderer.tsx".into()),
+                renderers: vec![Some("renderer.tsx".into())],
                 ..Default::default()
             },
             authored_inputs: vec![],

@@ -88,7 +88,7 @@ test("Storybook compiles and renders a mock without file writes or telemetry req
       sourceRoot: root,
       vite: true,
       entryFiles: [],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [story],
       storybookFolders: { [story]: folder },
     }),

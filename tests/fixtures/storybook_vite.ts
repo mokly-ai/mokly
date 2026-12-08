@@ -87,7 +87,7 @@ export async function storySidecar(
     sourceRoot: root,
     vite: true,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [story],
     ...(!defaultFolder && { storybookFolders: { [story]: folder } }),
   });

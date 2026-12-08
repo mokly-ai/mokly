@@ -49,6 +49,7 @@ fn description_and_runtime_clones_hold_the_same_lock_at_the_io_boundary() {
         roots: vec![],
         modules: ResolvedModules {
             renderer: Some("renderer.ts".into()),
+            renderers: vec![Some("renderer.ts".into())],
             ..Default::default()
         },
         authored_inputs: vec![],

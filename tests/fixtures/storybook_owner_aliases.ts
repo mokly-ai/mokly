@@ -128,7 +128,7 @@ export async function ownerAliasSidecar(
     sourceRoot: root,
     vite: true,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [appStory, uiStory],
     storybookFolders: { [appStory]: app, [uiStory]: ui },
     viteInputs: {

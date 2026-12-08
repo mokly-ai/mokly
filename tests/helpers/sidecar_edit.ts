@@ -26,7 +26,7 @@ export async function editSource(context: TestContext): Promise<{
     sourceRoot: root,
     entryFiles: ["entry.ts"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });
   return { root, write, params };

@@ -155,6 +155,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
         roots: vec![],
         modules: ResolvedModules {
             renderer: Some("renderer.tsx".into()),
+            renderers: vec![Some("renderer.tsx".into())],
             ..Default::default()
         },
         authored_inputs: vec![],

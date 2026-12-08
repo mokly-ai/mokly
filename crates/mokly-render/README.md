@@ -41,10 +41,12 @@ an inferred schema and story variants. Its `argTypes` supply control hints.
 The adapter preserves control and prop declaration order for the entry detail.
 Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
-one location before the diagnostic code. Bundle requests name the renderer by
-`ResolvedConfig::renderer`, the resolved repository-relative path under which
-the module graph names it. Render input keys and stylesheet roots use the same
-renderer path. PostCSS requests carry logical stylesheet paths; the worker
+one location before the diagnostic code. Bundle requests list the parts, each
+with the renderer that `ResolvedModules::renderers` gives it, the resolved
+repository-relative path under which the module graph names it, and they give
+each entry module and stories file its part. Render input keys and stylesheet
+roots use the same form of the renderer that `ResolvedConfig::renderer` gives,
+the renderer of the first part that names one. PostCSS requests carry logical stylesheet paths; the worker
 resolves their physical input on the chosen side. Each PostCSS request names
 the PostCSS module by `ResolvedConfig::postcss`, in the same form as the
 renderer. Each PostCSS context uses an owned child process in that side's
@@ -435,7 +437,8 @@ view after the edit and counts real process starts and hello calls.
   record owner of a Serve head, and `Record`, which pairs a `ResolutionPlan`
   with the `ReuseEvidence` of its compilation. `Records` keeps each record by
   the resolution settings of its request: the bundle settings without the
-  entry files, the stories files, the renderer, and the evaluation digest.
+  entry files, the stories files, the parts, the part of each file, and the
+  evaluation digest.
   `Records::insert` keeps only captured and durable evidence, replaces the
   record of equal resolution settings, and removes the oldest records to keep
   the serialized total within `RECORD_BYTES`. A record that it cannot keep

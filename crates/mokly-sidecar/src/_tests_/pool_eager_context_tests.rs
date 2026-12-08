@@ -90,7 +90,8 @@ fn prepared_bundle(context: &str) -> Call {
         params: Bundle {
             evaluation: None,
             entry_files: vec!["entry.ts".into()],
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
             storybook_folders: Default::default(),

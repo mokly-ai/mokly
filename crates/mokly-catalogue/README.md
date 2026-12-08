@@ -58,6 +58,8 @@ resolved form is the repository-relative path of the file that it reaches.
 The working tree follows symbolic links, so `link/renderer.tsx` gives
 `real/renderer.tsx` when `link` points to `real`. A Git tree resolves no
 links, so a module path that it accepts keeps its lexical form.
+`ResolvedModules::renderers` holds the resolved renderer of each part, in
+configuration order, and none for a part without a renderer.
 `ResolvedConfig::renderer` and `ResolvedConfig::postcss` return the resolved
 form of the first part, in configuration order, that names the module. Validation messages still repeat the authored values, and the authored
 inputs still hold both the lexical and the physical path of each module.
@@ -140,7 +142,7 @@ composition, transient prop renders, and Serve's live prop requests reuse that
 validator. No later step compiles or checks the schema again.
 
 The builder calls `dyn DefinitionProvider` with the resolved configuration for
-discovered JavaScript files or a configured renderer. Renderer imports join
+discovered JavaScript files or a renderer that a part names. Renderer imports join
 the private source inventory even without a JavaScript entry. Private
 JavaScript recipes retain handles separately from source attribution, saved
 React slots, module edges, class-map identity, and the resolved handle table.

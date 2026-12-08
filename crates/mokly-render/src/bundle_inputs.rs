@@ -8,7 +8,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_graph::types::RenderGeneration;
 use mokly_model::material::digest;
-use mokly_sidecar::bundle_params::ViteSetupInputs;
+use mokly_sidecar::bundle_params::{BundlePart, ViteSetupInputs};
 use mokly_sidecar::methods::Bundle;
 use mokly_source_interface::tree::SourceTree;
 
@@ -93,14 +93,31 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .filter(|file| file.kind == SourceKind::Module)
             .map(|file| file.path.clone())
             .collect(),
+        parts: config
+            .modules
+            .renderers
+            .iter()
+            .map(|renderer| BundlePart {
+                renderer: renderer.clone(),
+            })
+            .collect(),
         stories_files: files
             .iter()
             .filter(|file| file.kind == SourceKind::Stories)
             .map(|file| file.path.clone())
             .collect(),
+        file_parts: files
+            .iter()
+            .filter(|file| matches!(file.kind, SourceKind::Module | SourceKind::Stories))
+            .map(|file| {
+                (
+                    file.path.clone(),
+                    config.part_index_for_root(file.root_index),
+                )
+            })
+            .collect(),
         instance_name_props: config.input.instance_name_props.clone(),
         storybook_folders: config.storybook_folders(files),
-        renderer: config.renderer(),
         module_resolution: side.module_resolution.clone(),
         source_root: side.source_root.to_string_lossy().into_owned(),
         configuration_directory: side.configuration_directory.clone(),

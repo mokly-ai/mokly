@@ -123,7 +123,7 @@ test("Next.js fonts follow the rendered classes and inline family through recipe
     sourceRoot: root,
     vite: true,
     entryFiles: [screen],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [story],
     storybookFolders: { [story]: folder },
   });

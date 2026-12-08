@@ -246,7 +246,7 @@ test("each graph renders with its own provider and the first graph's React", asy
   });
   const { generation, compiled } = await fixture.compile({
     ...fixture.params,
-    renderer,
+    parts: [{ renderer }],
     entryFiles: [appEntry, uiEntry, styledEntry],
     viteInputs: {
       ...fixture.params.viteInputs!,

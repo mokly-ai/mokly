@@ -27,10 +27,16 @@ pub struct Bundle {
     pub evaluation: Option<String>,
     /// Entry module files.
     pub entry_files: Vec<String>,
-    /// Optional consumer renderer module as a repository-relative path without `.` or `..` segments.
-    pub renderer: Option<String>,
+    /// The parts of the configuration, in configuration order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub parts: Vec<BundlePart>,
     /// Repository-relative stories files in compile order.
     pub stories_files: Vec<String>,
+    /// The part of each entry module and stories file, as its position in `parts`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub file_parts: BTreeMap<String, usize>,
     /// Authored story use naming props. Omission selects the default order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -47,6 +53,18 @@ pub struct Bundle {
     pub configuration_directory: String,
     /// Physical repository roots whose local packages map into this side.
     pub repository_roots: Vec<String>,
+}
+
+/// One part of the configuration, with the settings that its compile and its
+/// renders need.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BundlePart {
+    /// Optional consumer renderer module of the part, as a repository-relative
+    /// path without `.` or `..` segments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub renderer: Option<String>,
 }
 
 /// Setup inputs needed by both JavaScript and stylesheet compilation.

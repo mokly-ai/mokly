@@ -33,7 +33,7 @@ async function source(context: TestContext) {
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: ["story.stories.tsx"],
-      renderer: null,
+      parts: [{}],
     }),
   };
 }

@@ -128,11 +128,14 @@ pub(crate) fn local_input_digest(
     Ok((!styles.inputs.is_empty()).then(|| styles.fingerprint()))
 }
 
+/// Prepare the CSS Modules of a bundle. `renderer` is the renderer whose
+/// stylesheet root the bundle delivers.
 pub(crate) fn prepare(
     compiler: &dyn ClassMapCompiler,
     modules: &BTreeMap<String, Vec<String>>,
     graphs: &[JavaScriptFolderGraph],
     params: &Bundle,
+    renderer: Option<&str>,
     previews: &BTreeMap<String, String>,
 ) -> Result<BundleStyles> {
     let entries: Vec<_> = params
@@ -147,7 +150,7 @@ pub(crate) fn prepare(
         ModuleRoots {
             modules,
             graphs,
-            renderer: params.renderer.as_deref(),
+            renderer,
             entries: &entries,
             react_entries: &BTreeSet::new(),
             previews,
@@ -159,7 +162,7 @@ pub(crate) fn prepare(
     if params.vite {
         let preview_paths: BTreeSet<_> = previews.values().map(String::as_str).collect();
         for root in roots {
-            let preview = (params.renderer.as_deref() != Some(root.path.as_str())
+            let preview = (renderer != Some(root.path.as_str())
                 && preview_paths.contains(root.path.as_str()))
             .then_some(root.path.as_str());
             let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);

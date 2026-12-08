@@ -7,6 +7,7 @@ use mokly_catalogue::config_types::{
 };
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_catalogue::storybook_roots::{self, StorybookReaderMock, StorybookStories};
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::ModuleResolution;
 use serde_json::{json, to_value};
 use unimock::{MockFn, Unimock, matching};
@@ -59,15 +60,17 @@ fn the_bundle_request_uses_the_resolved_renderer_identity() {
             file: file.into(),
             repo_root: "/repo".into(),
             modules: ResolvedModules {
-                renderer: Some(expected.into()),
+                renderers: vec![Some(expected.into())],
                 ..Default::default()
             },
             authored_inputs: Vec::new(),
             roots: Vec::new(),
         };
         assert_eq!(
-            params(&config, &[], &side()).renderer.as_deref(),
-            Some(expected),
+            params(&config, &[], &side()).parts,
+            [BundlePart {
+                renderer: Some(expected.into())
+            }],
             "{renderer}"
         );
     }

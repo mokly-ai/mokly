@@ -10,6 +10,7 @@ import { ConfiguredModuleFiles } from "./module-configured-files.js";
 import { missingModulePath } from "./module-path-errors.js";
 import { moduleRoots, moduleRootsSync } from "./module-roots.js";
 import type { ModuleRoots } from "./module-roots.js";
+import { rendererFiles, type PartSettings } from "./part-renderers.js";
 import { inside, logical, repositoryOwned } from "./path-scope.js";
 import type { CanonicalCandidate } from "./resolution-inputs.js";
 import type { SourceDependencyRoot } from "./source-dependencies.js";
@@ -29,14 +30,13 @@ type ModulePathOptions = {
   selected?: CanonicalCandidate;
 };
 
-export interface ModuleSources {
+export interface ModuleSources extends PartSettings {
   sourceRoot: string;
   repositoryRoots: string[];
   moduleResolution: ModuleResolution;
   configurationDirectory?: string;
   entryFiles?: readonly string[];
   storiesFiles?: readonly string[];
-  renderer?: string | null;
   postcss?: string;
 }
 
@@ -111,7 +111,7 @@ export class ModulePaths {
       [
         ...(params.entryFiles ?? []),
         ...(params.storiesFiles ?? []),
-        ...(params.renderer ? [params.renderer] : []),
+        ...rendererFiles(params).slice(0, 1),
         ...(params.postcss ? [params.postcss] : []),
       ],
     );

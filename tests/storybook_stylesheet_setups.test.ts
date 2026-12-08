@@ -143,7 +143,7 @@ test("a stylesheet request falls back when the deepest Storybook folders share a
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       viteInputs: {
         rebuildFiles: [],
         storybookFolders: [webFolder, uiFolder, alternate],
@@ -169,7 +169,7 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
     sourceRoot: root,
     entryFiles: [],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     viteInputs: {
       rebuildFiles: [],
       storybookFolders: [webFolder, uiFolder],

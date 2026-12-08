@@ -7,6 +7,7 @@ use mokly_catalogue::discovery::Discoverer;
 use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::Call;
 
 use super::support::{Consumer, link_directory};
@@ -80,15 +81,16 @@ fn a_renderer_named_through_a_parent_segment_and_link_keeps_its_stylesheet() {
         .unwrap()
         .iter()
         .filter_map(|call| match call {
-            Call::Bundle(request) => Some(request.params.renderer.clone()),
+            Call::Bundle(request) => Some(request.params.parts.clone()),
             _ => None,
         })
         .collect();
     assert!(!renderers.is_empty());
     assert!(
-        renderers
-            .iter()
-            .all(|renderer| renderer.as_deref() == Some("renderer.tsx")),
+        renderers.iter().all(|parts| parts
+            == &[BundlePart {
+                renderer: Some("renderer.tsx".into())
+            }]),
         "{renderers:?}"
     );
 }

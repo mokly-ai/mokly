@@ -37,7 +37,7 @@ test("base Tailwind automatic scans use the base source root and never head sour
   const headParams = bundleParams({
     sourceRoot: head,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   const preparation = { context: "head", postcss: "postcss.mjs" };

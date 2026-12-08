@@ -43,7 +43,7 @@ test("Storybook links use source-indexed IDs for story exports", async (context)
   await sidecar.call("hello");
   const params = bundleParams({
     sourceRoot: root,
-    renderer: null,
+    parts: [{}],
     entryFiles: [],
     storiesFiles: Object.keys(stories),
   });

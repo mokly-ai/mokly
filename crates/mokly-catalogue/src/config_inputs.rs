@@ -51,6 +51,7 @@ pub(crate) fn validate_inputs(
             }
             sources.extend(module.sources());
         }
+        let mut renderer = None;
         if let Some(path) = &part.renderer {
             let module = confined_at(
                 tree,
@@ -61,11 +62,13 @@ pub(crate) fn validate_inputs(
                 false,
                 LinkDiagnostic::KeepExisting,
             )?;
+            renderer = Some(relative(&module.identity, &config.repo_root));
             if modules.renderer.is_none() {
-                modules.renderer = Some(relative(&module.identity, &config.repo_root));
+                modules.renderer.clone_from(&renderer);
             }
             sources.extend(module.sources());
         }
+        modules.renderers.push(renderer);
         for (rule_index, rule) in part.stylesheets.iter().flatten().enumerate() {
             for list in [
                 &rule.stylesheets,

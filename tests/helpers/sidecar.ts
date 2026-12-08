@@ -92,12 +92,17 @@ export function startSidecar(
   return { call, child, diagnostics, operations, stderr: () => stderr };
 }
 
+/**
+ * A request for one part. Unless `overrides` gives `fileParts`, every entry
+ * module and stories file belongs to that part, as the core sends it for a
+ * configuration with one part.
+ */
 export function bundleParams(
   overrides: Partial<BundleParams> = {},
 ): BundleParams {
-  return {
+  const params: BundleParams = {
     entryFiles: ["component.mockup.tsx", "screen.mockup.tsx", "page.mockup.ts"],
-    renderer: "renderer.tsx",
+    parts: [{ renderer: "renderer.tsx" }],
     storiesFiles: ["button.stories.tsx"],
     sourceRoot: sidecarFixture,
     configurationDirectory: ".",
@@ -112,6 +117,17 @@ export function bundleParams(
     },
     ...overrides,
   };
+  return { ...params, fileParts: overrides.fileParts ?? firstPart(params) };
+}
+
+/** Give every entry module and stories file of a request the first part. */
+export function firstPart({
+  entryFiles,
+  storiesFiles,
+}: Pick<BundleParams, "entryFiles" | "storiesFiles">): Record<string, number> {
+  return Object.fromEntries(
+    [...entryFiles, ...storiesFiles].map((file) => [file, 0]),
+  );
 }
 
 export async function installBindings(

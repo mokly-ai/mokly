@@ -1,6 +1,7 @@
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { entryModule } from "./bundle-entry.js";
+import { firstRenderer } from "./part-renderers.js";
 import {
   probePreviews,
   storybookFolder,
@@ -23,7 +24,11 @@ function folderProbe(folder: string, probe: PreviewProbe): PreviewProbe {
   };
 }
 
-/** Split the virtual entry by discovered root, with one preview in each graph. */
+/**
+ * Split the virtual entry by discovered root, with one preview in each graph.
+ * Each graph runs the renderer of the first part that names one, except a
+ * graph without entry modules among several graphs.
+ */
 export async function viteEntries(params: BundleParams, folders: string[]) {
   const multi = folders.length > 1;
   const probe = await probePreviews(params, undefined, [
@@ -44,11 +49,12 @@ export async function viteEntries(params: BundleParams, folders: string[]) {
           (file) => pick(storybookFolder(params, file)) === folder,
         )
       : params.storiesFiles;
-    const renderer = multi && entryFiles.length === 0 ? null : params.renderer;
+    const renderer =
+      multi && entryFiles.length === 0 ? undefined : firstRenderer(params);
     const entry = await entryModule(
-      { ...params, entryFiles, storiesFiles, renderer },
+      { ...params, entryFiles, storiesFiles },
       multi ? folderProbe(folder!, probe) : probe,
-      multi,
+      { file: renderer, deferred: multi },
     );
     graphs.push({
       folder,

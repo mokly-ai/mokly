@@ -87,9 +87,19 @@ fn a_renderer_named_through_a_parent_segment_keeps_per_entry_keys() {
         .unwrap()
         .iter()
         .filter_map(|call| match call {
-            Call::Bundle(request) => Some(request.params.renderer.clone()),
+            Call::Bundle(request) => Some(
+                request
+                    .params
+                    .parts
+                    .iter()
+                    .map(|part| part.renderer.clone())
+                    .collect::<Vec<_>>(),
+            ),
             _ => None,
         })
         .collect();
-    assert_eq!(renderers, BTreeSet::from([Some("renderer.tsx".to_owned())]));
+    assert_eq!(
+        renderers,
+        BTreeSet::from([vec![Some("renderer.tsx".to_owned())]])
+    );
 }

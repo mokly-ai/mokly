@@ -93,6 +93,7 @@ pub(crate) fn describe(
     let story_previews = |selected, modules| {
         bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
     };
+    let renderer = config.renderer();
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
         let maps = bundle_styles::prepare(
@@ -100,6 +101,7 @@ pub(crate) fn describe(
             &previous.modules,
             &previous.folder_graphs,
             &params,
+            renderer.as_deref(),
             &story_previews(&previous.render.storybook_previews, &previous.modules),
         )?;
         let digest = maps.fingerprint();
@@ -141,6 +143,7 @@ pub(crate) fn describe(
             &modules,
             &folder_graphs,
             &params,
+            renderer.as_deref(),
             &story_previews(&bundle_attempt::selected_previews(&result), &modules),
         )?,
     };

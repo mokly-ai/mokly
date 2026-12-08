@@ -59,6 +59,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             repo_root: "/repo".into(),
             modules: ResolvedModules {
                 renderer: Some("renderer.tsx".into()),
+                renderers: vec![Some("renderer.tsx".into())],
                 ..ResolvedModules::default()
             },
             authored_inputs: vec![],

@@ -244,6 +244,9 @@ impl ResolvedConfig {
 pub struct ResolvedModules {
     /// Renderer module's repository-relative POSIX identity.
     pub renderer: Option<String>,
+    /// The renderer module identity of each part, in configuration order, and
+    /// none for a part without a renderer.
+    pub renderers: Vec<Option<String>>,
     /// PostCSS module's repository-relative POSIX identity.
     pub postcss: Option<String>,
     /// Optional compiler setup file's repository-relative POSIX identity.

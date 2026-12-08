@@ -95,7 +95,7 @@ async function bundleStories(
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [defaultStory],
-    renderer: null,
+    parts: [{}],
     sourceRoot: root,
     ...overrides,
   });
@@ -250,7 +250,7 @@ test("native and planned resolution keep the preview's require-call edge", async
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [uiStory],
-    renderer: null,
+    parts: [{}],
     sourceRoot: root,
     storybookFolders: { [uiStory]: folder },
   });

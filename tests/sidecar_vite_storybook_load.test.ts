@@ -37,7 +37,7 @@ const paramsFor = (sourceRoot: string) =>
     sourceRoot,
     vite: true,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [story],
     storybookFolders: { [story]: folder },
   });

@@ -43,7 +43,7 @@ test("a React graph uses its configured renderer despite an absolute alias and a
   const params = {
     ...fixture.params,
     entryFiles: [screen, page],
-    renderer,
+    parts: [{ renderer }],
     viteInputs: {
       ...fixture.params.viteInputs!,
       entryFolders: { [screen]: app, [page]: central },
@@ -152,7 +152,7 @@ test("the folder recipe replays a renderer and its shared provider with one reco
   const params = {
     ...fixture.params,
     entryFiles: [screen],
-    renderer,
+    parts: [{ renderer }],
     viteInputs: {
       ...fixture.params.viteInputs!,
       entryFolders: { [screen]: app },

@@ -1,8 +1,10 @@
 //! Captured plan lifetime, strict admission, and whole-record physical validation.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::{Bundle, BundleCapture};
 use unimock::{MockFn, Unimock, matching};
 
@@ -105,9 +107,12 @@ fn plan_records_match_resolution_settings_and_require_current_evidence() {
             true,
         ),
         (
-            "renderer",
+            "parts",
             Bundle {
-                renderer: Some("renderer.tsx".into()),
+                parts: vec![BundlePart {
+                    renderer: Some("renderer.tsx".into()),
+                }],
+                file_parts: BTreeMap::from([("entry.ts".into(), 0)]),
                 ..original.clone()
             },
             true,

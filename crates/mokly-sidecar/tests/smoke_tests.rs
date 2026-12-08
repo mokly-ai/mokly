@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::bindings::{Bindings, EntryBinding, SlotInput};
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::{
     Bundle, BundleRequest, Call, ColorScheme, CssModules, Describe, IgnoreScope, ModuleResolution,
     Render, RenderComponent, RenderPage, RenderStory,
@@ -84,8 +85,16 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                     "screen.mockup.tsx".into(),
                     "page.mockup.ts".into(),
                 ],
-                renderer: Some("renderer.tsx".into()),
+                parts: vec![BundlePart {
+                    renderer: Some("renderer.tsx".into()),
+                }],
                 stories_files: vec!["button.stories.tsx".into()],
+                file_parts: BTreeMap::from([
+                    ("component.mockup.tsx".into(), 0),
+                    ("screen.mockup.tsx".into(), 0),
+                    ("page.mockup.ts".into(), 0),
+                    ("button.stories.tsx".into(), 0),
+                ]),
                 instance_name_props: None,
                 storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {

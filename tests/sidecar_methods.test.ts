@@ -132,7 +132,7 @@ test("definition links created during evaluation resolve in page attributes", as
     "bundle",
     bundleParams({
       entryFiles: ["definition-links.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -158,7 +158,7 @@ test("describe names only the stories file whose collection fails", async (conte
     "bundle",
     bundleParams({
       entryFiles: ["page.mockup.ts"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: ["button.stories.tsx", file],
     }),
   );
@@ -176,7 +176,7 @@ test("stories left out by tags cannot render", async (context) => {
     "bundle",
     bundleParams({
       entryFiles: [],
-      renderer: null,
+      parts: [{}],
       storiesFiles: ["no-included.stories.tsx"],
     }),
   );
@@ -203,7 +203,7 @@ test("portable stories and parent views receive viewport and color globals", asy
     "bundle",
     bundleParams({
       entryFiles: [],
-      renderer: null,
+      parts: [{}],
       storiesFiles: ["globals.stories.tsx"],
     }),
   );
@@ -245,7 +245,7 @@ test("preview decorators apply once and stay isolated between interleaved genera
           import.meta.url,
         ).pathname,
         entryFiles: [],
-        renderer: null,
+        parts: [{}],
         storiesFiles: ["entry.stories.tsx"],
       }),
     );

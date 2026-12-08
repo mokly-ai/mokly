@@ -151,7 +151,7 @@ export async function replayRendererClasses(
   const params = bundleParams({
     vite: true,
     sourceRoot: root,
-    renderer,
+    parts: [{ renderer }],
     entryFiles: [webScreen, uiScreen],
     storiesFiles: [webStory, uiStory],
     storybookFolders: { [webStory]: folders[0]!, [uiStory]: folders[1]! },
