@@ -1,0 +1,34 @@
+# Move rules miss comments and pictures
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: the wider fix D of finding 2 and the wider fix F of finding 203, which the checks of that round proposed.
+- **Location:**
+  - The shared skills of the `Firna-AI/skills` repository: `skills/git-commit/SKILL.md`, section "Removals and renames", and `skills/documentation/SKILL.md`, the first paragraph, which says what a change that removes or renames anything searches.
+  - In this repository, the places that the branch missed: the code comments that named Inspect for a moved part (such as `packages/viewer/src/shell/views.tsx:4` and `packages/ui/src/inspect-panel/inspect-panel.tsx:2`), `packages/viewer/code.md`, `tests/browser/comparison/README.md`, and the picture `docs/assets/mokly-viewer.png` of the root `README.md`.
+- **Reason:** The fix changes the shared skills, which live outside this repository, so the user decides it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Move:** a change that keeps a part and puts it in another place, such as the head, the Variants list, and the Frames filter of the viewer's right panel, which moved from the Inspect tab to a new Browse tab.
+  - **Shared skills:** the agent rules in `Firna-AI/skills`, which every repository installs. `git-commit` and `documentation` are two of them.
+- **Background:**
+  - The rule "Removals and renames" of the `git-commit` skill says: "When a change removes or renames a feature, test, fixture, scenario, command, or file, search `docs/`, `plans/`, and every `README.md` for its name." The `documentation` skill gives the same search.
+  - The branch `calummoore/element-inspection-browse-and-inspect-62jf` moved the head, the Details rows, Variants, Frames, the evidence of an entry without Changes, and the Highlight components switch from the Inspect tab to the Browse tab. It updated the guides, the protocol pages, and the READMEs.
+  - Review round 1 of that branch then found about 60 places that still named Inspect for the moved parts: code comments in about 19 product files, spec titles and comments, `packages/viewer/code.md` and `tests/browser/comparison/README.md`, which are Markdown files outside `docs/`, `plans/`, and the files named `README.md`, and the picture of the root `README.md`, which still showed one Inspect tab.
+- **Problem:** The rule covers a removal or a rename, not a move. Its search covers neither code comments, nor Markdown files with other names, nor the pictures of a README. So a move leaves stale words in places that no rule makes the writer search.
+- **Impact if no action:** Each later move of a part leaves comments, topic pages, and README pictures that name the old place, and a review must find them.
+- **Root question:** Do the shared skills make a move search every place that names the moved part?
+- **Options:**
+  - **A.** Keep the skills. A review finds the missed places. Effort: Small.
+  - **B.** Extend the rule "Removals and renames" of `git-commit` to a move, and to the code comments that name the moved part. Extend the search of the `documentation` skill to every tracked Markdown file, and make it list the README pictures that show a changed screen, so that the writer takes them again or records why not. Effort: Small.
+  - **C.** Add a check to each repository that finds stale part names. A lint on words is a new gate, which needs the user too, and it guards wording only. Effort: Medium.
+- **Left out:** A rule for one repository in its `AGENTS.md`, because the class is the same in every repository that installs the shared skills.
+- **Wider fix:** B. One rule then covers each later move in every repository.
+- **Previous examples:** The stale comments, `packages/viewer/code.md`, `tests/browser/comparison/README.md`, and `docs/assets/mokly-viewer.png` that the review of `calummoore/element-inspection-browse-and-inspect-62jf` found, as **Location** lists. `plans/follow-ups/weight-comments-name-deleted-inspector.md` is an earlier case: code comments that name a part that a change removed.
+- **Related:**
+  - [weight-comments-name-deleted-inspector.md](./weight-comments-name-deleted-inspector.md): the same class, code comments that name a removed part, which the rule of B also covers. Neither answer depends on the other.
+  - [crate-topic-pages-skip-link-check.md](./crate-topic-pages-skip-link-check.md): the same topic page `packages/viewer/code.md`, which no link check reads and no search of a move covers. Neither answer depends on the other.
+- **Recommendation:** B. It closes the gap where the writer looks, at no cost to the gate.
+- **Action:** ask the user, because B changes the shared skills, which live outside this repository.

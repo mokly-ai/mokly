@@ -51,6 +51,7 @@ export {
   ZOOM_MAX,
   ZOOM_MIN,
   type CanvasExtent,
+  type CanvasMover,
   type CanvasRect,
   type CanvasView,
   type FitAlign,
@@ -221,7 +222,7 @@ export function CanvasStage({
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
-      pan: (dx, dy) => change((current) => panView(current, dx, dy)),
+      pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
       zoomBy: (factor, point) =>
         change((current, extent) =>

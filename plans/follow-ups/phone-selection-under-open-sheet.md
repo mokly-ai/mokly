@@ -91,7 +91,7 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`packages/viewer/src/shell/workspace_selection_view.tsx:131-139` and
+    (`packages/viewer/src/shell/workspace_selection_view.tsx:133-141` and
     `:184-191`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
@@ -343,6 +343,7 @@
   Commit `b175f56a7` gave Details the same kind of answer as the closed
   state: an Inspect sheet that closes and opens again.
 - **Related:**
+  - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the controls that request the pan here. Its option B replaces them with one rule for every press in the open sheet, which also pans a selection that the press causes. Neither answer depends on the other.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same artboard. Its option C puts the label `Action · secondary` below
     the second Action, where the open sheet covered it on a phone before

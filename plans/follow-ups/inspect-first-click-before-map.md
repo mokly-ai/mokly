@@ -119,7 +119,12 @@
     orchestrator of the plan accepted this call. Review round 2 of Milestone
     27 stated the end for every outcome, including a failed read with
     status 500. This end replaces "until the check passes" in the original
-    option A. "Maps" links to "Head". The pages state the copy
+    option A. While `plans/element-inspection.md` exists, the record of Cal's answer of
+    2026-12-04 in its design section "Delivery" still says that the Layers
+    head and the Selection section show the line "until the check passes".
+    That record is history and stays as it is. The end that the
+    pages state, and that the viewer builds, also ends the line at a failed
+    read or a failed check. "Maps" links to "Head". The pages state the copy
     `Loading element details…`, and the inspector design's "Selection"
     section shows the same line below its own head in every state of the
     section. Each call below has a decision line on the pages, except the

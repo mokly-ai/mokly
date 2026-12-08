@@ -19,7 +19,7 @@
  * reach beyond the frame's edges.
  */
 
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import {
   FrameFailure,
@@ -119,6 +119,7 @@ export function CanvasFrame({
   held = false,
   kind,
   label,
+  labelRef,
   lightOnly = false,
   link,
   marks,
@@ -164,6 +165,8 @@ export function CanvasFrame({
   kind: CanvasFrameKind;
   /** The frame's name, such as `Desktop · Light` or `payment-terms.md`. */
   label: string;
+  /** Receives the frame's label, such as for a host that places it in view. */
+  labelRef?: Ref<HTMLElement> | undefined;
   /**
    * Whether the frame keeps its light view while Dark is chosen, because its
    * view has no dark render. The label then adds `Light only`.
@@ -238,6 +241,7 @@ export function CanvasFrame({
       <FrameLabel
         kind={kind}
         label={label}
+        labelRef={labelRef}
         lightOnly={lightOnly}
         link={link}
         onSelect={onSelect}

@@ -124,6 +124,7 @@ export function EntryRightPanel({
       }
       label="Panel"
       noun="panel"
+      ref={elements?.panel}
       scroll
       sheet={usePanelSheet()}
       side="right"

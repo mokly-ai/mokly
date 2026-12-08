@@ -1,6 +1,6 @@
-/* The Inspect tab of the right panel: its sections, each under a hairline,
+/* A tab body of the right panel: its sections, each under a hairline,
    the head with the entry's title, kind and status, the Details rows in
-   Inspect's type, the variant list, and the folded sections, whose heads
+   the panel's type, the variant list, and the folded sections, whose heads
    are native disclosures. */
 .mbk-inspect {
   display: flex;
@@ -85,7 +85,7 @@
   display: none;
 }
 
-/* The metadata rows read as Inspect's property rows: the label in the
+/* The metadata rows read as the panel's property rows: the label in the
    panel's quiet text, then the value. A path wraps between its folders. */
 .mbk-inspect .mbk-meta-row {
   grid-template-columns: 84px minmax(0, 1fr);
@@ -230,7 +230,7 @@
   font-size: 12.5px;
 }
 
-/* The folded sections set the shipped panels that they hold in Inspect's
+/* The folded sections set the shipped panels that they hold in the panel's
    type: the usage list's headings, the instance tree's rows, and the props
    form in the panel's width. */
 .mbk-inspect-fold-body [data-usage-section] > h3 {

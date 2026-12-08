@@ -17,7 +17,7 @@
  * through to the frame.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
@@ -27,6 +27,18 @@ export interface CanvasSelectionBox {
   y: number;
   width: number;
   height: number;
+}
+
+/**
+ * The boxes of a drawn selection's marks that show, in CSS pixels from the
+ * viewport: its outline, its handles, and its tags, for a host that places
+ * the selection in view. A tag that the canvas hides gives no box.
+ */
+export function canvasSelectionBoxes(selection: Element): DOMRect[] {
+  return [selection, ...selection.querySelectorAll("*")].flatMap((part) => {
+    const box = part.getBoundingClientRect();
+    return box.width > 0 || box.height > 0 ? [box] : [];
+  });
 }
 
 /** The handles of each kind: an instance's corners and sides, a frame's corners. */
@@ -41,6 +53,7 @@ export function CanvasSelection({
   kind,
   name,
   padding,
+  ref,
   size,
 }: {
   /** The instance's left border, from which the redline starts. */
@@ -52,6 +65,8 @@ export function CanvasSelection({
   name: string;
   /** The instance's left padding in whole CSS pixels, which the redline measures. */
   padding?: number | undefined;
+  /** Receives the selection, whose marks `canvasSelectionBoxes` measures. */
+  ref?: Ref<HTMLDivElement> | undefined;
   /** The size that the size tag reads, in whole CSS pixels. */
   size: { width: number; height: number };
 }) {
@@ -79,6 +94,7 @@ export function CanvasSelection({
       className="mbk-canvas-selection mbk-reset"
       data-canvas-selection={kind}
       data-selection-box={box === undefined ? undefined : ""}
+      ref={ref}
       role="img"
       style={place}
     >

@@ -6,8 +6,11 @@
  * bindings, props or usage, so it has no Inspect; a removed variant of a set
  * keeps its saved props and its own lists. A request to show the selection
  * scrolls Inspect to its Selection section, and only Inspect: the shell
- * around it and the host's page stay in place. While the element details of
- * the frame that Inspect lists load, Selection says so below its head.
+ * around it and the host's page stay in place. A request that arrives while
+ * another tab shows, such as a frame chosen in the Browse tab's Variants,
+ * waits until Inspect shows, so the shown tab keeps its place. While the
+ * element details of the frame that Inspect lists load, Selection says so
+ * below its head.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -42,6 +45,8 @@ export interface WorkspaceInspectModel {
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
   selection: InspectSelectionState;
+  /** Whether the panel shows Inspect, whose Selection a request scrolls to. */
+  shown: boolean;
   usage: InspectFoldModel;
 }
 
@@ -55,12 +60,17 @@ export function workspaceInspectable(data: WorkspaceData): boolean {
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
-  const reveal = model.reveal;
+  const { reveal, shown } = model;
   const loading = useElementDetailsLoading(model.frame);
+  // The last request that scrolled Selection. A hidden Selection has no
+  // box, so a request waits while Inspect hides.
+  const revealed = useRef(0);
   useEffect(() => {
     const section = selection.current;
-    if (reveal > 0 && section) scrollToStartWithin(section);
-  }, [reveal]);
+    if (!shown || reveal <= revealed.current || !section) return;
+    revealed.current = reveal;
+    scrollToStartWithin(section);
+  }, [reveal, shown]);
   return (
     <InspectPanel>
       <InspectSelection

@@ -68,8 +68,8 @@ interface PresentationInput {
 
 /**
  * Explain the exact reason the current visible workspace cannot inspect. A
- * shown compare mode gives no reason: Changes shows it, and Inspect, whose
- * Highlight components would say the reason, is hidden while it does.
+ * compare mode other than Current gives no reason: it shows only in Changes,
+ * and the Frames filter, whose switch would say the reason, hides meanwhile.
  */
 export function inspectionAvailability(
   input: WorkspaceInspectionContext,

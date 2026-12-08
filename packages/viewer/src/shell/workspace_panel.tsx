@@ -134,15 +134,15 @@ function usageCount(input: WorkspacePanelInput): number | undefined {
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
   const store = useShellStore();
+  const tab = shownPanelTab(store.state.panelTab, {
+    changes: input.changes,
+    inspect: workspaceInspectable(data),
+  });
   const modes = useCompareModes({
     compare: input.compare,
     eligible: input.eligible,
     removedScreen: input.removedScreen,
-    selected:
-      shownPanelTab(store.state.panelTab, {
-        changes: input.changes,
-        inspect: workspaceInspectable(data),
-      }) === "changes",
+    selected: tab === "changes",
     status: input.status,
   });
   const component = data.entry.kind === "component";
@@ -241,6 +241,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
               },
               reveal: input.reveal,
               selection: input.selection,
+              shown: tab === "inspect",
               usage: {
                 body: <WorkspaceUsage data={data} delivery={input.delivery} />,
                 count: usageCount(input),

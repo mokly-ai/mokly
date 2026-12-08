@@ -83,8 +83,10 @@ export function useWorkspaceInspection(
   const demanded = useRef<readonly ShellFrameSession[]>([]);
   const claim = useRef<ShellInspectionClaim | undefined>(undefined);
   const mounted = useRef(true);
-  const labelLayer = useRef<HTMLDivElement>(null);
   const elements = useShellRoot()?.elements;
+  // The shell root keeps the layer, which the sheet pan also measures.
+  const ownLayer = useRef<HTMLDivElement>(null);
+  const labelLayer = elements?.labelLayer ?? ownLayer;
   const latest = useRef({ input, registry, sessions, highlighting });
   const workspaceHighlighting = Boolean(
     highlighting &&

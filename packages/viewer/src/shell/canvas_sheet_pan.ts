@@ -8,7 +8,11 @@
  * entry bar, the sheet, and the tags at every phone height.
  */
 
+import { canvasSelectionBoxes } from "@mokly/ui/canvas-selection";
 import { compactSheetTop } from "@mokly/ui/floating-panel";
+import { labelLayerBoxes } from "@mokly/ui/highlight-label";
+
+import type { CanvasSelected } from "./canvas_selection.js";
 
 /** The gap that the pan leaves between the lowest mark and the sheet. */
 const SHEET_PAN_GAP = 8;
@@ -67,48 +71,50 @@ export function sheetPanDistance({
 }
 
 /** The box of an element that shows, if it has one. */
-function shownBox(element: Element): DOMRect | undefined {
-  const box = element.getBoundingClientRect();
-  return box.width > 0 || box.height > 0 ? box : undefined;
+function shownBox(element: Element | null): DOMRect | undefined {
+  const box = element?.getBoundingClientRect();
+  return box && (box.width > 0 || box.height > 0) ? box : undefined;
 }
 
-/** The boxes of the elements that show among some. */
-function shownBoxes(elements: Iterable<Element>): DOMRect[] {
-  return [...elements].flatMap((element) => {
-    const box = shownBox(element);
-    return box ? [box] : [];
-  });
-}
-
-/** The first element of a kind under a root that shows. */
-function shown(root: ParentNode, selector: string): Element | undefined {
-  return [...root.querySelectorAll(selector)].find(
-    (element) => shownBox(element) !== undefined,
-  );
+/**
+ * The parts that the pan measures, which the shell root keeps as refs of
+ * the package parts: the entry bar, the right panel that is the panel sheet,
+ * the drawn selection, the selected frame's label, and the highlight layer.
+ */
+export interface SheetPanParts {
+  entryBar: Element | null;
+  labelLayer: Element | null;
+  panel: HTMLElement | null;
+  selectedFrameLabel: Element | null;
+  selection: Element | null;
 }
 
 /**
  * The extent of the drawn selection's marks on the compact canvas: the
  * selection with its handles and its tags; for a selected frame, also the
- * frame's label; and for an instance, the highlight labels, which stand
- * over the one frame that the canvas shows.
+ * frame's label; and for an instance, the highlight labels at its depth,
+ * which stand over the one frame that the canvas shows. The layer labels
+ * one depth: an instance among its labeled instances counts the labels, and
+ * a nested one counts none. A selected frame's highlight labels stand inside
+ * the frame, which clips them.
  */
-function drawnSelectionMarks(root: ParentNode): SheetPanMarks | undefined {
-  const selection = shown(root, "[data-canvas-selection]");
-  if (!selection) return undefined;
-  const own = shownBoxes([selection, ...selection.querySelectorAll("*")]);
-  const frame =
-    selection.getAttribute("data-canvas-selection") === "frame"
-      ? selection.closest("[data-canvas-frame]")
-      : null;
-  const label = frame?.querySelector(":scope > figcaption");
-  if (label) own.push(...shownBoxes([label]));
-  const labels = frame
-    ? []
-    : shownBoxes(
-        root.querySelectorAll("[data-mokly-label-layer] [data-instance-key]"),
-      );
-  const all = [...own, ...labels];
+function drawnSelectionMarks(
+  parts: SheetPanParts,
+  selected: CanvasSelected,
+): SheetPanMarks | undefined {
+  if (!shownBox(parts.selection) || !parts.selection) return undefined;
+  const own = canvasSelectionBoxes(parts.selection);
+  const label =
+    selected.kind === "frame" ? shownBox(parts.selectedFrameLabel) : undefined;
+  if (label) own.push(label);
+  const layer =
+    selected.kind === "instance" && parts.labelLayer
+      ? labelLayerBoxes(parts.labelLayer)
+      : [];
+  const atDepth =
+    selected.kind === "instance" &&
+    layer.some(({ instanceKey }) => instanceKey === selected.key);
+  const all = [...own, ...(atDepth ? layer.map(({ box }) => box) : [])];
   return {
     anchor: Math.min(...own.map((box) => box.top)),
     bottom: Math.max(...all.map((box) => box.bottom)),
@@ -117,21 +123,21 @@ function drawnSelectionMarks(root: ParentNode): SheetPanMarks | undefined {
 }
 
 /**
- * What the pan places in a shell root: the entry bar's bottom, the panel
- * sheet's top at its compact height, and the drawn selection's marks; none
- * while the panel sheet is closed, or the bar or the selection does not show.
+ * What the pan places: the entry bar's bottom, the panel sheet's top at its
+ * compact height, and the marks of the drawn selection; none while the
+ * panel sheet is closed, or the bar or the selection does not show.
  */
 export function measureSheetPan(
-  root: ParentNode,
+  parts: SheetPanParts,
+  selected: CanvasSelected,
 ): SheetPanGeometry | undefined {
-  const sheet = root.querySelector('[data-floating-panel="right"]');
-  const bar = shown(root, "[data-entry-bar]");
-  const marks = drawnSelectionMarks(root);
-  if (!(sheet instanceof HTMLElement) || !shownBox(sheet) || !bar || !marks)
+  const bar = shownBox(parts.entryBar);
+  const marks = drawnSelectionMarks(parts, selected);
+  if (!parts.panel || !shownBox(parts.panel) || !bar || !marks)
     return undefined;
   return {
-    barBottom: bar.getBoundingClientRect().bottom,
+    barBottom: bar.bottom,
     marks,
-    sheetTop: compactSheetTop(sheet),
+    sheetTop: compactSheetTop(parts.panel),
   };
 }

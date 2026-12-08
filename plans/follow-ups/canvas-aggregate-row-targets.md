@@ -63,7 +63,7 @@
     The unmodified parent adds no change to the count. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
     permits the Changes filter to stay selected while the active row remains
     visible.
-  - `tests/browser/comparison_variants.spec.ts:56-79` checks the parent route,
+  - `tests/browser/comparison_variants.spec.ts:56-80` checks the parent route,
     variant mark, and filter. `tests/browser/serve_removed_evidence.spec.ts:188-201`
     checks the mark and Inspect label when the only variant was removed.
   - `CanvasCatalogue` gives the active row the shown artboard. Each other row

@@ -57,6 +57,29 @@ export function LabelLayer({
   );
 }
 
+/** The box of a label that shows, with the workspace instance that it names. */
+export interface LabelBox {
+  box: DOMRect;
+  /** The label's `instanceKey`, if it names a workspace instance. */
+  instanceKey: string | undefined;
+}
+
+/**
+ * The boxes of the labels of a layer that show, in CSS pixels from the
+ * viewport, each with its instance, for a host that places the labeled
+ * instances in view.
+ */
+export function labelLayerBoxes(layer: Element): LabelBox[] {
+  return [
+    ...layer.querySelectorAll<HTMLElement>(".mbk-highlight-label"),
+  ].flatMap((label) => {
+    const box = label.getBoundingClientRect();
+    return box.width > 0 || box.height > 0
+      ? [{ box, instanceKey: label.dataset.instanceKey }]
+      : [];
+  });
+}
+
 /**
  * A distance from an edge of the layer: pixels, or, in a static depiction
  * that cannot measure, a CSS length such as `calc(100% - 145px)`.

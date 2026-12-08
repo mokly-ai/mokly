@@ -27,6 +27,7 @@ import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
+import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
 
@@ -109,6 +110,8 @@ export function CanvasLiveFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
+  // The shell root keeps the selected frame's label for the sheet pan.
+  const selectedLabel = useShellRoot()?.elements.selectedFrameLabel;
   return (
     <CanvasFrame
       error={frame.status === "error"}
@@ -118,6 +121,7 @@ export function CanvasLiveFrame({
       held={frame.held}
       kind={plan.kind}
       label={plan.label}
+      labelRef={plan.selected ? selectedLabel : undefined}
       onSelect={onSelect}
       marks={overlay}
       retry={{ onClick: retry }}

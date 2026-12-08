@@ -481,7 +481,10 @@ of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
 without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
 shows the selection: Selection, Props, Usage, and Components. A page, a
 Markdown document, a use case, and a removed screen's previous version have
-no Inspect, so `target_panel.tsx` gives them the Browse tab alone. A full
+no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
+a removed one, the Browse tab, with Changes while the Changes filter lists the
+entry, and `workspace_panel.tsx` gives a removed screen's previous version the
+Browse tab and Changes. A full
 page load selects the Browse tab, and a route that names an instance selects
 Inspect, on the first route and on each navigation. Any other navigation
 keeps the selected tab, and an entry without it shows the Browse tab. The
@@ -504,16 +507,26 @@ reader opens it, in the Browse tab and in Inspect, as the
 [compact layout](../../../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
 says. `workspace_selection_view.tsx` requests the pan from the sheet's own
 controls: a set's own example row in Variants and an instance of Inspect's
-Components list. A saved variant's row in Variants is a link that no
-callback hears, so the hook requests its pan from a press on that link. The
-hook also requests it whenever the panel sheet opens over a drawn selection,
-from the pill or the dock, so no opener needs its own call; Changes draws no
-selection, so it takes none. A request lowers an expanded sheet to its compact height at once. Once
-the selection is drawn, and after a page scroll to an instance once the drawn
-box is the box that a read after the scroll gives, the canvas moves once, by whole pixels, because the canvas draws its section
-on whole pixels.
-`canvas_sheet_pan.ts` measures the drawn marks, the entry bar, and the sheet's
-compact top from `compactSheetTop` of `@mokly/ui/floating-panel`, and
+Components list. A press on a link in the right panel, such as a saved
+variant's row in Variants or a Used by link, records its route in the
+shell root's `ShellElements` (`pressRoute`, from the click handlers of both
+roots), and the installation of that route requests the pan of the
+selection that the route names. When the pressed route already shows, such
+as the Variants row of the page that shows, no installation follows, so the
+press requests the pan at once. A history step is no press, so it pans
+nothing. The hook also requests the pan whenever the panel sheet opens over
+a drawn selection, from the pill or the dock, so no opener needs its own
+call; Changes draws no selection, so it takes none. A request lowers an
+expanded sheet to its compact height at once. Once the selection is drawn,
+and after a page scroll to an instance once the drawn box is the box that a
+read after the scroll gives, the canvas moves once, by whole pixels, because
+the canvas draws its section on whole pixels, and as the host, so the move
+does not carry to the next entry as the reader's view. `canvas_sheet_pan.ts`
+measures the parts through the refs that `ShellElements` keeps, the entry
+bar, the right panel, the drawn selection, the selected frame's label, and
+the highlight labels at the selection's depth, which count only for an
+instance that the highlight labels and never for a frame, with `canvasSelectionBoxes` and `labelLayerBoxes` of
+`@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected
@@ -791,12 +804,15 @@ range parents to decide whether a click would select a component or an
 element. A request to show the selection is an
 event: each explicit choice and each route's instance counts once, and
 Inspect scrolls to its Selection section at each count, so a usage revision
-never opens or scrolls it. `workspace_picks.ts` joins the selection to the
+never opens or scrolls it. A count that arrives while another tab shows,
+such as a frame that a Variants row of the Browse tab selects, waits until
+Inspect shows, so the shown tab keeps its scroll position. `workspace_picks.ts` joins the selection to the
 canvas: in the compact layout a variant set's selected frame is the picked
 frame, which follows the selection's scheme, and a pick of another row
 opens that row's entry. `root_context.tsx` shares the root ref, drag
 state, focus targets, host slots, the dock's controls, named scroll regions,
-and the shown canvas. Containers use package refs for focus
+the shown canvas, the parts that the sheet pan measures, and the route of
+the last press on a link in the right panel. Containers use package refs for focus
 and measurement. `focus_after.ts` moves focus after a recovery action of the
 component controls. `retry_focus.ts` moves focus after each other Try again,
 first to the status that replaces the button and then to the content, under
@@ -841,8 +857,10 @@ Escape does nothing more. In the Browse tab an Escape that ends the highlight
 returns focus to the switch. In another tab focus stays, unless a label that
 goes with the highlight has it: focus then moves to the right panel's selected
 tab, whose button `PanelTabs` gives to the root's `panelTab` ref. A highlight
-label selects its instance and selects Inspect, and in an entry without
-Inspect it only draws and lets the pointer through to the page.
+label selects its instance and selects Inspect. A label without a handler,
+as in an entry without Inspect, only draws and lets the pointer through to
+the page; no entry shows such a label yet, because a use case, the one such
+entry with registered components, offers no Highlight components.
 The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that

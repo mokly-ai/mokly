@@ -3334,8 +3334,10 @@ reports, the counts, and the failure proofs are in
   of item 129 keeps that frame from focus until its Inspect state applies.
   Rejected: an exception from the recovery rule for Inspect, because the
   reader then loses their place, and a recovery that goes to the first frame
-  that takes input, because that can be a later frame. The recovery table of
-  `docs/protocol/mokly-viewer.md` and the section "Clicks By Tab" state it.
+  that takes input, because that can be a later frame. The section "Clicks
+  By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md` is the one place
+  that states the wait. The recovery rule of `docs/protocol/mokly-viewer.md`
+  links it, and its table names the same content as before.
 - The right panel tells the inspection owner which tab shows, for every
   entry. So a host's instance highlight in the Browse tab of a use case, a
   page, or a document also leaves its frames in mode `off`. Reason: decision
@@ -3354,6 +3356,27 @@ reports, the counts, and the failure proofs are in
   in a use case, the one such entry with registered components. The TODO is
   ticked, and `plans/follow-ups/use-case-highlight-unavailable.md` records
   the disabled switch, which predates this milestone.
+- A selection made in the Browse tab, such as a Variants row, does not scroll
+  Inspect while Inspect hides. Inspect shows Selection at its top when it next
+  shows. Reason: Inspect's hidden body shares the panel's scroller, so its
+  scroll moved the tab that showed (review finding 1). Rejected: a scroll
+  region for each tab body, which
+  `plans/follow-ups/right-panel-tabs-share-one-scroller.md` records for after
+  the merge, because it changes the scroll model of the floating panel.
+- `CanvasView` of `@mokly/ui/canvas-stage` keeps `fitted`, and its optional
+  `movedBy` names the host's move of a view that Fit no longer places. Only a
+  view that Fit placed refits after a resize, and only an unfitted view that
+  the reader moved carries to the next entry of the same layout. The section
+  "Pan, Zoom And Fit" of `docs/protocol/mokly-shell-canvas-stage.md` states
+  the rule. Reason: the phone's pan above the panel sheet is the host's move,
+  and it must not carry to the next entry (review finding 151). Rejected: a
+  rename of `fitted` to `placed`, because `@mokly/ui` 0.26.0 ships `fitted`
+  to hosts and its removal needs Cal's approval; and a record in the viewer
+  alone, which must guess which view change the move made.
+- `panBy` of the canvas stage's handle keeps its two-argument form, and its
+  optional third argument names who moves, `"reader"` by default. Reason: a
+  host's call keeps its behaviour, and a required argument would be a new
+  rule for hosts. Rejected: a required argument.
 
 The implementors of the milestone made these calls on the same day. The
 orchestrator accepted each one.
@@ -3462,9 +3485,33 @@ orchestrator accepted each one.
     so a fractional move landed up to half a pixel inside the gap. Rejected:
     a looser test with an exact distance.
   - The marks are the drawn selection with its handles and tags, a selected
-    frame's label, and for an instance every highlight label of the label
-    layer. A frame selection ignores the labels, which the frame clips. Marks
-    that fill the strip to within 0.05px fit.
+    frame's label, and the highlight labels at the selection's depth: an
+    instance that the highlight labels counts every label of the label
+    layer, and a nested instance, whose depth the highlight does not draw
+    yet, counts none. A frame selection ignores the labels, which the frame
+    clips. Marks that fill the strip to within 0.05px fit. Reason: the
+    section "Compact Layout" counts the labels at the selection's depth, and
+    a nested label stands outside it (review finding 154). Rejected: every
+    drawn label of the frame, which made a nested selection's marks taller
+    than the rule's.
+  - A press on a link in the open panel sheet marks the route that the link
+    requests, and the installation of that route pans the selection that the
+    route names, also when the next entry's workspace mounts. A press on a
+    panel link whose route is already installed pans that selection at once,
+    such as the Variants row of the page that shows. A history step is no
+    press, so it carries no mark and does not pan. Reason: a link in the
+    sheet selects in the sheet, and its selection must stand above the sheet
+    (review finding 152). Rejected: a listener for each list of links, such
+    as the Variants list alone, which the next list forgets, and a pan at
+    each route installation while the sheet is open, which also pans Back
+    and Forward, a case that no requirement covers
+    (`plans/follow-ups/sheet-pan-for-caused-selections.md` asks it).
+  - A Used by link in the open sheet is one of the sheet's own controls, so
+    its selection pans. The ticked sub-TODO of the pan names only the
+    Variants of the Browse tab and Inspect's instance list, and this call
+    adds the Used by links and every other link of the sheet whose route
+    names a selection. Reason: the rule of the section "Compact Layout"
+    names each selection in the open sheet.
   - The pan waits for the selection that the shown tab draws, and a press on
     the row of the frame that is already selected also pans, because it is a
     selection in the open sheet.
@@ -4094,7 +4141,11 @@ apply in Inspect only.
 - [ ] Show the state of a frame whose element details are not available.
       The line "Element details aren’t available for this frame." stays
       below the Selection head while the tree's head shows it too (design
-      call of 2026-12-03 in "The Layers tree").
+      call of 2026-12-03 in "The Layers tree"). The Layers head and the
+      Selection section take this line, and the line
+      `Loading element details…`, from one source, the viewer's state of the
+      frame's element details, whose pending part
+      `packages/viewer/src/shell/element_details_loading.ts` reads.
 - [ ] Update the section "Select on a frame" of the shipped guide
       `docs/guides/catalogue/details.md` for element selection, with the
       `external docs implementor`.
@@ -5113,7 +5164,10 @@ which Milestone 30 draws.
       line ends without element details, the rows stay (design calls of
       2026-12-04 in "The Layers tree"). The model of Milestone 21 gives this
       state and these rows. This milestone builds the last part of the
-      answer, so delete the item, and fix the links to it.
+      answer, so delete the item, and fix the links to it. The Layers head and
+      the Selection section take the line from one source, the viewer's
+      pending state of the frame's element details
+      (`packages/viewer/src/shell/element_details_loading.ts`).
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
@@ -5424,7 +5478,12 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       open, and the element rows open at the default depth and on the
       selection's path. When the state ends without element details, the rows
       stay (design calls of 2026-12-04 in "The Layers tree"). Milestone 19
-      shows it in the head and deletes the item.
+      shows it in the head and deletes the item. The Layers head and the
+      Selection section take the line from one source, the viewer's pending
+      state of the frame's element details
+      (`packages/viewer/src/shell/element_details_loading.ts`), or the model
+      that replaces it, and the test of a failed check that ends the line
+      moves with it.
 - [ ] Apply option B of item 130,
       `plans/follow-ups/page-change-after-check-stops-element-clicks.md`, in
       the Layers model. Milestone 7 runs the runtime check again after each

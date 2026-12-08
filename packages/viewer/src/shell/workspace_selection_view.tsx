@@ -38,6 +38,7 @@ import {
   type ShellFrameSession,
 } from "./frame_registry.js";
 import { useInstanceBoxModel } from "./instance_box_model.js";
+import { useShellRoot } from "./root_context.js";
 import {
   pillDetails,
   selectedInstanceRecord,
@@ -99,7 +100,8 @@ export function useWorkspaceSelection({
   );
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
-  const sheetPan = useSheetPan(drawn, reading?.box);
+  const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
+  const selectionRef = useShellRoot()?.elements.selection;
   const record = selectedInstanceRecord(selected, frames, previewViews);
   const name = record
     ? (data.components.find(
@@ -158,6 +160,7 @@ export function useWorkspaceSelection({
             name,
             plan: frame,
             reading,
+            ref: selectionRef,
             selected: drawn,
             size,
           })

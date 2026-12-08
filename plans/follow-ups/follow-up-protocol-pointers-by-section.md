@@ -140,6 +140,11 @@
       rule on PostCSS and Vite record keys, and the same README edits moved
       that rule 10 lines down.
     - The fix gave each pointer the opening words of its rule.
+  - The branch `calummoore/element-inspection-browse-and-inspect-62jf`, on
+    2026-12-08. A script re-aimed 127 line pointers of that branch into code,
+    READMEs, protocol pages, and the plan. The review of its
+    review round 1 still found 57 stale line pointers in 29 items, in every
+    form: `path:line`, `:N`, "line N", and "lines N-M".
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol

@@ -113,3 +113,20 @@ test("the host's ref holds the selected tab's button, also after a choice", () =
   fireEvent.click(tab("Changes"));
   assertSameElement(selectedRef.current, tab("Changes"));
 });
+
+test("a host callback ref gets the selected tab's button once, and its cleanup runs when another tab is chosen", () => {
+  const calls: string[] = [];
+  const selectedRef = (button: HTMLButtonElement | null) => {
+    calls.push(`attach ${button?.textContent ?? "null"}`);
+    return () => {
+      calls.push(`cleanup ${button?.textContent ?? "null"}`);
+    };
+  };
+  render(<Host chosen={[]} selectedRef={selectedRef} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
+  assert.deepEqual(calls, [
+    "attach Inspect",
+    "cleanup Inspect",
+    "attach Changes",
+  ]);
+});

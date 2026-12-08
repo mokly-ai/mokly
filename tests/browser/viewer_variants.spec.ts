@@ -6,13 +6,14 @@ import type { InstanceRef, ViewerSelection } from "@mokly/viewer";
 import { test } from "./browser_test.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
 import type {} from "./viewer_harness.js";
-import { NARROW_WINDOW, openPanelTab } from "./workspace_actions.js";
+import { NARROW_WINDOW } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof followupFixture>>;
 
 /**
  * The frame that holds the selection: on the canvas, the selected saved
- * variant's Light frame in its component's variant set, which Inspect marks.
+ * variant's Light frame in its component's variant set, which the canvas
+ * marks.
  */
 const SELECTED = ".mbk-canvas-frame[data-selected] iframe";
 
@@ -67,14 +68,13 @@ test("same-origin opens a row of the workspace as its variant's route, and the p
 }) => {
   await openViewer(page, false);
   // A row of the Browse tab's Variants opens its variant's route, which
-  // selects its Light frame on the canvas, as Inspect shows.
+  // selects its Light frame on the canvas.
   await page
     .locator(
       '[data-inspect-section="variants"] [data-inspect-variant="pane/second"]',
     )
     .click();
   await expect(page.locator(CHECKED)).toHaveText("Second");
-  await openPanelTab(page, "Inspect");
   await expectSelectedVariant(page, "pane/second");
   await expect(
     page.frameLocator(SELECTED).getByText("Second content"),
@@ -199,8 +199,6 @@ for (const cross of [false, true]) {
  */
 async function inspectsSecond(page: Page, cross: boolean, canvas: boolean) {
   await openViewer(page, cross);
-  // On the canvas, Inspect marks the selected frame.
-  if (canvas) await openPanelTab(page, "Inspect");
   const component = fixture.index.components.find(
     (entry) => entry.path === "pane",
   )!;

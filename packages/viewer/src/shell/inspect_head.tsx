@@ -1,5 +1,5 @@
 /**
- * The head of the Browse tab: the routed entry's title, its `Component` tag,
+ * The entry's head: the routed entry's title, its `Component` tag,
  * its change status and its description, then its Details rows in the order
  * of the shell design: Path, whose folder segments are breadcrumbs, Source,
  * Story and Storybook of a stories entry, the address that a screen

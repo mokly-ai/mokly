@@ -22,10 +22,9 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Highlight components:** a switch that dims each shown frame and
-    outlines and labels the frame's registered components. The shipped
-    viewer holds it in Inspect's Frames section
-    (`packages/viewer/src/shell/inspect_frames.tsx:90`), and
-    `plans/element-inspection.md` moves it to the Browse tab.
+    outlines and labels the frame's registered components. The viewer holds
+    it in the Frames section of the right panel's Browse tab
+    (`packages/viewer/src/shell/inspect_frames.tsx:90`).
   - **Highlight label:** the rounded chip that names a highlighted instance,
     such as `Action · primary`. It is 19px high, and it stands 22px above
     the top of its instance's first box, at the box's left edge.

@@ -143,8 +143,7 @@ to another entry opens it in a new browser tab.
 
 With Highlight components on in the Browse tab, the highlight only draws, so
 the page keeps its links. Click a highlight label to select its component and
-open Inspect. In an entry without Inspect, such as a flow, the labels only
-draw.
+open Inspect.
 
 ## While you work
 

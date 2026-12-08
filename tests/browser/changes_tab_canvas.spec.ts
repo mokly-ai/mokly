@@ -2,9 +2,9 @@
  * What the canvas shows for the Changes tab's compare modes, on the copied
  * comparison output, whose changed screen shows four frames. Side by side
  * names each frame in a chip and compares the chosen chip's frame. The canvas
- * shows the chosen mode only while Changes is the selected tab: Inspect shows
- * the current frames, and a return to Changes shows the mode again without a
- * new comparison request.
+ * shows the chosen mode only while Changes is the selected tab: the Browse
+ * tab shows the current frames, and a return to Changes shows the mode again
+ * without a new comparison request.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -60,7 +60,7 @@ test("Side by side names each shown frame in a chip, compares the first, and com
   await expect(versionFrame(page, "Current — mobile — dark")).toBeVisible();
 });
 
-test("Inspect shows the current frames while Overlay stays chosen, and a return to Changes shows Overlay without a new comparison request", async ({
+test("the Browse tab shows the current frames while Overlay stays chosen, and a return to Changes shows Overlay without a new comparison request", async ({
   page,
   request,
   baseURL,

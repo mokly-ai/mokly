@@ -87,3 +87,30 @@ test("marks taller than the strip move until their own top meets the bar, whatev
     20,
   );
 });
+
+test("marks that the fit tolerance lets fit, or keeps clear of the bar and the gap, move as the rule says", () => {
+  // 0.04px taller than the strip: they fit, and take the least pan.
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 386, top: 386, bottom: 612.54 },
+    }),
+    -287,
+  );
+  // A top 0.04px above the bar stands at the bar.
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 99.96, top: 99.96, bottom: 200 },
+    }),
+    0,
+  );
+  // A bottom 0.04px into the gap stands 8px above the sheet.
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 200, top: 200, bottom: 326.54 },
+    }),
+    0,
+  );
+});

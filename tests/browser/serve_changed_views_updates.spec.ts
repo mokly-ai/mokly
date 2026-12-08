@@ -181,7 +181,7 @@ test("Changes lands on the first changed view and every other arrival stays stic
   await expectFrameSource(darkMobileFrame, /dusk\/index\.mobile\.dark\.html/u);
   // The scheme toggles stay on, so no scheme toggle is marked. The viewport
   // toggles show the landing's Mobile viewport, so the Desktop toggle hides
-  // Desktop · Dark and is marked; Inspect's head names the changed views.
+  // Desktop · Dark and is marked; the entry's head names the changed views.
   await expect(await shownMarks(page, "scheme")).toHaveCount(0);
   await expect(await shownMarks(page, "viewport")).toHaveCount(1);
   await expect(

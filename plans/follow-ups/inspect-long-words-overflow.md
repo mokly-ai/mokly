@@ -24,11 +24,11 @@
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
     `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
     Browse tab in the viewer, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:65`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:75`, the sections of
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
-  - `packages/ui/README.md:220-221`, the sentence of `InspectPanel`, in the
+  - `packages/ui/README.md:221-222`, the sentence of `InspectPanel`, in the
     paragraph at lines 215-237.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
@@ -92,7 +92,7 @@
   - In the viewer, two files put these sections in the Inspect panel:
     - `workspace_browse.tsx`, from line 39, puts the head with its Details
       rows, the evidence, the variant list, and Frames in the Browse tab;
-    - `workspace_inspect.tsx`, from line 65, puts Selection and the folds
+    - `workspace_inspect.tsx`, from line 75, puts Selection and the folds
       Props, Usage, and Components in Inspect.
   - The cloud mockup `published-browse.tsx` draws the Browse tab with the
     package Inspect panel.

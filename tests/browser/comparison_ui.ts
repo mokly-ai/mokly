@@ -105,7 +105,7 @@ export function navRow(page: Page, entryPath: string): Locator {
   );
 }
 
-/** One row of Inspect's Variants list, by its variant's path. */
+/** One row of the Variants list, by its variant's path. */
 export function inspectVariant(page: Page, path: string): Locator {
   return page
     .getByRole("region", { name: "Variants" })
@@ -277,7 +277,7 @@ export function outcomeLines(scope: Page | Locator): Locator {
 
 /**
  * Wait until the shell shows `entryPath` and has applied its entry detail.
- * The Path row of Inspect's head names the routed entry in the same render
+ * The Path row of the entry's head names the routed entry in the same render
  * that starts the detail load, in either layout and while another tab is
  * selected, and the stage and the Usage fold show that load until it
  * settles. The detail can still make an entry comparison-eligible, so every

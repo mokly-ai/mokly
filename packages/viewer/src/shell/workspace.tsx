@@ -8,7 +8,6 @@
 import { useMemo, useRef } from "react";
 
 import { ChangeStatus } from "@mokly/ui/change-status";
-import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { canvasEditContexts, withEditPreviews } from "./canvas_frames.js";
@@ -26,6 +25,7 @@ import { comparisonEligibilityKnown } from "./comparison_intent.js";
 import { useComponentControls } from "./component_controls.js";
 import type { ShellContext } from "./context.js";
 import { controlTarget } from "./control_values.js";
+import { ShellEntryBar } from "./entry_bar.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
@@ -210,7 +210,7 @@ export function ComponentWorkspace({
     <WorkspaceLayout
       busy={controls.pending}
       entryBar={
-        <EntryBar
+        <ShellEntryBar
           component={entry.kind === "component"}
           picker={canvas.picker}
           quietLabel={previous.label}

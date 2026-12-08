@@ -246,7 +246,10 @@ redline of its left padding, which hides while the padding is too narrow on
 screen to read. A selected frame has a handle at each corner. `CanvasFrame`
 holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
-`onSelect`, its name is a button. `SelectionPill` draws the compact layout's
+`onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,
+and `canvasSelectionBoxes` gives the boxes of its outline, handles, tags, and
+redline that show, for a host that places the selection in view. `CanvasFrame` gives
+its label to `labelRef`, and `EntryBar` its bar to `ref`. `SelectionPill` draws the compact layout's
 pill above the dock, which names the selected instance and opens the panel's
 sheet.
 
@@ -259,7 +262,13 @@ reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
 command that `canvasKeyCommand` gives for a key. `zoomAt` multiplies the zoom
 by a factor about a point of the page, which keeps its place, for a wheel or a
 pinch that a frame's document forwards. `panBy` moves the section by a
-distance, as a drag does, for the plain wheel that a frame forwards. The host listens for the keys where
+distance as the reader, as a drag does, such as for the plain wheel that a
+frame forwards; a third argument, `"host"`, moves it as the host instead,
+such as to show a selection above a sheet. A `CanvasView` says with
+`fitted` whether Fit placed it, and an unfitted view carries `movedBy:
+"host"` where the host's move ended the fit; a view that the reader moved
+has no `movedBy`. A host's move of the reader's view keeps it the reader's,
+and a reader's move of the host's view makes it the reader's. The host listens for the keys where
 they belong, such as on a whole document or on one root, and a later control,
 such as a dock's Fit, uses the same handle. `wheelZoom` gives the zoom after a
 wheel distance, at the canvas's own rate, and `wheelPixels` counts a wheel's
@@ -267,13 +276,14 @@ lines and pages in pixels as the canvas's own wheel does, for a host that
 zooms or pans the canvas from input that it receives elsewhere. The host passes the
 section as
 `section`, a `CanvasSection` without its reading size, and names it with
-`fitKey`: a new name fits the canvas again, a fitted canvas refits when its
-stage or the section's lengths change, and `onViewChange` hears of each pan,
+`fitKey`: a new name fits the canvas again, a view that Fit placed refits
+when its stage or the section's lengths change, and a view that the reader
+or the host moved stays, and `onViewChange` hears of each pan,
 zoom, and Fit with the section's tracks, after the stage is measured. A host
 that keeps the reader's view across sections gives `keptView`: as a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
-tracks, and keeps that view when the tracks are the same and the reader had
-moved it. The stage is the canvas less `--mbk-canvas-inset-top`,
+tracks, and keeps that view when the tracks are the same and the reader
+moved it, so a host's own move does not carry to the next section. The stage is the canvas less `--mbk-canvas-inset-top`,
 `--mbk-canvas-inset-end`, `--mbk-canvas-inset-bottom`, and
 `--mbk-canvas-inset-start`, each 0 until a layout sets it, and less the zoom
 pill's room. The canvas measures an invisible box of that size, so a change
@@ -407,6 +417,9 @@ and the root's appearance. `LabelLayer` and
 `HighlightLabel` draw the labels of highlighted instances. A label is a button
 over the preview, and `interactive={false}` with `pointerEvents="none"` draws
 a label that only draws and lets the pointer through to the preview under it.
+`LabelLayer` gives its layer to `ref`, and `labelLayerBoxes` gives the boxes of
+its labels that show, each with its `instanceKey`, for a host that places the
+labeled instances in view.
 `HighlightMask`
 draws the dimmed layer with a cutout and an outline for each box, in the
 colours of the `--mbk-highlight-scrim` and `--mbk-highlight-edge` roles.
@@ -662,7 +675,8 @@ override the desktop layout rules.
   frame, with the box model of `box-model.tsx`
 - [`src/canvas-selection/canvas-selection.tsx`](./src/canvas-selection/canvas-selection.tsx)
   — `CanvasSelection`: the outline, the handles, the name and size tags, and
-  the padding redline of the selection on a frame
+  the padding redline of the selection on a frame, and
+  `canvasSelectionBoxes`, the boxes of its marks
 - [`src/selection-pill/selection-pill.tsx`](./src/selection-pill/selection-pill.tsx)
   — `SelectionPill`: the compact layout's pill of the selected instance
 - [`src/prop-field/prop-field.tsx`](./src/prop-field/prop-field.tsx) —
@@ -823,7 +837,7 @@ override the desktop layout rules.
 - [`src/highlight-label/highlight-label.tsx`](./src/highlight-label/highlight-label.tsx)
   — `LabelLayer` and `HighlightLabel`: the layer and the labels of
   highlighted instances, as buttons or as the links and pictures of a static
-  depiction
+  depiction, and `labelLayerBoxes`, the boxes of a layer's labels
 - [`src/highlight-mask/highlight-mask.tsx`](./src/highlight-mask/highlight-mask.tsx)
   — `HighlightMask`: the dimmed layer with a cutout and an outline for each
   box, as an SVG mask

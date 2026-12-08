@@ -11,7 +11,7 @@
  * current.
  */
 
-import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 /** A tab of the right panel. */
 export type PanelTab = "browse" | "changes" | "inspect";
@@ -30,12 +30,6 @@ function keyedIndex(key: string, index: number, count: number): number {
   if (key === "Home") return 0;
   if (key === "End") return count - 1;
   return (index + (key === "ArrowRight" ? 1 : count - 1)) % count;
-}
-
-/** Give an element to a ref of either kind. */
-function giveRef<T>(ref: Ref<T> | undefined, element: T | null): void {
-  if (typeof ref === "function") ref(element);
-  else if (ref) ref.current = element;
 }
 
 /** A tab's label, which keeps the width of its bold form. */
@@ -112,7 +106,6 @@ export function PanelTabs({
   tabId(tab: PanelTab): string;
   tabs: readonly PanelTabItem[];
 }) {
-  const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
   if (!interactive)
     return (
       <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
@@ -124,7 +117,10 @@ export function PanelTabs({
     if (!next) return;
     event.preventDefault();
     onSelect(next.id);
-    buttons.current.get(next.id)?.focus();
+    // The next tab's button stands in the tab list that heard the key.
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-panel-tab="${next.id}"]`)
+      ?.focus();
   };
   return (
     <div
@@ -144,11 +140,7 @@ export function PanelTabs({
             id={tabId(tab.id)}
             key={tab.id}
             onClick={() => onSelect(tab.id)}
-            ref={(element) => {
-              if (element) buttons.current.set(tab.id, element);
-              else buttons.current.delete(tab.id);
-              if (chosen) giveRef(selectedRef, element);
-            }}
+            ref={chosen ? selectedRef : undefined}
             role="tab"
             tabIndex={chosen ? 0 : -1}
             type="button"

@@ -5,10 +5,10 @@
 - **Added:** 2026-12-08, from the branch `calummoore/element-inspection-browse-and-inspect-62jf`, Milestone 18 of `plans/element-inspection.md`: finding F7 of that milestone's orchestrator, from the implementor of the canvas rules of each tab.
 - **Location:**
   - `packages/ui/src/highlight-label/highlight-label.css:3-5`: `.mbk-highlight-label` sets `pointer-events: auto` on every label.
-  - `packages/ui/src/highlight-label/highlight-label.tsx:101` (`interactive`), `:114` (`pointerEvents`), and `:132-136`, where a label with `interactive={false}` draws a `span`.
+  - `packages/ui/src/highlight-label/highlight-label.tsx:124` (`interactive`), `:137` (`pointerEvents`), and `:155-159`, where a label with `interactive={false}` draws a `span`.
   - `packages/viewer/src/viewer/inspection_element_highlight.tsx:123-130`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx:122`: the workspace's labels that only draw, which pass `pointerEvents: "none"`.
-  - `packages/ui/README.md:406-410`: the sentence on `HighlightLabel`.
+  - `packages/ui/README.md:416-419`: the sentence on `HighlightLabel`.
   - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 102-107: the element highlight rule.
 - **Reason:** The labels of a host's element highlight took the pointer before the branch that found this, and that branch kept the rules of a host's features as they were.
 

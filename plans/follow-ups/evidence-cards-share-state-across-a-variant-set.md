@@ -15,8 +15,8 @@
     workspace with `workspaceKey`.
   - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:184-185`, the
-    evidence in the Changes tab and in Inspect.
+  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:160`, the
+    evidence in the Changes tab and in the Browse tab.
   - `packages/viewer/src/shell/public_workspace.ts:131` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
     entry's file list comes from its own views.
@@ -76,7 +76,7 @@
     hold:
     - Both entries show the evidence in the same tab. The Changes tab holds it
       for an entry that the Changes filter lists, or whose set offers a
-      comparison. Inspect holds it for any other entry.
+      comparison. The Browse tab holds it for any other entry.
     - The destination's detail is loaded. A view takes its files only from the
       loaded detail, and the details load after the route changes. Until then
       the file list is empty, and the cards mount again when the detail
@@ -96,7 +96,7 @@
     - Open one card on the component's own page, `components/card`.
     - Wait until the variant's detail has loaded. The component's route
       requests it, at `packages/viewer/src/shell/data_requests.ts:73`.
-    - Open the variant in the shell, through Inspect's Variants list or the
+    - Open the variant in the shell, through the Variants list or the
       change stepper.
     - The same file's card on the variant's page stays open. The open rule
       would start it closed.

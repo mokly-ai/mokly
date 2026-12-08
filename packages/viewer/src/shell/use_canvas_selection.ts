@@ -51,6 +51,8 @@ export interface WorkspaceCanvasSelection {
   clear(): void;
   /** Ask Inspect to scroll to its Selection section again. */
   reveal(): void;
+  /** The selection that the shown route names, which its installation makes. */
+  routeNamed(): CanvasSelected | undefined;
   /** Select a frame of a variant set. */
   selectFrame(frame: string): void;
   /** Select an instance on a frame; `reveal` scrolls Inspect to Selection. */
@@ -151,6 +153,8 @@ export function useCanvasSelection({
   const installation = store.state.routeInstallation;
   const latestPlans = useRef(plans);
   latestPlans.current = plans;
+  const latestRoute = useRef({ route: store.state.route, routed });
+  latestRoute.current = { route: store.state.route, routed };
   useEffect(() => {
     const named = routeSelection(
       store.state.route,
@@ -209,6 +213,14 @@ export function useCanvasSelection({
       sessions,
       clear: () => dispatch({ type: "clear" }),
       reveal: () => dispatch({ type: "reveal" }),
+      routeNamed: () => {
+        const { route, routed: shown } = latestRoute.current;
+        const named = routeSelection(route, latestPlans.current, shown);
+        if (named === undefined) return undefined;
+        return "instance" in named
+          ? { kind: "instance" as const, ...named.instance }
+          : { kind: "frame" as const, frame: named.frame };
+      },
       selectFrame: (frame: string) =>
         dispatch({
           type: "select",

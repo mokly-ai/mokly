@@ -13,17 +13,10 @@ import type {
 } from "./frame_registry.js";
 import { InstanceBoxModelReader } from "./instance_box_model.js";
 
-/**
- * The selection that a request waits for: a canvas selection, or the frame
- * that a choice of another variant selects, which is any selected frame but
- * the one that stood selected when the reader chose.
- */
-export type SheetPanTarget =
-  CanvasSelected | { kind: "new-frame"; leaving: string | undefined };
-
 /** A selection whose marks the canvas places above the panel sheet. */
 export interface SheetPanRequest {
-  target: SheetPanTarget;
+  /** The selection that the request waits for. */
+  target: CanvasSelected;
   /** The scroll of the frame's page to the instance, which the pan waits for. */
   scroll?: { done: Promise<unknown>; session: ShellFrameSession } | undefined;
 }
@@ -84,10 +77,8 @@ function sameBox(first: Box, second: Box | undefined): boolean {
 /** Whether the selection is the one that a request waits for. */
 function targeted(
   selected: CanvasSelected | undefined,
-  target: SheetPanTarget,
+  target: CanvasSelected,
 ): boolean {
-  if (target.kind === "new-frame")
-    return selected?.kind === "frame" && selected.frame !== target.leaving;
   return (
     selected?.kind === target.kind &&
     selected.frame === target.frame &&

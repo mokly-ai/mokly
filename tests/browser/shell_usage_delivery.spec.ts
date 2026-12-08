@@ -105,8 +105,8 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
   expect(detail.reads()).toBe(1);
 
   // The variant set read the sibling's detail with this route, so choosing
-  // the sibling in Inspect reads neither its own detail nor the parent's
-  // again. The catalogue lists no variants, so Inspect chooses it.
+  // the sibling in Variants reads neither its own detail nor the parent's
+  // again. The catalogue lists no variants, so Variants chooses it.
   const sibling = await holdDetail(page, "example/components/action/disabled");
   await openVariant(page, "Disabled");
   await expect(mainHeading(page, "Action")).toBeVisible();

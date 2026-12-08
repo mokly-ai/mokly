@@ -58,7 +58,7 @@ async function comparing(
 
 /**
  * Wait until the shell shows `path` and has applied its entry detail: the
- * Path row of Inspect names the routed entry in the render that starts the
+ * Path row names the routed entry in the render that starts the
  * detail load, and the stage and the Usage fold show that load until it
  * settles. The detail can still make an affected-only entry eligible, so a
  * check that an entry offers no comparison waits for this first.

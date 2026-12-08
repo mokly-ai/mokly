@@ -57,7 +57,7 @@
 }
 
 /* The comparison details stand in the panel's padding, under a hairline:
-   in Changes after the compare modes, and in Inspect after the head. */
+   after the compare modes of the Changes panel, and else after the head. */
 .mbk-float[data-floating-panel="right"] .mbk-comparison-evidence {
   margin: 0;
   padding: 14px 16px 20px;

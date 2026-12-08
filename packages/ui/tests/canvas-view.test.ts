@@ -7,6 +7,7 @@ import {
 } from "../src/canvas-section/canvas-section.js";
 import {
   fitView,
+  panView,
   stepZoom,
   wheelZoom,
   zoomAbout,
@@ -166,4 +167,29 @@ test("a zoom about a point keeps the section's point under it, in a frame and in
 test("the wheel zooms by e to the power of minus 0.008 for each pixel", () => {
   near(wheelZoom(1, -100), Math.exp(0.8), "in");
   near(wheelZoom(0.5, 125), 0.5 * Math.exp(-1), "out");
+});
+
+test("a host's move ends the fit as the host's, keeps the reader's view the reader's, and the reader's move takes the host's view back", () => {
+  const fitted: CanvasView = { fitted: true, x: 10, y: 20, zoom: 0.5 };
+  const hosted = panView(fitted, 0, -60, "host");
+  assert.deepEqual(hosted, {
+    fitted: false,
+    movedBy: "host",
+    x: 10,
+    y: -40,
+    zoom: 0.5,
+  });
+  assert.deepEqual(panView(hosted, 5, 0, "reader"), {
+    fitted: false,
+    x: 15,
+    y: -40,
+    zoom: 0.5,
+  });
+  const read: CanvasView = { fitted: false, x: 10, y: 20, zoom: 0.5 };
+  assert.deepEqual(panView(read, 0, -60, "host"), {
+    fitted: false,
+    x: 10,
+    y: -40,
+    zoom: 0.5,
+  });
 });

@@ -1,0 +1,39 @@
+# A held frame press escapes the canvas rules
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1, finding 51, with a new problem that the check of finding 51 found.
+- **Location:**
+  - `packages/ui/src/canvas-stage/canvas-gestures.ts:98-104` (the press, which records `held`), `:124` (the early return of a move for a held press), and `:137-151` (the release and `swallowClick`).
+  - `packages/ui/src/canvas-stage/canvas-stage.tsx:111` (`onEmptyCanvas`) and `:203-214` (the click listener that reports an empty click).
+  - `packages/ui/README.md`, the sentences on `CanvasStage` and `onEmptyClick`.
+  - `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame", which says that a press or a click over a held frame changes nothing.
+- **Reason:** The likelihood is Rare and the severity Low, and the case of a press on a control that ends on the empty canvas predates the branch that found this.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Hold:** in Inspect, the viewer keeps a frame's page from taking input until the frame's Inspect state applies. The `<iframe>` of a held frame is `inert`, and its box carries `data-canvas-held`.
+  - **Empty click:** a click on the empty canvas. `CanvasStage` reports it through `onEmptyClick`, and the viewer then clears the selection and ends the active frame.
+  - **Swallowed click:** the click that follows a drag that panned. `swallowClick` in `canvas-gestures.ts` stops it.
+- **Background:**
+  - The canvas pans when the reader drags around the frames. A drag that pans sets `swallowClick`, so the click of its release does nothing.
+  - An `inert` frame passes the pointer through, so a press over a held frame lands on the frame's box. That press starts a drag record with `held: true`, and `move` returns early for it at line 124, so a held press never pans.
+  - The section "Active Frame" of `docs/protocol/mokly-shell-canvas-stage.md` says that a press or a click over a held frame changes nothing.
+- **Problem:**
+  - A held press never sets `moved`, so its release never sets `swallowClick`. When the reader presses a held frame with a mouse and releases on the empty canvas, the browser sends the `click` to the nearest common ancestor of the two targets. `onEmptyCanvas` accepts it, so the click clears the selection and ends the active frame. A press on a control that ends on the empty canvas has the same effect, and that case predates the branch.
+  - The early return at line 124 also skips `pointers.set`. After a one-finger swipe over a held frame, a second finger starts a pinch from the old press point. The next move of the first finger then pans by about half the swipe and zooms by a wrong factor.
+- **Impact if no action:** The reader loses the selection and the active frame after a drag that starts on a loading frame in Inspect, or gets a jump of the canvas when a pinch follows a swipe over such a frame.
+- **Root question:** How does a press that starts away from the empty canvas, also on a held frame, leave the selection, the active frame, and the next pinch as the canvas rules say?
+- **Options:**
+  - **A.** In `move`, count a held press that travels past the drag threshold as a drag that moved nothing: set `drag.moved = true`, with no pan and no capture, so that `up` sets `swallowClick`. Also call `pointers.set` before the early return. Add the cases to the held-frame test of `packages/ui/tests/canvas-stage.test.tsx`. It fixes held presses only. Effort: Small.
+  - **B.** In `CanvasStage`, record the target of the last `pointerdown` in the capture phase, because the grip of the Swipe divider stops its press from bubbling, and report an empty click only when that press also started on the empty canvas. A click with no earlier press still counts. Also call `pointers.set` before the early return of a held press. Add the cases to `packages/ui/tests/canvas-stage.test.tsx`, and update the sentence on `onEmptyClick` in `packages/ui/README.md`. Effort: Small.
+  - **C.** Let `bindCanvasGestures` decide the empty click from its own press record: a press that did not drag and started on the empty canvas calls a new `tap` handler at its release, and `CanvasStage` removes its `click` listener. A click without a press, such as `fireEvent.click` in a test, then no longer clears. Effort: Small.
+- **Left out:** Pointer capture for a held press, because a press without movement would then send its click to the canvas, so each click on a held frame would clear the selection.
+- **Wider fix:** B. It ties the empty click to where the press started, so no kind of press can end in a stray clear.
+- **Previous examples:** `swallowClick` guards only drags that pan. The test at `packages/ui/tests/canvas-stage-tags.test.tsx:33` names the same class for panning drags.
+- **Related:**
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same pinch over a held frame, in `canvas-gestures.ts`, and the same section "Active Frame". The `pointers.set` fix here keeps that pinch right after a swipe. Neither answer depends on the other.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same hold, whose `inert` frame lets the press reach the frame's box. Neither answer depends on the other.
+- **Recommendation:** B. One rule at the stage covers every press that starts away from the empty canvas, also the control case that predates the branch.
+- **Action:** fix after merge, apply B, because the likelihood is Rare, the severity is Low, and the control case predates the branch that found it.

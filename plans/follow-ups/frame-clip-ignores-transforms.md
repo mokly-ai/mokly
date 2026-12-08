@@ -80,6 +80,7 @@
 - **Wider fix:** D, as the finding check named it: B with a concrete construction. One map from each container's own coordinates to the viewport serves the clip and the scroll for any 2D transform on the chain. So no turned, mirrored, skewed, or scaled case needs a rule of its own. The first pass named B.
 - **Previous examples:** On 2026-12-02 the first review of the same branch found a `scale(2)` scroller that scrolled 220 px where the browser scrolled 110 px. Its fix added the scale on each axis that this item replaces.
 - **Related:**
+  - [sheet-pan-reads-box-before-smooth-scroll.md](./sheet-pan-reads-box-before-smooth-scroll.md): the same scroll of the probe, whose `scrollBy` follows a page's smooth scrolling. Neither answer depends on the other.
   - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): a shared wider fix. That item decides which ancestors clip and at which edge, and D here maps each edge to the viewport. One helper can serve both, so fix them in one change, or let that item's helper return edges in each box's own space.
   - [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md): the same code. D caches the linear parts in `nodeClipper`, and that item caches its paint result there too.
   - [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md): the same code. Inside the border band of a turned container, Chromium hits a clipped child that paints nothing. The cover check is right there only after D corrects the clip.

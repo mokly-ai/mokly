@@ -1,0 +1,96 @@
+import { expect } from "@playwright/test";
+
+import { test } from "./browser_test.js";
+import {
+  barBottom,
+  dragCanvasDown,
+  expectCompactSheet,
+  expectMarksAboveSheet,
+  expectMarksUnderSheet,
+  expectOwnTopAtBar,
+  marks,
+  openBrowseSheet,
+  selection,
+} from "./sheet_pan_actions.js";
+import { chooseOwnExample, openVariant } from "./workspace_actions.js";
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test("a saved variant's row in the expanded Browse sheet lowers the sheet and keeps the frame clear of the entry bar", async ({
+  page,
+}) => {
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  await openBrowseSheet(page);
+  await page.getByRole("button", { name: "Expand panel" }).click();
+  await expect(
+    page.getByRole("button", { name: "Make panel compact" }),
+  ).toBeVisible();
+  await openVariant(page, "Secondary");
+  await expect(page).toHaveURL(/\/components\/action\/secondary\/$/u);
+  await expect(selection(page)).toHaveAccessibleName(/^Secondary · Light/u);
+  await expect(
+    page.getByRole("button", { name: "Expand panel" }),
+  ).toBeVisible();
+  await expectCompactSheet(page);
+  expect((await marks(page)).top).toBeGreaterThanOrEqual(
+    (await barBottom(page)) - 0.05,
+  );
+});
+
+test("the row of the saved variant that shows pans its selected frame above the sheet", async ({
+  page,
+}) => {
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  await openBrowseSheet(page);
+  // Move the frame down under the open sheet, from the strip above it.
+  await dragCanvasDown(page, 200);
+  await expectMarksUnderSheet(page);
+  // The row links the page that shows, so no route installs after it.
+  await openVariant(page, "Disabled");
+  await expectMarksAboveSheet(page);
+});
+
+test("another saved variant's row on a shorter phone pans its frame's label to the entry bar", async ({
+  page,
+}) => {
+  // At 390 x 560 the strip holds less than a selected frame of the set
+  // with its label and its size tag.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  await openBrowseSheet(page);
+  await openVariant(page, "Secondary");
+  await expect(page).toHaveURL(/\/components\/action\/secondary\/$/u);
+  await expect(selection(page)).toHaveAccessibleName(/^Secondary · Light/u);
+  await expectOwnTopAtBar(page);
+  expect((await marks(page)).bottom).toBeGreaterThan(
+    await expectCompactSheet(page),
+  );
+});
+
+test("the dock opens the Browse sheet over a selected frame and pans it above the sheet", async ({
+  page,
+}) => {
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  // Move the frame down, under the place of the sheet.
+  await dragCanvasDown(page, 300);
+  await openBrowseSheet(page);
+  await expectMarksAboveSheet(page);
+});
+
+test("the set's own example row in the Browse sheet pans its frame above the sheet", async ({
+  page,
+}) => {
+  await page.goto("/view/example/components/action/");
+  await openBrowseSheet(page);
+  await chooseOwnExample(page, "Action");
+  await expect(selection(page)).toHaveAccessibleName(/^Action · Light/u);
+  // Move the frame down under the open sheet, and choose it again.
+  await dragCanvasDown(page, 200);
+  await expectMarksUnderSheet(page);
+  await chooseOwnExample(page, "Action");
+  await expectMarksAboveSheet(page);
+});

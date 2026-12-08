@@ -2,7 +2,7 @@
  * A removed document's baseline context on the copied comparison output,
  * under the removed previews and folder contracts, in a wide window. The
  * removed Markdown document keeps its title, its path without crumb links
- * and its base-side folder label in Inspect's head, shows its previous
+ * and its base-side folder label in the entry's head, shows its previous
  * version without comparison controls, and is a row only in Changes,
  * outside any folder. A current document opens at its fragment,
  * keeps it after a reload, and its catalogue link navigates the shell.
@@ -36,7 +36,7 @@ test.describe("1280px window", () => {
     const snapshot = snapshotOf(index, removedPath);
     await page.goto(`/view/${removedPath}/?snapshot=${snapshot}`);
     await expect(inspectTitle(page)).toHaveText("Retired document");
-    // Inspect's Path row is the crumb trail. The base-side folder has no
+    // The Path row is the crumb trail. The base-side folder has no
     // current page or row, so no segment links; the Location row below
     // names the folder.
     const crumbs = inspectHead(page).locator("[data-inspect-path]");
@@ -60,7 +60,7 @@ test.describe("1280px window", () => {
       );
     await expect(page.locator("[data-mokly-preview-retry]")).toHaveCount(0);
     await expectNoControls(page);
-    // Inspect's head names the base-side folder too.
+    // The entry's head names the base-side folder too.
     await revealInPanel(page, inspectHead(page));
     const location = inspectHead(page).locator(".mbk-meta-row", {
       has: page.locator(".mbk-meta-k", { hasText: "Location" }),

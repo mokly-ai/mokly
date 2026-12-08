@@ -117,8 +117,7 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   await chooseViewport(page, "mobile");
   await openVariant(page, "Featured");
   // The row opens Featured's own route, which selects its frame in the set,
-  // as Inspect's frame labels show.
-  await openPanelTab(page, "Inspect");
+  // and the frame's label is pressed.
   await expect(
     page.getByRole("button", { name: "Featured · Light", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");

@@ -2,7 +2,8 @@
  * The canvas selection under the selection canvas contract: in Inspect a
  * click selects the innermost instance, which the canvas outlines with its
  * handles and tags; Escape, also from inside a frame, and the empty canvas
- * clear it; the tags on a frame hide while the canvas draws its frames at
+ * clear it (`canvas_selection_reveal.spec.ts` holds the scroll to
+ * Selection); the tags on a frame hide while the canvas draws its frames at
  * less than 60% of their size; a variant set's frame label selects its
  * frame; and the compact layout's pill names the selection.
  */
@@ -10,6 +11,13 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import {
+  clickToolbar,
+  openWelcome,
+  selection,
+  toolbar,
+  WELCOME,
+} from "./canvas_selection_actions.js";
 import {
   canvasFrame,
   closeOpenSheet,
@@ -19,36 +27,6 @@ import {
   viewportFrame,
   zoomToTags,
 } from "./workspace_actions.js";
-
-const WELCOME = "/view/example/screens/welcome/";
-
-/** The canvas's drawing of the selected Toolbar, by its accessible name. */
-const toolbar = (page: Page) =>
-  page.getByRole("img", { name: /^Toolbar selected, \d+ by \d+$/u });
-
-/** Inspect's Selection section. */
-const selection = (page: Page) =>
-  page.locator('[data-inspect-section="selection"]');
-
-/**
- * Open Welcome on the wide canvas, with each frame's document ready, and
- * select Inspect, where a click on a frame selects.
- */
-async function openWelcome(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(WELCOME);
-  await expect(
-    page.locator(
-      'iframe[data-workspace-frame][data-mokly-frame-state="ready"]',
-    ),
-  ).toHaveCount(4);
-  await openPanelTab(page, "Inspect");
-}
-
-/** Click the Toolbar's title in a frame, which selects the Toolbar. */
-async function clickToolbar(page: Page, frame = canvasFrame("mobile")) {
-  await page.frameLocator(frame).getByText("Workspace actions").click();
-}
 
 /** A point of the canvas's stage that no frame and no control covers. */
 async function emptyCanvasPoint(page: Page) {
@@ -103,59 +81,6 @@ test("a click in Inspect selects the innermost instance, and Escape or the empty
   const point = await emptyCanvasPoint(page);
   await page.mouse.click(point.x, point.y);
   await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
-});
-
-test("a click that reveals Selection scrolls Inspect alone, and the shell stays in place", async ({
-  page,
-}) => {
-  await openWelcome(page);
-  // A host page that scrolls, as the cloud app's does, around a shell whose
-  // Inspect the reader scrolled past Selection, with its folds open.
-  await page.setViewportSize({ width: 1440, height: 560 });
-  await page.evaluate(() => {
-    const below = document.createElement("div");
-    below.style.height = "600px";
-    document.body.append(below);
-  });
-  for (const fold of ["props", "usage", "components"] as const)
-    await openInspectFold(page, fold);
-  const scroller = selection(page).locator(
-    "xpath=ancestor::*[@data-floating-scroll][1]",
-  );
-  await scroller.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
-  });
-  expect(
-    await scroller.evaluate((element) => element.scrollTop),
-  ).toBeGreaterThan(0);
-  await clickToolbar(page, canvasFrame("desktop", "dark"));
-  await expect(
-    selection(page).getByRole("link", { name: "Toolbar", exact: true }),
-  ).toBeVisible();
-  // Inspect's own scroller brings Selection to its top, as far as it can
-  // move; no element around it moves, and the page does not.
-  const moved = () =>
-    selection(page).evaluate((section) => {
-      const moved: string[] = [];
-      const scroller = section.closest("[data-floating-scroll]")!;
-      const margin =
-        Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-      const offset =
-        section.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top -
-        scroller.clientTop;
-      const atTop =
-        Math.abs(offset - margin) < 1 ||
-        (scroller.scrollTop === 0 && offset >= 0);
-      for (let at = section.parentElement; at; at = at.parentElement) {
-        if (at === scroller) moved.push(`Selection at top ${atTop}`);
-        else if (at.scrollTop !== 0 || at.scrollLeft !== 0)
-          moved.push(at.className);
-      }
-      if (window.scrollY !== 0 || window.scrollX !== 0) moved.push("window");
-      return moved;
-    });
-  await expect.poll(moved).toEqual(["Selection at top true"]);
 });
 
 test("Escape pressed inside a frame clears the selection that a click in it made", async ({
@@ -247,11 +172,15 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   });
   await expect(frame).toBeVisible();
   await expect(frame.locator(".mbk-canvas-selection-handle")).toHaveCount(4);
-  await expect(
-    page.locator('[data-inspect-section="variants"] [data-checked]'),
-  ).toHaveText("Disabled");
   await expect(selection(page)).toContainText("Frame");
   await expect(props).not.toContainText("Choose a variant to edit its props.");
+  // The Browse tab's Variants checks the selected frame's row.
+  await openPanelTab(page, "Browse");
+  const checked = page.locator(
+    '[data-inspect-section="variants"] [data-checked]',
+  );
+  await expect(checked).toBeVisible();
+  await expect(checked).toHaveText("Disabled");
 });
 
 test("the compact layout's pill names the selected instance and opens the panel's sheet", async ({

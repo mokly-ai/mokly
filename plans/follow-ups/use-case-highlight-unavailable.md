@@ -11,6 +11,7 @@
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx`: `WorkspaceInspectionOverlay`, which draws each label as a picture that lets the pointer through when it gets no `onSelect`. The workspace passes its view's `selectLabel` there, through `onLabel` at `packages/viewer/src/shell/workspace.tsx:168`, and `selectLabel` is absent in an entry without an Inspect tab.
   - `docs/protocol/mokly-component-explorer.md`, section "Highlight Components", lines 185-188, and its status line.
   - `examples/basic/specs/design/canvas/flows/parts/inspect.tsx:8-15` and `:38-46`: the tour's Browse tab with the switch available.
+  - `docs/guides/catalogue/browse.md:144-146`, the paragraph of the shipped Browse guide on Highlight components in the Browse tab. Its sentence that a flow's labels only draw was removed on 2026-12-08, because no flow shows such a label yet, and a shipped guide describes only the released product.
 - **Reason:** The shell disabled the switch in a use case before the branch that found it, and that branch builds the tabs of the right panel, not the highlight of a use case.
 
 - **Source:** Implementation.
@@ -45,4 +46,4 @@
   - [element-highlight-labels-take-the-pointer.md](./element-highlight-labels-take-the-pointer.md): the same labels that only draw. Its option B makes every such label let the pointer through by default, which option A here needs for its labels. Neither answer depends on the other.
 - **Recommendation:** A. The explorer page, the design call of 2026-12-03, and the tour's mockups all offer the highlight, and the label that only draws is already built and tested.
 - **Action:** fix after merge, apply A, because the problem predates Milestone 18, and under the process of 2026-12-05 of `plans/element-inspection.md` a finding that is not a defect of the milestone's own changes goes to a follow-up item.
-- **Done when:** a use case offers Highlight components with labels that only draw, and the status line of `docs/protocol/mokly-component-explorer.md` no longer names the highlight of a use case.
+- **Done when:** a use case offers Highlight components with labels that only draw, the status line of `docs/protocol/mokly-component-explorer.md` no longer names the highlight of a use case, and the Browse guide `docs/guides/catalogue/browse.md` states again, in the paragraph on Highlight components, that the labels of a flow only draw.

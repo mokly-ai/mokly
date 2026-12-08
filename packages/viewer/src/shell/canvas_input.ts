@@ -152,6 +152,7 @@ export function routeFrameInput(
     handle.panBy(
       -wheelPixels(event.deltaX, event.deltaMode, page),
       -wheelPixels(event.deltaY, event.deltaMode, page),
+      "reader",
     );
     return;
   }

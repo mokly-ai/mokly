@@ -48,7 +48,7 @@ export const metadataRow = defineComponent({
       slots: { children: <code>Continue</code> },
     },
     {
-      // A related document opens its reading frame, as Inspect's Related
+      // A related document opens its reading frame, as the Related
       // docs row does in the Canvas artboards.
       slug: "linked",
       title: "Linked",

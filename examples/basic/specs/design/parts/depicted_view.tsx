@@ -39,8 +39,8 @@ export type DepictedView =
     }
   | {
       /**
-       * Why the shell does not highlight the view. `comparison` is a shown
-       * compare mode, which hides Inspect, so no Frames filter says why.
+       * Why the shell does not highlight the view. `comparison` is a compare
+       * mode, which shows in Changes alone, so no Frames filter says why.
        */
       highlight: HighlightReason | "comparison";
     };

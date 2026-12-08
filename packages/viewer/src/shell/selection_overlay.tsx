@@ -6,7 +6,7 @@
  * left padding shows while the box's left edge stands on the frame.
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import {
   CanvasSelection,
@@ -37,6 +37,7 @@ export function selectionOverlay({
   name,
   plan,
   reading,
+  ref,
   selected,
   size,
 }: {
@@ -44,6 +45,8 @@ export function selectionOverlay({
   name: string | undefined;
   plan: CanvasFramePlan;
   reading: InstanceBoxReading | undefined;
+  /** Receives the drawn selection, such as for the sheet pan. */
+  ref?: Ref<HTMLDivElement> | undefined;
   selected: CanvasSelected | undefined;
   size: CanvasFrameSize;
 }): ReactNode {
@@ -53,6 +56,7 @@ export function selectionOverlay({
       <CanvasSelection
         kind="frame"
         name={plan.label}
+        ref={ref}
         size={{
           height: Math.round(size.height),
           width: Math.round(size.width),
@@ -70,6 +74,7 @@ export function selectionOverlay({
       kind="instance"
       name={name}
       padding={whole ? reading.sizes?.padding.left : undefined}
+      ref={ref}
       size={{
         height: Math.round(reading.box.height),
         width: Math.round(reading.box.width),

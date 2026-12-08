@@ -44,7 +44,7 @@ function target() {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
-    panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
+    panBy: (dx, dy, by) => calls.push(["panBy", dx, dy, by]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
     zoomIn: () => calls.push(["zoomIn"]),
@@ -108,9 +108,9 @@ test("the forwarded plain wheel of a frame that is not active pans the canvas at
   // The canvas moves against the wheel, as its own wheel moves it. Lines
   // count 16 pixels and pages the canvas's height.
   assert.deepEqual(calls, [
-    ["panBy", -3, -40],
-    ["panBy", 32, -48],
-    ["panBy", -600, 600],
+    ["panBy", -3, -40, "reader"],
+    ["panBy", 32, -48, "reader"],
+    ["panBy", -600, 600, "reader"],
   ]);
 });
 

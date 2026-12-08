@@ -1,15 +1,15 @@
 # A phone variant route keeps the desktop size
 
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/element-inspection-browse-and-inspect-62jf`, Milestone 18 of `plans/element-inspection.md`: finding F1 of the implementor of the phone sheet pan.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_live_frame.tsx:60-69`, `sizeListener`, which measures each document of a component frame once its session is ready, and line 102, where a component frame gets it.
+  - `packages/viewer/src/shell/canvas_live_frame.tsx:61-70`, `sizeListener`, which measures each document of a component frame once its session is ready, and line 103, where a component frame gets it.
   - `packages/viewer/src/shell/canvas_frame_size.ts:37-43`, `componentFrameSize`, and lines 50-58, `measuredFrameSize`, which give the desktop size when the measurement has no box.
-  - `packages/viewer/src/shell/workspace_selection_view.tsx:53-60`, `nominalSize`, and line 87, `measured`, the record of measured sizes of the canvas selection.
+  - `packages/viewer/src/shell/workspace_selection_view.tsx:54-61`, `nominalSize`, and line 88, `measured`, the record of measured sizes of the canvas selection.
   - `packages/viewer/src/shell/canvas_workspace.tsx:47-53`, `frameSize`, the same rule for the drawn frames.
   - `docs/protocol/mokly-shell-device-chrome.md`, section "Canvas Frames", which says that a component's frame holds its document at the document's own size.
-- **Reason:** The size measurement predates the branch that found the problem, which changed none of the size functions above, and the problem does not block that branch's milestone.
+- **Reason:** The problem predates the branch that found it: a run of 2026-12-08 shows the same wrong size on that branch's base, so it is not a defect of that branch's own changes.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -23,20 +23,29 @@
   - `sizeListener` measures each document of a component frame once its session is ready, and drops the size when the frame has loaded another document by then. `measuredFrameSize` gives the desktop size for an adapter without the measurement, a failed measurement, and a document without content.
   - The drawn frames take their size from `frameSize` in `canvas_workspace.tsx`, and the canvas selection takes it from `nominalSize` in `workspace_selection_view.tsx`. Each reads its own record of measured sizes, by the key of the frame, and gives the desktop size to a frame without a measurement.
   - In the compact layout the canvas hides each frame but the picked one, and a hidden cell has `display: none` (`packages/ui/src/canvas-section/canvas-section.css`).
-  - On 2026-12-08, in a build of the branch `calummoore/element-inspection-browse-and-inspect-62jf` at 390 × 844, a direct load of `/view/example/components/action/secondary/` drew the selected frame `Secondary · Light` at 141 × 86. A pick of `Disabled · Light` in the frame picker then drew that frame at 1280 × 800. A route through a saved variant's row in the Browse tab's Variants list gave the same result. A direct load of that variant measures its content.
-  - That branch changed none of `sizeListener`, `componentFrameSize`, `measuredFrameSize`, `nominalSize`, `measured`, or `frameSize`. It did change the mount path of a canvas frame: in Inspect a frame is held from input until its Inspect state applies, with `inert` on its `<iframe>` (`held` in `canvas_live_frame.tsx`, from `useFrameInspectHold` in `packages/viewer/src/shell/frame_inspect_state.ts`), and the stage's recovery focus waits for a held frame (`stage_frame.tsx`). The run above was in the Browse tab, where no frame is held. Nobody ran the same steps on the base, `calummoore/json-data-views-mm0d` at commit `a203ab735`, so the branch is not ruled out as the cause.
+  - On 2026-12-08 a script ran the example catalogue at 390 × 844 and used the entry bar's `Frame` picker. For each step it read `offsetWidth × offsetHeight` of the shown `iframe[data-workspace-frame]` 2.5 s after the frame's load. The results:
+
+    | Build                                                                                     | Direct load of `/view/example/components/action/secondary/` | Pick `Disabled · Light` from that page | Direct load of `/view/example/components/action/disabled/` |
+    | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------- |
+    | `calummoore/json-data-views-mm0d` at commit `a203ab735`, where a page load opens Inspect  | 141 × 86                                                    | 1280 × 800                             | 148 × 86                                                   |
+    | `calummoore/element-inspection-browse-and-inspect-62jf` at commit `707eff312`, Browse tab | 141 × 86                                                    | 1280 × 800                             | 148 × 86                                                   |
+    | The same commit, Inspect tab, with the panel sheet open and with it closed                |                                                             | 1280 × 800, and the frame was not held |                                                            |
+
+  - So the problem predates the branch `calummoore/element-inspection-browse-and-inspect-62jf`. That branch's hold, which keeps a frame's page from input in Inspect until its Inspect state applies, does not cause it: the frame was not held in the Inspect run.
+  - An earlier run on that branch found that a route through a saved variant's row in the Browse tab's Variants list gives the same 1280 × 800.
   - A possible cause, which nobody checked: the newly routed frame loads its document while its cell is still hidden, so the measurement finds no box and the frame keeps the desktop size until its next load.
 - **Problem:** After a route between the variants of a set in the compact layout, through a Variants row or the frame picker, the newly shown frame keeps the desktop size 1280 × 800, while a direct load of the same route measures its content. The frame and its selection marks are then drawn far too large.
 - **Impact if no action:** On a phone, a reader who moves between the variants of a component sees each new variant drawn at the desktop size, with a wrong size tag, until a reload.
 - **Root question:** How does a component frame that a route between variants shows in the compact layout get its measured size, as on a direct load?
 - **Options:**
-  - **A.** Reproduce the steps on `calummoore/json-data-views-mm0d` or on `main`. Find the step where the measurement does not reach the frame's size: the measurement itself, `sizeListener`, or the records of measured sizes. Fix it there, for example by measuring a frame again when its cell shows if its measurement found no box. Add a browser test to `tests/browser/canvas_compact.spec.ts` at 390 × 844 that picks `Disabled · Light` from `/view/example/components/action/secondary/` and expects the measured size. Effort: Medium.
+  - **A.** Find the step where the measurement does not reach the frame's size: the measurement itself, `sizeListener`, or the records of measured sizes. Fix it there, for example by measuring a frame again when its cell shows if its measurement found no box. Add a browser test to `tests/browser/canvas_compact.spec.ts` at 390 × 844 that picks `Disabled · Light` from `/view/example/components/action/secondary/` and expects the measured size. Effort: Medium.
   - **B.** Measure each component frame again whenever it becomes the picked frame of the compact layout, whatever its earlier measurement. It also covers a cause in the records, at the cost of one more measurement for each pick. Add the same browser test. Effort: Medium.
   - **C.** Keep the code, and state in the section "Canvas Frames" that a component frame that a route shows in the compact layout can keep the desktop size until a reload. Effort: Small.
 - **Left out:** A reset of a frame to the desktop size at each change of its document, because that is option A of `plans/follow-ups/component-frames-keep-stale-size.md`, which covers a different case: a frame that keeps an old measured size, not one that has no measurement.
 - **Wider fix:** B. Every frame that the compact layout picks then shows a measured size, whatever made the earlier measurement fail.
 - **Previous examples:** The error document of a failed story filled its frame and measured 1280 × 800. `plans/follow-ups/component-frames-keep-stale-size.md` records that case and its fix in its Background.
 - **Related:**
+  - [predates-claims-unchecked-on-base.md](./predates-claims-unchecked-on-base.md): the process rule that this item's first text lacked: a run on the base before an item says that a problem predates the branch. Neither answer depends on the other.
   - [component-frames-keep-stale-size.md](./component-frames-keep-stale-size.md): the same code, `frameSize`, `nominalSize`, and `sizeListener`. That item asks at which size a component frame lays out its next document, while this item asks why a new frame gets no measurement. A fix of either must keep the rule of the other.
   - [phone-frame-pick-keeps-old-panel.md](./phone-frame-pick-keeps-old-panel.md): the same frame picker of the compact layout. Neither answer depends on the other.
 - **Recommendation:** A. The cause is not known yet, and a fix at the cause keeps one measurement for each document.

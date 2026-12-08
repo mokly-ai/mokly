@@ -120,12 +120,13 @@ function workspaceInShell(t: TestContext) {
   return { node, plan, seen, view };
 }
 
-test("the Browse tab draws and clears only a selected frame, Inspect every selection, and Changes none, and a frame's label selects outside Changes", async (t) => {
+test("the Browse tab draws and clears only a selected frame, Inspect every selection, and Changes none, a frame's label selects outside Changes, and a click on a frame selects in Inspect only", async (t) => {
   const { node, plan, seen, view } = workspaceInShell(t);
   // For each tab and selection: whether the canvas marks the frame, which
   // lights its label and makes it active, whether it draws the selection
-  // over the frames, whether the empty canvas clears the selection, and
-  // whether a frame's label selects its frame.
+  // over the frames, whether the empty canvas clears the selection, whether
+  // a frame's label selects its frame, and whether a click on an instance in
+  // the frame's page selects that instance.
   const cases = [
     {
       mode: "browse",
@@ -134,6 +135,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       drawn: true,
       clears: true,
       label: true,
+      clicks: false,
     },
     {
       mode: "inspect",
@@ -142,6 +144,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       drawn: true,
       clears: true,
       label: true,
+      clicks: true,
     },
     {
       mode: "changes",
@@ -150,6 +153,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       drawn: false,
       clears: false,
       label: false,
+      clicks: false,
     },
     {
       mode: "browse",
@@ -158,6 +162,7 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       drawn: false,
       clears: false,
       label: true,
+      clicks: false,
     },
     {
       mode: "inspect",
@@ -166,10 +171,13 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       drawn: true,
       clears: true,
       label: true,
+      clicks: true,
     },
   ] as const;
   try {
     await act(flush);
+    const [session] = seen.registry!.values();
+    assert.ok(session);
     for (const { kind, mode, ...expected } of cases) {
       view.rerender(node(mode));
       act(() =>
@@ -180,12 +188,22 @@ test("the Browse tab draws and clears only a selected frame, Inspect every selec
       const views = seen.views!;
       const frame = views.frames.find((item) => item.key === plan.key);
       act(() => views.canvas.onEmptyClick?.());
+      const clears = seen.picks!.state.selected === undefined;
+      act(() =>
+        seen.registry!.emit(session, {
+          type: "click",
+          key: "clicked",
+          boxes: [],
+        }),
+      );
+      const selected = seen.picks!.state.selected;
       assert.deepEqual(
         {
           marked: frame?.selected,
           drawn: views.canvas.overlay !== undefined,
-          clears: seen.picks!.state.selected === undefined,
+          clears,
           label: views.canvas.onFrameSelect !== undefined,
+          clicks: selected?.kind === "instance" && selected.key === "clicked",
         },
         expected,
         `${kind} in ${mode}`,

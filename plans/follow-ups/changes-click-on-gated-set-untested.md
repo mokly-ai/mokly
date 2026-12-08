@@ -9,13 +9,13 @@
     getter, the set gate, the shown tab, and the canvas mode of that tab.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:188`, the frame click,
+  - `packages/viewer/src/shell/use_canvas_selection.ts:192`, the frame click,
     and `:200-204`, the Escape clear.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
     gate, `comparisonOffered`.
-  - `tests/browser/right_panel_tabs.spec.ts:69-97`, the test "in Changes a
+  - `tests/browser/right_panel_tabs.spec.ts:132-161`, the test "in Changes a
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
@@ -119,6 +119,7 @@
   right panel draws, and B catches a later change that splits them.
 - **Previous examples:** None found.
 - **Related:**
+  - [canvas-tab-rules-lack-a-class-test.md](./canvas-tab-rules-lack-a-class-test.md): the same tab rules. Its option B checks each rule for each tab as one class. Neither answer depends on the other.
   - [tag-picker-ignores-frame-input.md](tag-picker-ignores-frame-input.md)
     changes the same Escape handling in `use_canvas_selection.ts`. Its test
     can share the workspace harness that this item adds.

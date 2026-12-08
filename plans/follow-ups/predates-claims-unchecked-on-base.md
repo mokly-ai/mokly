@@ -1,0 +1,31 @@
+# Predates claims go unchecked on the base
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: the wider fix E of finding 201, which the check of that finding proposed.
+- **Location:** The shared `plans` skill of the `Firna-AI/skills` repository: `skills/plans/references/follow-up-items.md`, sections "Adding an item" and "Writing an item", and `skills/plans/templates/follow-up.md`, the **Reason** slot.
+- **Reason:** The fix changes the shared skills, which live outside this repository, so the user decides it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Base:** the commit of the branch that a branch merges into, at the point where the branch started.
+  - **Follow-up item:** a file under `plans/follow-ups/` that records work for after the merge.
+- **Background:**
+  - Under a process rule that Cal chose on 2026-12-05 for the element inspection work, a review finding that is not a defect of the milestone's own changes goes into a follow-up item for after the merge. So the claim that a problem predates the branch decides whether the branch fixes it.
+  - On 2026-12-08 the branch `calummoore/element-inspection-browse-and-inspect-62jf` wrote `plans/follow-ups/phone-variant-route-keeps-desktop-size.md` for a phone frame that keeps the desktop size after a variant route. The item said that the problem predates the branch, and in the same text that nobody ran the steps on the base. The review of that branch flagged the deferral, because the branch had changed the mount path of every canvas frame.
+  - A run on the base then showed the same wrong size, so the claim held. The shared skills hold no rule that makes the writer run the problem on the base before the item says so.
+- **Problem:** An item can defer a problem as older than the branch on a claim that nobody checked. When the claim is false, the branch ships a regression as work for after the merge.
+- **Impact if no action:** A later branch can defer a defect of its own changes, and nothing in the process stops it.
+- **Root question:** Does the `plans` skill make the writer run a problem on the base before an item says that the problem predates the branch?
+- **Options:**
+  - **A.** Keep the skills. A review checks such claims. Effort: Small.
+  - **B.** Add a rule to `follow-up-items.md`: before an item says that a problem predates the branch, run the problem on the base, and write the result in the item. When a run is not possible, say so, and grade the Confidence Medium or lower. Effort: Small.
+  - **C.** Add the rule to the `implementation-review` skill, so that the finding check runs the problem on the base. It covers reviews only, not items that an implementor writes. Effort: Small.
+- **Left out:** A check that reads each item for the claim, because a claim in words needs a run, not a text check.
+- **Wider fix:** B. The writer of each item then checks the claim where it is made.
+- **Previous examples:** The first text of `plans/follow-ups/phone-variant-route-keeps-desktop-size.md` on the branch `calummoore/element-inspection-browse-and-inspect-62jf`, which deferred the problem with no run on the base.
+- **Related:**
+  - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the item whose claim started this one. Its claim now rests on a run on the base. Neither answer depends on the other.
+- **Recommendation:** B. One sentence in the shared skill turns each such reason into a fact.
+- **Action:** ask the user, because B changes the shared skills, which live outside this repository.

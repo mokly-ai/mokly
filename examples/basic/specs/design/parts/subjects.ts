@@ -17,7 +17,7 @@ export type ScreenSubject =
   | "profileSecurity";
 
 interface SubjectMetadata {
-  /** The address that a screen declares, which Inspect's Address row shows. */
+  /** The address that a screen declares, which the Address row shows. */
   address?: string;
   description: string;
   /** The path a moved entry had at the branch point. */

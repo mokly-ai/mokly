@@ -1,10 +1,12 @@
 /**
  * The hold of Inspect, under the canvas selection contract: in Inspect a
  * frame's page takes no click and no focus until the frame's mount is ready
- * and its newest `inspect` call has applied the Inspect state. One test
- * holds the document that replaces a frame's page after a live prop edit,
- * and the other loads another document in a frame, which ends its mount
- * until Back mounts the frame again.
+ * and its newest `inspect` call has applied the Inspect state. Over such a
+ * frame, the wheel pans the canvas and a press keeps the selection, under
+ * the active frame rules of the canvas stage contract. One test holds the
+ * document that replaces a frame's page after a live prop edit, and the
+ * other loads another document in a frame, which ends its mount until Back
+ * mounts the frame again.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -44,7 +46,9 @@ const selected = (page: Page, name: string) =>
  * Expect the page in the held frame to take no click and no focus. A press
  * on its text field focuses the field wherever the page takes input without
  * the Inspect state, and Tab from the last control of the frame before it
- * moves into the page wherever the page takes focus.
+ * moves into the page wherever the page takes focus. A script's focus can
+ * enter a held frame, so the Tab starts only once the frame before takes
+ * input, which its `<iframe>` shows by losing `inert`.
  */
 async function expectHeld(
   page: Page,
@@ -54,9 +58,20 @@ async function expectHeld(
   const box = (await field.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(field).not.toBeFocused();
+  await expect(page.locator(BEFORE)).not.toHaveAttribute("inert");
   await before.focus();
+  await expect(before).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(field).not.toBeFocused();
+}
+
+/** The place of the canvas's section on the page, which a pan moves. */
+async function sectionY(page: Page): Promise<number> {
+  const box = await page
+    .locator("[data-mokly-stage] .mbk-canvas-section")
+    .boundingBox();
+  expect(box).not.toBeNull();
+  return Math.round(box!.y);
 }
 
 /**
@@ -145,7 +160,7 @@ test("in Inspect a frame's page takes no click and no focus until its replacemen
   }
 });
 
-test("in Inspect a frame whose mount a later load ended takes no click and no focus until Back mounts it again", async ({
+test("in Inspect a frame whose mount a later load ended passes the wheel to the canvas, keeps the selection, and takes no click and no focus until Back mounts it again", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
@@ -167,7 +182,41 @@ test("in Inspect a frame whose mount a later load ended takes no click and no fo
     const here = iframe.contentWindow!.location;
     here.assign(here.pathname.replace(/\.html$/u, ".dark.html"));
   });
+  // A selection in the Desktop frame stays through a press on the held one.
+  await page.frameLocator(BEFORE).getByText("Workspace actions").click();
+  await expect(selected(page, "Toolbar")).toBeVisible();
   await expectHeld(page, field, before);
+  await expect(selected(page, "Toolbar")).toBeVisible();
+  // The wheel over the held frame pans the canvas, and the page keeps its
+  // place. Welcome's page is as tall as its frame, so a long page takes its
+  // place in history first: the frame has no mount, so it stays held, and
+  // Back still returns to its own page.
+  await untilFrameLoads(frame, (iframe) =>
+    // The step runs in the page, so it names the example's workspace guide
+    // itself.
+    iframe.contentWindow!.location.replace(
+      "/static/mokly-generated/example/workspace-guide/index.html",
+    ),
+  );
+  const scrolled = () =>
+    frame.evaluate((iframe: HTMLIFrameElement) => ({
+      room:
+        iframe.contentDocument!.documentElement.scrollHeight -
+        iframe.contentDocument!.documentElement.clientHeight,
+      top: iframe.contentWindow!.scrollY,
+    }));
+  expect((await scrolled()).room).toBeGreaterThan(40);
+  const start = await sectionY(page);
+  const area = (await frame.boundingBox())!;
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+  await page.mouse.wheel(0, 40);
+  await expect.poll(() => sectionY(page)).toBe(start - 40);
+  expect((await scrolled()).top).toBe(0);
+  // Escape in the shell clears the selection, so the last check needs a
+  // new one.
+  await page.getByRole("tab", { name: "Inspect", exact: true }).focus();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("img", { name: /selected, /u })).toHaveCount(0);
   await untilFrameLoads(frame, (iframe) =>
     iframe.contentWindow!.history.back(),
   );

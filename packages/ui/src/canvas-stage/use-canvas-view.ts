@@ -1,9 +1,11 @@
 /**
  * The view of one canvas: the stage that its box measures, the section's
  * zoom and position, and the commands of its handle. A section opens fitted,
- * or in the view that the host keeps for it, and refits while it stays
- * fitted, when the stage changes size or the section's lengths change; after
- * the reader pans or zooms, the view stays until the next Fit.
+ * or in the view that the host keeps for it, and refits while Fit placed it,
+ * when the stage changes size or the section's lengths change; after the
+ * reader or the host moves it, the view stays until the next Fit. The view
+ * records who placed it, so a host's move does not carry to the next
+ * section as the reader's.
  */
 
 import {
@@ -32,9 +34,11 @@ import {
   stepZoom,
   zoomAbout,
   type CanvasExtent,
+  type CanvasMover,
   type CanvasRect,
   type CanvasView,
   type FitAlign,
+  viewPlacer,
 } from "./canvas-view.js";
 
 /** What the host can ask of the canvas, such as from its keys or a dock. */
@@ -42,10 +46,13 @@ export interface CanvasStageHandle {
   /** Refit the stage, as the pill's Fit and Shift+1 do. */
   fit(): void;
   /**
-   * Move the section by a distance in CSS pixels, as a drag does, such as
-   * for a wheel that a frame's document forwards.
+   * Move the section by a distance in CSS pixels, as the reader, such as for
+   * a wheel that a frame's document forwards, or as the host, such as to show
+   * a selection above a sheet. Without a mover, the reader moves. A host move
+   * does not carry to the next section, unless the reader had placed the
+   * view.
    */
-  panBy(dx: number, dy: number): void;
+  panBy(dx: number, dy: number, by?: CanvasMover): void;
   /** Run the command of a key, from `canvasKeyCommand`. */
   run(command: CanvasCommand): void;
   /** Zoom in one step about the stage's centre. */
@@ -93,7 +100,9 @@ function openedView(
   align: FitAlign,
 ): CanvasView {
   // A copy is a new view, so the host hears of it with the new section.
-  return kept && !kept.view.fitted && sameExtent(kept.extent, extent)
+  return kept &&
+    viewPlacer(kept.view) === "reader" &&
+    sameExtent(kept.extent, extent)
     ? { ...kept.view }
     : fitView(extent, stage, align);
 }
@@ -181,7 +190,8 @@ function commands(
     change((view, extent, stage) => stepZoom(view, extent, stage, "out"));
   return {
     fit,
-    panBy: (dx, dy) => change((view) => panView(view, dx, dy)),
+    panBy: (dx, dy, by = "reader") =>
+      change((view) => panView(view, dx, dy, by)),
     run: (command) => {
       if (command === "fit") fit();
       else if (command === "actual-size") zoomTo(1);

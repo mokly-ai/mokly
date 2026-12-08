@@ -1,0 +1,35 @@
+# The cross-origin fixture serves one site
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: a problem outside the scope that the check of finding 52 found.
+- **Location:**
+  - `packages/viewer/tests/standalone_fixture.ts:133-135`, where the fixture serves the host and the frames with two calls of `serveStaticFiles`.
+  - `tests/helpers/static_server.ts:90`, where each server listens on `127.0.0.1` with a free port.
+  - The specs that mount frames through `postMessageAdapter`, such as `tests/browser/frame_readiness.spec.ts` and the helpers `tests/browser/frame_adapter_fixture.ts` and `tests/browser/comparison_viewer_host.ts`.
+- **Reason:** The fixture predates the branch that found this, and that branch changed no cross-origin path.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Origin:** the scheme, the host, and the port of a URL. `http://127.0.0.1:4000` and `http://127.0.0.1:4001` are two origins.
+  - **Site:** the scheme and the registrable domain of a URL, without the port. Two ports of `127.0.0.1` are one site.
+  - **`postMessageAdapter`:** the frame adapter that talks to a frame of another origin through `postMessage`, as Mokly Cloud mounts every frame (`packages/app/src/viewer/published.web.tsx:52`).
+- **Background:**
+  - Mokly Cloud serves the viewer from one origin and the published pages from a separate sandbox origin, which is another site.
+  - The browser fixtures serve the host and the frames from `127.0.0.1` on two ports. So each `postMessage` spec runs across two origins of one site.
+  - A browser treats some rules by site, not by origin, such as the cookies that a frame sends, process isolation of a frame, and some storage partitioning.
+- **Problem:** No browser spec reaches a frame of another site, so a rule that differs between a cross-origin frame of the same site and one of another site has no test.
+- **Impact if no action:** A change that works across two ports of one site can fail for Mokly Cloud's sandbox origin, and the suite stays green.
+- **Root question:** How does a browser spec mount a frame of another site through `postMessageAdapter`?
+- **Options:**
+  - **A.** Serve the frames of the cross-origin fixture from a second host name that is another site, such as `localhost` beside `127.0.0.1`, and keep the specs. Effort: Small.
+  - **B.** Add one spec that runs the main frame checks against a frame of another site, and keep the fixture for the others. Effort: Medium.
+  - **C.** Keep the fixture, and rely on Mokly Cloud's own tests for the site case. Effort: Small.
+- **Left out:** A host name from a hosts file, because a CI runner cannot change it.
+- **Wider fix:** A. Every `postMessage` spec then runs across two sites, as in production.
+- **Previous examples:** None found.
+- **Related:**
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): another gap of the browser specs that the same review found. Neither answer depends on the other.
+- **Recommendation:** A. One host name change makes each existing spec match production.
+- **Action:** fix after merge, apply A, because the fixture predates the branch that found it, and the change touches every cross-origin spec.

@@ -25,7 +25,7 @@
       `packages/ui/src/frames-filter/frames-filter.tsx:171`.
     - `packages/ui/src/canvas-frame/canvas-frame.css:162`,
       `.mbk-canvas-frame-step-word`, drawn at
-      `packages/ui/src/canvas-frame/frame-label.tsx:123`.
+      `packages/ui/src/canvas-frame/frame-label.tsx:128`.
     - `packages/ui/src/inspect-panel/inspect-panel.css:189`,
       `.mbk-inspect-variant-changed-text`, drawn at
       `packages/ui/src/inspect-panel/inspect-head.tsx:128`.
@@ -119,7 +119,7 @@
     `examples/basic/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:518` says that the reset class is last in the class
+  - `packages/ui/README.md:547` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -185,7 +185,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:518` requires, and authors find it among the
+      `packages/ui/README.md:547` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,7 +209,7 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:518`.
+  `packages/ui/README.md:547`.
 - **Previous examples:**
   - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
     same visible label in a design view that misses the link stylesheet.

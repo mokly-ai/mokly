@@ -1,7 +1,7 @@
 /**
  * A use case that Changes lists, on the Changes tab catalogue: Tour, whose
  * second step, Check the details, shows the changed Details screen. The use
- * case reads Changed in its canvas section's head, in Inspect and in the
+ * case reads Changed in its canvas section's head, in its own head and in the
  * compact layout's entry bar. Its Changes tab holds the stepper, Compared and
  * one `Changed step:` line, with no compare modes, and the line's link opens
  * the step's screen on that screen's Changes tab.
