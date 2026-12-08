@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with the turn starter's GitHub token, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
@@ -32,10 +32,20 @@ database.
 ## GitHub Access
 
 The API keeps each member's GitHub user token, encrypted. The model gateway is
-the one place that refreshes a kept token, and it renews each kept token. In a
-turn, the runner's Git credential helper gets the turn starter's token from
-the gateway. So the agent commits and pushes with `git` and `gh`. Outside a
-turn, the sandbox has no GitHub access.
+the one place that refreshes a kept token, and it renews each kept token. The
+user token never enters a sandbox.
+
+In a turn, the runner's Git credential helper asks the API's own Git
+credential route for a token, with the turn token. The route serves in front
+of the gateway. It takes a fresh user token of the turn's starter from the
+gateway, and GitHub makes from it a token for the repository of the branch
+only. The API keeps that token, encrypted, for the rest of the turn. So the
+agent commits and pushes with `git` and `gh`. Outside a turn, the sandbox has
+no GitHub access.
+
+A revoke loop of the API revokes each GitHub token of a turn that ended or
+that a newer token replaced. Every API replica runs the route and the loop,
+and the replicas share the kept tokens in the database.
 
 When a member opens the pull request of an agent branch, the REST API asks the
 model gateway, which it serves, for a fresh user token of the member.

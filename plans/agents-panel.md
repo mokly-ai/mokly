@@ -4555,27 +4555,45 @@ GitHub cannot scope a token to one branch, so during the turn a copied
 token can push to each branch of the repository that the member can push
 to.
 
-- [ ] State 473 A and 474 C in the section "Agent Branches" of
+- [x] State 473 A and 474 C in the section "Agent Branches" of
       `docs/protocol/cloud/github-app-requests.md`, and in each other page
       that describes the Git credential route, with a status line that
       links this milestone. Say that work outside the repository of the
       branch, such as a private Git dependency from another repository,
       gets no token, and that branch protection of the default branch is
-      the guard against a push to it.
+      the guard against a push to it. No page got the status line, because
+      this branch also builds the behaviour (the calls from Milestone 45).
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
 - [ ] Test the three facts against a real GitHub App, with the client
       secret of a test App that Cal grants. If a refresh of the user token
       ends a scoped token, and a new scoped token at the next Git request
       does not cover it, ask Cal: option E of item 474, an installation
       token for each turn, reverses part of decision 180.
-- [ ] Give each turn a scoped token at its first Git request, keep it for
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+  - Not run on 2026-12-08: no test App secret is granted yet. The code
+    handles the lifetime and a refresh of the user token either way: the
+    route makes a new scoped token at the next Git request after a refresh,
+    or 1 minute before GitHub's `expires_at`. It does not handle a revoke
+    that ends the user token: GitHub then answers 404 to the next scoped
+    call, and the turn gets no token until the gateway refreshes the user
+    token near its expiry. If the spike finds that case, the route refreshes
+    the user token at that 404. If the revoke ends the whole grant, ask Cal
+    about option E.
+- [x] Give each turn a scoped token at its first Git request, keep it for
       the turn, and revoke it when the turn ends. A failed revoke is
       retried and logged, and the token then lives to its own expiry.
       Whether the Mokly login store or the Git route of agent-runner makes
       the token is a design call. A change in agent-runner needs its own
-      pull request there and a new pin.
-- [ ] Test that no sandbox receives a user token, that the Git credential
+      pull request there and a new pin. The API makes the token in a Git
+      credential route of its own, so agent-runner does not change.
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+- [x] Test that no sandbox receives a user token, that the Git credential
       route answers only the scoped token of a running turn, and that the
       end of a turn revokes it.
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+
+The briefs, the reports, the check logs, the test evidence and the spike
+procedure are in `.context/agents-panel/m45/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

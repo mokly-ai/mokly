@@ -58,6 +58,16 @@ the turn ID and the token digest, and needs no revocation and no end. A
 revocation sets its time once and only for a matching digest. An end sets its
 time once.
 
+The scoped token queries read a running turn by its unique token digest with
+its project and its kept token in one statement. The keep write locks the
+turn's row with `FOR UPDATE`. Of two writes that replace the same kept
+token, the first wins, and the other token goes in retired, as a token of a
+turn that no longer runs does. The
+revoke claim takes the oldest open tokens that are retired or whose turn has
+a revocation, an end or a passed expiry, skips rows that another transaction
+locks, and moves their next attempt to the end of the claim. Retire, close and
+delay change only open rows, and a close clears the sealed token.
+
 The GitHub grant queries keep one sealed grant for each member. A new grant
 deletes the member's older grant and inserts its row in the caller's
 transaction, and the identity's foreign key deletes the grant with the GitHub
@@ -251,6 +261,7 @@ and provider calls stay in the service.
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
+- [Scoped token queries](./src/scoped_tokens/queries.rs) implement `ScopedTokens`: the running turn read of [running_turn.sql](./src/scoped_tokens/running_turn.sql), the keep write under the turn's row lock in [keep.rs](./src/scoped_tokens/keep.rs), and the revoke claim of [claim.sql](./src/scoped_tokens/claim.sql); [rows.rs](./src/scoped_tokens/rows.rs) holds the row mapping. The [scoped token tests](./tests/scoped_tokens_tests.rs) check them against Postgres.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
 - [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest observation first, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
@@ -297,6 +308,7 @@ and provider calls stay in the service.
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)

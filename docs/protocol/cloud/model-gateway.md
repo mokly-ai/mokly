@@ -57,10 +57,17 @@ session, which would also work in later turns.
 
 - The login store also holds a GitHub login for each member's kept token, as
   [GitHub sign-in](./github-sign-in.md#web-flow) keeps it.
-- The gateway's Git route answers a turn with its starter's token, as the
+- A turn token names no GitHub login. So the gateway's Git route, which the
   agent-runner
   [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
-  say.
+  define, answers no token to a turn.
+- A turn's Git requests go to Mokly's own Git credential route. It answers
+  the GitHub token of the turn, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. Mokly makes that token from a fresh user token that it takes from the
+  gateway, as for
+  [Open pull request](./github-app-requests.md#open-pull-request). So the
+  gateway stays the one place that refreshes a kept token.
 - The login store names each kept token for renewal before its refresh token
   can expire.
 - When GitHub refuses to refresh a token, the gateway reports the refusal.
@@ -82,10 +89,11 @@ session, which would also work in later turns.
 - A turn token names the login of its turn. The gateway refuses each model
   request of a turn whose login was replaced or removed, so the turn ends at
   that request, as [Agent logins](./agent-logins.md#login-order) says.
-- When the turn's starter has a usable GitHub token, the turn token names it,
-  and the turn credential carries the gateway's Git credential route. So `git`
-  and `gh` get the GitHub token of the turn's starter while that turn runs,
-  as [GitHub App requests](./github-app-requests.md#agent-branches) says.
+- When Mokly holds a usable GitHub user token of the turn's starter, the turn
+  credential carries Mokly's Git credential route. So `git` and `gh` get the GitHub
+  token of the turn while that turn runs, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
 
 ## Services
 

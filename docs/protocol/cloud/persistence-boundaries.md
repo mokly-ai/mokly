@@ -78,6 +78,7 @@ name no user reads.
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
 | agent_hidden_tabs           | mkc-store-pg | agent session service in mkc-api                           |
 | agent_turns                 | mkc-store-pg | model gateway in mkc-api                                   |
+| agent_turn_github_tokens    | mkc-store-pg | Git credential route and revoke loop in mkc-api            |
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
@@ -99,7 +100,16 @@ digest of the token, never the token. It also keeps the times of the token's
 revocation and of the turn's end. The start of a turn writes its row, the
 model gateway writes the revocation, and the end of the turn writes the end.
 The gateway reads the row at each request, as
-[Model gateway](./model-gateway.md#turn-tokens) says.
+[Model gateway](./model-gateway.md#turn-tokens) says. The row also names the
+starter's GitHub grant when the starter has one. A replacement or a deletion
+of that grant clears the name.
+
+Each `agent_turn_github_tokens` row holds one GitHub token of a turn, as
+[GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+defines, sealed with the keys of agent logins. A turn keeps at most one token
+that no newer token replaced. A row is open until it closes as revoked, gone
+at GitHub, expired or abandoned. A closed row keeps no sealed token. Deleting
+a turn deletes its rows.
 
 Each member has at most one `github_user_tokens` row. The row holds the
 member's kept GitHub user token, its refresh token and its expiry, sealed with
