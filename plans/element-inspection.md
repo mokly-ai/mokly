@@ -875,7 +875,7 @@ rules.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:121-122` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:128-129` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
 - **Background:**
@@ -894,7 +894,7 @@ rules.
   - The calls as written, where a host highlight keeps its mode in Browse, because links inside it then stop following, against decision 8.
   - Every highlight keeps its mode in Browse, because links inside Highlight components then also stop following, against decision 8.
 - **Wider fix:** A. One rule for every highlight in Browse, the rule that element highlights already follow, also covers a future kind of highlight.
-- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:121-122`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
+- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:128-129`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
 - **Related:** Decision 20 adds the frame's Inspect state, and B adds another frame mode. Decision 18 sets the first mode, which decides how often C hides a host highlight.
 - **Recommendation:** A. It keeps decision 8's rule for Browse with no frame change, and it gives instance highlights the rule that element highlights already have.
 - **Action:** ask the user, because A changes the contract rule that a highlight limits hover and click to its components. B adds a frame mode at the public adapter, and C hides a host highlight.
@@ -3857,7 +3857,8 @@ and the orchestrator accepted them:
   and one `frame` error, as a rejected frame call does; that wait does not
   reject today. The restart calls the end outside its catch, so an exception
   of the host's `onPickEnd` stays the host's own and surfaces as an unhandled
-  rejection, as at the other asynchronous ends.
+  rejection. `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`
+  records how each end of the element pick delivers a host exception.
 - The clear ends the pick after the controller's clear published its state,
   so the pick's own cancel finds no claim and sends no second `off`. The clear
   stays handled when `onPickEnd` throws.
@@ -7102,6 +7103,16 @@ Evidence: `.context/element-inspection/m33/` holds the ledger `ledger.md`, the
 briefs under `prompts/`, the reports of the implementors and of the items
 check under `reports/`, and the logs, the 10-run counts, and the failure
 proofs under `logs/`.
+
+Review round 1 of 2026-12-08, of pull request #787 at `fb2744c98`: eight Low
+findings. Fixed: four tests of the restart rules, the plan's claim about the
+other pick ends, and five item and pointer corrections. Deferred to follow-up
+items: the click of an instance pick while it restores,
+`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`, which a
+status line of `docs/protocol/mokly-viewer-element-host-features.md` links,
+and the three end paths at another owner,
+`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`. The findings
+file is in the review folder of the branch under `.context/reviews/`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

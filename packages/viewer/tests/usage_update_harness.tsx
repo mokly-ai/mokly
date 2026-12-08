@@ -1,9 +1,11 @@
 /**
- * The production host bridge over one desktop frame of the home screen whose
- * usage the test replaces. The frame hook adopts each new usage through
- * `adoptUsage`, which calls the mount's `updateUsage` and keeps the page, as
- * a host's newer detail does. The frame reads the element map of its
- * document through the shell's read environment.
+ * The production host bridge over the Desktop frame of the home screen, and
+ * an optional Mobile frame, whose usage the test replaces. The frame hook
+ * adopts each new usage through `adoptUsage`, which calls the mount's
+ * `updateUsage` and keeps the page, as a host's newer detail does. A frame
+ * with an element map identity reads the element map of its document through
+ * the shell's read environment, so it can join an element pick. A Mobile
+ * frame without one stays outside every element pick.
  */
 
 import assert from "node:assert/strict";
@@ -30,7 +32,7 @@ import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
 import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 import { fixtureMap, screenPath, usage } from "./frame_element_host_fixture.js";
-import { atMapUrl } from "./frame_elements_fixture.js";
+import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
 
 /** The usage of the next revision: the same targets, a new prop value. */
@@ -44,8 +46,57 @@ export function readyUpdate(revision: number): CatalogueUsage {
   return next;
 }
 
-/** Render the bridge and the frame, which mounts `mounted`. */
-export async function usageUpdateHost(t: TestContext, mounted: MountedFrame) {
+/**
+ * A mount that records its frame calls in order: each runtime check, each
+ * instance mode, each element pick request, and each usage update. `check`
+ * answers the runtime check of each call, counted from 1, and `next` waits
+ * for the next record of one of the named calls.
+ */
+export function recordingMount(
+  check: (call: number) => Promise<void> = async () => {},
+) {
+  const calls: string[] = [];
+  const waiting: { calls: readonly string[]; resolve(): void }[] = [];
+  const record = (call: string) => {
+    calls.push(call);
+    for (const waiter of waiting.splice(0))
+      if (waiter.calls.includes(call)) waiter.resolve();
+      else waiting.push(waiter);
+  };
+  let checks = 0;
+  const mounted = elementMount(async () => {
+    record("check");
+    await check(++checks);
+  });
+  mounted.highlight = async (_keys, mode) => record(mode);
+  mounted.pickElements = async (active) => record(`pick:${active}`);
+  mounted.updateUsage = async () => record("update");
+  const next = (...names: string[]) =>
+    new Promise<void>((resolve) => waiting.push({ calls: names, resolve }));
+  return { calls, mounted, next, record };
+}
+
+/** The viewport of a frame of the harness. */
+type HarnessViewport = "desktop" | "mobile";
+
+/**
+ * The optional Mobile frame: its mount, and whether it has an element map
+ * identity, so that it can join an element pick.
+ */
+interface MobileFrame {
+  elementMap?: boolean;
+  mounted: MountedFrame;
+}
+
+/**
+ * Render the bridge and the Desktop frame, which mounts `mounted`, and the
+ * Mobile frame when `mobile` gives it.
+ */
+export async function usageUpdateHost(
+  t: TestContext,
+  mounted: MountedFrame,
+  { mobile }: { mobile?: MobileFrame } = {},
+) {
   // The shell unmounts before the DOM goes.
   let unmount = () => {};
   t.after(() => unmount());
@@ -53,26 +104,35 @@ export async function usageUpdateHost(t: TestContext, mounted: MountedFrame) {
   shownFrames(t);
   const model = shellModelFixture(indexFixture());
   const home = model.screens.find(({ path }) => path === screenPath);
-  const view = home?.views.find(
-    (candidate) =>
-      candidate.viewport === "desktop" && candidate.colorScheme === "light",
-  );
-  assert.ok(home && view);
-  const element: ElementRef = {
-    screenPath,
-    viewport: "desktop",
-    colorScheme: "light",
-    documentKey: view.documentKey,
-    element: 0,
-  };
+  const lightView = (viewport: HarnessViewport) =>
+    home?.views.find(
+      (candidate) =>
+        candidate.viewport === viewport && candidate.colorScheme === "light",
+    );
+  const view = lightView("desktop");
+  const mobileView = lightView("mobile");
+  assert.ok(home && view && mobileView);
+  const elementOf = (documentKey: string, viewport: HarnessViewport) =>
+    ({
+      screenPath,
+      viewport,
+      colorScheme: "light",
+      documentKey,
+      element: 0,
+    }) satisfies ElementRef;
+  // One identity for each frame, because a new one mounts the frame again.
   const identity = { kind: "document", documentKey: view.documentKey } as const;
+  const mobileIdentity = mobile?.elementMap
+    ? ({ kind: "document", documentKey: mobileView.documentKey } as const)
+    : undefined;
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
-  const events: { onEvent?: ((event: FrameEvent) => void) | undefined } = {};
+  const events = new Map<string, ((event: FrameEvent) => void) | undefined>();
   const adapter: FrameAdapter = {
-    async mount(_frame, options) {
-      events.onEvent = options.onEvent;
-      return mounted;
+    async mount(frame, options) {
+      const viewport = frame.dataset["workspaceFrame"]!;
+      events.set(viewport, options.onEvent);
+      return viewport === "mobile" && mobile ? mobile.mounted : mounted;
     },
   };
   const environment: ComparisonEnvironment = {
@@ -81,13 +141,18 @@ export async function usageUpdateHost(t: TestContext, mounted: MountedFrame) {
     fetch: async (input) => atMapUrl(String(input), fixtureMap),
   };
   const handle: RefObject<MoklyViewerHandle | null> = { current: null };
-  const controls: { setUsage?: (next: CatalogueUsage) => void } = {};
+  const controls: {
+    setUsage?: (viewport: HarnessViewport, next: CatalogueUsage) => void;
+  } = {};
 
   function Runtime() {
     const root = useRef<HTMLDivElement>(null);
     const stage = useRef<HTMLDivElement>(null);
-    const [shown, setShown] = useState<CatalogueUsage>(usage);
-    controls.setUsage = setShown;
+    const [shown, setShown] = useState<Record<HarnessViewport, CatalogueUsage>>(
+      { desktop: usage, mobile: usage },
+    );
+    controls.setUsage = (viewport, next) =>
+      setShown((current) => ({ ...current, [viewport]: next }));
     const callbacks = useRef<MoklyViewerProps>({
       baseUrl: ORIGIN,
       index: indexFixture(),
@@ -106,9 +171,18 @@ export async function usageUpdateHost(t: TestContext, mounted: MountedFrame) {
               elementMapIdentity={identity}
               entry={home!}
               onEvent={() => undefined}
-              usage={shown}
+              usage={shown.desktop}
               view={view!}
             />
+            {mobile ? (
+              <RegistryHarnessFrame
+                elementMapIdentity={mobileIdentity}
+                entry={home!}
+                onEvent={() => undefined}
+                usage={shown.mobile}
+                view={mobileView!}
+              />
+            ) : null}
           </div>
         </FrameStageContext>
         <ViewerHostBridge
@@ -133,24 +207,27 @@ export async function usageUpdateHost(t: TestContext, mounted: MountedFrame) {
   unmount = shell.unmount;
   await act(flush);
   return {
-    element,
+    /** Element 0 of the Desktop frame's document. */
+    element: elementOf(view.documentKey, "desktop"),
+    /** Element 0 of the Mobile frame's document. */
+    mobileElement: elementOf(mobileView.documentKey, "mobile"),
     errors,
     picks,
     handle: () => {
       assert.ok(handle.current);
       return handle.current;
     },
-    /** Deliver an event of the frame, as its page sends it. */
-    emit: (event: FrameEvent) => {
-      assert.ok(events.onEvent);
-      const receive = events.onEvent;
+    /** Deliver an event of a frame, as its page sends it. */
+    emit: (event: FrameEvent, viewport: HarnessViewport = "desktop") => {
+      const receive = events.get(viewport);
+      assert.ok(receive);
       act(() => receive(event));
     },
-    /** Give the frame new usage, as a host's newer detail does. */
-    update: (next: CatalogueUsage) => {
+    /** Give a frame new usage, as a host's newer detail does. */
+    update: (next: CatalogueUsage, viewport: HarnessViewport = "desktop") => {
       assert.ok(controls.setUsage);
       const setUsage = controls.setUsage;
-      act(() => setUsage(next));
+      act(() => setUsage(viewport, next));
     },
   };
 }

@@ -1,0 +1,34 @@
+# Viewer Node tests have no runner timeout
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request #787: a problem outside the scope that the check of finding 65 found.
+- **Location:** `scripts/verification/node-execution.mjs:10-19` (the arguments of the Node test run, with no `--test-timeout`), lines 40-43 (the failures that the gate's run reports) and lines 49-64 (the cancelled names of a targeted run). `scripts/verification/viewer-runner.mjs:54` (the viewer suite's call of `executeNodeTests`). `docs/protocol/ci-test-timing.md`, section "Hang Guards And Budgets". `docs/protocol/ci-workflow.md:155-158` (the job timeouts). `.github/workflows/ci.yml:174` (the 40-minute timeout of a viewer shard).
+- **Reason:** The run arguments were in the code before the branch that found the problem, and a new timeout is a new check, which needs the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Viewer suite:** the Node tests that `cargo xtask check --suite viewer` runs through `npm run test:viewer:prepared` and `scripts/verification/viewer-runner.mjs`: every Node test file under `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`, `packages/model/tests/`, and `packages/frame/tests/`.
+  - **Hang guard:** a limit that stops a test or a job that waits for ever. It is not a speed requirement.
+- **Background:**
+  - `docs/protocol/ci-test-timing.md`, section "Hang Guards And Budgets", says that a test-runner timeout is a hang guard for the whole test and allows at least three times the test's typical duration. It names the Rust limit of 300 seconds and the browser timeouts. It names no limit for the Node tests of the viewer suite, which the page covers.
+  - `executeNodeTests` runs `node --import tsx --test` with a concurrency, a reporter, name patterns, and the files, and with no `--test-timeout` (`node-execution.mjs:10-19`). The runner can already report a timeout: the gate's run lists it among the failures (lines 40-43), and a targeted run, `scripts/verification/viewer-selected-run.mjs:24`, sorts a `testTimeoutFailure` into its cancelled names (lines 49-64). Many Node test files under `tests/` set a `timeout` of their own, such as `tests/large_render.test.ts:34` with 300,000 ms and `tests/design_catalogue.test.ts:52` with 600,000 ms. No Node test file under `packages/viewer/tests/`, `packages/ui/tests/`, `packages/model/tests/`, or `packages/frame/tests/` sets one.
+  - So for every test without a `timeout` of its own, such as each test under `packages/viewer/tests/`, the CI job timeout is the only hang guard. A viewer shard has a 40-minute timeout (`docs/protocol/ci-workflow.md:155-158` and `.github/workflows/ci.yml:174`), and a local run has no limit.
+  - The check of finding 65 hit this case. The frame hook ignores a usage update of equal value, so a Node test that sends an equal update through `packages/viewer/tests/usage_update_harness.tsx` and waits for the restart of an element pick waits for ever. A scratch run of such a wait still waited after 75 seconds.
+- **Problem:** A Node test without a `timeout` of its own that waits for an event that never comes runs until the CI job timeout, 40 minutes, and locally it never ends. The job then fails with a timeout that names no test.
+- **Impact if no action:** A hang in one Node test holds its CI shard for 40 minutes and gives a failure without the test's name. A local run of the suite never ends.
+- **Root question:** What stops a viewer Node test that waits for ever, and names it, before the CI job timeout?
+- **Options:**
+  - **A.** Pass `--test-timeout` in `executeNodeTests`, with a value of at least three times the slowest Node test's typical duration, measured first, and state the limit and its reason in the section "Hang Guards And Budgets" of `docs/protocol/ci-test-timing.md`. A `timeout` that a test sets for itself, such as the 120,000 ms of `tests/static_cold_base_tiers.test.ts:119` or the 300,000 ms of `tests/large_render.test.ts:34`, overrides the runner default for that test, so those tests keep their limits. It adds a timeout, a new check that needs the user. Effort: Small.
+  - **B.** Give each wait of the viewer's Node harnesses its own bound, such as a wait for a restart in `usage_update_harness.tsx` that fails with a named error after a set time. It adds a timeout to each harness, which needs the user, and it misses waits outside the harnesses. Effort: Medium.
+  - **C.** State in `docs/protocol/ci-test-timing.md` that the CI job timeout is the hang guard of the viewer Node tests, as the page does for Rust doc tests, with the reason. No code changes, and the hang stays. Effort: Small.
+- **Left out:** A shorter CI job timeout: it still names no test and fails every shard that is merely slow. A silence guard in the xtask executor, which stops a suite command that prints nothing for a set time: option C of `plans/follow-ups/ci-timeout-duration-report.md` holds it, and it names no test either. Change nothing: the page then implies a runner limit that the Node tests lack.
+- **Wider fix:** A. One runner limit stops every Node test that waits for ever and names it, for every later test too.
+- **Previous examples:** The Rust test runner limit of 300 seconds, which `docs/protocol/ci-test-timing.md` records with its rejected options: the CI job timeout alone was rejected, because a stalled test held its job for up to two hours and a local run had no limit.
+- **Related:**
+  - `plans/follow-ups/ci-timeout-duration-report.md`: the same rule. It audits the job timeouts against the three-times rule of `docs/protocol/ci-test-timing.md`, and its option C adds a silence guard for hung tests. A runner limit here would let the viewer job guard stay generous. Neither answer depends on the other.
+  - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same hang. Its option B names the cause of an equal update at the call, and A here bounds the hang that such an update causes in a Node test. Neither answer depends on the other.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same harness. Its option D extends `packages/viewer/tests/usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
+- **Recommendation:** A. It applies the hang-guard rule that the timing page already states for Rust to the Node tests, with one argument.
+- **Action:** ask the user, because A adds a test-runner timeout, a new check that the rules reserve for the user.

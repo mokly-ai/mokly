@@ -1,0 +1,34 @@
+# Four follow-up items hold three text errors
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request #787: three problems outside the scope that the plans reviewer and the checks of findings 61 and 64 found.
+- **Location:** These items under `plans/follow-ups/`, in these slots:
+  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md`: the **Related** slot of each.
+  - `pick-end-callback-runs-inside-viewer-work.md:27`: the last part of the **Background** bullet on the evidence callback.
+  - `related-links-lack-return-entries.md`: **Location**, **Background**, **Problem**, option A, the effort on its first line, and **Action**.
+- **Reason:** Each error was in the items before the branch that found it, and the fix round of that branch applied only the findings of its own changes. That branch rewrote other parts of the two highlight items and of the pick-end item, and it did not touch `related-links-lack-return-entries.md`, whose counts need a new scan.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Related line:** the slot of a follow-up item that names each linked item and says what the link means. The `plans` skill asks that two linked items each name the other.
+  - **One-way link:** a **Related** entry whose target item does not name the item that holds the entry.
+- **Background:**
+  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md` both cite the clear of an element highlight in `packages/viewer/src/viewer/host_bridge.tsx:161-174`: the first item names `clearElementHighlight` at lines 161-167, and the second names `reportFrameError`, which calls it, through which a failed second read clears the highlight. Neither item names the other in its **Related** line, before or after that branch.
+  - The **Background** bullet at line 27 of `pick-end-callback-runs-inside-viewer-work.md` says that the evidence callback of `useViewerEvidenceRestoration` ends a pick inside the registry listener of a usage update, and it lists the end of a pick whose restore fails "in the catch at lines 147-154". That end runs later, in the `.catch` of the restore's promise (`packages/viewer/src/viewer/host_bridge_evidence.ts:147-154`), not inside the registry listener. A value that `onPickEnd` throws there becomes an unhandled rejection, not a viewer failure of the listener. The other two ends of that bullet do run inside the listener.
+  - `related-links-lack-return-entries.md` counts 136 one-way links in 99 items, from a scan on 2026-12-02, and grades its option A, a read of both items of each link, as Medium effort, "about 136 entries in 99 items". The check of finding 64 ran the item's own scan method at the base `798503991` of that branch, on 2026-12-08, and found 279 one-way links in 191 items.
+- **Problem:** Two items that share a clear path have no link, one bullet puts the end of a failed restore in the wrong place, and one item gives counts and an effort that a scan of its own method no longer supports.
+- **Impact if no action:** A fixer of either highlight item can miss the other. A fixer of the pick-end item can test the failed restore's end inside the registry listener, where it does not run. The user can plan the pairing work of the link item at half its size.
+- **Root question:** How do these four items give true facts and links again?
+- **Options:**
+  - **A.** Correct all three: add a **Related** entry to each highlight item that names the other, "the same clear path", with what it means for a fix. Rewrite the end of the bullet at line 27 so that the failed restore ends in the `.catch` of the restore's promise, where a thrown host value becomes an unhandled rejection. Run the scan of `related-links-lack-return-entries.md` again at the head of the fixing branch, and update its counts, its examples, the size of option A, and its effort, Large when the count stays near 279. Effort: Small.
+  - **B.** Correct the first two now, and leave the counts of `related-links-lack-return-entries.md` to the branch that works on it, with a sentence in that item that its counts date from 2026-12-02. Cost: the user still reads an effort that the scan does not support. Effort: Small.
+- **Left out:** Change nothing: each item keeps a false fact or a missing link. Fewer than three approaches are real, because each error is a plain text fix that a branch makes now or later.
+- **Wider fix:** None in this item. The class fixes wait for the user in `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`, whose options D and E find the items that a change makes stale. For one-way links, `related-links-lack-return-entries.md` holds Cal's answer of 2026-12-03 to change nothing in the shared skills.
+- **Previous examples:** [follow-up-text-errors-2026-12-07.md](./follow-up-text-errors-2026-12-07.md), [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md), and [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md) hold earlier sets of errors in follow-up items.
+- **Related:**
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class. Its options D and E are the class fix of the stale facts here. Neither item waits for the other.
+  - [related-links-lack-return-entries.md](./related-links-lack-return-entries.md): the same item. Option A here runs its scan again and updates its counts, its examples, the size of its option A, and its effort. Do it before that item's own fix, or in the same branch.
+- **Recommendation:** A. One pass corrects each fact with no answer needed, and the new counts give the user the real size of the link work.
+- **Action:** fix after merge, apply A, because the errors were in the items before the branch that found them, and their fix needs no decision.

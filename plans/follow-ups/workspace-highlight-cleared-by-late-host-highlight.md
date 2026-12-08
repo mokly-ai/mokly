@@ -1,0 +1,37 @@
+# A late host highlight turns Highlight components off
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request #787: a problem outside the scope that the check of finding 3 found.
+- **Location:** `packages/viewer/src/viewer/host_bridge_highlight.ts:61` (`previousClaim`), lines 85-91 (the wait for the geometry refresh), and lines 93-99 (the catch that calls `clearInspection()`). `packages/viewer/src/viewer/host_bridge.tsx:144-160` (`clearInspection`, with the clear `inspection.highlightInstances([])` at line 156). `packages/viewer/src/shell/frame_inspection_controller.ts:270-282` (`clearPresentation`). `packages/viewer/src/shell/workspace_inspection.tsx:136-147` (the switch's `toggle`, which takes the claim of kind `workspace` at line 143) and lines 161-173 (the effect that turns the switch off when its claim is no longer the active one).
+- **Reason:** The catch and its condition were in the code before the branch that found the problem, and that branch does not change them.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Inspection claim:** the one owner of the frames' highlight state in `ShellInspectionController` (`packages/viewer/src/shell/frame_inspection_controller.ts`). A pick, a host highlight, or Highlight components holds it, with the kind `pick`, `highlight`, or `workspace`. A new claim makes every earlier claim not current.
+  - **Highlight components:** the switch of the Frames filter that highlights every component, under the claim of kind `workspace`.
+- **Background:**
+  - The section "Selection, Events And Imperative Use" of `docs/protocol/mokly-viewer-selection.md` names Highlight components as another inspection owner of the frames. It also says that late asynchronous work is fenced, and that obsolete promises reject with `disposed` and cannot affect replacement presentation or events (`docs/protocol/mokly-viewer-selection.md:167-169`).
+  - `highlightInstances(refs)` of the viewer handle reads the active claim as `previousClaim` (`host_bridge_highlight.ts:61`), takes a claim of kind `highlight` through the controller, publishes its presentation, and then waits for a geometry refresh under its claim (lines 85-91).
+  - When the reader turns on Highlight components during that wait, the switch takes a claim of kind `workspace` (`workspace_inspection.tsx:143`). The host highlight's claim is then no longer current, so its wait rejects with `ObsoleteInspection`, whose code is `disposed`.
+  - The catch calls `clearInspection()` when `operation.current === request` and `!previousClaim || !inspection.current(previousClaim)` (`host_bridge_highlight.ts:93-99`). Highlight components does not raise the bridge's operation counter, so the first condition holds. The second holds whenever no claim was active before the call, or the earlier claim is gone.
+  - `clearInspection()` owns a presentation, so it calls `inspection.highlightInstances([])` (`host_bridge.tsx:156`). The controller's clear publishes a state with no active claim and sends `highlight([], "off")` to every frame (`frame_inspection_controller.ts:270-282`). That removes the claim of Highlight components.
+  - The switch's effect sees that its claim is no longer the active one, and it turns the switch off (`workspace_inspection.tsx:161-173`).
+  - The host's call rejects with `disposed`, which the bridge returns with no `onError` (`packages/viewer/src/host/failures.ts:24`).
+- **Problem:** When the reader turns on Highlight components while a host `highlightInstances` call waits for its geometry refresh, the late failure of that call clears the new owner's claim, and the switch turns itself off at once. The obsolete call then affects the replacement presentation, which the rule above forbids. The check of finding 3 read this in the code, and nobody ran it.
+- **Impact if no action:** The reader's switch turns off with no reason that they can see, and the frames lose the mode that Highlight components gave them. The reader must turn it on again.
+- **Root question:** How does a host highlight call that loses its claim to another owner end without clearing that owner's presentation?
+- **Options:**
+  - **A.** In the catch, call `clearInspection()` only when no other owner holds the claim: when the active claim is the call's own claim, or there is none. Add a Node test to `packages/viewer/tests/pick_claim_ends.test.tsx`, whose test at line 108 already turns on Highlight components beside the bridge: hold the geometry refresh of a `highlightInstances` call, turn on Highlight components, and assert that the switch stays on and the call rejects with `disposed`. Effort: Small.
+  - **B.** Make `clearInspection` clear only the claims that the bridge holds: release the bridge's own claim through the controller in place of `inspection.highlightInstances([])`, so no late clear of the bridge can remove another owner's claim. Add the test of A. Cost: `clearInspection` serves every end of a pick and a presentation, so each caller's case needs a check. Effort: Medium.
+  - **C.** Give each claim end a required cause in the inspection controller, so that a clear without its owner's cause changes nothing. It is option D of `plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`. Effort: Medium.
+- **Left out:** Raise the bridge's operation counter when Highlight components takes the claim: it couples the shell switch to the host bridge's fence. Change nothing: the switch keeps turning itself off.
+- **Wider fix:** B. Each late clear of the bridge then removes only its own claim, whatever path calls it.
+- **Previous examples:** The branch `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, commit `fb2744c98`, fixed the same class for a new host pick: a new pick activation raises the fence of the public operations, so that a late failure of an earlier highlight leaves the new pick alone (`packages/viewer/src/viewer/host_bridge_handle.ts:115-118`).
+- **Related:**
+  - `plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`: the same claim rule. Its option D gives each claim end a required cause, which is C here. Neither answer depends on the other.
+  - `plans/follow-ups/instance-call-rejections-lack-missing-instance.md`: the same catch. Its option A changes what the catch at `host_bridge_highlight.ts:93-99` reports, and A here changes when it clears. Neither answer depends on the other.
+  - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the same clear. `clearPresentation`, which removes the claim here, sends `off` to every frame, and option B there makes the controller the one owner of the frame modes. Neither answer depends on the other.
+- **Recommendation:** B. It is the wider fix, it is not blocked, and it stops every late clear of the bridge from removing another owner's claim, not only the clear of this catch. A is the smaller direct fix, if the check of each caller of `clearInspection` shows a risk.
+- **Action:** fix after merge, apply B, because the catch predates the branch that found it, and the bug needs a toggle in a short wait.
