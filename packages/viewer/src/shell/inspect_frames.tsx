@@ -1,5 +1,5 @@
 /**
- * The Frames section of Inspect: the count of the shown frames and the
+ * The Frames section of the Browse tab: the count of the shown frames and the
  * Frames filter. A screen's filter toggles Mobile, Desktop, Light and Dark,
  * a variant set's only its schemes, and a use case's chooses one viewport
  * and one scheme. A light-only entry's Dark toggle is disabled and reads

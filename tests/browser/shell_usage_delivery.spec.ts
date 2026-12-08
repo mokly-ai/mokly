@@ -15,6 +15,7 @@ import {
   openVariant,
   DOCUMENT_FRAME,
   openInspectFold,
+  openPanelTab,
 } from "./workspace_actions.js";
 
 /** Hold the first read of one entry detail; later reads continue. */
@@ -58,7 +59,10 @@ test("Usage shows Loading usage until the detail arrives, then the complete list
     )
     .click();
   await expect.poll(() => detail.held.length).toBe(1);
-  await expect(mainHeading(page, "Action")).toBeVisible();
+  // Inspect stays selected, so the Browse tab's title is mounted and hidden.
+  await expect(
+    mainHeading(page, "Action", { includeHidden: true }),
+  ).toHaveCount(1);
   const usage = await openInspectFold(page, "usage");
   await expect(usage).toHaveText("Loading usage…");
   await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
@@ -106,6 +110,7 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
   const sibling = await holdDetail(page, "example/components/action/disabled");
   await openVariant(page, "Disabled");
   await expect(mainHeading(page, "Action")).toBeVisible();
+  await openPanelTab(page, "Inspect");
   await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
   expect(sibling.reads()).toBe(0);
   expect(detail.reads()).toBe(1);

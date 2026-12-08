@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test as baseTest } from "./browser_test.js";
 import { ownExampleServerUrl } from "./example_servers.js";
-import { setFrames } from "./workspace_actions.js";
+import { openPanelTab, setFrames } from "./workspace_actions.js";
 
 /** The Canvas tag search's own page, not one of its saved states. */
 const TAG_SEARCH = /\/view\/design\/canvas\/search\/tags\/(?:\?|$)/;
@@ -26,6 +26,7 @@ export function registerDesignLibraryRuntime(
     await page.goto(`${running.url}/view/design/canvas/search/tags/`);
     // The Frames filter shows the Desktop Light frame alone.
     await setFrames(page, { desktop: true, mobile: false, dark: false });
+    await openPanelTab(page, "Inspect");
     const components = page.locator('[data-inspect-section="components"]');
     await components.locator(":scope > summary").click();
     await expect(components).toHaveAttribute("open", "");
@@ -37,12 +38,15 @@ export function registerDesignLibraryRuntime(
       name: "Highlight components",
       exact: true,
     });
+    // The switch stands in the Browse tab.
+    await openPanelTab(page, "Browse");
     await highlight.click();
     await expect(
       page.locator('.mbk-highlight-layer[data-highlight-viewport="desktop"]'),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
+    await openPanelTab(page, "Inspect");
     for (const summary of await panel.locator("details > summary").all()) {
       await summary.click();
       await expect(components).toHaveAttribute("open", "");

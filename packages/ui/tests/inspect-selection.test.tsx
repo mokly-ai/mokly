@@ -3,10 +3,19 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 
 import { CanvasSelection } from "../src/canvas-selection/canvas-selection.js";
-import { InspectSelection } from "../src/inspect-selection/inspect-selection.js";
+import {
+  InspectSelection,
+  type InspectSelectionState,
+} from "../src/inspect-selection/inspect-selection.js";
 import { SelectionPill } from "../src/selection-pill/selection-pill.js";
 
 test("with nothing selected the section says how to select", () => {
@@ -97,6 +106,41 @@ test("a selected frame shows its size, variant and scheme", () => {
       ["Scheme", "Light"],
     ],
   );
+});
+
+test("while element details load, a plain note stands directly below the head in each state", () => {
+  const states = {
+    none: { kind: "none" },
+    frame: {
+      kind: "frame",
+      scheme: "Light",
+      size: { width: 148, height: 86 },
+      variant: "Draft",
+    },
+    instance: {
+      kind: "instance",
+      component: { title: "Action" },
+      frame: "Mobile · Light",
+      props: [{ name: "label", value: '"View details"' }],
+    },
+  } as const satisfies Record<string, InspectSelectionState>;
+  for (const [name, selection] of Object.entries(states)) {
+    render(<InspectSelection elementDetailsLoading selection={selection} />);
+    const section = screen.getByRole("region", { name: "Selection" });
+    const note = within(section).getByText("Loading element details…");
+    assert.equal(note.tagName, "P", name);
+    // The section's head is its one heading, and the note follows it.
+    assert.equal(note.previousElementSibling?.tagName, "H3", name);
+    assert.equal(note.closest("[aria-live], [role=status]"), null, name);
+    cleanup();
+    render(<InspectSelection selection={selection} />);
+    assert.equal(
+      screen.queryByText("Loading element details…"),
+      null,
+      name + " without loading",
+    );
+    cleanup();
+  }
 });
 
 test("an instance's selection draws eight handles, its name and size, and its redline", () => {

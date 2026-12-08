@@ -1,14 +1,15 @@
 /**
- * The right panel of a screen's or a component's workspace. Inspect holds
- * the entry's head, its variants, the Frames filter, the canvas selection,
- * Props, Usage and Components. The entry has Changes while the Changes
+ * The right panel of a screen's or a component's workspace. The Browse tab
+ * holds the entry's head, its variants, and the Frames filter, and Inspect
+ * the canvas selection, Props, Usage and Components; a removed screen's
+ * previous version has no Inspect. The entry has Changes while the Changes
  * filter lists it or its workspace offers its compare modes, as a variant set
  * does while a shown row compares, in a catalogue with comparison data; the
  * tab holds the stepper, the host's slot, the Compared rail, the compare
  * modes and the comparison details, which list each compared frame's
  * outcome and leave the branch point to the rail. An entry
- * without Changes keeps its comparison details in Inspect, after the head,
- * with the branch-point sentence.
+ * without Changes keeps its comparison details in the Browse tab, after the
+ * head, with the branch-point sentence.
  */
 
 import type { ReactNode } from "react";
@@ -40,10 +41,11 @@ import { EntryRightPanel, shownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
 import type { ChangedView } from "./view_marks.js";
 import type { EntryStatus } from "./view_status.js";
+import { WorkspaceBrowse } from "./workspace_browse.js";
 import type { WorkspaceComparison } from "./workspace_comparison.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { WorkspaceEvidence } from "./workspace_evidence.js";
-import { WorkspaceInspect } from "./workspace_inspect.js";
+import { WorkspaceInspect, workspaceInspectable } from "./workspace_inspect.js";
 import { WorkspaceInstances } from "./workspace_instances.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
 import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
@@ -136,7 +138,11 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
     compare: input.compare,
     eligible: input.eligible,
     removedScreen: input.removedScreen,
-    selected: shownPanelTab(store.state.panelTab, input.changes) === "changes",
+    selected:
+      shownPanelTab(store.state.panelTab, {
+        changes: input.changes,
+        inspect: workspaceInspectable(data),
+      }) === "changes",
     status: input.status,
   });
   const component = data.entry.kind === "component";
@@ -147,40 +153,9 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const composed = Boolean(view?.usage?.instances.length);
   return (
     <EntryRightPanel
-      changes={
-        input.changes ? (
-          <ChangesTab
-            // The gate that offers every compare mode also names both
-            // versions on the rail, so a set's added row shows them while
-            // another shown row compares.
-            compares={input.eligible}
-            details={<Evidence changes input={input} />}
-            modes={modes}
-            path={input.routed.path}
-            status={input.status}
-          />
-        ) : undefined
-      }
-      inspect={
-        <WorkspaceInspect
+      browse={
+        <WorkspaceBrowse
           model={{
-            ...(component && !composed
-              ? {}
-              : {
-                  components: {
-                    body: (
-                      <WorkspaceInstances
-                        data={data}
-                        onFocus={input.instances.focus}
-                        onSelect={input.instances.select}
-                        selectedKey={input.instances.selectedKey}
-                        view={view}
-                      />
-                    ),
-                    count: roots || undefined,
-                    title: component ? "Nested components" : "Components",
-                  },
-                }),
             evidence: input.changes ? undefined : (
               <Evidence changes={false} input={input} />
             ),
@@ -200,29 +175,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             ),
             highlight: input.highlight,
             onFrames: input.onFrames,
-            props: {
-              body: (
-                <WorkspacePropsSection
-                  choose={input.set !== undefined && input.target === undefined}
-                  controls={input.controls}
-                  data={data}
-                  delivery={input.delivery}
-                  focus={input.propsFocus}
-                  target={input.target}
-                  unavailable={!component && view?.usage === undefined}
-                />
-              ),
-              count: propsFieldCount(input.target),
-            },
-            // A removed variant of a set keeps its saved props and its own
-            // lists; a removed screen's previous version has neither.
-            removed: data.removed === true && !component,
-            reveal: input.reveal,
-            selection: input.selection,
-            usage: {
-              body: <WorkspaceUsage data={data} delivery={input.delivery} />,
-              count: usageCount(input),
-            },
             variants: input.set
               ? setVariants(
                   input.catalogue,
@@ -234,6 +186,68 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
               : screenVariants(input.catalogue, input.routed, input.marks),
           }}
         />
+      }
+      changes={
+        input.changes ? (
+          <ChangesTab
+            // The gate that offers every compare mode also names both
+            // versions on the rail, so a set's added row shows them while
+            // another shown row compares.
+            compares={input.eligible}
+            details={<Evidence changes input={input} />}
+            modes={modes}
+            path={input.routed.path}
+            status={input.status}
+          />
+        ) : undefined
+      }
+      inspect={
+        workspaceInspectable(data) ? (
+          <WorkspaceInspect
+            model={{
+              ...(component && !composed
+                ? {}
+                : {
+                    components: {
+                      body: (
+                        <WorkspaceInstances
+                          data={data}
+                          onFocus={input.instances.focus}
+                          onSelect={input.instances.select}
+                          selectedKey={input.instances.selectedKey}
+                          view={view}
+                        />
+                      ),
+                      count: roots || undefined,
+                      title: component ? "Nested components" : "Components",
+                    },
+                  }),
+              frame: input.instances.frame,
+              props: {
+                body: (
+                  <WorkspacePropsSection
+                    choose={
+                      input.set !== undefined && input.target === undefined
+                    }
+                    controls={input.controls}
+                    data={data}
+                    delivery={input.delivery}
+                    focus={input.propsFocus}
+                    target={input.target}
+                    unavailable={!component && view?.usage === undefined}
+                  />
+                ),
+                count: propsFieldCount(input.target),
+              },
+              reveal: input.reveal,
+              selection: input.selection,
+              usage: {
+                body: <WorkspaceUsage data={data} delivery={input.delivery} />,
+                count: usageCount(input),
+              },
+            }}
+          />
+        ) : undefined
       }
       settled={input.settled}
     />

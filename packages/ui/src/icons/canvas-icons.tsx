@@ -2,16 +2,17 @@
 // kinds of frame that a frame's label starts with, the zoom pill's controls,
 // the controls of the compact layout: the dock, a sheet's close control,
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
-// Swipe's divider, and the parts of Inspect: the Frames filter's toggles and
-// switch, the chip of a selected frame, and the arrow of a link that leaves
-// the catalogue. They stroke at 1.5 units in `currentColor`, as the Canvas
-// design library draws them, and the icons entry exports them.
+// Swipe's divider, and the parts of the right panel: the Frames filter's
+// toggles and switch, the chip of a selected frame, and the arrow of a link
+// that leaves the catalogue. They stroke at 1.5 units in `currentColor`, as
+// the Canvas design library draws them, and the icons entry exports them.
 
 import type { ReactNode } from "react";
 
 /** The canvas glyphs: a frame's kind, and the canvas's controls. */
 export type CanvasIconName =
   | "branch"
+  | "browse"
   | "changes"
   | "chevron"
   | "close"
@@ -39,6 +40,13 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <circle cx={4.5} cy={12.4} r={1.6} />
       <circle cx={11.5} cy={5.4} r={1.6} />
       <path d="M4.5 5.2v5.6M11.5 7c0 2.6-2.4 3.3-5.6 4" />
+    </>
+  ),
+  // An open eye: the canvas shows the page as a reader uses it.
+  browse: () => (
+    <>
+      <path d="M1.8 8c1.5-2.9 3.7-4.4 6.2-4.4s4.7 1.5 6.2 4.4c-1.5 2.9-3.7 4.4-6.2 4.4S3.3 10.9 1.8 8z" />
+      <circle cx={8} cy={8} r={2.1} />
     </>
   ),
   changes: () => (

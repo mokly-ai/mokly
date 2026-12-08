@@ -41,7 +41,7 @@ test("an address the pinned viewer cannot take is corrected before the package m
       catalogue.getByRole("link", { name: /^Notice( Changed)?$/ }),
     ).toHaveAttribute("aria-current", "page");
     // The catalogue lists no variants, so Draft has no row of its own, and
-    // Inspect's Variants list does not mark it as the current page.
+    // the Browse tab's Variants list does not mark it as the current page.
     await expect(
       catalogue.getByRole("link", { name: /^Draft( Changed)?$/ }),
     ).toHaveCount(0);

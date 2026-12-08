@@ -95,7 +95,7 @@ test("Viewer resolves a light fallback before status, marks and eligibility", as
   await expectNoCompareModes(root);
   // The Desktop toggle hides the changed view and carries the mark; the
   // light-only screen's Dark toggle reads Light only and marks nothing.
-  await openPanelTab(root, "Inspect");
+  await openPanelTab(root, "Browse");
   await expect(root.locator('[data-view-changed="scheme"]')).toBeHidden();
   await expect(root.locator('[data-view-changed="viewport"]')).toBeVisible();
   await expect(

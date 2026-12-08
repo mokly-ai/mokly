@@ -73,7 +73,7 @@ test("Inspect shows the current frames while Overlay stays chosen, and a return 
   await showMode(page, "Overlay", 8);
   await expect.poll(documents).toBe(8);
 
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   await expect(comparisonFrames(page)).toHaveCount(0);
   for (const label of [
     "Desktop · Light",

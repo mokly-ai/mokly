@@ -136,7 +136,7 @@ test("a narrow breadcrumb reveal opens the catalogue's sheet at the folder", asy
   // The Path row stands in the right panel, which the dock opens as a sheet.
   await page
     .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Inspect" })
+    .getByRole("button", { name: "Browse" })
     .click();
   await pathRow(page).getByRole("button", { name: "tools" }).click();
   await expect(page.getByRole("region", { name: "Panel" })).toBeHidden();

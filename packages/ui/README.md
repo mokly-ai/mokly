@@ -212,13 +212,13 @@ stays mounted. The host supplies each text that it derives from the catalogue,
 and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
-`PanelTabs` draws the strip of the right panel's tabs, Inspect and Changes,
-as a tab list. The host holds the selected tab and receives each choice
+`PanelTabs` draws the strip of the right panel's tabs, Browse, Inspect, and
+Changes, as a tab list. The host holds the selected tab and receives each choice
 through `onSelect`. The arrow keys, Home, and End move between the tabs and
 select them, and `tabId` and `panelId` give the ids that join each tab to
 its `PanelTabBody`. A hidden body stays mounted, so its folded sections and
-fields keep their state. `InspectPanel` holds Inspect's sections in their
-order. `InspectSection` draws one section with its head and an optional
+fields keep their state. `InspectPanel` holds the sections of the Browse tab
+or of Inspect in their order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
 and its description above the rows that the host gives, `InspectRationale`
@@ -234,7 +234,9 @@ hides a changed view, whose wording the toggle names through
 description takes the id `descriptionId`. `InspectSelection` draws the
 Selection section for nothing, an instance, or a frame, and `BoxModel` the
 box model as one image whose accessible name gives the same numbers in
-words.
+words. With `elementDetailsLoading`, the section draws the plain note
+`Loading element details…` directly below its head in each of its states,
+so above the hint with nothing selected.
 
 `CanvasSelection` draws the selection on a frame: a signal outline with
 square handles and a size tag below its middle. A selected instance has eight
@@ -277,7 +279,9 @@ pill's room. The canvas measures an invisible box of that size, so a change
 of an inset refits like a resize. The canvas takes the drags, wheels, and
 pinches around the frames, Safari's `gesturestart`, `gesturechange` and
 `gestureend` included, and cancels the page's own zoom for each gesture; a
-frame's document keeps its own. Below the layout breakpoint the canvas has no
+frame's document keeps its own. Over a `held` frame's box, the wheel pans and
+a pinch zooms the canvas, and a press, a drag, or a swipe that starts there
+moves nothing. Below the layout breakpoint the canvas has no
 zoom pill and no pill room, and a section with `compact` draws no box and no
 head, leaves only its frames' labels' room, and Fit stands it at the stage's
 top. `onEmptyClick` hears of each click on the empty canvas, away from the
@@ -295,7 +299,7 @@ catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
 the body and stays while the body scrolls. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
-panel's current tab, Inspect or Changes, and Fit, each from its callback, and gives Catalogue and the tab to the host's
+panel's current tab, Browse with an open eye, Inspect, or Changes, and Fit, each from its callback, and gives Catalogue and the tab to the host's
 refs. `EntryBar` draws the compact layout's entry bar: the title tag, the
 `Component` kind tag, the status slot, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
@@ -325,7 +329,10 @@ which makes its name a link with a chevron and an accessible name of the
 host's, and a `description`, which reads muted below the label. Its label
 keeps room around the link for the focus glow. `lightOnly` adds `Light only`
 after the name. `focusVisible` draws the focus glow on the frame's box while
-the host reports keyboard focus inside the frame's document. `place` replaces the document with what stands in the frame's
+the host reports keyboard focus inside the frame's document. `held` marks a
+frame whose page takes no input, such as while the host waits for its
+document to apply a state; the host keeps the document itself from input,
+such as with `PreviewIframe`'s `inert`. `place` replaces the document with what stands in the frame's
 place: the place keeps the frame's size and label, draws a dashed outline and
 no surface, ring, shadow or size tag, and holds its content unscaled.
 `CanvasMissingView` puts the note of `PreviewNotCaptured` there for a view
@@ -347,7 +354,10 @@ The failed line shows Try again when the host passes `retry`: a callback, or
 an address in a static depiction. `PreviewIframe` is the `<iframe>` element
 itself, always sandboxed without scripts. The host passes the frame's `ref`,
 its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
-it loads and reads the frame's document; no component reads it.
+it loads and reads the frame's document; no component reads it. With
+`inert`, no press, click, hover, key, wheel, swipe, or move of focus by the
+reader reaches the document, and the pointer's input over the frame reaches
+what lies under it.
 
 `StageLoading`, `StageFailure`, and `PreviewNotCaptured` draw the states of a
 preview that has not arrived. `EmptyState` draws the quiet state of a
@@ -386,7 +396,7 @@ and takes the host's `MarkerLayer` and label layer. The shown preview is a
 workspace's preview, or the routed canvas that holds a use case's section or
 a document's reading frame. `WorkspaceLayout` lays out
 a workspace's preview on the canvas with its `entryBar` and the right `panel`
-that holds its tabs, Inspect and Changes.
+that holds its tabs, Browse, Inspect, and Changes.
 `RootState` takes a root's place while its catalogue loads, cannot be loaded, or needs a
 compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
@@ -633,8 +643,8 @@ override the desktop layout rules.
   `PanelTabs` and `PanelTabBody`: the right panel's tab list with its keys,
   or the pictures of its tabs in a static depiction, and the body of one tab
 - [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
-  — `InspectPanel`, `InspectSection`, and `InspectFold`: Inspect's sections
-  and its folded sections with their counts
+  — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
+  Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
   — `InspectHead`, `InspectRationale`, and `InspectVariants`: the head with
   the title, the tag, and the status, the rationale, and the variants
@@ -838,7 +848,7 @@ override the desktop layout rules.
   [Shell canvas frames](../../docs/protocol/mokly-shell-device-chrome.md), the
   Canvas stage, its frames, pan, zoom and Fit, and the compact layout
 - [Component inspector design](../../docs/protocol/mokly-component-inspector-design.md),
-  the right panel with Inspect and Changes,
+  the right panel with Browse, Inspect, and Changes,
   [Changes screen controls](../../docs/protocol/mokly-changes-controls.md#changes-tab),
   the parts of the Changes tab,
   [Canvas selection](../../docs/protocol/mokly-viewer-selection-canvas.md),

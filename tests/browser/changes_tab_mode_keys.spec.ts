@@ -84,7 +84,7 @@ test("a key pressed while Inspect is selected selects no mode", async ({
   await openChanges(page, comparisonPaths.changed);
   await page.keyboard.press("2");
   await expectShownMode(page, "Side by side");
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   await page.keyboard.press("3");
   await passRenderingUpdates(page);
   await openPanelTab(page, "Changes");

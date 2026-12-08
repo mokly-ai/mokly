@@ -31,7 +31,11 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
-import { openInspectFold, zoomToTags } from "./workspace_actions.js";
+import {
+  openInspectFold,
+  openPanelTab,
+  zoomToTags,
+} from "./workspace_actions.js";
 
 const test = additionsCopyTest(
   "browser-react-evidence",
@@ -103,7 +107,8 @@ test("screen inspection records real nested, repeated and hidden instances witho
   await expect(await openInspectFold(page, "components")).toContainText(
     "5 instances",
   );
-  // The switch stands in Inspect's Frames filter.
+  // The switch stands in the Browse tab's Frames filter.
+  await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {
     name: "Highlight components",
     exact: true,
@@ -139,8 +144,10 @@ test("screen inspection records real nested, repeated and hidden instances witho
   await chooseFilter(page, "changed");
   await expect(navRow(page, paths.home)).toBeHidden();
   await expect(navRow(page, paths.button)).toBeVisible();
-  // The selection's chip opens the instance's component.
+  // The selection's chip, in Inspect, opens the instance's component.
+  await openPanelTab(page, "Inspect");
   await selection.getByRole("link", { name: "Button", exact: true }).click();
+  await openPanelTab(page, "Browse");
   await expect(
     page.getByRole("heading", { name: "Button", exact: true }),
   ).toBeVisible();

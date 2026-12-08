@@ -6,9 +6,11 @@
  * component frame measures its document's content once after each load, and
  * its workspace then gives it the size that the content needs. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
- * What lies over the frame, such as the canvas selection, comes from the
- * workspace, and a variant set's frame names itself in a button that selects
- * it.
+ * While Inspect keeps the frame's page from input, until its mount applies
+ * the Inspect state, the document takes no input and the frame's box moves
+ * nothing alone. What lies over the frame, such as the canvas selection,
+ * comes from the workspace, and a variant set's frame names itself in a
+ * button that selects it.
  */
 
 import { useContext, type ReactNode } from "react";
@@ -22,9 +24,9 @@ import {
   type CanvasFrameSize,
 } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
+import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
-import { focusThen } from "./retry_focus.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
 
@@ -106,17 +108,19 @@ export function CanvasLiveFrame({
     view: plan.view,
     viewport,
   });
+  const retry = useHeldFrameRetry(frame);
   return (
     <CanvasFrame
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
       focusVisible={input.focusVisible}
       height={size.height}
+      held={frame.held}
       kind={plan.kind}
       label={plan.label}
       onSelect={onSelect}
       marks={overlay}
-      retry={{ onClick: focusThen(frame.frameRef, frame.retry) }}
+      retry={{ onClick: retry }}
       scheme={scheme}
       selected={plan.selected}
       width={size.width}
@@ -131,6 +135,7 @@ export function CanvasLiveFrame({
             "data-workspace-color-scheme": scheme,
             "data-workspace-variant": plan.variantPath,
           }}
+          inert={frame.held}
           key={frame.generation}
           ref={frame.frameRef}
           src={frame.initialSource}

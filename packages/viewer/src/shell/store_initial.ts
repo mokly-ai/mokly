@@ -58,7 +58,10 @@ export function createInitialShellState(
     navigationMaximum: initial?.navigationMaximum ?? 480,
     navigationWidth: initial?.navigationWidth,
     navScroll: 0,
-    panelTab: "inspect",
+    panelShown: undefined,
+    // A full page load opens the Browse tab, and Inspect when its route
+    // names an instance, which Inspect shows in Selection.
+    panelTab: route.instance ? "inspect" : "browse",
     query: "",
     revealedFolder: undefined,
     route,

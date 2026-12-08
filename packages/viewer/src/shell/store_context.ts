@@ -54,6 +54,8 @@ export interface ShellStore {
   toggleFrame(name: FramesToggleName, checked: boolean): void;
   /** Select a tab of the right panel. */
   setPanelTab(tab: PanelTab): void;
+  /** Record the tab that the right panel shows, or none once it unmounts. */
+  showPanelTab(tab: PanelTab | undefined): void;
   /** Open a sheet of the compact layout, which closes the other, or close it. */
   setSheet(sheet: ShellSheet | undefined): void;
   setSheetExpanded(expanded: boolean): void;

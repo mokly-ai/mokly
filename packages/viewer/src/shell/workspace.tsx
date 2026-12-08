@@ -1,8 +1,8 @@
 /**
  * One bounded component/screen workspace: the canvas with its frames, and
- * the right panel with Inspect and Changes. The compact layout's entry bar
- * names the entry over the canvas and picks its one frame, and the pill
- * above the dock names the canvas selection.
+ * the right panel with Browse, Inspect, and Changes. The compact layout's
+ * entry bar names the entry over the canvas and picks its one frame, and the
+ * pill above the dock names the canvas selection.
  */
 
 import { useMemo, useRef } from "react";
@@ -36,6 +36,7 @@ import { useWorkspaceComparison } from "./workspace_comparison.js";
 import { useActiveWorkspace } from "./workspace_context.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { workspaceEvidenceEntry } from "./workspace_entry.js";
+import { workspaceInspectable } from "./workspace_inspect.js";
 import { useWorkspaceInspection } from "./workspace_inspection.js";
 import { WorkspacePanel } from "./workspace_panel.js";
 import { useWorkspacePicks } from "./workspace_picks.js";
@@ -95,7 +96,10 @@ export function ComponentWorkspace({
   });
   const changes =
     store.context.changedEntries?.includes(entry.path) === true || offered;
-  const tab = shownPanelTab(store.state.panelTab, changes);
+  const tab = shownPanelTab(store.state.panelTab, {
+    changes,
+    inspect: workspaceInspectable(data),
+  });
   inspecting.current = tab === "inspect" && !data.removed;
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
@@ -111,7 +115,7 @@ export function ComponentWorkspace({
     ...(data.component ? { owner: data.component.path } : {}),
   });
   // The canvas shows the chosen compare mode only while Changes is the
-  // selected tab, so Inspect, its highlight and its Props see the current
+  // selected tab, so Browse, Inspect, the highlight and Props see the current
   // frames, and the mode and the loaded comparison stay for Changes.
   const comparing = tab === "changes" && comparison.mode !== "current";
   const picked = picks.state;

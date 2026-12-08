@@ -29,7 +29,7 @@ test.describe("in the canvas layout", () => {
     ).toBeVisible();
     await expect(
       page
-        .getByRole("tabpanel", { name: "Inspect" })
+        .getByRole("tabpanel", { name: "Browse" })
         .getByRole("region", { name: "Details" })
         .getByText("Changed", { exact: true }),
     ).toBeVisible();

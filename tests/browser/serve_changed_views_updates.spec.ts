@@ -42,7 +42,7 @@ async function shownMarks(
   page: Page,
   axis: "scheme" | "viewport",
 ): Promise<Locator> {
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   return page
     .locator(`[data-view-changed="${axis}"]`)
     .filter({ visible: true });
@@ -66,7 +66,7 @@ async function expectShownStatus(
   await expect(page.locator("[data-workspace-status]")).toHaveText(status);
   // Show the panel, which the compact layout holds in a sheet, so a check
   // that its band is absent reads the panel's tabs.
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   if (!comparison) return expectNoCompareModes(page);
   await openPanelTab(page, "Changes");
   await expect(

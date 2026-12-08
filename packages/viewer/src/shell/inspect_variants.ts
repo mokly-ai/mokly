@@ -1,5 +1,5 @@
 /**
- * The rows of Inspect's Variants list: the entry itself first, then its
+ * The rows of the Browse tab's Variants list: the entry itself first, then its
  * saved variants. A screen's variant is a link that opens it, and the shown
  * one is checked. In a variant set, a saved variant's row is a link too: its
  * own page opens the set with that variant's frame selected. The set's own

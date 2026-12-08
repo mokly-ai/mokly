@@ -14,6 +14,7 @@ import {
   chooseScheme,
   NARROW_WINDOW,
   openInspectFold,
+  openPanelTab,
 } from "./workspace_actions.js";
 
 const ACTION = "/view/example/components/action/";
@@ -66,6 +67,8 @@ test("desktop: the example's React action renders live edits and lists its Usage
   ).toHaveCSS("border-radius", "12px");
   const nested = await openInspectFold(page, "components");
   await expect(nested.locator("[data-instance-key]")).toHaveCount(2);
+  // The switch stands in the Browse tab.
+  await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {
     name: "Highlight components",
     exact: true,
@@ -121,6 +124,7 @@ test("Inspect folds Props and Usage, and only a composed component lists its nes
 }) => {
   // A leaf component folds Props and Usage, and has no Components section.
   await page.goto(ACTION);
+  await openPanelTab(page, "Inspect");
   const folds = page.locator(".mbk-inspect-fold > summary");
   await expect(folds).toHaveText([/^Props\b/u, /^Usage\b/u]);
   await expect(page.locator('[data-inspect-section="components"]')).toHaveCount(

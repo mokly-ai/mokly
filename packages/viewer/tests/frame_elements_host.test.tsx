@@ -105,6 +105,8 @@ for (const [name, listener] of listenerCases) {
 
     const view = render(viewer("mobile", transports[0]!));
     try {
+      // Inspect reads the element maps of its shown frames.
+      fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
       await act(flush);
       assert.deepEqual(reads, [[address("mobile")], []]);
       assert.equal(checkCalls.length, 1);
@@ -148,6 +150,8 @@ test("an embedded viewer without a transport reads element maps without credenti
   });
   const view = render(viewer("mobile"));
   try {
+    // Inspect reads the element maps of its shown frames.
+    fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
     await act(flush);
     assert.deepEqual(
       fetches

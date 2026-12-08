@@ -94,6 +94,18 @@ function onControl(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Whether a press lands on the box of a frame whose page takes no input,
+ * which `CanvasFrame` marks while it is `held`.
+ */
+function onHeldFrame(target: EventTarget | null): boolean {
+  return (
+    target !== null &&
+    "closest" in target &&
+    (target as Element).closest("[data-canvas-held]") !== null
+  );
+}
+
 /** Whether a click lands on the empty canvas: on no frame and no control. */
 function onEmptyCanvas(target: EventTarget | null): boolean {
   return (
@@ -205,6 +217,7 @@ export function CanvasStage({
     const element = canvas.current;
     if (!element || !holds) return;
     return bindCanvasGestures(element, () => ({
+      holds: onHeldFrame,
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),

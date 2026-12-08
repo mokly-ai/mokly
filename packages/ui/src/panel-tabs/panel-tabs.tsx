@@ -12,7 +12,7 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 /** A tab of the right panel. */
-export type PanelTab = "changes" | "inspect";
+export type PanelTab = "browse" | "changes" | "inspect";
 
 /** One tab of the strip: its name and its label. */
 export interface PanelTabItem {

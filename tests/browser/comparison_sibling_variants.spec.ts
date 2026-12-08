@@ -40,11 +40,11 @@ function highlightSwitch(page: Page): Locator {
 }
 
 /**
- * Open a sibling variant through its row in Inspect's Variants list, because
+ * Open a sibling variant through its row in the Browse tab's Variants list, because
  * the catalogue lists no variants.
  */
 async function openSibling(page: Page, path: string): Promise<void> {
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   const row = inspectVariant(page, path);
   await revealInPanel(page, row);
   await row.click();

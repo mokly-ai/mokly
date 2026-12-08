@@ -43,9 +43,16 @@ export interface ShellState {
   navigationWidth: number | undefined;
   /**
    * The right panel's selected tab, which survives in-shell navigation to an
-   * entry that has it.
+   * entry that has it. A route that names an instance selects Inspect, and
+   * an honoured comparison intent selects Changes.
    */
   panelTab: PanelTab;
+  /**
+   * The tab that the mounted right panel shows, which the dock names: the
+   * selected tab where the entry has it, and Browse otherwise. It is unset
+   * while no right panel shows.
+   */
+  panelShown: PanelTab | undefined;
   query: string;
   /**
    * The folder disclosure a breadcrumb last revealed, with the selection when

@@ -2,7 +2,11 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { componentExplorer } from "./component_explorer_fixture.js";
-import { chooseViewport, openInspectFold } from "./workspace_actions.js";
+import {
+  chooseViewport,
+  openInspectFold,
+  openPanelTab,
+} from "./workspace_actions.js";
 
 let server: Awaited<ReturnType<typeof componentExplorer>>;
 test.beforeAll(async () => {
@@ -54,7 +58,9 @@ test("nested selection and frame Escape preserve focus and consumer markup", asy
   ).toHaveCount(1);
   await expect(page.getByRole("img", { name: / selected, / })).toHaveCount(1);
   // Escape in the frame ends Highlight components and returns focus to the
-  // switch, and the frame's markup stays the consumer's own.
+  // switch, and the frame's markup stays the consumer's own. The switch
+  // stands in the Browse tab.
+  await openPanelTab(page, "Browse");
   await highlight.click();
   await expect(page.locator(".mbk-highlight-layer").first()).toBeVisible();
   await frame.getByRole("button", { name: "Inside", exact: true }).focus();

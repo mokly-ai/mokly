@@ -69,8 +69,8 @@ test("Inspect edits the current frames while Overlay stays chosen; Overlay disca
   await expect(overlayFrames(page)).not.toHaveCount(0);
   await expect(comparedHeading(page)).toHaveText("Saved heading");
 
-  // Overlay stays chosen in Changes, and Inspect shows the current frames.
-  await openPanelTab(page, "Inspect");
+  // Overlay stays chosen in Changes, and the Browse tab shows the current frames.
+  await openPanelTab(page, "Browse");
   await expect(comparisonFrames(page)).toHaveCount(0);
   await expect(overlayFrames(page)).toHaveCount(0);
   await expect(current.locator("h1")).toHaveText("Saved heading");
@@ -82,6 +82,8 @@ test("Inspect edits the current frames while Overlay stays chosen; Overlay disca
   await highlight.check();
   await expect(highlight).toBeChecked();
   await highlight.uncheck();
+  // Inspect's Props edits the current frames.
+  await openPanelTab(page, "Inspect");
   await expect(heading).toBeEditable();
   await heading.fill("Edited heading");
   await expect(current.locator("h1")).toHaveText("Edited heading");

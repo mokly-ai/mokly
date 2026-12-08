@@ -24,7 +24,7 @@ through one lookup.
 `nav_moves.ts`
 records that path on each row; under Changes a moved row reads
 `<label> · Moved` in place of the changed mark, and under All it carries the
-mark only when `materialChangedEntries` lists it. Inspect's Details rows add
+mark only when `materialChangedEntries` lists it. The Browse tab's Details rows add
 a `Moved from` row after Source and a screen's Address, and the comparison
 details name the previous path as the earlier side. A pure move is in Changes without changing, so workspace
 statuses count material changes only and keep it Unmodified: the projection
@@ -42,7 +42,7 @@ without a link, and `parentOf` locates a current entry or removed record first.
 that entry, in record order. `previousPath` gives only accepted move pairs.
 Results retain current entries or complete removed records. The lookup pairs
 no counterparts: the entry detail already carries the paired input changes. Usage
-links, Inspect's Variants, removed tree rows, workspace keys, the breadcrumbs
+links, the Browse tab's Variants, removed tree rows, workspace keys, the breadcrumbs
 of the Path row, the Details rows and the public workspace all use it.
 [`branch_point_guard.test.ts`](../../../../tests/branch_point_guard.test.ts)
 fails when a shell or viewer module outside the lookup reads `previousPaths`,
@@ -121,7 +121,7 @@ owns Changes-filter activation for both standalone and embedded shells: a row
 opens its own entry, and a changed destination selects its first changed view
 only when the current selection is not already a changed entry. Later
 navigation within Changes keeps the sticky view axes.
-`inspect_variants.ts` marks each changed variant in Inspect's Variants list
+`inspect_variants.ts` marks each changed variant in the Browse tab's Variants list
 and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
@@ -261,8 +261,9 @@ bar and the catalogue navigation the same way, and `head.tsx` gives a view's
 title and folder crumbs. `tags.tsx` renders the search field's tag picker
 with `@mokly/ui/tag-picker` and each tag chip of the Details rows with
 `@mokly/ui/tag-chip`. `right_panel.tsx` renders the right panel's tabs with
-`@mokly/ui/panel-tabs`, `workspace_inspect.tsx`, `target_panel.tsx`, and
-`inspect_head.tsx` render Inspect with `@mokly/ui/inspect-panel`,
+`@mokly/ui/panel-tabs`. `workspace_browse.tsx`, `workspace_inspect.tsx`,
+`target_panel.tsx`, and `inspect_head.tsx` render the Browse tab and Inspect
+with `@mokly/ui/inspect-panel`,
 `@mokly/ui/metadata-row`, and `@mokly/ui/inspect-selection`, and
 `inspect_frames.tsx` renders `@mokly/ui/frames-filter`.
 `selection_overlay.tsx` draws the canvas selection with
@@ -347,7 +348,7 @@ hidden flags, and ancestor titles. `filterHierarchy` derives and orders each
 navigation section. The catalogue's `publicModel` joins held details separately.
 A detail commit replaces that model and retains the index lookups and sections.
 `tag_selection.ts` captures the open picker before a tag changes the search state.
-A tag of Inspect's Details rows then returns focus to the toggle in its own
+A tag of the Browse tab's Details rows then returns focus to the toggle in its own
 shell. Picker
 chips keep the focus return of `@mokly/ui/tag-picker`.
 
@@ -474,9 +475,19 @@ it. The catalogue's width is the reader's choice or the starting width of
 `canvas_layout.ts`, 252px or 224px below the panel step, and a double click
 on the separator forgets the choice. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
-`right_panel.tsx`: Inspect, and Changes where the entry has it. A screen's or
-a component's workspace has Changes while Changes lists its entry or while
-the workspace offers its compare modes. `workspace_panel.tsx` and
+`right_panel.tsx`: Browse always, Inspect where the entry has something to
+inspect, and Changes where the entry has it, in that order. The Browse tab
+of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
+without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
+shows the selection: Selection, Props, Usage, and Components. A page, a
+Markdown document, a use case, and a removed screen's previous version have
+no Inspect, so `target_panel.tsx` gives them the Browse tab alone. A full
+page load selects the Browse tab, and a route that names an instance selects
+Inspect, on the first route and on each navigation. Any other navigation
+keeps the selected tab, and an entry without it shows the Browse tab. The
+panel records the tab that it shows in the store, and the dock names that
+tab. A screen's or a component's workspace has Changes while Changes lists
+its entry or while the workspace offers its compare modes. `workspace_panel.tsx` and
 `target_panel.tsx` give an entry's Changes tab to `changes_tab.tsx`, and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
@@ -523,8 +534,12 @@ the frames with the stage, and its highlights draw on every shown frame. `canvas
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
 and names its frame `{title} — {viewport} — {scheme}`, with
 `data-workspace-frame`, `data-workspace-color-scheme` and, on a component
-frame, `data-workspace-variant`. A route's fragment opens the routed entry's
-frames at it, and not the other rows of a variant set. Once each document of
+frame, `data-workspace-variant`. While the mount hook's `held` keeps the
+frame's page from input, the frame passes it to `PreviewIframe`'s `inert`
+and to `CanvasFrame`'s `held`, so the reader's pointer, keys, and focus do
+not reach the page, and the canvas's own wheel and pinch act over the frame. A route's fragment
+opens the routed entry's frames at it, and not the other rows of a variant
+set. Once each document of
 a component frame is ready, the mount hook's `onReady` hears of it, and the
 frame asks the mounted frame's `contentBox` once; `componentFrameSize` of
 `canvas_frame_size.ts` turns the box into the frame's size, the document's
@@ -592,10 +607,15 @@ destinations come from the shared route helpers.
 Authenticated frame navigation stays logical until `frame_event_router.tsx`
 resolves its path through `byPath` and derives the canonical URL with `viewHref`.
 Primary, modified, middle, and named-target activations therefore share the
-same `/view/` destination. An unknown path installs the missing view only for
+same `/view/` destination. A modified or a middle activation opens it in a
+new tab, whatever target the link requests; an unmodified one opens a named
+target in that context, and `_self`, `_top`, and `_parent` take the outer
+route, under the
+[navigation contract](../../../../docs/protocol/mokly-navigation.md#enhanced-navigation-and-safe-degradation).
+An unknown path installs the missing view only for
 standalone/uncontrolled shells and is recoverable by any later selection;
 controlled viewers emit an error and keep their display.
-Inspect's Details rows omit derived route
+The Browse tab's Details rows omit derived route
 and generated-path rows because the browser's address bar and the Path row
 already identify the entry.
 
@@ -715,7 +735,8 @@ a label column and then its value, help, and error, as the
 draws them. Numeric fields use the effective bounds and step of the index's `controls`.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
 The focused `workspace_*` containers turn evidence, usage, instances and
-supplied props into the records of Inspect's sections, and
+supplied props into the records of the Browse tab's and Inspect's sections,
+and
 `@mokly/ui/panel-tabs` owns the keys of the right panel's tabs.
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the
@@ -774,7 +795,9 @@ The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
 waits for its first read moment. In Inspect, pending can start while a frame
-with ready usage waits for its mount. `frame_element_cache.ts`
+with ready usage waits for its mount. While the frame that Inspect lists is
+pending, `element_details_loading.ts` tells `workspace_inspect.tsx`, whose
+Selection section then shows `Loading element details…`. `frame_element_cache.ts`
 shares reads at the catalogue origin by document key or control render id.
 `frame_element_session.ts`
 checks the map against the frame's ready usage and calls the adapter's runtime
@@ -790,6 +813,22 @@ When a registry session ends, its element controller publishes the unavailable
 state and cancels its checks before registry consumers refresh their selection,
 markers, highlights and picks. A later session starts with the shared map cache
 and its own first runtime check.
+
+The registry's `frame_inspect_state.ts` owns the frame's Inspect state in each
+mount, under the
+[canvas selection rules](../../../../docs/protocol/mokly-viewer-selection-canvas.md#clicks-by-tab).
+It reads from the element controller's demand whether `right_panel.tsx` shows
+Inspect. While Inspect shows, each mount with the optional `inspect` gets
+`inspect(true)`, and while another tab shows, `inspect(false)`; a new mount
+starts with the state off. The mount hook's `held` keeps a frame's page from
+input while Inspect shows, until the frame's mount is ready and the newest
+`inspect` call of that mount has applied the state. A call that a newer call
+replaced, or that rejected, releases nothing, and a mount without `inspect`
+takes input once it is ready. A frame without a ready mount stays held: a
+loading or a failed frame, and a frame whose mount a later load ended, until
+a fresh mount applies the state. A held frame takes no focus, so a frame's
+Try again moves focus to the frame once its page takes input, under the
+[recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
 `instance_box_model.ts` owns the selected instance's box model reader and its
 rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
 of the instance's boxes. It coalesces geometry requests and rejects stale session results.
@@ -1057,6 +1096,10 @@ frame adapter.
 
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, interaction preparation, and pick checks.
+- [`frame_inspect_state.ts`](./frame_inspect_state.ts) gives each mount the
+  Inspect state of the shown tab, `useFrameInspectHold` the hold of a frame's
+  page in Inspect, and `useHeldFrameRetry` the focus of a held frame's Try
+  again.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their

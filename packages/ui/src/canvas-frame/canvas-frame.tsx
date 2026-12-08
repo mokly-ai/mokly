@@ -78,19 +78,25 @@ function sizeStyle(
 function FrameBox({
   children,
   error,
+  held,
   outdated,
   overlay,
   retry,
 }: {
   children: ReactNode;
   error: boolean;
+  held: boolean;
   outdated: boolean;
   overlay: ReactNode;
   retry: FrameRetry | undefined;
 }) {
   const unavailable = children === undefined || children === null;
   return (
-    <div className="mbk-canvas-frame-clip mbk-reset">
+    <div
+      className="mbk-canvas-frame-clip mbk-reset"
+      // The canvas reads the mark: a press here moves nothing alone.
+      data-canvas-held={held ? "" : undefined}
+    >
       <div className="mbk-canvas-frame-document mbk-reset">{children}</div>
       {overlay}
       {unavailable || error || outdated ? (
@@ -110,6 +116,7 @@ export function CanvasFrame({
   error = false,
   focusVisible = false,
   height,
+  held = false,
   kind,
   label,
   lightOnly = false,
@@ -146,6 +153,14 @@ export function CanvasFrame({
    * and takes the reading size that its section gives.
    */
   height?: number | undefined;
+  /**
+   * Whether the frame's page takes no input, such as while the host waits
+   * for its document to apply a state. A press, a drag, or a swipe that
+   * starts over the frame's box then moves nothing, and the wheel and a
+   * pinch there move the canvas. The host keeps the document itself from
+   * input, such as with the `inert` of `PreviewIframe`.
+   */
+  held?: boolean;
   kind: CanvasFrameKind;
   /** The frame's name, such as `Desktop · Light` or `payment-terms.md`. */
   label: string;
@@ -251,6 +266,7 @@ export function CanvasFrame({
       ) : (
         <FrameBox
           error={error}
+          held={held}
           outdated={outdated}
           overlay={overlay}
           retry={retry}

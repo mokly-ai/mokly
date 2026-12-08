@@ -1,36 +1,27 @@
 /**
  * Inspect for a screen's or a component's workspace, in the section order of
- * the inspector design: the head, the comparison evidence of an entry
- * without a Changes tab, the rationale, Variants, Frames, Selection, and the
- * folded Props, Usage and Components; a composed component names the last
- * Nested components, and a leaf has none. A removed screen's previous
- * version has no current bindings, props or usage, so it ends after Frames;
- * a removed variant of a set keeps its saved props and its own lists.
- * A request to show the selection scrolls Inspect to its Selection section,
- * and only Inspect: the shell around it and the host's page stay in place.
+ * the inspector design: Selection, and the folded Props, Usage and
+ * Components; a composed component names the last Nested components, and a
+ * leaf has none. A removed screen's previous version has no current
+ * bindings, props or usage, so it has no Inspect; a removed variant of a set
+ * keeps its saved props and its own lists. A request to show the selection
+ * scrolls Inspect to its Selection section, and only Inspect: the shell
+ * around it and the host's page stay in place. While the element details of
+ * the frame that Inspect lists load, Selection says so below its head.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import type { FramesToggleName } from "@mokly/ui/frames-filter";
-import {
-  InspectFold,
-  InspectPanel,
-  InspectVariants,
-  type InspectVariant,
-} from "@mokly/ui/inspect-panel";
+import { InspectFold, InspectPanel } from "@mokly/ui/inspect-panel";
 import {
   InspectSelection,
   type InspectSelectionState,
 } from "@mokly/ui/inspect-selection";
 
-import {
-  InspectFrames,
-  type FramesHighlightControl,
-  type FramesSectionModel,
-} from "./inspect_frames.js";
-import { useShellRoot } from "./root_context.js";
+import type { CanvasFramePlan } from "./canvas_frames.js";
+import { useElementDetailsLoading } from "./element_details_loading.js";
 import { scrollToStartWithin } from "./scroll_within.js";
+import type { WorkspaceData } from "./workspace_data.js";
 
 /** A folded section's content and its count, where one is known. */
 export interface InspectFoldModel {
@@ -42,64 +33,56 @@ export interface InspectFoldModel {
 export interface WorkspaceInspectModel {
   /** The Components section, or none for a leaf component. */
   components?: (InspectFoldModel & { title: string }) | undefined;
-  /** The comparison evidence of an entry without a Changes tab. */
-  evidence?: ReactNode;
-  frames: FramesSectionModel;
-  /** The head and the rationale. */
-  head: ReactNode;
-  highlight: FramesHighlightControl;
-  onFrames(name: FramesToggleName, checked: boolean): void;
+  /**
+   * The frame that Inspect lists: the frame that holds the selection, else
+   * the first frame that the canvas draws.
+   */
+  frame: CanvasFramePlan | undefined;
   props: InspectFoldModel;
-  /** Whether the entry is a removed entry's previous version. */
-  removed: boolean;
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
   selection: InspectSelectionState;
   usage: InspectFoldModel;
-  variants: readonly InspectVariant[];
+}
+
+/**
+ * Whether the workspace's entry has Inspect: every screen and component but
+ * a removed screen's previous version, which has nothing to inspect.
+ */
+export function workspaceInspectable(data: WorkspaceData): boolean {
+  return data.removed !== true || data.entry.kind === "component";
 }
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
-  const variantsRef = useShellRoot()?.elements.variants;
   const reveal = model.reveal;
+  const loading = useElementDetailsLoading(model.frame);
   useEffect(() => {
     const section = selection.current;
     if (reveal > 0 && section) scrollToStartWithin(section);
   }, [reveal]);
   return (
     <InspectPanel>
-      {model.head}
-      {model.evidence}
-      <InspectVariants sectionRef={variantsRef} variants={model.variants} />
-      <InspectFrames
-        highlight={model.highlight}
-        model={model.frames}
-        onToggle={model.onFrames}
+      <InspectSelection
+        elementDetailsLoading={loading}
+        sectionRef={selection}
+        selection={model.selection}
       />
-      {model.removed ? null : (
-        <>
-          <InspectSelection
-            sectionRef={selection}
-            selection={model.selection}
-          />
-          <InspectFold count={model.props.count} name="props" title="Props">
-            {model.props.body}
-          </InspectFold>
-          <InspectFold count={model.usage.count} name="usage" title="Usage">
-            {model.usage.body}
-          </InspectFold>
-          {model.components ? (
-            <InspectFold
-              count={model.components.count}
-              name="components"
-              title={model.components.title}
-            >
-              {model.components.body}
-            </InspectFold>
-          ) : null}
-        </>
-      )}
+      <InspectFold count={model.props.count} name="props" title="Props">
+        {model.props.body}
+      </InspectFold>
+      <InspectFold count={model.usage.count} name="usage" title="Usage">
+        {model.usage.body}
+      </InspectFold>
+      {model.components ? (
+        <InspectFold
+          count={model.components.count}
+          name="components"
+          title={model.components.title}
+        >
+          {model.components.body}
+        </InspectFold>
+      ) : null}
     </InspectPanel>
   );
 }

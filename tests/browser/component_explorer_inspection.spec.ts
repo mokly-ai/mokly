@@ -4,7 +4,13 @@ import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
-import { openPanelSheet, setFrames, zoomToTags } from "./workspace_actions.js";
+import {
+  openInspectFold,
+  openPanelSheet,
+  openPanelTab,
+  setFrames,
+  zoomToTags,
+} from "./workspace_actions.js";
 let server: Awaited<ReturnType<typeof serveCatalogue>>;
 test.beforeAll(async () => {
   server = await serveCatalogue({
@@ -18,8 +24,7 @@ test("screen inspection records real nested, repeated and hidden instances with 
   page,
 }) => {
   await page.goto(`${server.url}/view/home/`);
-  const components = page.locator('[data-inspect-section="components"]');
-  await components.locator(":scope > summary").click();
+  const components = await openInspectFold(page, "components");
   await expect(components).toContainText("5 instances");
   // The highlight labels show where the canvas draws its frames at 60% of
   // their size or more; the Mobile · Light frame alone fits the stage there.
@@ -49,28 +54,30 @@ test("screen inspection records real nested, repeated and hidden instances with 
   await page.keyboard.press("Escape");
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
   await expect(highlight).toBeFocused();
+  await openPanelTab(page, "Inspect");
   await selection.getByRole("link", { name: "Action", exact: true }).click();
+  await openPanelTab(page, "Browse");
   await expect(
     page.getByRole("heading", { name: "Action", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
 });
 
-test("the right panel holds Inspect, and the compact layout's panel sheet expands and keeps the page bounded", async ({
+test("the right panel holds the Browse tab, and the compact layout's panel sheet expands and keeps the page bounded", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${server.url}/view/pane/`);
-  // From the layout breakpoint up the right panel holds its tabs and
-  // Inspect, which scrolls with the panel and has no divider of its own.
+  // From the layout breakpoint up the right panel holds its tabs and the
+  // Browse tab, which scrolls with the panel and has no divider of its own.
   const panel = page.getByRole("region", { name: "Panel", exact: true });
-  const inspect = panel.getByRole("tabpanel", { name: "Inspect" });
-  await expect(inspect).toBeVisible();
+  const browse = panel.getByRole("tabpanel", { name: "Browse" });
+  await expect(browse).toBeVisible();
   await expect(panel.getByRole("separator")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel).toBeHidden();
   await openPanelSheet(page);
-  await expect(inspect).toBeVisible();
+  await expect(browse).toBeVisible();
   const compact = (await panel.boundingBox())!.height;
   await page.getByRole("button", { name: "Expand panel", exact: true }).click();
   await expect

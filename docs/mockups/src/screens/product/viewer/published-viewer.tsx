@@ -71,10 +71,12 @@ const ids = {
  * no theme toggle, and its search field ends with the package's `⌘K` hint.
  * A phone's bar draws the search's toggle in place of the field.
  *
- * A pull request's drawing opens the right panel on Changes, whose tab holds
- * the cloud's Mokly check in the `changesStart` slot, as the app fills it,
- * and its dock names Changes. A phone keeps the catalogue's and the panel's
- * sheets closed, as every drawing does.
+ * A branch's drawing opens the right panel on Browse, as a full page load
+ * does, and its dock names Browse. A pull request's drawing opens the right
+ * panel on Changes, whose tab holds the cloud's Mokly check in the
+ * `changesStart` slot, as the app fills it, and its dock names Changes. A
+ * phone keeps the catalogue's and the panel's sheets closed, as every drawing
+ * does.
  */
 export function PublishedViewer({
   viewport,
@@ -95,7 +97,7 @@ export function PublishedViewer({
   layered?: boolean;
 }) {
   const { colorScheme } = useMockupRenderContext();
-  const tab = subject.check ? "changes" : "inspect";
+  const tab = subject.check ? "changes" : "browse";
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
