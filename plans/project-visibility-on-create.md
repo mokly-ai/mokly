@@ -519,14 +519,23 @@ Depends on: none
 
 Decision 4 B changes the compact Billing route that the setup forms open.
 
-- [ ] Draw the back control of the compact Billing route over each setup form,
+- [x] Draw the back control of the compact Billing route over each setup form,
       in `product/settings/billing/repository-step` and
       `product/settings/billing/cli-form`, returning to that form. Choose its
-      label under `docs/protocol/cloud/product-copy.md`.
-- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the
+      label under `docs/protocol/cloud/product-copy.md`. The label is the
+      form's title: **Choose a repository** or **Publish with the CLI**.
+- [x] Draw the phone Billing route that a viewer card's **Open billing**
+      opens, with its back control to the viewer, labelled with the project's
+      name. Decision 4 B covers this page too. The mockup milestone found the
+      gap on 2026-12-08, and the agent chose this label as its design call,
+      because the bar names its destination by the page's title.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the
       changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+- Each viewer card got its own Billing drawing, because a link names one
+  fixed page and each card is on another page. The implementor's call of
+  2026-12-08.
 
 ## Milestone 7: Documentation of the way back and the Checkout record
 

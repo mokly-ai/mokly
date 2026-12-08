@@ -103,6 +103,20 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
+  // The same free plan as an owner's Open billing opens it over a viewer
+  // page: the plans own its labels, and the viewer page answers for its own.
+  "product/settings/billing/viewer": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
+  "product/settings/billing/viewer/pull-request": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
+  "product/settings/billing/viewer/build": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
   // The plans in the desktop app's window, where each Stripe action carries
   // the external glyph because it opens Stripe's pages in the browser.
   "product/settings/billing/desktop": {

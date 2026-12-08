@@ -8,6 +8,8 @@
 import { billing } from "../../../fixtures/product-states";
 import { Action, StateMessage } from "../page-parts";
 
+import { viewerBilling } from "./billing-destinations";
+import type { BillingOpener } from "./billing-destinations";
 import { StageCard } from "./stage-card";
 
 /**
@@ -74,10 +76,16 @@ export function StageUnpublishedReader() {
 
 /**
  * A private project on the free plan, which takes no new publication. An owner
- * is offered the way on; the branch beside it may still hold one this project
- * kept, so the switcher stays where every other unpublished stage keeps it.
+ * is offered the way on, Billing over the page that the card is on; the
+ * branch beside it may still hold one this project kept, so the switcher
+ * stays where every other unpublished stage keeps it.
  */
-export function StagePlanRequired() {
+export function StagePlanRequired({
+  opener,
+}: {
+  /** The page that the card is on: a branch's or a pull request's. */
+  opener: Exclude<BillingOpener, "build">;
+}) {
   return (
     <StageCard>
       <StateMessage
@@ -88,7 +96,7 @@ export function StagePlanRequired() {
             <Action
               instance="stage-open-billing"
               label="Open billing"
-              to="product/settings/billing"
+              to={viewerBilling(opener)}
               tone="primary"
               size="md"
             />

@@ -82,7 +82,9 @@ one-account select, its write, its Private choice on the free plan for an
 owner, with a member's choice and the choice on Team as its variants, and its
 CLI form with its wait for the workspace and its own Private choice with the
 same variants, the Billing pane over the repository step and over the CLI
-form, the finished project's private drawings, the repository step's as a
+form, the Billing pane that a branch's Team card opens over the viewer, with
+the pull request's and the refused build's as its variants, the finished
+project's private drawings, the repository step's as a
 variant and the CLI form's beside it, the project pane's Automatic builds
 switch while it saves, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked

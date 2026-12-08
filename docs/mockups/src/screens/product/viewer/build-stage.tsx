@@ -6,6 +6,7 @@ import { site } from "../../../fixtures/site";
 import { Action, ExternalLink, Pending, StateMessage } from "../page-parts";
 import { ControlPlaceholder } from "../placeholders";
 
+import { viewerBilling } from "./billing-destinations";
 import { BuildCard, ownerReader } from "./build-card";
 import type { BuildReader } from "./build-card";
 import { CancelBuild, TryAgain } from "./build-controls";
@@ -36,7 +37,10 @@ function OwnerActionWait() {
  * like every other Publish from CI, because the same request would fail
  * again. Open billing is an owner's, and nobody is offered it while the
  * workspace read decides who the reader is: that read draws the owner's
- * action as a placeholder. Try again needs a reader who can request builds.
+ * action as a placeholder. A build that the plan refused shows its card on
+ * its own page, because its reference's stage shows the Team card while the
+ * plan refuses publishing, so Open billing opens Billing over the build's
+ * page. Try again needs a reader who can request builds.
  * A request the API refused says why through the write-failure fragment,
  * beside the control that sent it, and a request that runs holds that
  * control busy.
@@ -74,7 +78,7 @@ function buildAction(
       <Action
         instance="build-open-billing"
         label="Open billing"
-        to="product/settings/billing"
+        to={viewerBilling("build")}
         tone="primary"
         size="md"
       />

@@ -142,7 +142,7 @@ export function ViewerPullRequestPlanScreen({
       viewport={viewport}
       state="empty"
       screen="product/viewer/pull-request/plan"
-      stage={<StagePlanRequired />}
+      stage={<StagePlanRequired opener="pull-request" />}
     />
   );
 }

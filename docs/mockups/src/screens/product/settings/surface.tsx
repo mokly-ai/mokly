@@ -178,7 +178,7 @@ export function SettingsSurface({
   close?: string;
   /**
    * The mobile bar's way back from the pane: the settings index, or the page
-   * that the pane was opened over, named by its title.
+   * that the pane was opened over, named for that page.
    */
   back?: WayBack;
   children: ReactNode;

@@ -239,7 +239,7 @@ export function ViewerStandalonePlanScreen({
       viewport={viewport}
       state="empty"
       screen="product/viewer/standalone/plan"
-      unpublished={<StagePlanRequired />}
+      unpublished={<StagePlanRequired opener="branch" />}
     />
   );
 }
