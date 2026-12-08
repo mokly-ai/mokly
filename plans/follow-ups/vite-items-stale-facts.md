@@ -93,7 +93,7 @@
     - `vite-outside-env-directory.md`: `vite-working-env.ts:65` → `:93-94`,
       and `:91` → `:114-142`, `ViteEnv.snapshot`. `module-paths.ts:134` →
       `:129-131`. `vite-context.ts:106` → `:166-171`. `vite-setup.ts:70` →
-      `:84`. `docs/guides/authoring/vite.md:45` → `:66`.
+      `:84`. `docs/guides/authoring/vite.md:45` → `:65-66`.
       `tests/fixtures/vite_env_changes.ts:110` is an inside link target, and
       the outside targets are at 123-130 and 60-69. `bundle_finish.rs:61` →
       `crates/mokly-render/src/bundle_finish.rs:64-71`.

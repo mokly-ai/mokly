@@ -68,7 +68,7 @@
     So each name and each diagnostic uses the `envDir` setting and the file
     names only.
   - A comparison needs `repoRoot` at the Git top level, at
-    `docs/protocol/mokly-configuration.md:188`, in the section
+    `docs/protocol/mokly-configuration.md:188-189`, in the section
     [Git Boundary](../../docs/protocol/mokly-configuration.md#git-boundary), so
     no commit holds a file outside it.
   - Module confinement stays for JavaScript and CSS modules, under

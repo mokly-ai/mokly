@@ -81,7 +81,7 @@
   - **B.** Give the operation type one exhaustive classification of compile
     events, and use it in the worker. Extend the count test. List Vite in the
     operation event and timing docs, in the count sentence at
-    `crates/mokly-sidecar/README.md:261`, and in the `compile_count` comment
+    `crates/mokly-sidecar/README.md:263-265`, and in the `compile_count` comment
     at `crates/mokly-sidecar/src/results.rs:69`. The branch applied B on
     2026-11-25. Effort: Small.
   - **C.** Carry the compile count in the bundle replies of the sidecar. This

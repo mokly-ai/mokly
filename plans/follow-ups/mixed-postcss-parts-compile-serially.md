@@ -20,7 +20,7 @@
   `nonempty_stores_live_heads_postcss_duplicate_keys_and_one_worker_stay_serial`
   at `crates/mokly-render/src/_tests_/class_maps/fallback_tests.rs:15`. The
   class-map paragraph at `crates/mokly-render/README.md:183` and the
-  `stylesheet_class_maps.rs` entry at `:651`.
+  `stylesheet_class_maps.rs` entry at `:655-657`.
 - **Reason:** The output is correct and nobody measured the cost, so the
   work needs a timed build before any change of the batch path.
 
@@ -78,8 +78,8 @@
     fork, it calls `bundle` (`stylesheet_class_maps.rs:63-64`), which
     commits a record to the stores. Then `class_maps` finds stores that are
     not empty and runs serially.
-  - The README paragraph at line 181 says that the batch compiles "cold
-    plain-CSS roots". The entry at line 651 says that `class_maps` keeps
+  - The README paragraph at line 183 says that the batch compiles "cold
+    plain-CSS roots". The entry at lines 655 to 657 says that `class_maps` keeps
     serial preparation for PostCSS. No protocol doc states the batch rule.
   - Graph preparation is not affected. Its root jobs,
     `StylesheetWorker::stylesheet` in
@@ -99,7 +99,7 @@
 - **Options:**
   - **A.** Change nothing. Mixed catalogues keep a serial class-map pass.
     Add "and every root of an attempt with a PostCSS context" to the README
-    paragraph at line 181, so that it names the rule. Effort: Small.
+    paragraph at line 183, so that it names the rule. Effort: Small.
   - **B.** Give a plain-CSS fork for each root without a module:
     - `RootCompiler::deferred` takes the root. `CapturingCompiler` gives a
       fork when `root.postcss` is `None`, also when the attempt has a

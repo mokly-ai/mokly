@@ -8,7 +8,7 @@
   and of their finding checks.
 - **Location:** `packages/mokly/src/sidecar/vite-fetch.ts:106`,
   `crates/mokly-render/src/stylesheets.rs:252`,
-  `docs/protocol/mokly-imported-styles.md:131-133`
+  `docs/protocol/mokly-imported-styles.md:130-134`
   ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
   "The core reads each root's stylesheet imports ..."), and the section "Module
   Graph" of `docs/protocol/mokly-vite-adapter.md`.
@@ -96,7 +96,7 @@
     - Change the `Module` wire type, so the `shared-types` skill applies.
       Change the `Module.imports` comment at
       `crates/mokly-sidecar/src/results.rs:42` and three protocol
-      statements: `docs/protocol/mokly-imported-styles.md:131-133`
+      statements: `docs/protocol/mokly-imported-styles.md:130-134`
       ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
       "The core reads each root's stylesheet imports ..."),
       `docs/protocol/mokly-vite-adapter.md:123-124`

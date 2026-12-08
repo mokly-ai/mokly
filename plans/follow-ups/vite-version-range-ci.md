@@ -109,7 +109,7 @@
     check,
     because it adds a new error. `docs/protocol/mokly-vite-adapter.md:54-55`
     rejects one for Vite in the same words.
-    `docs/protocol/mokly-vite-adapter-storybook.md:47-48`
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-49`
     ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
     "When Storybook's preset loader fails, the message ...") rejects a new error
     for a folder whose Storybook setup does not load.
@@ -161,7 +161,7 @@
     refuse an install with a peer conflict for each newer Vite 8. For
     Storybook, `testedStorybookRange` and the two messages then name the
     locked release in place of `^10.6.2`. The sentence at
-    `docs/protocol/mokly-vite-adapter-storybook.md:47`
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-48`
     ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
     "When Storybook's preset loader fails, the message ...") names it too, and
     `docs/protocol/mokly-storybook-main.md:110` ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "Decision: Mokly reads `main.*` with Storybook's own ...") names a tested release in place of a

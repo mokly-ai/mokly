@@ -9,7 +9,8 @@
   2026-11-25, round 2 of the same review added findings 112 and 139, which
   repeat each other: the render key symptom, the two protocol lines, the
   regression, and options F to I. The final call of round 2 kept E.
-- **Location:** `crates/mokly-catalogue/src/config_inputs.rs:46`,
+- **Location:** `crates/mokly-catalogue/src/config_inputs.rs:49-50`, the
+  `config_postcss::validate_part` call in `validate_inputs`,
   `crates/mokly-catalogue/src/config_postcss.rs:68`,
   `crates/mokly-graph/src/config_key.rs:10`,
   `crates/mokly-graph/src/config_key.rs:13`,
@@ -285,6 +286,10 @@
     default compiler has one. E here builds the active inputs of the selected
     compiler, and D there can read that record. Neither item waits for the
     other.
+  - [part-view-borrows-config.md](./part-view-borrows-config.md): a weak
+    link, the same reader `collect_vite_replaced_settings` in
+    `crates/mokly-catalogue/src/config_warnings.rs`. Neither item waits for
+    the other.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

@@ -250,6 +250,10 @@
     head read never takes a base render under an equal key. Option A here
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    a weak link, the same class. A base folder outside `repoRoot` gives
+    absolute folder strings, so render keys of that setup depend on the
+    checkout path. Neither item waits for the other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

@@ -18,7 +18,7 @@
   - `crates/mokly-render/tests/integration/render_key_tests.rs:12`, the test
     that builds one fixture in two folders and compares its keys.
   - `examples/basic/mokly.config.json`, the example catalogue of option E.
-  - `docs/protocol/mokly-rendering.md:166`
+  - `docs/protocol/mokly-rendering.md:166-167`
     ([Document Assembly](../../docs/protocol/mokly-rendering.md#document-assembly):
     "The document is serialized once.") and
     `docs/protocol/mokly-shell-delivery.md:70-73`, the rules that the check
@@ -44,7 +44,7 @@
     such a test as a blocked option, so its choice waits for the user.
 - **Background:**
   - Two rules forbid output that depends on the checkout folder:
-    - `docs/protocol/mokly-rendering.md:166`
+    - `docs/protocol/mokly-rendering.md:166-167`
       ([Document Assembly](../../docs/protocol/mokly-rendering.md#document-assembly):
       "The document is serialized once.") says that identical inputs give
       identical bytes on every platform.
@@ -211,6 +211,10 @@
     give other bytes on the base under an equal key, and Serve can then
     show that base render as a page of the working tree. A test here
     lowers the likelihood there. Neither item waits for the other.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    a weak link, the same class. A base folder outside `repoRoot` gives
+    absolute folder strings, so render keys of that setup depend on the
+    checkout path. Neither item waits for the other.
 - **Recommendation:** D. One fixture covers the outputs that hold a path or
   a hash of one, a local font, a CSS Module, and an asset, on the compile
   path where the font names came from. F best protects the codebase, at

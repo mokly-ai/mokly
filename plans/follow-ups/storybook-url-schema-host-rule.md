@@ -128,6 +128,9 @@
   - [storybook-link-id-url-check.md](./storybook-link-id-url-check.md): a
     weak link, the same file. Its option C also changes
     `crates/mokly-catalogue/src/storybook_links.rs`.
+  - [part-fields-read-from-schema.md](./part-fields-read-from-schema.md):
+    the same class. The schema and the Rust core keep separate copies of the
+    list of part fields. Neither item waits for the other.
 - **Recommendation:** D, which is option C with readable messages. C gives
   the editor a diagnostic for each value that the review reported, and it
   keeps the inputs that the CLI accepts. Without the message part, a value

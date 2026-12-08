@@ -202,6 +202,22 @@
     Its option A stops a run from writing its scripts flag into the
     configuration. D keeps `review.baseInstallScripts` in the identity,
     because it can change the base install.
+  - [part-view-borrows-config.md](./part-view-borrows-config.md): the same
+    code, `collect_vite_replaced_settings` and `PartConfig`. Its borrowed part
+    view leaves the two key readers that split the shapes by hand,
+    `config_key::resolved` and `bundle_inputs::cache_key`, to the identity of
+    D. Neither item waits for the other.
+  - [compiler-name-private-variants.md](./compiler-name-private-variants.md):
+    the same file, `config_compiler.rs`. Its option C makes the variants of
+    `CompilerName` private to `mokly-catalogue` and turns `selects_mokly`
+    into a `match`. Neither item waits for the other.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    the same code. Its options C and D make the Storybook folder of a part
+    optional, so the identity of D must then hold a part without a folder.
+    Neither item waits for the other.
+  - [part-fields-read-from-schema.md](./part-fields-read-from-schema.md): a
+    weak link, the same `PartConfig` type. A new part field also reaches the
+    identity of D. Neither item waits for the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
 - **Action:** fix after merge, apply D, because D reaches every

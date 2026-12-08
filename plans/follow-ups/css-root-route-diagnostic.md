@@ -105,8 +105,11 @@
     `CssError::RootRoute` with the root path.
   - The describe step bundles the CSS root of each entry module, each stories
     module, and each Storybook preview. It also bundles one renderer
-    root for each part that names a renderer, except under folder graphs
-    (`RendererRoots` in `crates/mokly-render/src/renderer_copies.rs:13-74`).
+    root for each renderer module that a part names, once even when several
+    parts name the same module (`RendererRoots.modules` at
+    `crates/mokly-render/src/renderer_copies.rs:17-18`), except under folder
+    graphs (`RendererRoots` in
+    `crates/mokly-render/src/renderer_copies.rs:13-74`).
     The core has done so since 2026-12-08, when each renderer module became a
     stylesheet delivery root, under folder graphs once for each graph whose
     documents link its copy. A folder graph is the Vite module graph of

@@ -132,7 +132,7 @@
     item as not available yet.
   - The font plugin of the same package reads `process.cwd()` itself (line
     269). Mokly's setup uses Vite's mode `development`
-    (`docs/protocol/mokly-vite-adapter-setups.md:53`
+    (`docs/protocol/mokly-vite-adapter-setups.md:53-54`
     ([Command, Mode, And Root](../../docs/protocol/mokly-vite-adapter-setups.md#command-mode-and-root):
     "Mokly loads each setup with Vite's command ...")). In that mode, the font
     plugin joins `process.cwd()` with the importer's path (lines 273 and 282

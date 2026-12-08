@@ -40,16 +40,16 @@
     57 to line 63. So a failed base read gives "mokly.config.json: unknown".
   - The issue holds only that text, so its cause is lost.
   - More catalogue callers build the same text from `code()`:
-    - `project` at `config.rs:218-233` runs in each base load. It receives base Git failures.
+    - `project` at `config.rs:156-172` runs in each base load. It receives base Git failures.
     - `validate_inputs` at `config_inputs.rs:157-162` and `confined`, through `confined_at` at `:211-215`, receive base Git failures only when
       the base configuration has a setting that they check.
     - The first checks `watch.rules[].paths`. The second checks `renderer`,
       `moduleResolution.packageRoots`, and each local path of a `stylesheets`
       rule. A local path is not a URL and does not start with `$`.
-    - `config_paths.rs:135-141` receives no base read. `GitTree::project` returns
+    - The error arm of `configuration_alias` at `config_paths.rs:206-212` receives no base read. `GitTree::project` returns
       its input path unchanged, so `configuration_alias` returns at
-      `config_paths.rs:124-126` before any read.
-    - `find` at `config.rs:195` runs only without an explicit file. The base `loader.load` call in
+      `config_paths.rs:195-197` before any read.
+    - `find` at `config.rs:132` runs only without an explicit file. The base `loader.load` call in
       `crates/mokly-cli/src/changes_base_sources.rs:101` passes one, so only the test
       fixture below reaches it.
     - `crates/mokly-catalogue/src/discovery_walk.rs:90` and `:124` handle
@@ -114,16 +114,16 @@
       command and object failures remain fatal `git-failed` errors. A failed
       conversion makes that resource unavailable with a `base-conversion`
       warning.
-    - `docs/protocol/mokly-base-preparation.md:106-109`
+    - `docs/protocol/mokly-base-preparation.md:107-110`
       ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
       "A fatal failure inside a grouped attempt ..."): a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
     - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
-    - `docs/protocol/mokly-root-discovery.md:27` to line 30
+    - `docs/protocol/mokly-root-discovery.md:30` to line 32
       ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
-      "The first denial or empty-root failure stops ..."): other read or
+      "Other read or projection errors fail with ..."): other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
     - `docs/protocol/mokly-terminal-errors.md:106` to line 113: a rich error
@@ -151,10 +151,10 @@
     - A user then sees the conversion message under `config-invalid`.
     - A Git failure in a test still shows "unknown", because the text of
       `Internal` names the private source path.
-    - It changes the text that `docs/protocol/mokly-root-discovery.md:27` to
-      line 30
+    - It changes the text that `docs/protocol/mokly-root-discovery.md:30` to
+      line 32
       ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
-      "The first denial or empty-root failure stops ...") specifies for a walk
+      "Other read or projection errors fail with ...") specifies for a walk
       error.
     - Effort: Medium.
   - **C.** Keep the typed `SourceError` inside the catalogue error, not only
@@ -166,17 +166,17 @@
     - A compare test then shows the Git cause in its error.
     - It changes the code and the reason that a user sees for a failed
       conversion of a base catalogue file.
-    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:27`
-      to line 30
+    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:30`
+      to line 32
       ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
-      "The first denial or empty-root failure stops ...") specifies.
+      "Other read or projection errors fail with ...") specifies.
     - Effort: Medium.
 - **Shared assumptions:**
   - Public JSON keeps a source-tree path private. Source: the comment at
     `crates/mokly-source-interface/src/error.rs:41`. Its reason holds, so
     every option keeps it.
   - A fatal Git failure takes precedence over historical validation. Source:
-    `docs/protocol/mokly-base-preparation.md:106-107`
+    `docs/protocol/mokly-base-preparation.md:107-108`
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "A fatal failure inside a grouped attempt ..."). Every option keeps it.
 - **Left out:**

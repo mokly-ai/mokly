@@ -32,7 +32,8 @@
     repository mapping.
   - `packages/mokly/src/sidecar/paths.ts:147`, the error of `confinedFile`.
   - `crates/mokly-catalogue/src/config_inputs.rs:101-113`, the core's check of
-    the `compiler.config` field, with its message at line 229, and
+    the `compiler.config` field, with its message at line 231 in
+    `confined_at`, `{setting}: {value} is outside repoRoot`, and
     `tests/sidecar_vite_storybook_cli.test.ts:90-107`, its escape tests.
 - **Reason:** The early run changes no output, and the build still fails with
   the confinement error, so this Rare product bug has the severity Low and
@@ -192,6 +193,10 @@
     here names as a new rejection, and its option C uses the absolute input
     name that "Left out" here rejects. Whichever fix lands second keeps the
     rule of the first.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    the same class, a read outside `repoRoot`. When the base folder of a part
+    lies outside `repoRoot`, its app setup runs the default `vite.config.*`
+    of that folder with no location check. Neither item waits for the other.
 - **Recommendation:** D. Every config entry goes through the bundler, so no
   caller can skip the check, and the check reuses the rule and the mapping
   of the setup snapshot.

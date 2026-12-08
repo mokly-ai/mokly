@@ -11,7 +11,7 @@
 - **Terms:**
   - **Renderer:** the consumer module that the `renderer` field of a configuration part names. The sidecar calls it around each React screen render and each React component render of that part, as `docs/protocol/mokly-rendering.md:64-74` ([Renderer Module](../../docs/protocol/mokly-rendering.md#renderer-module): "The optional `renderer` field of a part ...") states.
 - **Background:**
-  - `renderScreen` renders a React screen, and `renderComponent` renders one React component instance, as `docs/protocol/mokly-rendering.md:21-24` ([Rendering Boundary](../../docs/protocol/mokly-rendering.md#rendering-boundary): "JavaScript runs only in the sidecar: `renderScreen` ...") states. The renderer wraps each of these renders.
+  - `renderScreen` renders a React screen, and `renderComponent` renders one React component instance, as `docs/protocol/mokly-rendering.md:20-22` ([Rendering Boundary](../../docs/protocol/mokly-rendering.md#rendering-boundary): "JavaScript runs only in the sidecar: `renderScreen` ...") states. The renderer wraps each of these renders.
   - A registered component inside a React screen renders inline, in the React tree of the screen. Its instance wrapper passes the adapter at `packages/mokly/src/authoring/components.ts:97-110`. It renders the adapter between its markers at `packages/mokly/src/authoring/usage.ts:83-98`. So it shares the providers of the screen's renderer.
   - A component's own page and a component in an HTML screen render through `renderComponent`, inside the renderer of the component's own part.
   - `docs/guides/start/upgrade.md:109-110` says: "Each component render sets up its own providers, so pass values such as a palette through declared component props." The guides ship with the npm package.
@@ -23,7 +23,7 @@
   - **A.** Rewrite the sentence. A component's own page and a component in an HTML screen render inside their own renderer, and a component inside a React screen shares the providers of the screen. Keep the advice to pass values such as a palette through declared props, so that every page of the component gets them. Effort: Small.
   - **B.** Give each registered component inside a React screen its own renderer. It changes the rendered output and the Changes of every React screen with components. Effort: Large.
 - **Left out:** Remove the sentence. Authors then lose the advice to pass shared values through props.
-- **Wider fix:** None. `docs/protocol/mokly-rendering.md:64-74` ([Renderer Module](../../docs/protocol/mokly-rendering.md#renderer-module): "The optional `renderer` field of a part ...") already names the renders that the renderer wraps. Since the configuration parts change of 2026-12-08, it also says that a component that a React screen renders through its `Component` member renders inside the render of that screen.
+- **Wider fix:** None. `docs/protocol/mokly-rendering.md:64-74` ([Renderer Module](../../docs/protocol/mokly-rendering.md#renderer-module): "The optional `renderer` field of a part ...") already names the renders that the renderer wraps. Commit `082a2b99b` of the configuration parts change, of 2026-12-03, also added the sentence that a component that a React screen renders through its `Component` member renders inside the render of that screen.
 - **Previous examples:** None found.
 - **Recommendation:** A. The guide then matches the code and the protocol, and it keeps the advice.
 - **Action:** fix after merge, apply A, because the guide contradicts the code and the fix is outside the scope of the change that found it.

@@ -119,7 +119,7 @@
     - Risk: it uses the suffix and the hook, not the actual read. An outside
       stylesheet that a plugin of the PostCSS config reports also fails. The
       esbuild path ignores such a report, as
-      `docs/protocol/mokly-imported-styles-postcss.md:88`
+      `docs/protocol/mokly-imported-styles-postcss.md:88-90`
       ([Dependency Inventory](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-inventory):
       "Reports outside the repository's physical root or ...") says.
     - Effort: Small.
