@@ -7,7 +7,7 @@
   - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:56`, the `ComponentHead` function, which draws `Schemes` at lines 73-75.
   - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:38`, the `SubjectRows` function of screen pages.
   - The 12 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:110` and `:173`, `parts/inspect_entries.tsx:104`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:68` and `:112`, and `props/parts/inspect.tsx:68`. Find them again with `grep -rn '<ComponentHead\|<SubjectRows' examples/basic/specs/design/canvas`.
-  - `packages/viewer/src/shell/inspect_head_rows.tsx:93-134`, the viewer's Details rows.
+  - `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows.
   - `docs/protocol/mokly-shell-design.md:156-167`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
 
@@ -31,8 +31,8 @@
     that the row is hidden while it names no view, at lines 164-167.
   - The viewer draws Schemes for a screen, when the catalogue has dark
     fragments, and Changed views for a screen or a component, at
-    `inspect_head_rows.tsx:110-115`. It draws `Variant of` for a variant, at
-    line 121. It draws no `Dependencies` row.
+    `inspect_head_rows.tsx:111-116`. It draws `Variant of` for a variant, at
+    line 122. It draws no `Dependencies` row.
   - The Canvas family draws the head of a component page with
     `ComponentHead`, and the rows of a screen page with `SubjectRows`. Each
     artboard passes the drawn entry, such as `CHANGED_DEFAULT` of the Action

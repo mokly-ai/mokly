@@ -31,7 +31,9 @@
   - **C.** Change nothing until the review phase builds comments and approvals, and fix the drafts then. Cost: the site page keeps a wrong label until then. Effort: Small.
 - **Left out:** A lint that rejects Retry in the cloud docs and the site. It is a new gate, which needs the user, and the words "Retry is idempotent" and `Retry-After` are correct uses.
 - **Wider fix:** None. `wayBack` in `packages/app/src/settings/write.ts:107` already gives every cloud control one recovery label, and the `documentation` skill requires a search for an old label when a change renames one.
-- **Previous examples:** Mokly's removed stage said Retry from #98 until 2026-12-08, when the user chose Try again for it as for every other recovery.
-- **Related:** [site-pages-still-marked-ahead.md](./site-pages-still-marked-ahead.md): the same draft site pages under `apps/site/src/content/docs/review/`, `comments.md` included. Its go-live pass rewords them against the shipped product. A here can land first.
+- **Previous examples:** Mokly's removed stage said Retry from #98 until 2026-12-08. The user chose Try again for it, as for every other recovery, on 2026-12-05, and the branch applied the choice on 2026-12-08.
+- **Related:**
+  - [site-pages-still-marked-ahead.md](./site-pages-still-marked-ahead.md): the same draft site pages under `apps/site/src/content/docs/review/`, `comments.md` included. Its go-live pass rewords them against the shipped product. A here can land first.
+  - [explorer-detail-recovery-says-retry.md](./explorer-detail-recovery-says-retry.md): the same class in a Mokly protocol page. `docs/protocol/mokly-component-explorer.md:112-113` names the recovery of a failed detail Retry. One docs change can fix both. Neither item waits for the other.
 - **Recommendation:** A. It names the label that the app draws and the rule in force requires, at the smallest cost.
 - **Action:** fix after merge, apply A, because the pages are cloud drafts outside the scope of the branch that found them, and the fix needs no user decision, because `web-api-client.md:93-95` already settles the label.

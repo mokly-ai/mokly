@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
-- **Location:** `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:53-76`, the `StoryHead` function, which draws `Schemes` at lines 68-70. `examples/basic/specs/design/canvas/stories/failed.tsx:29-49`, the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:28` and `:54`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head_rows.tsx:93-134`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:29-46`, the `ChangedViewsRow` function, and `:147-175`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:156-167`, the Details rows of Inspect.
+- **Location:** `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:53-76`, the `StoryHead` function, which draws `Schemes` at lines 68-70. `examples/basic/specs/design/canvas/stories/failed.tsx:29-49`, the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:28` and `:54`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:29-46`, the `ChangedViewsRow` function, and `:147-175`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:156-167`, the Details rows of Inspect.
 - **Reason:** The mockup and the viewer show different Details rows, and the fix decides which side is right, so the item waits for the user. On 2026-11-30 the user chose to decide the open items of the Storybook branch `calummoore/mokly-storybook-integration` after it merged, and it merged as #664 on 2026-12-03.
 
 - **Source:** Review.
@@ -27,8 +27,8 @@
     artboard, and its added Disabled variant in `AddedStory`.
   - The Failed story artboard draws Expanded, a variant of Menu whose Light
     and Dark renders fail on the branch, at `failed.tsx:29-49`.
-  - The viewer draws these Details rows, at `inspect_head_rows.tsx:96-134`:
-    Source, then Story and Storybook, then Address for a screen, Moved from,
+  - The viewer draws these Details rows, at `inspect_head_rows.tsx:94-135`:
+    Path, then Source, then Story and Storybook, then Address for a screen, Moved from,
     and Schemes for a screen when the catalogue has dark fragments.
   - It then draws Changed views for a screen or a component, Location for a
     removed entry, Variant of for a variant, Tags, Related docs, and Used by
@@ -38,6 +38,13 @@
     `view_marks.ts:32-40`, mobile before desktop and light before dark,
     under `docs/protocol/mokly-shell-design.md:164-167`. The viewer lists an
     added view as changed.
+  - The protocol list of the Details rows, at
+    `docs/protocol/mokly-shell-design.md:157-159`, is: Path, Source, Story,
+    Storybook, Address, Moved from, Schemes, Changed views, Tags, Related
+    docs, Dependencies, and Used by. Line 178 of that page adds the
+    `Location` row of a removed entry. No protocol page names a `Variant of`
+    row. The list names a `Dependencies` row, which the viewer does not
+    draw. So the viewer and the protocol page also differ.
 - **Problem:** `StoryHead` draws `Schemes` after the Storybook link, and it
   draws no `Changed views` or `Variant of` row. A static render of the
   viewer's Details for Expanded on 2026-12-01 showed both rows that the
@@ -65,7 +72,9 @@ Desktop · Dark`.
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the three story pages through `npm run dev`.
     - Cost: `StoryHead` stays a copy of the viewer's rules, so the rows can
-      drift again.
+      drift again. The artboards then draw a `Variant of` row that no
+      protocol page states, so the mockup follows the viewer, not the
+      protocol list.
     - Effort: Small.
   - **B.** Share the rules for which Details rows appear, as a pure function
     in `@mokly/model`, the package of catalogue rules that the viewer

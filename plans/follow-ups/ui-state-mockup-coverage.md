@@ -24,9 +24,9 @@
 - **Impact if no action:** A later change can delete the depiction of a shipped state, and only a review can catch it.
 - **Root question:** How does the repository notice that a shipped state lost its only mockup?
 - **Options:**
-  - **A.** Change nothing. Rely on review. Effort: Small.
-  - **B.** Add a check that each state component of `@mokly/ui`, such as `StageFailure`, has at least one design screen that renders it. Effort: Medium.
-  - **C.** Build each design screen of a shipped state from the shipped component, not from copied text, so that a removal shows in the component's consumers. Effort: Medium.
+  - **A.** Change nothing. Rely on review. It costs no work. Risk: only a reviewer who knows that the screen was the last mockup of its state catches the deletion. Effort: Small.
+  - **B.** Add a check that each state component of `@mokly/ui`, such as `StageFailure`, has at least one design screen that renders it. It is the only option that fails when a change deletes the last artboard of a state. Cost: it is a new check in the gate, which only the user can approve. It also needs a list of the state components, which each new state component must join. Effort: Medium.
+  - **C.** Build each design screen of a shipped state from the shipped component, not from copied text, so that a removal shows in the component's consumers. A removed or renamed component then breaks the build of the design catalogue, and a change of the component's text shows in its mockups. Cost: it does not notice when a change deletes the last artboard of a state, because the component still exists and no consumer fails. It edits `DetailsCard` and the three artboards above. Effort: Medium.
 - **Left out:** None.
 - **Wider fix:** B. It detects the class; no structural fix stops a deletion.
 - **Previous examples:** None found.
@@ -36,5 +36,5 @@
   - [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md): the same class, and C here depends on its answer. The mockups draw the routed stage's loading and failed states in a card, and the product draws them without one. Its answer decides which shipped parts C renders for the stage states. Option C here builds each state mockup from the shipped component, which would show such a difference.
   - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md): the same fix. Its option B renders the package Inspect parts in the design mockups in place of their copies, as C here does for the state mockups. One change can apply both.
   - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same fix, a weak link. Its option C makes the design mockups draw the package recovery, which C here would render with each shipped state.
-- **Recommendation:** C. It also stops copy drift, and it needs no new gate.
+- **Recommendation:** C. It also stops copy drift, and it needs no new gate. C notices a removed component, not a deleted artboard, and only B notices a deleted artboard.
 - **Action:** ask the user, because C depends on the answer to an open item: `routed-stage-state-has-no-card.md` waits for the user to decide whether the routed stage's state stands in a card, so the shipped parts that C renders in the stage state mockups are not known before that answer. B also waits for the user, because it adds a check.

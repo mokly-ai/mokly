@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:89-94`.
+- **Location:** `crates/mokly-model/README.md:90-95`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,12 +18,12 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:85-94` says what detail validation checks.
-    Lines 84-87 describe the optional `reasons` of each entry, and they link
-    the entry details contract. Lines 87-88 then say that a view's `state`
+  - `crates/mokly-model/README.md:86-95` says what detail validation checks.
+    Lines 90-93 describe the optional `reasons` of each entry, and they link
+    the entry details contract. Lines 93-94 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that
     `before` names the base side of a ready current screen or component.
-  - Line 89 follows: "Ready included entries carry it even when their usage
+  - Line 95 follows: "Ready included entries carry it even when their usage
     workspace is unavailable." Its "it" refers to `before`, the field of the
     sentence before it.
   - The contract gives that rule for `reasons`.
@@ -39,9 +39,9 @@
     exactly on ready included entries. Lines 106-111 require `before` exactly
     on ready current screens and components whose change is not `added`.
   - On 2026-12-02 commit `af84622d8` changed the `reasons` sentence of the
-    same paragraph, so that it links the entry details contract. It left line
-    89 as it was. `origin/main` has the same sentence, at line 79.
-- **Problem:** The sentence at line 89 gives the workspace rule of `reasons`
+    same paragraph, so that it links the entry details contract. It left the
+    sentence that is now at line 95 as it was. `origin/main` has the same sentence, at line 79.
+- **Problem:** The sentence at line 95 gives the workspace rule of `reasons`
   as a rule of `before`. As written, it says that every ready included entry
   carries `before`, which is false for added entries, pages and documents.
 - **Impact if no action:** A reader of the crate documentation can expect
@@ -73,8 +73,8 @@
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     paragraph. Its option D rewords the position sentence at
-    `crates/mokly-model/README.md:87-88`, in the paragraph that starts
-    "Detail validation checks", whose lines 84-89 this item edits. Make both
+    `crates/mokly-model/README.md:88-89`, in the paragraph that starts
+    "Detail validation checks", whose lines 90-95 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the

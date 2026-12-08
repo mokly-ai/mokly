@@ -3,44 +3,43 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix E of review finding 4, and the receiver gap outside the scope that the check of finding 4 found. The orchestrator asked it as user item 19 on 2026-12-02. Option B stands for option E of finding 4. Option A has no letter in the finding.
-- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:15-79`, `crates/mokly-model/README.md:180-220`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:15-79`, `crates/mokly-model/README.md:189-229`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
 - **Reason:** Both options add an upload rejection that no protocol page states, and only the user can approve a new rejection.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
   - **Receiver:** a catalogue service that accepts the uploads of `mokly publish`, such as Mokly Cloud.
-  - **Read model:** the catalogue index and the detail files of a catalogue.
   - **Family file:** the detail file of a current family, a parent entry and its variants, at `mokly-viewer/entries/{parent path}.json`.
   - **Historical file:** the detail file of one removed entry, at `entries/{entry path}.json` inside its comparison generation.
   - **Comparison generation:** the folder of one comparison, which the index field `comparisonUrl` names.
-  - **Archive path:** the path of a file in an upload. The ownership marker of the upload lists each archive path with the SHA-256 digest of the file.
-  - **Blob:** the stored content of one upload file, which the receiver finds by its digest. An upload can reuse a Blob that an earlier upload stored.
   - **`FamilyValidation`:** the public check in `crates/mokly-model/src/family_validation.rs` that validates the decoded family files of one publication against its index.
 - **Background:**
-  - On 2026-11-03 the user decided that a receiver checks the read model once, with the core's own Rust readers. `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content, says that a receiver checks the index and every entry detail of the upload, current and removed, with these readers.
+  - The ownership marker of an upload, under `docs/protocol/mokly-export-ownership.md`, lists every other file of the upload by its path in the upload, with the SHA-256 digest of the file. The receiver stores the content of each file once, as a Blob that it finds by the digest. An upload can reuse a Blob that an earlier upload stored.
+  - On 2026-11-03 the user decided that a receiver checks the catalogue index and the detail files once, with the core's own Rust readers. `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content, says that a receiver checks the index and every entry detail of the upload, current and removed, with these readers.
   - `docs/protocol/mokly-entry-details.md:12-16` says that each current family has one family file and each removed entry has one historical file.
-  - The page of the build output states the same layout. `docs/protocol/mokly-export.md:73` says that the output holds one family file per current family. Its line 76 puts the historical files of removed entries in the comparison generation. These are rules of the build output, not of a receiver. A and B can copy them into the receiver rule.
-  - `comparisonUrl` is `null` or `mokly-viewer/diffs/generations/{generation}/`, the root of the generation, under `docs/protocol/mokly-catalogue-delivery.md:106-108`.
+  - The page of the build output states the same layout. `docs/protocol/mokly-export.md:75` says that the output holds one family file per current family. Its line 78 puts the historical files of removed entries in the comparison generation. These are rules of the build output, not of a receiver. A and B can copy them into the receiver rule.
+  - `comparisonUrl` is `null` or `mokly-viewer/diffs/generations/{generation}/`, the root of the generation, under `docs/protocol/mokly-catalogue-delivery.md:105-107`.
   - The historical file of a removed entry is `entries/{entry path}.json` under that root. The viewer fetches it from there, under `docs/protocol/mokly-export-delivery.md:155-156`. A removed record of an index without `comparisonUrl` has no historical file to read.
   - `docs/protocol/mokly-upload-validation.md:82-87` names the entries that an upload must hold: `index.html`, `404.html`, `mokly-upload.json` and `mokly-viewer/index.json`. No receiver rule requires the family file of each index family at its parent's path, or the historical file of each removed entry.
   - `FamilyValidation::new(index, component_entries)` at `crates/mokly-model/src/family_validation.rs:24-32` builds the family layout of the index once. It takes the component schemas from the decoded component families.
   - `validate_family(&mut self, entries)` at lines 46-79 requires one decoded file to hold the family of the index in index order. Then it checks each member against its index record.
-  - `validate_family` takes the parent path from the decoded file, not from the archive path of the file. So it cannot detect a file at another path, or a family without a file.
+  - `validate_family` takes the parent path from the decoded file, not from the path of the file in the upload. So it cannot detect a file at another path, or a family without a file.
   - The planned receiver task, steps 3 and 4 of `plans/follow-ups/receiver-read-model-validation.md`, reads each current and each removed detail file that the upload holds. Its step 4 says to add no rule that the readers do not apply.
   - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 146-148 give the reason: the check depends on the index of this upload.
-  - The receiver example at `crates/mokly-model/README.md:180-220` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
+  - The receiver example at `crates/mokly-model/README.md:189-229` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
 - **Problem:** An upload can lack a family file or a historical file, or put a file at another path. It still passes every rule that a receiver must apply. The viewer then fails that page, and Try again cannot fix it.
 - **Impact if no action:** A damaged or hand-made upload is published. Its readers see failed pages until the next upload.
 - **Root question:** How does a receiver know that an upload holds every detail file that its index needs?
 - **Options:**
   - **A.** Add the rule to the receiver protocol page and to the receiver task. Each receiver then writes the check with the per-file readers and `FamilyValidation`. Two receivers can then apply the rule differently. Effort: Small.
   - **B.** Add one core check of a whole upload to `mokly-model`, with the rule on the receiver protocol page. The receiver task becomes one call. Effort: Medium.
-    - It takes the index text and a lookup of file text by archive path, and it reads the index with `readers::index_lenient`.
-    - The receiver builds the lookup from the archive paths of the ownership marker and from the Blobs. The lookup must also give the text of each Blob that an earlier upload stored.
+    - It takes the index text and a lookup of file text by the path in the upload, and it reads the index with `readers::index_lenient`.
+    - The receiver builds the lookup from the paths of the ownership marker and from the Blobs. The lookup must also give the text of each Blob that an earlier upload stored.
     - It reads the family file of each family of `projection::families` at its parent's path, with `readers::detail_lenient`. It checks each file with one `FamilyValidation`, and it requires the decoded parent to be that path.
     - When `comparisonUrl` names a generation, it reads the historical file of each record of `removedEntries` at `entries/{entry path}.json` under that root, with `readers::detail_lenient`.
     - A missing or misplaced file fails the upload.
+    - Cost: a new public check in `mokly-model` that each receiver feeds with the text of every detail file, so a receiver must load each stored Blob that the upload reuses. The planned receiver task already reads each of these files.
 - **Left out:**
   - Change nothing. It fails the goal, because an upload that lacks a needed detail file still passes every receiver rule.
   - A check in the viewer cannot help, because the receiver still publishes the upload.
