@@ -111,7 +111,7 @@ export class ModulePaths {
       [
         ...(params.entryFiles ?? []),
         ...(params.storiesFiles ?? []),
-        ...rendererFiles(params).slice(0, 1),
+        ...rendererFiles(params),
         ...(params.postcss ? [params.postcss] : []),
       ],
     );

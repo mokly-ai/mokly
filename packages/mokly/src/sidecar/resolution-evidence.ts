@@ -73,7 +73,7 @@ export class ResolutionEvidence {
     for (const file of [
       ...this.params.entryFiles,
       ...this.params.storiesFiles,
-      ...rendererFiles(this.params).slice(0, 1),
+      ...rendererFiles(this.params),
     ])
       this.candidate(path.resolve(this.params.sourceRoot, file));
     for (const [, file] of previewModules(previews.selections))

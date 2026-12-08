@@ -76,7 +76,7 @@ export function evaluate(generation: Generation): BundleExports {
   } catch (error) {
     throw new SidecarError(
       "bundle-failed",
-      `${[...generation.params.entryFiles, ...generation.params.storiesFiles, ...rendererFiles(generation.params).slice(0, 1)].join(", ")}: ${detail(error)}`,
+      `${[...generation.params.entryFiles, ...generation.params.storiesFiles, ...rendererFiles(generation.params)].join(", ")}: ${detail(error)}`,
     );
   }
 }

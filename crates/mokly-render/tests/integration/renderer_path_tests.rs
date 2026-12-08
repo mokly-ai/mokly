@@ -1,4 +1,5 @@
-//! A renderer that a configuration names through `..` still moves the keys it renders.
+//! The renderer of each part wraps the renders of its part, and a renderer that a
+//! configuration names through `..` still moves the keys it renders.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -12,6 +13,57 @@ use mokly_sidecar::methods::Call;
 
 use super::render_key_tests::consumer;
 use super::support::Consumer;
+
+/// Two parts, each with its own renderer, which marks its wrapper with its part.
+const PARTS: &str = r#"{"colorSchemes":["light"],"parts":[{"dir":"first","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"},{"dir":"second","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"}]}"#;
+
+/// A component of the second part that the HTML screen of the first part uses.
+const BADGE: &str = "import {defineComponent} from '@mokly/mokly'; export default defineComponent({element:'app-badge',title:'Badge',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},render:()=> <b>Badge</b>});";
+
+/// A React screen whose render is one paragraph with its title.
+fn screen(title: &str) -> String {
+    format!(
+        "import {{defineScreen}} from '@mokly/mokly'; export default defineScreen({{title:'{title}',description:'',relatedDocs:[],props:{{}},render:()=> <p>{title}</p>}});"
+    )
+}
+
+#[test]
+fn each_part_wraps_its_screens_and_components_with_its_own_renderer() {
+    let consumer = Consumer::new();
+    consumer.write("mokly.config.json", PARTS);
+    for part in ["first", "second"] {
+        consumer.write(
+            &format!("{part}/renderer.tsx"),
+            &format!("export default ({{node}}) => <main data-part=\"{part}\">{{node}}</main>;"),
+        );
+    }
+    consumer.write("first/specs/home.mockup.tsx", &screen("Home"));
+    consumer.write("second/specs/away.mockup.tsx", &screen("Away"));
+    consumer.write("second/specs/badge.mockup.tsx", BADGE);
+    consumer.write(
+        "first/specs/board.screen.html",
+        "---\ntitle: Board\n---\n\n<app-badge></app-badge>\n",
+    );
+    let generation = consumer.generation(consumer.prepare().unwrap());
+    for (path, own, other) in [
+        ("home", "first", "second"),
+        ("away", "second", "first"),
+        ("board", "second", "first"),
+    ] {
+        let rendered = generation
+            .render(&format!("{path}/index.mobile.html"))
+            .unwrap();
+        let html = String::from_utf8_lossy(&rendered.bytes);
+        assert!(
+            html.contains(&format!("<main data-part=\"{own}\">")),
+            "{path}: {html}"
+        );
+        assert!(
+            !html.contains(&format!("data-part=\"{other}\"")),
+            "{path}: {html}"
+        );
+    }
+}
 
 /// Every document key of the configuration in `app/`, which names `../renderer.tsx`.
 fn nested_keys(consumer: &Consumer) -> BTreeMap<String, String> {

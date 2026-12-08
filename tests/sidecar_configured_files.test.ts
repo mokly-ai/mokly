@@ -57,7 +57,7 @@ test("a catch-all paths key cannot redirect generated entries, stories, renderer
     const exports = evaluate(result.generation);
     assert.equal(exports.entries["entry.mjs"]!.value, "configured", mode);
     assert.equal(exports.stories["story.stories.mjs"]!.value, "story", mode);
-    assert.equal(exports.renderer?.default, "renderer", mode);
+    assert.equal(exports.renderers?.[0]?.default, "renderer", mode);
     const preview = exports.previews?.[".storybook"];
     assert.ok(
       preview && typeof preview === "object" && "default" in preview,

@@ -32,7 +32,7 @@ function* initialPaths(params: BundleParams): Generator<string> {
     yield path.resolve(params.sourceRoot, file);
   for (const file of params.storiesFiles)
     yield path.resolve(params.sourceRoot, file);
-  for (const renderer of rendererFiles(params).slice(0, 1))
+  for (const renderer of rendererFiles(params))
     yield path.resolve(params.sourceRoot, renderer);
 }
 

@@ -132,7 +132,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   remembers each setup failure by its generation and folder, and it throws
   that failure again for each later story of that pair.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
-  renders screens and Mokly components.
+  renders screens and Mokly components inside the renderer that
+  `handleRenderer` gives.
+- [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
+  `rendererFiles`, the renderer module of each part once, in part order, and
+  `handleRenderer`. On the esbuild path, `handleRenderer` gives a screen or
+  component render the renderer of the part of the module that its handle
+  names. In a Vite graph, it gives the renderer of the first part that names
+  one, which `firstRenderer` gives.
 - [`src/sidecar/render-markup.ts`](./render-markup.ts) holds `renderMarkup`,
   which renders React to static markup, collects styles, and checks the
   markup for invalid markers and reserved elements.
@@ -292,8 +299,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each Storybook folder, keyed by the folder. On esbuild, the entry loads each
   preview with `require`, so a CommonJS preview and an ES module preview give
   Storybook the same exports. On Vite, it imports each preview as a namespace.
-  When its caller defers the renderer, the entry leaves the renderer out, and
-  `entryModule` returns the path of the renderer.
+  On the esbuild path, the entry imports the renderer of each part once, and
+  its `renderers` export maps each part that names a renderer to its module.
+  A Vite graph names its one renderer. When the graph defers it, the entry
+  leaves the renderer out, and `entryModule` returns the path of the renderer.
   `configuredFiles` in
   [`src/sidecar/configured-files.ts`](./configured-files.ts), the
   first plugin of each attempt, resolves each of its imports to the canonical
@@ -567,7 +576,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that Node loads.
   `ConfiguredModuleFiles` in
   [`src/sidecar/module-configured-files.ts`](./module-configured-files.ts)
-  holds the configured entry, stories, renderer, and PostCSS files and each
+  holds the configured entry and stories files, the renderer of each part,
+  the PostCSS file, and each
   added preview file. Its `has` matches the queried path directly or compares
   its real path with the configured files' real paths on the render side.
   `ModulePaths` skips the workspace package source rule for these files, so
@@ -762,7 +772,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   folders, each folder graph with a renderer defers its import from the
   virtual entry: `entryModule` exports `loadRenderer`, which imports the
   renderer, for each graph with entry modules. A graph without entry modules
-  has no renderer.
+  has no renderer. Each graph runs the renderer of the first part that names
+  one.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
@@ -782,8 +793,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite server for the JavaScript and stylesheet requests of one Storybook
   folder of a side, or of a side without a folder. Its setup key takes only
   the bundle params that `open` classifies as setup inputs, so a change to the
-  entry files, the stories files, or their Storybook folders keeps the
-  server. The setup stores whether the last `bundle` request had stories
+  entry files, the stories files, their Storybook folders, or the part of each
+  file keeps the server. The parts, with their renderers, are setup inputs.
+  The setup stores whether the last `bundle` request had stories
   files. A `bundle` request that changes this value makes the server transform
   every module again, and a `transformViteCss` request keeps it. The setup
   also keeps its `ViteJsxSources`. The classification names every
@@ -1239,7 +1251,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   graph of its entry.
 - [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
   `BundleExports`, the exports of an evaluated graph on both compile paths:
-  its entry modules, its stories files, its renderer, and the previews of its
+  its entry modules, its stories files, the renderer of each part on the
+  esbuild path or the one renderer of a Vite graph, and the previews of its
   Storybook folders. `EvaluatedGraph` pairs them with the authoring runtime of
   the graph.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes

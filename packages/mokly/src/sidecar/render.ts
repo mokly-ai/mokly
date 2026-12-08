@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 
 import { definitionData } from "../authoring/runtime.js";
-import type { Renderer } from "../authoring/types.js";
 import type { RenderComponentParams } from "../generated/sidecar/RenderComponentParams.js";
 import type { RenderParams } from "../generated/sidecar/RenderParams.js";
 import type { RenderResult } from "../generated/sidecar/RenderResult.js";
 
 import type { Generation } from "./bundle.js";
 import { componentOutput } from "./component-output.js";
-import { firstRenderer } from "./part-renderers.js";
+import { handleRenderer } from "./part-renderers.js";
 import { renderMarkup } from "./render-markup.js";
 import { withRenderSession } from "./render-session.js";
 
@@ -55,11 +54,13 @@ export function render(
       }
       let node: ReactNode = React.createElement(Adapter);
       if (kind === "component") node = componentOutput(runtime, session, node);
-      const renderer = scope.exports?.renderer?.default;
-      if (firstRenderer(generation.params)) {
-        if (typeof renderer !== "function")
-          throw new Error("renderer default export must be a function");
-        const output = (renderer as Renderer)({
+      const renderer = handleRenderer(
+        generation.params,
+        scope.exports,
+        params.handle,
+      );
+      if (renderer) {
+        const output = renderer({
           ...context,
           node,
           props: params.props,

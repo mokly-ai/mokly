@@ -46,11 +46,12 @@ with the renderer that `ResolvedModules::renderers` gives it, the resolved
 repository-relative path under which the module graph names it, and they give
 each entry module and stories file its part. Render input keys and stylesheet
 roots use the same form of the renderer that `ResolvedConfig::renderer` gives,
-the renderer of the first part that names one. PostCSS requests carry logical stylesheet paths; the worker
-resolves their physical input on the chosen side. Each PostCSS request names
-the PostCSS module by `ResolvedConfig::postcss`, in the same form as the
-renderer. Each PostCSS context uses an owned child process in that side's
-source root. Runtime allocates context ids from one process-wide sequence.
+the renderer of the first part that names one. PostCSS requests carry logical
+stylesheet paths; the worker resolves their physical input on the chosen side.
+Each PostCSS request names the PostCSS module by `ResolvedConfig::postcss`, in
+the same form as the renderer. Each PostCSS context uses an owned child process
+in that side's source root. Runtime allocates context ids from one process-wide
+sequence.
 A Serve head, at startup or after an edit, and a Serve base graph preparation
 can start that child during their `bundle` request, under the
 [prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts).
