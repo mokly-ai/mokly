@@ -39,5 +39,6 @@
   - `plans/follow-ups/site-readme-passes-300-lines.md` also cites `docs/development/cloud.md:286` for its link to the site README. That link is at line 308 now, in Key Code, which B moves.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: it names the `mkc-test-support` row of the crate table, at line 295 now, in Key Code.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: it cites lines 42-51 of this guide, which no option moves.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README.
 - **Recommendation:** C. It brings the guide to the target with one word-for-word move, keeps all six inbound links valid with no change to `AGENTS.md`, and gives the setup steps, which new developers read first, a page of their own.
 - **Action:** fix after merge, apply C, because the move of the setup steps is outside the session title work of the branch of the Added line.

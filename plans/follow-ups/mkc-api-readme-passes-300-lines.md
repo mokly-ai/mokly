@@ -55,5 +55,6 @@
   - `plans/follow-ups/superseding-build-request-can-answer-500.md` (lines 301-305) and `plans/follow-ups/store-retry-reads-only-the-returned-error.md` (lines 327-331) cite the store-error rule. It is at lines 444-448 now, in the Development text that D moves.
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: its option A edits the `worker_intervals.rs` Key Code line, which it cites as line 434. That line is at 547 now, and the branch of the Added line changed it. E can move it to the code page.
   - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: it names the lease text of the README, at lines 94-101 now, in the agent area that B moves.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README, with the same code page fix.
 - **Recommendation:** E. It brings the README under the split limit with word-for-word moves alone, it follows the code pages of two crates of this repository, and F reaches the same length only with new summary text at Medium effort.
 - **Action:** fix after merge, apply E, because the split moves the text of many API areas outside the session title work of the branch of the Added line, and it updates the line citations of six other items.

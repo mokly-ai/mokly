@@ -27,11 +27,12 @@
 - **Previous examples:** `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/operator-docs-pass-300-lines.md`, and `plans/follow-ups/shell-readme-length.md`. The deleted item [`plans/follow-ups/app-readme-passes-300-lines.md`](https://github.com/mokly-ai/mokly/blob/4eb342907e52dced1a8ad696ca2096de02227460/plans/follow-ups/app-readme-passes-300-lines.md) was a case too, until a split moved the long topics of `packages/app/README.md` to linked pages beside it.
 - **Related:** The list below gives the links.
   - The three open items under Previous examples are current cases of the class.
-  - `plans/follow-ups/operator-docs-pass-300-lines.md` asks whether to split four long runbooks. Option B here would turn that choice into a gate rule.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md` splits four long operator docs after the merge, under the shared split rule. Option B here would report such a runbook in the change that grows it.
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: two more current cases of the class, a README with 619 lines and a guide with 328. This check would report each in the change that grows it.
   - `plans/follow-ups/joined-lines-pass-the-protocol-length-cap.md`: the same audit script. Its option B makes the audit count a protocol page by its wrap at 80 columns. If both items land, option B here should use the same count for other Markdown.
   - `plans/follow-ups/active-plans-pass-300-lines.md` records two active plans past 300 lines. The count of this item leaves out `plans/`, and option B here gives a plan no limit. If B also gives a plan a limit, its check reports a plan that grows past it.
   - [`plans/follow-ups/viewer-stage-mockup-passes-300-lines.md`](https://github.com/mokly-ai/mokly-cloud/blob/164d73db2601d451392a3bfb13b0f918345807b6/plans/follow-ups/viewer-stage-mockup-passes-300-lines.md), a long source file of the old cloud repository. The changed-file length audit now covers that class.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: a README that grew past the rule, which this check would report in the change that grows it.
 - **Recommendation:** B. It reports a long doc in the change that grows it, as the audit already does for code and protocol docs.
 - **Action:** ask the user, because condition 3 holds: B adds a new gate rule.
 

@@ -1,12 +1,13 @@
 # Operator docs pass 300 lines
 
 - **Severity:** Low (estimate). **Effort:** Medium (estimate). **Confidence:** High. **Harder later:** Yes, because each change to a runbook grows it and adds anchors that the split must retarget.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-10-30, from outside-the-scope notes of the Milestone 5 and 6B review TODOs in the deleted `plans/foundation-terraform-from-ci.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `docs/ops/deploy.md`, `docs/ops/secrets.md`, `docs/ops/environment.md` and `infra/terraform/README.md`.
-- **Reason:** The item waits for the user's answer since 2026-10-30, and an open decision stays open until the user answers. Its first reason, that no rule caps a runbook or a README, does not hold, as the Background says.
+- **Reason:** The split reaches four operator docs and 29 inbound anchor links in 17 files, outside the work of the branches that found it.
 - **Checked:** 2026-11-17, in the combined repository. `docs/ops/deploy.md` has 902 lines, `docs/ops/secrets.md` 546, `infra/terraform/README.md` 449 and `docs/ops/environment.md` 445.
 - **Checked:** 2026-12-08, on the branch `calummoore/agents-panel-m35-session-tabs-crsp`, whose session title key grew three of the docs. At commit `d40a05cd5`, `docs/ops/deploy.md` had 926 lines, `docs/ops/secrets.md` 637, `docs/ops/environment.md` 514 and `infra/terraform/README.md` 463. After the branch, they have 926, 705, 522 and 467.
+- **Checked:** 2026-12-08, the same day: the outcome changed from "ask the user" to "fix after merge". The only trade-off reason, that no rule caps a runbook, does not hold, and A changes no requirement and deletes no fact. The owner's rule of 2026-12-08 also keeps for the owner only a new gate or rejection of shipped behaviour, a change of a stored format, a change of the shared skills, a reversal of the owner's decisions, and a change of shipped output.
 - **Category:** Docs or spec.
 
 - **Background:**
@@ -18,7 +19,7 @@
 - **Impact if no action:** Operators read long runbooks to find one step, and each change makes a split harder.
 - **Root question:** How do the four long operator docs get back under the split rule, with every fact kept?
 - **Options:**
-  - **A.** Split each of the four docs into linked pages by task, and retarget every inbound anchor. Effort: Medium.
+  - **A.** Split each of the four docs into linked pages by task, and retarget every inbound anchor. 29 anchor links in 17 files point to the four docs, and the docs hold 12 links to their own sections. All of them are in the link check, so the split starts with a page plan and an anchor list. Effort: Medium.
   - **B.** Split only `docs/ops/deploy.md`, the longest. The other three stay past the split rule. Effort: Small.
   - **C.** Leave them. All four stay past the split rule. Effort: Small.
 - **Left out:** A new length rule for runbooks and READMEs, because it changes a repository rule, which is a separate decision.
@@ -29,8 +30,12 @@
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, `plans/follow-ups/cloud-development-guide-passes-300-lines.md` and `plans/follow-ups/site-readme-passes-300-lines.md`: the same class for three other docs. The guide item covers `docs/development/cloud.md`, which this item does not.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its option B would report a runbook that grows past the rule, in the change that grows it.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the rule of the last sentence of this item: a split accounts for each rule that it moves.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README.
+  - `plans/follow-ups/foundation-old-commit-reruns-not-refused.md` links `docs/ops/deploy.md#stable-environment-apply`, which A can move.
+  - `plans/follow-ups/desktop-release-environment.md` links `docs/ops/secrets.md#desktop-release-secrets`, which A can move.
+  - `plans/follow-ups/browser-integrity-check-unmanaged.md` links `infra/terraform/README.md#shared-foundation`, which A can move.
 - **Recommendation:** A. Only A brings all four docs under the shared split rule, and B and C leave docs past it. The first recommendation was B, which rested on the claim that no rule caps a runbook.
-- **Action:** ask the user, because the user has not answered this item since 2026-10-30, and the check of 2026-12-08 changed its recommendation from B to A.
+- **Action:** fix after merge, apply A, because the split reaches four operator docs and their inbound anchors, outside the work of the branches that found it.
 
 When you move text, account for each rule that you move, so that no rule is dropped.
 

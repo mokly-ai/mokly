@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), outside its scope. Narrowed on 2026-12-08 to Stripe and E2B, when the same branch named Anthropic in the legal pages for session titles.
 - **Location:** `docs/protocol/cloud/site-legal.md`, sections "Data And Providers" and "Claim Boundary"; `apps/site/src/content/legal/privacy.md`, sections "2. Data we collect", "4. How we use data and our lawful bases", "5. Hosting and international transfers" and "6. Sharing data".
-- **Reason:** Each option changes the requirements of `docs/protocol/cloud/site-legal.md` with no recorded user decision, and the branch that found the gap changes no legal text for Stripe and E2B.
+- **Reason:** Each option changes the Privacy Policy, which `origin/main` ships, and the requirements of `docs/protocol/cloud/site-legal.md`, with no recorded user decision, and the branch that found the gap changes no legal text for Stripe and E2B.
 
 - **Terms:**
   - **Legal pages:** the four documents that `docs/protocol/cloud/site-legal.md` defines, Terms, Privacy, Complaints and Security, whose text lives under `apps/site/src/content/legal/`.
@@ -34,4 +34,4 @@
   - `plans/follow-ups/legal-drawings-differ-from-sources.md`: option A here edits Privacy sections 2 and 5, which the Privacy drawing abridges at `legal-documents.tsx:83-101`.
   - `plans/follow-ups/closed-pr87-records-need-reconciliation.md`: the option D of its Cloudflare beacon record, at line 51, keeps the Cloudflare analytics beacon and changes the Privacy Policy. It is the only option of that item that changes the Privacy Policy, so the two changes must agree.
 - **Recommendation:** A. It brings the pages back in line with their own rule for the two providers in one small change, and the owner can add C when a further provider comes.
-- **Action:** ask the user, because option A changes the requirements of `site-legal.md` "Data And Providers", and no recorded user decision covers that change.
+- **Action:** ask the user, because option A changes the Privacy Policy, which `origin/main` ships, and the requirements of `site-legal.md` "Data And Providers", and no recorded user decision covers that change.
