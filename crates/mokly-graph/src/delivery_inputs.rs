@@ -30,7 +30,9 @@ pub struct ImportedAsset {
 pub struct RendererCopy {
     /// Repository-relative renderer module.
     pub module: String,
-    /// Under folder graphs, the Storybook folder of the graph that bundles the copy.
+    /// Under folder graphs, the name of the graph that bundles the copy: its
+    /// Storybook folder, or, for the graph of an app setup, `./` and the base
+    /// folder of the setup.
     pub folder: Option<String>,
 }
 

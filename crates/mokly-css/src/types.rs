@@ -16,7 +16,8 @@ pub struct StylesheetRoot {
     /// The owner of the Vite setup that transforms this root: the graph that
     /// imports it, or the owner part of a stylesheet that no graph imports. A
     /// root has none on the esbuild path and in the one graph of a catalogue
-    /// with one setup.
+    /// with one setup. The key of a stylesheet record holds each root with its
+    /// owner, so one path under two owners keeps two records.
     pub vite_folder: Option<ViteStylesheetFolder>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
