@@ -222,9 +222,8 @@ while Serve should run, and it gives the write end to no other process.
 
 When a read from standard input returns end-of-file or fails, Serve stops as on
 `SIGTERM`: the same [shutdown](./mokly-runtime.md#shutdown), the `stopped` line
-in the JSON reporter mode, and exit status 0. A hang-up of the pipe shows as
-end-of-file or as a failed read. Serve ignores the bytes that it reads. So Serve
-and its sidecars end when the host ends in any way, also after a `SIGKILL`.
+in the JSON reporter mode, and exit status 0. Serve ignores the bytes that it
+reads. So Serve and its sidecars end with the host, also after a `SIGKILL`.
 
 The lifeline works on Linux and macOS, in every reporter mode. Serve watches
 its standard input from before it reports the listening URL. It does not pass
@@ -247,6 +246,5 @@ in any language can give a child a pipe as standard input. Java's
 `ProcessBuilder` and .NET's `Process` cannot pass an extra descriptor.
 Decision: an environment value, not a Serve option, because a CLI without the
 rule ignores an unknown variable and still serves, but refuses an unknown
-option with `cli-invalid`. It also follows the selection of the JSON reporter
-by `MOKLY_OUTPUT`. Decision: a warning, not a `cli-invalid` refusal, because
-Serve without a lifeline still serves, as it does for a host that gives none.
+option with `cli-invalid`. Decision: a warning, not a `cli-invalid` refusal,
+because Serve without a lifeline still serves, as for a host that gives none.
