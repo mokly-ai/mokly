@@ -37,7 +37,7 @@
   - **Key site:** A function that hashes the configuration into a key. Mokly
     reuses earlier work while the key stays equal.
   - **Document key:** The hash of the inputs of one rendered document. The
-    catalogue index shows it as `documentKey`.
+    entry detail files show it as `documentKey`.
   - **Effective Storybook folder:** The Storybook folder that a root
     resolves. It is the folder of the root's `storybook` field, or
     `.storybook` when the root has no such field.

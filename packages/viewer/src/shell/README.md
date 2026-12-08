@@ -687,9 +687,9 @@ failed or rejected load, rather than publishing a partial or false-empty list.
 It keeps one entry-owned workspace object, so a publication that replaces the
 details keeps loaded usage and local editor state. Its `detailDelivery` also
 holds back the Props fields in `workspace_props.tsx`, which shows `Loading
-props…` or the failed state with retry until the route details bring their
-declared order, so the fields never appear in the index's name order and then
-move.
+props…` or the failed state with retry until every route detail arrives, as
+the [controls contract](../../../../docs/protocol/mokly-component-controls.md#scope-and-user-behaviour)
+requires.
 `workspace_usage.tsx` displays the detail's usage rows with their counts and
 links to their first uses. Its key uses the entry kind, path, and removal
 state, with a number for repeats in the same section. An eligibility update
@@ -723,7 +723,7 @@ and `component_control_fields.tsx` derives each control's field, which
 `@mokly/ui/prop-field` lays out as a row, its name in
 a label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
-draws them. Numeric fields use the effective bounds and step of the index's `controls`.
+draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
 The focused `workspace_*` containers turn evidence, usage, instances and
 supplied props into the records of Inspect's sections, and
