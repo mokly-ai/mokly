@@ -797,8 +797,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of one side by setup. Its `open` collects the changes of every context,
   sends each watched event to every server, and opens the graph that
   `reactSetup` names first, so that every graph gets the React peers of that
-  graph. When it opens two or more Storybook folder graphs, it also gives the
-  `ViteLookup` of each graph one shared `ViteOwnerAliases`.
+  graph. When it opens two or more graphs, also with an app setup, it gives
+  the `ViteLookup` of each graph one shared `ViteOwnerAliases`.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of one setup of a
   side: Storybook's merged setup of a folder, or the app setup of a base
@@ -886,7 +886,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteOwnerAliases`, which maps the parent directory of each Storybook folder
   to the `ViteLookup` of its graph, under the
   [workspace package alias rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#workspace-package-aliases).
-  Two folders with one parent give that directory no owner. Its `resolve`
+  Two folders with one parent give that directory no owner. The graph of an
+  app setup owns no package. It applies no owner alias to a file of the
+  workspace package that holds its base folder. Its `resolve`
   reads the workspace package of a repository importer with
   `WorkspaceSources.package`. It walks from the package root up to the source
   root, and the first mapped directory gives the owner, or no owner on a tie.
@@ -1249,7 +1251,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that graph. `imports` takes the `ViteImportResolution` records of a graph.
   `split` gives the clause that names a split between two graphs: a record of
   each graph with the same written specifier, and for a relative specifier
-  with importers in the same directory.
+  with importers in the same directory. The clause names a graph by its
+  Storybook folder, or the graph of an app setup by its base folder.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) holds the path
   helpers of the bridge. `walkDeclaringPaths` visits, in sorted order, every
   path of at most three own data properties from each declaring export, and it

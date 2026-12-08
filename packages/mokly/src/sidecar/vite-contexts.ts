@@ -28,8 +28,8 @@ export class ViteContexts {
    * Open the graph of each requested setup and of each setup that this side
    * opened before, keyed by the name of the graph. The graph named `react`
    * opens first, so that its setup selects the one React runtime of every
-   * graph. With two or more Storybook folders, their graphs share the owner
-   * aliases of the folders.
+   * graph. With two or more setups, the graphs share the owner aliases of
+   * their Storybook folders.
    */
   async open(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -65,10 +65,7 @@ export class ViteContexts {
     let peers: VitePeers | undefined;
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
     const opened = new Map<string, OpenViteGraph>();
-    const owners =
-      all.filter(({ setup }) => setup.storybook !== undefined).length > 1
-        ? new ViteOwnerAliases()
-        : undefined;
+    const owners = all.length > 1 ? new ViteOwnerAliases() : undefined;
     for (const { setup, entry } of all) {
       const graph = await this.context(setup).open(
         vite,
@@ -84,9 +81,12 @@ export class ViteContexts {
         },
       );
       const { lookup } = graph.input;
-      if (setup.storybook !== undefined)
+      const root = lookup.paths.sourceRoot;
+      if (setup.storybook === undefined)
+        await owners?.app(path.resolve(root, setup.folder), lookup);
+      else
         await owners?.add(
-          path.dirname(path.resolve(lookup.paths.sourceRoot, setup.storybook)),
+          path.dirname(path.resolve(root, setup.storybook)),
           lookup,
         );
       if (entry !== undefined) peers ??= graph.input.peers;
