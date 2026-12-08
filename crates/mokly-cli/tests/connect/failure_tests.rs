@@ -156,8 +156,8 @@ async fn connect_start_failures_print_their_error_and_never_reach_the_host() {
 
 /// Run one case, then check its status, its output, and its secrets.
 ///
-/// The check accepts warning lines before the error line, so it does not
-/// depend on whether a start failure also prints the warnings of the libraries.
+/// Stderr must hold the error line and nothing else, so a library event that
+/// repeats the error fails the case.
 fn check(case: &Case, endpoint: &str) {
     let temporary = TempDir::new().unwrap();
     let root = fs::canonicalize(temporary.path()).unwrap();
@@ -171,14 +171,7 @@ fn check(case: &Case, endpoint: &str) {
     let error = case.error.replace("{searched}", &searched(&checkout));
     assert_eq!(output.status.code(), Some(1), "{stderr}");
     assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
-    assert_eq!(
-        stderr
-            .lines()
-            .filter(|line| !line.starts_with("! "))
-            .collect::<Vec<_>>(),
-        [error.as_str()]
-    );
-    assert!(stderr.ends_with(&format!("{error}\n")), "{stderr}");
+    assert_eq!(stderr, format!("{error}\n"));
     for secret in [CODE, INVALID_CODE] {
         assert!(!stderr.contains(secret), "{stderr}");
     }

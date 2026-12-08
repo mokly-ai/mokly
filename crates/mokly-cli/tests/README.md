@@ -147,9 +147,8 @@ own temporary folder, with a cleared environment and its own home. One input
 causes the failure of each case, and each other input is valid, so the test
 does not depend on the order of the checks. `GIT_CEILING_DIRECTORIES` keeps
 Git from a repository around that folder. The test checks status 1, an empty stdout,
-and the exact error line as the last line of stderr. Each other stderr line
-must be a warning. The test also checks that no code reaches stderr, and that
-the test host gets no request.
+and a stderr that holds the exact error line and no other line. The test also
+checks that no code reaches stderr, and that the test host gets no request.
 
 Each process test declares the programs its child uses. The child's `PATH`
 starts with a private folder that links to those programs. Each child gets

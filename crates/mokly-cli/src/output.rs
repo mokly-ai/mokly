@@ -3,6 +3,7 @@
 use unicode_width::UnicodeWidthChar;
 
 use crate::codes::Code;
+use crate::command_suggestion::closest_command;
 use crate::errors::Failure;
 use crate::redaction::Redactor;
 
@@ -68,9 +69,14 @@ pub struct Style {
 
 impl Style {
     /// Render a typed CLI failure without changing its fixed code prefix.
+    ///
+    /// Only the text that holds input passes through the redactor: a typed
+    /// command or option, and the clap text of a syntax failure, which echoes
+    /// the raw input. The fixed text of each other failure holds no secret, so
+    /// it prints unchanged, and a short secret cannot change its words.
     pub fn failure(&self, failure: &Failure, redactor: &Redactor) -> String {
         let (_, headline, hint) = Code::CliInvalid.presentation();
-        match failure {
+        let detail = match failure {
             Failure::UnknownCommand { candidate } => {
                 let plain = format!("unknown command: {}", redactor.safe(candidate));
                 if self.mode == Mode::Plain {
@@ -80,50 +86,59 @@ impl Style {
                     || hint.to_owned(),
                     |command| format!("Run `mokly {command}`."),
                 );
-                self.rich(
+                return self.rich(
                     "cli-invalid",
                     &format!("Unknown command \"{}\".", redactor.safe(candidate)),
                     &hint,
                     None,
-                )
+                );
             }
             Failure::UnknownOption { option } => {
                 let option = redactor.safe(option);
                 if self.mode == Mode::Plain {
                     return format!("[mokly/cli-invalid] unknown option: {option}\n");
                 }
-                self.rich(
+                return self.rich(
                     "cli-invalid",
                     &format!("Unknown option \"{option}\"."),
                     hint,
                     None,
-                )
+                );
             }
-            _ => {
-                let detail = match failure {
-                    Failure::ShortFlag { option } => format!(
-                        "short flag cannot have trailing text: {}",
-                        redactor.safe(option)
-                    ),
-                    Failure::BooleanAssignment { option } => format!(
-                        "boolean option does not take a value: {}",
-                        redactor.safe(option)
-                    ),
-                    Failure::RepeatedOption { option } => {
-                        format!("option cannot be repeated: {}", redactor.safe(option))
-                    }
-                    Failure::SeparateHyphen { option } => format!(
-                        "{} needs a value; use its assigned form for a value starting with -",
-                        redactor.safe(option)
-                    ),
-                    _ => redactor.safe(&failure.detail()),
-                };
-                if self.mode == Mode::Plain {
-                    return format!("[mokly/cli-invalid] {detail}\n");
-                }
-                self.rich("cli-invalid", headline, hint, Some(&detail))
+            Failure::ShortFlag { option } => format!(
+                "short flag cannot have trailing text: {}",
+                redactor.safe(option)
+            ),
+            Failure::BooleanAssignment { option } => format!(
+                "boolean option does not take a value: {}",
+                redactor.safe(option)
+            ),
+            Failure::RepeatedOption { option } => {
+                format!("option cannot be repeated: {}", redactor.safe(option))
             }
+            Failure::SeparateHyphen { option } => format!(
+                "{} needs a value; use its assigned form for a value starting with -",
+                redactor.safe(option)
+            ),
+            Failure::Syntax { .. } => redactor.safe(&failure.detail()),
+            Failure::StrictOutsideBuild
+            | Failure::SidecarEnvironment
+            | Failure::SidecarTimeoutEnvironment
+            | Failure::EndpointRequired
+            | Failure::EndpointInvalid
+            | Failure::TokenRequired
+            | Failure::TokenInvalid
+            | Failure::ConnectEndpointRequired
+            | Failure::ConnectEndpointInvalid
+            | Failure::ConnectCodeRequired
+            | Failure::ConnectCodeInvalid
+            | Failure::ConnectNameInvalid
+            | Failure::ConnectHostName => failure.detail(),
+        };
+        if self.mode == Mode::Plain {
+            return format!("[mokly/cli-invalid] {detail}\n");
         }
+        self.rich("cli-invalid", headline, hint, Some(&detail))
     }
 
     /// Render a typed command category with safe variable detail.
@@ -260,36 +275,6 @@ pub fn bounded(text: &str, columns: usize) -> String {
         result.push_str("\x1b[0m");
     }
     result
-}
-
-fn closest_command(candidate: &str) -> Option<&'static str> {
-    let mut distances: Vec<_> = ["serve", "build", "publish"]
-        .into_iter()
-        .map(|command| (distance(candidate, command), command))
-        .collect();
-    distances.sort_unstable();
-    if distances[0].0 <= 3 && distances[0].0 < distances[1].0 {
-        Some(distances[0].1)
-    } else {
-        None
-    }
-}
-
-fn distance(left: &str, right: &str) -> usize {
-    let right: Vec<_> = right.chars().collect();
-    let mut row: Vec<_> = (0..=right.len()).collect();
-    for (index, left) in left.chars().enumerate() {
-        let mut next = vec![index + 1];
-        for (column, right) in right.iter().enumerate() {
-            next.push(
-                (row[column] + usize::from(left != *right))
-                    .min(row[column + 1] + 1)
-                    .min(next[column] + 1),
-            );
-        }
-        row = next;
-    }
-    row[right.len()]
 }
 
 #[cfg(test)]
