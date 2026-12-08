@@ -10,8 +10,8 @@ members' own machines need are under "Later work". Cal answered decisions
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
 2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
-Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, each as a
-follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
+Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, and
+Milestone 14 sends items 500 and 501 of 2026-12-08, each as a follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
 under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
