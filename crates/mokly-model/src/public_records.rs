@@ -116,9 +116,10 @@ pub struct CatalogueUseCase {
     pub steps: Vec<UseCaseStep>,
 }
 
-/// Every public current entry kind.
-#[derive(Clone, Debug, Serialize, TS)]
-#[serde(untagged)]
+/// Every public current entry kind, as one union. The type exists only for the generated
+/// TypeScript union: Rust code reads the list of each kind in `CatalogueReadModel`.
+#[derive(TS)]
+#[ts(untagged)]
 pub enum CatalogueRecord {
     /// Screen, including screen variants.
     Screen(CatalogueScreen),
@@ -130,17 +131,4 @@ pub enum CatalogueRecord {
     Document(CatalogueDocument),
     /// Ordered journey.
     UseCase(CatalogueUseCase),
-}
-
-impl CatalogueRecord {
-    /// Return the shared entry path.
-    pub fn path(&self) -> &str {
-        match self {
-            Self::Screen(entry) => &entry.fields().entry.path,
-            Self::Component(entry) => &entry.fields().entry.path,
-            Self::Page(entry) => &entry.entry.path,
-            Self::Document(entry) => &entry.entry.path,
-            Self::UseCase(entry) => &entry.entry.path,
-        }
-    }
 }

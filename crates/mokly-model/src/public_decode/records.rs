@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer};
 use crate::public_metadata::CatalogueEntry;
 use crate::public_records::{
     CatalogueComponent, CatalogueComponentFields, CatalogueComponentParent,
-    CatalogueComponentVariant, CatalogueDocument, CataloguePage, CatalogueRecord, CatalogueScreen,
+    CatalogueComponentVariant, CatalogueDocument, CataloguePage, CatalogueScreen,
     CatalogueScreenFields, CatalogueScreenParent, CatalogueScreenVariant, CatalogueUseCase,
     CatalogueVisual, RemovedCatalogueComponent, RemovedCatalogueRecord, RemovedCatalogueScreen,
 };
@@ -179,23 +179,6 @@ impl<'de> Deserialize<'de> for CatalogueUseCase {
             detail_id: raw.required("detailId")?,
             steps: raw.required("steps")?,
         })
-    }
-}
-
-impl<'de> Deserialize<'de> for CatalogueRecord {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let raw = Record::read(deserializer)?;
-        match raw.kind()? {
-            "screen" => Ok(Self::Screen(raw.decode()?)),
-            "component" => Ok(Self::Component(raw.decode()?)),
-            "page" => Ok(Self::Page(raw.decode()?)),
-            "document" => Ok(Self::Document(raw.decode()?)),
-            "use-case" => Ok(Self::UseCase(raw.decode()?)),
-            kind => Err(D::Error::unknown_variant(
-                kind,
-                &["screen", "component", "page", "document", "use-case"],
-            )),
-        }
     }
 }
 

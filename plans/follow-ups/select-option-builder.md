@@ -14,7 +14,7 @@
   - The core makes a select control from a prop's `enum` values, its `oneOf` constants, or Storybook `argTypes.options`.
   - "Scope And User Behaviour" in `docs/protocol/mokly-component-controls.md` requires select options that are non-empty and unique, with values that the schema accepts.
   - The viewer trusts catalogue controls. Live prop edits check the selected value against the schema and control bounds.
-  - The Rust index reader checks no control options. A receiver's read-model check does not repair them.
+  - The controls live in the head of each screen or component detail file. The Rust detail readers check each control's kind and the control order, but no control options. A receiver's read-model check does not repair them.
   - On 2026-11-01 the core started to derive each `enum` or `oneOf` value once, to compare numbers by value, and to derive no control when no option is left. That was option D.
   - On 2026-11-02 the user chose option E, to apply in a later branch.
 - **Problem:**

@@ -4,7 +4,7 @@
 pub const CATALOGUE_INDEX: u32 = 11;
 /// Static deployment file version.
 pub const DEPLOYMENT_FILE: u32 = 1;
-/// Per-entry detail version.
+/// Entry detail file version.
 pub const ENTRY_DETAIL: u32 = 5;
 /// In-memory material and resource review version; never written.
 pub const REVIEW_RESULT: u32 = 8;

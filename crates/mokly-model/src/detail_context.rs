@@ -141,7 +141,7 @@ pub(crate) fn validate_member_record(
             let props = member
                 .props
                 .ok_or_else(|| invalid(ContractViolation::WireProps))?;
-            schemas.validate(parent, &detail_validation::decode_props(props)?)?;
+            schemas.validate_member(parent, &detail_validation::decode_props(props)?)?;
         }
         if visual.views.len() != member.views.len() {
             return Err(invalid(ContractViolation::Views));

@@ -83,14 +83,17 @@ producers build and the encoder writes.
 The head of a screen or component file carries `controlOrder`. It lists every
 editable key once, in declaration order, independently of canonical object keys.
 Detail validation checks that list against the controls of the same file.
-Index validation checks private fields, paths, variants, trees, schemas, tagged props, flow
+Index validation checks private fields, paths, variants, trees, flow
 membership, removed metadata, snapshot identities, the base commit of ready
 Changes, and generation roots.
 Ready component and view eligibility follows the same kind rules as the viewer,
 including removed component parents.
 Detail validation checks the current or historical fence, the placement of
 each field in the file's head or in an entry by kind, and canonical tagged
-props in usage and input-change records. A position outside its table, in a
+props in usage and input-change records. A structural read compiles the head
+schema of a screen or component file. It decodes the tagged props of each
+screen and component entry. It checks the props of each screen and of a
+component parent against the head schema. A position outside its table, in a
 record or in a view, fails with `ContractViolation::UsageReference`. A cycle of
 key inputs fails with `ContractViolation::UsageCycle`. The key walk keeps its
 own stack, so a deep owner chain does not overflow the call stack.

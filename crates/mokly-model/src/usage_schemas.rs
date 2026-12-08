@@ -69,7 +69,26 @@ impl<'a> UsageSchemas<'a> {
         self.by_path.get(path).copied()
     }
 
+    /// Check the props of a usage record against the schema of its component.
     pub(crate) fn validate(&mut self, path: &str, props: &Props) -> Result<(), ReadError> {
+        self.check(path, props, ContractViolation::UsageProps)
+    }
+
+    /// Check a component variant's own props against the schema of its parent. Props that the
+    /// schema refuses fail with `PropsSchema`, as for every other member. A missing or invalid
+    /// parent schema fails as for a usage record.
+    pub(crate) fn validate_member(&mut self, parent: &str, props: &Props) -> Result<(), ReadError> {
+        self.check(parent, props, ContractViolation::PropsSchema)
+    }
+
+    /// Compile the schema at `path` at most once, and fail with `refused` when it refuses the
+    /// props.
+    fn check(
+        &mut self,
+        path: &str,
+        props: &Props,
+        refused: ContractViolation,
+    ) -> Result<(), ReadError> {
         #[cfg(test)]
         SCHEMA_VALIDATIONS.with(|count| count.set(count.get() + 1));
         let context = validation_context(path);
@@ -94,7 +113,7 @@ impl<'a> UsageSchemas<'a> {
         }
         match self.validators.get(path) {
             Some(validator) if accepts(validator, props, &context) => Ok(()),
-            _ => Err(invalid(ContractViolation::UsageProps)),
+            _ => Err(invalid(refused)),
         }
     }
 }
