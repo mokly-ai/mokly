@@ -8,8 +8,8 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildError;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::Build;
-use mokly_cli::output::{Mode, Style, bounded};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::render_counts::CountedComparison;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::base_render::{Changes, ChangesService, GitSourceFactory, selected_base};
@@ -20,7 +20,7 @@ use mokly_compare::comparison_steps::{Step, Steps};
 use mokly_compare::comparison_types::{Comparison, ComparisonResult};
 use mokly_compare::error::Result;
 use mokly_compare::extraction_snapshots::ProcessSnapshots;
-use mokly_compare::locations::{OnceReporter, plain_line};
+use mokly_compare::locations::OnceReporter;
 use mokly_compare::moves::Detector;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_git::control::{self, SystemClock, Token};
@@ -216,23 +216,28 @@ impl Reporter for CacheReporter {
     }
 }
 
-/// Format the first comparison cache path identically for Serve and one-shot commands.
-pub(super) fn cache_line(directory: &Path, style: &Style, redactor: &Redactor) -> String {
-    let line = if style.mode == Mode::Plain {
-        plain_line(directory)
+/// Format the first comparison cache path identically for Serve and one-shot
+/// commands. The words are fixed, and the directory is input without its
+/// trailing line feeds, as the line always showed it.
+pub(super) fn cache_line(directory: &Path, style: &Style, redactor: &Redactor) -> SafeText {
+    let shown = directory.display().to_string();
+    let shown = shown.trim_end_matches('\n');
+    if style.mode == Mode::Plain {
+        let line = Message::new()
+            .fixed("Mokly cache: ")
+            .input(shown)
+            .fixed("\n");
+        return redactor.redact(&line);
+    }
+    let line = Message::new().fixed("  cache ").input(shown);
+    let line = redactor.redact(&line).bounded(style.columns);
+    if style.color {
+        let mut dimmed = SafeText::from("\x1b[2m");
+        dimmed.push(&line);
+        dimmed.push_fixed("\x1b[0m\n");
+        dimmed
     } else {
-        format!("  cache {}\n", directory.display())
-    };
-    let safe = redactor.safe(line.trim_end_matches('\n'));
-    let safe = if style.mode == Mode::Rich {
-        bounded(&safe, style.columns)
-    } else {
-        safe
-    };
-    if style.mode == Mode::Rich && style.color {
-        format!("\x1b[2m{safe}\x1b[0m\n")
-    } else {
-        format!("{safe}\n")
+        line + &SafeText::from("\n")
     }
 }
 

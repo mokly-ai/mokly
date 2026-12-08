@@ -251,10 +251,10 @@ struct TerminalOutput(Arc<dyn Terminal>);
 #[cfg(unix)]
 impl Output for TerminalOutput {
     fn stdout(&self, text: &SafeText) {
-        self.0.stdout(text.as_str());
+        self.0.stdout(text);
     }
 
     fn stderr(&self, text: &SafeText) {
-        self.0.stderr(text.as_str());
+        self.0.stderr(text);
     }
 }

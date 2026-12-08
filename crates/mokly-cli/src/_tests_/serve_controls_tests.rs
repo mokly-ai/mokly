@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Redactor, SafeText};
 use tokio::sync::{mpsc, watch};
 use unimock::{MockFn, Unimock, matching};
 
@@ -39,7 +39,7 @@ fn reader_stops_without_stopping_serve(closed: bool) {
         stop,
         rebuild,
         url: "http://127.0.0.1:4173".into(),
-        layout: String::new(),
+        layout: SafeText::default(),
         style: Style {
             mode: Mode::Rich,
             color: false,

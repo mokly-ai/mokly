@@ -11,7 +11,7 @@ use mokly_cli::codes::Code;
 use mokly_cli::grammar::{Common, Serve};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor};
-use mokly_cli::{serve_errors, serve_output};
+use mokly_cli::{computed_values::ServeUrl, serve_errors, serve_output};
 use mokly_server::entropy::{Entropy, RandomEntropy};
 use mokly_server::error::{InternalError, ServerError};
 use mokly_server::runtime::{ServerRuntime, TokioServer};
@@ -65,9 +65,10 @@ pub(super) fn run(
         style.clone(),
         terminal,
         cancellation.clone(),
+        redactor.clone(),
         std::io::stdout().is_terminal(),
     ));
-    let diagnostics = progress.clone().diagnostics(redactor.clone());
+    let diagnostics = progress.clone().diagnostics();
     let terminal: Arc<dyn Terminal> = progress.clone();
     let progress: Arc<dyn Progress> = progress;
     let warnings: Arc<dyn WarningScopes> = Arc::new(ServeWarnings::new(
@@ -203,12 +204,12 @@ pub(super) fn run(
             let app = delivery.app;
             let transport: &dyn ServerRuntime = &TokioServer;
             let server = transport.bind(options.port.unwrap_or(4173)).await?;
-            let url = format!("http://{}", server.address());
+            let url = ServeUrl(server.address());
             let interactive =
                 style.mode == Mode::Rich && !options.no_watch && std::io::stdin().is_terminal();
             let layout = serve_output::ready(
                 style,
-                &url,
+                url,
                 &configuration,
                 &base,
                 !options.no_watch,
@@ -218,7 +219,7 @@ pub(super) fn run(
             if *receiver.borrow()
                 || !phase.serve(&|| {
                     progress.ready(&layout);
-                    reporter_output.ready(&url);
+                    reporter_output.ready(url);
                     attempt.finish(&summary.warnings, false, &|warnings| {
                         terminal.stderr(&build_output::warnings(style, warnings, &redactor));
                         terminal.stdout(&serve_output::catalogue(
@@ -235,14 +236,14 @@ pub(super) fn run(
             timing.ready();
             services.head_published();
             if options.open {
-                serve_controls::open(&url, style, &redactor, terminal.as_ref());
+                serve_controls::open(&url.to_string(), style, &redactor, terminal.as_ref());
             }
             let controls = serve_controls::start(
                 interactive,
                 serve_controls::Controls {
                     stop: stop.clone(),
                     rebuild,
-                    url,
+                    url: url.to_string(),
                     layout,
                     style: style.clone(),
                     redactor: redactor.clone(),
@@ -289,11 +290,8 @@ pub(super) fn run(
         finished?;
         result
     });
-    match result {
-        Ok(status) => status,
-        Err(error) => {
-            terminal.stderr(&serve_errors::failure(style, &error, &redactor));
-            ExitCode::FAILURE
-        }
-    }
+    result.unwrap_or_else(|error| {
+        terminal.stderr(&serve_errors::failure(style, &error, &redactor));
+        ExitCode::FAILURE
+    })
 }

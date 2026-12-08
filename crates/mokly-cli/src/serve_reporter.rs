@@ -9,8 +9,9 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::{BuildError, BuildSummary};
 use mokly_cli::build_output;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::output::{Mode, Style, bounded};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::computed_values::ClockTime;
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::{serve_errors, serve_output, watch_output};
 use mokly_graph::error::GraphError;
 use mokly_server::diagnostics::Diagnostics;
@@ -35,7 +36,7 @@ impl GitRefresh for ServeLines {
         self.terminal.stdout(&watch_output::git_refresh(
             &self.style,
             reference,
-            &chrono::Local::now().format("%H:%M:%S").to_string(),
+            now(),
             &self.redactor,
         ));
     }
@@ -59,7 +60,7 @@ impl Diagnostics for ServeLines {
     }
     fn accept_recovered(&self) {
         self.terminal
-            .stderr(&serve_output::accept_recovery(&self.style));
+            .stderr(&serve_output::accept_recovery(&self.style, &self.redactor));
     }
     fn failed(&self, error: &ServerError) {
         if self.cancellation.requested() {
@@ -82,11 +83,12 @@ impl Diagnostics for ServeLines {
 impl RebuildReporter for ServeLines {
     fn watcher_rescan(&self) {
         let text = "Watch notifications were lost. Rescanning catalogue inputs.";
-        self.terminal.stderr(&if self.style.mode == Mode::Plain {
-            format!("[mokly/warning] {text}\n")
+        let line = if self.style.mode == Mode::Plain {
+            SafeText::from("[mokly/warning] ") + &SafeText::from(text)
         } else {
-            format!("{}\n", bounded(&format!("  ! {text}"), self.style.columns))
-        });
+            (SafeText::from("  ! ") + &SafeText::from(text)).bounded(self.style.columns)
+        };
+        self.terminal.stderr(&(line + &SafeText::from("\n")));
     }
 
     fn watched_catalogue_failure(
@@ -148,12 +150,11 @@ impl RebuildReporter for ServeLines {
                 &self.redactor,
             ));
         }
-        let time = chrono::Local::now().format("%H:%M:%S").to_string();
         let line = watch_output::line(
             &self.style,
             batch,
             repository,
-            &time,
+            now(),
             elapsed,
             summary.is_some(),
             &self.redactor,
@@ -183,13 +184,9 @@ impl RebuildReporter for ServeLines {
                 + &mokly_cli::recovery_output::build(error, &self.cwd, &self.redactor)),
         );
         if self.style.mode == Mode::Rich {
-            self.terminal.stderr(&format!(
-                "{}\n",
-                bounded(
-                    "  The last good catalogue is still being served.",
-                    self.style.columns
-                )
-            ));
+            let line = SafeText::from("  The last good catalogue is still being served.");
+            self.terminal
+                .stderr(&(line.bounded(self.style.columns) + &SafeText::from("\n")));
         }
     }
     fn server_failure(&self, warnings: &[Warning], error: &ServerError) {
@@ -226,18 +223,28 @@ impl ServeLines {
             );
         });
     }
-    fn failure_line(&self, batch: &Batch, repository: &Path, warnings: &str, diagnostics: &str) {
-        let time = chrono::Local::now().format("%H:%M:%S").to_string();
+    fn failure_line(
+        &self,
+        batch: &Batch,
+        repository: &Path,
+        warnings: &SafeText,
+        diagnostics: &SafeText,
+    ) {
         self.terminal.stderr(&watch_output::failure(
             &self.style,
             batch,
             repository,
-            &time,
+            now(),
             warnings,
             diagnostics,
             &self.redactor,
         ));
     }
+}
+
+/// The local clock time of a watch line.
+fn now() -> ClockTime {
+    ClockTime(chrono::Local::now().time())
 }
 
 #[cfg(test)]

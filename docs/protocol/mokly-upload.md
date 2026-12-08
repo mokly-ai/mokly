@@ -1,7 +1,5 @@
 # Catalogue Upload v3
 
-Status: Terminal lines still redact a token in Mokly's fixed copy too, so a short token can change Mokly's own words and markers. [Milestone 5](../../plans/terminal-message-parts.md#milestone-5-terminal-boundary) limits redaction to input, as [Token Exposure](#token-exposure) says.
-
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`

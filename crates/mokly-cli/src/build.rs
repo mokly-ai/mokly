@@ -237,8 +237,9 @@ pub enum BuildChanges {
         base_ref: String,
         /// Full immutable historical commit.
         base_commit: String,
-        /// Short reason for the unavailable completion line.
-        reason: String,
+        /// Short reason for the unavailable completion line, in Mokly's own
+        /// words.
+        reason: &'static str,
         /// Preserved base validation diagnostic.
         diagnostics: Vec<ChangeDiagnostic>,
     },

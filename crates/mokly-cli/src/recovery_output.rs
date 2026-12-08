@@ -26,7 +26,7 @@ fn shown(path: &Path, cwd: &Path) -> Message {
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.
-pub fn retained_publication(style: &Style, path: &SafeText) -> SafeText {
+pub fn retained_publication(style: &Style, path: &SafeText, redactor: &Redactor) -> SafeText {
     if style.mode == Mode::Plain {
         let mut line =
             SafeText::from("[mokly/warning] Publication completed. The local build remains at ");
@@ -39,7 +39,7 @@ pub fn retained_publication(style: &Style, path: &SafeText) -> SafeText {
         &Message::from(
             "Publication completed. The local build remains. Remove it when you no longer need it.",
         ),
-        &Redactor::default(),
+        redactor,
         false,
     );
     warning.push_fixed("  Recovery path: ");

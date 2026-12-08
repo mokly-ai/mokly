@@ -3,13 +3,14 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use mokly_cli::computed_values::ServeUrl;
 use mokly_cli::output::Reporter;
-use serde_json::json;
+use mokly_cli::redaction::SafeText;
 
 use crate::terminal::Terminal;
 
-enum State<'a> {
-    Listening { url: &'a str },
+enum State {
+    Listening { url: ServeUrl },
     Ready,
     Failed,
     Stopped,
@@ -28,7 +29,7 @@ impl ServeTerminal {
     }
 
     /// Report that the loopback URL is listening and the catalogue is available.
-    pub(super) fn ready(&self, url: &str) {
+    pub(super) fn ready(&self, url: ServeUrl) {
         self.state(State::Listening { url });
         self.state(State::Ready);
     }
@@ -43,29 +44,37 @@ impl ServeTerminal {
         status
     }
 
-    fn state(&self, state: State<'_>) {
+    /// Write one compact JSON state line. Its keys and state names are fixed,
+    /// and the URL is computed, so no character of it needs a JSON escape.
+    fn state(&self, state: State) {
         if self.reporter != Reporter::Json {
             return;
         }
-        let line = match state {
-            State::Listening { url } => json!({"state": "listening", "url": url}),
-            State::Ready => json!({"state": "ready"}),
-            State::Failed => json!({"state": "failed"}),
-            State::Stopped => json!({"state": "stopped"}),
+        let mut line = match state {
+            State::Listening { url } => {
+                let mut line = SafeText::from("{\"state\":\"listening\",\"url\":\"");
+                line.push_computed(url);
+                line.push_fixed("\"}");
+                line
+            }
+            State::Ready => SafeText::from("{\"state\":\"ready\"}"),
+            State::Failed => SafeText::from("{\"state\":\"failed\"}"),
+            State::Stopped => SafeText::from("{\"state\":\"stopped\"}"),
         };
-        self.terminal.stdout(&format!("{line}\n"));
+        line.push_fixed("\n");
+        self.terminal.stdout(&line);
     }
 }
 
 impl Terminal for ServeTerminal {
-    fn stdout(&self, text: &str) {
+    fn stdout(&self, text: &SafeText) {
         match self.reporter {
             Reporter::Json => self.terminal.stderr(text),
             Reporter::Text(_) => self.terminal.stdout(text),
         }
     }
 
-    fn stderr(&self, text: &str) {
+    fn stderr(&self, text: &SafeText) {
         self.terminal.stderr(text);
     }
 

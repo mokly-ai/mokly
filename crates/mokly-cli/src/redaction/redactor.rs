@@ -64,12 +64,6 @@ impl Redactor {
         SafeText::redacted(write(&spans, &hidden, text.len()))
     }
 
-    /// Redact literal and encodeURIComponent forms, then escape unsafe
-    /// controls. The whole text is one input part.
-    pub fn safe(&self, text: &str) -> String {
-        self.redact(&Message::new().input(text)).as_str().to_owned()
-    }
-
     /// Return the sorted byte ranges to hide: each occurrence of each secret
     /// that overlaps an input part with text, with overlapping occurrences
     /// merged into one range.

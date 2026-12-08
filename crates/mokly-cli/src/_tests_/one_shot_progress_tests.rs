@@ -1,7 +1,10 @@
 //! Plain count schedules and rich frames use the same phase wording.
 
+use std::sync::Arc;
+
 use mokly_cli::build::BuildChanges;
 use mokly_cli::output::Mode;
+use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 use mokly_publish::accounting::Progress;
@@ -99,6 +102,25 @@ fn plain_upload_counts_use_each_plan_round_and_empty_rounds_stay_quiet() {
 }
 
 #[test]
+fn plain_phase_lines_keep_mokly_words_for_a_short_secret_and_redact_the_base() {
+    let mut report = Report::new(ProgressMode::Plain);
+    report.lines.redactor = Arc::new(Redactor::default().with_secret(Some("e")));
+    report.lines.start(Phase::Rendering);
+    report.lines.start(Phase::Comparing("release".into()));
+    report.lines.start(Phase::Writing);
+    assert_eq!(
+        report.stdout(),
+        concat!(
+            "Rendering catalogue…\n",
+            "Rendering catalogue (0ms)\n",
+            "Comparing with r[redacted]l[redacted]as[redacted]…\n",
+            "Comparing with r[redacted]l[redacted]as[redacted] (0ms)\n",
+            "Writing static output…\n",
+        )
+    );
+}
+
+#[test]
 fn rich_base_count_fits_eighty_columns_and_stays_off_the_completion_line() {
     let report = Report::new(ProgressMode::Spinner);
     report.lines.start(Phase::Comparing("origin/main".into()));
@@ -112,7 +134,7 @@ fn rich_base_count_fits_eighty_columns_and_stays_off_the_completion_line() {
     report.lines.changes(&BuildChanges::Unavailable {
         base_ref: "origin/main".into(),
         base_commit: "base".into(),
-        reason: "base validation failed".into(),
+        reason: "base validation failed",
         diagnostics: vec![],
     });
     assert_eq!(

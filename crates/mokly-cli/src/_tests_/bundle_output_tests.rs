@@ -3,15 +3,33 @@
 use std::sync::{Arc, Mutex};
 
 use mokly_cli::output::Mode;
+use mokly_cli::redaction::Redactor;
 use mokly_sidecar::bundle_outcomes::EntryFault;
 use mokly_sidecar::bundle_store::{
     BundleStore, BundleStoreMock, ReadMiss, ReadOutcome, WriteOutcome,
 };
 use mokly_sidecar::methods::Bundle;
-use mokly_sidecar::workers::DiagnosticsMock;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::diagnostic_lines::DiagnosticLinesMock;
+
 use super::{Reported, Unavailable};
+
+/// Record each warning as the terminal prints it with the short secret `e`,
+/// which must leave Mokly's own words unchanged.
+fn recorded(messages: Arc<Mutex<Vec<String>>>) -> Unimock {
+    let redactor = Redactor::default().with_secret(Some("e"));
+    Unimock::new(
+        DiagnosticLinesMock::line
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, message| {
+                messages
+                    .lock()
+                    .unwrap()
+                    .push(redactor.redact(message).to_string());
+            })),
+    )
+}
 
 fn params() -> Bundle {
     Bundle {
@@ -38,7 +56,6 @@ fn foreign_and_damaged_entries_warn_and_preserve_both_retirement_faults() {
         EntryFault::Unreadable,
     ] {
         let messages = Arc::new(Mutex::new(vec![]));
-        let emitted = messages.clone();
         let outcome = ReadOutcome::Rejected {
             fault,
             retirement: WriteOutcome::StoreFault,
@@ -50,13 +67,7 @@ fn foreign_and_damaged_entries_warn_and_preserve_both_retirement_faults() {
                     .some_call(matching!(_))
                     .returns(outcome),
             )),
-            diagnostics: Arc::new(Unimock::new(
-                DiagnosticsMock::emit
-                    .each_call(matching!(_))
-                    .answers_arc(Arc::new(move |_, message| {
-                        emitted.lock().unwrap().push(message.to_owned());
-                    })),
-            )),
+            diagnostics: Arc::new(recorded(messages.clone())),
             mode: Mode::Plain,
         };
         assert!(matches!(
@@ -79,17 +90,10 @@ fn foreign_and_damaged_entries_warn_and_preserve_both_retirement_faults() {
 #[test]
 fn unusable_location_warns_once_and_normal_misses_stay_silent() {
     let messages = Arc::new(Mutex::new(vec![]));
-    let emitted = messages.clone();
     let store = Reported {
         directory: Arc::new(Unimock::new(())),
         inner: Arc::new(Unavailable(false.into())),
-        diagnostics: Arc::new(Unimock::new(
-            DiagnosticsMock::emit
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, message| {
-                    emitted.lock().unwrap().push(message.to_owned());
-                })),
-        )),
+        diagnostics: Arc::new(recorded(messages.clone())),
         mode: Mode::Rich,
     };
     assert!(matches!(

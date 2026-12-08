@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::build::{BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
-use crate::output::{Mode, Style, bounded};
+use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
@@ -54,20 +54,20 @@ fn subject(subject: &WarningSubject) -> Message {
 }
 
 /// Discovery-only success. Plain mode adds no phase line and names no output.
-pub fn summary(style: &Style, summary: &BuildSummary, redactor: &Redactor) -> String {
+pub fn summary(style: &Style, summary: &BuildSummary, redactor: &Redactor) -> SafeText {
     catalogue_summary(style, summary)
         + &crate::changes_output::summary(style, &summary.changes, redactor)
 }
 
-/// Catalogue counts shared by build and Serve without comparison status.
-pub fn catalogue_summary(style: &Style, summary: &BuildSummary) -> String {
+/// Catalogue counts shared by build and Serve without comparison status. The
+/// line holds Mokly's words and counts only.
+pub fn catalogue_summary(style: &Style, summary: &BuildSummary) -> SafeText {
     if style.mode == Mode::Plain {
-        return String::new();
+        return SafeText::default();
     }
-    let mut parts = vec![format!(
-        "  {} Catalogue ready",
-        if style.ascii { "+" } else { "✔" }
-    )];
+    let mut text = SafeText::from("  ");
+    text.push_fixed(if style.ascii { "+" } else { "✔" });
+    text.push_fixed(" Catalogue ready");
     for (kind, noun) in [
         (EntryKind::Screen, "screen"),
         (EntryKind::Page, "page"),
@@ -76,13 +76,16 @@ pub fn catalogue_summary(style: &Style, summary: &BuildSummary) -> String {
         (EntryKind::Component, "component"),
     ] {
         if let Some(count) = summary.counts.get(&kind).filter(|count| **count > 0) {
-            parts.push(format!(
-                "{count} {noun}{}",
-                if *count == 1 { "" } else { "s" }
-            ));
+            text.push_fixed(" · ");
+            text.push_computed(*count);
+            text.push_fixed(" ");
+            text.push_fixed(noun);
+            if *count != 1 {
+                text.push_fixed("s");
+            }
         }
     }
-    format!("{}\n", bounded(&parts.join(" · "), style.columns))
+    text.bounded(style.columns) + &SafeText::from("\n")
 }
 
 /// Report retained warnings first, then the command's typed failure.

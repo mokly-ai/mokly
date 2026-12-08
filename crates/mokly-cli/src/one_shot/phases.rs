@@ -6,12 +6,14 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildChanges;
 use mokly_cli::build_output;
 use mokly_cli::changes_output;
-use mokly_cli::output::{Mode, bounded};
+use mokly_cli::computed_values::PhaseDuration;
+use mokly_cli::output::Mode;
+use mokly_cli::redaction::{Message, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 
 use crate::phase_format;
-use crate::phase_format::{duration, phase_label, stepped};
+use crate::phase_format::{phase_label, stepped};
 
 use super::{Count, Lines, ProgressMode, State};
 
@@ -24,36 +26,39 @@ impl Phases for Lines {
         self.erase();
         let now = self.clock.now_ms();
         if let Some(previous) = &state.label {
-            let text = format!(
-                "{previous} ({})",
-                duration(
-                    state
-                        .started
-                        .map_or(Duration::ZERO, |started| Duration::from_millis(
-                            now.saturating_sub(started)
-                        ))
-                )
-            );
+            let elapsed = state.started.map_or(Duration::ZERO, |started| {
+                Duration::from_millis(now.saturating_sub(started))
+            });
+            let text = previous
+                .clone()
+                .fixed(" (")
+                .computed(PhaseDuration(elapsed))
+                .fixed(")");
             if self.mode.plain() {
-                self.terminal.stdout(&format!("{text}\n"));
+                self.terminal
+                    .stdout(&self.redactor.redact(&text.fixed("\n")));
             } else {
                 self.terminal
-                    .stdout(&phase_format::success(&self.style, &text));
+                    .stdout(&phase_format::success(&self.style, text, &self.redactor));
             }
         }
-        let label = self.redactor.safe(&phase_label(&phase));
+        let label = phase_label(&phase);
         state.label = Some(label.clone());
         state.step = None;
         state.started = Some(now);
         state.frame = 0;
         match self.mode {
-            ProgressMode::Spinner => state.spin(&self.style, self.terminal.as_ref()),
-            ProgressMode::RichPipe => self.terminal.stdout(&format!(
-                "{}\n",
-                bounded(&format!("  {label}…"), self.style.columns)
-            )),
+            ProgressMode::Spinner => {
+                state.spin(&self.style, self.terminal.as_ref(), &self.redactor);
+            }
+            ProgressMode::RichPipe => {
+                let line = Message::new().fixed("  ").append(label).fixed("…");
+                let line = self.redactor.redact(&line).bounded(self.style.columns);
+                self.terminal.stdout(&(line + &SafeText::from("\n")));
+            }
             ProgressMode::Plain | ProgressMode::Redraw => {
-                self.terminal.stdout(&self.mode.line(&format!("{label}…")));
+                let line = self.redactor.redact(&label.fixed("…"));
+                self.terminal.stdout(&self.mode.line(line));
             }
         }
     }
@@ -65,10 +70,12 @@ impl Phases for Lines {
             return;
         };
         match self.mode {
-            ProgressMode::Spinner => state.spin(&self.style, self.terminal.as_ref()),
+            ProgressMode::Spinner => {
+                state.spin(&self.style, self.terminal.as_ref(), &self.redactor);
+            }
             ProgressMode::Plain | ProgressMode::Redraw => {
-                self.terminal
-                    .stdout(&self.mode.line(&stepped(label, Some(step))));
+                let line = self.redactor.redact(&stepped(label, Some(step)));
+                self.terminal.stdout(&self.mode.line(line));
             }
             ProgressMode::RichPipe => {}
         }
@@ -78,27 +85,28 @@ impl Phases for Lines {
         self.arm_count(&mut state);
         state.count = Some(Count::Render(count));
     }
-    fn note(&self, message: &str) {
+    fn note(&self, message: &SafeText) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if state.holding {
-            state.note.get_or_insert_with(|| message.to_owned());
+            state.note.get_or_insert_with(|| message.clone());
         } else {
             self.emit_note(&state, message);
         }
     }
-    fn diagnostic(&self, message: &str) {
+    fn diagnostic(&self, message: &Message) {
         let _state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         self.erase();
-        let message = self.redactor.safe(message);
-        let text = if self.style.mode == Mode::Rich {
-            bounded(&message, self.style.columns)
+        let message = self.redactor.redact(message);
+        let mut text = if self.style.mode == Mode::Rich {
+            message.bounded(self.style.columns)
         } else {
             message
         };
-        self.terminal.stderr(&format!("{text}\n"));
+        text.push_fixed("\n");
+        self.terminal.stderr(&text);
     }
     fn changes(&self, changes: &BuildChanges) {
-        let elapsed = self.settle().map(duration);
+        let elapsed = self.settle();
         self.terminal.stderr(&changes_output::diagnostics(
             &self.style,
             changes,
@@ -108,7 +116,7 @@ impl Phases for Lines {
             &self.style,
             changes,
             &self.redactor,
-            elapsed.as_deref(),
+            elapsed,
         ));
     }
     fn warnings(&self, warnings: &[Warning]) {
@@ -132,7 +140,7 @@ impl Lines {
             self.emit_note(state, &message);
         }
     }
-    fn emit_note(&self, state: &State, message: &str) {
+    fn emit_note(&self, state: &State, message: &SafeText) {
         if state.label.is_some() {
             self.erase();
         }

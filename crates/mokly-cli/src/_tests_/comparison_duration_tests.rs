@@ -69,7 +69,7 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                 BuildChanges::Unavailable {
                     base_ref: "base".into(),
                     base_commit: "base".into(),
-                    reason: "base validation failed".into(),
+                    reason: "base validation failed",
                     diagnostics: vec![],
                 },
                 "  ! Changes unavailable · base validation failed (3.2s)\n",
@@ -82,9 +82,11 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                 TerminalMock::stdout
                     .each_call(matching!(_))
                     .answers_arc(Arc::new(move |_, text| {
-                        capture.lock().unwrap().push(text.to_owned())
+                        capture.lock().unwrap().push(text.to_string())
                     })),
-                TerminalMock::stderr.next_call(matching!("")).returns(()),
+                TerminalMock::stderr
+                    .next_call(matching!((text) if text.is_empty()))
+                    .returns(()),
             ));
             let clock = Unimock::new((
                 ClockMock::now_ms.next_call(matching!()).returns(1_000_u64),
@@ -150,9 +152,11 @@ fn animated_steps_relabel_the_comparison_and_never_reach_its_completion_line() {
             TerminalMock::stdout
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {
-                    capture.lock().unwrap().push(text.to_owned())
+                    capture.lock().unwrap().push(text.to_string())
                 })),
-            TerminalMock::stderr.next_call(matching!("")).returns(()),
+            TerminalMock::stderr
+                .next_call(matching!((text) if text.is_empty()))
+                .returns(()),
         ))),
         state: Arc::new(Mutex::new(super::State::default())),
         stop,

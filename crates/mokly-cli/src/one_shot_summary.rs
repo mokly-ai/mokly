@@ -1,46 +1,100 @@
 //! Pure completion summaries of build and publish.
 
+use std::fmt;
 use std::time::Duration;
 
+use mokly_cli::computed_values::PhaseDuration;
 use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
 use mokly_publish::accounting::Receipt;
-use mokly_publish::completion::Outcome;
+use mokly_publish::completion::{Completion, Outcome};
 
-use crate::phase_format::{duration, success};
+use crate::phase_format::success;
 
-/// Format the build summary for an already safe output directory.
-pub(super) fn built(style: &Style, directory: &str, files: usize, elapsed: Duration) -> String {
+/// Format the build summary. The output directory is input.
+pub(super) fn built(
+    style: &Style,
+    directory: &str,
+    files: usize,
+    elapsed: Duration,
+    redactor: &Redactor,
+) -> SafeText {
+    let message = Message::new().fixed("Built Mokly to ").input(directory);
     if style.mode == Mode::Plain {
-        format!("Built Mokly to {directory} ({files} files).\n")
-    } else {
-        success(
-            style,
-            &format!(
-                "Built Mokly to {directory} · {files} files ({})",
-                duration(elapsed)
-            ),
-        )
+        let line = message.fixed(" (").computed(files).fixed(" files).\n");
+        return redactor.redact(&line);
     }
+    let line = message
+        .fixed(" · ")
+        .computed(files)
+        .fixed(" files (")
+        .computed(PhaseDuration(elapsed))
+        .fixed(")");
+    success(style, line, redactor)
 }
 
 /// Format the publish summary of one completed exchange.
-pub(super) fn published(style: &Style, receipt: &Receipt, elapsed: Duration) -> String {
+pub(super) fn published(
+    style: &Style,
+    receipt: &Receipt,
+    elapsed: Duration,
+    redactor: &Redactor,
+) -> SafeText {
     if style.mode == Mode::Plain {
-        return format!("{}\n", receipt.summary());
+        let mut line = SafeText::default();
+        line.push_computed(PublishSummary::new(receipt));
+        line.push_fixed("\n");
+        return line;
     }
     let message = if receipt.completion.outcome == Outcome::AlreadyPublished {
-        "Mokly catalogue already published for this commit".into()
+        Message::from("Mokly catalogue already published for this commit")
     } else {
-        format!(
-            "Published Mokly catalogue · {} {} uploaded, {} unchanged",
-            receipt.uploaded,
-            if receipt.uploaded == 1 {
-                "file"
+        Message::new()
+            .fixed("Published Mokly catalogue · ")
+            .computed(receipt.uploaded)
+            .fixed(if receipt.uploaded == 1 {
+                " file"
             } else {
-                "files"
-            },
-            receipt.unchanged
-        )
+                " files"
+            })
+            .fixed(" uploaded, ")
+            .computed(receipt.unchanged)
+            .fixed(" unchanged")
     };
-    success(style, &format!("{message} ({})", duration(elapsed)))
+    let line = message
+        .fixed(" (")
+        .computed(PhaseDuration(elapsed))
+        .fixed(")");
+    success(style, line, redactor)
 }
+
+/// The plain publish summary that mokly-publish writes for a receipt without
+/// its viewer URL.
+struct PublishSummary(Receipt);
+
+impl PublishSummary {
+    /// Keep the outcome and the two counts of the receipt, and leave out the
+    /// viewer URL, which is its only text.
+    fn new(receipt: &Receipt) -> Self {
+        Self(Receipt {
+            completion: Completion {
+                outcome: receipt.completion.outcome.clone(),
+                viewer_url: None,
+            },
+            uploaded: receipt.uploaded,
+            unchanged: receipt.unchanged,
+        })
+    }
+}
+
+impl fmt::Display for PublishSummary {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0.summary())
+    }
+}
+
+/// The receipt holds only an outcome and two counts, because
+/// [`PublishSummary::new`] leaves out the viewer URL. `Receipt::summary`
+/// writes them with the fixed words of mokly-publish, so the text holds no
+/// input.
+impl Computed for PublishSummary {}

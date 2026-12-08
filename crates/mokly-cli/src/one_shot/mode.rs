@@ -5,6 +5,7 @@ use std::io::{self, IsTerminal};
 use std::sync::Arc;
 
 use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::SafeText;
 
 use crate::terminal::Terminal;
 
@@ -41,9 +42,11 @@ impl ProgressMode {
         matches!(self, Self::Plain | Self::Redraw)
     }
 
-    pub(super) fn line(self, text: &str) -> String {
-        let end = if self == Self::Redraw { '\r' } else { '\n' };
-        format!("{text}{end}")
+    /// End a progress line: a redrawn frame returns to its start, and every
+    /// other line ends with a line feed.
+    pub(super) fn line(self, mut text: SafeText) -> SafeText {
+        text.push_fixed(if self == Self::Redraw { "\r" } else { "\n" });
+        text
     }
 
     pub(super) fn terminal(self, inner: Arc<dyn Terminal>) -> Arc<dyn Terminal> {

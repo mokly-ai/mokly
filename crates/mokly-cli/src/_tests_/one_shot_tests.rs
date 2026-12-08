@@ -6,13 +6,13 @@ use std::time::Duration;
 
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::publication::command::BuildReporter;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_publish::accounting::{Progress, Receipt};
 use mokly_publish::completion::{Completion, Outcome};
 use mokly_publish::runtime::Reporter;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::phase_format::{duration, frame};
+use crate::phase_format::frame;
 use crate::terminal::TerminalMock;
 
 #[test]
@@ -62,16 +62,6 @@ fn retained_publication_warning_clears_active_progress_before_printing() {
 }
 
 #[test]
-fn durations_round_milliseconds_and_keep_minutes_and_seconds() {
-    for (input, expected) in [
-        (Duration::from_micros(1500), "2ms"),
-        (Duration::from_millis(4900), "4.9s"),
-        (Duration::from_secs(123), "2m 03s"),
-    ] {
-        assert_eq!(duration(input), expected);
-    }
-}
-#[test]
 fn every_frame_erases_the_previous_line_and_respects_width() {
     let style = Style {
         mode: Mode::Rich,
@@ -79,7 +69,12 @@ fn every_frame_erases_the_previous_line_and_respects_width() {
         ascii: true,
         columns: 24,
     };
-    let text = frame(&style, "Writing static output with a very long label", 2);
+    let text = frame(
+        &style,
+        Message::from("Writing static output with a very long label"),
+        2,
+        &Redactor::default(),
+    );
     assert!(text.starts_with("\r\x1b[2K"));
     assert!(unicode_width::UnicodeWidthStr::width(&text[5..]) <= 24);
     insta::assert_snapshot!(text);
@@ -93,7 +88,7 @@ fn an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted() {
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                written.lock().unwrap().push(text.to_owned())
+                written.lock().unwrap().push(text.to_string())
             })),
     ));
     let (stop, _) = mpsc::channel();
@@ -121,8 +116,8 @@ fn an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted() {
     });
     output.round(1);
     assert_eq!(
-        output.state.lock().unwrap().label.as_deref(),
-        Some("Uploading catalogue")
+        output.state.lock().unwrap().label,
+        Some(Message::from("Uploading catalogue"))
     );
     assert!(
         lines
@@ -156,7 +151,7 @@ fn rich_publication_receipts_style_zero_one_two_counts_and_leave_urls_unstyled()
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                capture.lock().unwrap().push(text.to_owned())
+                capture.lock().unwrap().push(text.to_string())
             })),
     ));
     let (stop, _) = mpsc::channel();
@@ -216,7 +211,7 @@ fn an_animated_cache_note_erases_under_the_reporter_lock_and_keeps_the_phase() {
                     observed.try_lock().is_err(),
                     "stdout must stay under the phase lock"
                 );
-                capture.lock().unwrap().push(text.to_owned());
+                capture.lock().unwrap().push(text.to_string());
             })),
     ));
     let (stop, _) = mpsc::channel();
@@ -236,13 +231,13 @@ fn an_animated_cache_note_erases_under_the_reporter_lock_and_keeps_the_phase() {
         timer: Mutex::new(None),
         mode: super::ProgressMode::Spinner,
     };
-    mokly_cli::static_build::Phases::note(&output, "  cache /cache/repository\n");
+    mokly_cli::static_build::Phases::note(&output, &SafeText::from("  cache /cache/repository\n"));
     assert_eq!(
         written.lock().unwrap().join(""),
         "\r\x1b[2K  cache /cache/repository\n"
     );
     assert_eq!(
-        state.lock().unwrap().label.as_deref(),
-        Some("Comparing with base")
+        state.lock().unwrap().label,
+        Some(Message::from("Comparing with base"))
     );
 }

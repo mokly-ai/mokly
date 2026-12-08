@@ -109,9 +109,16 @@ fn rich_error_hints_print_in_full_when_the_terminal_is_narrow() {
 fn redaction_matches_mixed_case_percent_escapes_without_matching_similar_text() {
     let redactor = Redactor::collect(&[], Some("a/b=="));
     for value in ["a%2fb%3d%3d", "a%2Fb%3D%3d", "a%2fb=="] {
-        assert_eq!(redactor.safe(value), "[redacted]", "{value}");
+        assert_eq!(
+            redactor.redact(&Message::new().input(value)),
+            "[redacted]",
+            "{value}"
+        );
     }
-    assert_eq!(redactor.safe("a%2fb%3d%3e"), "a%2fb%3d%3e");
+    assert_eq!(
+        redactor.redact(&Message::new().input("a%2fb%3d%3e")),
+        "a%2fb%3d%3e"
+    );
 }
 
 #[test]

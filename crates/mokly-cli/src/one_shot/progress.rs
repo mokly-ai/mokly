@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::static_build::Phase;
 use mokly_publish::accounting::Progress;
 use mokly_publish::runtime::Reporter;
@@ -34,6 +34,7 @@ impl Lines {
             let style = style.clone();
             let terminal = terminal.clone();
             let clock = clock.clone();
+            let redactor = redactor.clone();
             thread::Builder::new()
                 .name("mokly-progress".into())
                 .spawn(move || {
@@ -41,7 +42,7 @@ impl Lines {
                         == Err(mpsc::RecvTimeoutError::Timeout)
                     {
                         let mut state = state.lock().unwrap_or_else(|error| error.into_inner());
-                        state.tick(mode, &style, terminal.as_ref(), clock.as_ref());
+                        state.tick(mode, &style, terminal.as_ref(), clock.as_ref(), &redactor);
                     }
                 })
                 .ok()
@@ -62,7 +63,7 @@ impl Lines {
     }
     pub(super) fn erase(&self) {
         if self.mode == ProgressMode::Spinner {
-            self.terminal.stdout("\r\x1b[2K");
+            self.terminal.stdout(&SafeText::from("\r\x1b[2K"));
         }
     }
 
@@ -101,8 +102,12 @@ impl Reporter for Lines {
         self.arm_count(&mut state);
         let label = phase_label(&Phase::Uploading);
         if self.mode == ProgressMode::Spinner {
-            self.terminal
-                .stdout(&frame(&self.style, &label, state.frame));
+            self.terminal.stdout(&frame(
+                &self.style,
+                label.clone(),
+                state.frame,
+                &self.redactor,
+            ));
         }
         state.label = Some(label);
     }
@@ -113,7 +118,7 @@ impl Reporter for Lines {
             .get_or_insert_with(|| phase_label(&Phase::Uploading));
         state.count = Some(Count::Upload(progress.clone()));
         if self.mode == ProgressMode::Spinner {
-            state.spin(&self.style, self.terminal.as_ref());
+            state.spin(&self.style, self.terminal.as_ref(), &self.redactor);
         }
     }
 }

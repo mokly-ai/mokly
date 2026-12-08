@@ -6,6 +6,7 @@ use std::time::Duration;
 use mokly_model::axes::EntryKind;
 
 use crate::build::{BuildChanges, BuildSummary};
+use crate::computed_values::ServeUrl;
 use crate::output::{Mode, Style};
 use crate::redaction::{Message, Redactor};
 use crate::serve_output::{
@@ -16,6 +17,11 @@ use crate::version::VERSION;
 
 /// Fixed input for exact layouts; the live header names `VERSION` instead.
 const FIXED_VERSION: &str = "0.15.0";
+
+/// The Serve URL of the layouts.
+fn url() -> ServeUrl {
+    ServeUrl("127.0.0.1:4173".parse().unwrap())
+}
 
 #[test]
 fn ready_layouts_and_shortcuts_follow_the_terminal_contract() {
@@ -29,7 +35,7 @@ fn ready_layouts_and_shortcuts_follow_the_terminal_contract() {
     ] {
         let text = ReadyPanel {
             version: FIXED_VERSION,
-            url: "http://127.0.0.1:4173",
+            url: url(),
             config: "examples/basic/mokly.config.json",
             base: "origin/main",
             watching,
@@ -66,7 +72,7 @@ fn ready_layouts_and_shortcuts_follow_the_terminal_contract() {
     };
     let live = ready(
         &style,
-        "http://127.0.0.1:4173",
+        url(),
         "examples/basic/mokly.config.json",
         "origin/main",
         true,
@@ -149,7 +155,7 @@ fn accept_failure_and_recovery_are_visible_in_both_modes() {
             "! Serve cannot accept connections: too many open files. Retrying."
         );
         assert_eq!(
-            accept_recovery(&style).trim(),
+            accept_recovery(&style, &Redactor::default()).trim(),
             "! Serve can accept connections again."
         );
     }
@@ -166,7 +172,10 @@ fn changes_ready_uses_the_shared_counts_and_a_separate_duration_column() {
     let line = changes_ready(&rich, 5, 1, 2, Duration::from_millis(3600));
     assert!(line.starts_with("  ✔ Changes ready · 5 changes · 1 moved · 2 ignored-only"));
     assert!(line.ends_with("3.6s\n"));
-    assert_eq!(unicode_width::UnicodeWidthStr::width(line.trim_end()), 90);
+    assert_eq!(
+        unicode_width::UnicodeWidthStr::width(line.trim_end().as_str()),
+        90
+    );
     assert!(
         changes_ready(
             &Style {

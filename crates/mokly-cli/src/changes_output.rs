@@ -1,10 +1,13 @@
 //! Changes presentation shares the shell's entry, move, and ignored-entry counts.
 
+use std::time::Duration;
+
 use mokly_compare::comparison_types::ComparisonCounts;
 
 use crate::build::BuildChanges;
 use crate::codes::Code;
-use crate::output::{Mode, Style, bounded, warning_line};
+use crate::computed_values::PhaseDuration;
+use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{Message, Redactor, SafeText};
 
 /// A historical source diagnostic keeps its terminal category.
@@ -18,91 +21,108 @@ pub struct ChangeDiagnostic {
 }
 
 /// Serve's ready line in rich output.
-pub fn ready(style: &Style, counts: ComparisonCounts) -> String {
+pub fn ready(style: &Style, counts: ComparisonCounts) -> SafeText {
     ready_timed(style, counts, None)
 }
 
-fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<&str>) -> String {
+/// The ready line holds Mokly's words, the counts, and the elapsed time, so
+/// it is built from fixed and computed text.
+fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<Duration>) -> SafeText {
     if style.mode == Mode::Plain && elapsed.is_none() {
-        return String::new();
+        return SafeText::default();
     }
-    let heading = if style.mode == Mode::Plain {
-        "Changes ready".into()
+    let mut text = if style.mode == Mode::Plain {
+        SafeText::from("Changes ready")
     } else {
-        format!(
-            "  {} Changes ready",
-            glyph(style, if style.ascii { "+" } else { "✔" }, 32)
-        )
+        let mut heading = SafeText::from("  ");
+        heading.push_fixed(ready_glyph(style));
+        heading.push_fixed(" Changes ready");
+        heading
     };
-    let mut parts = vec![
-        heading,
-        format!(
-            "{} change{}",
-            counts.changes,
-            if counts.changes == 1 { "" } else { "s" }
-        ),
-    ];
+    text.push_fixed(" · ");
+    text.push_computed(counts.changes);
+    text.push_fixed(if counts.changes == 1 {
+        " change"
+    } else {
+        " changes"
+    });
     if counts.moved > 0 {
-        parts.push(format!("{} moved", counts.moved));
+        text.push_fixed(" · ");
+        text.push_computed(counts.moved);
+        text.push_fixed(" moved");
     }
     if counts.ignored_only > 0 {
-        parts.push(format!("{} ignored-only", counts.ignored_only));
+        text.push_fixed(" · ");
+        text.push_computed(counts.ignored_only);
+        text.push_fixed(" ignored-only");
     }
-    let text = format!("{}{}", parts.join(" · "), suffix(elapsed));
-    if style.mode == Mode::Plain {
-        format!("{text}\n")
+    if let Some(elapsed) = elapsed {
+        text.push_fixed(" (");
+        text.push_computed(PhaseDuration(elapsed));
+        text.push_fixed(")");
+    }
+    let mut line = if style.mode == Mode::Plain {
+        text
     } else {
-        format!("{}\n", bounded(&text, style.columns))
-    }
+        text.bounded(style.columns)
+    };
+    line.push_fixed("\n");
+    line
 }
 
 /// Success and move diagnostics are retained with the accepted comparison only.
-pub fn summary(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> String {
+pub fn summary(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> SafeText {
     summary_with_duration(style, changes, redactor, None)
 }
 
-/// Complete a comparison with the one-shot phase owner's formatted duration.
+/// Complete a comparison with the elapsed time that the one-shot phase owner
+/// measured.
 pub fn summary_with_duration(
     style: &Style,
     changes: &BuildChanges,
     redactor: &Redactor,
-    elapsed: Option<&str>,
-) -> String {
+    elapsed: Option<Duration>,
+) -> SafeText {
     match changes {
-        BuildChanges::Disabled => String::new(),
+        BuildChanges::Disabled => SafeText::default(),
         BuildChanges::Unavailable { reason, .. } if style.mode == Mode::Rich => {
-            let message = unavailable(reason, elapsed, redactor);
-            warning_line(style, &message, &Redactor::default(), true).to_string()
+            warning_line(style, &unavailable(reason, elapsed), redactor, true)
         }
-        BuildChanges::Unavailable { reason, .. } => elapsed.map_or_else(String::new, |elapsed| {
-            let line = unavailable(reason, Some(elapsed), redactor).fixed("\n");
-            Redactor::default().redact(&line).to_string()
-        }),
+        BuildChanges::Unavailable { reason, .. } => match elapsed {
+            Some(elapsed) => redactor.redact(&unavailable(reason, Some(elapsed)).fixed("\n")),
+            None => SafeText::default(),
+        },
         BuildChanges::Ready(result) => {
-            let mut output = String::new();
-            for diagnostic in &result.pairing.diagnostics {
-                let safe = redactor.redact(&Message::new().input(diagnostic));
-                output.push_str(&if style.mode == Mode::Plain {
-                    safe
-                } else {
-                    safe.bounded(style.columns)
-                });
-                output.push('\n');
-            }
-            output + &ready_timed(style, result.counts, elapsed)
+            let mut output: SafeText = result
+                .pairing
+                .diagnostics
+                .iter()
+                .map(|diagnostic| {
+                    let safe = redactor.redact(&Message::new().input(diagnostic));
+                    let mut line = if style.mode == Mode::Plain {
+                        safe
+                    } else {
+                        safe.bounded(style.columns)
+                    };
+                    line.push_fixed("\n");
+                    line
+                })
+                .collect();
+            output.push(&ready_timed(style, result.counts, elapsed));
+            output
         }
     }
 }
 
-/// The Changes unavailable line. The one-shot phase owner passes the elapsed
-/// time as formatted text, which prints without redaction as on
-/// `origin/main`. So the reason passes the redactor here, and the caller
-/// writes the message with a redactor that holds no secret.
-fn unavailable(reason: &str, elapsed: Option<&str>, redactor: &Redactor) -> Message {
-    let reason = redactor.redact(&Message::new().input(reason));
-    let message = Message::new().fixed("Changes unavailable · ").input(reason);
+/// The Changes unavailable line: Mokly's reason and the elapsed time that
+/// Mokly measured. It holds no input.
+fn unavailable(reason: &'static str, elapsed: Option<Duration>) -> Message {
+    let message = Message::new().fixed("Changes unavailable · ").fixed(reason);
     match elapsed {
-        Some(elapsed) => message.fixed(" (").input(elapsed).fixed(")"),
+        Some(elapsed) => message
+            .fixed(" (")
+            .computed(PhaseDuration(elapsed))
+            .fixed(")"),
         None => message,
     }
 }
@@ -139,15 +159,14 @@ pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -
         .collect()
 }
 
-fn suffix(elapsed: Option<&str>) -> String {
-    elapsed.map_or_else(String::new, |elapsed| format!(" ({elapsed})"))
-}
-
-fn glyph(style: &Style, text: &str, color: u8) -> String {
-    if style.color {
-        format!("\x1b[{color}m{text}\x1b[0m")
-    } else {
-        text.into()
+/// The success glyph of the ready line, coloured when the style asks for
+/// colour.
+fn ready_glyph(style: &Style) -> &'static str {
+    match (style.ascii, style.color) {
+        (true, true) => "\x1b[32m+\x1b[0m",
+        (true, false) => "+",
+        (false, true) => "\x1b[32m✔\x1b[0m",
+        (false, false) => "✔",
     }
 }
 

@@ -48,7 +48,7 @@ fn rich_changes_glyphs_are_colored_and_plain_output_has_no_ansi() {
     let unavailable = crate::build::BuildChanges::Unavailable {
         base_ref: "fixture-base".into(),
         base_commit: "base".into(),
-        reason: "base validation failed".into(),
+        reason: "base validation failed",
         diagnostics: vec![],
     };
     let text = crate::changes_output::summary(
@@ -83,7 +83,7 @@ fn warning_formatting_preserves_existing_bytes_at_every_width() {
                 let changes = BuildChanges::Unavailable {
                     base_ref: "base".into(),
                     base_commit: "base".into(),
-                    reason: "base validation failed".into(),
+                    reason: "base validation failed",
                     diagnostics: vec![],
                 };
                 rows.push(format!(
@@ -95,7 +95,7 @@ fn warning_formatting_preserves_existing_bytes_at_every_width() {
                         &Redactor::default()
                     ),
                     serve_output::accept_failure(&style, "no descriptors", &Redactor::default()),
-                    serve_output::accept_recovery(&style)
+                    serve_output::accept_recovery(&style, &Redactor::default())
                 ));
             }
         }

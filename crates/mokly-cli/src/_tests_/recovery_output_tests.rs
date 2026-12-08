@@ -23,13 +23,13 @@ fn retained_publication_keeps_plain_bytes_and_full_rich_paths() {
             columns: 24,
         };
         assert_eq!(
-            retained_publication(&style, &shown),
+            retained_publication(&style, &shown, &Redactor::default()),
             format!(
                 "[mokly/warning] Publication completed. The local build remains at {path}. Remove it when you no longer need it.\n"
             )
         );
         style.mode = Mode::Rich;
-        let output = retained_publication(&style, &shown);
+        let output = retained_publication(&style, &shown, &Redactor::default());
         assert_eq!(
             output.lines().nth(1),
             Some(format!("  Recovery path: {path}").as_str())

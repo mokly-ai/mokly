@@ -1,7 +1,11 @@
 //! Format the latest count and write only eligible plain progress updates.
 
+use std::fmt;
+
 use mokly_cli::output::Style;
+use mokly_cli::redaction::{Computed, Message, Redactor};
 use mokly_compare::comparison_steps::Step;
+use mokly_publish::accounting::Progress;
 use mokly_sidecar::workers::Clock;
 
 use crate::phase_format::{frame, stepped};
@@ -15,13 +19,13 @@ impl State {
         self.schedule = None;
     }
 
-    pub(super) fn spin(&self, style: &Style, terminal: &dyn Terminal) {
+    pub(super) fn spin(&self, style: &Style, terminal: &dyn Terminal, redactor: &Redactor) {
         if let Some(label) = &self.label {
             let label = match &self.count {
                 Some(count) => count.label(label, self.step),
                 None => stepped(label, self.step),
             };
-            terminal.stdout(&frame(style, &label, self.frame));
+            terminal.stdout(&frame(style, label, self.frame, redactor));
         }
     }
 
@@ -31,17 +35,18 @@ impl State {
         style: &Style,
         terminal: &dyn Terminal,
         clock: &dyn Clock,
+        redactor: &Redactor,
     ) {
         if mode == ProgressMode::Spinner {
             self.frame += 1;
-            self.spin(style, terminal);
+            self.spin(style, terminal, redactor);
             return;
         }
         let (Some(interval), Some(schedule), Some(count), Some(label)) = (
             mode.interval(),
             self.schedule.as_mut(),
             self.count.as_ref(),
-            self.label.as_deref(),
+            self.label.as_ref(),
         ) else {
             return;
         };
@@ -50,7 +55,8 @@ impl State {
         }
         let now = clock.now_ms();
         if now >= schedule.next_at {
-            terminal.stdout(&mode.line(&count.label(label, self.step)));
+            let line = redactor.redact(&count.label(label, self.step));
+            terminal.stdout(&mode.line(line));
             schedule.written = Some(count.clone());
             schedule.next_at = now.saturating_add(interval);
         }
@@ -58,18 +64,32 @@ impl State {
 }
 
 impl Count {
-    fn label(&self, phase: &str, step: Option<Step>) -> String {
+    fn label(&self, phase: &Message, step: Option<Step>) -> Message {
         match self {
-            Self::Render(count) => {
-                let label = stepped(phase, step);
-                let noun = if count.total == 1 {
-                    "document"
+            Self::Render(count) => stepped(phase, step)
+                .fixed(" · ")
+                .computed(count.done)
+                .fixed(" of ")
+                .computed(count.total)
+                .fixed(if count.total == 1 {
+                    " document"
                 } else {
-                    "documents"
-                };
-                format!("{label} · {} of {} {noun}", count.done, count.total)
-            }
-            Self::Upload(progress) => progress.label(),
+                    " documents"
+                }),
+            Self::Upload(progress) => Message::new().computed(UploadLabel(progress)),
         }
     }
 }
+
+/// The upload count label that mokly-publish writes for one progress report.
+struct UploadLabel<'a>(&'a Progress);
+
+impl fmt::Display for UploadLabel<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0.label())
+    }
+}
+
+/// `Progress` holds only counts and a byte size, and `Progress::label` writes
+/// them with the fixed words of mokly-publish. So the text holds no input.
+impl Computed for UploadLabel<'_> {}

@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Condvar, Mutex};
 
+use mokly_cli::redaction::Message;
 use mokly_graph::render_class::RenderClass;
 use mokly_graph::write_activity::{WriteActivity, WriteLease};
 use mokly_server::changes::ChangeCancellation;
@@ -11,8 +12,8 @@ use mokly_sidecar::error::{Error, Result};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool_admission::PoolCapacity;
 use mokly_sidecar::pool_claim::CallClaim;
-use mokly_sidecar::workers::Diagnostics;
 
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_eager_admission::EagerAdmission;
 use crate::serve_return::{self, ReturnAdmission};
 
@@ -33,7 +34,7 @@ pub(super) struct Gate {
     pub(super) state: Mutex<State>,
     pub(super) changed: Condvar,
     pub(super) return_wake: Mutex<Option<Arc<serve_return::Wake>>>,
-    pub(super) diagnostics: Mutex<Option<Arc<dyn Diagnostics>>>,
+    pub(super) diagnostics: Mutex<Option<Arc<dyn DiagnosticLines>>>,
     pub(super) activity: Mutex<Option<Arc<dyn WriteActivity>>>,
 }
 
@@ -212,9 +213,9 @@ impl ReturnAdmission for Gate {
         if let Some(diagnostics) = diagnostics {
             if let Error::HeadReturnDisabled { source } = error {
                 diagnostics.emit(&source.to_string());
-                diagnostics.emit(
+                diagnostics.line(&Message::from(
                     "[mokly/warning] Background sidecar preparation is disabled. Restart Serve.",
-                );
+                ));
             } else {
                 diagnostics.emit(&error.to_string());
             }

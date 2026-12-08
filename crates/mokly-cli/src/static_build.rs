@@ -21,6 +21,7 @@ use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassSta
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
+use crate::redaction::{Message, SafeText};
 
 /// One-shot phase reporting shared by build and publish.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,10 +58,11 @@ pub trait Phases: Send + Sync {
     fn step(&self, step: Step);
     /// Record the newest document count of the running phase or step.
     fn render_count(&self, count: RenderCount);
-    /// Emit consumer diagnostics through the same terminal owner.
-    fn diagnostic(&self, message: &str);
+    /// Emit consumer diagnostics through the same terminal owner. Mokly's
+    /// own words are fixed parts, and sidecar text is input.
+    fn diagnostic(&self, message: &Message);
     /// Emit a formatted stdout note under the phase reporter lock.
-    fn note(&self, message: &str);
+    fn note(&self, message: &SafeText);
     /// Print validation warnings before installation and before a summary.
     fn warnings(&self, warnings: &[mokly_catalogue::diagnostic::Warning]);
     /// Report the retained comparison result and historical diagnostics.

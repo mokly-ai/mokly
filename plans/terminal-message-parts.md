@@ -113,16 +113,16 @@ Depends on: 3
 
 Depends on: 4
 
-- [ ] Make `Terminal` accept only `SafeText`, and move every other writer
+- [x] Make `Terminal` accept only `SafeText`, and move every other writer
       of `build`, `publish`, `serve`, help, version and the helpers.
-- [ ] Add the one-letter secret tests of the status lines of `build`,
+- [x] Add the one-letter secret tests of the status lines of `build`,
       `publish` and `serve`.
 
 ## Milestone 6: Old way and references
 
 Depends on: 5
 
-- [ ] Delete `Redactor::safe` and `Redactor::safe_lines`.
+- [x] Delete `Redactor::safe` and `Redactor::safe_lines`.
 - [ ] Update the `mokly-cli` and `mokly-publish` READMEs.
 - [ ] Delete the item `short-secrets-garble-fixed-terminal-words.md` and
       update each reference to it and each item whose facts changed.

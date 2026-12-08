@@ -6,52 +6,48 @@ use std::time::Duration;
 use mokly_catalogue::config::relative;
 use mokly_watch::event::{Action, Batch};
 
-use crate::output::{Mode, Style, bounded};
-use crate::redaction::Redactor;
+use crate::computed_values::ClockTime;
+use crate::output::{Mode, Style};
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::serve_output::{columns, duration};
 
+/// The indent of the diagnostics under a failed watch line.
+const DIAGNOSTIC_INDENT: &str = "            ";
+
 /// One resolved Git change, without creating a new catalogue warning attempt.
-pub fn git_refresh(style: &Style, reference: &str, time: &str, redactor: &Redactor) -> String {
+pub fn git_refresh(
+    style: &Style,
+    reference: &str,
+    time: ClockTime,
+    redactor: &Redactor,
+) -> SafeText {
     if style.mode == Mode::Plain {
-        return String::new();
+        return SafeText::default();
     }
     let glyph = if style.ascii { "G" } else { "⟲" };
-    format!(
-        "{}\n",
-        bounded(
-            &format!(
-                "  {time}  {glyph} {} moved  comparing again",
-                redactor.safe(reference)
-            ),
-            style.columns
-        )
-    )
+    let message = Message::new()
+        .fixed("  ")
+        .computed(time)
+        .fixed("  ")
+        .fixed(glyph)
+        .fixed(" ")
+        .input(reference)
+        .fixed(" moved  comparing again");
+    redactor.redact(&message).bounded(style.columns) + &SafeText::from("\n")
 }
 
-/// One settled watch event with an injected clock label for deterministic tests.
+/// One settled watch event with an injected clock time for deterministic tests.
 pub fn line(
     style: &Style,
     batch: &Batch,
     repository: &Path,
-    time: &str,
+    time: ClockTime,
     elapsed: Duration,
     success: bool,
     redactor: &Redactor,
-) -> String {
+) -> SafeText {
     if style.mode == Mode::Plain {
-        return String::new();
-    }
-    let mut paths: Vec<_> = batch
-        .events
-        .keys()
-        .take(3)
-        .map(|path| redactor.safe(&relative(path, repository)))
-        .collect();
-    if paths.is_empty() {
-        paths.push("manual rebuild".into());
-    }
-    if batch.events.len() > 3 {
-        paths.push(format!("+{} more", batch.events.len() - 3));
+        return SafeText::default();
     }
     let (unicode, ascii, word) = match batch.action.unwrap_or(Action::Rebuild) {
         Action::Reload => ("⟳", "L", "reloaded"),
@@ -65,17 +61,34 @@ pub fn line(
     } else {
         unicode
     };
-    let label = format!("  {time}  {glyph} {}", paths.join(", "));
+    let mut label = Message::new()
+        .fixed("  ")
+        .computed(time)
+        .fixed("  ")
+        .fixed(glyph)
+        .fixed(" ");
+    for (index, path) in batch.events.keys().take(3).enumerate() {
+        if index > 0 {
+            label = label.fixed(", ");
+        }
+        label = label.input(relative(path, repository));
+    }
+    if batch.events.is_empty() {
+        label = label.fixed("manual rebuild");
+    }
+    if batch.events.len() > 3 {
+        label = label
+            .fixed(", +")
+            .computed(batch.events.len() - 3)
+            .fixed(" more");
+    }
     let text = if success {
-        columns(
-            &format!("{label}  {word}"),
-            &duration(elapsed),
-            style.columns,
-        )
+        let label = redactor.redact(&label.fixed("  ").fixed(word));
+        columns(&label, &duration(elapsed), style.columns)
     } else {
-        bounded(&label, style.columns)
+        redactor.redact(&label).bounded(style.columns)
     };
-    format!("{text}\n")
+    text + &SafeText::from("\n")
 }
 
 /// Warnings precede the watched failure line and indented diagnostics.
@@ -83,16 +96,16 @@ pub fn failure(
     style: &Style,
     batch: &Batch,
     repository: &Path,
-    time: &str,
-    warnings: &str,
-    diagnostics: &str,
+    time: ClockTime,
+    warnings: &SafeText,
+    diagnostics: &SafeText,
     redactor: &Redactor,
-) -> String {
+) -> SafeText {
     if style.mode == Mode::Plain {
-        return format!("{warnings}{diagnostics}");
+        return warnings.clone() + diagnostics;
     }
-    let mut output = warnings.to_owned();
-    output.push_str(&line(
+    let mut output = warnings.clone();
+    output.push(&line(
         style,
         batch,
         repository,
@@ -101,18 +114,15 @@ pub fn failure(
         false,
         redactor,
     ));
-    for diagnostic in diagnostics.lines() {
-        output.push_str(&bounded(
-            &format!("            {diagnostic}"),
-            style.columns,
-        ));
-        output.push('\n');
+    for diagnostic in diagnostics.split_lines() {
+        let row = SafeText::from(DIAGNOSTIC_INDENT) + &diagnostic;
+        output.push(&row.bounded(style.columns));
+        output.push_fixed("\n");
     }
-    output.push_str(&bounded(
-        "            The last good catalogue is still being served.",
-        style.columns,
-    ));
-    output.push('\n');
+    let mut served = SafeText::from(DIAGNOSTIC_INDENT);
+    served.push_fixed("The last good catalogue is still being served.");
+    output.push(&served.bounded(style.columns));
+    output.push_fixed("\n");
     output
 }
 

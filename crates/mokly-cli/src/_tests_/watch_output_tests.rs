@@ -3,11 +3,18 @@
 use std::path::Path;
 use std::time::Duration;
 
+use chrono::NaiveTime;
 use mokly_watch::event::{Action, Batch, Event, Kind};
 
+use crate::computed_values::ClockTime;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Redactor, SafeText};
 use crate::watch_output::line;
+
+/// The clock time of a watch line.
+fn time(hour: u32, minute: u32, second: u32) -> ClockTime {
+    ClockTime(NaiveTime::from_hms_opt(hour, minute, second).unwrap())
+}
 
 #[test]
 fn strongest_action_names_three_paths_and_the_remaining_count() {
@@ -32,7 +39,7 @@ fn strongest_action_names_three_paths_and_the_remaining_count() {
         &style,
         &batch,
         Path::new("/repo"),
-        "12:05:02",
+        time(12, 5, 2),
         Duration::from_millis(1800),
         true,
         &redactor,
@@ -48,7 +55,7 @@ fn strongest_action_names_three_paths_and_the_remaining_count() {
             &plain,
             &batch,
             Path::new("/repo"),
-            "12:05:02",
+            time(12, 5, 2),
             Duration::ZERO,
             true,
             &redactor
@@ -59,7 +66,7 @@ fn strongest_action_names_three_paths_and_the_remaining_count() {
         &style,
         &batch,
         Path::new("/repo"),
-        "12:05:02",
+        time(12, 5, 2),
         Duration::ZERO,
         false,
         &redactor,
@@ -88,9 +95,9 @@ fn failed_actions_print_warnings_before_indented_diagnostics() {
         &style,
         &batch,
         Path::new("/repo"),
-        "12:05:31",
-        "warning: unused prop\n",
-        "[mokly/build-invalid] missing import\n",
+        time(12, 5, 31),
+        &SafeText::from("warning: unused prop\n"),
+        &SafeText::from("[mokly/build-invalid] missing import\n"),
         &Redactor::default(),
     );
     assert_eq!(
@@ -106,9 +113,9 @@ fn failed_actions_print_warnings_before_indented_diagnostics() {
             &plain,
             &batch,
             Path::new("/repo"),
-            "12:05:31",
-            "warning\n",
-            "failure\n",
+            time(12, 5, 31),
+            &SafeText::from("warning\n"),
+            &SafeText::from("failure\n"),
             &Redactor::default()
         ),
         "warning\nfailure\n"
@@ -124,7 +131,12 @@ fn git_refresh_uses_the_watch_clock_glyph_and_action() {
         columns: 100,
     };
     assert_eq!(
-        crate::watch_output::git_refresh(&style, "origin/main", "12:05:20", &Redactor::default()),
+        crate::watch_output::git_refresh(
+            &style,
+            "origin/main",
+            time(12, 5, 20),
+            &Redactor::default()
+        ),
         "  12:05:20  ⟲ origin/main moved  comparing again\n"
     );
     assert_eq!(
@@ -134,7 +146,7 @@ fn git_refresh_uses_the_watch_clock_glyph_and_action() {
                 ..style.clone()
             },
             "base",
-            "12:05:20",
+            time(12, 5, 20),
             &Redactor::default()
         ),
         "  12:05:20  G base moved  comparing again\n"
@@ -146,7 +158,7 @@ fn git_refresh_uses_the_watch_clock_glyph_and_action() {
                 ..style
             },
             "base",
-            "12:05:20",
+            time(12, 5, 20),
             &Redactor::default()
         )
         .is_empty()

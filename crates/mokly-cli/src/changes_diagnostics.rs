@@ -87,7 +87,7 @@ pub(crate) fn unavailable(error: &Error, base_ref: &str) -> Option<BuildChanges>
         return Some(BuildChanges::Unavailable {
             base_ref: base_ref.into(),
             base_commit: commit.clone(),
-            reason: "comparison limit reached".into(),
+            reason: "comparison limit reached",
             diagnostics,
         });
     }
@@ -95,7 +95,7 @@ pub(crate) fn unavailable(error: &Error, base_ref: &str) -> Option<BuildChanges>
     Some(BuildChanges::Unavailable {
         base_ref: base_ref.into(),
         base_commit: commit.clone(),
-        reason: reason.into(),
+        reason,
         diagnostics: details(error),
     })
 }

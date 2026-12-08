@@ -71,7 +71,7 @@ pub(super) struct Controls {
     pub(super) stop: watch::Sender<bool>,
     pub(super) rebuild: mpsc::Sender<()>,
     pub(super) url: String,
-    pub(super) layout: String,
+    pub(super) layout: SafeText,
     pub(super) style: Style,
     pub(super) redactor: Arc<Redactor>,
     pub(super) terminal: Arc<dyn Terminal>,
@@ -132,7 +132,7 @@ impl Controls {
                 }
                 Some(Shortcut::Clear) => self
                     .terminal
-                    .stdout(&format!("\x1b[2J\x1b[H{}", self.layout)),
+                    .stdout(&(SafeText::from("\x1b[2J\x1b[H") + &self.layout)),
                 Some(Shortcut::Open) => open(
                     &self.url,
                     &self.style,

@@ -42,6 +42,12 @@ impl SafeText {
         self.0.push_str(&value.to_string());
     }
 
+    /// Add copy from Mokly's source code `count` times at the end, such as
+    /// the padding of a column or the border of a panel.
+    pub fn push_repeated(&mut self, text: &'static str, count: usize) {
+        self.0.push_str(&text.repeat(count));
+    }
+
     /// Truncate the text to `columns` display columns, as
     /// [`bounded`] does. It removes text and adds only the fixed ellipsis and
     /// the fixed colour reset.
@@ -70,12 +76,22 @@ impl SafeText {
         Self(self.0.trim().to_owned())
     }
 
+    /// Return the text without white space at its end.
+    pub fn trim_end(&self) -> SafeText {
+        Self(self.0.trim_end().to_owned())
+    }
+
     /// Split the text at each line feed, as `str::split('\n')` does.
     pub fn split_line_feeds(&self) -> Vec<SafeText> {
         self.0
             .split('\n')
             .map(|line| Self(line.to_owned()))
             .collect()
+    }
+
+    /// Split the text into lines, as `str::lines` does.
+    pub fn split_lines(&self) -> Vec<SafeText> {
+        self.0.lines().map(|line| Self(line.to_owned())).collect()
     }
 }
 
