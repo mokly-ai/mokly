@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::catalogue::{ExpandableProduct, Recurring, TaxBehavior};
+use crate::catalogue::{ExpandableProduct, Recurring, TaxBehavior, TransformQuantity};
 pub use crate::subscription::Subscription;
 
 /// Stripe list envelope.
@@ -171,6 +171,9 @@ pub struct Price {
     pub nickname: Option<String>,
     /// Provider tax treatment, absent only on legacy or partial objects.
     pub tax_behavior: Option<TaxBehavior>,
+    /// Optional quantity transformation applied before billing.
+    #[serde(default)]
+    pub transform_quantity: Option<TransformQuantity>,
     /// Catalogue identity metadata.
     #[serde(default)]
     pub metadata: BTreeMap<String, String>,

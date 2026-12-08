@@ -2,25 +2,44 @@
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-04, from the Milestone 19 review of workspace deletion.
-- **Location:** `crates/mkc-billing/src/lifecycle.rs`, `docs/protocol/cloud/billing-plan-gates.md`, and `docs/protocol/cloud/persistence-boundaries.md`.
-- **Reason:** Keeping a Stripe subscription live after deletion changes the deletion contract and requires billing records to outlive the workspace.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 551, with the invoice pause that its check found. Narrowed on 2026-12-05, when the same branch added the final invoice at deletion, to the earlier invoices.
+- **Location:** `crates/mkc-billing/src/lifecycle.rs:41-92` (`cancel_for_deletion`), `crates/mkc-billing-stripe/src/client/billing.rs:149-160` (`cancel_subscription`), `crates/mkc-api/src/platform/service.rs:63` (the deletion call), `crates/mkc-db/migrations/202612050300_agent_usage/up.sql:55` and `:80-81` (the cascades of `agent_pool_periods` and `agent_overage_reports`), `docs/protocol/cloud/billing-plan-gates.md:46-59` (the deletion paragraphs), `docs/protocol/cloud/persistence-boundaries.md:130-137` (the billing paragraph), `docs/protocol/cloud/billing.md:118` (the confirmation copy), `apps/site/src/components/pricing/questions.ts:77` (the pricing answer) and its mockup `docs/mockups/src/screens/design/site/parts/pricing-questions-data.ts:73`, `docs/ops/billing-smoke.md:69` (the permissions of the API key) and `:244-251` (the deletion check).
+- **Reason:** A design call of 2026-12-05 left the cancel at the period end to the user, and the other options add operator work, a refusal, or a new permission on the API's Stripe key.
 - **Category:** Product bug.
 
-- **Terms:** Finalization grace is the time Stripe keeps a renewal invoice in draft after its period ends.
-- **Background:** Immediate deletion closes new overage and gives due reports one send. It cancels the subscription with `invoice_now=true` and `prorate=false`. The final invoice bills the current period's retained usage. Mokly absorbs the unsent reports and the workspace cascade removes its queue.
-- **Problem:** Stripe stops automatic advancement on draft and open invoices for a canceled subscription. The immediate final invoice does not resume an earlier renewal invoice still in its grace window or an earlier unpaid invoice.
-- **Impact if no action:** Overage from an earlier period can stay unpaid after the owner deletes the workspace.
+- **Terms:**
+  - **Finalization grace:** the time after a period ends in which Stripe keeps the renewal invoice as a draft. `docs/ops/production.md:131-135` sets it to one hour.
+  - **Automatic advancement:** the `auto_advance` flag of a Stripe invoice. While it is true, Stripe finalizes a draft invoice and collects an open invoice by itself.
+  - **Renewal invoice:** the invoice that Stripe creates when a subscription period ends. It bills the overage of the ended period and the seats of the new period.
+- **Background:**
+  - Deleting a workspace with a live subscription calls `cancel_for_deletion`, at `lifecycle.rs:41-92`. It stops new overage at `:49-51` and gives each due report one send at `:61-63`. While a send is still active, it returns `unavailable`, at `:76-80`.
+  - It then cancels the subscription at once with `invoice_now=true` and `prorate=false`, at `client/billing.rs:149-160`. The final invoice bills the overage that Stripe holds. Mokly absorbs the reports that are still unsent, with a warning log at `lifecycle.rs:83-85`.
+  - A design call of 2026-12-05 chose this flow, and the user can reverse it. `billing-plan-gates.md:46-50` states it. The same call left D, a cancel at the period end, for the user, because D reverses the immediate cancel.
+  - Step 8 of `docs/ops/billing-smoke.md`, at lines 244-251, checks in Stripe test mode that the final invoice bills a known overage amount. The step checks only the final invoice.
+  - The confirmation copy at `docs/protocol/cloud/billing.md:118` says: "Team ends now. There is no refund for the remaining days. Your final invoice includes the overage Stripe received this period."
+  - The deletion removes the pool periods and the overage reports of the workspace, as `persistence-boundaries.md:136-137` says. The cascades are at `202612050300_agent_usage/up.sql:55` for the periods and `:80-81` for the reports.
+  - The API's restricted Stripe key can read invoices, but it cannot write them, as `docs/ops/billing-smoke.md:69` says. No code reads or writes the earlier invoices of a subscription at its deletion.
+  - Stripe's cancel guide, read on 2026-12-04 and checked again on 2026-12-07, at <https://docs.stripe.com/billing/subscriptions/cancel>:
+    - "When you cancel a subscription, all `open` and `draft` invoices for that subscription have their `auto_advance` property set to `false`."
+    - This pauses the automatic collection and the reminder emails of these invoices. Manual collection stays possible.
+  - Stripe's cancel API, read on 2026-12-04, says that `invoice_now` "will generate a final invoice that invoices for any un-invoiced metered usage and new/pending proration invoice items". Source: <https://docs.stripe.com/api/subscriptions/cancel>.
+- **Problem:** The immediate cancel at `client/billing.rs:149-160` turns off the automatic advancement of each earlier draft or open invoice. A renewal invoice still inside its finalization grace then never finalizes, and Stripe no longer retries a past-due open invoice. The final invoice of the cancel does not include them, and no code resumes them.
+- **Impact if no action:** The overage of the earlier period stays unpaid after the owner deletes the workspace, and Mokly keeps no record of it. It happens when an owner deletes within the grace after a renewal, or while an invoice is past due.
 - **Root question:** How should an immediate workspace deletion handle earlier Stripe invoices?
 - **Options:**
-  - **A.** Keep immediate cancellation and have the operator inspect and resume collection of each eligible earlier invoice. Effort: Medium.
-  - **D.** Delete the workspace immediately and cancel the Stripe subscription at period end. Retain the minimum customer and report records for delivery until then. Use Stripe's normal renewal and final invoice path. Effort: Large.
-- **Wider fix:** D lets each billing period take the same settlement path.
-- **Previous examples:** The Stripe cancellation guide describes the draft and open invoice behavior.
+  - **A.** Keep immediate cancellation and have the operator inspect and resume collection of each eligible earlier invoice. The deletion logs each draft or open invoice of the subscription, with the Invoices Read permission, and `docs/ops` gets the steps. The work grows with each such deletion, and a missed log loses the invoice. Resuming a renewal invoice also charges the seats of the new period, which the deletion ends at once. Effort: Medium.
+  - **D.** Delete the workspace immediately and cancel the Stripe subscription at period end. Retain the minimum customer and report records for delivery until then. Use Stripe's normal renewal and final invoice path. Earlier invoices then keep their automatic advancement, and the unsent reports reach the last invoice. Report rows outlive the workspace, which changes `persistence-boundaries.md` and the cascade of `agent_overage_reports`. The deletion contract, its confirmation copy, the pricing answer and its mockup change, and a Stripe test-mode run must confirm the period-end invoice. Effort: Large.
+  - **G.** Keep the immediate cancel, and let the API resume the earlier invoices after it. The API lists the draft and open invoices of the subscription and sets `auto_advance=true` on each. It needs write access to invoices on the API's restricted Stripe key, and a test-mode run must show that Stripe allows this after a cancel. Resuming a renewal invoice also charges the seats of the new period. Effort: Medium.
+  - **H.** Refuse the deletion while the subscription has a draft or open invoice, until Stripe collects it. The owner waits up to the finalization grace after a renewal, or until a past-due invoice is paid. It adds a refusal to the deletion contract, a new API error reason and new confirmation copy. Effort: Medium.
+- **Left out:**
+  - A one-off invoice item from Mokly's ledger, or another fix that settles only the current period, because the final invoice of the cancel already bills that period. Earlier invoices stay paused.
+  - An immediate charge of each earlier invoice at the deletion, because a declined card then needs the Stripe retries that G resumes, and it needs the same new permission.
+  - A refusal until the period ends, because it holds the owner for up to a billing period. D bills the same invoices without that hold.
+- **Wider fix:** D. Every billing period, the last one included, then settles through Stripe's normal renewal and collection, so no deletion path pauses an invoice.
+- **Previous examples:** Commit `028fae9e9` of 2026-12-05 fixed the same class for the current period. Before it, the immediate cancel sent no `invoice_now`, so no invoice billed the overage of that period.
 - **Related:**
-  - `plans/follow-ups/workspace-deletion-drops-seat-prorations.md` tracks pending seat items.
-  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md` tracks comparing provider acknowledgements with invoice totals.
+  - `plans/follow-ups/deletion-copy-omits-seat-changes.md`: the same deletion flow. Since commit `028fae9e9`, the final invoice bills the seat changes of the period, and that item asks how the confirmation names them. Option D here would change what the final invoice bills, and so that copy.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class, overage cents that no paid invoice collects. Its comparison of finalized invoices with the sent cents cannot find these cents, because the deletion removes the reports and the pool periods of the workspace. Under D here, they stay until the period end.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same code. The overage stop that a deletion sets, at `crates/mkc-billing/src/lifecycle.rs:49-51`, gives the workspace no overage room, and a failed deletion keeps it. Option B of that item names this cause `deletion-started`.
 - **Recommendation:** D. It preserves the earlier invoices and lets the owner leave immediately.
-- **Action:** Ask the user before changing the timing of Stripe cancellation or the retention of billing records.
-
-Verify the current immediate final invoice in Stripe test mode with `docs/ops/billing-smoke.md`. Stripe documents the individual cancellation parameters and the automatic advancement behavior here: <https://docs.stripe.com/billing/subscriptions/cancel>.
+- **Action:** ask the user, because D changes the deletion contract, which ends Team at once, and no recorded user decision covers that change.

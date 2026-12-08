@@ -220,19 +220,20 @@ operator procedure is in [Billing smoke](../../ops/billing-smoke.md).
 Agent overage bills through one metered price of the `mokly_team` product,
 priced per US cent, and one Stripe meter that the sync owns.
 
-| Object | Identity                                          | Owned fields                                                                                                                                  |
-| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Meter  | `event_name` `mokly_agent_overage`                | `display_name` `Agent overage`, `default_aggregation[formula]=sum`                                                                            |
-| Price  | `lookup_key` `mokly_team_agent_overage_usd_month` | `currency=usd`, `unit_amount=1`, `recurring[interval]=month`, `recurring[usage_type]=metered`, `recurring[meter]`, `nickname` `Agent overage` |
+| Object | Identity                                          | Owned fields                                                                                                                                                                                                                                    |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meter  | `event_name` `mokly_agent_overage`                | `display_name` `Agent overage`, `default_aggregation[formula]=sum`, `event_time_window` present and `null`, `customer_mapping[type]=by_id`, `customer_mapping[event_payload_key]=stripe_customer_id`, `value_settings[event_payload_key]=value` |
+| Price  | `lookup_key` `mokly_team_agent_overage_usd_month` | `currency=usd`, `unit_amount=1`, `recurring[interval]=month`, `recurring[interval_count]=1`, `recurring[usage_type]=metered`, `recurring[meter]`, no `transform_quantity`, `nickname` `Agent overage`                                           |
 
 - Sync lists active meters with the same cursor bound as products. It adopts
   a match by event name, creates a meter when none matches, and fails with all
   matching identifiers if there is more than one. It repairs the display name,
-  fails on a different aggregation formula, and never deactivates a meter.
+  fails on incompatible aggregation, `event_time_window`, customer mapping,
+  or value fields, and never deactivates a meter.
 - Sync and startup look up the overage price separately from the seat prices.
   The overage price follows the same rules with no seat-kind metadata and with
-  `recurring[meter]` also immutable. Startup checks the referenced active meter
-  against the table.
+  `recurring[meter]`, `recurring[interval_count]`, and `transform_quantity`
+  also immutable. Startup checks the referenced active meter against the table.
 - Team can use paid overage during a Stripe billing period when the subscription
   has a confirmed item on the verified price and meter. The Team pool covers
   use during a trial. Paid overage starts after the trial ends.
@@ -246,5 +247,4 @@ priced per US cent, and one Stripe meter that the sync owns.
   retry and invoice cutoffs.
 
 Decision: one price per US cent with one meter that the sync owns, rather than
-a price for minutes beside a price for credits, or a meter that an operator
-makes by hand, because Billing shows one overage amount and one owner limit.
+a price for minutes beside a price for credits, or a meter that an operator makes by hand, because Billing shows one overage amount and one owner limit.

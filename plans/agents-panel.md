@@ -2629,10 +2629,11 @@ Depends on: 2, 4, decision 17 for the amounts
       553 E and 554 E, with decision 502 F. Change the billing pages that
       own each rule in the same change. Branch:
       `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
-- [ ] Build decision 552 B: one definition of compatible meter and price
+- [x] Build decision 552 B: one definition of compatible meter and price
       terms for creation, sync, startup and meter events, with the sync's
       price replacement and its meter report, and state it in
-      `billing-catalogue.md`.
+      `billing-catalogue.md`. Branch:
+      `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`.
 
 ## Milestone 20: Usage screens
 

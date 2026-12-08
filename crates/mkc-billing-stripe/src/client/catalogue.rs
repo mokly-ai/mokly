@@ -6,8 +6,9 @@ use mkc_billing_interface::catalogue_provider::{
 };
 use mkc_billing_interface::error::{Error, Result};
 use mkc_billing_interface::http::Method;
-use mkc_billing_interface::meter::{Meter, SUM};
+use mkc_billing_interface::meter::Meter;
 use mkc_billing_interface::objects::{List, Price};
+use mkc_billing_interface::terms::{AGENT_OVERAGE_METER_TERMS, CATALOGUE_INTERVAL_COUNT};
 use serde::de::DeserializeOwned;
 
 use super::StripeClient;
@@ -45,7 +46,22 @@ impl CatalogueProvider for StripeClient {
             vec![
                 ("display_name".into(), display_name.into()),
                 ("event_name".into(), event_name.into()),
-                ("default_aggregation[formula]".into(), SUM.into()),
+                (
+                    "default_aggregation[formula]".into(),
+                    AGENT_OVERAGE_METER_TERMS.formula.into(),
+                ),
+                (
+                    "customer_mapping[type]".into(),
+                    AGENT_OVERAGE_METER_TERMS.customer_mapping_type.into(),
+                ),
+                (
+                    "customer_mapping[event_payload_key]".into(),
+                    AGENT_OVERAGE_METER_TERMS.customer_payload_key.into(),
+                ),
+                (
+                    "value_settings[event_payload_key]".into(),
+                    AGENT_OVERAGE_METER_TERMS.value_payload_key.into(),
+                ),
             ],
         )
     }
@@ -154,6 +170,10 @@ impl CatalogueProvider for StripeClient {
             ("currency".to_owned(), input.currency.clone()),
             ("unit_amount".to_owned(), input.unit_amount.to_string()),
             ("recurring[interval]".to_owned(), input.interval.clone()),
+            (
+                "recurring[interval_count]".to_owned(),
+                CATALOGUE_INTERVAL_COUNT.to_string(),
+            ),
             ("recurring[usage_type]".to_owned(), input.usage_type.clone()),
             ("tax_behavior".to_owned(), tax_behavior.to_owned()),
             ("lookup_key".to_owned(), input.lookup_key.clone()),

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mkc_billing_interface::catalogue::Product;
 use mkc_billing_interface::catalogue_provider::{CreateProduct, RunId, UpdatePrice, UpdateProduct};
 use mkc_billing_interface::objects::Price;
+use mkc_billing_interface::terms::{CATALOGUE_INTERVAL_COUNT, PriceTerms, price_terms_mismatch};
 use mkc_domain::billing::{
     Catalogue, PRICE_SEAT_KIND_METADATA, PRODUCT_LOOKUP_KEY_METADATA, SeatPrice,
 };
@@ -177,6 +178,22 @@ fn adopted_product(catalogue: &Catalogue, product: &Product, run: RunId) -> Prod
 }
 
 fn immutable_price_matches(price: &Price, product_id: Option<&str>, fields: &PriceFields) -> bool {
+    if fields.usage_type == "metered" {
+        return price_terms_mismatch(
+            price,
+            product_id,
+            PriceTerms {
+                unit_amount: fields.unit_amount,
+                currency: &fields.currency,
+                interval: &fields.interval,
+                interval_count: CATALOGUE_INTERVAL_COUNT,
+                usage_type: &fields.usage_type,
+                meter: fields.meter.as_deref(),
+                tax_behavior: fields.tax_behavior,
+            },
+        )
+        .is_none();
+    }
     product_id.is_some_and(|product| price.product.id() == product)
         && price.currency == fields.currency
         && price.unit_amount == Some(fields.unit_amount)

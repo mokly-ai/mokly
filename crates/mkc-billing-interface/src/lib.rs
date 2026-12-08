@@ -11,4 +11,5 @@ pub mod meter;
 pub mod objects;
 pub mod provider;
 pub mod subscription;
+pub mod terms;
 pub mod webhooks;

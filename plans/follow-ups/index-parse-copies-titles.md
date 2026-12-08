@@ -61,5 +61,6 @@
   - `plans/follow-ups/check-card-moved-line.md`: the same reader. Its option B adds a stored-index read, with these parse costs, to each publication read.
   - `plans/follow-ups/index-room-under-file-ceiling.md`: the same cause. Its option B raises the file ceiling to 128 MiB, which doubles every shape here.
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. Its measurement of API memory under real traffic does not cover these hostile shapes.
+  - `plans/follow-ups/serde-json-advisories-fail-the-audit.md`: the same dependency. Its option A updates `serde_json` from 1.0.154 to 1.0.157, so the scratch buffer fact of the locked 1.0.154 needs a recheck after that update. Neither item waits for the other.
 - **Recommendation:** D. It is the only option that bounds every accepted shape without a refusal, and B and C lower the bound that it must size. E best protects the codebase, because it also bounds shapes that nobody has found, but it adds a refusal.
 - **Action:** ask the user, because no option is clearly best: D costs more memory for each API pod, E is Large and adds a refusal, and A, B, C and F each cover only part of the shapes, while A also waits for the open choice of option D in `plans/follow-ups/screen-page-memory-bound.md`.

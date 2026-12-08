@@ -1,25 +1,46 @@
-# Compare accepted overage reports with finalized invoices
+# Sent overage reports can miss the invoice
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-04, from the Milestone 19 review of late Stripe meter events.
-- **Location:** `crates/mkc-billing/src/overage_worker.rs`, `docs/protocol/cloud/billing-workers.md`, and `docs/protocol/cloud/agent-usage.md`.
-- **Reason:** An invoice adjustment adds a billing path and needs explicit rules against double charging.
+- **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 1 review, finding 554. Narrowed on 2026-12-05, when the same branch added the invoice cutoff, to the reports that the cutoff leaves open.
+- **Location:** `crates/mkc-billing/src/overage_worker.rs:141-151` (the send of `deliver` and its `Sent` outcome), `:157-172` (`expired`, with the `missed-invoice` stop at `:163-164`) and `:208-216` (`invoice_cutoff` and `usable_grace`), `crates/mkc-db/migrations/202612050300_agent_usage/up.sql:65-82` (the table `agent_overage_reports`), `crates/mkc-billing-interface/src/objects.rs:126-139` (`Invoice`) and `:264-274` (`EventKind::from_type`), `docs/ops/billing-smoke.md:69` (the permissions of the API key), `docs/ops/production.md:131-135` (the Dashboard grace) and `:144` (the webhook endpoint row), `docs/protocol/cloud/billing-workers.md` ("Webhooks" and "Overage Reports"), `docs/protocol/cloud/agent-usage.md` ("Billing The Overage").
+- **Reason:** Each option adds a rule for sent cents that no invoice bills, which no requirement covers, and C also needs a new permission on the API's Stripe key.
 - **Category:** Product bug.
 
-- **Terms:** An accepted event is a Stripe acknowledgement of the meter request. A finalized invoice fixes the amount Stripe bills.
-- **Background:** The worker stops each report at the period end plus the configured finalization grace, less five minutes. It stores a `missed-invoice` failure and the recovery command leaves that report stopped. A request sent before the cutoff can still be processed asynchronously or encounter an invoice that closed earlier.
-- **Problem:** A successful request marks the report sent. Mokly does not compare the accepted cents with the finalized overage line.
-- **Impact if no action:** An accepted event can appear delivered while no invoice includes it. The operator has to compare the amounts by hand.
+- **Terms:**
+  - **Overage report:** a stored row of whole cents of a Team workspace's overage that a worker sends to the Stripe meter as one meter event.
+  - **Finalization grace:** the time after a period ends in which Stripe keeps a subscription cycle invoice as a draft and adds late usage to it. The Stripe Dashboard sets it.
+  - **Cutoff:** the end of the billing period of a report, plus the configured finalization grace, less five minutes. The worker sends no report after its cutoff.
+  - **Finalized invoice:** an invoice whose amounts Stripe has fixed. Stripe adds no later usage to it.
+- **Background:**
+  - The worker sends each due report as one meter event with the time of its usage, at `overage_worker.rs:141-148`. When Stripe answers with the same identifier, the worker records the report as sent, at `:151`.
+  - At the cutoff, the worker stops a report with the typed failure `missed-invoice`, at `:163-164`. The cutoff adds `MKC_STRIPE_FINALIZATION_GRACE_SECONDS`, less 300 seconds, to the period end, at `:208-216`. The setting defaults to 3600.
+  - The requeue command leaves `missed-invoice` reports stopped, at `crates/mkc-store-pg/src/agent_overage_requeue.sql:11`. `agent-usage.md` ("Billing The Overage") says that Mokly absorbs the cents that miss the cutoff. A design call of 2026-12-05 chose this stop, and the user can reverse it.
+  - `docs/ops/production.md:131-135` requires the Dashboard grace to equal the setting. No code reads the Dashboard value, and nothing stops an operator from finalizing an invoice early.
+  - Mokly reads no invoice amounts. The `Invoice` type at `objects.rs:126-139` models only the ID, `attempted` and the status, and it keeps the other fields in an `extra` map that no code reads. The six Stripe events that Mokly handles, at `objects.rs:264-274`, do not include `invoice.finalized`.
+  - The API's restricted Stripe key can read invoices, but it cannot write invoices or invoice items, as `docs/ops/billing-smoke.md:69` says.
+  - The table `agent_overage_reports`, at `crates/mkc-db/migrations/202612050300_agent_usage/up.sql:65-82`, keeps the cents, the period start and the sent time of each report. So Mokly knows the sent cents of each workspace and period.
+  - On 2026-12-06 the user chose shared meter and price terms over a comparison of each final invoice with the sent cents, for wrong Stripe charge settings. So this item alone holds that comparison.
+  - Stripe's usage guide, read on 2026-12-04 and checked again on 2026-12-07, at <https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api#event-timestamps>:
+    - "Stripe might accept an event after finalization and include it in meter summaries without updating the finalized invoice or adding the usage to the next invoice."
+    - Stripe processes meter events asynchronously. The guide does not say which invoice gets an event that arrives before finalization and that Stripe processes after it.
+- **Problem:** A report that Stripe accepts stays recorded as sent, at `overage_worker.rs:151`, also when no invoice bills its cents. This can happen when an invoice finalizes before the cutoff, or when Stripe processes an event after finalization. Nothing compares the sent cents of a period with its finalized invoice.
+- **Impact if no action:** The cents count against the owner's limit and show as billed overage, but no invoice bills them. No record shows the loss, so an operator must compare each invoice by hand to find it.
 - **Root question:** How should Mokly detect and resolve accepted cents that an invoice did not bill?
 - **Options:**
-  - **A.** Compare the report totals with the finalized invoice and record the difference for operator review. Effort: Medium.
-  - **C.** Compare the totals and create one adjustment for a confirmed undercharge. Give the adjustment a stable identity so retries cannot collect it twice. The API's restricted Stripe key currently has Invoices Read access. Effort: Large.
-- **Wider fix:** C can also reconcile an early invoice close, a historical meter loss, or a Stripe processing error.
-- **Previous examples:** Stripe describes events accepted after invoice finalization in its [meter event timestamp guide](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api#event-timestamps).
+  - **A.** Compare the report totals with the finalized invoice and record the difference for operator review. It needs a read of each Team renewal invoice and its overage line, from a new `invoice.finalized` webhook event or a periodic read. The Invoices Read permission of the API key covers the read. A new event also changes the webhook endpoint of each environment. Each difference gets an error log or a stored record, and `docs/ops` gets an operator step. Mokly absorbs each difference unless an operator bills it by hand. Effort: Medium.
+  - **C.** Compare the totals and create one adjustment for a confirmed undercharge. Give the adjustment a stable identity so retries cannot collect it twice. It needs write access to invoices and invoice items on the API's restricted Stripe key, which today can only read invoices. It adds a second billing path for overage. Effort: Large.
+  - **D.** Add a monthly operator step to `docs/ops`. The operator compares the overage line of each Team invoice in Stripe with the sent cents of its period in the database. The operator then adds an invoice item for confirmed missing cents. It needs no code, but the work grows with each Team workspace, and the reports still look sent. Effort: Small.
+- **Left out:**
+  - Changing nothing, because a sent report then hides an unbilled cent, and no record shows the loss.
+  - A comparison of Stripe's meter event summaries with the sent cents, because a summary also counts an event that Stripe accepted after finalization. So it cannot find the cents of this item.
+  - A longer margin before the finalization, because it makes a miss rarer but cannot find one.
+- **Wider fix:** C. It finds and bills unbilled cents of any cause, such as an early invoice close, a meter switch, or a Stripe processing error. A finds the same cents, but it leaves each one to an operator.
+- **Previous examples:** Commit `028fae9e9` of 2026-12-05 added the `missed-invoice` stop, at `overage_worker.rs:163-164`, for a report that the worker cannot send before its invoice closes. Before that commit, such a report also looked sent while no invoice billed it.
 - **Related:**
-  - `plans/follow-ups/subscriptions-keep-a-replaced-meter.md` tracks queued reports that can reach a different billing meter.
-  - `plans/follow-ups/meter-error-reports-are-not-read.md` tracks errors Stripe reports after an acknowledgement.
-  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md` tracks earlier draft and open invoices at cancellation.
-- **Recommendation:** A. It gives operators a confirmed discrepancy without issuing an automatic charge.
-- **Action:** Ask the user how the product should settle a confirmed discrepancy.
+  - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same class, a report that Stripe accepts and no invoice bills. Its option D relies on the comparison of this item.
+  - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. Stripe can refuse an accepted event later, and that item reads the error events of Stripe. A comparison under A, C or D here also finds those cents, but only after the invoice is final.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same class. A deletion pauses the earlier draft and open invoices of the subscription, so their overage can stay unpaid. A comparison here cannot find those cents, because the deletion removes the reports and the pool periods of the workspace. Option D of that item keeps them until the period end.
+  - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same class. After a Portal cancellation in flexible billing mode, Mokly projects a renewed period and sends its reports, and no invoice bills them. A comparison under A, C or D here finds those cents.
+- **Recommendation:** A. It gives operators a confirmed discrepancy without issuing an automatic charge. C best protects the codebase, because it also bills the cents of every other cause.
+- **Action:** ask the user, because A adds an invoice read and an operator record that no requirement covers, and the user decides whether Mokly bills or absorbs such cents.

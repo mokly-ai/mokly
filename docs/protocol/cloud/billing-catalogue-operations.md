@@ -168,7 +168,7 @@ identifier for `retrieve-price`.
 | `error invalid-origin variable=MKC_STRIPE_API_ORIGIN`                                                                                                                     | Supply an allowed exact origin                                                           |
 | `error duplicate-active-products lookup_key=<key> products=<comma-separated-ids>`                                                                                         | Archive all but the intended product                                                     |
 | `error duplicate-active-meters event_name=<event-name> meters=<comma-separated-ids>`                                                                                      | Deactivate all but the intended meter                                                    |
-| `error incompatible-meter id=<meter-id> field=<field>`                                                                                                                    | Deactivate the meter if its formula differs, then rerun                                  |
+| `error incompatible-meter id=<meter-id> field=<field>`                                                                                                                    | Deactivate the meter if its fixed terms differ, then rerun                               |
 | `error missing-product lookup_key=<key>`                                                                                                                                  | Run `sync --apply`, then rerun `archive`                                                 |
 | `error missing-current-price lookup_key=<key>`                                                                                                                            | Run `sync --apply`, then rerun `archive`                                                 |
 | `error provider-refused operation=<operation> target=<target> reason=<invalid-request\|unauthorized\|permission-denied\|not-found\|rate-limited> type=<type> code=<code>` | Fix the request or access, or wait out the limit, then rerun                             |
@@ -179,7 +179,10 @@ identifier for `retrieve-price`.
 `missing-product` and `missing-current-price` are archive-only failures.
 `duplicate-active-meters` and `incompatible-meter` are sync-only failures.
 `incompatible-meter` names the first meter field that does not match: `id`,
-`event_name`, `status`, or `default_aggregation.formula`. For
+`event_name`, `status`, `default_aggregation.formula`,
+`event_time_window`, `customer_mapping`,
+`customer_mapping.type`, `customer_mapping.event_payload_key`,
+`value_settings`, or `value_settings.event_payload_key`. For
 `permission-denied`, grant the restricted key the
 [Key Per Environment](#key-per-environment) permissions, then rerun.
 `provider-unavailable` covers 5xx.

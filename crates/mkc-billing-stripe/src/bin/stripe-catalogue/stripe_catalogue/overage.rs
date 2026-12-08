@@ -1,6 +1,7 @@
 //! Reconcile the agent overage meter and its price.
 
-use mkc_billing_interface::meter::{Meter, MeterStatus, SUM};
+use mkc_billing_interface::meter::{Meter, MeterStatus};
+use mkc_billing_interface::terms::AGENT_OVERAGE_METER_TERMS;
 use mkc_domain::billing::{Catalogue, OveragePrice};
 
 use super::decision::{decide_fields, find_price};
@@ -125,10 +126,6 @@ fn check_meter(meter: &Meter, event_name: &str) -> Result<(), ErrorLine> {
         (!meter.id.is_empty(), "id"),
         (meter.event_name == event_name, "event_name"),
         (meter.status == MeterStatus::Active, "status"),
-        (
-            meter.default_aggregation.formula == SUM,
-            "default_aggregation.formula",
-        ),
     ] {
         if !matches {
             return Err(ErrorLine::IncompatibleMeter {
@@ -136,6 +133,12 @@ fn check_meter(meter: &Meter, event_name: &str) -> Result<(), ErrorLine> {
                 field,
             });
         }
+    }
+    if let Some(field) = AGENT_OVERAGE_METER_TERMS.mismatch(meter) {
+        return Err(ErrorLine::IncompatibleMeter {
+            id: meter.id.clone(),
+            field,
+        });
     }
     Ok(())
 }

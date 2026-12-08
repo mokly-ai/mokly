@@ -2,9 +2,12 @@
 
 use chrono::{DateTime, Utc};
 use mkc_billing_interface::error::Error as ProviderError;
-use mkc_billing_interface::meter::{Meter, MeterStatus, SUM};
+use mkc_billing_interface::meter::{Meter, MeterStatus};
 use mkc_billing_interface::objects::Price;
 use mkc_billing_interface::provider::BillingProvider;
+use mkc_billing_interface::terms::{
+    AGENT_OVERAGE_METER_TERMS, CATALOGUE_INTERVAL_COUNT, PriceTerms, price_terms_mismatch,
+};
 use mkc_domain::billing::{CATALOGUE, PRICE_SEAT_KIND_METADATA};
 use mkc_store_interface::billing_state::SubscriptionStatus;
 use mkc_store_interface::billing_subscription::{BillingOverageItem, BillingSubscription};
@@ -200,23 +203,6 @@ fn verified_meter_id<'a>(
         ),
         (price.active, "active"),
         (
-            price.unit_amount == Some(i64::from(expected.unit_amount_cents)),
-            "unit_amount",
-        ),
-        (price.currency == CATALOGUE.currency, "currency"),
-        (
-            price.tax_behavior == Some(provider_tax_behavior(expected.tax_behavior)),
-            "tax_behavior",
-        ),
-        (
-            recurring.interval == CATALOGUE.interval,
-            "recurring.interval",
-        ),
-        (
-            recurring.usage_type == expected.usage_type,
-            "recurring.usage_type",
-        ),
-        (
             !price.metadata.contains_key(PRICE_SEAT_KIND_METADATA),
             "metadata.mokly_seat_kind",
         ),
@@ -226,6 +212,26 @@ fn verified_meter_id<'a>(
         }
     }
     let product = verified_product(price).map_err(VerificationFailure::Field)?;
+    let meter_id = recurring
+        .meter
+        .as_deref()
+        .filter(|id| !id.is_empty())
+        .ok_or(VerificationFailure::Field("recurring.meter"))?;
+    if let Some(field) = price_terms_mismatch(
+        price,
+        Some(product),
+        PriceTerms {
+            unit_amount: i64::from(expected.unit_amount_cents),
+            currency: CATALOGUE.currency,
+            interval: CATALOGUE.interval,
+            interval_count: CATALOGUE_INTERVAL_COUNT,
+            usage_type: expected.usage_type,
+            meter: Some(meter_id),
+            tax_behavior: provider_tax_behavior(expected.tax_behavior),
+        },
+    ) {
+        return Err(VerificationFailure::Field(field));
+    }
     if [&seats.editor, &seats.collaborator]
         .into_iter()
         .flatten()
@@ -233,11 +239,7 @@ fn verified_meter_id<'a>(
     {
         return Err(VerificationFailure::Field("product.id"));
     }
-    recurring
-        .meter
-        .as_deref()
-        .filter(|id| !id.is_empty())
-        .ok_or(VerificationFailure::Field("recurring.meter"))
+    Ok(meter_id)
 }
 
 fn classify_provider(error: ProviderError) -> VerificationFailure {
@@ -264,14 +266,13 @@ fn verify_meter(meter: &Meter, id: &str) -> Result<(), VerificationFailure> {
             "meter.display_name",
         ),
         (meter.status == MeterStatus::Active, "meter.status"),
-        (
-            meter.default_aggregation.formula == SUM,
-            "meter.default_aggregation.formula",
-        ),
     ] {
         if !matches {
             return Err(VerificationFailure::Field(field));
         }
+    }
+    if let Some(field) = AGENT_OVERAGE_METER_TERMS.mismatch(meter) {
+        return Err(VerificationFailure::Field(field));
     }
     Ok(())
 }

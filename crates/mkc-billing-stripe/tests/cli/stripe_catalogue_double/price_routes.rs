@@ -62,6 +62,7 @@ pub(super) fn create_price(
         ("nickname", nickname),
         ("product", required(&form, "product")?),
         ("recurring[interval]", CATALOGUE.interval),
+        ("recurring[interval_count]", "1"),
     ]);
     if let Some(meter) = meter {
         expected.push(("recurring[meter]", meter));

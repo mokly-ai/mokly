@@ -32,14 +32,16 @@ impl State {
     }
 
     pub(super) fn add_meter(&mut self, id: &str) -> Value {
-        let meter = json!({
-            "id": id,
-            "event_name": CATALOGUE.overage.meter_event_name,
-            "display_name": CATALOGUE.overage.meter_display_name,
-            "status": "active",
-            "default_aggregation": {"formula": "sum"}
-        });
+        let mut meter = recorded_meter();
+        meter["id"] = json!(id);
+        meter["event_name"] = json!(CATALOGUE.overage.meter_event_name);
+        meter["display_name"] = json!(CATALOGUE.overage.meter_display_name);
         self.meters.push(meter.clone());
         meter
     }
+}
+
+fn recorded_meter() -> Value {
+    let record: Value = serde_json::from_str(include_str!("../../../fixtures/meter.json")).unwrap();
+    record["body"].clone()
 }

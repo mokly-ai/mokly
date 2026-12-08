@@ -71,6 +71,7 @@ cargo clippy -p mkc-billing-interface --all-targets -- -D warnings
 - [catalogue_provider.rs](src/catalogue_provider.rs) — the `CatalogueProvider` trait: catalogue writes and paged reads.
 - [catalogue.rs](src/catalogue.rs) — products, expanded relations, recurrence, and tax behavior.
 - [meter.rs](src/meter.rs) — meter identity and aggregation, and the whole-cent meter event input.
+- [terms.rs](src/terms.rs) — the one definition of compatible overage meter and price terms that creation, the catalogue sync, the startup check and meter events share.
 - [objects.rs](src/objects.rs) — forward-compatible Stripe DTOs, including the shared price, and event kinds.
 - [webhooks.rs](src/webhooks.rs) — the `WebhookVerifier` trait: raw-body signature outcomes.
 - [http.rs](src/http.rs) — transport-neutral form request boundary.

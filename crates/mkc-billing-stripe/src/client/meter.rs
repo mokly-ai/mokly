@@ -3,6 +3,7 @@
 use mkc_billing_interface::error::{Error, Result};
 use mkc_billing_interface::http::Method;
 use mkc_billing_interface::meter::ReportMeterEvent;
+use mkc_billing_interface::terms::AGENT_OVERAGE_METER_TERMS;
 use serde::Deserialize;
 
 use super::StripeClient;
@@ -30,10 +31,16 @@ impl StripeClient {
             vec![
                 ("event_name".into(), event.event_name.clone()),
                 (
-                    "payload[stripe_customer_id]".into(),
+                    format!(
+                        "payload[{}]",
+                        AGENT_OVERAGE_METER_TERMS.customer_payload_key
+                    ),
                     event.customer_id.clone(),
                 ),
-                ("payload[value]".into(), event.cents.to_string()),
+                (
+                    format!("payload[{}]", AGENT_OVERAGE_METER_TERMS.value_payload_key),
+                    event.cents.to_string(),
+                ),
                 ("identifier".into(), event.identifier.clone()),
                 ("timestamp".into(), event.timestamp.to_string()),
             ],

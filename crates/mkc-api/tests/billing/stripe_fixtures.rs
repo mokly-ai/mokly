@@ -73,6 +73,7 @@ pub(super) fn body(name: &str) -> Value {
         "prices-by-lookup-key" => {
             include_str!("../../../mkc-billing-stripe/fixtures/prices-by-lookup-key.json")
         }
+        "meter" => include_str!("../../../mkc-billing-stripe/fixtures/meter.json"),
         "subscription" => include_str!("../../../mkc-billing-stripe/fixtures/subscription.json"),
         "canceled-subscription" => {
             include_str!("../../../mkc-billing-stripe/fixtures/canceled-subscription.json")

@@ -18,9 +18,12 @@ pub(super) fn create_meter(
     require_form(
         body,
         &[
+            ("customer_mapping[event_payload_key]", "stripe_customer_id"),
+            ("customer_mapping[type]", "by_id"),
             ("default_aggregation[formula]", "sum"),
             ("display_name", expected.meter_display_name),
             ("event_name", expected.meter_event_name),
+            ("value_settings[event_payload_key]", "value"),
         ],
     )?;
     Ok(StripeResponse::ok(state.add_meter(METER)))

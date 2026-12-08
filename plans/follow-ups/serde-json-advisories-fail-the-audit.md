@@ -1,0 +1,45 @@
+# serde_json advisories fail the Rust audit
+
+- **Severity:** High. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a problem outside the scope that the repository suite of the gate found.
+- **Location:** `Cargo.lock:5369-5370` (the `serde_json` 1.0.154 entry), `xtask/src/check/commands.rs:127` (the audit step of the repository suite), `.cargo/audit.toml:6`, `scripts/verification/rust-audit.mjs:5` and `:62-65` (the one allowed ignored advisory), `tests/rust_audit.test.ts:14`, `docs/protocol/dependency-security.md:42-65` ("Rust Advisory Audit").
+- **Reason:** `Cargo.lock` locks the same `serde_json` version on `main`, so the fix belongs in one fix pull request from `main`, not in this branch.
+- **Category:** Security.
+
+- **Terms:**
+  - **Rust audit:** `npm run dependencies:check:rust`, which runs `cargo-audit` 0.22.2 on the committed `Cargo.lock` against the live RustSec advisory database. Each reported vulnerability fails it.
+  - **Raw value feature:** the `raw_value` Cargo feature of `serde_json`. It adds `serde_json::value::RawValue`, a type that keeps a JSON value as unparsed text.
+  - **Fix pull request:** a pull request from `main` that fixes a gate failure that every branch shares. One fix there reaches every open branch.
+- **Background:**
+  - The repository suite runs the Rust audit as its third step, after the npm audit and `npm ci`, at `xtask/src/check/commands.rs:127`. The daily dependency audit and the release verification run it too, as `docs/protocol/dependency-security.md` ("Rust Advisory Audit") says.
+  - `Cargo.lock` locks `serde_json` 1.0.154 on `main` at `218468b1e`, on `calummoore/adding-agents-panel-plan-brrd` at `eb5e5a67c`, and on this branch. Each crate asks for `serde_json` "1.0.151" or "1.0.154", which Cargo reads as that version or a later 1.x release.
+  - On 2026-12-06 RustSec published two advisories for `serde_json`. Version 1.0.157 fixes both. The audit on this branch on 2026-12-07 reported both:
+    - RUSTSEC-2026-0649, "Deserializing RawValue from Map skips JSON validation", affects 1.0.131 and later. A `RawValue` read from a `serde_json::Map` of untrusted data can hold text that is not one valid JSON value. Put into a larger JSON document, such text can add fields, such as a changed role. A `RawValue` read from JSON text or from a `Value` is not affected. Source: <https://github.com/serde-rs/json/issues/1382>.
+    - RUSTSEC-2026-0650, "Parsing Value from untrusted input can overflow stack", is a denial of service that affects 1.0.29 and later. A crafted input with the key `$serde_json::private::RawValue` bypasses the nesting limit of 128 when it parses into a `Value`. The stack overflow stops the process. Source: <https://github.com/serde-rs/json/issues/1383>.
+  - Both advisories need the raw value feature: the first reads a `RawValue`, and the second uses the `RawValue` key. `mokly-publish`, `mkc-mokly-contract`, `mokly-model` and `mokly-sidecar` turn the feature on. `mkc-api` depends on `mkc-mokly-contract`, so the API build has the feature too.
+  - A search of `crates/mkc-api/src` found no request type with a `Value` field. The Stripe webhook route checks the signature before it parses the body, at `crates/mkc-api/src/billing/webhook.rs:22-33`. `crates/mokly-publish/src/plan.rs:67` reads its `RawValue` field from JSON text, which RUSTSEC-2026-0649 does not affect.
+  - `plans/follow-ups/receiver-read-model-validation.md` plans to run the `mokly-model` readers on uploads in the API. Those readers parse the upload text into a `Value`, at `crates/mokly-model/src/readers.rs:132`, and `mokly-model` turns on the raw value feature. So RUSTSEC-2026-0650 would then reach the API through an upload.
+  - `.cargo/audit.toml:6` ignores one advisory, RUSTSEC-2026-0235. `scripts/verification/rust-audit.mjs:62-65` fails on any other ignored ID, and `docs/protocol/dependency-security.md:50-58` states that rule. The same section says: "Rust fixes require a reviewed dependency change."
+  - The local crates.io index cache of 2026-12-07 lists 1.0.157 as the newest `serde_json` release. It is not yanked, and it needs Rust 1.71, while the workspace uses Rust 1.98.1. Its normal dependencies need no newer version than `Cargo.lock` holds.
+- **Problem:** The Rust audit fails, because `Cargo.lock` locks `serde_json` 1.0.154 on `main`, on the base branch and on this branch. The audit reports `"vulnerabilities":{"found":true,"count":2}` with both IDs, and the gate prints ``[xtask/command] `npm run dependencies:check:rust` failed with status 1``. The local run of the suite on this branch on 2026-12-07 ends at that step, so its later checks did not run.
+- **Impact if no action:** Every branch fails the repository suite, the daily dependency audit and the release verification, so no branch passes the complete gate and no release publishes. Both advisories also stay in each build that turns on the raw value feature, the API included.
+- **Root question:** How does the repository suite pass the Rust audit again, with the two `serde_json` advisories handled?
+- **Options:**
+  - **A.** Update `serde_json` to 1.0.157 in a fix pull request from `main`, with `cargo update -p serde_json --precise 1.0.157`. The lock diff should change only the `serde_json` entry. Also raise each `serde_json` requirement to "1.0.157", as commit `0e3c8e81a` did for `pulldown-cmark`, so that the workspace lock cannot resolve an affected version again. The lock of the audit tool, `.cargo/audit-tool/Cargo.lock:2931-2933`, also holds 1.0.154, but the audit reads only the workspace lock. Run the complete gate. An agent merges a fix pull request only when its diff changes no dependency version or lockfile, so the merge of this one waits for the user. Effort: Small.
+  - **B.** Record a reviewed ignore of both advisories in `.cargo/audit.toml`, with the reason and a review date. It changes the rule of `docs/protocol/dependency-security.md` ("Rust Advisory Audit") that only RUSTSEC-2026-0235 may be ignored. It also changes `scripts/verification/rust-audit.mjs` and `tests/rust_audit.test.ts`. The reason must show that no build parses untrusted JSON with the raw value feature. The search above shows that only for the checked code, and the planned upload check of `receiver-read-model-validation.md` would break it. The affected version stays in every build. Effort: Medium.
+- **Left out:**
+  - Only two approaches are real, because the fix exists upstream: take it, or accept the advisories. The approaches below fail the goal or break a rule that stays.
+  - Changing nothing until a later update moves the lock, because the repository suite fails on every branch until then.
+  - Turning off the raw value feature, because the audit reports the locked version whatever its features, and four crates use the feature.
+  - A `[patch.crates-io]` copy of `serde_json` with the fix, because the fixed release exists.
+  - A severity threshold or a target filter for the audit, because `scripts/verification/rust-audit.mjs:66-73` rejects both.
+- **Wider fix:** None. The audit reads the live advisory database on purpose, as `docs/protocol/dependency-security.md` ("Rust Advisory Audit") requires. So a new advisory fails every branch at once, and one fix pull request from `main` reaches them all.
+- **Previous examples:** Commit `9f78200e3` of 2026-10-28, PR #230, updated `pulldown-cmark` to 0.13.5 for RUSTSEC-2026-0414, which failed the Rust audit on every open pull request. Commit `0e3c8e81a` of 2026-11-04, PR #282, updated it to 0.13.6 for RUSTSEC-2026-0433, as a fix pull request from `main`. It also raised the `pulldown-cmark` floor in three `Cargo.toml` files.
+- **Related:**
+  - `plans/follow-ups/rust-audit-tool-yanked-lock.md`: the same check, the Rust audit of the repository suite. That item updates the lock of the audit tool, and this item updates the workspace `Cargo.lock`. Neither item waits for the other.
+  - `plans/follow-ups/index-parse-copies-titles.md` and `plans/follow-ups/request-bodies-accept-json-arrays.md`: the same dependency. Each states a behaviour of the locked `serde_json` 1.0.154. After A, the next edit of each item checks that its statement still holds for 1.0.157.
+  - `plans/follow-ups/dependency-and-rust-updates.md`: the same fix. Step 3 of that task, `cargo update`, also moves `serde_json` past both advisories. If that task runs first, this item closes with it.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same advisory path. That task parses untrusted uploads into a `Value` in the API, with the raw value feature on. It must not land on an affected `serde_json`, which A removes.
+- **Recommendation:** A. It removes both advisories with the smallest reviewed dependency change, which `docs/protocol/dependency-security.md` expects for a Rust fix.
+- **Action:** fix after merge, apply A, because the same lock fails on `main`, so one fix pull request from `main` reaches every branch, and only its merge waits for the user.

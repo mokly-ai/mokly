@@ -36,7 +36,11 @@ pub(super) fn prices(form: &[(String, String)], state: &State) -> Recording {
         PriceScenario::Complete
         | PriceScenario::VerifiedOverage
         | PriceScenario::RetryingOverage
-        | PriceScenario::InvalidMeter => {}
+        | PriceScenario::OverageQuantityTransform
+        | PriceScenario::OverageIntervalCount
+        | PriceScenario::InvalidMeter
+        | PriceScenario::InvalidMeterWindow
+        | PriceScenario::InvalidMeterPayload => {}
         PriceScenario::MissingEditor => {
             body["data"].as_array_mut().unwrap().remove(0);
         }
@@ -73,6 +77,12 @@ fn overage_prices(form: &[(String, String)], scenario: PriceScenario) -> Recordi
     price["metadata"] = json!({});
     price["unit_amount"] = json!(1);
     price["recurring"] = metered_terms();
+    if scenario == PriceScenario::OverageQuantityTransform {
+        price["transform_quantity"] = json!({"divide_by": 100, "round": "up"});
+    }
+    if scenario == PriceScenario::OverageIntervalCount {
+        price["recurring"]["interval_count"] = json!(3);
+    }
     body["data"] = if scenario.includes_overage_price() {
         json!([price])
     } else {
@@ -86,23 +96,25 @@ fn overage_prices(form: &[(String, String)], scenario: PriceScenario) -> Recordi
 }
 
 pub(super) fn metered_terms() -> serde_json::Value {
-    json!({"interval":"month", "usage_type":"metered", "meter":OVERAGE_METER})
+    json!({"interval":"month", "interval_count":1, "usage_type":"metered", "meter":OVERAGE_METER})
 }
 
 pub(super) fn meter(state: &State) -> serde_json::Value {
     assert!(state.price_scenario.includes_overage_price());
-    let formula = if state.price_scenario == PriceScenario::InvalidMeter {
-        "last"
-    } else {
-        "sum"
-    };
-    json!({
-        "id": OVERAGE_METER,
-        "display_name": "Agent overage",
-        "event_name": "mokly_agent_overage",
-        "status": "active",
-        "default_aggregation": {"formula":formula}
-    })
+    let mut meter = stripe_fixtures::body("meter");
+    meter["id"] = json!(OVERAGE_METER);
+    meter["display_name"] = json!("Agent overage");
+    meter["event_name"] = json!("mokly_agent_overage");
+    if state.price_scenario == PriceScenario::InvalidMeter {
+        meter["default_aggregation"]["formula"] = json!("last");
+    }
+    if state.price_scenario == PriceScenario::InvalidMeterWindow {
+        meter["event_time_window"] = json!("day");
+    }
+    if state.price_scenario == PriceScenario::InvalidMeterPayload {
+        meter["customer_mapping"]["event_payload_key"] = json!("account_id");
+    }
+    meter
 }
 
 pub(super) fn lookup_key(price: &str) -> Option<&'static str> {

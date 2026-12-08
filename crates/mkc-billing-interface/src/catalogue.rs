@@ -27,9 +27,28 @@ pub struct Recurring {
     pub interval: String,
     /// Usage type, such as `licensed`.
     pub usage_type: String,
+    /// Number of intervals between recurring charges.
+    #[serde(default = "default_interval_count")]
+    pub interval_count: i64,
     /// Meter identifier for a metered price.
     #[serde(default)]
     pub meter: Option<String>,
+    /// Forward-compatible fields not yet modeled by this API version.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+fn default_interval_count() -> i64 {
+    1
+}
+
+/// Quantity transformation applied before Stripe calculates a price.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct TransformQuantity {
+    /// Divisor applied to the reported quantity.
+    pub divide_by: i64,
+    /// Rounding mode applied after division.
+    pub round: String,
     /// Forward-compatible fields not yet modeled by this API version.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

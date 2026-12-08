@@ -31,14 +31,24 @@ pub(super) enum PriceScenario {
     Replaced,
     VerifiedOverage,
     RetryingOverage,
+    OverageQuantityTransform,
+    OverageIntervalCount,
     InvalidMeter,
+    InvalidMeterWindow,
+    InvalidMeterPayload,
 }
 
 impl PriceScenario {
     pub(super) fn includes_overage_price(self) -> bool {
         matches!(
             self,
-            Self::VerifiedOverage | Self::RetryingOverage | Self::InvalidMeter
+            Self::VerifiedOverage
+                | Self::RetryingOverage
+                | Self::OverageQuantityTransform
+                | Self::OverageIntervalCount
+                | Self::InvalidMeter
+                | Self::InvalidMeterWindow
+                | Self::InvalidMeterPayload
         )
     }
 }
