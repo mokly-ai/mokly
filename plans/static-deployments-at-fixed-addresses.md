@@ -170,7 +170,12 @@ Replaced ways, under the recommended options:
 
 ### 1. Where each deployment gets fixed addresses
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Large.
+Updated on 2026-12-08: a run with the released 0.26.0 CLI reproduced the
+mix, so the likelihood is Common and the item has a screenshot. Option B has
+one more cost: this repository's preview workflow uploads its build only
+after it builds.
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Large.
 - **Source:** Design.
 - **Category:** Product bug.
 - **Location:** `packages/viewer/src/shell/stage_sources.ts:22-38`,
@@ -203,10 +208,33 @@ Replaced ways, under the recommended options:
     it. So only a build that the host runs can learn that origin, from a
     variable such as `VERCEL_URL`, `DEPLOY_URL`, or `CF_PAGES_URL`. Vercel's
     default protection asks for a login on generated deployment URLs.
-- **Problem:** A deployment that lands after a deployment check, or while a
-  frame or a pane loads, can show a page or a resource of the new deployment
-  in a tab that holds the index and the details of the old one. A request
-  that starts late has the same gap.
+  - This repository deploys its example catalogue in the same way.
+    `.github/workflows/preview.yml` builds it with `mokly build` and uploads
+    it with `wrangler pages deploy` to the Cloudflare Pages alias
+    `mokabook.pages.dev` on each push to `main`, and to
+    `pr-{number}.mokabook.pages.dev` on each push to a pull request. A
+    reviewer who keeps a pull request preview open while its author pushes
+    meets the problem.
+  - On 2026-12-08, a run with the released 0.26.0 CLI, a static server that
+    follows the hosting contract, and Chrome reproduced it. A tab opened
+    Home on build 1, then About. Build 2 then replaced the files, and the tab
+    went back to Home. Both frames showed build 2, the catalogue and the
+    Inspect panel still named build 1, and the tab read no deployment file.
+    Opening Settings, which the tab had not opened, ran the check and
+    reloaded the tab. Evidence:
+    `.context/static-deployments-at-fixed-addresses/repro/README.md`.
+  - When the shell opens an entry, it mounts every frame of the entry:
+    Mobile and Desktop, Light and Dark. The Frames panel only hides and shows
+    them, so a viewport or a scheme switch loads no page.
+- **Problem:** A tab that stays open across a deploy can show pages and
+  resources of the new deployment beside the index and the details of the old
+  one. This happens when the tab returns to an entry that it opened before,
+  when a frame or a pane loads in the gap after a deployment check, and when
+  an open frame starts a late request.
+- **Screenshot:** After build 2 replaced the files, the tab went back to Home.
+  The catalogue, the stage label, and the Inspect panel name build 1, and both
+  frames show the page of build 2. Red boxes mark the names of build 1, and
+  orange boxes mark the pages of build 2.
 - **Impact if no action:** A reviewer can see and act on a page of another
   deployment than the one that the index and the evidence describe.
 - **Root question:** Where does each static deployment get addresses that
@@ -242,6 +270,9 @@ Replaced ways, under the recommended options:
     - Only a host that runs the build can give the origin. A build that the
       consumer uploads learns its origin after the upload, so its files
       cannot name it. Generic servers have no such origin.
+    - This repository's preview workflow builds first and then uploads with
+      `wrangler pages deploy`, so its build cannot learn the origin of its
+      deployment.
     - The standalone shell must mount stage frames with the postMessage
       adapter and `sandbox="allow-same-origin allow-scripts"`. Consumer
       scripts then run in its frames, which
@@ -499,10 +530,12 @@ now under option B of decision 4.
     see the missing file. Every current page of a build carries the frame
     probe template, also when its map is too large.
   - Today a tab reloads at a deployment check, or when a detail's
-    `detailId` differs from the index. Outside a comparison, a viewport or
-    a scheme switch loads new stage frames without a check. A navigation to
-    an entry whose details the tab already holds runs no check. Inside a
-    comparison, a change of the view or the mode runs the check.
+    `detailId` differs from the index. The shell mounts every frame of an
+    entry when it opens the entry, and the Frames panel only hides and shows
+    them, so a viewport or a scheme switch loads no page. A return to an
+    entry whose details the tab already holds mounts its frames again and
+    runs no check. Inside a comparison, a change of the view or the mode
+    runs the check.
   - The `Try again` of a comparison and of a removed preview already runs a
     deployment check first.
 - **Problem:** After the host deletes the folder, an old tab shows the
@@ -1186,9 +1219,12 @@ names the folder in the index. Serve does not change.
 - [ ] Move `scripts/cloud/_tests_/publication_smoke_fixture_tests.py:36`,
       which reads the output of `mokly build`, to the folder.
 - [ ] Add a browser spec: a tab of deployment 1 stays open while deployment
-      2 replaces the files and keeps the folder of deployment 1. A viewport
-      switch then shows the page of deployment 1, and an image that a hover
-      rule starts loads from the folder of deployment 1. Run it 10 times.
+      2 replaces the files and keeps the folder of deployment 1. A return to
+      an entry that the tab opened before then shows the page of deployment
+      1, and an image that a hover rule starts loads from the folder of
+      deployment 1. Run it 10 times. The reproduction of 2026-12-08 in
+      `.context/static-deployments-at-fixed-addresses/repro/` gives the
+      steps.
 - [ ] Run the mockup check of `AGENTS.md` and the targeted tests.
 
 ## Milestone 4: An old tab recovers from a deleted folder
@@ -1208,8 +1244,8 @@ under decision 3.
       the frame failure state.
 - [ ] Add unit tests for the detection.
 - [ ] Add a browser spec: deployment 2 replaces deployment 1 and deletes its
-      folder. The next viewport switch of the old tab reloads it into
-      deployment 2. Run it 10 times.
+      folder. The next return of the old tab to an entry that it opened
+      before reloads it into deployment 2. Run it 10 times.
 
 ## Milestone 5: Comparison panes after W-443
 
