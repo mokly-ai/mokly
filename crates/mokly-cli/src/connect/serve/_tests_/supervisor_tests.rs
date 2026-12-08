@@ -12,6 +12,7 @@ use async_trait::async_trait;
 use futures_util::poll;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState};
+use mokly_model::host_origin::HostOrigin;
 use mokly_model::output::repository::Repository;
 use tokio::sync::{Semaphore, mpsc};
 use tokio::time::advance;
@@ -44,7 +45,7 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         bundled: &bundled(),
         pause: &pause,
         checkout: &checkout(),
-        host_origin: "https://host.example",
+        host_origin: &host_origin(),
         publish: &|_| {},
         address: &address,
         reporter: &reporter,
@@ -90,7 +91,7 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
 async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
     let launcher = Unimock::new(
         ServeLauncherMock::start
-            .each_call(matching!(_, _, "https://host.example", _))
+            .each_call(matching!((_, _, origin, _) if origin.as_str() == "https://host.example"))
             .answers(&|_, _, _, _, _| {
                 Err(LaunchError::Spawn(io::Error::from_raw_os_error(
                     libc::ENOENT,
@@ -106,7 +107,7 @@ async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
         bundled: &bundled(),
         pause: &pause,
         checkout: &checkout(),
-        host_origin: "https://host.example",
+        host_origin: &host_origin(),
         publish: &|state| output.0.lock().unwrap().push(Observed::Status(state)),
         address: &ServeAddress::default(),
         reporter: &reporter,
@@ -144,6 +145,10 @@ async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
     }
     stop.cancel();
     assert_eq!(poll!(&mut run), Poll::Ready(()));
+}
+
+fn host_origin() -> HostOrigin {
+    "https://host.example".parse().unwrap()
 }
 
 fn no_checkout_cli() -> Unimock {
@@ -215,7 +220,7 @@ impl ServeLauncher for FakeLauncher {
         &self,
         _: &SelectedCli,
         _: &Path,
-        _: &str,
+        _: &HostOrigin,
         _: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let (send, receive) = mpsc::unbounded_channel();

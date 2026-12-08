@@ -1,79 +1,41 @@
-//! The configured host origin and its exact HTTP header values.
-
-use std::str::FromStr;
+//! The exact HTTP header values of the configured host origin.
 
 use axum::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
+use mokly_model::host_origin::HostOrigin;
 use thiserror::Error;
-use url::Url;
 
-/// The origin of the one external host that can read and frame this catalogue.
+/// The headers that let the one external host page read and frame this catalogue.
+///
+/// Serve builds them once from a [`HostOrigin`], when it is configured, so every response
+/// names the serialized origin of the host.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HostOrigin {
+pub struct HostHeaders {
     origin: HeaderValue,
     ancestors: HeaderValue,
 }
 
-/// Serve requires a serialized origin with a scheme and host.
+/// Serve cannot write the host origin into its response headers.
 #[derive(Debug, Error)]
-pub enum HostOriginError {
-    /// The supplied value cannot name a host page origin.
-    #[error(
-        "[mokly-server/host_origin] Use an origin with a scheme and host, such as https://host.example."
-    )]
-    Invalid,
-    /// The supplied host contains a wildcard character.
-    #[error(
-        "[mokly-server/host_origin] Use an origin whose host has no *, such as https://host.example."
-    )]
-    Wildcard,
+pub enum HostHeadersError {
+    /// The serialized origin is not a valid HTTP header value.
+    #[error("[mokly-server/host_origin] The host origin cannot be an HTTP header value.")]
+    HeaderValue,
 }
 
-impl FromStr for HostOrigin {
-    type Err = HostOriginError;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let Some((scheme, authority)) = value.split_once("://") else {
-            return Err(HostOriginError::Invalid);
+impl HostHeaders {
+    /// Build `Access-Control-Allow-Origin` and `frame-ancestors 'self' {origin}` for a host origin.
+    pub fn new(host_origin: &HostOrigin) -> Result<Self, HostHeadersError> {
+        let Ok(origin) = HeaderValue::from_str(host_origin.as_str()) else {
+            return Err(HostHeadersError::HeaderValue);
         };
-        if authority.ends_with(':')
-            || authority.contains(['/', '\\', '?', '#', '@'])
-            || value
-                .chars()
-                .any(|character| character.is_whitespace() || character.is_control())
-            || scheme.eq_ignore_ascii_case("file")
-        {
-            return Err(HostOriginError::Invalid);
-        }
-        let Ok(url) = Url::parse(value) else {
-            return Err(HostOriginError::Invalid);
-        };
-        let Some(host) = url.host_str().filter(|host| !host.is_empty()) else {
-            return Err(HostOriginError::Invalid);
-        };
-        if host.contains('*') {
-            return Err(HostOriginError::Wildcard);
-        }
-        let origin = if url.origin().is_tuple() {
-            url.origin().ascii_serialization()
-        } else {
-            let port = url
-                .port()
-                .map_or_else(String::new, |port| format!(":{port}"));
-            format!("{}://{}{port}", url.scheme(), host.to_ascii_lowercase())
-        };
-        let ancestors_text = format!("frame-ancestors 'self' {origin}");
-        let Ok(origin) = HeaderValue::from_bytes(origin.as_bytes()) else {
-            return Err(HostOriginError::Invalid);
-        };
-        let Ok(ancestors) = HeaderValue::from_str(&ancestors_text) else {
-            return Err(HostOriginError::Invalid);
+        let Ok(ancestors) = HeaderValue::from_str(&format!("frame-ancestors 'self' {host_origin}"))
+        else {
+            return Err(HostHeadersError::HeaderValue);
         };
         Ok(Self { origin, ancestors })
     }
-}
 
-impl HostOrigin {
     /// Compare the request header with the serialized host origin.
     pub(crate) fn matches(&self, origin: &HeaderValue) -> bool {
         self.origin == *origin

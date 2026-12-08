@@ -62,7 +62,9 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | `mokly-cli`              | The `mokly` binary: the command grammar, terminal output, and the composition of the other crates for each command.   | `compare`, `watch`, `render`, `sidecar`, `server`, `html`, `css`, `graph`, `catalogue`, `source-interface`, `model`, `publish`, `git`, `platform`, `static` |
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
-and never depend on each other. The CLI composes the crates for each command
+and never depend on each other. `mokly-server` and `mokly-link` share the host
+origin rule through `mokly-model`, so Serve and the link admit the same host
+origins. The CLI composes the crates for each command
 and turns a finished static output into one upload. Each crate's README names
 its entry points.
 

@@ -3770,7 +3770,6 @@ dependencies = [
  "tower",
  "tracing",
  "unimock",
- "url",
  "xxhash-rust",
 ]
 

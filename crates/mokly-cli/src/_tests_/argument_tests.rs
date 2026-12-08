@@ -98,6 +98,15 @@ fn host_origin_is_a_serve_only_value_option() {
         failure.detail(),
         "invalid value 'https://*' for '--host-origin <ORIGIN>': host origin must not have * in its host"
     );
+    let separator = match parse_args(["mokly", "serve", "--host-origin=https://a.example%3Bb"]) {
+        Err(ParseError::Invalid(failure)) => failure.detail(),
+        _ => String::new(),
+    };
+    assert_eq!(
+        separator,
+        "invalid value 'https://a.example%3Bb' for '--host-origin <ORIGIN>': host origin must not \
+         have ; or , in its host"
+    );
     for command in ["build", "publish", "connect"] {
         let result = parse_args(["mokly", command, "--host-origin", "https://host.example"]);
         assert!(

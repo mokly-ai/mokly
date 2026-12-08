@@ -5,6 +5,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use mokly_link::wire::status::ServeState;
+use mokly_model::host_origin::HostOrigin;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -36,8 +37,8 @@ pub(in crate::connect) struct Supervisor<'a> {
     pub(in crate::connect) pause: &'a dyn Pause,
     pub(in crate::connect) bundled: &'a SelectedCli,
     pub(in crate::connect) checkout: &'a Checkout,
-    /// The browser origin that the host supplied with the exchange.
-    pub(in crate::connect) host_origin: &'a str,
+    /// The browser origin that the host supplied with the exchange, in its serialized form.
+    pub(in crate::connect) host_origin: &'a HostOrigin,
     pub(in crate::connect) publish: &'a (dyn Fn(ServeState) + Send + Sync),
     pub(in crate::connect) address: &'a ServeAddress,
     pub(in crate::connect) reporter: &'a Arc<Reporter>,

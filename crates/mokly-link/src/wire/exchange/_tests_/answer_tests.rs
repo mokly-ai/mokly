@@ -58,8 +58,13 @@ fn validates_answer_rules_and_ignores_additional_fields() {
         answer.target.link_url().as_str(),
         "wss://connect.example:8443/socket?key=id"
     );
-    assert_eq!(answer.host_origin, "https://reader.example:7443");
+    assert_eq!(answer.host_origin.as_str(), "https://reader.example:7443");
     assert_eq!(answer.viewer_url.as_str(), "https://reader.example/screens");
+
+    let mut body: Value = serde_json::from_str(ANSWER).unwrap();
+    body["hostOrigin"] = json!("HTTPS://Reader.Example:443");
+    let answer = ExchangeAnswer::parse(body.to_string().as_bytes(), &endpoint).unwrap();
+    assert_eq!(answer.host_origin.as_str(), "https://reader.example");
 
     for (field, value, error) in [
         ("linkToken", json!(""), AnswerError::LinkToken),
@@ -132,6 +137,19 @@ fn validates_answer_rules_and_ignores_additional_fields() {
             json!("https://reader.example\\a"),
             AnswerError::HostOrigin,
         ),
+        ("hostOrigin", json!("file://host"), AnswerError::HostOrigin),
+        ("hostOrigin", json!("https://*"), AnswerError::HostOrigin),
+        ("hostOrigin", json!("https://%2A"), AnswerError::HostOrigin),
+        (
+            "hostOrigin",
+            json!("https://a.example%3Bb"),
+            AnswerError::HostOrigin,
+        ),
+        (
+            "hostOrigin",
+            json!("https://a.example,b"),
+            AnswerError::HostOrigin,
+        ),
         ("viewerUrl", json!("/screens"), AnswerError::ViewerUrl),
         (
             "viewerUrl",
@@ -177,7 +195,7 @@ fn host_writes_the_four_answer_fields() {
     let answer = ExchangeAnswer {
         link_token: LinkToken::new("host_link-secret").unwrap(),
         link_url: Url::parse("wss://connect.example:8443/socket").unwrap(),
-        host_origin: "https://reader.example:7443".into(),
+        host_origin: "https://reader.example:7443".parse().unwrap(),
         viewer_url: Url::parse("https://reader.example/screens").unwrap(),
     };
     assert!(!format!("{answer:?}").contains("host_link-secret"));

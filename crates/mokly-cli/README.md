@@ -361,15 +361,23 @@ state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
 `--host-origin` lets one host page on another origin use Serve, under the
 [serve host contract](../../docs/protocol/mokly-serve-host.md). The grammar
-parses the value with the `HostOrigin` parser of `mokly-server`, which keeps
-the serialized origin of the value, such as `https://app.example` for
-`HTTPS://App.Example:443`. An invalid value fails with `cli-invalid` before
-Serve starts. Each error of the parser has its own detail. A value whose host
-is `*` or holds `*` gets `host origin must not have * in its host`. Serve
-gives the same `HostOrigin` to its `Application` and to the `GraphDocuments`
-of each catalogue state, also after a watched rebuild. `mokly-server` then
-adds the response headers, admits the render calls of the host origin, and
-adds the frame probe. A reserved frame probe attribute in a document reaches
+parses the value with the host origin rule of `mokly-model`, which keeps the
+serialized origin of the value, such as `https://app.example` for
+`HTTPS://App.Example:443`. It then builds the `HostHeaders` of
+`mokly-server` from that origin. An invalid value fails with `cli-invalid`
+before Serve starts. Each error of the rule has its own detail:
+
+- A value that is not a valid host origin gets
+  `host origin must have the form scheme://host[:port] and must not be a file: origin`.
+- A value whose host is `*` or holds `*` gets
+  `host origin must not have * in its host`.
+- A value whose host holds `;` or `,` gets
+  `host origin must not have ; or , in its host`.
+
+Serve gives the same `HostHeaders` to its `Application` and to the
+`GraphDocuments` of each catalogue state, also after a watched rebuild.
+`mokly-server` then adds the response headers, admits the render calls of the
+host origin, and adds the frame probe. A reserved frame probe attribute in a document reaches
 the terminal as `build-invalid`, with the detail of the static build.
 
 The hidden `connect` command links a checkout to a host. The top-level help
@@ -388,8 +396,8 @@ the machine ID file, and the output lines.
 
 Serve runs as a child process in its own process tree. Its stderr reaches the
 terminal only through the redactor. The command starts serve with `--config`,
-`--port 0`, `--host-origin` with the `hostOrigin` of the exchange, and
-`MOKLY_OUTPUT=json`. That value replaces any `MOKLY_OUTPUT` that the command
+`--port 0`, `--host-origin` with the serialized `hostOrigin` of the exchange,
+and `MOKLY_OUTPUT=json`. That value replaces any `MOKLY_OUTPUT` that the command
 inherits. So serve uses its JSON reporter and writes its plain text to stderr.
 The command runs the serve of the checkout's CLI only when the `serve --help`
 of that CLI lists `--host-origin`. A checkout CLI from before that option does
@@ -470,8 +478,9 @@ changed.
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`
   hold a `mokly_publish::redaction::Secret`, so `Debug` output never shows a
-  token. `Serve.host_origin` holds the `HostOrigin` that the parser of
-  `mokly-server` gives for `--host-origin`.
+  token. `Serve.host_origin` holds the `HostHeaders` of `mokly-server` that
+  the grammar builds from the `HostOrigin` of `mokly-model` for
+  `--host-origin`.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -870,7 +879,8 @@ changed.
   included, and writes the `too long to read` warning for it.
   [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts
   serve again after each exit and puts its state on the `StatusBoard` of
-  `mokly-link`. It gives the `hostOrigin` of the exchange to each start.
+  `mokly-link`. It gives the serialized `hostOrigin` of the exchange, a
+  `HostOrigin` of `mokly-model`, to each start.
 - [`src/connect/branch.rs`](./src/connect/branch.rs) reads the `HEAD` file
   every 2 seconds and puts each branch change on the status board.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes

@@ -18,6 +18,7 @@ use mokly_server::comparison_capture::SnapshotCapture;
 use mokly_server::comparison_store::{Comparisons, MemoryComparisons};
 use mokly_server::diagnostics::TracingDiagnostics;
 use mokly_server::entropy::RandomEntropy;
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::publication::SharedPublication;
 use mokly_server::shutdown::FixedLifecycle;
 use reqwest::{RequestBuilder, Response};
@@ -46,7 +47,7 @@ pub(crate) async fn hosted(edit: fn(&Path)) -> Harness {
     Harness::with_fixture(
         Arc::new(FixedLifecycle),
         edit,
-        Some(ORIGIN.parse().unwrap()),
+        Some(HostHeaders::new(&ORIGIN.parse().unwrap()).unwrap()),
     )
     .await
 }

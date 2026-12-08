@@ -19,7 +19,7 @@ use mokly_server::comparison_store::MemoryComparisons;
 use mokly_server::diagnostics::Diagnostics;
 use mokly_server::entropy::Entropy;
 use mokly_server::error::{Result, ServerError};
-use mokly_server::host_origin::HostOrigin;
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::publication::SharedPublication;
 use mokly_server::snapshot::{Projector, Snapshot};
@@ -42,7 +42,7 @@ pub(super) struct StateInputs<'a> {
     pub(super) services: &'a ServeServices,
     pub(super) common: &'a Common,
     /// The external origin shared by each publication and the application.
-    pub(super) host_origin: Option<HostOrigin>,
+    pub(super) host_origin: Option<HostHeaders>,
     pub(super) style: &'a Style,
     pub(super) entropy: Arc<dyn Entropy>,
     pub(super) git: Arc<dyn GitWork>,
@@ -122,7 +122,7 @@ pub(super) fn create(
     entropy: Arc<dyn Entropy>,
     diagnostics: Arc<dyn Diagnostics>,
     watching: bool,
-    host_origin: Option<HostOrigin>,
+    host_origin: Option<HostHeaders>,
     services: &ServeServices,
 ) -> Delivery {
     let publications = Arc::new(SharedPublication::new(snapshot));

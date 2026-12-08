@@ -2317,7 +2317,7 @@ smoke test of a host page on another origin.
       1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
       with it.
       Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.
-- [ ] Decisions 215 C and 216 B: move the host origin rule of
+- [x] Decisions 215 C and 216 B: move the host origin rule of
       `crates/mokly-server/src/host_origin.rs` into a crate that both
       `mokly-link` and `mokly-server` use, add the refusal of a host that
       holds `;` or `,`, and make the link check of the exchange answer
@@ -2325,3 +2325,29 @@ smoke test of a host page on another origin.
       Close `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`
       and `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`
       with it.
+      Branch: `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`.
+
+      My calls of 2026-12-08:
+
+      - The rule lives in `mokly-model`, because `mokly-link` and
+        `mokly-server` already depend on it. It has no internal or cloud
+        dependency, so it makes no cycle. It has `url`, and it already holds
+        the field grammars of the exchange request. Not chosen: a new
+        `mokly-*` crate, because it adds a manifest, a README, and gate
+        entries for one type.
+      - `HostOrigin` holds only a valid, serialized host origin, and `FromStr`
+        is its only constructor. So the answer that a host writes and the
+        answer that a machine accepts can hold only a value that Serve admits.
+      - The rule checks `*` before `;` and `,`, so a host with both gets the
+        `*` detail.
+      - Serve keeps no parser. `HostHeaders` builds its two header values
+        once from `HostOrigin`. The CLI maps the header failure, which cannot
+        happen in practice, to the existing invalid detail. So each failure
+        stays a `cli-invalid` before Serve listens.
+      - `connect` carries the host origin as a `HostOrigin` down to the
+        argument list of Serve, so no code in `connect` passes an unchecked
+        value. Serve serializes the value again, so it admits the same
+        origin.
+      - The new `cli-invalid` detail is
+        `host origin must not have ; or , in its host`. The two existing
+        details stay as they were.
