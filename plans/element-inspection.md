@@ -962,6 +962,11 @@ on the rate limit, the same task runs on Claude Opus 5.5 at max effort in a new
 session, and that task does not try Codex again. Each workspace names each
 such switch in its final report.
 
+On 2026-12-08 Cal stopped the use of Codex, in his words "we are no longer
+using codex", and updated the `models` skill. Every action runs on Claude, as
+that skill gives, and the rule of 2026-12-07 no longer applies. No workspace
+of this plan starts a Codex session.
+
 ## Design
 
 ### Terms
