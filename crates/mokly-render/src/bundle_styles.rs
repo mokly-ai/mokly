@@ -8,12 +8,14 @@ use mokly_catalogue::render_sources::JavaScriptFolderGraph;
 use mokly_css::types::{
     Bundle as CssBundle, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder,
 };
+use mokly_graph::delivery_inputs::DeclaredStylesheets;
 use mokly_model::material::digest;
 use mokly_sidecar::methods::Bundle;
 use mokly_sidecar::vite_css::ViteCssModuleMaps;
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
+use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
@@ -117,7 +119,7 @@ impl BundleStyles {
 pub(crate) fn local_input_digest(
     compiler: &dyn StylesheetBundler,
     config: &ResolvedConfig,
-    declarations: &BTreeMap<String, Vec<String>>,
+    declarations: &BTreeMap<String, DeclaredStylesheets>,
 ) -> Result<Option<String>> {
     let mut styles = BundleStyles::default();
     for root in mokly_graph::styles::local_roots(config, declarations).values() {
@@ -130,7 +132,8 @@ pub(crate) fn local_input_digest(
 }
 
 /// Prepare the CSS Modules of a bundle. `renderers` gives the renderer roots of the
-/// bundle and the renderer closures that its other roots drop.
+/// bundle and the renderer closures that its other roots drop, and `postcss` the
+/// PostCSS module of the owner part of each root.
 pub(crate) fn prepare(
     compiler: &dyn ClassMapCompiler,
     modules: &BTreeMap<String, Vec<String>>,
@@ -138,6 +141,7 @@ pub(crate) fn prepare(
     params: &Bundle,
     renderers: &RendererRoots,
     previews: &BTreeMap<String, String>,
+    postcss: &PostcssOwners<'_>,
 ) -> Result<BundleStyles> {
     let entries: Vec<_> = params
         .entry_files
@@ -152,6 +156,7 @@ pub(crate) fn prepare(
             modules,
             graphs,
             renderers,
+            postcss,
             entries: &entries,
             previews,
             loaders,
@@ -184,7 +189,7 @@ pub(crate) fn prepare(
         };
     }
     if graphs.is_empty() {
-        fill_uncovered(compiler, &mut styles, modules, params, None)?;
+        fill_uncovered(compiler, &mut styles, modules, params, None, postcss)?;
     } else {
         for graph in graphs {
             fill_uncovered(
@@ -193,18 +198,22 @@ pub(crate) fn prepare(
                 &graph.modules,
                 params,
                 Some(&graph.folder),
+                postcss,
             )?;
         }
     }
     Ok(styles)
 }
 
+/// Compile each CSS Module that no root reaches for its class map, with the PostCSS
+/// module that `postcss` gives such a file.
 fn fill_uncovered(
     compiler: &dyn ClassMapCompiler,
     styles: &mut BundleStyles,
     modules: &BTreeMap<String, Vec<String>>,
     params: &Bundle,
     folder: Option<&str>,
+    postcss: &PostcssOwners<'_>,
 ) -> Result<()> {
     for path in modules
         .keys()
@@ -219,6 +228,7 @@ fn fill_uncovered(
                 excluded: Default::default(),
                 vite_folder: folder.map(|folder| ViteStylesheetFolder::Standard(folder.into())),
                 local_css: true,
+                postcss: postcss.uncovered(path),
             };
             let scope = match (params.vite, folder) {
                 (_, Some(_)) => InputScope::FolderSetup,

@@ -76,7 +76,7 @@ fn eager_complete_source_lease_reaches_admission_before_discovery() {
             input: Config::default(),
             modules: ResolvedModules {
                 renderers: vec![Some("renderer.tsx".into())],
-                postcss: None,
+                postcss_modules: vec![None],
                 ..ResolvedModules::default()
             },
             file: "/repo/mokly.config.json".into(),

@@ -84,7 +84,7 @@ pub(super) fn config(postcss: bool) -> ResolvedConfig {
         repo_root: "/repo".into(),
         modules: ResolvedModules {
             renderers: vec![Some("renderer.ts".into())],
-            postcss: postcss.then(|| "postcss.mjs".into()),
+            postcss_modules: vec![postcss.then(|| "postcss.mjs".into())],
             ..ResolvedModules::default()
         },
         authored_inputs: vec![],

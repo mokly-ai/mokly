@@ -78,7 +78,7 @@ fn vite_warns_about_postcss_without_resolving_its_file() {
         let loaded = support::load(directory.path(), Some(CONFIG));
         assert!(loaded.is_ok(), "{path}: {loaded:?}");
         let config = loaded.unwrap();
-        assert_eq!(config.postcss(), None, "{path}");
+        assert_eq!(config.part_postcss(0), None, "{path}");
         assert_eq!(config.authored_inputs.len(), 0, "{path}");
         assert_eq!(
             support::prepare(directory.path(), Some(CONFIG))
@@ -151,7 +151,7 @@ fn esbuild_does_not_warn_about_settings_that_vite_replaces() {
             "#,
         ));
         let config = support::load(directory.path(), Some(CONFIG)).unwrap();
-        assert_eq!(config.postcss().as_deref(), Some("tools/postcss.js"));
+        assert_eq!(config.part_postcss(0), Some("tools/postcss.js"));
         assert!(
             config
                 .authored_inputs

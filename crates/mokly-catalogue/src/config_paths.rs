@@ -157,9 +157,10 @@ impl ResolvedConfig {
             .collect()
     }
 
-    /// The configured PostCSS module's resolved repository-relative identity.
-    pub fn postcss(&self) -> Option<String> {
-        self.modules.postcss.clone()
+    /// The resolved repository-relative identity of the PostCSS module of a
+    /// part, when the part names one under Mokly's own compiler.
+    pub fn part_postcss(&self, part: usize) -> Option<&str> {
+        self.modules.postcss_modules.get(part)?.as_deref()
     }
 
     /// Package roots as repository paths, in authored order. Every consumer

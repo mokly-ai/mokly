@@ -1,6 +1,6 @@
 //! Configured stylesheet roots and ordered view-specific links.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use globset::{GlobBuilder, GlobMatcher};
@@ -13,7 +13,7 @@ use mokly_html::tree::Node;
 use mokly_model::axes::ColorScheme;
 use mokly_model::routes;
 
-use crate::delivery_inputs::DeliveryInputs;
+use crate::delivery_inputs::{DeclaredStylesheets, DeliveryInputs};
 use crate::error::{GraphError, Result, invalid};
 use crate::stylesheet_routes::StylesheetRoutes;
 use crate::types::ResourcePlan;
@@ -108,12 +108,14 @@ pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<Sty
 /// The standalone stylesheet roots that the rules of every part or the components
 /// declare. A configured path resolves from the base folder of its rule's part. Each
 /// declared path is a repository path, resolved from the base folder of its
-/// component's part.
+/// component's part. The parts that name a root in their rules or have a component
+/// that declares it link the root, and the PostCSS module of their owner part
+/// transforms it.
 pub fn local_roots(
     config: &ResolvedConfig,
-    component_stylesheets: &BTreeMap<String, Vec<String>>,
+    component_stylesheets: &BTreeMap<String, DeclaredStylesheets>,
 ) -> BTreeMap<String, StylesheetRoot> {
-    let mut roots = BTreeMap::new();
+    let mut linking = BTreeMap::<String, BTreeSet<usize>>::new();
     for part in 0..config.part_count() {
         for rule in config.part_stylesheets(part) {
             for path in rule
@@ -125,29 +127,35 @@ pub fn local_roots(
                 if external(path) || path.starts_with('$') {
                     continue;
                 }
-                let Some(logical) = config.part_repository_path(part, path) else {
-                    continue;
-                };
-                roots.entry(logical.clone()).or_insert(StylesheetRoot {
-                    path: logical.clone(),
-                    stylesheets: vec![logical],
-                    excluded: Default::default(),
-                    vite_folder: None,
-                    local_css: true,
-                });
+                if let Some(logical) = config.part_repository_path(part, path) {
+                    linking.entry(logical).or_default().insert(part);
+                }
             }
         }
     }
-    for path in component_stylesheets.values().flatten() {
-        roots.entry(path.clone()).or_insert(StylesheetRoot {
-            path: path.clone(),
-            stylesheets: vec![path.clone()],
-            excluded: Default::default(),
-            vite_folder: None,
-            local_css: true,
-        });
+    for declared in component_stylesheets.values() {
+        for path in &declared.paths {
+            linking
+                .entry(path.clone())
+                .or_default()
+                .insert(declared.part);
+        }
     }
-    roots
+    linking
+        .into_iter()
+        .map(|(path, parts)| {
+            let postcss = config.owner_postcss(&path, &parts);
+            let root = StylesheetRoot {
+                path: path.clone(),
+                stylesheets: vec![path.clone()],
+                excluded: Default::default(),
+                vite_folder: None,
+                local_css: true,
+                postcss,
+            };
+            (path, root)
+        })
+        .collect()
 }
 
 pub(crate) struct LinkInput<'a> {
@@ -209,13 +217,8 @@ pub(crate) fn links<'a>(
     let component_paths = || {
         components
             .iter()
-            .flat_map(|component| {
-                inputs
-                    .component_stylesheets
-                    .get(component)
-                    .into_iter()
-                    .flatten()
-            })
+            .filter_map(|component| inputs.component_stylesheets.get(component))
+            .flat_map(|declared| &declared.paths)
             .filter(|path| !configured_paths.contains(path))
             .cloned()
     };

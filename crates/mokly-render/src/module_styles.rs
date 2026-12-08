@@ -10,6 +10,7 @@ use mokly_graph::delivery_inputs::RendererLinks;
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::Result;
+use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::{self, RendererRoots};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::{bundle_attempt, definition_handle, vite_folder_graphs};
@@ -67,6 +68,7 @@ pub(crate) fn prepare(
             modules: &generation.modules,
             graphs: &generation.folder_graphs,
             renderers: &renderers,
+            postcss: &PostcssOwners::new(config, files, &generation.storybook_previews),
             entries: &modules,
             previews: &story_previews,
             loaders,

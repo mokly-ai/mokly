@@ -84,7 +84,11 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
         timed_out: AtomicBool::new(false),
     });
     let processor = Arc::new(postcss(calls.clone(), gate.clone()));
-    let root = processor.for_root(processor.tree.clone(), Arc::new(Unimock::new(())));
+    let root = processor.for_root(
+        "postcss.mjs",
+        processor.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let background = root.clone();
     let waiting = thread::spawn(move || {
         background
@@ -94,9 +98,9 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
     });
     wait.recv_timeout(DEADLINE).unwrap();
     let beside = if first == second {
-        let key = format!("context:{second}:{}", digest(b".a {}"));
+        let key = format!("context:postcss.mjs:{second}:{}", digest(b".a {}"));
         let result = processor
-            .request(&key, second, ".a {}")
+            .request(&key, "postcss.mjs", second, ".a {}")
             .unwrap()
             .result
             .text;
@@ -154,7 +158,11 @@ fn a_cached_result_returns_while_another_input_waits_for_the_sidecar() {
             .returns(()),
     )));
     let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let processor = shared.for_root(shared.tree.clone(), Arc::new(Unimock::new(())));
+    let processor = shared.for_root(
+        "postcss.mjs",
+        shared.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let process = |processor: &dyn CssProcessor, path: &str| {
         processor
             .process(path, ".a {}", &BTreeSet::new())
@@ -175,7 +183,11 @@ fn a_cached_result_returns_while_another_input_waits_for_the_sidecar() {
 fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile() {
     let pool: Arc<dyn SidecarPool> = Arc::new(Unimock::new(()));
     let processor = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let root = processor.for_root(processor.tree.clone(), Arc::new(Unimock::new(())));
+    let root = processor.for_root(
+        "postcss.mjs",
+        processor.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let arrived = |text: &str| CssRecord {
         result: Css {
             read_evidence: Evidence::default(),
@@ -204,7 +216,7 @@ fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile()
             {
                 let mut cache = processor.cache.lock().unwrap();
                 if !cache.records.contains_key("released:marker") {
-                    let key = format!("context:a.css:{}", digest(b".a {}"));
+                    let key = format!("context:postcss.mjs:a.css:{}", digest(b".a {}"));
                     cache.insert(key, arrived("arrived{}"));
                     break;
                 }
@@ -231,7 +243,7 @@ fn the_check_under_the_request_lock_reuses_a_result_stored_after_the_lock_was_ta
         let background = processor.clone();
         let requested = thread::spawn(move || {
             background
-                .request("context:a.css:key", "a.css", ".a {}")
+                .request("context:a.css:key", "postcss.mjs", "a.css", ".a {}")
                 .unwrap()
                 .result
                 .text

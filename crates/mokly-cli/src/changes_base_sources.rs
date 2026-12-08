@@ -178,12 +178,10 @@ impl NativeBase {
 /// Whether any part of the working configuration needs the sidecar before the
 /// base configuration loads: for a Storybook folder, a renderer, a PostCSS
 /// module of Mokly's own compiler, or a local stylesheet of the Vite adapter.
-/// The resolved PostCSS module is the module of the first part that names one,
-/// so it answers for every part.
 fn configured_sidecar(config: &ResolvedConfig) -> bool {
     config.needs_storybook()
         || config.modules.renderers.iter().any(Option::is_some)
-        || config.modules.postcss.is_some()
+        || config.modules.postcss_modules.iter().any(Option::is_some)
         || match config.compiler() {
             CompilerName::Mokly => false,
             CompilerName::Vite => !local_roots(config, &Default::default()).is_empty(),

@@ -7,6 +7,7 @@ use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptFolderGraph};
 use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 
 use crate::error::{RenderError, Result};
+use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
@@ -15,6 +16,8 @@ pub(crate) struct ModuleRoots<'a> {
     pub(crate) graphs: &'a [JavaScriptFolderGraph],
     pub(crate) modules: &'a BTreeMap<String, Vec<String>>,
     pub(crate) renderers: &'a RendererRoots,
+    /// The PostCSS module of the owner part of each root.
+    pub(crate) postcss: &'a PostcssOwners<'a>,
     pub(crate) entries: &'a [String],
     pub(crate) previews: &'a BTreeMap<String, String>,
     pub(crate) loaders: &'a BTreeMap<String, String>,
@@ -34,6 +37,7 @@ pub(crate) fn prepare_roots(
     let mut preview_closures = Closures::new();
     let mut prepared = Vec::with_capacity(roots.len());
     for mut root in roots {
+        root.postcss = inputs.postcss.root(&root.path);
         let is_renderer = inputs.renderers.modules.contains(&root.path);
         let is_preview = previews.contains(root.path.as_str());
         let folder = root

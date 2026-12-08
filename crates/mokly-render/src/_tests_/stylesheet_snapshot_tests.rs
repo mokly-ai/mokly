@@ -176,6 +176,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: false,
+        postcss: None,
     };
     let before = lease.compiler.bundle(&root).unwrap();
     changed.store(true, Ordering::SeqCst);

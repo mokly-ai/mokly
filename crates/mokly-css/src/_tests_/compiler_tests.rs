@@ -23,6 +23,7 @@ fn root() -> StylesheetRoot {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     }
 }
 
@@ -82,6 +83,7 @@ fn later_renderer_folder_routes_escape_only_rejected_segments() {
     let mut root = StylesheetRoot {
         path: "src/renderer.tsx".into(),
         local_css: false,
+        postcss: None,
         ..root()
     };
     for (folder, prefix) in [
@@ -139,6 +141,7 @@ fn later_renderer_folder_routes_reject_nonportable_module_paths() {
             "packages/ui/.storybook".into(),
         )),
         local_css: false,
+        postcss: None,
         ..root()
     };
     let error = compiler.bundle(&root).unwrap_err();

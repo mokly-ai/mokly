@@ -14,11 +14,14 @@ pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
         Some(parts) => {
             for (index, part) in parts.iter_mut().enumerate() {
                 part.renderer = config.part_renderer(index).map(str::to_owned);
+                part.postcss = config.part_postcss(index).map(str::to_owned);
             }
         }
-        None => input.renderer = config.part_renderer(0).map(str::to_owned),
+        None => {
+            input.renderer = config.part_renderer(0).map(str::to_owned);
+            input.postcss = config.part_postcss(0).map(str::to_owned);
+        }
     }
-    input.postcss = config.postcss();
     if let Some(CompilerConfig::Options(options)) = &mut input.compiler {
         options.config.clone_from(&config.modules.compiler_config);
     }

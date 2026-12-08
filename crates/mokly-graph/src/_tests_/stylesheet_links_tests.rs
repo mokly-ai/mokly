@@ -8,7 +8,7 @@ use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 use mokly_model::axes::ColorScheme;
 
 use super::{LinkInput, Matchers, links, local_roots};
-use crate::delivery_inputs::{DeliveryInputs, RendererCopy, RendererLinks};
+use crate::delivery_inputs::{DeclaredStylesheets, DeliveryInputs, RendererCopy, RendererLinks};
 use crate::key::NodeKey;
 use crate::stylesheet_routes::{ModuleDocument, linked_resource};
 use crate::types::ResourcePlan;
@@ -23,6 +23,7 @@ fn resource(path: &str, folder: ViteStylesheetFolder) -> ResourcePlan {
             stylesheets: Vec::new(),
             excluded: Default::default(),
             local_css: false,
+            postcss: None,
         },
         key: NodeKey(String::new()),
         document_key: NodeKey(String::new()),
@@ -221,7 +222,13 @@ fn part_paths_link_the_stylesheets_of_their_own_base_folder() {
         authored_inputs: Vec::new(),
         roots: Vec::new(),
     };
-    let declared = BTreeMap::from([("card".into(), vec!["ui/card.css".to_owned()])]);
+    let declared = BTreeMap::from([(
+        "card".into(),
+        DeclaredStylesheets {
+            part: 0,
+            paths: vec!["ui/card.css".to_owned()],
+        },
+    )]);
     assert_eq!(
         local_roots(&config, &declared)
             .into_keys()

@@ -1,5 +1,7 @@
-//! Validate the configured PostCSS module before a sidecar can start.
+//! Validate the PostCSS module of each part before a sidecar can start, and name the
+//! module of each part and of the owner part of a linked file.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
@@ -88,6 +90,25 @@ pub(crate) fn validate_part(
         path,
         identity: node.identity,
     }))
+}
+
+impl ResolvedConfig {
+    /// The PostCSS module of the owner part of a file that the parts in `linking`
+    /// link, when that part names one.
+    pub fn owner_postcss(&self, path: &str, linking: &BTreeSet<usize>) -> Option<String> {
+        self.part_postcss(self.owner_part(path, linking)?)
+            .map(str::to_owned)
+    }
+
+    /// The name in messages of the `postcss` setting that names a resolved PostCSS
+    /// module: the setting of the first part, in configuration order, with that
+    /// module, such as `parts[1].postcss` in the parts shape.
+    pub fn postcss_setting(&self, module: &str) -> String {
+        let part = (0..self.part_count())
+            .find(|part| self.part_postcss(*part) == Some(module))
+            .unwrap_or_default();
+        self.part_setting(part, "postcss")
+    }
 }
 
 fn path_error(setting: &str, value: &str) -> CatalogueError {

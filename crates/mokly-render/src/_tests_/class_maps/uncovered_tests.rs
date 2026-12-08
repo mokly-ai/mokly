@@ -3,10 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_css::types::{Bundle, StylesheetBundlerMock};
 use mokly_sidecar::methods;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapsMock;
@@ -60,6 +62,14 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
                 })
             })),
     ));
+    let config = ResolvedConfig {
+        input: Config::default(),
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
     let params = methods::Bundle {
         evaluation: None,
         entry_files: vec!["entry.ts".into()],
@@ -87,7 +97,8 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
             &[],
             &params,
             &RendererRoots::default(),
-            &BTreeMap::new()
+            &BTreeMap::new(),
+            &PostcssOwners::new(&config, &[], &BTreeMap::new()),
         )
         .unwrap()
         .maps,

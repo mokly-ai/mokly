@@ -56,7 +56,9 @@ impl RenderGraph for JavaScriptGraph {
                     .and_then(|prepared| prepared.context.clone())
             },
         ));
-        if (vite || config.modules.postcss.is_some() || catalogue.javascript.generation.is_some())
+        if (vite
+            || config.modules.postcss_modules.iter().any(Option::is_some)
+            || catalogue.javascript.generation.is_some())
             && let Some(warning) = self.runtime.base_warning()
             && !catalogue.warnings.contains(&warning)
         {

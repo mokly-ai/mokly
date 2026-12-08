@@ -245,8 +245,9 @@ pub struct ResolvedModules {
     /// The renderer module identity of each part, in configuration order, and
     /// none for a part without a renderer.
     pub renderers: Vec<Option<String>>,
-    /// PostCSS module's repository-relative POSIX identity.
-    pub postcss: Option<String>,
+    /// The PostCSS module identity of each part, in configuration order, and
+    /// none for a part without a PostCSS module or under the Vite adapter.
+    pub postcss_modules: Vec<Option<String>>,
     /// Optional compiler setup file's repository-relative POSIX identity.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub compiler_config: Option<String>,

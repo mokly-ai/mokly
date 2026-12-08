@@ -159,7 +159,7 @@ pub(super) fn prepare(
     let config = ResolvedConfig {
         modules: ResolvedModules {
             renderers: vec![input.renderer.clone()],
-            postcss: input.postcss.clone(),
+            postcss_modules: vec![input.postcss.clone()],
             ..ResolvedModules::default()
         },
         input,

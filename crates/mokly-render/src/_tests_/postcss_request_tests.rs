@@ -1,5 +1,6 @@
 //! Timeout requests retain logical CSS names for head and base dependency inputs.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mokly_sidecar::error::Error;
@@ -60,12 +61,14 @@ fn timeout_labels_use_the_logical_source_even_with_external_dependency_roots() {
                     "/installed/two/node_modules".into(),
                 ],
             },
-            module: "postcss.mjs".into(),
+            modules: BTreeMap::from([("postcss.mjs".into(), "postcss".into())]),
             cache: Arc::new(Mutex::new(CssCache::default())),
             turns: Default::default(),
             module_digests: Default::default(),
         };
-        let error = postcss.process_css(path, "a {}").unwrap_err();
+        let error = postcss
+            .process_css("postcss.mjs", path, "a {}")
+            .unwrap_err();
         assert_eq!(
             error.diagnostic().unwrap().message,
             format!("postcss.mjs for {path} exceeded 60000ms")

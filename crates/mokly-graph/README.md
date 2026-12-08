@@ -131,15 +131,16 @@ retention disabled.
   `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
   documents of each part link, with the folder of its graph under several Vite
   folder graphs, and the part of each React screen and component module. Its
-  `component_stylesheets` holds the declared stylesheets of each component as
-  repository paths. `ImportedAsset` holds metadata for one opaque asset
-  import.
+  `component_stylesheets` holds the `DeclaredStylesheets` of each component:
+  repository paths and the part of the component. `ImportedAsset` holds
+  metadata for one opaque asset import.
 - [`src/styles.rs`](./src/styles.rs) collects the configured and declared
-  stylesheet roots of every part with `local_roots`. `Matchers` compiles the
-  `match` globs of each part, and `links` orders the stylesheet links of a
-  document from the first matching rule of its entry's part only. A configured
-  path resolves from the base folder of that part, and a declared path from
-  the base folder of its own component's part.
+  stylesheet roots of every part with `local_roots`. Each root carries the
+  PostCSS module of the owner part of the parts that link it. `Matchers`
+  compiles the `match` globs of each part, and `links` orders the stylesheet
+  links of a document from the first matching rule of its entry's part only. A
+  configured path resolves from the base folder of that part, and a declared
+  path from the base folder of its own component's part.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
 - [`src/config_key.rs`](./src/config_key.rs) and

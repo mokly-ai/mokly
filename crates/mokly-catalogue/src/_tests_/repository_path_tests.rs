@@ -91,7 +91,7 @@ fn a_loaded_configuration_resolves_module_paths_and_retains_source_aliases() {
         .load(Path::new("/repo"), Some("app/mokly.config.json"))
         .unwrap();
     assert_eq!(resolved.part_renderer(0), Some("source/renderer.tsx"));
-    assert_eq!(resolved.postcss().as_deref(), Some("source/postcss.mjs"));
+    assert_eq!(resolved.part_postcss(0), Some("source/postcss.mjs"));
     assert_eq!(
         resolved.input.renderer.as_deref(),
         Some("../modules/unused/../renderer.tsx")
@@ -111,5 +111,8 @@ fn a_loaded_configuration_resolves_module_paths_and_retains_source_aliases() {
         .map(PathBuf::from)
     );
     let unset = config("/repo/app/mokly.config.json", Config::default());
-    assert_eq!((unset.part_renderer(0), unset.postcss()), (None, None));
+    assert_eq!(
+        (unset.part_renderer(0), unset.part_postcss(0)),
+        (None, None)
+    );
 }

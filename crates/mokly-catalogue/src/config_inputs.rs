@@ -45,12 +45,12 @@ pub(crate) fn validate_inputs(
     let mut sources = Vec::new();
     let mut modules = ResolvedModules::default();
     for (part_index, part) in config.parts().into_iter().enumerate() {
+        let mut postcss = None;
         if let Some(module) = config_postcss::validate_part(tree, config, part_index)? {
-            if modules.postcss.is_none() {
-                modules.postcss = Some(relative(&module.identity, &config.repo_root));
-            }
+            postcss = Some(relative(&module.identity, &config.repo_root));
             sources.extend(module.sources());
         }
+        modules.postcss_modules.push(postcss);
         let mut renderer = None;
         if let Some(path) = &part.renderer {
             let module = confined_at(

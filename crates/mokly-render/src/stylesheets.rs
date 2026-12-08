@@ -41,6 +41,8 @@ impl StylesheetAttempt {
     }
 }
 
+/// The stylesheet compiler of one side and the key of its records. The PostCSS modules
+/// of all parts share the one PostCSS context of the attempt.
 pub(crate) fn attempt(
     runtime: &Runtime,
     config: &ResolvedConfig,
@@ -52,11 +54,18 @@ pub(crate) fn attempt(
     };
     let tree = sources::reader(runtime, config, side);
     let resolution = resolution(side);
+    let modules: BTreeMap<_, _> = config
+        .modules
+        .postcss_modules
+        .iter()
+        .flatten()
+        .map(|module| (module.clone(), config.postcss_setting(module)))
+        .collect();
     let mut settings = format!(
         "{:?}:{:?}:{:?}:{:?}:{resolution:?}:{:?}:{:?}",
         config.render_key_settings(),
-        (&config.modules.renderers, &config.modules.postcss),
-        config.postcss().map(|_| &side.source_root),
+        (&config.modules.renderers, &config.modules.postcss_modules),
+        (!modules.is_empty()).then_some(&side.source_root),
         side.module_resolution,
         dependency_roots(side),
         side.repository_roots
@@ -66,7 +75,7 @@ pub(crate) fn attempt(
         settings.push_str(&side.source_root.to_string_lossy());
         settings.push_str(&format!(":{:?}", side.vite_inputs));
     }
-    let postcss = config.postcss().filter(|_| !vite).map(|module| {
+    let postcss = (!vite && !modules.is_empty()).then(|| {
         let released = {
             let mut cache = runtime
                 .css
@@ -90,7 +99,7 @@ pub(crate) fn attempt(
             inventory_tree: runtime.inventory_tree.clone(),
             root: config.repo_root.clone(),
             side: side.clone(),
-            module,
+            modules,
             cache: runtime.css.clone(),
             turns: Turns::default(),
             module_digests: Default::default(),
@@ -168,6 +177,7 @@ pub(crate) fn scan_roots<'a>(
                 excluded: BTreeSet::new(),
                 vite_folder: None,
                 local_css: false,
+                postcss: None,
             })
         })
         .collect()

@@ -21,6 +21,9 @@ pub struct StylesheetRoot {
     pub excluded: BTreeSet<String>,
     /// True for a local configured or component-declared stylesheet.
     pub local_css: bool,
+    /// The repository-relative PostCSS module of the owner part of the root,
+    /// which transforms its stylesheets, when that part names one.
+    pub postcss: Option<String>,
 }
 
 /// The Vite transform owner and its effect on the public route.

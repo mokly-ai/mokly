@@ -16,11 +16,12 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::error::{RenderError, Result};
+use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_store::StylesheetCache;
 
-use super::support::{Script, attempt, compiled, inner, maps, watch};
+use super::support::{Script, attempt, compiled, config, inner, maps, watch};
 
 /// A renderer that imports `theme.css`, whose bundle also reads `tokens.css`, and three entries.
 fn modules() -> BTreeMap<String, Vec<String>> {
@@ -85,6 +86,7 @@ fn prepare_modules(
             graphs: &[],
             modules,
             renderers: &renderers,
+            postcss: &PostcssOwners::new(&config(), &[], &BTreeMap::new()),
             entries: &entries,
             previews: &BTreeMap::new(),
             loaders: &BTreeMap::new(),

@@ -150,9 +150,11 @@ impl CapturingCompiler {
             repo_root: self.root.clone(),
             settings: self.resolution.clone(),
         });
-        let processor: Arc<dyn CssProcessor> = match &self.postcss {
-            Some(postcss) => postcss.for_root(tree.clone(), resolver.clone()),
-            None => Arc::new(IdentityProcessor),
+        let processor: Arc<dyn CssProcessor> = match (&self.postcss, &root.postcss) {
+            (Some(postcss), Some(module)) => {
+                postcss.for_root(module, tree.clone(), resolver.clone())
+            }
+            _ => Arc::new(IdentityProcessor),
         };
         let compiler = Compiler {
             tree: tree.clone(),

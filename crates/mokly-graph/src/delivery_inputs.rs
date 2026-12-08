@@ -34,6 +34,15 @@ pub struct RendererCopy {
     pub folder: Option<String>,
 }
 
+/// The public stylesheets that one component declares.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct DeclaredStylesheets {
+    /// The part of the component, which links each declared stylesheet.
+    pub part: usize,
+    /// Repository paths, resolved from the base folder of the part, in authored order.
+    pub paths: Vec<String>,
+}
+
 /// The renderer stylesheets that documents link.
 #[derive(Clone, Debug, Default)]
 pub struct RendererLinks {
@@ -68,9 +77,8 @@ pub struct DeliveryInputs {
     pub story_previews: BTreeMap<String, String>,
     /// Imported assets known before document planning and validation.
     pub imported_assets: Vec<ImportedAsset>,
-    /// Component parent path to its declared public CSS, as repository paths
-    /// resolved from the base folder of the component's part, in authored order.
-    pub component_stylesheets: BTreeMap<String, Vec<String>>,
+    /// Component parent path to its declared public CSS and the part of the component.
+    pub component_stylesheets: BTreeMap<String, DeclaredStylesheets>,
     /// Parent definition path to its exporting entry module, independent of attribution.
     pub entry_modules: BTreeMap<String, String>,
 }

@@ -223,7 +223,7 @@ fn a_part_resolves_its_paths_from_its_base_folder() {
     );
     assert_eq!(resolved.roots[0].directory, Path::new("/repo/docs/specs"));
     assert_eq!(resolved.part_renderer(0), Some("docs/renderer.tsx"));
-    assert_eq!(resolved.postcss().as_deref(), Some("docs/postcss.mjs"));
+    assert_eq!(resolved.part_postcss(0), Some("docs/postcss.mjs"));
     assert_eq!(
         resolved
             .authored_inputs

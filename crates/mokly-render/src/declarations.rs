@@ -9,6 +9,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::vite;
+use mokly_graph::delivery_inputs::DeclaredStylesheets;
 use mokly_graph::policy::FilePolicy;
 use mokly_graph::styles::local_roots;
 use mokly_source_interface::tree::SourceTree;
@@ -19,7 +20,7 @@ pub(crate) fn validate(
     tree: Arc<dyn SourceTree>,
     config: &ResolvedConfig,
     catalogue: &mut PreparedCatalogue,
-) -> Result<BTreeMap<String, Vec<String>>> {
+) -> Result<BTreeMap<String, DeclaredStylesheets>> {
     let policy = match FilePolicy::new(
         tree.clone(),
         config,
@@ -45,6 +46,7 @@ pub(crate) fn validate(
         let Some(render) = catalogue.javascript.entries.get(&entry.metadata.path) else {
             continue;
         };
+        let part = config.part_index_for_root(entry.metadata.root_index);
         let mut seen: BTreeMap<PathBuf, String> = BTreeMap::new();
         let mut paths = Vec::new();
         for path in &render.stylesheets {
@@ -64,7 +66,6 @@ pub(crate) fn validate(
                     path: path.clone(),
                 });
             }
-            let part = config.part_index_for_root(entry.metadata.root_index);
             let Some(logical) = config.part_repository_path(part, path) else {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),
@@ -103,7 +104,10 @@ pub(crate) fn validate(
             }
         }
         if !paths.is_empty() {
-            declarations.insert(entry.metadata.path.clone(), paths);
+            declarations.insert(
+                entry.metadata.path.clone(),
+                DeclaredStylesheets { part, paths },
+            );
         }
     }
     Ok(declarations)

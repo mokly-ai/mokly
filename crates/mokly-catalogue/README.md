@@ -62,9 +62,11 @@ links, so a module path that it accepts keeps its lexical form.
 configuration order, and none for a part without a renderer.
 `ResolvedConfig::part_renderer` returns the resolved renderer of one part, and
 `ResolvedConfig::file_renderers` gives each entry module and stories file the
-renderer of its part. `ResolvedConfig::postcss` returns the resolved form of
-the first part, in configuration order, that names a PostCSS module. Validation messages still repeat the authored values, and the authored
-inputs still hold both the lexical and the physical path of each module.
+renderer of its part. `ResolvedModules::postcss_modules` holds the resolved
+PostCSS module of each part in the same way, and
+`ResolvedConfig::part_postcss` returns the module of one part. Validation
+messages still repeat the authored values, and the authored inputs still hold
+both the lexical and the physical path of each module.
 
 `mokly-render` and `mokly-graph` read each configured module from
 `ResolvedModules` in the resolved form, which is the form in which the module
@@ -300,6 +302,16 @@ The property test of the source maps over the vendored HTML corpus lives in
   `ResolvedConfig::part_index_for_root` gives the part of a resolved root, and
   `ResolvedConfig::part_stylesheets` gives the stylesheet rules of one part,
   which apply only to the documents of that part's entries.
+- [`src/config_owner.rs`](./src/config_owner.rs) gives
+  `ResolvedConfig::owner_part`, the owner part of a configured or declared
+  stylesheet, a renderer module, or a preview file from the parts that link
+  it, under the
+  [owner part rule](../../docs/protocol/mokly-configuration-imported-styles.md#stylesheet-inputs),
+  and `ResolvedConfig::setup_folder`, the setup folder of a part.
+- [`src/config_postcss.rs`](./src/config_postcss.rs) checks the PostCSS module
+  of each part. `ResolvedConfig::owner_postcss` gives the module of the owner
+  part of a linked file, and `ResolvedConfig::postcss_setting` names the
+  `postcss` setting of a module in its load messages.
 - [`src/config_compiler.rs`](./src/config_compiler.rs) defines
   `CompilerConfig`, the `compiler` field, and `ResolvedConfig::compiler`, the
   compiler of a side. Each reader matches on the `CompilerName` that it gives.

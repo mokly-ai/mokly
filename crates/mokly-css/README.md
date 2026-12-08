@@ -194,6 +194,8 @@ also fails when that exception no longer differs.
   delivers the transformed stylesheets of one root.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
+  `StylesheetRoot::postcss` names the PostCSS module of the owner part of a
+  root.
   `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
   A `PrefixedRenderer` root carries its source Storybook folder. Its route
   writes that folder before its module path under the folder route rule of

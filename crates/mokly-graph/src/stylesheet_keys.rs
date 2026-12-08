@@ -41,12 +41,13 @@ pub(crate) fn input(config: &NodeKey, root: &StylesheetRoot, bundle: &Bundle) ->
                 }),
         )
         .collect();
-    let recipe = data_key(
-        NodeKind::Stylesheet,
-        json!({
-            "path":root.path, "stylesheets":root.stylesheets, "excluded":root.excluded, "localCss":root.local_css
-        }),
-    );
+    let mut recipe = json!({
+        "path":root.path, "stylesheets":root.stylesheets, "excluded":root.excluded, "localCss":root.local_css
+    });
+    if let Some(module) = &root.postcss {
+        recipe["postcss"] = json!(module);
+    }
+    let recipe = data_key(NodeKind::Stylesheet, recipe);
     let mut inputs = vec![config.0.as_bytes(), recipe.0.as_bytes()];
     if root
         .vite_folder

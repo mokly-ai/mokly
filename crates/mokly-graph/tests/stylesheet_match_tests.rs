@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 
-use mokly_graph::delivery_inputs::DeliveryInputs;
+use mokly_graph::delivery_inputs::{DeclaredStylesheets, DeliveryInputs};
 
 use tempfile::TempDir;
 
@@ -74,7 +74,10 @@ fn parent_segments_inside_the_repository_share_normalized_stylesheet_routes() {
         DeliveryInputs {
             component_stylesheets: BTreeMap::from([(
                 "card".into(),
-                vec!["css/component.css".into()],
+                DeclaredStylesheets {
+                    part: 0,
+                    paths: vec!["css/component.css".into()],
+                },
             )]),
             ..Default::default()
         },
@@ -141,7 +144,10 @@ fn each_entry_links_only_the_rules_of_its_own_part() {
         DeliveryInputs {
             component_stylesheets: BTreeMap::from([(
                 "card".into(),
-                vec!["site/css/card.css".into()],
+                DeclaredStylesheets {
+                    part: 0,
+                    paths: vec!["site/css/card.css".into()],
+                },
             )]),
             ..Default::default()
         },

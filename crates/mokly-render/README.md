@@ -52,10 +52,13 @@ preview of each entry. Render input keys and stylesheet
 roots use the same form of the renderer of each part, which
 `ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
 stylesheet paths; the worker resolves their physical input on the chosen side.
-Each PostCSS request names the PostCSS module by `ResolvedConfig::postcss`, in
-the same form as the renderer. Each PostCSS context uses an owned child process
-in that side's source root. Runtime allocates context ids from one process-wide
-sequence.
+Each stylesheet root carries the PostCSS module of its owner part, in the same
+form as the renderer, and each PostCSS request names the module of its root.
+`PostcssOwners` gives the module of each entry module, stories file, renderer,
+and preview root, and of each CSS Module that no root reaches. The PostCSS
+modules of all parts share the context of an attempt, and the sidecar keeps an
+owned child process for each pair of context and module in that side's source
+root. Runtime allocates context ids from one process-wide sequence.
 A Serve head, at startup or after an edit, and a Serve base graph preparation
 can start that child during their `bundle` request, under the
 [prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts).
@@ -518,8 +521,10 @@ view after the edit and counts real process starts and hello calls.
   check. A `ServeEdit` attempt still requires `stale_postcss` to find a stale
   PostCSS root. Both require an unused context and no older used head context
   with the same settings, as `Runtime::older_used_head_context` checks. The
-  second request of an evaluation change carries none. Its `record_usage`
-  adds each `unmappedDependencyDirectories` entry of a result to the side's
+  second request of an evaluation change carries none. The preparation names
+  each distinct PostCSS module of the parts. `record_usage` of
+  [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) adds each
+  `unmappedDependencyDirectories` entry of a result to the side's
   `DependencyUsage`, also the directories that the framework fallback of
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
@@ -587,7 +592,7 @@ view after the edit and counts real process starts and hello calls.
   `BundleLeases` finds the installed class-map digest and shared lease of
   each live generation.
   `ContextLease::prepare` reserves the one preparation of the PostCSS context
-  of an attempt. `ContextLease::begin_use` marks each real stylesheet request,
+  of an attempt, which names each distinct module once. `ContextLease::begin_use` marks each real stylesheet request,
   and `ContextLease::used_live` reports a used context whose child has not
   ended. `FinishPreparation`, which `JavaScriptGraph::prepare` in
   [`src/graph.rs`](./src/graph.rs) holds, ends an unused preparation when graph
@@ -602,7 +607,13 @@ view after the edit and counts real process starts and hello calls.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
   parent handle and the variant export names to story render sources.
 - [`src/postcss.rs`](./src/postcss.rs) runs consumer PostCSS in an explicit
-  side-specific context before scoping.
+  side-specific context before scoping. The key of each result holds the
+  module of the root, and a module that fails to load names the `postcss`
+  setting of the first part with that module.
+- [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
+  the PostCSS module of the owner part of each module stylesheet root of a
+  generation. A CSS Module that no root reaches takes the owner part rule with
+  every part as a linking part.
 - [`src/stylesheets.rs`](./src/stylesheets.rs) lists the stylesheet roots of a
   module graph. Its `attempt` builds the stylesheet compiler of one side, the
   key of its records, and the `ContextLease` of the PostCSS context that the
@@ -653,10 +664,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_compiler.rs`](./src/stylesheet_compiler.rs) defines
   `RootCompiler`, which compiles one stylesheet root, and `CapturingCompiler`.
   For each root, `CapturingCompiler` makes a new recording tree, resolver, and
-  compiler, and returns a `Compilation`: the bundle and its `Capture`. With
-  PostCSS, it uses `PostCss::for_root`, whose nested-import check reads
-  through that root's tree and resolver. The root still shares the PostCSS
-  state of its attempt. `ViteRootCompiler` works the same way, but it bundles
+  compiler, and returns a `Compilation`: the bundle and its `Capture`. For a
+  root with a PostCSS module, it uses `PostCss::for_root` with that module,
+  whose nested-import check reads through that root's tree and resolver. The
+  root still shares the PostCSS state of its attempt. `ViteRootCompiler` works the same way, but it bundles
   the root through `mokly_css::vite::bundle` with the `Transform` of the
   root's folder graph, or of the side for a root without a folder.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
