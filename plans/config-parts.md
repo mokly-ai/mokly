@@ -2990,13 +2990,37 @@ Files: `crates/mokly-cli/tests/changes_build_tests.rs` or a Node
 
 Each side of a comparison loads its own shape (C26).
 
-- [ ] Test: a flat base configuration, and a working configuration with the
+- [x] Test: a flat base configuration, and a working configuration with the
       same settings in its first part and a new second part. The entries of
       the first part show no change, and the entries of the second part are
       added. Break: Changes pairs entries by part, or one side uses the other
       side's setup.
-- [ ] Test: the reverse, a parts base configuration and a flat working
+  - [x] My call of 2026-12-08: both tests are CLI tests in
+        `crates/mokly-cli/tests/changes_build_tests.rs`, with their fixture in
+        `crates/mokly-cli/tests/changes_support/part_shapes.rs`. Each part has
+        one HTML screen and a stylesheet rule that links the `styles.css` of
+        its own base folder. Reason: HTML and CSS need no sidecar, so this is
+        the cheapest level that runs the configuration load, the discovery,
+        the render, and the pairing of both sides.
+  - [x] My call of 2026-12-08: the base commit and the working tree hold the
+        screens of both parts, so only the configuration of a side selects
+        its screens. Reason: a base side that reads the working configuration
+        then finds the screen of the second part, so the test fails on the
+        Changes state and not on a missing `parts[1].dir`.
+  - [x] My call of 2026-12-08: the first part has index 0 on both sides, so
+        a pairing by part index gives the same result as a pairing by path.
+        This test fails under a pairing by a part name that tells the flat
+        part apart from `parts[0]`. The next test fails under a pairing by
+        part index.
+- [x] Test: the reverse, a parts base configuration and a flat working
       configuration. Break: the base side reads the working shape.
+  - [x] My call of 2026-12-08: the base configuration lists the new part
+        first and the part with the working settings second. Reason: the
+        screens of that part then have another part index on each side, so
+        the test also fails under a pairing by part index, and when a side
+        links the stylesheets of its first part to every screen.
+
+Evidence: `.context/config-parts/m12/`.
 
 ## Milestone 13: Guides, package README, and follow-up items
 
