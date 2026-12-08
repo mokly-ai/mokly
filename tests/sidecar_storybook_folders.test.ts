@@ -49,7 +49,7 @@ for (const adapter of ["esbuild", "Vite"]) {
           },
           { dir: "../specs" },
         ],
-        vite: adapter === "Vite",
+        compiler: adapter === "Vite" ? "vite" : "mokly",
       }),
       [uiStory]: story,
       [defaultStory]: story,
