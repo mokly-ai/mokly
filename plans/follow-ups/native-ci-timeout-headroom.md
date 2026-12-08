@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Process.
 - **Terms:**
-  - **Native job:** the CI job that builds and tests the Rust workspace with `cargo xtask check --suite native`, once on macOS and once on Windows.
+  - **Native job:** the CI job that builds and tests the native test scope with `cargo xtask check --suite native`, in five shards on macOS and eight on Windows. The scope is `cargo nextest run --locked -p "mokly-*" -p xtask`, without the platform-neutral and stress tests that `xtask/src/check/native_scope.rs` lists.
   - **Job guard:** the `timeout-minutes` limit that stops a whole job, including setup, builds, and tests.
   - **Three-times rule:** the rule in `docs/protocol/ci-workflow.md` and `docs/protocol/ci-test-timing.md` that each job guard allows at least three times the typical duration of its job.
 - **Background:**

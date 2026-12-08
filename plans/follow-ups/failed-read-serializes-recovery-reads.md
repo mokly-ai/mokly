@@ -56,5 +56,6 @@
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same reads. Its option D ends the idle sidecars after the last read. After a failed read, the recovery reads of this item are the last reads, so that release must stay after them under every option here.
   - `plans/follow-ups/ordered-results-helper.md` and `plans/follow-ups/page-write-window-head-of-line.md`: the write order of option D. D conflicts with the index order of the first and decides the open question of the second.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same stop. Its option C lets the ordered stream skip admitted jobs once `consume` returns `false`, which a failed read causes. Option C here keeps the stream reading in a validation-only mode after a failed read, so a branch that does one must keep the rule of the other.
+  - `plans/follow-ups/flaky-windows-strict-build-hang.md`: a weak link. It records a flaky test in the same file, `crates/mokly-cli/tests/changes_pass_tests.rs`, at other lines.
 - **Recommendation:** B, the same as the review. It removes the serial reads at Medium effort and does not change the stop rules that every Changes build uses. C best protects the codebase.
 - **Action:** fix after merge, apply B, because the current recovery gives the required output and diagnostics, and the change needs its own worker-order tests.

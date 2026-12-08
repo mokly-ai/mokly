@@ -272,6 +272,7 @@
     same child environment. It moves the `HOME` of fixture generation into
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
+  - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): the same code, `run_configured` in `crates/mokly-cli/tests/changes_support/mod.rs`. Its options B and C change how that helper starts and waits for `mokly`. The branch that lands second keeps both changes.
 - **Recommendation:** B. One launcher fixes the 19 calls and the Mokly runs
   from tests, and it stops new copies. The 2026-10-28 answer named one shared
   helper the structural fix. C best protects the codebase, but it needs the

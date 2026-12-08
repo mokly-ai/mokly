@@ -182,6 +182,7 @@
     entries that B here updates and the status line at line 3. The change
     that lands second updates the other's text. Neither item waits for the
     other.
+  - [flaky-marker-event-list-before-frame-ready.md](./flaky-marker-event-list-before-frame-ready.md): a weak link. Both items cite `docs/protocol/mokly-viewer-markers.md`. Its option C changes the marker states, not the section Errors And Lifecycle.
 - **Recommendation:** B. It is the only option that keeps every host content
   failure away from the catalogue catcher, whatever the viewer deletes with
   that content. If B turns out to need a change of behaviour, apply C, not A.
