@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { Action } from "../components/action";
-import { StateDot } from "../components/controls";
+import { StateMark } from "../components/controls";
 import { Icon } from "../components/icons";
+import type { IconName } from "../components/icons";
 import { WaitingDot } from "../components/placeholder-rows";
 
 import { useCompactBar } from "./bar-width";
@@ -17,6 +18,23 @@ export type ReferenceKind = "branch" | "pullRequest";
 
 /** The size of the pill's glyphs, in px: its leading glyph and its chevron. */
 const glyphSize = 14;
+
+/**
+ * The mark each state takes in the pill: a check for ready, a clock for
+ * publishing, an alert for failed and a dash for none. Each state has its
+ * own shape, so the pill never says a state by its colour alone.
+ */
+const stateMarks = {
+  ready: "ready",
+  publishing: "pending",
+  failed: "problem",
+  none: "absent",
+} as const satisfies Record<PublicationState, IconName>;
+
+/** The state's mark, in the state's tone. */
+function PillMark({ state }: { state: PublicationState }) {
+  return <StateMark tone={publicationTones[state]} icon={stateMarks[state]} />;
+}
 
 /** What the pill says about the publication or build the stage shows. */
 export interface PillStatus {
@@ -34,8 +52,8 @@ function attributedDetail(status: PillStatus): string {
 }
 
 /**
- * The words the full pill shows after the state's dot. A ready
- * publication's dot stands for Ready, so the pill shows only a pull
+ * The words the full pill shows after the state's mark. A ready
+ * publication's check stands for Ready, so the pill shows only a pull
  * request's author. Every other state shows its words.
  */
 function shownWords(status: PillStatus): string | undefined {
@@ -46,7 +64,7 @@ function shownWords(status: PillStatus): string | undefined {
  * The pill's accessible name and tooltip: the whole reference, the state's
  * words and the short SHA, in the order the full pill shows them. The
  * compact pill and a narrower bar show fewer of them, and a ready pill shows
- * its state as a dot, so the name holds every word that the pill can show.
+ * its state as a mark, so the name holds every word that the pill can show.
  */
 function pillName(reference: string, status: PillStatus): string {
   return [reference, attributedDetail(status), status.sha]
@@ -140,17 +158,13 @@ export function PillReference({
 }
 
 /**
- * The compact pill's status dot, which stands for the state that the compact
+ * The compact pill's state mark, which stands for the state that the compact
  * pill leaves out, or its placeholder while a read decides that state.
  */
 export function PillDot({ state }: { state?: PublicationState }) {
   return (
     <span className="fo-canvas-pill-dot">
-      {state === undefined ? (
-        <WaitingDot />
-      ) : (
-        <StateDot tone={publicationTones[state]} />
-      )}
+      {state === undefined ? <WaitingDot /> : <PillMark state={state} />}
     </span>
   );
 }
@@ -181,11 +195,11 @@ function compactName(label: string): string {
  * fills the pill and draws its parts as its own content, so a press anywhere
  * on the pill opens the switcher. The full pill draws the reference's glyph,
  * the whole reference and the publication's state, which ends with the
- * chevron. The compact pill draws the status dot, the glyph, the reference's
+ * chevron. The compact pill draws the state mark, the glyph, the reference's
  * compact name and the chevron, and the bar hides the state. In both, the
  * whole reference, the state's words and the short SHA are the Button's name
  * and the pill's tooltip, so a part that the bar drops stays in the name,
- * and so does the word for a state that only the dot shows.
+ * and so does the word for a state that only the mark shows.
  */
 export function PublicationTrigger({
   label,
@@ -232,9 +246,9 @@ export function PublicationTrigger({
 
 /**
  * What the full pill says about the publication the stage is showing, after
- * its reference: a hairline, the decorative status dot, the state's words
- * unless the dot stands for them, the short SHA in mono and the chevron at
- * the pill's end.
+ * its reference: a hairline, the state's mark, the state's words unless the
+ * mark stands for them, the short SHA in mono and the chevron at the pill's
+ * end.
  * The reference leads, so the pill names what the reader recognizes and the
  * publication's own identity stays secondary. The compact bar hides it. While
  * nothing names the reference, it stands beside the reference's placeholder.
@@ -244,7 +258,7 @@ export function PublicationMeta({ status }: { status: PillStatus }) {
   return (
     <span className="fo-top-state" data-mkc-publication-state={status.state}>
       <span className="fo-canvas-pill-rule" />
-      <StateDot tone={publicationTones[status.state]} />
+      <PillMark state={status.state} />
       {words && <span className="fo-top-state-detail">{words}</span>}
       {status.sha && <code className="mono-value">{status.sha}</code>}
       <PillChevron />

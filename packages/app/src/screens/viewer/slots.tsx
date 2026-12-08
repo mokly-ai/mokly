@@ -106,7 +106,7 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
 }
 
 /**
- * The publication pill: one control that draws the compact bar's status dot,
+ * The publication pill: one control that draws the compact bar's state mark,
  * the reference's glyph, the reference and the state that the full bar
  * shows, and opens the switcher. Until the address or a read names the
  * reference, the pill holds no control: the reference's placeholder in its

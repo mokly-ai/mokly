@@ -14,6 +14,7 @@
   - Both routes draw the pill through `ReferenceTrigger`, which takes one `PillMeta`.
   - Each page builds the status and passes it down by props: `PublishedSubject.meta` on the published route, and `meta` on `BranchSlot` and `PullRequestSlot` on the fallback route. `PullRequestPage` builds the status with the author once and passes it to both.
   - A desktop drawing draws one pill for each bar composition, because a static drawing cannot measure its bar.
+  - Since the user's decision of 2026-12-08, each state draws its own mark (`PillMark` in `pill.tsx`), which the pill derives from the state that `PillMeta` holds.
 - **Problem:**
   - Every new pill input must be added to both routes' props and to each page that fills them. The author of a pull request needed edits in `PublishedSubject`, `PullRequestSlot` and `PullRequestPage`.
   - The published route shows only a ready publication (`docs/protocol/cloud/viewer-host.md`), but `PublishedSubject.meta` accepts any state. A page that passed a non-ready status there would draw a non-ready pill over a ready catalogue. No drawing does this today: every caller that passes a non-ready `publicationMeta` also passes a `stage`, so `isPublishedPath` sends it to the fallback route.
@@ -26,7 +27,6 @@
 - **Left out:** A shared module of status rules for the app and the mockups: the app and the mockups keep separate code, and the mockups import nothing from the app.
 - **Wider fix:** C. No route prop names a pill input, and the published route cannot receive a non-ready status.
 - **Previous examples:** None found of a pill input carried by hand through route props.
-- **Related:** `plans/follow-ups/ready-pill-relies-on-dot-color.md`: both change the mockup pill. Its options C and D add a mark that this change must carry.
 - **Recommendation:** C. It removes the class of edit and the wrong state in one change of the mockup routes.
 - **Action:** fix after merge, apply C, because the fix moves the pill out of the route components, which is wider than the branch that found it.
 

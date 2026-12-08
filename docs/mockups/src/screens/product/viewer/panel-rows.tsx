@@ -40,6 +40,11 @@ interface LoadedPanelRow extends PanelRowBase {
   waiting?: false;
   /** Whether this is the row the reader is on. */
   current?: boolean;
+  /**
+   * Whether the row stands first, above a rule, out of the list's order: the
+   * entry the stage shows when the list's page does not hold it.
+   */
+  pinned?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
   /** Where the row leads: the whole row is the link, or the button of a choice. */
@@ -56,6 +61,7 @@ interface LoadedPanelRow extends PanelRowBase {
 interface WaitingPanelRow extends PanelRowBase {
   waiting: true;
   current?: never;
+  pinned?: never;
   mark?: never;
   to?: never;
   choose?: never;
@@ -152,11 +158,13 @@ function Row({ row, size }: { row: LoadedPanelRow; size: Size }) {
   );
   return (
     <div
-      className={
-        row.current
-          ? "content-list-row fo-canvas-row-current"
-          : "content-list-row"
-      }
+      className={[
+        "content-list-row",
+        row.current && "fo-canvas-row-current",
+        row.pinned && "fo-canvas-row-pinned",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <RowContent row={row}>{item}</RowContent>
       <End row={row} />

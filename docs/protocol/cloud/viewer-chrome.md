@@ -36,7 +36,7 @@ side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
 its placeholder; the switch leaves the bar later. As the full bar narrows, it
 drops the pill's short SHA, then History's label, which keeps its glyph,
-accessible name and tooltip, then the pill's state phrase, whose dot stays. When
+accessible name and tooltip, then the pill's state phrase, whose mark stays. When
 the bar's own width is too narrow for all five, as on mobile, the publication
 stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
 Firna **More** menu in `topBarEnd` carries the project, history and share, then

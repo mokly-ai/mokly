@@ -13,6 +13,7 @@
   - `publishedDay` formats a switcher row's day, and `publishedMoment` formats a History row's time. Both use `Intl.DateTimeFormat` with the reader's locale, day and month, and no year, so an English (UK) reader sees `15 Sep` and `15 Sep, 14:20`, and an English (US) reader sees `Sep 15`.
   - No protocol page states the date format. `docs/protocol/cloud/folio-viewer.md` says only "the publication time".
   - No test covers `publishedDay` or `publishedMoment`.
+  - Since the user's decision of 2026-12-08, History lists an open publication older than its page first, pinned above a hairline. That row is the likeliest to be from an earlier year. Its mockup date is `olderCurrentTime` in `docs/mockups/src/fixtures/build-history.ts`, drawn on `product/viewer/history/older`.
   - The mockups write their dates as fixed strings in `docs/mockups/src/fixtures/publications.ts` and `docs/mockups/src/fixtures/builds.ts`, because `docs/protocol/cloud/mockup-source-policy.md` forbids a drawing to read the clock.
 - **Problem:** Every ready publication is kept until its project or workspace is deleted (`docs/protocol/cloud/retention.md`). So a row can describe a publication from an earlier year, and its date reads like one from this year.
 - **Screenshot:** None, because no fixture or drawing holds a publication from an earlier year.
@@ -24,6 +25,5 @@
 - **Left out:** A relative date such as "3 months ago": the rows give exact times so that a reader can match a publication to a commit.
 - **Wider fix:** A. One rule in the two shared formatters covers every caller.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/older-publication-date-hard-to-find.md`: its option C gives one History row the year by the same rule.
 - **Recommendation:** A. It keeps this year's rows short and makes older ones exact.
 - **Action:** fix after merge, apply A, because it is a small change to two formatters outside the branch that found it, and no protocol page states the date format, so no requirement changes.

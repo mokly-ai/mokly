@@ -9,6 +9,13 @@ export const viewerPanelSituations = [
     states: ["default"],
   },
   {
+    path: "product/viewer/history/older",
+    family: "viewer",
+    screen: "history",
+    name: "older",
+    states: ["default"],
+  },
+  {
     path: "product/viewer/share/catalogue",
     family: "viewer",
     screen: "share",

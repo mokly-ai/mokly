@@ -125,7 +125,8 @@
   color: var(--mk-color-text-muted);
 }
 [data-color-scheme] .fo-canvas-pill-glyph,
-[data-color-scheme] .fo-canvas-pill-chevron {
+[data-color-scheme] .fo-canvas-pill-chevron,
+[data-color-scheme] .fo-state-mark {
   display: flex;
   flex: none;
   align-items: center;

@@ -1,11 +1,12 @@
+import { resolveStatusDotColor } from "@firna/ui/status-dot";
 import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
-import { StatusDot } from "../../../entries/design/status-dot.mockup";
 import type { PublicationState } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
-import { Icon } from "../icons";
+import { Icon, icons } from "../icons";
+import type { IconName } from "../icons";
 import { WaitingDot } from "../placeholder-rows";
 
 import type { SlotBar } from "./published-bar";
@@ -15,6 +16,26 @@ export type ReferenceKind = "branch" | "pullRequest";
 
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
 const glyphSize = 14;
+
+/**
+ * The mark each state takes in the pill: a check for ready, a clock for
+ * publishing, an alert for failed and a dash for none. Each state has its
+ * own shape, so the pill never says a state by its colour alone.
+ */
+const stateMarks = {
+  ready: "ready",
+  publishing: "pending",
+  failed: "problem",
+  none: "absent",
+} as const satisfies Record<PublicationState, IconName>;
+
+/** The package's dot tone for each catalogue tone, which the mark takes. */
+const markTones = {
+  success: "primary",
+  warning: "warning",
+  danger: "danger",
+  neutral: "neutral",
+} as const;
 
 /** What the pill says of a publication, with a pull request's author. */
 export interface PillMeta {
@@ -31,8 +52,8 @@ function attributedDetail(meta: PillMeta): string {
 }
 
 /**
- * The words the full pill shows after the state's dot. A ready
- * publication's dot stands for Ready, so the pill shows only a pull
+ * The words the full pill shows after the state's mark. A ready
+ * publication's check stands for Ready, so the pill shows only a pull
  * request's author, as the application does. Every other state shows its
  * words.
  */
@@ -44,7 +65,7 @@ function shownWords(meta: PillMeta): string | undefined {
  * The pill's accessible name and tooltip: the whole reference, the state's
  * words and the short SHA, in the order the full pill shows them. The
  * compact pill and a narrower bar show fewer of them, and a ready pill shows
- * its state as a dot, so the name holds every word that the pill can show.
+ * its state as a mark, so the name holds every word that the pill can show.
  */
 export function pillName(reference: string, meta: PillMeta): string {
   return [reference, attributedDetail(meta), meta.sha]
@@ -140,10 +161,33 @@ export function PillReference({
 }
 
 /**
- * The compact pill's status dot, which stands for the state that the compact
+ * The state's mark, in the colour of the state's tone and drawn with a
+ * heavier stroke than a chrome glyph so that its colour reads at its small
+ * size. It is decorative: the pill's name says the state in words.
+ */
+export function PillMark({ state }: { state: PublicationState }) {
+  const theme = useSharedUiTheme();
+  const Glyph = icons[stateMarks[state]];
+  return (
+    <span className="fo-state-mark" aria-hidden="true">
+      <Glyph
+        size={12}
+        strokeWidth={2}
+        color={resolveStatusDotColor(
+          theme.colors,
+          markTones[publicationTones[state]],
+        )}
+        aria-hidden
+      />
+    </span>
+  );
+}
+
+/**
+ * The compact pill's state mark, which stands for the state that the compact
  * pill leaves out, or its placeholder while a read decides that state. A
  * waiting pill in a desktop drawing serves both compositions, so there the
- * dot carries the class that shows it in the compact bar only.
+ * mark carries the class that shows it in the compact bar only.
  */
 export function PillDot({
   state,
@@ -159,22 +203,15 @@ export function PillDot({
         part === undefined ? "fo-canvas-pill-dot" : "fo-canvas-pill-dot " + part
       }
     >
-      {state === undefined ? (
-        <WaitingDot />
-      ) : (
-        <StatusDot
-          moklyInstance={"viewer-state-" + state + "-compact"}
-          tone={publicationTones[state]}
-        />
-      )}
+      {state === undefined ? <WaitingDot /> : <PillMark state={state} />}
     </span>
   );
 }
 
 /**
- * What the full pill says after its reference: a hairline, the decorative
- * status dot, the state's words unless the dot stands for them, the short
- * SHA in mono and the chevron at the pill's end. The compact pill leaves it
+ * What the full pill says after its reference: a hairline, the state's
+ * mark, the state's words unless the mark stands for them, the short SHA in
+ * mono and the chevron at the pill's end. The compact pill leaves it
  * out and draws its chevron after the reference.
  */
 export function PillState({ meta }: { meta: PillMeta }) {
@@ -182,10 +219,7 @@ export function PillState({ meta }: { meta: PillMeta }) {
   return (
     <span className="fo-top-state">
       <span className="fo-canvas-pill-rule" />
-      <StatusDot
-        moklyInstance={"viewer-state-" + meta.state}
-        tone={publicationTones[meta.state]}
-      />
+      <PillMark state={meta.state} />
       {words && <span className="fo-top-state-detail">{words}</span>}
       {meta.sha && <code className="mono-value">{meta.sha}</code>}
       <PillChevron />

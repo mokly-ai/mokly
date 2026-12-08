@@ -30,6 +30,11 @@ export type PanelRow = {
   sha?: string;
   /** Whether this is the row the reader is on. */
   current?: boolean;
+  /**
+   * Whether the row stands first, above a rule, out of the list's order: the
+   * entry the stage shows when the list's page does not hold it.
+   */
+  pinned?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
 } & RowPress;
@@ -100,11 +105,13 @@ function End({ row }: { row: PanelRow }) {
 function Row({ row, size }: { row: PanelRow; size: Size }) {
   return (
     <div
-      className={
-        row.current
-          ? "content-list-row fo-canvas-row-current"
-          : "content-list-row"
-      }
+      className={[
+        "content-list-row",
+        row.current && "fo-canvas-row-current",
+        row.pinned && "fo-canvas-row-pinned",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <RowContent row={row}>
         <ListItem

@@ -14,7 +14,7 @@ status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
 with number, title and author — without a publication SHA, beside the state that
 the pill says of a publication: Publishing now while it is queued or running,
-Ready once it is published, which the pill shows as its dot alone, Unable to
+Ready once it is published, which the pill shows as its mark alone, Unable to
 publish once it failed or timed out, and Not published once it was superseded
 or cancelled. History and the switcher open on that reference.
 Share offers the build's publication once it is published; before that the Share
@@ -52,7 +52,10 @@ Publication entries are unchanged. A build entry reads Publishing now while
 `queued` or `running` and Unable to publish once `failed` or `timed-out` — the
 words a publication entry uses — with its creation time and short SHA, and
 opens the build route. The build the stage shows is where the reader already
-is, so its entry is no link.
+is, so its entry is no link. History always lists the publication or build
+that the stage shows: when its page does not hold that entry, History reads it
+on its own and lists it first, above a hairline. If that read fails, History
+shows its page alone. A published build is listed as its publication.
 
 A switcher row takes its state from the newer of `newestPublication` and
 `newestBuild`: an active build reads Publishing now; a failed or timed-out

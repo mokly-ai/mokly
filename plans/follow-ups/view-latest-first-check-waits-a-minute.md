@@ -25,6 +25,5 @@
 - **Previous examples:** `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md` records another gap of the same offer.
 - **Related:**
   - `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md`: the same offer; fix the two together if one branch takes both.
-  - `plans/follow-ups/older-publication-date-hard-to-find.md`: its option D shows a date beside View latest and names this wait as a cost.
 - **Recommendation:** A. One immediate ask closes the gap with no new read path.
 - **Action:** fix after merge, apply A, because the poll is outside the branch that found it, and an immediate first ask keeps the sixty-second rule of the protocol.

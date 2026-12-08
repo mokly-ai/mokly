@@ -115,12 +115,18 @@ test("the full pill is one Button, named and titled by every word it shows", asy
   assert.ok(inside.includes('class="fo-canvas-pill-chevron"'));
 });
 
-/** The state's decorative dot, which the full pill draws after its divider. */
-const stateDot =
-  /<span class="fo-top-state"[^>]*><span class="fo-canvas-pill-rule"><\/span><div aria-hidden="true"/;
+/**
+ * The state's mark, which the full pill draws after its divider: the markup
+ * of the mark's glyph, so that two states can be told apart by their shapes.
+ */
+function stateMark(inside: string): string | undefined {
+  return /<span class="fo-canvas-pill-rule"><\/span><span class="fo-state-mark" aria-hidden="true">(<svg[\s\S]*?<\/svg>)/.exec(
+    inside,
+  )?.[1];
+}
 
-test("a ready pill shows its dot and SHA with no words, and its name says Ready", async () => {
-  // The dot alone stands for Ready, for a publication with its short SHA and
+test("a ready pill shows its mark and SHA with no words, and its name says Ready", async () => {
+  // The mark alone stands for Ready, for a publication with its short SHA and
   // for a published build, which has none.
   for (const [sha, name] of [
     ["72d6047", "calummoore/sydney-v1, Ready, 72d6047"],
@@ -132,11 +138,29 @@ test("a ready pill shows its dot and SHA with no words, and its name says Ready"
     };
     const drawnReady = control(await drawn(ready, false));
     assert.equal(drawnReady.name, name);
-    assert.match(drawnReady.inside, stateDot, name);
+    assert.ok(stateMark(drawnReady.inside), name);
     assert.doesNotMatch(drawnReady.inside, /fo-top-state-detail/, name);
     assert.match(drawnReady.inside, /data-mkc-publication-state="ready"/);
     assert.equal(drawnReady.inside.includes("mono-value"), sha !== undefined);
   }
+});
+
+test("each state draws its own mark, in both pills", async () => {
+  // A mark's shape, not only its colour, tells the states apart, so the four
+  // glyphs differ once their colour is taken out.
+  const states = ["ready", "publishing", "failed", "none"] as const;
+  const shapes = new Set<string>();
+  for (const state of states) {
+    const status = { state, detail: state, sha: "72d6047" };
+    const full = control(await drawn({ ...branch, status }, false));
+    const mark = stateMark(full.inside);
+    assert.ok(mark, state);
+    shapes.add(mark.replaceAll(/#[0-9a-f]{6}/gi, ""));
+    // The compact pill draws the same mark, where it stands in for the words.
+    const compact = control(await drawn({ ...branch, status }, true));
+    assert.ok(compact.inside.includes(mark), state + " compact");
+  }
+  assert.equal(shapes.size, states.length);
 });
 
 test("the compact pill shows the branch's last segment and keeps the whole name", async () => {
