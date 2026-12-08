@@ -44,8 +44,9 @@ owns what the panel shows and does.
   reader picks another. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the
   shown branch with "This branch", the default branch with "Default", and the
-  other branches, newest change first, each with the time since that change,
-  such as "40m", "2h" or "1d". A check marks the picked branch.
+  other branches, newest commit first, each with the time since its newest
+  commit, such as "40m", "2h" or "1d". A branch with no commit date comes
+  last and shows no time. A check marks the picked branch.
 - When the shown branch is the default branch, the list shows one row for it,
   with "Default" and the check.
 - When the bar names no branch of the repository, such as on a pull request

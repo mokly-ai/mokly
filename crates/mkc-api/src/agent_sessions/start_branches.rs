@@ -3,9 +3,10 @@
 //!
 //! The default branch comes first, also when the API never observed it. The
 //! other branches that the API observed and GitHub did not delete follow,
-//! newest observation first, then by name. A search keeps the names that
-//! contain its text, ignoring case. A project with no linked repository gets
-//! an empty page. The cursor binds the project and the search.
+//! newest head commit first, then the branches with no commit date, then by
+//! name. A search keeps the names that contain its text, ignoring case. A
+//! project with no linked repository gets an empty page. The cursor binds the
+//! project and the search.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;
@@ -32,10 +33,10 @@ pub(crate) struct StartBranchView {
     name: String,
     /// Whether the branch is the default branch of the linked repository.
     default: bool,
-    /// The time at which the API last observed the branch, or null for a
-    /// default branch that it never observed.
+    /// The committer date of the branch's head commit, or null when the API
+    /// holds no date for it.
     #[schema(required, format = DateTime)]
-    updated_at: Option<DateTime<Utc>>,
+    committed_at: Option<DateTime<Utc>>,
 }
 
 impl From<StartBranch> for StartBranchView {
@@ -43,7 +44,7 @@ impl From<StartBranch> for StartBranchView {
         Self {
             name: branch.name,
             default: branch.is_default,
-            updated_at: branch.updated_at,
+            committed_at: branch.committed_at,
         }
     }
 }
