@@ -36,5 +36,6 @@
   - `plans/follow-ups/widened-billing-route-loses-its-page.md`, the same code. Its option B adds a case to the wide hand-over of `useLayerAddress`, so one branch can fix both.
   - `plans/follow-ups/settings-layer-retry-skips-session.md`, the same class, the same review check and the same wider fix: a failed read of a durable settings route gives the reader no working Try again. Both fixes change `SettingsRoute` in `layer-screen.tsx` and draw their failure in the dialog's wait, so one branch can apply B here and C there.
   - `plans/follow-ups/route-wait-rail-scope.md`, the same file. Its fix changes the rail that `SettingsRouteWait` draws, and A and B here add a failure that the wait draws. The two fixes do not conflict.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same hand-over at `layer-address.ts:71-107`. Its fix keeps the landing parameter that a Checkout landing hands over, and A and B here report a failed home read in the same effect. The fixes do not conflict.
 - **Recommendation:** B. It reports the home read's failure with one Try again, it also fixes the session read of the linked item, and a later read of the route reports its failure in the same way.
 - **Action:** fix after merge, apply B, because the code is outside the change that found it, and one branch can apply it for both linked items.

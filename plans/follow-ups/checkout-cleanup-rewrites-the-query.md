@@ -34,5 +34,7 @@
 - **Related:**
   - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the wider fix of this item. It also covers `viewerHref`, which rebuilds the whole query in the same way.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, the same file. Its fix replaces `openStripe` in `billing-stripe.ts`, and this fix changes `withoutCheckout` beside it. The two fixes do not conflict.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same `clearLanding`. Its fix changes when `clearLanding` runs, and this fix changes how `withoutCheckout` builds the address. Its option E also makes the dialog's Close remove `checkout` with `removeQueryKeys`, as A here does. The two fixes do not conflict.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same `clearLanding`, which ends a wide return through `endCheckoutReturn`, and the same file, `billing-return.ts`. Its options change how both return records are read and written, and B here changes `recordedPage`. The fixes do not conflict.
 - **Recommendation:** A. It applies the existing query rule to the one cleanup that breaks it, with the smallest change. B also changes two builders that already work. C best protects the codebase, and its own item holds it.
 - **Action:** fix after merge, apply A, because the defect changes only the spelling of some pairs, not their decoded values.

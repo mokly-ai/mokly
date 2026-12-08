@@ -29,6 +29,9 @@
 - **Left out:** Locking the layout while the route is open, because it changes the product's responsive behaviour on every screen.
 - **Wider fix:** C, because it covers every pane that the compact dialog hands over. B is only the direct fix, because only Billing records its page.
 - **Previous examples:** A Checkout landing lost its page the same way when the window widened during the confirmation. The per-Checkout record in `packages/app/src/settings/checkout-record.ts`, which commit `0af0b43df` added on 2026-12-08, now keeps it.
-- **Related:** `plans/follow-ups/settings-layer-retries-without-limit.md`, the same code: the wide hand-over of `useLayerAddress`, so one branch can fix both.
+- **Related:**
+  - `plans/follow-ups/settings-layer-retries-without-limit.md`, the same code: the wide hand-over of `useLayerAddress`, so one branch can fix both.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same wide hand-over. Its fix keeps the landing parameter that the landing case of `useLayerAddress` hands over, and B here adds a case for a visit that came from a page. One branch can fix both.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same hand-over. Both of its options give `visit.openedOver()` a page only for the account that made the opening record, and B here reads the page through `visit.openedOver()`. The later branch adapts to the earlier one.
 - **Recommendation:** B. The opening record already holds the page, so the fix is one case. C best protects the codebase, because a widened route of any pane then keeps its page.
 - **Action:** ask the user, because B changes the requirement in force at `settings-dialog.md:165-169`, where a durable route redirects on desktop, and no recorded user decision covers the change.

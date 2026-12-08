@@ -25,5 +25,7 @@
   - `plans/follow-ups/write-done-runs-after-unmount.md`, a shared fix. The branch of option D can gate a write's `done` with the same screen check and close that item.
   - `plans/follow-ups/checkout-cleanup-rewrites-the-query.md`, the same file. Its fix changes `withoutCheckout` beside `openStripe` in `billing-stripe.ts`. The two fixes do not conflict.
   - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the same files. Its option A changes `withoutCheckout` in `billing-stripe.ts` and the address write of `clearLanding` in `billing-pane.tsx`, beside `openStripe` and its calls. The two fixes do not conflict.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same file. Its fix changes the Checkout return's confirmation and `clearLanding` in `billing-pane.tsx`, beside `upgrade`. The two fixes do not conflict.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same callback. Both of its options change the `recordCheckout` call in `upgrade`, which this fix keeps behind the answer of whether the reader went. The two fixes do not conflict.
 - **Recommendation:** D, then F when the user accepts the requirement sentence.
 - **Action:** Fix after merge, apply D, because the bug needs uncommon timing and the fix reaches the shared write layer.

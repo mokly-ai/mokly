@@ -18,5 +18,6 @@
 - **Left out:** A clock check after each answer cannot end a read that does not answer. A time limit for each request does not bound the whole run.
 - **Wider fix:** B. Both callers, the Checkout return and the focus wait, get a real limit.
 - **Previous examples:** The Checkout return loop on `origin/main` had the same check after each answer.
+- **Related:** `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same Checkout return. Its fix decides what the end of the bounded wait does to the `checkout=success` parameter of the address, and B here makes that end come at 30 seconds while a read is still pending. The fixes do not conflict.
 - **Recommendation:** B.
 - **Action:** Fix after merge, apply B.

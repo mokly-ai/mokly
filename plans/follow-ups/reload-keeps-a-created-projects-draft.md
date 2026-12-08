@@ -30,5 +30,6 @@
 - **Related:**
   - `plans/follow-ups/late-create-erases-newer-setup-draft.md`, the same code. Its fix reads the stored draft before the request, and B marks the same draft as sent at that moment, so one branch can do both.
   - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same code. Its fix turns a `plan-required` refusal of the create in `useSetupAnswers` into a read again of the workspace. B marks the draft as sent before the request, and clears the mark when the answer arrives. So both fixes change the same function, and one branch can do both.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same code. Its option B moves the setup draft onto an owner in `tab-storage.ts`, which changes how `setup-draft.ts` reads, keeps and forgets a draft, and the draft key that `useSetupAnswers` builds. The fixes do not conflict, and the later branch adapts.
 - **Recommendation:** B. It forgets exactly the drafts whose create this tab sent, as the rule asks, and it reads only after a lost answer. C best protects the forms, but it needs Cal.
 - **Action:** fix after merge, apply B, because the fix rule defers a Low product bug that needs a rare timing.

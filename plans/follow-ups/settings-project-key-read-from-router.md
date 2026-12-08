@@ -25,5 +25,6 @@
 - **Related:**
   - `plans/follow-ups/app-writes-query-history-itself.md`, the same cause. It asks whether the app or the router writes query-only address changes. If the router takes the writes, its params can no longer keep a key that the address dropped.
   - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the same component, `SettingsDialogHost` in `dialog-host.tsx`. Its option A turns the dialog's writes at `:131` and `:184` into query edits. A query edit that changes `settingsProject` or `workspaceId` would make the stale router read show, so fix this item first or in the same branch.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same Close. Its option E makes Close remove `checkout` too, so the Background sentence that closing removes only `settings` changes with it. E removes neither `settingsProject` nor `workspaceId`, so it does not start the router lag of this item.
 - **Recommendation:** B. The dialog also reads `workspaceId` from the router, so one helper moves both query reads to the address for the cost of A. The item first recommended A, on the claim that the dialog read no other query value from the router.
 - **Action:** fix after merge, apply B, because the remount fix does not touch these reads.
