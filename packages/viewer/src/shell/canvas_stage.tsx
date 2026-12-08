@@ -3,10 +3,13 @@
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
- * after each pan and zoom, which fire no scroll or resize event. The canvas
- * clips each frame and its highlights, and the stage, the canvas between the
- * floating panels and above the zoom pill, clips its markers. A frame that forwards the canvas input of its own
- * document reaches the canvas through `CanvasControlContext`, and the active
+ * after each pan and zoom, which fire no scroll or resize event. The zoom
+ * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
+ * the page.
+ * The canvas clips each frame and its highlights, and the stage, the canvas
+ * between the floating panels and above the zoom pill, clips its markers. A
+ * frame that forwards the canvas input of its own document reaches the
+ * canvas through `CanvasControlContext`, and the active
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
  * compact form.
@@ -39,6 +42,7 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
+import { bindChromeZoom } from "./canvas_chrome_zoom.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -51,13 +55,12 @@ import { useShellStore } from "./store_context.js";
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
- * the canvas input of its own document to it: the canvas, the handle with
- * Fit and the zoom steps, and the zoom of the latest view.
+ * the canvas input of its own document to it: the canvas, and the handle
+ * with Fit and the zoom steps.
  */
 export interface CanvasControl {
   canvas: RefObject<HTMLDivElement | null>;
   handle: RefObject<CanvasStageHandle | null>;
-  zoom: RefObject<number>;
 }
 
 /** The canvas of the section that holds a frame, if any. */
@@ -99,6 +102,33 @@ function useCanvasKeys(
     };
     target.addEventListener("keydown", keydown);
     return () => target.removeEventListener("keydown", keydown);
+  }, [canvas, embedded, handle, root]);
+}
+
+/**
+ * Zoom the canvas about the stage's centre for the zoom input over the
+ * shell's chrome, such as the panels and the top bar, which `bindChromeZoom`
+ * reads. The listener binds on the whole document of a standalone shell,
+ * and only on an embedded root, so the host page keeps its own input.
+ */
+function useChromeZoom(
+  canvas: RefObject<HTMLDivElement | null>,
+  handle: RefObject<CanvasStageHandle | null>,
+  embedded: boolean,
+): void {
+  const root = useShellRoot()?.elements.root;
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const target: EventTarget | null | undefined = embedded
+      ? root?.current
+      : element.ownerDocument;
+    if (!target) return;
+    return bindChromeZoom(target, {
+      canvas: element,
+      shown: () => shown(element),
+      zoomBy: (factor) => handle.current?.zoomBy(factor),
+    });
   }, [canvas, embedded, handle, root]);
 }
 
@@ -164,15 +194,15 @@ export function CanvasEntryStage({
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<CanvasStageHandle>(null);
-  const zoom = useRef(1);
-  const control = useMemo(() => ({ canvas, handle, zoom }), []);
-  useCanvasKeys(canvas, handle, store.context.embedded ?? false);
+  const control = useMemo(() => ({ canvas, handle }), []);
+  const embedded = store.context.embedded ?? false;
+  useCanvasKeys(canvas, handle, embedded);
+  useChromeZoom(canvas, handle, embedded);
   const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;
   const viewChange = useCallback(
     (view: CanvasView, extent: CanvasExtent) => {
-      zoom.current = view.zoom;
       if (last) last.current = { extent, path, view };
       refresh();
     },
