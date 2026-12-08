@@ -72,6 +72,7 @@ impl TokenIssuer for InstallationTokenIssuer {
             method: Method::Post,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}/access_tokens")),
             bearer: Some(self.jwt.issue()?),
+            basic: None,
             body: Some("{}".to_owned()),
         })?)
     }
@@ -84,6 +85,7 @@ impl TokenIssuer for InstallationTokenIssuer {
             method: Method::Post,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}/access_tokens")),
             bearer: Some(self.jwt.issue()?),
+            basic: None,
             body: json(&RepositoryScope {
                 repository_ids: [repository],
                 permissions: ContentsRead { contents: "read" },

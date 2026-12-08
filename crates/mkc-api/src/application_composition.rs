@@ -34,6 +34,7 @@ use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
+use crate::scoped_tokens::revoker;
 use crate::secret_sealing::KeyRing;
 
 impl ConfiguredApplicationFactory {
@@ -112,6 +113,12 @@ impl ConfiguredApplicationFactory {
             keys: key_ring.clone(),
         };
         let integration = composer.create(&settings, &publishing)?;
+        let scoped_token_revoker = revoker::compose(
+            integration.user_tokens,
+            key_ring.clone(),
+            store.clone(),
+            runtime.clone(),
+        );
         let builds: Arc<dyn BuildsApi> = integration.build_api.unwrap_or_else(|| {
             Arc::new(BuildsService {
                 head_recorder: Arc::new(DatabaseBuildHeadRecorder),
@@ -192,6 +199,7 @@ impl ConfiguredApplicationFactory {
             overage_worker: billing.overage_worker,
             overage_verifier: billing.overage_verifier,
             seat_worker: billing.seat_worker,
+            scoped_token_revoker,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

@@ -7,7 +7,7 @@ use std::time::Duration;
 use mkc_github_interface::credentials::{Clock, Sleeper};
 use mkc_github_interface::error::{Error, ErrorResultExt, Result};
 use mkc_github_interface::http::{Endpoint, Http, Method, Request, Response};
-use reqwest::blocking::Client;
+use reqwest::blocking::{self, Client};
 use reqwest::redirect::Policy;
 use url::Url;
 
@@ -23,7 +23,8 @@ pub trait HttpFactory {
 /// Production reqwest transport factory; callers pass the official origins.
 pub struct ReqwestFactory;
 
-struct ReqwestHttp {
+/// The reqwest transport rooted at the API and OAuth origins.
+pub(crate) struct ReqwestHttp {
     client: Client,
     api: Url,
     web: Url,
@@ -31,21 +32,29 @@ struct ReqwestHttp {
 
 impl HttpFactory for ReqwestFactory {
     fn build(&self, api_origin: &str, web_origin: &str) -> Result<Arc<dyn Http>> {
-        Ok(Arc::new(ReqwestHttp {
-            client: Client::builder()
-                .timeout(Duration::from_secs(30))
-                .redirect(Policy::none())
-                .user_agent("Mokly-Cloud-GitHub-App")
-                .build()
-                .context("build GitHub HTTP client")?,
-            api: Url::parse(api_origin).context("parse GitHub API origin")?,
-            web: Url::parse(web_origin).context("parse GitHub OAuth origin")?,
-        }))
+        Ok(Arc::new(reqwest_http(api_origin, web_origin)?))
     }
 }
 
-impl Http for ReqwestHttp {
-    fn send(&self, request: &Request) -> Result<Response> {
+/// Build the reqwest transport rooted at `api_origin` and `web_origin`.
+pub(crate) fn reqwest_http(api_origin: &str, web_origin: &str) -> Result<ReqwestHttp> {
+    Ok(ReqwestHttp {
+        client: Client::builder()
+            .timeout(Duration::from_secs(30))
+            .redirect(Policy::none())
+            .user_agent("Mokly-Cloud-GitHub-App")
+            .build()
+            .context("build GitHub HTTP client")?,
+        api: Url::parse(api_origin).context("parse GitHub API origin")?,
+        web: Url::parse(web_origin).context("parse GitHub OAuth origin")?,
+    })
+}
+
+impl ReqwestHttp {
+    /// Build the reqwest request of `request` without sending it: the
+    /// resolved URL on its configured origin, the headers, the one credential
+    /// and the JSON body.
+    pub(crate) fn prepare(&self, request: &Request) -> Result<blocking::Request> {
         let (base, path) = match &request.endpoint {
             Endpoint::Api(path) => (&self.api, path.as_str()),
             Endpoint::OAuthToken => (&self.web, "/login/oauth/access_token"),
@@ -58,6 +67,7 @@ impl Http for ReqwestHttp {
             Method::Get => reqwest::Method::GET,
             Method::Post => reqwest::Method::POST,
             Method::Patch => reqwest::Method::PATCH,
+            Method::Delete => reqwest::Method::DELETE,
         };
         let accept = if request.endpoint == Endpoint::OAuthToken {
             "application/json"
@@ -69,15 +79,30 @@ impl Http for ReqwestHttp {
             .request(method, url)
             .header("Accept", accept)
             .header("X-GitHub-Api-Version", "2022-11-28");
-        if let Some(token) = &request.bearer {
-            builder = builder.bearer_auth(token.expose());
-        }
+        builder = match (&request.bearer, &request.basic) {
+            (Some(_), Some(_)) => return Err(Error::InvalidRequest),
+            (Some(token), None) => builder.bearer_auth(token.expose()),
+            (None, Some(basic)) => {
+                builder.basic_auth(&basic.username, Some(basic.password.expose()))
+            }
+            (None, None) => builder,
+        };
         if let Some(body) = &request.body {
             builder = builder
                 .header("Content-Type", "application/json")
                 .body(body.clone());
         }
-        let response = builder.send().context("send GitHub HTTP request")?;
+        builder.build().context("build GitHub HTTP request")
+    }
+}
+
+impl Http for ReqwestHttp {
+    fn send(&self, request: &Request) -> Result<Response> {
+        let prepared = self.prepare(request)?;
+        let response = self
+            .client
+            .execute(prepared)
+            .context("send GitHub HTTP request")?;
         let status = response.status().as_u16();
         let headers = response
             .headers()

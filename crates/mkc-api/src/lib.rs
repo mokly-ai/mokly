@@ -59,6 +59,7 @@ mod request_headers;
 mod response;
 mod route_contract;
 mod router;
+mod scoped_tokens;
 mod secret_sealing;
 mod store_work;
 mod viewer;

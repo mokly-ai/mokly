@@ -73,3 +73,5 @@ fnv1a64:e71bfa0cb805baf6 crates/mkc-db/migrations/202612081300_github_user_token
 fnv1a64:2a396fce5aa1bfd9 crates/mkc-db/migrations/202612081300_github_user_tokens/up.sql
 fnv1a64:b8ae36695055bb42 crates/mkc-db/migrations/202612081342_agent_hidden_tabs/down.sql
 fnv1a64:d2a5cccc546e1f5b crates/mkc-db/migrations/202612081342_agent_hidden_tabs/up.sql
+fnv1a64:d0b11f1b1be1a515 crates/mkc-db/migrations/202612081930_agent_turn_github_tokens/down.sql
+fnv1a64:3927b47c589592ae crates/mkc-db/migrations/202612081930_agent_turn_github_tokens/up.sql

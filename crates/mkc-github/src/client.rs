@@ -46,6 +46,7 @@ impl GitHub {
             method,
             endpoint: Endpoint::Api(path),
             bearer: Some(self.tokens.get(installation)?),
+            basic: None,
             body,
         };
         let first = self.http.send(&request).and_then(response::checked);
@@ -64,6 +65,7 @@ impl GitHub {
             method: Method::Get,
             endpoint: Endpoint::Api(path),
             bearer: Some(token.clone()),
+            basic: None,
             body: None,
         })?)
     }

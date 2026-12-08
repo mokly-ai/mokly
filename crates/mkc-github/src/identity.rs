@@ -54,6 +54,7 @@ impl Identities for GitHub {
             method: Method::Post,
             endpoint: Endpoint::OAuthToken,
             bearer: None,
+            basic: None,
             body: json(&Exchange {
                 client_id: &self.oauth.client_id,
                 client_secret: self.oauth.client_secret.expose(),

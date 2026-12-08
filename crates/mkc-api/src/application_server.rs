@@ -19,6 +19,7 @@ use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
 use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
+use crate::scoped_tokens::revoke_loop::ScopedTokenRevokeLoop;
 
 impl Application for ApiApplication {
     fn serve(&self) -> Pin<Box<dyn Future<Output = Result<()>> + Send + '_>> {
@@ -137,6 +138,11 @@ impl ApiApplication {
                 .map(|model_gateway| model_gateway.gateway.clone()),
         };
         let renewal: &dyn WorkerLoop = &renewal;
+        let scoped_tokens = ScopedTokenRevokeLoop {
+            revoker: self.scoped_token_revoker.clone(),
+            interval: self.intervals.scoped_token_revoke,
+        };
+        let scoped_tokens: &dyn WorkerLoop = &scoped_tokens;
         let serving = async {
             let result = tokio::select! {
                 result = server.into_future() => result.context("serve API"),
@@ -148,6 +154,7 @@ impl ApiApplication {
                 () = overage_verifier.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
                 () = renewal.run() => Ok(()),
+                () = scoped_tokens.run() => Ok(()),
             };
             live.shutdown();
             result

@@ -41,7 +41,8 @@ pub(crate) trait TurnCredentialIssuer: Send + Sync {
     ///
     /// The token expires `TURN_TOKEN_LIFETIME` after `started_at`. When
     /// `starter` has a grant with no refusal mark, the token names it as the
-    /// turn's GitHub login and the credential names the Git credential route.
+    /// turn's GitHub login, the turn's row names it, and the credential names
+    /// the Git credential route.
     fn issue(
         &self,
         queries: &mut dyn Queries,
@@ -118,6 +119,7 @@ impl TurnCredentialIssuer for TurnIssuer {
             token_digest: URL_SAFE_NO_PAD.encode(Sha256::digest(token.expose().as_bytes())),
             started_at,
             expires_at,
+            github_grant_id: github_login,
         })?;
         Ok(TurnCredential {
             gateway_url: self.gateway_url.clone(),

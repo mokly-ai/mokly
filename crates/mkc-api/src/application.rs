@@ -27,6 +27,7 @@ use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
 use crate::model_gateway::composition::ModelGateway;
 use crate::preview_seed::service::PreviewSeeder;
+use crate::scoped_tokens::revoker::ScopedTokenRevoker;
 use crate::upload::UploadHandler;
 use crate::worker_intervals::WorkerIntervals;
 
@@ -91,6 +92,7 @@ pub(crate) struct ApiApplication {
     pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
+    pub(crate) scoped_token_revoker: Option<Arc<dyn ScopedTokenRevoker>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,

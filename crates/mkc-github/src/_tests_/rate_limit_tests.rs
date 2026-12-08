@@ -19,6 +19,7 @@ fn request() -> Request {
         method: Method::Post,
         endpoint: api("/check"),
         bearer: None,
+        basic: None,
         body: Some("{}".into()),
     }
 }

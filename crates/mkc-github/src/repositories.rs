@@ -23,6 +23,7 @@ impl Repositories for GitHub {
             method: Method::Get,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}")),
             bearer: Some(self.jwt.issue()?),
+            basic: None,
             body: None,
         })?)
     }

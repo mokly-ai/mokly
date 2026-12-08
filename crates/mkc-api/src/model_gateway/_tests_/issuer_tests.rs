@@ -100,16 +100,22 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
             token_digest: URL_SAFE_NO_PAD.encode(Sha256::digest(token.as_bytes())),
             started_at,
             expires_at: DateTime::from_timestamp(1_800_007_800, 0).unwrap(),
+            github_grant_id: None,
         }]
     );
 }
 
 #[test]
 fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
+    let rows = Arc::new(Mutex::new(Vec::new()));
+    let inserted = rows.clone();
     let mut queries = Unimock::new((
         AgentTurnsMock::insert_agent_turn
             .some_call(matching!(_))
-            .returns(Ok(())),
+            .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {
+                inserted.lock().unwrap().push(turn.github_grant_id);
+                Ok(())
+            })),
         GitHubTokensMock::usable_github_token
             .some_call(matching!(&STARTER))
             .returns(Ok(Some(GRANT))),
@@ -132,4 +138,9 @@ fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
         Some("00000000-0000-0000-0000-000000000006")
     );
     assert_eq!(credential.git_credential_url.as_deref(), Some(GIT_ROUTE));
+    assert_eq!(
+        *rows.lock().unwrap(),
+        [Some(GRANT)],
+        "the turn's row names the grant"
+    );
 }

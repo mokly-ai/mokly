@@ -29,6 +29,7 @@ pub(super) fn response(name: &str) -> Response {
         "repositories" => include_str!("../../fixtures/repositories.json"),
         "installation-token" => include_str!("../../fixtures/installation-token.json"),
         "repository-token" => include_str!("../../fixtures/repository-token.json"),
+        "scoped-token" => include_str!("../../fixtures/scoped-token.json"),
         "user" => include_str!("../../fixtures/user.json"),
         "emails" => include_str!("../../fixtures/emails.json"),
         "user-installations" => include_str!("../../fixtures/user-installations.json"),

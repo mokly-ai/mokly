@@ -2879,11 +2879,12 @@ member's GitHub App user token with its refresh token and expiry.
   `MKC_GITHUB_WEB_ORIGIN`. Without GitHub settings, the store holds no GitHub
   login. Reason: only the App that issued a grant can refresh it.
 - The turn issuer reads the starter's unmarked grant in the turn's
-  transaction. It names the grant as `githubLoginId`, and the route
-  `{API origin}/gateway/v1/git/credential` as `gitCredentialUrl`. Without
-  such a grant, the token names no GitHub login, and the credential names no
-  route. Reason: the gateway's route then answers only with the starter's own
-  grant, and only while the turn runs.
+  transaction. It names the route `{API origin}/gateway/v1/git/credential` as
+  `gitCredentialUrl`. Without such a grant, the credential names no route.
+  Reason: the route then answers only for the starter's own grant, and only
+  while the turn runs. Changed on 2026-12-08 by the calls of Milestone 45: the
+  turn's row names the grant, the token names no GitHub login, and the API
+  serves the route itself.
 - The commit author's name is the GitHub display name without its outer
   white space. The login replaces a missing display name, or one that Git
   cannot use by the runner's `CommitAuthor` rule. The email is
@@ -2971,6 +2972,79 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   Haiku 5.5 with thinking off, over raw HTTP, because Rust has no official
   SDK. The answer to decision 1300 picks the login and the moment. Found by
   the options check of decision 1300, which corrected my first call.
+
+**Calls from Milestone 45 (decisions 473 A and 474 C)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one. A
+scoped token is a token from GitHub's
+`POST /applications/{client_id}/token/scoped`.
+
+- The API makes each turn's scoped token in a Git credential route of its
+  own. It serves that route at `/gateway/v1/git/credential`, in front of the
+  embedded gateway, which keeps every other path under `/gateway`. The turn
+  token names no GitHub login, and the turn's row names the starter's grant.
+  The route takes the starter's fresh user token from the gateway, through
+  the token source of Milestone 34, so only the gateway refreshes a grant.
+  Reason: the scoped token needs the repository of the branch, one copy that
+  every replica shares, and a revoke that the API's turn rows drive.
+  agent-runner has none of these, and by its docs its Git route answers the
+  login's own token. So agent-runner does not change. Left out: the scoped
+  token in agent-runner's Git route, which needs a new store trait, new
+  claims and a provider call at turn revoke. Also left out: the scoped token
+  in the login store, which would refresh a grant outside the gateway.
+- The route finds the turn's row by the SHA-256 digest of the bearer token.
+  The row must have no revocation, no end and a later expiry. Reason: only
+  the issuer writes a digest, so a match proves a token that the API signed.
+  `runner-sidecar` exposes no check of a token, and a copy of its format
+  would drift. The route answers as the gateway's Git route does: 200 with
+  `token` and `Cache-Control: no-store`, 204 for a turn with no grant, 401
+  `turn_token_invalid`, and 403 `login_unavailable` when it makes no token.
+- At each Git request, the route reads the starter's fresh user token. It
+  answers the turn's kept scoped token while that token comes from the same
+  user token and has more than 1 minute left before GitHub's `expires_at`.
+  Otherwise it makes a new scoped token, keeps it, and retires the old one for
+  its revoke. A scoped token with no `expires_at` stays kept until the user
+  token changes. Reason: this handles the unknown lifetime of a scoped token,
+  and a refresh of the user token that can end it, either way. The gateway
+  refreshes a user token 1 minute before its expiry, so the same margin gives
+  one new scoped token for each refresh.
+- The route asks GitHub with `target_id`, the account of the installation
+  that the repository access rule gives, `repository_ids` with the linked
+  repository, and the three permissions of 474 C. It applies the rule at each
+  request. When the rule fails, the turn gets no token, its kept token is
+  retired, and the log names the cause. Reason: decision 1200 E keeps one
+  rule for each use of a project's repository.
+- When GitHub refuses the scoped call, the turn gets no token. The route asks
+  only for the three permissions of 474 C, and it never answers the user
+  token. GitHub answers 404 for a user token that it refuses, and the route
+  logs that with a fixed text. Reason: the user token never enters a sandbox
+  (474 C), and an installation that lacks a permission is an operator's
+  setup step, which the log shows.
+- A new table holds each scoped token of a turn. The keys of
+  `MKC_SECRET_KEYS` seal the token, and the associated data binds the
+  token's row and its turn. A row keeps the digest of the user token that
+  made it, GitHub's expiry, and the times of its retirement and its close.
+  The API drops the sealed token when it closes the row. One kept token for
+  each turn is a unique index. Reason: as for the grants (decision 402 A),
+  and a turn can have more than one token in its life.
+- The GitHub call and the write of its row run in one task that a closed
+  request does not stop. When the write fails, the task revokes the new token
+  at once and logs it. When the turn ended during the call, the new row is
+  retired at once. When another request of the same turn kept a token first,
+  the later token is retired, and the route answers the earlier one. Reason:
+  no working token without a row.
+- A loop of the API revokes each open scoped token that is retired, or whose
+  turn has a revocation, an end or a passed expiry. It runs every 5 seconds,
+  takes up to 20 rows with a claim of 1 minute, and calls GitHub outside the
+  transaction. GitHub's 204 or 404 closes the row. Each other answer is
+  retried after 5 seconds, then after twice the last delay, up to 5 minutes,
+  with a warning. At the token's expiry, or 8 hours after its creation when
+  GitHub gave no expiry, the loop closes the row and logs an error with a
+  fixed text. Reason: the rule of Milestone 45, and GitHub's user tokens live
+  8 hours.
+- No page gets a status line for Milestone 45. This change builds the
+  behaviour of 473 A and 474 C, and the spike TODO checks GitHub's answers
+  but states no behaviour. The status lines that link Milestone 11 stay.
 
 **Replaced design calls**
 
