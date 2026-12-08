@@ -22,6 +22,14 @@ fn host_origin_requires_one_serialized_url_origin() {
             Ok(expected),
             "{value}"
         );
+        assert_eq!(
+            expected
+                .parse::<HostOrigin>()
+                .as_ref()
+                .map(HostOrigin::as_str),
+            Ok(expected),
+            "round trip of {value}"
+        );
     }
     for invalid in [
         "",

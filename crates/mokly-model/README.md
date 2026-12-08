@@ -154,9 +154,9 @@ as the same value.
 
 `host_origin::HostOrigin` holds one valid host origin, under the rules of
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
-Its `FromStr` parser is its only constructor. `mokly-server` and `mokly-link`
-both call it, so Serve and the link check of the exchange answer admit the
-same values. The parser refuses a value with one of three `HostOriginError`
+Its `FromStr` parser is its only constructor. Serve's `--host-origin` option
+and the link check of the exchange answer both parse with it, so they admit
+the same values. The parser refuses a value with one of three `HostOriginError`
 variants:
 
 - `Invalid`: the value is not `{scheme}://{host}[:{port}]` with a host, or it
