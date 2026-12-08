@@ -258,8 +258,9 @@ flag.
 Start from branches of the project's linked repository: the default branch
 first, then the observed branches that GitHub did not delete, newest change
 first, with an optional case-insensitive `search`.
-Every start checks member access, the editing role, the workspace plan and a
-connected GitHub account. The shared 16 KiB body limit is the only message
+Every start checks member access, the editing role, the workspace plan, a
+connected GitHub account, Mokly's access to the project's repository and the
+sandbox minutes. The shared 16 KiB body limit is the only message
 size limit, and blank messages are refused.
 The [session routes](../../docs/protocol/cloud/agent-sessions-routes.md)
 define access and start rules, and the

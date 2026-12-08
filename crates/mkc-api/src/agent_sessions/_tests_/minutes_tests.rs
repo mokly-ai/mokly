@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use super::seed::WORKSPACE;
+use super::seed::{WORKSPACE, disconnect_installation};
 use super::support::{Fixture, NOW, PROJECT, Reader, branch, branches, get, one, post};
 
 #[tokio::test]
@@ -56,6 +56,16 @@ async fn spent_free_minutes_refuse_starts_and_messages_with_structured_data() {
         .await;
     assert_eq!(unchanged["lastSequence"], 1);
 
+    fixture
+        .store
+        .transaction(&mut Callback(&mut disconnect_installation))
+        .unwrap();
+    for (path, body) in &starts {
+        let error = fixture
+            .response(post(Reader::Owner, path, body.clone()), 403)
+            .await;
+        assert_eq!(error["error"]["reason"], "permission-denied");
+    }
     fixture
         .store
         .transaction(&mut Callback(&mut |queries| {

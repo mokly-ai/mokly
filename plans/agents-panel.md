@@ -86,9 +86,9 @@ missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
 Decision 502 is my design call of 2026-12-05 under decision 181 C, which Cal
 can reverse.
-Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04. Decision 1100
-of Milestone 8, decision 1200 of Milestone 32 and decision 1300 of
-Milestone 35 wait for Cal's answer.
+Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
+1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
+Decision 1100 of Milestone 8 waits for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -2909,9 +2909,13 @@ member's GitHub App user token with its refresh token and expiry.
   Reason: the app has no other read of this fact, and `buildsAvailable` also
   needs the build settings. One rule keeps the panel and builds in agreement.
   The options check of decision 1200 found this call.
-- Each start checks the rule after the caller's GitHub account. The sandbox
-  start of Milestone 9 takes the clone's installation from the rule.
-  Decision 1200 asks what a start answers when the rule fails.
+- Each start checks the rule after the caller's GitHub account and before
+  the pool. A project that fails the rule gets `permission-denied`, as
+  decision 1200 E says. The sandbox start of Milestone 9 takes the clone's
+  installation from the rule. Reason: like the GitHub account check, the rule
+  refuses a start that the panel never offers. So it answers before a refusal
+  that a member can act on. I changed this call on 2026-12-08, after
+  decision 1200 E.
 - In a deployment without the key that seals agent logins, the app shows
   neither the + nor the Agent tab. `GET /v1/configuration` reports such a deployment as
   `agentLogins: false`. Reason: no turn can run there. A sign-in there keeps
@@ -3279,8 +3283,8 @@ One sandbox for each agent branch (decision 180).
 - [ ] Use the repository access rule of Milestone 32 for the clone.
   - [ ] Take the clone's installation from the repository access rule of
         Milestone 32. Do the same for the new sandbox of a lost branch.
-  - [ ] Apply the answer to decision 1200 when the rule fails. It waits for
-        Cal's answer.
+  - [ ] When the rule fails at the clone, fail the start and name the cause
+        in the log (decision 1200 E).
 - [ ] Propose one decision for a deployment without the branch sandbox
       settings. The decision says what a start gets there. It also says
       whether the panel shows the + there. Builds answer
@@ -3832,13 +3836,13 @@ Conductive's `docs/protocol/github-tokens.md` says.
       GitHub account, or its login, and its GitHub no-reply address.
       Milestone 11 puts it in each turn command.
       Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
-- [ ] Check at each start that the project has a linked repository with an
+- [x] Check at each start that the project has a linked repository with an
       App installation. Decision 152 A asks for it.
   - [x] Propose the reason code as one decision: decision 1200, asked on
         2026-12-08. Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
-  - [ ] Add the check with the answer to decision 1200, in the code, the
-        reason catalogue and `agent-sessions-routes.md`. It waits for Cal's
-        answer.
+  - [x] Add the check of decision 1200 E. A project that fails the rule gets
+        `permission-denied`. `agent-sessions-routes.md` says so.
+        Branch: `calummoore/agents-panel-m32-github-access-in-57bn`.
 - [x] Tell the app whether Mokly can use a project's repository. Serve it as
       `repositoryConnected` of the project read. One repository access rule
       gives it, and builds share that rule. The app then hides the + and the

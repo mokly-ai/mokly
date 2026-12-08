@@ -14,6 +14,8 @@ use reqwest::Method;
 use serde_json::json;
 use uuid::Uuid;
 
+use crate::installed::seed_installed_repository;
+
 use super::agent_usage_support::{Ledger, model, time, verified_policy};
 use super::harness::Harness;
 use super::lifecycle_support::report_subscription;
@@ -145,6 +147,9 @@ fn team_starts_with_remaining_overage_room_after_its_minutes_are_spent() {
                 version: 1,
             })
             .unwrap();
+        let repository =
+            seed_installed_repository(queries, organization, "mokly-ai/mokly").unwrap();
+        queries.link_github_project(project, repository).unwrap();
         DatabaseEntitlements::default()
             .charge_sandbox_time(
                 queries,

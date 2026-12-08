@@ -19,11 +19,17 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
 - Both starts check, in this order: a signed-in reader, CSRF, the body, member
-  access, the role, the Free rule, the reader's GitHub account, and the
-  [pool](./agent-usage.md#the-minutes-refusal). A start needs an effective
-  project role of `admin` or `member`, so a reviewer gets `permission-denied`.
-  A private project on Free gets `plan-required`, as builds do. A reader with
-  no connected GitHub account gets `permission-denied`.
+  access, the role, the Free rule, the reader's GitHub account, the project's
+  repository, and the [pool](./agent-usage.md#the-minutes-refusal). A start
+  needs an effective project role of `admin` or `member`, so a reviewer gets
+  `permission-denied`. A private project on Free gets `plan-required`, as
+  builds do. A reader with no connected GitHub account gets
+  `permission-denied`. A project that fails the
+  [repository access rule](./github-app.md#repository-access) also gets
+  `permission-denied`.
+- Decision: such a project gets `permission-denied`, rather than
+  `builds-unavailable` or a reason of its own, because the panel never offers
+  that start (decision 152 A).
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
