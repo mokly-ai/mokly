@@ -1,0 +1,41 @@
+# A pull request row is never Current
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), found while a test for review finding 13 was written.
+- **Location:** `refOf` in `packages/app/src/viewer/resolution.ts:157`, `chromeSubject` in `packages/app/src/screens/viewer/subject.tsx:93-99`, `useReferenceRedirect` in `packages/app/src/screens/viewer/reference-redirect.ts:22`, the `publicationRef` that `ViewerScreen` passes to the panel host in `packages/app/src/screens/viewer/viewer-screen.tsx:267`, `packages/app/src/screens/viewer/panel-host.tsx:97` and `:110`, the list name of `HistoryPanel` at `packages/app/src/viewer/panels/history.tsx:146`, the test "a publication address names the pull request the publication carries" at `packages/app/src/_tests_/viewer/subject.test.ts:21`, and the seeds at `packages/app/src/_tests_/database-fixture.ts:206` and `packages/app/src/_tests_/viewer/switcher-listbox.spec.ts:18-32`.
+- **Reason:** The wrong reference comes from `refOf` on `origin/main`, which the switcher keys change did not touch.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Current row:** the switcher row of the reference that the reader is on. It says Current, takes the signal-soft fill and is no link.
+  - **Publication address:** a viewer address that names one publication and no branch or pull request. A GitHub check links to it, and each branch or pull request alias redirects to it.
+  - **Chrome:** the cloud's controls around the viewer's stage: the slots of the top bar and the panels and menus that they open.
+  - **Publication pill:** the top-bar control that names the reference and its state, and opens the switcher.
+- **Background:**
+  - The **Publication row** paragraph of `docs/protocol/cloud/folio-viewer.md` says that the row the reader is already on carries `Current` in the switcher.
+  - The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` names a pull request from the publication's own `pullRequest`, because a publication address names no reference.
+  - The chrome follows that rule. On a pull request's publication, the pill names the pull request and draws the pull request glyph.
+  - The page's reference comes from the address, else from `refOf(publication)`. `refOf` returns the branch for every publication with a branch, also for one that carries a `pullRequest`.
+  - `ViewerScreen` passes that reference to the panel host. The host gives it to the switcher as `current` and to History as `publicationRef`.
+  - `HistoryPanel` names its list "Publications of" the chrome's label. So on a pull request's publication, the list's name says the pull request while the list holds the head branch's publications.
+  - A pull request's own address, `/pull-requests/{number}`, resolves its newest publication. `useReferenceRedirect` then replaces it with the publication address, so it ends in the same state.
+  - The logic test "a publication address names the pull request the publication carries" asserts that `subject.ref` is the branch. Its comment says: "The reference is still the branch, which is what history and the poll ask."
+  - The latest-publication poll in `ViewerScreen` reads the address's reference and the publication's branch itself, not `refOf`.
+  - A build address already names its pull request as the reference, through `buildReference`.
+  - The test at `switcher-listbox.spec.ts:15-106` seeds pull request 613 on the branch `topic-2` with `fillPullRequest`, at `:18-32`, and publishes on it, but it opens the branch's publication.
+  - `ChromeSubject` names the pull request only through `label`, `author` and `pullRequestUrl`. `namedPullRequest`, which reads the publication's `pullRequest` and the address's own observation of it, is private at `subject.tsx:60-74`.
+  - `ViewerScreen` holds the publication at `viewer-screen.tsx:89-90`, so `publication.pullRequest.number` is in reach where it passes the reference to the panel host.
+- **Problem:** On a pull request's publication, the switcher marks the head branch row Current and leaves the pull request row a link. On 2026-12-04, two browser runs with their own seed, pull request 613 on the branch `topic-1`, opened its publication, by its publication address and by its pull request address. Both failed on the pull request row with `Expected substring: "Current"` and `Received string: "#613 Review the vieweroctocat · Published Dec 42988232"`.
+- **Screenshot:** In one of those runs, the switcher on the publication of pull request 613 marks the head branch row `topic-1` Current, and red boxes mark that row and its label.
+- **Impact if no action:** On every pull request check link, the switcher contradicts the chrome. The reader cannot open the head branch from the switcher, because its row is no link, and the keys start on the head branch row.
+- **Root question:** Which reference does the viewer treat as the reader's own when the address names a publication that a pull request produced?
+- **Options:**
+  - **A.** Give the switcher the reference that the chrome names: the publication's pull request when there is one, else the page's reference. Take the number from `publication.pullRequest.number` in `ViewerScreen`, or add it to `ChromeSubject` from `namedPullRequest`. History keeps the branch, so the switcher and History name different references on one page. Its regression test seeds a pull request with `fillPullRequest` and publishes on it with `publish(…, { pullRequest })` from `packages/app/src/_tests_/publish.ts`. It opens that publication and expects Current on the pull request row. Effort: Small.
+  - **B.** Make `refOf` return the pull request when the publication carries one. The switcher and History then follow the chrome, and History lists the pull request's publications, as on a build address. It changes History's list for a pull request's publication, which `origin/main` keeps on the branch on purpose, and the assertion of the logic test above. Effort: Small.
+- **Left out:** Keeping the reference in the publication address, for example as a query key. It changes the address format that `docs/protocol/cloud/product-navigation.md` defines. A check link already posted on GitHub names only the publication, so A or B is still needed for it. So only two approaches are real.
+- **Wider fix:** B. One rule then gives every part of the viewer the same reference for a publication. It changes History's tested list on `origin/main`, so it needs the user's approval. The branch that applies A records B as its own Needs decision item, as the `plans` skill asks for a blocked wider fix.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/switcher-offers-setup-on-private-free.md`: a weak link. Its option A changes `setUpPublishing` at `panel-host.tsx:99`, and A here changes `current` at line 97, two props of the same `<SwitcherPanel>` at `panel-host.tsx:93-100`. It touches the same code, and its fix does not depend on this item.
+- **Recommendation:** A. It fixes the switcher and changes no tested behaviour. B best protects the codebase, and it needs the user's approval, because it changes History's list.
+- **Action:** fix after merge, apply A, because the switcher keys change touched neither `refOf` nor the panel host, and A changes no tested behaviour.

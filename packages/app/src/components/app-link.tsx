@@ -15,6 +15,7 @@ export function AppLink({
   label,
   linkRef,
   onPress,
+  option,
 }: {
   href: string;
   className?: string;
@@ -24,6 +25,11 @@ export function AppLink({
   linkRef?: RefObject<HTMLAnchorElement | null>;
   /** Takes the destination's place, for a link a guard has to answer first. */
   onPress?: () => void;
+  /**
+   * The option of a listbox that the link is, with the option's id and
+   * whether it is selected. The link keeps its address and its presses.
+   */
+  option?: { id: string; selected: boolean };
 }) {
   const router = useRouter();
   const press = useCallback(
@@ -54,6 +60,9 @@ export function AppLink({
       className={className}
       aria-current={current ? "page" : undefined}
       aria-label={label}
+      role={option && "option"}
+      id={option?.id}
+      aria-selected={option?.selected}
       onClick={press}
     >
       {children}
