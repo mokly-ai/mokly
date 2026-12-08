@@ -1,6 +1,6 @@
 # Live presence and cursors
 
-Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The pull request waits until the element inspection work merges into `main`, as Cal decided on 2026-12-08. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
 redesign of the site draws avatars in the viewer bar, live cursors with name
@@ -41,6 +41,21 @@ follow-up item [agent-session-runtime](./follow-ups/agent-session-runtime.md).
     stay unmodified.
 - **Split, 2026-11-24, Cal.** The shared foundation merges into `main` first.
   This plan builds on it.
+- **Order with the element inspection work, 2026-12-08, Cal: element
+  inspection merges first.** The element inspection work, on the branch
+  `calummoore/json-data-views-mm0d`, also defines frame wire version 6. It
+  merges into `main` first. This branch then adds `canvas-pointer` to that
+  version 6, or to version 7 if a release ships that version 6 first. This
+  replaces the version rule of the call of 2026-12-04, "`canvas-pointer`
+  starts frame wire version 6". Reason: the adapting work stays on the
+  smaller change, in the workspace that owns it. Alternatives:
+  - Presence first: the element inspection work then moves its messages
+    onto the version 6 that presence ships. Left out: the merge, which
+    conflicts in 71 files, lands on the larger branch, in a workspace that
+    this plan does not manage.
+  - One combined version 6: this branch merges into the element inspection
+    branch, and both ship in one version. Left out: it puts this work into a
+    workspace that this plan does not manage.
 - This plan replaces the follow-up item `viewer-live-presence`, which asked
   how the viewer learns who else looks at a project. Cal's answer is the
   real-time channel of that item's option B, built in Rust and Postgres.
@@ -442,6 +457,25 @@ Depends on: every other milestone
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+
+## Milestone 9: Frame pointer input on the element inspection wire
+
+Depends on: 3, and the merge of the element inspection work into `main`
+
+The decision of 2026-12-08 merges the element inspection work first. Its
+frame wire version 6 replaces the version 6 of Milestone 3.
+
+- [ ] Merge `main` into this branch with the `git-merge` skill, after the
+      element inspection work merges.
+- [ ] Add `canvas-pointer` and its scroll report to the frame wire version
+      that the element inspection work ships: its version 6, or version 7
+      when a release ships that version 6 first. Keep the probe within its
+      budget, and keep the sessions of earlier versions.
+- [ ] Restate the frame canvas input page, the wire pages and the format
+      version rows for that version, and remove the status line of
+      `docs/protocol/mokly-frame-probe-wire-v6.md`.
+- [ ] Run the frame, viewer and app checks, the two-browser smoke test and
+      the complete gate again on the merged tree.
 
 ## Post-merge follow-up (non-blocking)
 

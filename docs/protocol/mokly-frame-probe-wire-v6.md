@@ -1,5 +1,7 @@
 # Frame Probe Wire Protocol v6
 
+Status: The element inspection work also defines a version 6 and merges into `main` first. [Milestone 9: Frame pointer input on the element inspection wire](../../plans/live-presence-cursors.md#milestone-9-frame-pointer-input-on-the-element-inspection-wire) adds `canvas-pointer` to that version, or to version 7 if a release ships that version 6 first.
+
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 Version 6 adds the pointer of the
