@@ -1,5 +1,7 @@
 # Mokly Connect
 
+Status: Connect lines still redact the code and the link token in Mokly's fixed copy too, so a short code can change Mokly's own words and markers. [Milestone 4](../../plans/terminal-message-parts.md#milestone-4-connect-lines) limits redaction to input, as [Secrets](#secrets) says.
+
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
@@ -183,9 +185,9 @@ register the server, or prepare the files or the output filter of the runner,
 as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
 stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
 In the other warnings, it is the error of the operating system, or a short
-fixed cause in the `MCP server` warning. The command redacts the code and the
-link token in each warning, and escapes control characters. Decision: each failure that the command recovers from
-prints its cause, because the host sees only a `stopped` line.
+fixed cause in the `MCP server` warning. The command redacts the input of each
+warning as [Secrets](#secrets) says, and escapes the control characters of that input.
+Decision: each failure that the command recovers from prints its cause, because the host sees only a `stopped` line.
 
 The command writes each stderr line of serve to its own stderr, redacted as
 [Secrets](#secrets) says. A serve line above 64 KiB is replaced by the

@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: Terminal lines still redact a token in Mokly's fixed copy too, so a short token can change Mokly's own words and markers. [Milestone 5](../../plans/terminal-message-parts.md#milestone-5-terminal-boundary) limits redaction to input, as [Token Exposure](#token-exposure) says.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -36,8 +38,8 @@ recommended for remote services. The
 [exchange contract](./mokly-upload-exchange.md#upload-exchange) defines the
 accepted URL, exact Plan target and receiver-supplied Blob and Complete URLs.
 
-Tokens use the bearer-token grammar `[A-Za-z0-9._~+/-]+=*`. Tokens never
-appear in CLI output, including errors and diagnostic stacks. Response bodies,
+Tokens use the bearer-token grammar `[A-Za-z0-9._~+/-]+=*`. Mokly redacts
+tokens in CLI output, errors and diagnostic stacks included. Response bodies,
 response headers and transport exception text are not printed. The exchange
 contract owns redirect, retry, timeout, expiry, accounting and cancellation
 behavior. `--upload-concurrency <n>` bounds parallel Blob requests to an
@@ -110,16 +112,27 @@ with `git-uncommitted` under the
 
 ## Token Exposure
 
-Mokly redacts the `--token` value and the `MOKLY_TOKEN` value in every
-terminal line, also when the value fails the token grammar. A value matches
-text that spells each of its bytes literally or as a `%HH` escape in either hex
-case. A `%` in the text matches a literal `%` in the value, and it also starts
-a `%HH` escape. When both readings match from one position, Mokly redacts the
-longer match.
+A terminal line holds Mokly's fixed copy, the numbers that Mokly formats, and
+input. Input is text from outside Mokly: an argument, an environment value, a
+configuration value, a path, a URL, a Git name, an answer of a receiver or a
+host, the output of a child process, or the text of a system error. Mokly
+redacts the `--token` value and the `MOKLY_TOKEN` value in input, also when the
+value fails the token grammar. Each match that overlaps input becomes
+`[redacted]`, also a match that starts in the fixed copy. Matches that overlap
+become one marker. Fixed copy and the numbers that Mokly formats print
+unchanged, also when they hold the value. No value changes a marker.
 
-Decision in force: a literal `%` matches, so Mokly also redacts a value that
-fails the grammar. Rejected: a rule that tokens cannot contain `%`, because
-Mokly redacts the value before it checks the grammar.
+Decision in force: Mokly redacts only input, so a short value such as `e` cannot
+change Mokly's words or a marker. Rejected: whole-line redaction, because a
+short value garbles Mokly's words; a minimum length, because a short value in
+input prints; whole-word matching, because a value in a URL or a path prints.
+
+A value matches text that spells each of its bytes literally or as a `%HH`
+escape in either hex case. A `%` in the text matches a literal `%` in the value,
+and it also starts a `%HH` escape. When both readings match from one position,
+Mokly redacts the longer match. Decision in force: a literal `%` matches, so
+Mokly also redacts a value that fails the grammar. Rejected: a rule that tokens
+cannot contain `%`, because Mokly redacts before it checks the grammar.
 
 Mokly passes no inherited `MOKLY_` variable to package managers, lifecycle
 scripts, sidecars, or PostCSS children. Code that these processes run therefore

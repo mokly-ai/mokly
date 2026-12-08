@@ -1,7 +1,7 @@
 # Short secrets garble fixed words of terminal lines
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Answered. On 2026-12-08 Cal answered with option F: one message type with fixed parts and input parts, for every terminal line of every command.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, item 544 of the final review of the Mokly connect plan, raised from the blocked wider fix F of finding 539, with new problems 1 and 2 of the check of that finding.
 - **Location:**
   - The output layer: `Style::error`, `Style::error_with_recovery`, `Style::error_lines`, `Style::error_text` with its flag `fixed_upload`, `Style::failure` and `warning_line` in `crates/mokly-cli/src/output.rs`.
@@ -63,4 +63,4 @@ The letters are those of the check of finding 539. Its option D is commit `98a1b
   - `plans/follow-ups/connect-agent-version-rule.md` and `plans/follow-ups/connect-codex-agent.md`: weak links. They change the `agent` status line of `connect/runner/channel.rs`.
   - `plans/follow-ups/publish-unreadable-folder-names-git.md`: a weak link. It changes the `Style::error` output of `publish`.
 - **Recommendation:** F. It prevents the class in every command, and it also fixes the marker problem, which E leaves.
-- **Action:** ask the user, because F changes the output of `build`, `publish` and `serve` that `origin/main` ships, and only the user approves that.
+- **Action:** the branch `calummoore/mokly-connect-544-f-terminal-message-npqp` applies F, by the plan `plans/terminal-message-parts.md`.
