@@ -59,5 +59,6 @@
   - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: the same files. Its option C moves the agent-runner pin, so under option D here it edits the source commit of agent-runner in the four notices files by hand.
   - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the same crates. Its option G removes `serde_yaml_ng` and `unsafe-libyaml` from the binary, so their notices go too.
   - Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A: change nothing; no policy and no check for unmaintained crates, and the Rust audit keeps printing their warnings. A weak link, the same crates of the binary. An unmaintained crate still enters with no record, and each crate that enters also needs its notice here.
+  - `plans/follow-ups/dependency-record-counts-miss-crate-growth.md`: a weak link, the same per-crate graph. That item asks how a dependency record counts the packages that each crate gains; its option E prints the gains of the build graph of each changed crate, such as `mokly-cli`, whose crates the notices here must follow.
 - **Recommendation:** G. It keeps the notices of every target complete as dependencies change, and no release can fail on it.
 - **Action:** ask the user, because option G adds a drift check to the repository suite, which is a new gate.

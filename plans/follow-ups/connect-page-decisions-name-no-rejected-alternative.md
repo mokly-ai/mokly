@@ -1,0 +1,57 @@
+# Seven connect decisions name no rejected alternative
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-472-475-c-and-476-g-opja`, round 1 of its review: a problem outside the scope of the change, which added the start rules of follow-up item 470 to the section "Secrets" of the same page and shortened other sections to make room.
+- **Location:** The seven decisions of `docs/protocol/mokly-connect.md`, at the branch head:
+  - `:41-42`, section "Usage": the endpoint is the exchange URL itself.
+  - `:48-49`, section "Secrets": the link token stays in memory only.
+  - `:100-101`, section "Checkout": the identity of the checkout includes the machine ID.
+  - `:117-118`, section "Serve": the CLI of the checkout serves when it can.
+  - `:190-191`, section "Output": each recovered failure prints its cause.
+  - `:204-205`, section "Ends": `SIGHUP` counts, and copies of a signal count once.
+  - `:209-210`, section "Ends": status 0 after an end from the host.
+- **Reason:** The fix is Medium on a page at its cap and does not serve the purpose of the branch that found it, which applies the answers of follow-up items, and the seven decisions named no alternative before that branch either, so its review listed the problem outside the scope.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Decision in force:** the text next to a requirement on a protocol page that gives the choice, the rejected alternative, and the reason.
+  - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host, starts `mokly serve`, and runs the agent runner.
+- **Background:**
+  - The shared `documentation` skill says: "A decision in force stands next to the requirement that it explains. Give the choice, the rejected alternative, and the reason, in one or two sentences. Its purpose is to stop an agent from proposing the rejected alternative again."
+  - `docs/protocol/mokly-connect.md` has 14 decisions. Seven name a rejected alternative in words, such as "A command of one hosted service was rejected" at `:11-12`, "A refusal to start was rejected" at `:65`, "unlike publish" at `:108`, and "not a failure" at `:104-105`. The seven decisions of **Location** give a choice and a reason, but no alternative.
+  - Each reason already argues against one alternative. These are the alternatives that the reasons imply:
+    - The endpoint: a base URL of the host with fixed paths of Mokly, against "so that each host chooses its own paths".
+    - Memory only: a token file in the state folder, against "the agent runs as the same user and can read every file of that user".
+    - The machine ID: an identity of the real path and the configuration path alone, against "two machines can hold one repository at the same path".
+    - The CLI of the checkout: serve always from the bundled CLI, against "to keep its pinned version".
+    - Recovered failures: a quiet retry, against "the host sees only a `stopped` line".
+    - `SIGHUP` and copies: a `SIGHUP` that does not stop the command, or a second signal that forces the stop at once, against "a closed terminal and the npm launcher send copies".
+    - Status 0: a failure status after an end from the host, against "so a supervisor must not restart it".
+  - The branch above reworded the decisions at `:117-118` and `:190-191`, and merged the paragraph of the state folder into the decision at `:97-101`, to make room for the start rules. It kept each choice and each reason, and none of the seven named an alternative at its base commit `205948b48` either.
+  - The decision on `SIGHUP` and copies rejects two alternatives. One sentence can name both, such as "A `SIGHUP` that does not stop the command, and a second signal that forces the stop at once, were rejected, because a closed terminal and the npm launcher send copies." That form meets the limit of one or two sentences, whatever shape `plans/follow-ups/decisions-with-several-rejected-alternatives.md` later chooses for three or more alternatives.
+  - The Mokly connect plan recorded these decisions with the same reasons and no alternatives. Its text at commit `74df4b87a`, before the plan was deleted, says for example: "The command exits with status 0 after an end from the host, so that a supervisor does not start it again."
+  - The page has 250 lines, the cap of the repository gate for a protocol page. So each added sentence needs other text of the page to move or to become shorter.
+- **Problem:** Seven of the 14 decisions on `docs/protocol/mokly-connect.md` give no rejected alternative, so the page does not meet the rule of the `documentation` skill for them.
+- **Impact if no action:** An agent can propose one of these alternatives again, such as a token file or a failure status after an end from the host, with no sentence on the page that stops it.
+- **Root question:** How does each decision of `docs/protocol/mokly-connect.md` name the alternative that it rejects, while the page stays within 250 lines?
+- **Options:**
+  - **A.** Add to each of the seven decisions the alternative that its reason implies, in the form "X was rejected, because …" that the page already uses, and reuse the existing reason. The decision on `SIGHUP` and copies names its two alternatives in one sentence, as the Background shows. Make room by shorter wording in the same section, so that the line pointers into later sections do not move. Cost: seven sentences on a page at its cap, and the line pointers that other items give into the changed sections. Effort: Medium.
+  - **B.** Do A, and make room by moving the section "Output", with its line and warning lists, to a new linked page, such as `docs/protocol/mokly-connect-output.md`. Cost: a new page, a new target for each link to `#output`: `docs/protocol/mokly-connect-agents.md:8` and `:60`, `docs/protocol/mokly-terminal-errors.md:6`, and `:91` and `:104` of the page itself, and new line pointers in each item that cites the section "Output". Effort: Medium.
+  - **C.** Remove the word "Decision:" from the seven sentences, so that each gives a requirement with its reason and no decision. Cost: the page then records no choice for these seven rules, against the purpose of the rule. Effort: Small.
+- **Left out:**
+  - Change nothing: the seven decisions keep no alternative, which fails the goal.
+  - An alternative that no reason implies: it would record a choice that nobody weighed.
+  - A list of the rejected alternatives in a section of its own: it breaks the rule that a decision stands next to its requirement.
+- **Wider fix:** None. The `documentation` skill already holds the rule, and the post-push review checks protocol pages against it.
+- **Previous examples:** Round 1 of the review of the branch above found the same gap in the new decision on the start rules of the section "Secrets", and the branch added "A filter or a check in `connect` or the npm launcher, in place of these rules, was rejected: the loader runs before both."
+- **Related:**
+  - `plans/follow-ups/decisions-with-several-rejected-alternatives.md`: the same rule of the same skill. That item asks how a decision gives several rejected alternatives. The decision on `SIGHUP` and copies here rejects two, and the one sentence that the Background gives for it fits each option there, so neither item waits for the other.
+  - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: a weak link, the same section of the same skill. That item asks whether a decision in force gives its date and its decider.
+  - `plans/follow-ups/connect-accept-warning-not-in-list.md`, `plans/follow-ups/connect-member-banner.md`, `plans/follow-ups/connect-agent-version-rule.md`, `plans/follow-ups/connect-codex-agent.md`, `plans/follow-ups/connect-refusal-names-no-wsl.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: the same page at its cap. Each adds text to `docs/protocol/mokly-connect.md`, so each change competes for the same lines. Option B here makes room for all of them.
+  - `plans/follow-ups/connect-a-machine.md`, `plans/follow-ups/connect-machine-states-in-panel.md`, `plans/follow-ups/connect-member-link.md`, `plans/follow-ups/connect-release-unpinned-in-session-template.md`, `plans/follow-ups/connect-restart-meets-a-pending-state-save.md` and `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: weak links, the same lines. Each cites `docs/protocol/mokly-connect.md` by line, so the change here moves the pointers of the sections that it edits.
+  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: the same lines. Its option A adds text to the section "Ends", where option A here edits the decisions at `:204-205` and `:209-210`, and its **Left out** relies on the decision that the CLI of the checkout serves when it can, at `:117-118`. The change that lands second adapts.
+  - `plans/follow-ups/connect-shared-machine-subscription.md` and `plans/follow-ups/connect-cannot-tell-member-machine.md`: the same page at its cap. Option B of the first and option A of the second each add an option of the command to the section "Usage", which competes for the lines that option A here needs.
+- **Recommendation:** A. It meets the rule with the reasons that the page already gives, and it keeps the line pointers into the other sections.
+- **Action:** fix after merge, apply A, because it changes no requirement and no decision: each new sentence names the alternative that the existing reason already argues against.

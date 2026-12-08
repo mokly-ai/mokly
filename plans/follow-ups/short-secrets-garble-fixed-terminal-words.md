@@ -62,5 +62,6 @@ The letters are those of the check of finding 539. Its option D is commit `98a1b
   - `plans/follow-ups/connect-member-banner.md`: the same code. Its task prints four fixed warning lines through the writers of `connect/lines.rs`, which E and F change.
   - `plans/follow-ups/connect-agent-version-rule.md` and `plans/follow-ups/connect-codex-agent.md`: weak links. They change the `agent` status line of `connect/runner/channel.rs`.
   - `plans/follow-ups/publish-unreadable-folder-names-git.md`: a weak link. It changes the `Style::error` output of `publish`.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md`, so it can move the line pointers here.
 - **Recommendation:** F. It prevents the class in every command, and it also fixes the marker problem, which E leaves.
 - **Action:** ask the user, because F changes the output of `build`, `publish` and `serve` that `origin/main` ships, and only the user approves that.

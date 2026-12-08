@@ -51,5 +51,6 @@
   - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template later, at the pin of agent-runner.
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. It names the same host, the template that passes the code in `MOKLY_CONNECT_CODE`, and asks whether other processes of the user can read that code.
   - `plans/follow-ups/connect-link-unproven-through-connect-service.md` and `plans/follow-ups/connect-deploy-checks-never-ran-on-main-preview.md`: the two other post-merge tasks of the same plan. They prove the cloud side of the link on main-preview, before production relies on it.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md`, so it can move the line pointers here.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L2586-L2604), [design call D5](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L1142-L1143) and [decision 180](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `74df4b87a`.

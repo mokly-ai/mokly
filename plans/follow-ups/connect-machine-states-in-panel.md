@@ -49,6 +49,7 @@
   - `plans/follow-ups/connect-member-link.md`: the states read the member's links that it adds, and the end of those links that it builds. The rule here waits for that end.
   - `plans/follow-ups/connect-agent-version-rule.md`: draw the warning of an unchecked agent version with these screens.
   - `plans/follow-ups/connect-account-session-cap.md`: its refusal names the open links that these screens list. Its options C and D add an end that the panel shows.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md`, so it can move the line pointers here. It edits the decisions of the section "Ends" at `:204-205` and `:209-210`, above the lines that this item cites.
 - **Recommendation:** A. It keeps each session on the machine and the files that the member chose, uses no sandbox minutes without an action of the member, and needs no new control. C gives the member both paths at the cost of one control.
 - **Action:** ask the user, because each option adds a behaviour of the panel that users see and that no requirement covers, and A and B trade a waiting session against sandbox minutes with no clear best.
 - **Task:**

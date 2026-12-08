@@ -68,6 +68,7 @@
   - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: a weak link, the same check. Its options D and E change when the link's own check in `crates/mkc-api/src/connect/link/check.rs` runs, and this item adds the role check to it.
   - `plans/follow-ups/connect-shared-machine-subscription.md`: a weak link, the same shared user account. Its members share one machine ID, so the replacement of the design call of 2026-12-07 here closes the link of one such member when another connects the same checkout.
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the same link token. Where Yama `ptrace_scope` is 0, or the kernel has no Yama, another process of the user can read that token in the memory of `connect`. On a member's machine, each program of the member runs as that user, and this item ties the token to the member.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md`, so it can move the line pointers here. One of the seven is the decision on the machine ID at `:100-101`, inside the lines that this item cites.
 - **Recommendation:** A. It builds the design that Cal approved with the plan on 2026-12-04, and the call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md` sets the start rules of the command.
 - **Action:** fix after merge, apply A, because it builds in one change with `plans/follow-ups/connect-a-machine.md`, which waits for the user.
 - **Task:**

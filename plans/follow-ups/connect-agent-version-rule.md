@@ -73,6 +73,7 @@
   - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the same pin. In v1 the session template of that item installs Claude Code at the exact pin, so the exact check of the runner holds in a branch sandbox.
   - `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: a weak link. The task here changes the `agent` status line of `crates/mokly-cli/src/connect/runner/channel.rs`, whose fixed words pass whole through the redactor, and options E and F there change how each status line passes through it.
   - `plans/follow-ups/connect-accept-warning-not-in-list.md`: the same page. Both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, which has 250 lines, its cap.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: the same page at its cap. That item adds the rejected alternative to seven decisions of `docs/protocol/mokly-connect.md`, so both changes compete for the same lines. Its option B moves the section "Output" to a page of its own, which makes room.
 - **Recommendation:** A. It is the choice that Cal recorded on 2026-12-03, and B rests only on a guess at the cut words.
 - **Action:** ask the user, because his answer of 2026-12-03 stops at "agent-runner should neg", and no option is clearly best until he gives the rest.
 

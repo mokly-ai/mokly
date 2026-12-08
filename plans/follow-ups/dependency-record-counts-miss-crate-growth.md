@@ -1,0 +1,49 @@
+# Dependency records miss the growth of one crate
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-connect-472-475-c-and-476-g-opja`, finding 4: the wider fix, which that branch could not apply.
+- **Location:**
+  - In the shared skills repository `Firna-AI/skills`, at commit `31c74da`: the label **Brings** of the record in `skills/dependencies/SKILL.md:144`, the section "3. What it brings into the build" at `:79-88`, and "What it adds" in `skills/dependencies/references/ecosystems.md:10-11`.
+  - In this repository: the dependency `mokly-model = { workspace = true }` at `crates/mkc-config/Cargo.toml:14`, which commit `22ed48dcb` added.
+- **Reason:** The recommended option changes a rule in force of a shared skill, and no recorded decision of the user covers that change.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **`dependencies` skill:** the shared skill that an agent reads before it adds, replaces, or removes a dependency. It asks for a record of each new dependency in the plan or in the pull request description.
+  - **Brings:** the label of that record for "the number of new transitive packages, and each native library with how it links".
+  - **Build graph of a crate:** the packages that a crate needs to build and run, without its development dependencies: `cargo tree -p {crate} -e normal,build`. The normal graph, `-e normal`, also leaves out the build dependencies, such as `version_check`.
+  - **Image build set:** the packages that the container image builds of Mokly Cloud compile. `infra/docker/mkc-api.Dockerfile:11` and `infra/docker/mkc-catalogue-server.Dockerfile:25` both run `cargo build --locked --release -p mkc-api -p mkc-catalogue-server`.
+- **Background:**
+  - "What it adds" in `references/ecosystems.md` of the skill says: "compare `cargo tree --prefix none | sort -u` before and after the change, or count the new `[[package]]` entries in `Cargo.lock`."
+  - On 2026-12-08 Cal chose option D of the follow-up item on cloud origin checks: the cloud crate `mkc-config` checks each origin with the shared host origin rule of `mokly-model`. Commit `22ed48dcb` added `mokly-model` as a dependency of `mkc-config`, for `mokly_model::host_origin::HostOrigin` in `crates/mkc-config/src/settings.rs`.
+  - The first record of that dependency said that it brings nothing new. The counts below compare the parent of `22ed48dcb` ("before") with `22ed48dcb` ("after"). Each count removes the ` (*)` marks of `cargo tree --prefix none` and sorts the lines unique:
+    - `cargo tree -p mkc-config -e normal,build`: from 103 to 165 packages, 62 more, with `mokly-model` and the build dependency `version_check` 0.9.5. With `-e normal`: from 102 to 163.
+    - `cargo tree -p mkc-catalogue-server -e normal,build`: from 263 to 310 packages, 47 more. With `-e normal`: from 254 to 300.
+    - `Cargo.lock` holds 708 `[[package]]` entries before and after.
+    - `cargo tree` over the workspace: 588 packages before and after. The literal command of the skill, without the removal of the ` (*)` marks, gives 801 lines before and after.
+    - `cargo tree -p mkc-catalogue-server`, with its development dependencies: 376 packages before and after.
+    - The image build set, `cargo tree -p mkc-api -p mkc-catalogue-server -e normal,build`: 372 packages before and after, and 362 with `-e normal`. Both images build `mkc-api`, which already reached `mokly-model` through `mokly-link`.
+  - So the two counts that the skill names show no new package for such a change. `cargo tree --prune mokly-model` undercounts too, because it keeps the features that the pruned crate turns on: the review first counted 58 new packages for `mkc-config` with it.
+  - The direct fix is the corrected record of `mokly-model` in the pull request of that branch, with the counts above.
+- **Problem:** The counts that the skill names measure the workspace, not the crate that gains the dependency. For a dependency that the workspace already holds, they show no new package, while the build graph of `mkc-config` grows by 62 packages.
+- **Impact if no action:** A record can say that a dependency brings nothing while one crate and its binaries compile dozens of new packages. A reviewer then cannot weigh the cost, and a smaller choice, such as a copy of one function, loses for a wrong reason.
+- **Root question:** How does a dependency record give the true number of packages that each crate and each shipped build gains?
+- **Options:** The letters D and E come from the check of the review finding. Its options A, B, and C are under **Left out**.
+  - **D.** Change "What it adds" in `references/ecosystems.md` of the shared skill. Run `cargo tree -p {crate} -e normal,build --prefix none` before and after the change, remove the ` (*)` marks, and sort the lines unique. Do this for the crate that gains the dependency and for each build command that ships it, with all of its `-p` crates. Say that the workspace count, the new `Cargo.lock` entries, and `--prune` undercount. Cost: the agent still picks the crates and the builds by hand, and can miss one. Effort: Small.
+  - **E.** Add a script to the shared skill that prints the packages that the build graph, `-e normal,build`, of each changed crate gains and loses against the merge base. It reads the base from a scratch copy of the base tree, so the work tree stays as it is. `cargo tree` prints each workspace crate with its absolute path, so the script removes the path before it compares, or each workspace crate shows as added and removed. Point "What it adds" and the label **Brings** to it. Cost: a script to keep in the shared skills, and a scratch copy for each run. Effort: Medium.
+- **Left out:**
+  - Change nothing: it fails the goal, because each record keeps the workspace count, and a review must measure each crate again.
+  - A count of the new `Cargo.lock` entries or a workspace-wide `cargo tree` only: both show no new package for this case.
+  - `cargo tree --prune`: it keeps the features that the pruned crate turns on, so it undercounts.
+  - The normal graph only, `-e normal`: it leaves out the build dependencies that a build compiles, such as `version_check`.
+  - Option A of the review finding, a corrected record: the branch applies it as the direct fix. It corrects one record, not the rule.
+  - Option B of the review finding, a small crate for `HostOrigin` that `mokly-model` re-exports, and option C, the heavy modules of `mokly-model` behind a default feature: each makes this one dependency smaller, which answers another question than how a record counts.
+- **Wider fix:** E. A script measures each changed crate against the base, so no record depends on the choice of a count.
+- **Previous examples:** None found. `plans/follow-ups/native-binary-notices-hand-kept.md` already uses the per-crate form `cargo tree -p mokly-cli -e normal` for the native code of the binary.
+- **Related:**
+  - `plans/follow-ups/dependency-and-rust-updates.md`: a weak link. When its updates add a crate, its record needs the count that this item decides.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link, the same per-crate graph. Its notices follow the normal graph of `mokly-cli`, which E can print.
+- **Recommendation:** E. It gives each record the true growth of each changed crate without a choice by the agent, and D alone still depends on that choice.
+- **Action:** ask the user, because E changes a rule in force of a shared skill, and no recorded decision of the user covers that change.

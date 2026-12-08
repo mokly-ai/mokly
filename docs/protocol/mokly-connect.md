@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: No program that starts `connect` applies the start rules of [Secrets](#secrets) yet. [Milestone 9: Session sandbox](https://github.com/mokly-ai/mokly/blob/65d9c243ed79aae1afa642a27a6eb5af7fea8245/plans/agents-panel.md?plain=1#L3530) of the agents panel plan applies them in the branch sandbox template. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to the command of members.
+Status: No program that starts `connect` applies the start rules of [Secrets](#secrets) yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) applies them in the branch sandbox template. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to the command of members.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
@@ -56,24 +56,24 @@ command line. Serve and the agent processes do not get `MOKLY_CONNECT_CODE` or
 `DYLD_VERSIONED_LIBRARY_PATH`, `DYLD_VERSIONED_FRAMEWORK_PATH` and
 `DYLD_INSERT_LIBRARIES`, in their order, joined with `:`. Entries split at `:`,
 in `LD_LIBRARY_PATH` also at `;`, and in `LD_PRELOAD` also at spaces. A variable
-with no absolute entry is not set. A child process gets `PYTHONUSERBASE` only
-when it is absolute, and `BASH_ENV` only when it is absolute and holds no `$`
-and no backquote, because Bash expands the value before it reads the file. This
-rule changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and
-`PERL5LIB`. Decision: absolute entries only, because a relative or empty entry
-resolves in the work tree. The rule is no boundary for the credentials of a
-turn, because serve and the agent processes run code of the checkout by design.
-A refusal to start was rejected, because it adds a failure.
+with no absolute entry is not set. A child gets `PYTHONUSERBASE` only when it is
+absolute, and `BASH_ENV` only when it is absolute and holds no `$` and no
+backquote, because Bash expands the value before it reads the file. This rule
+changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and `PERL5LIB`.
+Decision: absolute entries only, because a relative or empty entry resolves in
+the work tree. The rule does not guard turn credentials: serve and the agents
+run checkout code by design. A refusal to start was rejected: it adds a failure.
 
-The program that starts `connect` starts it from a folder outside the work
-tree, with an absolute `--config`. It passes only absolute entries in `PATH`
-and in each path variable whose name starts with `LD_` or `DYLD_`, and no entry
-inside the work tree. When it also clones the checkout, as a branch sandbox
-does, it starts `connect` right after the clone, before the install or any
-other code of the branch runs. Decision: these start rules, because the loader,
-`env` and `npx` use these variables and the start folder before `connect` runs,
-so a library, a `node` or a CLI in the work tree could take the code and the
-link token, and the install can change files outside the work tree.
+The program that starts `connect` starts it from a folder outside the work tree,
+with an absolute `--config`. It passes only absolute entries in `PATH` and in
+each path variable whose name starts with `LD_` or `DYLD_`, none inside the work
+tree. When it also clones the checkout, as a branch sandbox does, it starts
+`connect` right after the clone, before the install or any other branch code
+runs. Decision: these start rules, because the loader, `env` and `npx` use these
+variables and the start folder before `connect` runs, so a work-tree library,
+`node` or CLI could take the code and the link token, and the install can change
+files outside the work tree. A filter or a check in `connect` or the npm
+launcher, in place of these rules, was rejected: the loader runs before both.
 
 ## Checkout
 
