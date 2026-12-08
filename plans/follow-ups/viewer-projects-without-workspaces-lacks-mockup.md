@@ -25,7 +25,6 @@
 - **Left out:** Keep the allowance without a drawing. The suite rule keeps an allowance only while an item removes it.
 - **Wider fix:** None. The parity suite already finds this class.
 - **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md` and `plans/follow-ups/switcher-failed-attempt-over-ready-lacks-mockup.md`.
-- **Related:** `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds allowances in the same `docs/mockups/src/_tests_/app-parity-allowances.ts`, so its work and this item's work edit one file.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
 - **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
 

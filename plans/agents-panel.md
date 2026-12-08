@@ -2050,6 +2050,24 @@ Cal can reverse each one.
   owner's notice only. Reason: the Free and the member forms use the same
   notice part, and `credits/spent` and `credits/team-spent/reader` draw their
   words.
+- Billing's Resets fact reads the UTC day on Free, the first of the month
+  wherever the reader is, and the reader's own day on Team, as Renews does.
+  Reason: a Free pool resets at midnight UTC on the first, as `billing.md`
+  says, and a Team pool when its billing period renews.
+- The pane formats the minute price from the whole millicents with at least
+  three decimals, "$0.003", and a read with no price leaves the helper "US
+  dollars a month.". A Team fact whose amount the read does not carry is left
+  out. Reason: the pane never states a price or an amount of its own.
+- The Overage fact reads "{spent} of your {limit} limit" when the limit is
+  above zero and the overage reaches it, and "{spent} until {date}" otherwise.
+  Reason: at a zero limit the words of a reached limit would name a limit that
+  the owner never set.
+- Save limit sends only a whole number of US dollars in the write's range that
+  differs from the saved limit, and the field owns a `validation-failed`
+  refusal, as the other settings forms do. A value that the app's resource
+  hook stores with `set` now ends each read in flight, so the saved pool stays
+  on screen. Reason: option B of `plans/follow-ups/resource-set-loses-to-older-read.md`,
+  which this branch fixes and deletes.
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
@@ -2944,6 +2962,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43
       project read and from the `agent-minutes-spent` refusal, in the Agent
       tab, a draft tab and the New branch dialog, as Milestone 43 draws them
       (decisions 500 E and 501 E).
+- [ ] Open Billing at the agent pool from an owner's **Open billing**, as
+      decision 61 B and `agent-usage.md` say: give the pool section of the
+      Billing pane an address that the settings dialog opens at. Milestone 20
+      found that the pane has no such address yet.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
@@ -3071,14 +3093,18 @@ Tags: ui
 
 Depends on: 1, 19, 44
 
-- [ ] Add the pool, the overage and its limit to the Billing pane. Branch:
+- [x] Add the pool, the overage and its limit to the Billing pane. Branch:
       `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
-- [ ] Once the app's Billing pane draws the pool, remove the agent pool's
+- [x] Once the app's Billing pane draws the pool, remove the agent pool's
       allowances from `docs/mockups/src/_tests_/app-parity-allowances.ts`:
       "Save limit" on eight Billing drawings, and "Saving…" and "Saving the
       overage limit" on `product/settings/billing/limit-saving`. Delete
       `plans/follow-ups/agent-pool-drawn-before-the-app.md`. Branch:
       `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+
+The report is in `.context/agents-panel/m43-m20/reports/m20.md`, and the
+browser check against `npm run dev:cloud` is under
+`.context/agents-panel/m43-m20/m20-shots/`.
 
 ## Milestone 44: The overage minute price in the billing read
 

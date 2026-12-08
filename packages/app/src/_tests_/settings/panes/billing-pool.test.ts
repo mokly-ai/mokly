@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Billing } from "../../../api/types";
+import { emptyAgentPool } from "../../agent-pool-fixture";
+
+import { fact, pane, team } from "./billing-render";
+
+/**
+ * The agent pool of the Billing pane, as `billing.md` gives its copy: the
+ * pool's facts under the plan, the overage, and the limit that an owner sets
+ * and an admin reads. A Team line names the period by the day the billing
+ * period renews, as `agent-usage.md` asks.
+ *
+ * The time zone is west of UTC, so a day drawn from a UTC midnight in the
+ * reader's own zone would name the day before.
+ */
+process.env.TZ = "America/New_York";
+
+/** A Team period part way through its pool, with a $50 limit. */
+function teamPool(
+  over: Partial<Billing["agentPool"]> = {},
+): Billing["agentPool"] {
+  return {
+    ...emptyAgentPool("team", 3),
+    minutesIncluded: 3600,
+    minutesUsed: 1140,
+    creditsIncludedCents: 2400,
+    creditsUsedCents: 1460,
+    creditsLeftCents: 940,
+    overageLimitCents: 5000,
+    ...over,
+  };
+}
+
+/** A Free workspace that used part of its minutes this calendar month. */
+const free: Billing = {
+  plan: "free",
+  seats: [
+    { kind: "editor", inUse: 1, unitAmountCents: 2000 },
+    { kind: "collaborator", inUse: 0, unitAmountCents: 500 },
+  ],
+  subscription: null,
+  agentPool: { ...emptyAgentPool("free", 1), minutesUsed: 180 },
+  manageable: true,
+  checkoutAvailable: true,
+};
+
+/** The limit field's input, as the markup draws it. */
+function limitField(html: string): string | undefined {
+  return html
+    .match(/<input\b[^>]*>/g)
+    ?.find((tag) => tag.includes('data-testid="field-overage-limit"'));
+}
+
+test("an owner on Team reads the pool under the plan and sets the limit", async () => {
+  const { html, testIDs } = await pane(team({ agentPool: teamPool() }));
+  assert.ok(html.includes(fact("Session minutes", "1,140 of 3,600 used")));
+  assert.ok(html.includes(fact("Mokly credits", "$14.60 of $24 used")));
+  assert.ok(html.includes(fact("Overage", "$0 until 15 Oct")));
+  assert.ok(html.includes(fact("Resets", "15 Oct")));
+  // The pool stands under the plan's facts.
+  assert.ok(html.indexOf("Monthly total") < html.indexOf("Session minutes"));
+  assert.match(limitField(html) ?? "", /value="50"/);
+  assert.ok(
+    html.includes(
+      "US dollars a month. Overage costs $0.003 a minute and the list price of credits.",
+    ),
+  );
+  assert.ok(!html.includes(fact("Overage limit", "$50 a month")));
+  assert.deepEqual(testIDs, ["manage-billing", "save-limit"]);
+});
+
+test("the overage fact names the limit once the overage reaches it", async () => {
+  const under = await pane(
+    team({ agentPool: teamPool({ overageSpentCents: 1240 }) }),
+  );
+  assert.ok(under.html.includes(fact("Overage", "$12.40 until 15 Oct")));
+
+  const reached = await pane(
+    team({ agentPool: teamPool({ overageSpentCents: 5000 }) }),
+  );
+  assert.ok(reached.html.includes(fact("Overage", "$50 of your $50 limit")));
+
+  // A limit of zero is no limit the overage reached: nothing was chosen.
+  const unset = await pane(
+    team({ agentPool: teamPool({ overageLimitCents: 0 }) }),
+  );
+  assert.ok(unset.html.includes(fact("Overage", "$0 until 15 Oct")));
+});
+
+test("an admin reads the limit as a fact, with no field and no control", async () => {
+  const { html, testIDs } = await pane(
+    team({ manageable: false, agentPool: teamPool() }),
+  );
+  assert.ok(html.includes(fact("Session minutes", "1,140 of 3,600 used")));
+  assert.ok(html.includes(fact("Overage limit", "$50 a month")));
+  assert.equal(limitField(html), undefined);
+  assert.deepEqual(testIDs, []);
+});
+
+test("Free reads its minutes and the first of next month, and no limit", async () => {
+  const { html, testIDs } = await pane(free);
+  assert.ok(html.includes(fact("Session minutes", "180 of 300 used")));
+  // The Free pool resets at midnight UTC on the first of the month.
+  assert.ok(html.includes(fact("Resets", "1 Nov")));
+  assert.ok(!html.includes("Mokly credits"));
+  assert.ok(!html.includes("Overage"));
+  assert.equal(limitField(html), undefined);
+  // The pool stands between the headline and the Team section.
+  const headline = html.indexOf("Free for open-source catalogues");
+  const pool = html.indexOf("Session minutes");
+  const team = html.indexOf(fact("Editor", "$20 a month"));
+  assert.ok(headline < pool && pool < team);
+  assert.deepEqual(testIDs, ["upgrade-to-team"]);
+});

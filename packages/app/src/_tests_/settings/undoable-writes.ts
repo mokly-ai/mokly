@@ -4,7 +4,8 @@ import { previewSignInEmail } from "../api-server";
 import { open } from "../harness";
 
 import type { Subject } from "./subject";
-import { choose, fill, pane, press, restore } from "./write-steps";
+import { choiceWrites } from "./undoable-choices";
+import { fill, pane, restore } from "./write-steps";
 
 /**
  * Every write whose input the reader can undo.
@@ -66,7 +67,7 @@ export type UndoableWrite = WriteUnderTest &
 /** What a field a form owns says, unless that form declares its own sentence. */
 export const sharedFieldCopy = "Check the values and try again.";
 
-export const writes: readonly UndoableWrite[] = [
+const forms: readonly UndoableWrite[] = [
   {
     where: "account/save-account",
     control: "save-account",
@@ -146,6 +147,20 @@ export const writes: readonly UndoableWrite[] = [
     settles: "resting",
     give: fill("Subscription token", "undone-subscription-token"),
     undo: fill("Subscription token", ""),
+  },
+  {
+    // The overage limit of a Team workspace, which only its owner sets. The
+    // subject's workspace is on Team, and its limit is still the saved zero.
+    where: "billing/save-limit",
+    control: "save-limit",
+    visit: pane("billing"),
+    owns: sharedFieldCopy,
+    resting: "Save limit",
+    url: "**/v1/workspaces/*/billing/agent-overage-limit",
+    method: "PUT",
+    settles: "resting",
+    give: fill("Overage limit", "25"),
+    undo: fill("Overage limit", "0"),
   },
   {
     where: "danger/delete-project",
@@ -228,67 +243,10 @@ export const writes: readonly UndoableWrite[] = [
     give: fill("Workspace name", "Undone Org"),
     undo: fill("Workspace name", ""),
   },
-  {
-    where: "members/save-role",
-    control: "save-role",
-    visit: pane("members"),
-    resting: "Save role",
-    url: "**/v1/workspaces/*/members/*",
-    method: "PATCH",
-    settles: "resting",
-    give: async (page, subject) => {
-      await page
-        .locator(".fo-member-row")
-        .filter({ hasText: subject.colleague })
-        .getByRole("button", { name: "Manage" })
-        .click();
-      await page
-        .getByRole("region", { name: /^Manage / })
-        .getByRole("radio", { name: "Admin" })
-        .click();
-    },
-    undo: async (page) => {
-      await page
-        .getByRole("region", { name: /^Manage / })
-        .getByRole("radio", { name: "Reviewer" })
-        .click();
-    },
-  },
-  {
-    where: "project/confirm-visibility",
-    control: "confirm-visibility",
-    visit: pane("project"),
-    url: "**/v1/projects/*",
-    method: "PATCH",
-    settles: "closed",
-    give: press("Make public"),
-    undo: press("Keep private"),
-  },
-  {
-    where: "tokens/confirm-revoke",
-    control: "confirm-revoke",
-    visit: pane("tokens"),
-    url: "**/v1/projects/*/tokens/*",
-    method: "DELETE",
-    settles: "closed",
-    give: choose(/^Actions for /, "Revoke"),
-    undo: press("Keep token"),
-  },
-  {
-    where: "members/confirm-remove-member",
-    control: "confirm-remove-member",
-    visit: pane("members"),
-    url: "**/v1/workspaces/*/members/*",
-    method: "DELETE",
-    settles: "closed",
-    give: async (page, subject) => {
-      await page
-        .locator(".fo-member-row")
-        .filter({ hasText: subject.colleague })
-        .getByRole("button", { name: "Manage" })
-        .click();
-      await page.getByTestId("remove-member").click();
-    },
-    undo: press("Keep access"),
-  },
 ];
+
+/**
+ * The forms first, then the writes made from a choice or a confirmation, in
+ * the order each walk visits them.
+ */
+export const writes: readonly UndoableWrite[] = [...forms, ...choiceWrites];

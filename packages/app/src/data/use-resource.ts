@@ -60,7 +60,9 @@ export function isRefreshing<T>(resource: Resource<T> | undefined): boolean {
  * Load one thing for a screen, keeping its loading, ready and typed error
  * states separate so every surface can render the state it is actually in.
  * A refresh of the same key keeps the ready value and marks it refreshing;
- * a refresh that fails is an error, as a failed first read is.
+ * a refresh that fails is an error, as a failed first read is. A value that
+ * the screen stores with `set` ends every read already in flight, so an older
+ * answer never replaces it.
  */
 export function useResource<T>(
   load: () => Promise<T>,
@@ -92,6 +94,10 @@ export function useResource<T>(
   // only a read of the same key may keep that value.
   const readFor = useRef<string | undefined>(undefined);
   const latestKey = useRef(key);
+  // How many values the screen has stored. A value the screen stores, such as
+  // a write's answer, is newer than every read already in flight, so a read
+  // that started before it may not replace it.
+  const stored = useRef(0);
   useEffect(() => {
     latest.current = load;
     latestScopes.current = scopes;
@@ -113,6 +119,8 @@ export function useResource<T>(
     )
       return;
     let live = true;
+    const storedBefore = stored.current;
+    const mayAnswer = () => live && stored.current === storedBefore;
     completed.current = undefined;
     const sameKey = readFor.current === key;
     setHeld((current) => ({
@@ -122,7 +130,7 @@ export function useResource<T>(
     latest
       .current()
       .then((value) => {
-        if (!live) return;
+        if (!mayAnswer()) return;
         const configured = latestScopes.current;
         activeScopes.current =
           typeof configured === "function" ? configured(value) : configured;
@@ -131,7 +139,7 @@ export function useResource<T>(
         setHeld({ key, state: { status: "ready", value } });
       })
       .catch((caught: unknown) => {
-        if (!live) return;
+        if (!mayAnswer()) return;
         completed.current = { key, attempt, invalidation };
         setHeld({
           key,
@@ -148,6 +156,7 @@ export function useResource<T>(
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const set = useCallback((value: T) => {
+    stored.current += 1;
     const configured = latestScopes.current;
     activeScopes.current =
       typeof configured === "function" ? configured(value) : configured;

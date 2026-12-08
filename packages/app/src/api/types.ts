@@ -12,6 +12,8 @@ export type Workspace = Schemas["Workspace"];
 export type Plan = Schemas["Plan"];
 /** One workspace's plan, seat usage and subscription facts. */
 export type Billing = Schemas["Billing"];
+/** The agent pool of the current period, its overage and the owner's limit. */
+export type AgentPool = Schemas["AgentPool"];
 /** One seat kind's count in use and its verified monthly unit amount. */
 export type SeatUsage = Schemas["SeatUsage"];
 /** The kind of seat a role occupies. */

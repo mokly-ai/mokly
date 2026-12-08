@@ -230,11 +230,9 @@ directory, never in the repository, and deleting that cache is safe.
 - The agents panel and the New branch dialog are drawn ahead of the
   application. Their parity owners name the application files that will draw
   them, so the label comparison skips them until those files exist. New
-  branch's + in the viewer's bars and the agent pool in Billing are
-  drawn ahead too, in drawings that the application already answers for. New
-  branch's + is an icon-only control, whose name the label comparison does not
-  read, and allowances with their follow-up items let the pool's labels pass
-  until the application draws them.
+  branch's + in the viewer's bars is drawn ahead too, in drawings that the
+  application already answers for. It is an icon-only control, whose name the
+  label comparison does not read.
 - A fresh screen needs meaningful empty, loading, or error variants when its
   owning spec calls for them. Add new owning screen entries before adding them
   to a flow.

@@ -1,6 +1,6 @@
 # Billing
 
-Status: The Billing pane does not show the agent pool yet. The [usage screens milestone](../../../plans/agents-panel.md#milestone-20-usage-screens) adds the pool and the overage limit to the Billing pane, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's Team card.
+Status: The agents panel does not show the Team card yet. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it.
 
 Billing puts every workspace on a plan and lets its owners pay for Team
 through Stripe. This document owns the plan catalogue, seat counting, the
