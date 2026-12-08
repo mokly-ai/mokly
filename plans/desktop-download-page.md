@@ -1,7 +1,7 @@
 # Desktop download page
 
-Status: Active. On branch `calummoore/dedicated-download-page-3rnj`, no pull
-request yet. The pull request that completes the work deletes this plan, as
+Status: Active. [PR #775](https://github.com/mokly-ai/mokly/pull/775) is
+open. The pull request that completes the work deletes this plan, as
 the `plans` skill says.
 
 The home's **Download for Mac** opens the GitHub release list of the desktop
