@@ -804,11 +804,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of one setup of a
   side: Storybook's merged setup of a folder, or the app setup of a base
-  folder. Its setup key takes only
-  the bundle params that `open` classifies as setup inputs, so a change to the
-  entry files, the stories files, their Storybook folders, or the part of each
-  file keeps the server. The parts, with their renderers, are setup inputs.
-  The setup stores whether the last `bundle` request had stories
+  folder. Its setup key takes only the bundle params that `open` classifies as
+  setup inputs, so a change to any other field keeps the server. The
+  classification in `ViteContext.open` is the one list of these fields.
+  [Inputs And Serve](../../../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve)
+  gives the rule that a change to the entry files or the stories files keeps
+  the setup. The setup stores whether the last `bundle` request had stories
   files. A `bundle` request that changes this value makes the server transform
   every module again, and a `transformViteCss` request keeps it. The setup
   also keeps its `ViteJsxSources`. The classification names every

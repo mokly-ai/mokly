@@ -628,9 +628,7 @@ view after the edit and counts real process starts and hello calls.
   kept every record. `attempt` passes the head store reference of the runtime
   to `CachedStylesheets::with_head`. Only a base runtime has one.
   Under the Vite adapter, `attempt` builds a `ViteRootCompiler` without
-  consumer PostCSS. With several Storybook folders, the key of its records
-  also holds the roots that select the setup of a stylesheet that no graph
-  imports.
+  consumer PostCSS.
 - [`src/stylesheet_resolution.rs`](./src/stylesheet_resolution.rs) maps the
   side's module resolution settings, with its ordered source package layouts,
   to the stylesheet compiler.

@@ -289,7 +289,7 @@ The property test of the source maps over the vendored HTML corpus lives in
   which find and load the configuration into a `ResolvedConfig`.
   [`src/config_roots.rs`](./src/config_roots.rs) resolves the roots of every
   part from the base folder of their part, and the Storybook folder of each
-  part, which each resolved root of the part copies.
+  part.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
   shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
   which holds resolved module paths and, beside a base configuration, the
@@ -326,7 +326,7 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
   paths, and `package_roots` in that form. Its `part_renderer`,
-  `file_renderers`, and `postcss` accessors return the resolved module paths.
+  `file_renderers`, and `part_postcss` accessors return the resolved module paths.
   The shared
   `confined_to_repository` predicate checks configured input paths against the
   resolved repository root, and `DirectorySetting` is the one check of the

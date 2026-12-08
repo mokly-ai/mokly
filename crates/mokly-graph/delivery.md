@@ -12,15 +12,16 @@ list names the entry points of these parts.
 stylesheet lists, and exporting modules from the sidecar adapter. It also
 supplies the renderer stylesheet copy of each part and the part of each React
 screen and component module. With several Vite folder graphs, each copy names
-the folder of its graph, and each copy of a renderer module after the first
-has a route that names its Storybook folder, and that route joins the key of
-its stylesheet node. Planning selects the renderer links of a document from
-its part, its module, and the components that its entry uses, with no render
-result, and the document key, its stylesheet inputs, and composition use the
-same list.
+its graph. Each copy of a renderer module after the first has the route that
+[Routes Of Later Graphs](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs)
+gives, and that route joins the key of its stylesheet node. Planning selects
+the renderer links of a document from its part, its module, and the components
+that its entry uses, with no render result, and the document key, its
+stylesheet inputs, and composition use the same list.
 
-Configured and declared stylesheet roots and
-links name local stylesheets by `ResolvedConfig::repository_path`. Completed
+Configured and declared stylesheet roots and links name local stylesheets by
+repository path. The `src/styles.rs` entry of [Key Code](./README.md#key-code)
+says how each path resolves. Completed
 JavaScript, stylesheet, PostCSS, and asset inputs populate the prepared
 catalogue's dependency-directory set.
 Cached bundles supply the same set. Old cache-validation reads and filename

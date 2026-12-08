@@ -142,8 +142,9 @@ route form and this suffix.
 The renderer module wraps React
 renders and emits no
 links, so no authored link is reused or anchored on; the configured
-stylesheet order of the [rendering contract](./mokly-rendering.md) is
-otherwise unchanged.
+stylesheet order of the
+[renderer stylesheets contract](./mokly-renderer-stylesheets.md#stylesheet-list)
+is otherwise unchanged.
 
 ## Ownership And Comparison
 
