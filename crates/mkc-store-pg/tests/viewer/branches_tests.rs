@@ -20,6 +20,7 @@ fn repository_union_default_and_latest_are_project_scoped() {
                 name: name.into(),
                 head_sha: (!deleted).then(|| "a".repeat(40)),
                 updated_at: time(10),
+                committed_at: None,
             })?;
         }
         let ready = fixture.publication(10, "alpha", 1, PublicationState::Ready);

@@ -4853,7 +4853,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List the branches from which a member starts an agent branch: the default branch first, then newest change first.",
+        "summary": "List the branches from which a member starts an agent branch: the default branch first, then newest commit first.",
         "operationId": "listStartBranches",
         "parameters": [
           {
@@ -10884,7 +10884,7 @@
         "required": [
           "name",
           "default",
-          "updatedAt"
+          "committedAt"
         ],
         "properties": {
           "name": {
@@ -10895,13 +10895,13 @@
             "type": "boolean",
             "description": "Whether the branch is the default branch of the linked repository."
           },
-          "updatedAt": {
+          "committedAt": {
             "type": [
               "string",
               "null"
             ],
             "format": "date-time",
-            "description": "The time at which the API last observed the branch, or null for a\ndefault branch that it never observed."
+            "description": "The committer date of the branch's head commit, or null when the API\nholds no date for it."
           }
         },
         "additionalProperties": false

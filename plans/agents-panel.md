@@ -2111,6 +2111,8 @@ options E to H, and changed the recommendation from D to F. Its report is in
 
 - **473 A and 474 C** (follow-up items of the plan `mokly-connect`):
   Milestone 45 records and builds them.
+- **1232 E** (a follow-up item from the review of Milestone 32): the
+  [calls from GitHub access](#design) record it, and its branch builds it.
 
 ### Decisions in Firna-AI/agent-runner
 
@@ -2633,7 +2635,7 @@ Conductive's layout, positions and icons (decision 180).
   {name}", and the project. Its field takes the first message, its foot holds
   the model menu, and **Create** sends. The branch control's Start from list
   has a search field, then the shown branch with "This branch", then the
-  default branch with "Default", then the rest by their last change. My call
+  default branch with "Default", then the rest by their newest commit. My call
   of 2026-12-04: the list holds the branches that the bar's branch selector
   lists.
 - The Agent tab is the panel. Its head is the tab row: one tab for each
@@ -3109,14 +3111,24 @@ member's GitHub App user token with its refresh token and expiry.
   `listStartBranches`, serves the Start from list to readers with member
   access. It lists the default branch of the project's linked repository
   first. Then come the repository's other branches that the API observed and
-  GitHub did not delete. They come newest change first, then by name. Each
-  row has `name`, `default` and a nullable `updatedAt`. `updatedAt` is the
-  time at which the API last observed the branch. An optional `search` keeps
-  the names that contain its text, ignoring case. A project with no linked
-  repository gets an empty page. Reason: a start needs a branch that exists,
-  and the default branch always exists. A server search finds a branch beyond
-  the first page. `plans/follow-ups/start-from-list-time-and-order.md` asks
-  which time orders the list and shows on its rows.
+  GitHub did not delete. They come newest commit first, then by name, and
+  the branches with no commit date come last. Each row has `name`, `default`
+  and a nullable `committedAt`, the committer date of the branch's head
+  commit. An optional `search` keeps the names that contain its text,
+  ignoring case. A project with no linked repository gets an empty page.
+  Reason: a start needs a branch that exists, and the default branch always
+  exists. A server search finds a branch beyond the first page.
+- Cal's answer 1232 E of 2026-12-08: the API keeps the committer date of each
+  branch's head commit in `github_branches.committed_at`, from the branch
+  read that each push, build request and setup build already makes. The
+  Start from list orders and labels its rows by it, as Conductive does. A
+  row saved before the column has no date and comes last. `updated_at` keeps
+  its observation meaning for the build guard and `listBranches`. Reason: a
+  build request on an unchanged branch records a new observation, so the
+  observation time moved an old branch to the top. Not chosen: **A**, reword
+  the list to "newest observation first". **B** and **C**, keep `updated_at`
+  on an unchanged head. **D**, a column with the time of the newest head
+  change. **F**, a read of GitHub's branches when the dialog opens.
 - One repository access rule says whether Mokly can use a project's
   repository. The rule holds for a linked repository that an installation
   still selects. That installation is connected, not suspended and bound to
@@ -4537,8 +4549,9 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 - From the review of Milestone 32:
-  `github-lease-take-over-skips-a-live-holder.md` (1202), `start-from-list-time-and-order.md` (1232) and
-  `unopenable-github-grant-reads-as-usable.md`. The blocked wider fix D of
+  `github-lease-take-over-skips-a-live-holder.md` (1202) and
+  `unopenable-github-grant-reads-as-usable.md`. Cal answered 1232 E, which
+  the calls from GitHub access record. The blocked wider fix D of
   1201 is `github-lease-has-no-model-test.md`. The blocked wider fix E of
   1231 is `store-rows-lack-round-trip-tests.md`. Two problems lie outside its
   scope: `protocol-pages-name-a-sub-page-twice.md` and

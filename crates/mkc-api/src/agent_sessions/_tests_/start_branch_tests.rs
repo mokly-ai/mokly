@@ -17,21 +17,25 @@ fn observed() -> DateTime<Utc> {
     "2026-12-01T09:00:00Z".parse().unwrap()
 }
 
+/// One observed branch: its name, whether it has a head, its observation
+/// minutes after `observed`, and its head commit's minutes after `observed`.
+type Observed<'a> = (&'a str, bool, i64, Option<i64>);
+
 /// Give the repository that `PROJECT` links the default branch `default`, and
-/// record each branch's name, whether it has a head, and its observation
-/// minutes after `observed`.
-fn observe(fixture: &Fixture, default: &str, branches: &[(&str, bool, i64)]) {
+/// record each branch.
+fn observe(fixture: &Fixture, default: &str, branches: &[Observed]) {
     let mut seed = |queries: &mut dyn Queries| {
         queries.save_github_repository(&Repository {
             default_branch: default.into(),
             ..repository()
         })?;
-        for (name, head, minutes) in branches {
+        for (name, head, seen, committed) in branches {
             queries.save_github_branch(&Branch {
                 repository_id: REPOSITORY,
                 name: (*name).into(),
                 head_sha: head.then(|| "a".repeat(40)),
-                updated_at: observed() + TimeDelta::minutes(*minutes),
+                updated_at: observed() + TimeDelta::minutes(*seen),
+                committed_at: committed.map(|minutes| observed() + TimeDelta::minutes(minutes)),
             })?;
         }
         Ok(())
@@ -53,15 +57,18 @@ fn names(page: &Value) -> Vec<&str> {
 }
 
 #[tokio::test]
-async fn the_default_branch_comes_first_then_the_newest_branches_then_by_name() {
+async fn the_default_branch_comes_first_then_the_newest_commits_then_the_undated() {
     let Some(fixture) = Fixture::with_agent_logins(Vec::new(), false) else {
         return;
     };
+    // `old` was observed last, as by a build request on an unchanged branch,
+    // but its head commit is the oldest.
     let branches = [
-        ("old", true, 10),
-        ("feature/b", true, 30),
-        ("feature/a", true, 30),
-        ("deleted", false, 40),
+        ("old", true, 50, Some(10)),
+        ("feature/b", true, 20, Some(30)),
+        ("feature/a", true, 20, Some(30)),
+        ("undated", true, 40, None),
+        ("deleted", false, 40, None),
     ];
     observe(&fixture, "main", &branches);
     fixture
@@ -78,10 +85,11 @@ async fn the_default_branch_comes_first_then_the_newest_branches_then_by_name() 
     assert_eq!(
         page,
         json!({"items": [
-            {"name": "main", "default": true, "updatedAt": null},
-            {"name": "feature/a", "default": false, "updatedAt": "2026-12-01T09:30:00Z"},
-            {"name": "feature/b", "default": false, "updatedAt": "2026-12-01T09:30:00Z"},
-            {"name": "old", "default": false, "updatedAt": "2026-12-01T09:10:00Z"},
+            {"name": "main", "default": true, "committedAt": null},
+            {"name": "feature/a", "default": false, "committedAt": "2026-12-01T09:30:00Z"},
+            {"name": "feature/b", "default": false, "committedAt": "2026-12-01T09:30:00Z"},
+            {"name": "old", "default": false, "committedAt": "2026-12-01T09:10:00Z"},
+            {"name": "undated", "default": false, "committedAt": null},
         ], "nextCursor": null})
     );
     let unlinked = fixture
@@ -100,11 +108,13 @@ async fn pages_follow_the_order_and_a_search_keeps_the_names_that_contain_its_te
         return;
     };
     let branches = [
-        ("main", true, 0),
-        ("Feature/Upper", true, 20),
-        ("feature/lower", true, 20),
-        ("50%_off", true, 10),
-        ("release", true, 5),
+        ("main", true, 30, Some(0)),
+        ("Feature/Upper", true, 0, Some(20)),
+        ("feature/lower", true, 0, Some(20)),
+        ("50%_off", true, 0, Some(10)),
+        ("release", true, 0, Some(5)),
+        ("undated/b", true, 40, None),
+        ("undated/a", true, 40, None),
     ];
     observe(&fixture, "main", &branches);
     let member = |query: &str| get(Some(Reader::Member), &path(PROJECT, query));
@@ -113,7 +123,7 @@ async fn pages_follow_the_order_and_a_search_keeps_the_names_that_contain_its_te
 
     assert_eq!(
         first["items"][0],
-        json!({"name": "main", "default": true, "updatedAt": "2026-12-01T09:00:00Z"})
+        json!({"name": "main", "default": true, "committedAt": "2026-12-01T09:00:00Z"})
     );
     assert_eq!(names(&first), ["main", "Feature/Upper"]);
     let cursor = first["nextCursor"].as_str().unwrap();
@@ -125,9 +135,14 @@ async fn pages_follow_the_order_and_a_search_keeps_the_names_that_contain_its_te
     let third = fixture
         .response(member(&format!("?limit=2&cursor={cursor}")), 200)
         .await;
+    assert_eq!(names(&third), ["release", "undated/a"]);
+    let cursor = third["nextCursor"].as_str().unwrap();
+    let fourth = fixture
+        .response(member(&format!("?limit=2&cursor={cursor}")), 200)
+        .await;
     assert_eq!(
-        (names(&third), &third["nextCursor"]),
-        (vec!["release"], &Value::Null)
+        (names(&fourth), &fourth["nextCursor"]),
+        (vec!["undated/b"], &Value::Null)
     );
     let default_only = fixture.response(member("?limit=1"), 200).await;
     assert_eq!(names(&default_only), ["main"]);

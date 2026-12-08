@@ -48,7 +48,6 @@
 - **Related:**
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`: same file, `crates/mkc-api/src/viewer/input.rs`, and an overlapping fix. Its viewer `Query::parse` calls `valid_branch` at `:62`, and its fix parses each query into its contract type. A query type that B adds for a `branch` parameter should be the type that its fix parses into, not one more unused contract type. `StartBranchQuery::parse` at `crates/mkc-api/src/agent_sessions/start_branches.rs:61-66` also parses its query by hand, and that item does not list it yet.
   - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. Both items change `PreviewCredential` and `MagicLink` in `crates/mkc-api/src/input.rs`.
-  - `plans/follow-ups/start-from-list-time-and-order.md`: the same contract file, `crates/mkc-api/src/contract/start_branches.rs`. One regeneration of the OpenAPI document can serve both.
   - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the same 1-to-1024-byte preview password limit and check, `crates/mkc-api/src/preview_dispatch.rs:55`.
   - `plans/follow-ups/request-bodies-accept-json-arrays.md`, the same file and the same class in reverse: both items change `crates/mkc-api/src/builds/input.rs`.
   - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, the same struct: its options change `name` of `CreateAgentBranch`, beside the `startBranch` of option B here.

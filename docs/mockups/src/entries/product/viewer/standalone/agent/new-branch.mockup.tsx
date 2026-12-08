@@ -46,7 +46,7 @@ export default defineScreen({
       slug: "start-from",
       title: "Agent · New branch · Start from",
       description:
-        "Agent — the branch control opened its Start from list: the search field, the shown branch with This branch and its check, main with Default, and the other branches by their last change.",
+        "Agent — the branch control opened its Start from list: the search field, the shown branch with This branch and its check, main with Default, and the other branches by their newest commit.",
       tags: ["product", "canvas", "viewer", "agent", "start-from"],
       props: { state: "start-from" },
     },

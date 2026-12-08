@@ -6,7 +6,7 @@ use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::error::Error;
 use mkc_github_interface::http::{Endpoint, HttpMock, Method};
 use mkc_github_interface::identity::{Identities, MembershipRole, OAuthCode};
-use mkc_github_interface::repositories::{AccountKind, Repositories};
+use mkc_github_interface::repositories::{AccountKind, Branch, Repositories};
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
@@ -37,12 +37,38 @@ fn repositories_installations_and_slash_branches_use_correct_auth_and_paths() {
         Repositories::repositories(&github, 1).unwrap()[0].default_branch,
         "master"
     );
+    let branch =
+        Repositories::branch(&github, 1, "octocat/Hello-World", "feature/catalogue").unwrap();
+    assert_eq!(branch.commit.sha, "a".repeat(40));
     assert_eq!(
-        Repositories::branch(&github, 1, "octocat/Hello-World", "feature/catalogue")
-            .unwrap()
-            .commit
-            .sha,
-        "a".repeat(40)
+        branch.commit.committed_at(),
+        Some("2026-09-16T12:00:00Z".parse().unwrap())
+    );
+}
+
+#[test]
+fn a_branch_without_a_readable_commit_date_reads_with_no_date() {
+    let sha = "a".repeat(40);
+    for commit in [
+        format!(r#"{{"sha":"{sha}"}}"#),
+        format!(r#"{{"sha":"{sha}","commit":{{"committer":null}}}}"#),
+        format!(r#"{{"sha":"{sha}","commit":{{"committer":{{"date":"yesterday"}}}}}}"#),
+        format!(r#"{{"sha":"{sha}","commit":{{"committer":{{"date":[1]}},"message":"m"}}}}"#),
+    ] {
+        let body = format!(r#"{{"name":"main","commit":{commit},"protected":false}}"#);
+        let branch: Branch = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            (branch.commit.committed_at(), branch.commit.sha),
+            (None, sha.clone())
+        );
+    }
+    let offset = format!(
+        r#"{{"name":"main","commit":{{"sha":"{sha}","commit":{{"committer":{{"date":"2026-12-08T10:00:00+02:00"}}}}}}}}"#
+    );
+    let branch: Branch = serde_json::from_str(&offset).unwrap();
+    assert_eq!(
+        branch.commit.committed_at(),
+        Some("2026-12-08T08:00:00Z".parse().unwrap())
     );
 }
 

@@ -44,9 +44,11 @@ fn recorded_app_completes_sign_in_installation_and_event_lifecycle() {
         assert_eq!(pulls.len(), 1);
         assert_eq!(pulls[0].number, 42);
         assert!(pulls[0].open);
+        let branch = &queries.github_branches(project.repository)?[0];
+        assert_eq!(branch.head_sha, Some("a".repeat(40)));
         assert_eq!(
-            queries.github_branches(project.repository)?[0].head_sha,
-            Some("a".repeat(40))
+            branch.committed_at,
+            Some("2026-09-16T12:00:00Z".parse().unwrap())
         );
         queries.save_github_check(&check)?;
         Ok(())
@@ -76,11 +78,8 @@ fn recorded_app_completes_sign_in_installation_and_event_lifecycle() {
     app.github.mode.lock().unwrap().branch_deleted = true;
     app.send("push", "push", DeliveryStatus::Done);
     app.queries(&mut |queries| {
-        assert!(
-            queries.github_branches(project.repository)?[0]
-                .head_sha
-                .is_none()
-        );
+        let branch = &queries.github_branches(project.repository)?[0];
+        assert_eq!((&branch.head_sha, branch.committed_at), (&None, None));
         Ok(())
     });
     app.github.mode.lock().unwrap().suspended = true;

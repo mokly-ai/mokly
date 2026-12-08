@@ -75,6 +75,52 @@ pub struct Branch {
 pub struct Commit {
     /// Full Git commit object ID.
     pub sha: String,
+    /// The Git commit object; absent when GitHub omits it.
+    #[serde(default)]
+    pub commit: Option<GitCommit>,
+}
+
+impl Commit {
+    /// Committer date of the commit, or `None` when GitHub gave no readable date.
+    pub fn committed_at(&self) -> Option<DateTime<Utc>> {
+        self.commit.as_ref()?.committer.as_ref()?.date
+    }
+}
+
+/// The Git commit object of a commit read.
+#[derive(Clone, Debug, Deserialize)]
+pub struct GitCommit {
+    /// The committer, or `None` when GitHub omits it.
+    #[serde(default)]
+    pub committer: Option<Signature>,
+}
+
+/// A Git signature's date.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Signature {
+    /// RFC 3339 date; a missing or unreadable date is `None`, so a branch read
+    /// never fails on it.
+    #[serde(default, deserialize_with = "lenient_date")]
+    pub date: Option<DateTime<Utc>>,
+}
+
+fn lenient_date<'de, D>(deserializer: D) -> std::result::Result<Option<DateTime<Utc>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    /// Any JSON value, so that an unexpected type never fails the read.
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Date {
+        Text(String),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Date::deserialize(deserializer)? {
+        Date::Text(text) => DateTime::parse_from_rfc3339(&text)
+            .ok()
+            .map(|date| date.with_timezone(&Utc)),
+        Date::Other(_) => None,
+    })
 }
 
 /// App and installation reads used by onboarding and webhook reconciliation.
