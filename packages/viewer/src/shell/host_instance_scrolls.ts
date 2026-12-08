@@ -1,8 +1,9 @@
 /**
  * The host's scrolls of a frame's page to an instance. The canvas selection
- * hears each scroll that resolved, with the session whose page moved, so the
- * selected instance can take the copy that the scroll brought into view. A
- * scroll of Inspect's own instance list does not pass through here.
+ * hears each scroll only after it resolved, with the session whose page
+ * moved, so the selected instance can take the copy that the scroll brought
+ * into view. A scroll that fails tells no listener. A scroll of Inspect's own
+ * instance list does not pass through here.
  */
 
 import type { InstanceRef } from "../host/types.js";
@@ -24,7 +25,21 @@ export class HostInstanceScrolls {
     return () => this.listeners.delete(listener);
   }
 
-  scrolled(session: ShellFrameSession, key: string): void {
+  /**
+   * Wait for a host scroll of a session's page to the instance `key`, then
+   * tell each listener. A scroll that fails tells none and passes its
+   * failure on.
+   */
+  async notifyAfter(
+    scroll: Promise<void>,
+    session: ShellFrameSession,
+    key: string,
+  ): Promise<void> {
+    await scroll;
+    this.scrolled(session, key);
+  }
+
+  private scrolled(session: ShellFrameSession, key: string): void {
     for (const listener of this.listeners) listener(session, key);
   }
 }
@@ -41,6 +56,9 @@ export async function scrollToInstanceForHost(
   const target = matchFrameInstances(inspection.visibleSessions(), [
     instance,
   ])[0]!;
-  await inspection.scrollToInstance(instance, [target.session]);
-  registry.hostScrolls.scrolled(target.session, target.key);
+  await registry.hostScrolls.notifyAfter(
+    inspection.scrollToInstance(instance, [target.session]),
+    target.session,
+    target.key,
+  );
 }

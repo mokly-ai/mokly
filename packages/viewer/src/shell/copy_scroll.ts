@@ -10,21 +10,21 @@
  */
 
 import { FrameError } from "@mokly/frame/internal";
-import type {
-  ComponentRangeRecord,
-  ElementMapV1,
-  ElementPlace,
-} from "@mokly/model";
+import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
-import { childAt, firstElementOf } from "./copy_elements.js";
+import {
+  NO_ENTRY,
+  regionElements,
+  type RegionElements,
+} from "./copy_elements.js";
 import { scrollSessionToElement } from "./frame_element_inspection.js";
-import { frameInstanceRef, validFrameUsage } from "./frame_instances.js";
+import { frameInstanceRef, readyFrameRanges } from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
 import { rangeIndex } from "./holding_component.js";
-import { copiesOf, readyRanges } from "./instance_copies.js";
+import { copiesOf } from "./instance_copies.js";
 
 /** Where the frame's page scrolls to bring a copy into view. */
 export type CopyScrollTarget =
@@ -33,19 +33,19 @@ export type CopyScrollTarget =
 const BY_KEY: CopyScrollTarget = { kind: "key" };
 
 /**
- * The element beside a place: the numbered child at its position, which
- * comes after the copy, else the child before it, else its parent element.
+ * The element beside the place of the region at `index`, whose parent
+ * element is `parent`: the numbered child at its position, which comes after
+ * the copy, else the child before it, else its parent element.
  */
 function besidePlace(
-  map: ElementMapV1,
-  [parent, position]: ElementPlace,
-): number | undefined {
-  return (
-    childAt(map, parent, position) ??
-    (position > 0 ? childAt(map, parent, position - 1) : undefined) ??
-    parent ??
-    undefined
-  );
+  elements: RegionElements,
+  index: number,
+  parent: number | null,
+): number {
+  const at = elements.atPlace[index] ?? NO_ENTRY;
+  if (at !== NO_ENTRY) return at;
+  const before = elements.beforePlace[index] ?? NO_ENTRY;
+  return before !== NO_ENTRY ? before : (parent ?? NO_ENTRY);
 }
 
 /** The scroll target of a chosen copy. */
@@ -65,11 +65,12 @@ export function copyScrollTarget({
     return BY_KEY;
   const index = rangeIndex(copy);
   if (index === undefined) return BY_KEY;
+  const elements = regionElements(map, ranges);
   const place = map.regions[index]?.[2];
   const element = place
-    ? besidePlace(map, place)
-    : firstElementOf(map, ranges, index);
-  return element === undefined ? BY_KEY : { kind: "element", element };
+    ? besidePlace(elements, index, place[0])
+    : (elements.first[index] ?? NO_ENTRY);
+  return element === NO_ENTRY ? BY_KEY : { kind: "element", element };
 }
 
 /** Scroll the frame's page to the chosen copy of an instance. */
@@ -84,7 +85,7 @@ export async function scrollToCopy(
     copy,
     key,
     map: state.kind === "ready" ? state.map : undefined,
-    ranges: validFrameUsage(session) ? readyRanges(session.usage) : [],
+    ranges: readyFrameRanges(session),
   });
   if (target.kind === "element")
     return scrollSessionToElement(registry, session, target.element);

@@ -41,6 +41,7 @@ import {
   routeSelection,
   sessionFrame,
 } from "./canvas_selection_frames.js";
+import { readyFrameRanges } from "./frame_instances.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
@@ -251,7 +252,7 @@ export function useCanvasSelection({
             kind: "instance",
             frame,
             key,
-            copy: chosenCopy(sessions.get(frame)?.usage, key, copy),
+            copy: chosenCopy(readyFrameRanges(sessions.get(frame)), key, copy),
           },
           reveal,
         }),

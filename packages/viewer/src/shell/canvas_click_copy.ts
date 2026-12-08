@@ -10,13 +10,14 @@
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
-import { copyParent } from "./copy_elements.js";
+import { copyParent, regionElements } from "./copy_elements.js";
+import { readyFrameRanges } from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
 import { holdingRanges, rangeIndex } from "./holding_component.js";
-import { copiesOf, readyRanges } from "./instance_copies.js";
+import { copiesOf } from "./instance_copies.js";
 
 /** The copy that a canvas click gives an instance. */
 export function clickCopy({
@@ -39,9 +40,10 @@ export function clickCopy({
   if (!map || element === undefined || region === undefined) return copies[0];
   for (const holder of holdingRanges(ranges, region ?? undefined))
     if (holder.key === key) return holder.id;
+  const elements = regionElements(map, ranges);
   const direct = copies.find((copy) => {
     const index = rangeIndex(copy);
-    return index !== undefined && copyParent(map, ranges, index) === element;
+    return index !== undefined && copyParent(map, elements, index) === element;
   });
   return direct ?? copies[0];
 }
@@ -58,6 +60,6 @@ export function clickedCopy(
     element,
     key,
     map: state?.kind === "ready" ? state.map : undefined,
-    ranges: readyRanges(session.usage),
+    ranges: readyFrameRanges(session),
   });
 }

@@ -121,16 +121,19 @@ test("a frame without a session, with a failed page, or with usage beyond the in
   );
 });
 
-test("the Layers head waits while the frame's page loads, even with ready usage", () => {
+test("the Layers head waits while the frame's page loads, even with ready usage, and while a ready page's usage is pending", () => {
   const page = checkedPage();
   const { registry } = elementRegistry();
-  const mount = deferred<MountedFrame>();
-  const { session } = addFrame(registry, {
-    loading: mount.promise,
-    usage: page.usage,
-  });
-  assert.deepEqual(shownModel(registry, session), {
+  const waiting = {
     head: { usage: { kind: "waiting" }, elementDetails: undefined },
     tree: undefined,
-  });
+  };
+  const mount = deferred<MountedFrame>();
+  const loading = addFrame(registry, {
+    loading: mount.promise,
+    usage: page.usage,
+  }).session;
+  assert.deepEqual(shownModel(registry, loading), waiting);
+  const pending = addFrame(registry, { usage: { status: "pending" } }).session;
+  assert.deepEqual(shownModel(registry, pending), waiting);
 });

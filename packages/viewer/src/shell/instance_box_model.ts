@@ -18,6 +18,7 @@ import {
   captureFrame,
   currentFrameCapture,
   frameHasInstance,
+  readyFrameRanges,
   type ShellFrameCapture,
 } from "./frame_instances.js";
 import type {
@@ -29,7 +30,7 @@ import {
   instanceBoxSizes,
   type InstanceBoxSizes,
 } from "./instance_box_sizes.js";
-import { copiesOf, keptCopy, readyRanges } from "./instance_copies.js";
+import { copiesOf, keptCopy } from "./instance_copies.js";
 
 export interface InstanceBoxReading {
   /**
@@ -174,7 +175,7 @@ export class InstanceBoxModelReader {
     this.inFlight = true;
     try {
       if (!frameHasInstance(session, key)) return;
-      const copies = copiesOf(readyRanges(session.usage), key);
+      const copies = copiesOf(readyFrameRanges(session), key);
       const chosen = copies.length > 1 ? keptCopy(copies, copy) : undefined;
       const model =
         chosen === undefined

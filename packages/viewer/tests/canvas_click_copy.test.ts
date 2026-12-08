@@ -26,7 +26,10 @@ test("a click gives the copy that holds the clicked element", () => {
   );
 });
 
-test("a click on the text of a copy that holds no element gives the copy that lies directly in the clicked element", () => {
+test("a click on the text of a copy gives the copy that lies directly in the clicked element", () => {
+  // A copy that holds elements lies directly in the parent of its first
+  // element: the Frame's `div` holds the `b` of the later Badge copy.
+  assert.equal(clickCopy({ ...gallery, key: "badge", element: 3 }), "r-6");
   // The Badge renders only text, once in the Panel and once in the Frame.
   const textRanges = ranges(
     [inst("card")],

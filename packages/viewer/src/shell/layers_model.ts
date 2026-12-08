@@ -28,7 +28,7 @@ import {
   FRAME_USAGE_UNAVAILABLE,
   type FrameElementState,
 } from "./frame_element_session.js";
-import { readyFrameUsage } from "./frame_instances.js";
+import { frameUsageState } from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -134,26 +134,18 @@ function usageLine(usage: ReadyUsage): LayersUsageLine {
 }
 
 /**
- * The model's inputs of a frame's session: its usage while the viewer can
- * inspect it, and its element state. A frame without a session, or whose
- * page failed to load, holds no page. While the page loads, the usage waits
- * until the mount adopts it.
+ * The model's inputs of a frame's session: its usage as the guard of
+ * `frameUsageState` gives it, and its element state. A frame without a
+ * session holds no page and has no element details.
  */
 export function frameLayersSources(
   registry: ShellFrameRegistry,
   session: ShellFrameSession | undefined,
 ): Pick<LayersInput, "elements" | "usage"> {
-  if (!session || session.status === "error")
-    return {
-      usage: { status: "unavailable" },
-      elements: FRAME_USAGE_UNAVAILABLE,
-    };
-  const waits =
-    session.status !== "ready" || session.usage.status === "pending";
   return {
-    usage: waits
-      ? { status: "pending" }
-      : (readyFrameUsage(session) ?? { status: "unavailable" }),
-    elements: registry.elements.getState(session),
+    usage: frameUsageState(session),
+    elements: session
+      ? registry.elements.getState(session)
+      : FRAME_USAGE_UNAVAILABLE,
   };
 }

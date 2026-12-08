@@ -165,6 +165,10 @@ test("a selection's path runs from the top of the tree to its own row: an elemen
       "instance:r-3:badge",
       `copy ${copy}`,
     );
+  // A tree with component rows alone has no row for an element.
+  const components = treeOf(WELCOME, { kind: "pending" });
+  const second: CanvasSelected = { kind: "element", frame, element: 2 };
+  assert.deepEqual(layersPath(components, second), []);
   assert.deepEqual(layersPath(gallery, { kind: "frame", frame }), []);
   assert.deepEqual(layersPath(gallery, undefined), []);
 });

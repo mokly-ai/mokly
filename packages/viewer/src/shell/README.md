@@ -738,17 +738,24 @@ same rule. `holding_component.ts` gives the holding component of an element
 or of a copy: the innermost instance range around its region, through slot
 ranges, up to the root range. One table of holders, which one pass over the
 ranges fills, gives it to Escape, to the click rules, and to the component
-rows of the Layers tree. `readyFrameUsage` of `frame_instances.ts` gives a
-session's usage only while its page is ready and its usage is ready and
-inside the inspector's bounds, for Escape and for the frame states of the
-selection. An instance selection keeps the chosen copy
+rows of the Layers tree. One guard, `frameUsageState` of
+`frame_instances.ts`, decides which usage of a session these rules read. The
+usage is pending while the page loads or the usage is pending. It is
+unavailable without a session, for a page that failed to load, for
+unavailable usage, and for usage beyond the inspector's bounds. Else it is
+the ready usage. The Layers sources take the guard's result. Escape and the
+frame states of the selection read it through `readyFrameUsage`, and the copy
+rules through `readyFrameRanges`. An instance selection keeps the chosen copy
 beside its key, as the range id `r-n` of one copy, under the
 [instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
 `instance_copies.ts` lists the copies of each key. A click takes the copy of
 `canvas_click_copy.ts`: the copy that holds the clicked element, else the
 first copy that lies directly in that element, else the first copy. No hover
 outline reads it yet.
-`copy_elements.ts` finds the elements around a copy on the map. A highlight
+`copy_elements.ts` fills one table of the elements around each region of the
+map in one pass over its elements: the first element of each region, and the
+numbered children at and before each place that the map records. The Layers
+tree, the click copy, and the scroll to a copy read this table. A highlight
 label gives the copy at whose box it stands, and `selectInstance` takes the
 copy that its caller gives, else the first copy. An Escape takes the copy that
 holds the instance or the element that it steps up from. A route's instance,
@@ -756,7 +763,8 @@ and the selected instance after the host's `scrollToInstance`, take the first
 copy that shows a box in the frame's next boundary list, under
 `canvas_shown_copy.ts` and `use_shown_copy.ts`. The host bridge reaches the
 selection through the registry's `hostScrolls` of `host_instance_scrolls.ts`,
-so the scroll of a row of Inspect's instance list keeps its copy. A ready
+which tells it only after the scroll resolves. A failed host scroll, and the
+scroll of a row of Inspect's instance list, keep the copy. A ready
 usage that no longer gives the chosen copy to the key gives the first copy. A
 frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. An element selection stays while the viewer

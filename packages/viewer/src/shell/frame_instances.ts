@@ -1,7 +1,10 @@
-/** Exact instance matching over React-owned frame sessions. */
+/**
+ * Exact instance matching over React-owned frame sessions, and the one guard
+ * that decides which usage of a session the viewer's rules read.
+ */
 
 import { FrameError, frameUsage } from "@mokly/frame/internal";
-import type { CatalogueUsage } from "@mokly/model";
+import type { CatalogueUsage, ComponentRangeRecord } from "@mokly/model";
 
 import type { GeneratedComponentView } from "../components/views.js";
 import type { InstanceRef } from "../host/types.js";
@@ -151,18 +154,37 @@ export function validFrameUsage(session: ShellFrameSession): boolean {
   return session.usage.status === "ready" && !frameUsage(session.usage).error;
 }
 
+const PENDING_USAGE: CatalogueUsage = { status: "pending" };
+const UNAVAILABLE_USAGE: CatalogueUsage = { status: "unavailable" };
+
 /**
- * A session's usage, only while its page is ready and its usage is ready and
- * inside the inspector's bounds.
+ * A session's usage as every reader of the viewer takes it: pending while
+ * its page loads or its usage is pending; unavailable without a session, for
+ * a page that failed to load, for unavailable usage, and for usage beyond the
+ * inspector's bounds; else its ready usage.
  */
+export function frameUsageState(
+  session: ShellFrameSession | undefined,
+): CatalogueUsage {
+  if (!session || session.status === "error") return UNAVAILABLE_USAGE;
+  if (session.status !== "ready" || session.usage.status === "pending")
+    return PENDING_USAGE;
+  return validFrameUsage(session) ? session.usage : UNAVAILABLE_USAGE;
+}
+
+/** A session's usage while the guard gives it ready, else none. */
 export function readyFrameUsage(
   session: ShellFrameSession | undefined,
 ): Extract<CatalogueUsage, { status: "ready" }> | undefined {
-  return session?.status === "ready" &&
-    session.usage.status === "ready" &&
-    validFrameUsage(session)
-    ? session.usage
-    : undefined;
+  const usage = frameUsageState(session);
+  return usage.status === "ready" ? usage : undefined;
+}
+
+/** The ranges of a session's usage while the guard gives it ready, else none. */
+export function readyFrameRanges(
+  session: ShellFrameSession | undefined,
+): readonly ComponentRangeRecord[] {
+  return readyFrameUsage(session)?.ranges ?? [];
 }
 
 /** Capture the session revision that an asynchronous operation is allowed to use. */

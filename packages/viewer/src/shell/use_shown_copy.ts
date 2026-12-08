@@ -13,12 +13,16 @@ import type {
 } from "./canvas_selection.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import { shownCopy } from "./canvas_shown_copy.js";
-import { captureFrame, currentFrameCapture } from "./frame_instances.js";
+import {
+  captureFrame,
+  currentFrameCapture,
+  readyFrameRanges,
+} from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-import { copiesOf, readyRanges } from "./instance_copies.js";
+import { copiesOf } from "./instance_copies.js";
 
 /** The copy that a session's next boundary list shows, or none on failure. */
 async function listedCopy(
@@ -35,7 +39,7 @@ async function listedCopy(
       () => mounted.listInstanceBoundaries(),
     );
     return currentFrameCapture(registry, capture)
-      ? shownCopy(boundaries, readyRanges(session.usage), key)
+      ? shownCopy(boundaries, readyFrameRanges(session), key)
       : undefined;
   } catch {
     return undefined;
@@ -65,7 +69,7 @@ export function useShownCopy(
     () =>
       registry?.hostScrolls.subscribe((session, key) => {
         const frame = sessionFrame(latest.current, session);
-        if (frame && copiesOf(readyRanges(session.usage), key).length > 1)
+        if (frame && copiesOf(readyFrameRanges(session), key).length > 1)
           dispatch({ type: "scrolled", frame, key });
       }),
     [registry],

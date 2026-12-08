@@ -7,13 +7,6 @@
 
 import type { CatalogueUsage, ComponentRangeRecord } from "@mokly/model";
 
-/** The ranges of a ready usage, and none of a usage that is not ready. */
-export function readyRanges(
-  usage: CatalogueUsage | undefined,
-): readonly ComponentRangeRecord[] {
-  return usage?.status === "ready" ? usage.ranges : [];
-}
-
 /** The copies of each instance of a ready usage, as range ids in range order. */
 export function instanceCopies(
   usage: Extract<CatalogueUsage, { status: "ready" }>,
@@ -52,14 +45,14 @@ export function firstCopy(
 
 /**
  * The chosen copy of a new instance selection: `copy` while the frame's
- * ready usage gives it to the key, else the first copy.
+ * ready ranges give it to the key, else the first copy.
  */
 export function chosenCopy(
-  usage: CatalogueUsage | undefined,
+  ranges: readonly ComponentRangeRecord[],
   key: string,
   copy?: string,
 ): string | undefined {
-  return keptCopy(copiesOf(readyRanges(usage), key), copy);
+  return keptCopy(copiesOf(ranges, key), copy);
 }
 
 /**
