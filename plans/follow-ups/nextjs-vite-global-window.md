@@ -46,9 +46,12 @@
     Next's SWC compiler and bring features such as `next/font`.
   - **SWC adapter:** the module that `swcAdapter` builds in place of the SWC
     module that this plugin imports from `next/dist/build/swc/index.js`.
-  - **Optional file:** the file that the `vite.config` field of the
-    configuration names, whose default export can change Storybook's setup
-    for Mokly.
+  - **Optional file:** the file that the `compiler.config` field of the
+    configuration names, as in
+    `{ "compiler": { "name": "vite", "config": "mokly.vite.config.ts" } }`,
+    whose default export can change Storybook's setup for Mokly. The user
+    chose the `compiler` field on 2026-12-06. It replaced the `vite` field
+    and its `vite.config` option.
 - **Background:**
   - On 2026-11-06 the user chose to keep the server render of stories.
     Mokly renders each story and screen to static HTML in Node, with no DOM

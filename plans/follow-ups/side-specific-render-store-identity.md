@@ -24,9 +24,11 @@
     reads and writes it (`:15-17`).
   - **Store key:** the key of one stored document: its document key and the
     build identity of the Mokly build that rendered it.
-  - **Persistence identity:** the sidecar part of the build identity of a
-    JavaScript document. It hashes the identity of the installed sidecar
-    program and the metadata identity of one compilation
+  - **Persistence identity:** the code's name for the sidecar inputs of the
+    build identity of a JavaScript document, as
+    `docs/protocol/mokly-render-store.md`, section "Identity", calls them. It
+    hashes the identity of the installed sidecar program and the metadata
+    identity of one compilation
     (`crates/mokly-render/src/persistent_identity.rs:6-25`).
   - **Metadata identity:** the hash of the physical identity inputs of a
     compilation, each named by its path relative to the side's source root,
@@ -52,8 +54,8 @@
     (`docs/protocol/mokly-render-store.md:56-57`). The code meets the reading
     "when both store keys are equal", but the sides never get equal store
     keys, so this item treats the gap as lost reuse, not as wrong output.
-    The decision at `docs/protocol/mokly-render-store.md:58-63` keeps the
-    sidecar part in the identity, because a short list of inputs could serve
+    The decision at `docs/protocol/mokly-render-store.md:62-67` keeps the
+    sidecar inputs in the identity, because a short list of inputs could serve
     an older document.
   - `docs/protocol/mokly-sidecar-recipes.md:12-17` lists the identity files:
     every `jsconfig.json` candidate, `extends` targets, workspace layout
@@ -131,9 +133,9 @@
     Effort: Medium.
 - **Left out:**
   - Change nothing: it fails the goal.
-  - Drop the sidecar part of the store key: it fails the goal, because a
+  - Drop the sidecar inputs from the store key: it fails the goal, because a
     stored document could then come from other compilation inputs, as the
-    decision at `docs/protocol/mokly-render-store.md:58-63` says.
+    decision at `docs/protocol/mokly-render-store.md:62-67` says.
   - Stop the candidate walk at the repository root on both sides: it hides
     a present `tsconfig.json` above the checkout, which the identity covers
     on purpose.

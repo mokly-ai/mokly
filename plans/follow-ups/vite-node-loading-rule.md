@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Vite adapter:** the optional compile path that compiles JavaScript through the project's own Vite setup, turned on with `"vite": true`.
+  - **Vite adapter:** the optional compile path that compiles JavaScript through the project's own Vite setup, turned on with `"compiler": "vite"` in `mokly.config.json`.
   - **Server environment:** the Vite environment in which Mokly's module runner runs modules. Vite decides there which imports Node loads directly and which imports its runner transforms.
   - **External package:** a package that Node loads directly instead of Vite's runner.
 - **Background:**

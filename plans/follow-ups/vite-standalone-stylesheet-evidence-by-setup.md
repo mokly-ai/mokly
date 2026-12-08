@@ -4,16 +4,21 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 352 and its check. The check added options D, E, and F and the setup edit case.
 - **Location:** `crates/mokly-render/src/bundle_styles.rs:116-129`, the `local_input_digest` function, `crates/mokly-render/src/graph.rs:150-161`, where the Vite path adds that digest to the environment of the side, `crates/mokly-graph/src/render_calculation.rs:120-171`, the `build_folders` function, which copies the environment into each folder graph at lines 127-131, `crates/mokly-graph/src/render_preparation.rs:102`, where the environment joins the shared part of every key, `crates/mokly-render/src/vite_stylesheets.rs:77`, the `root_folder` method, and `:91`, the `record_inputs` method, `crates/mokly-render/src/vite_folder_graphs.rs:44-54`, the `include_styles` function, `packages/mokly/src/sidecar/vite-compiler.ts:123-179`, the `stylesheet` method, `crates/mokly-sidecar/src/results.rs:147`, the `ViteCss` result type, generated as `packages/mokly/src/generated/sidecar/ViteCssResult.ts`, `packages/mokly/src/sidecar/vite-project-config.ts:40`, the `stylesheetFolder` function, and `tests/vite_stylesheet_watch.test.ts:44`.
-- **Reason:** Only a catalogue with two or more Storybook folders under the Vite adapter meets the cost, and the fix changes the result of the sidecar's stylesheet transform, a boundary type with generated TypeScript.
+- **Reason:** Only a catalogue whose parts have two or more Vite setups, such as two Storybook folders, meets the cost, and the fix changes the result of the sidecar's stylesheet transform, a boundary type with generated TypeScript.
 
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Folder graph:** the modules that Mokly compiles with the Vite setup of
-    one Storybook folder. Mokly makes folder graphs only for two or more
-    Storybook folders.
+  - **Part:** one product of a catalogue, with its own base folder, roots,
+    stylesheet rules, and Storybook folder. A flat configuration is one
+    part. The user chose parts on 2026-12-03, option E, "parts as the unit
+    of setup".
   - **Vite setup:** the configuration and plugins that compile the files of
-    one Storybook folder.
+    a part: the merged setup of its Storybook folder, or else the app setup
+    of its base folder. Parts with the same Storybook folder, or without a
+    folder and with the same base folder, share one setup.
+  - **Folder graph:** the modules that Mokly compiles with one Vite setup.
+    Mokly makes folder graphs only when the parts have two or more setups.
   - **Standalone stylesheet:** a configured or declared stylesheet that no
     module imports.
   - **Render input key:** a digest that lets Mokly reuse a render while its
@@ -24,9 +29,26 @@
 - **Background:**
   - The section "The Graph Of Each File" of
     `docs/protocol/mokly-vite-adapter-folder-graphs.md` gives a standalone
-    stylesheet the setup of one folder. The steps are: the Storybook folder
-    of the deepest root that holds it, then the deepest Storybook folder
-    whose parent holds it, then the folder of the first root that names one.
+    stylesheet the setup of its owner part, and it bundles once. The section
+    "Stylesheet Inputs" of
+    `docs/protocol/mokly-configuration-imported-styles.md` defines the owner
+    part. The linking parts of a configured stylesheet name it in their
+    stylesheet rules, and those of a declared stylesheet have a component
+    that declares it. The owner part is the one linking part, or among
+    several, the one with the deepest root that holds the file, then the one
+    with the deepest setup folder that holds it, then the first linking part
+    in configuration order. The setup folder of a part is the parent of its
+    Storybook folder, or its base folder. The user chose this rule on
+    2026-12-06, answer A of the decision on the setup of a stylesheet that
+    another part holds. It replaced the location steps that ended with the
+    folder of the first root that names one.
+  - The configuration parts change, on the branch
+    `calummoore/mokly-config-parts-jx9q`, builds the owner part rule in the
+    core before it merges. It deletes the first-folder step of
+    `root_folder` and of `stylesheetFolder`, and the `rootStorybookFolder`
+    parameter of the stylesheet transform. Read the code at the branch head
+    before the work: the selection then sits in the core, as option F
+    below says.
   - The same page says that the render input key of an entry comes from the
     module graph of its own graph.
   - The section "Invalidation Through The Render Graph" of
@@ -37,11 +59,12 @@
     plugin loads or reports during a transform an input of the setup.
   - Vite 8.3.8 reports each `@import` of a stylesheet with `addWatchFile`.
     `@tailwindcss/vite` reports each file that it scans.
-  - The core makes the first selection step, in `root_folder`. The sidecar
-    makes the other steps, in `stylesheetFolder`. The sidecar then adds the
+  - Before the parts change, the core makes the first selection step, in
+    `root_folder`, and the sidecar makes the other steps, in
+    `stylesheetFolder`. The sidecar then adds the
     setup inputs of every other setup to the metadata inputs of the result,
     at `vite-compiler.ts:155-165`.
-  - With two or more folders, the side's environment holds no setup digest,
+  - With two or more setups, the side's environment holds no setup digest,
     because the compiled recipe has no single setup, at
     `packages/mokly/src/sidecar/vite-recipe.ts:75-80`.
 - **Problem:**
@@ -101,9 +124,11 @@
   - **F.** Move the whole selection into the core. The core knows the
     configuration order. The bundle result already carries the Storybook
     setup candidates and the directories that they selected, in the
-    `storybook_setups` field at `crates/mokly-sidecar/src/vite_recipe.rs:28-35`.
+    `storybook_setups` field at `crates/mokly-sidecar/src/vite_recipe.rs:35`.
     The core sends `storybookFolder`, and the sidecar selection and
-    `rootStorybookFolder` go. Effort: Large.
+    `rootStorybookFolder` go. The parts change does this move for the owner
+    part rule. So after that change, F needs only the evidence split of E.
+    Effort: Large before the parts change.
 - **Left out:**
   - Drop the evidence of standalone stylesheets. A file that configured CSS
     reports must still move the JavaScript keys of the same setup, as the
@@ -139,8 +164,8 @@
   together where Mokly reads them. D is a safe Small first step when the
   boundary change must wait.
 - **Action:** fix after merge, apply E, because it changes the result of the
-  sidecar's stylesheet transform, and only catalogues with several Storybook
-  folders under the Vite adapter meet the cost.
+  sidecar's stylesheet transform, and only catalogues whose parts have
+  several Vite setups meet the cost.
 - **Done when:** An input of a standalone stylesheet moves only the keys of
   the folder graph whose setup owns it, and the status line of
   `docs/protocol/mokly-vite-adapter-folder-graphs.md` no longer names this

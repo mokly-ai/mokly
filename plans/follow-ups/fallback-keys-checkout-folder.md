@@ -25,9 +25,11 @@
     render input key uses.
   - **Generation id:** the sidecar's id of one evaluated JavaScript bundle,
     which a render request names to select its side's bundle.
-  - **Storybook preview:** the selected `preview.*` module of a root's
-    Storybook folder. The default folder is `.storybook` in the repository
-    root.
+  - **Storybook preview:** the selected `preview.*` module of the Storybook
+    folder of a part, one product of the configuration. The default folder
+    is `.storybook` in the part's base folder, when that folder exists. The
+    user chose that default on 2026-12-04, when the `storybook` field moved
+    from each root to the part.
 - **Background:**
   - Item 133 of the Rust rebuild made document keys independent of the
     checkout folder. On 2026-10-28 the coordinator chose its option B,

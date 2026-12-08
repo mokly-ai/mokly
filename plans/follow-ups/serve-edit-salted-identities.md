@@ -166,8 +166,8 @@
       `crates/mokly-cli/src/serve_delivery.rs:101` (`states`). So an open
       shell reloads the whole page after a restart. A reload keeps the browser
       cache. So the reload does not prevent that reuse.
-    - The sidecar part of a render store key hashes the toolchain and the
-      metadata identity, from `persistent_identity.rs:6`. That part exists
+    - The sidecar inputs of a render store key hash the toolchain and the
+      metadata identity, from `persistent_identity.rs:6`. They exist
       only for captured, durable evidence, under the store's
       [identity rule](../../docs/protocol/mokly-render-store.md#identity).
     - So Serve never reads or writes the sidecar-rendered documents of a Serve

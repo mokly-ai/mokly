@@ -180,7 +180,7 @@
   - **E.** Add a Vite build and a Storybook render to the release smoke:
     - Install the declared floor in the smoke consumer, then the newest
       release of the range.
-    - For each version, run `mokly build` with `"vite": true` on a fixture
+    - For each version, run `mokly build` with `"compiler": "vite"` on a fixture
       with a CSS Module and a stylesheet URL.
     - Check the class names and the asset route in the output.
     - Install the newest Storybook 10 release in the same consumer, and

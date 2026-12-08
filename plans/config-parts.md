@@ -2703,65 +2703,65 @@ It waits for Milestone 4, because Milestones 3 and 4 edit the field tables of
 The guides and the package README describe the parts shape. The guides carry
 no status line.
 
-- [ ] `docs/guides/authoring/config.md`: a section on parts, the paths of each
+- [x] `docs/guides/authoring/config.md`: a section on parts, the paths of each
       part, and the error of C3.
-  - [ ] The checks of answer E of Decision 1: an empty `parts` and a part
+  - [x] The checks of answer E of Decision 1: an empty `parts` and a part
         `dir` that is not an existing directory fail.
-  - [ ] `compiler` of answer B of Decision 13 in place of `vite` at
+  - [x] `compiler` of answer B of Decision 13 in place of `vite` at
         `:126-127`.
-- [ ] `docs/guides/authoring/storybook.md` (`:13-15`, `:72-115`, `:142-155`,
+- [x] `docs/guides/authoring/storybook.md` (`:13-15`, `:72-115`, `:142-155`,
       `:178-199`): the folder on the part, `url`, a monorepo with one part for
       each Storybook, and no first-root rule.
-  - [ ] The default folder of answer A of Decision 2: `.storybook` in the
+  - [x] The default folder of answer A of Decision 2: `.storybook` in the
         part's base folder, when it exists.
-  - [ ] Under answer B of Decision 3, a story links the renderer stylesheet
+  - [x] Under answer B of Decision 3, a story links the renderer stylesheet
         of its own part, also with several Storybook folders under the Vite
         adapter, and its preview and stories file bundles leave out the
         renderer's files (`:135-155`). Under answer E of Decision 6, a screen
         or component with no React content links the renderer stylesheet of
         its own part's setup, not that of the first folder.
-- [ ] `docs/guides/authoring/styles.md`: the rules of each part, the declared
+- [x] `docs/guides/authoring/styles.md`: the rules of each part, the declared
       paths from the part's base folder, and the PostCSS module of each part.
-  - [ ] The CSS that a part's renderer imports reaches every screen,
+  - [x] The CSS that a part's renderer imports reaches every screen,
         component, and story page of the part, under answer B of Decision 3
         and answer E of Decision 6.
-- [ ] `docs/guides/authoring/vite.md` (`:39-54`, `:60-69`, `:94-107`): the
+- [x] `docs/guides/authoring/vite.md` (`:39-54`, `:60-69`, `:94-107`): the
       setup of each part, the app setup, React from the first part, and the
       optional file.
-  - [ ] `setupFolder` in the call of the optional file, under answer C of
+  - [x] `setupFolder` in the call of the optional file, under answer C of
         Decision 5.
-  - [ ] `compiler` and `compiler.config` of answer B of Decision 13 in place
+  - [x] `compiler` and `compiler.config` of answer B of Decision 13 in place
         of `vite` and `vite.config` at `:19-29`, `:83-87`, and `:125`.
-- [ ] `docs/guides/start/configure.md`: paths relative to the part's base
+- [x] `docs/guides/start/configure.md`: paths relative to the part's base
       folder.
-- [ ] `docs/guides/authoring/config.md:113` and
+- [x] `docs/guides/authoring/config.md:113` and
       `docs/guides/authoring/styles.md:145` still say `config-relative` for
       `postcss`. Say that the path is relative to the part's base folder.
-- [ ] `docs/guides/start/upgrade.md`, "Update your configuration": a step that
+- [x] `docs/guides/start/upgrade.md`, "Update your configuration": a step that
       moves `roots[].storybook` to the part's `storybook`.
-  - [ ] A step that moves `vite` to `compiler`, under answer B of Decision
+  - [x] A step that moves `vite` to `compiler`, under answer B of Decision
         13: `true` or `{}` becomes `"vite"`, `{ "config": ... }` becomes
         `{ "name": "vite", "config": ... }`, and `false` goes.
-- [ ] Read `docs/guides/authoring/{components,screens,viewports-and-color-schemes,pages}.md`,
+- [x] Read `docs/guides/authoring/{components,screens,viewports-and-color-schemes,pages}.md`,
       `docs/guides/start/your-first-screen.md`, and
       `docs/guides/catalogue/changes.md`. Change each sentence that assumes
       one part.
-- [ ] `packages/mokly/README.md`: the Storybook folders (`:31-35`,
+- [x] `packages/mokly/README.md`: the Storybook folders (`:31-35`,
       `:126-132`), the paths (`:52-56`), and the renderer and the PostCSS
       module (`:123-124`).
-  - [ ] `compiler.config` of answer B of Decision 13 in place of
+  - [x] `compiler.config` of answer B of Decision 13 in place of
         `vite.config` at `:61`.
-- [ ] Read `README.md` and `examples/basic/README.md`. Change each sentence
+- [x] Read `README.md` and `examples/basic/README.md`. Change each sentence
       that the change makes wrong.
-  - [ ] Under answer A of Decision 9, rename the "Part" column of
+  - [x] Under answer A of Decision 9, rename the "Part" column of
         `examples/basic/README.md:11` to a word that does not read as the
         term, such as "Area".
-- [ ] Under answer A of Decision 9, reword each ordinary use of "part" that
+- [x] Under answer A of Decision 9, reword each ordinary use of "part" that
       reads as the term in the guides that this milestone edits. Keep the
       canvas parts of `docs/guides/start/upgrade.md:139` and the parts of
       Inspect in `docs/guides/catalogue/details.md:20`, which name pieces of
       the viewer.
-- [ ] Update each follow-up item under `plans/follow-ups` that names a
+- [x] Update each follow-up item under `plans/follow-ups` that names a
       replaced decision or an edited section, with option E of 2026-12-03 and
       the answers of 2026-12-06:
       `config-keys-hash-written-values.md`,
@@ -2774,7 +2774,7 @@ no status line.
       `css-root-route-diagnostic.md`, `dot-route-loses-extension.md`,
       `route-naming-strategy-review.md`, `storybook-main-selected-path.md`, and
       `vite-config-modules-own-url.md`.
-  - [ ] Under answer B of Decision 13, name `compiler` in each item that
+  - [x] Under answer B of Decision 13, name `compiler` in each item that
         names the configuration field `vite` or `vite.config`:
         `config-keys-hash-written-values.md`, `nextjs-vite-global-window.md`,
         `plan-record-key-omits-vite.md`,
@@ -2785,7 +2785,7 @@ no status line.
         `vite-node-loading-rule.md`, `vite-version-range-ci.md`, and
         `workspace-import-resolution-record.md`. The `vite` field of the
         `bundle` request and the npm package `vite` are other things.
-  - [ ] Under answer A of Decision 9, say "sidecar inputs" in place of the
+  - [x] Under answer A of Decision 9, say "sidecar inputs" in place of the
         "sidecar part" of the build identity in
         `side-specific-render-store-identity.md` and
         `serve-edit-salted-identities.md`, as

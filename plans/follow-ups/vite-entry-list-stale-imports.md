@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Vite adapter:** the compile path that uses the project's own Vite setup, turned on by the `vite` configuration field.
+  - **Vite adapter:** the compile path that uses the project's own Vite setup, turned on by `"compiler": "vite"` in `mokly.config.json`.
   - **Workspace source step:** the rule of `docs/protocol/mokly-comparison-packages.md`, section "Workspace Package Sources", that loads the matching source file in place of a workspace build file.
   - **Configured file:** an entry module, a stories file, the renderer, or the Storybook preview. It keeps its exact path, also when a package import reaches it.
   - **Setup reuse:** a sidecar process keeps one Vite server for its source root and reuses it while the setup key and the setup evidence stay equal.

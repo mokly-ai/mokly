@@ -60,8 +60,9 @@
   - On 2026-11-28 the branch that found this item made each stylesheet link
     read the route that registration gave its source. So A or C below changes
     the route in one place.
-  - The renderer route of a later folder graph copies the Storybook folder
-    path, such as `dot-storybook`, through `route` and `route_segment` in
+  - The renderer route of a later folder graph copies the path of the
+    graph's Storybook folder, such as `dot-storybook`, or the base folder of
+    the app setup of a part, through `route` and `route_segment` in
     `crates/mokly-css/src/paths.rs` and the route of `Compiler::prepare` at
     `crates/mokly-css/src/compiler.rs:56`. So C below also changes that
     route. Since the user's answer of 2026-12-01, its folder part writes a

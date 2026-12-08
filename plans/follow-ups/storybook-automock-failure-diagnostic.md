@@ -34,8 +34,10 @@
   - **Sidecar `diagnostic` event:** A transport event of the render sidecar,
     `{"event":"diagnostic","params":{"message":"…"}}`. The core passes its
     message to the diagnostic output of the command.
-  - **`app()` setup:** The setup that the optional file of the `vite.config`
-    field returns through `app()` for a Storybook folder. It has no mock
+  - **`app()` setup:** The setup that the optional file of the
+    `compiler.config` field returns through `app()` for a Storybook folder.
+    The user chose the `compiler` field on 2026-12-06. It replaced the
+    `vite` field and its `vite.config` option. It has no mock
     plugins, so the `sb.mock()` calls of that folder have no effect.
 - **Background:**
   - A preview's `sb.mock()` call can ask for an automock or a spy of an

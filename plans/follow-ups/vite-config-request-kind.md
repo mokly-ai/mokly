@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Vite adapter:** The compile path, turned on by the `vite` field of `mokly.config.json`, in which the project's Vite setup selects and transforms each file.
+  - **Vite adapter:** The compile path, turned on by `"compiler": "vite"` in `mokly.config.json`, in which the project's Vite setup selects and transforms each file.
   - **Setup:** The Vite config and its plugins, which one sidecar process loads at its first Vite request and reuses for its later requests.
   - **Bundle request and stylesheet request:** The sidecar calls `bundle`, which compiles the JavaScript entries of a side, and `transformViteCss`, which transforms one stylesheet through the setup.
   - **Configured file:** A file that the sidecar keeps at its exact path under the source rule: an entry module, a stories file, the renderer, or the Storybook preview.

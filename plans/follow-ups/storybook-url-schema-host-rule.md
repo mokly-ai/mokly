@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 404, with the new problem of its check.
-- **Location:** `packages/mokly/config.schema.json:46-50`, the `url` property and its pattern. `crates/mokly-catalogue/src/storybook_links.rs:53-69`, the `validate` function. `crates/mokly-catalogue/src/config_validation.rs:47`, the fallback message of a schema error. `crates/mokly-catalogue/src/_tests_/config_tests.rs:11` and `:35`, the tests `schema_and_core_accept_the_configuration_examples` and `schema_and_core_reject_every_invalid_structural_setting`. `crates/mokly-catalogue/src/_tests_/config_storybook_url_tests.rs:10`, the test `rejects_storybook_urls_with_the_authored_value_and_field`. `node_modules/vscode-json-languageservice/lib/umd/parser/jsonParser.js:640`. `docs/protocol/mokly-configuration.md:19-24`, section "Configuration Discovery", and `:144-145`, section "Validation". `docs/protocol/mokly-storybook-links.md:16-37`, section "The Storybook URL".
+- **Location:** `packages/mokly/config.schema.json:338-342`, the `url` property and its pattern. `crates/mokly-catalogue/src/storybook_links.rs:82-99`, the `validate` function. `crates/mokly-catalogue/src/config_validation.rs:49`, the fallback message of a schema error. `crates/mokly-catalogue/src/_tests_/config_tests.rs:11` and `:45`, the tests `schema_and_core_accept_the_configuration_examples` and `schema_and_core_reject_every_invalid_structural_setting`. `crates/mokly-catalogue/src/_tests_/config_storybook_url_tests.rs:10`, the test `rejects_storybook_urls_with_the_authored_value_and_field`. `node_modules/vscode-json-languageservice/lib/umd/parser/jsonParser.js:640`. `docs/protocol/mokly-configuration.md:19-24`, section "Configuration Discovery", and `:148-149`, section "Validation". `docs/protocol/mokly-storybook-links.md:15-37`, section "The Storybook URL".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option D adds stricter validation to the shipped schema, which the core also applies, and that choice is the user's.
 
 - **Source:** Review.
@@ -12,8 +12,12 @@
   - **Configuration schema:** the JSON Schema that the package ships as
     `@mokly/mokly/config.schema.json`. Editors use it to check and complete
     `mokly.config.json`, and the core validates against it.
-  - **`storybook.url`:** the optional address of a root's published
-    Storybook, in the object form of the root's `storybook` field.
+  - **Part:** one product of a catalogue, with its own roots and Storybook
+    folder. A configuration without `parts` is one part, and its part fields
+    sit at the top level. The user chose parts on 2026-12-03, option E, and
+    moved the `storybook` field from each root to the part.
+  - **`storybook.url`:** the optional address of a part's published
+    Storybook, in the object form of the part's `storybook` field.
 - **Background:**
   - The core validates the configuration against the configuration schema,
     and a `$schema` property gives editors inline validation, under
@@ -22,20 +26,23 @@
     `schema_and_core_reject_every_invalid_structural_setting` check that the
     schema and the core agree.
   - Validation rejects a `storybook.url` that is not an absolute `http:` or
-    `https:` URL without a query, a fragment, or user info, at lines 144-145.
-    The `config-invalid` error names `roots[<index>].storybook.url`, under
-    `docs/protocol/mokly-storybook-links.md:33-36`.
+    `https:` URL without a query, a fragment, or user info, at lines 148-149.
+    The `config-invalid` error names `storybook.url` in a configuration
+    without `parts`, or `parts[{p}].storybook.url` in a configuration with
+    `parts`, under `docs/protocol/mokly-storybook-links.md:33-36`.
   - After the schema passes, `storybook_links::validate` parses the value
     with `Url::parse` and checks the scheme, the host, and the absent parts,
-    at `storybook_links.rs:53-69`. Its message is:
-    `roots[{index}].storybook.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}`.
+    at `storybook_links.rs:82-99`. Its message is:
+    `{setting}.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}`,
+    where `{setting}` is `storybook` or `parts[{p}].storybook`.
   - The schema check gives each other schema error the message of the
-    schema library, at `config_validation.rs:47`.
+    schema library, at `config_validation.rs:49`.
   - The test `rejects_storybook_urls_with_the_authored_value_and_field`
-    checks the code and the start of the message, `roots[1].storybook.url: `,
-    for a list of bad values, such as `https://example.com:bad` at line 17
-    and `ftp://example.com` at line 18. It also checks that the message
-    holds the authored value, at lines 44-48. No test checks the readable
+    checks the code and the start of the message, `storybook.url: ` in the
+    flat shape and `parts[1].storybook.url: ` in the parts shape, for a list
+    of bad values, such as `https://example.com:bad` at line 17 and
+    `ftp://example.com` at line 18. It also checks that the message holds
+    the authored value, at lines 50-54. No test checks the readable
     sentence.
   - The VS Code JSON language service shows a schema's `patternErrorMessage`
     in place of the raw pattern, at `jsonParser.js:640` of version 4.1.8.

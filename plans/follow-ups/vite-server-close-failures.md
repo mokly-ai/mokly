@@ -37,9 +37,11 @@
 - **Terms:**
   - **Vite adapter:** The optional compile path that compiles a catalogue's
     JavaScript through the project's own Vite setup.
-  - **Folder graph:** The Vite server and the module graph of one Storybook
-    folder. A catalogue whose roots name several Storybook folders has one
-    folder graph for each folder.
+  - **Folder graph:** The Vite server and the module graph of one setup. Each
+    part of the configuration, one product of the catalogue, has one setup:
+    the merged setup of its Storybook folder, or else the app setup of its
+    base folder. A catalogue whose parts have several setups has one folder
+    graph for each setup.
   - **`closeServer` hook:** A Vite plugin hook that runs when a Vite server
     closes.
   - **Sidecar `diagnostic` event:** A transport event of the render sidecar,

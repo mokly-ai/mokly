@@ -28,6 +28,12 @@
   - **Capture mode:** the `BundleCapture` value of a `bundle` request, at
     `crates/mokly-sidecar/src/methods.rs:85-91`. Serve compiles with `Full`
     until it publishes its head, and with `ServeEdit` after that.
+  - **`vite` bundle setting:** the boolean `vite` field of the bundle
+    settings. It is `true` when the top-level `compiler` field of the
+    configuration selects the Vite adapter, with `"compiler": "vite"` or
+    `{ "name": "vite", ... }`. The user chose the `compiler` field on
+    2026-12-06, in place of the configuration field `vite`. The bundle
+    setting keeps its name `vite`.
   - **Part:** one product of a catalogue in a configuration. It has its own
     base folder, from which every path of the part resolves, and its own
     roots, renderer, PostCSS module, stylesheet rules, and Storybook folder.
@@ -62,12 +68,13 @@
     `plans/follow-ups/vite-recipe-shared-module-copies.md` record the same
     fact.
   - `viteInputs` is absent without the Vite adapter, at
-    `crates/mokly-render/src/bundle_inputs.rs:22-24`. Its fields are
+    `crates/mokly-render/src/bundle_inputs.rs:22-25`. Its fields are
     `rebuildFiles`, `storybookFolders`, `entryFolders`, `config`, and
     `baseEnv`, at `crates/mokly-sidecar/src/bundle_params.rs:55-74`.
+    `config` holds the optional file that `compiler.config` names.
     `entryFolders` holds one row for each entry module, at
-    `bundle_inputs.rs:64-78`, and `storybookFolders` holds the folder of each
-    root, at `:36-41`. The Vite setup key keeps only `config` and `baseEnv` of
+    `bundle_inputs.rs:70-82`, and `storybookFolders` holds the folder of each
+    root, at `:37-42`. The Vite setup key keeps only `config` and `baseEnv` of
     these fields, at `packages/mokly/src/sidecar/vite-context.ts:128-133`.
   - `instanceNameProps` reaches only `resolveInstanceId`, at
     `packages/mokly/src/sidecar/story-use-instance.ts:70`, so it cannot change
@@ -77,7 +84,8 @@
     `storybookFolders` fields of `viteInputs`. In their place, the `bundle`
     request lists the parts, each with its base folder, renderer, and
     Storybook folder, and maps each entry module and stories file to its part.
-    `vite` stays one setting for the whole catalogue. The page already counts
+    The `vite` bundle setting stays one setting for the whole catalogue,
+    because the `compiler` field is catalogue-wide. The page already counts
     the parts and the part of each file among the settings that the key leaves
     out.
 - **Problem:** The page and the code name different keys. The code leaves out

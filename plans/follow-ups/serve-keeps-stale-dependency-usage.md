@@ -35,7 +35,7 @@
   - `crates/mokly-compare/src/dependencies.rs:121`, the loop that falls back
     to the working installation for a used directory that the base install
     lacks.
-  - `crates/mokly-catalogue/src/storybook_roots.rs:104`,
+  - `crates/mokly-catalogue/src/storybook_roots/inputs.rs:71`,
     `ResolvedConfig::storybook_discovery_dependency_directories`, and
     `crates/mokly-catalogue/src/preparation.rs:49`,
     `PreparedCatalogue::dependency_directories`.
@@ -56,11 +56,17 @@
     differ.
   - **Used directory:** A repository `node_modules` directory that a read of
     the head uses, under the usage rule below.
-  - **Discovery root:** A root that names a Storybook folder and no `dir`. It
-    takes its directories from the `stories` entries of the folder's
-    `main.*`.
-  - **Link-only read:** A read of `main.*` for a root with `dir` and
-    `storybook.url`. It supplies only the titles of the Storybook ids.
+  - **Part:** One product of a catalogue, with its own roots and Storybook
+    folder. A flat configuration is one part. On 2026-12-03 the user chose
+    parts, option E, and moved the `storybook` field, with its `url`, from
+    each root to the part.
+  - **Discovery root:** A root without `dir` in a part that sets
+    `storybook`. It takes its directories from the `stories` entries of the
+    `main.*` of the part's Storybook folder.
+  - **Link-only read:** A read of `main.*` for a part whose `storybook` object
+    gives `url` and whose roots all have `dir`. It supplies only the titles of
+    the Storybook ids. The section "Reads Before Discovery" of
+    `docs/protocol/mokly-storybook-main.md` defines it.
 - **Background:**
   - The section "Installation And Bundle Settings" of
     `docs/protocol/mokly-base-dependencies.md` gives the rule. When the head
@@ -72,8 +78,10 @@
     `main.*` for a discovery root uses its directories. A link-only read uses
     none.
   - The rule dates from 2026-11-30. That day, the user chose to keep the
-    link-only read of a root with `dir` and `url`. The work for that choice
-    stopped counting its directories, and a review fix stated the rule.
+    link-only read of a root with `dir` and `url`. Since option E of
+    2026-12-03, the `url` sits on the part, and the read serves a part with
+    `url`. The work for that choice stopped counting its directories, and a
+    review fix stated the rule.
   - One `UsedDependencies` set holds the used directories of a runtime.
     Nothing removes an entry from it.
   - The set has two lists. `unmapped` puts a directory in the mapped list
@@ -102,10 +110,10 @@
     `PreparedCatalogue::dependency_directories` for a base under the HTML
     dependency policy, the policy for a base whose files Changes does not
     extract.
-  - A reproduction: start Serve with a discovery root whose `main.*` imports
-    a helper from `packages/docs/node_modules`. Then change the root to an
-    explicit `dir` with a Storybook URL. The new expansion adds no discovery
-    directory.
+  - A reproduction: start Serve with a discovery root whose `main.*` imports a
+    helper from `packages/docs/node_modules`. Then give the root an explicit
+    `dir`, and give its part's `storybook` object a `url`. The new expansion
+    adds no discovery directory.
   - `tests/storybook_base_dependencies.test.ts` starts a separate CLI process
     for each configuration, so no test covers a change in one session.
 - **Problem:** In Serve, a root that changes from a discovery root to an

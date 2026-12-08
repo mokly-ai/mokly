@@ -30,9 +30,9 @@
     which throws at lines 129 to 131, and `:153`, `ModulePaths.location`, the
     repository mapping.
   - `packages/mokly/src/sidecar/paths.ts:147`, the error of `confinedFile`.
-  - `crates/mokly-catalogue/src/config_inputs.rs:197-198`, the core's check of
-    the `vite.config` field, and `tests/sidecar_vite_storybook_cli.test.ts:91`,
-    its escape tests.
+  - `crates/mokly-catalogue/src/config_inputs.rs:99-111`, the core's check of
+    the `compiler.config` field, with its message at line 229, and
+    `tests/sidecar_vite_storybook_cli.test.ts:90-107`, its escape tests.
 - **Reason:** The early run changes no output, and the build still fails with
   the confinement error, so this Rare product bug has the severity Low and
   waits until after the merge.
@@ -42,10 +42,14 @@
 - **Terms:**
   - **Vite adapter:** The optional compile path that compiles a catalogue's
     JavaScript through the project's own Vite setup.
-  - **Optional file:** The file that the `vite.config` field of the Mokly
-    configuration names. Its default export chooses the Vite setup of each
-    Storybook folder. The section "The Optional File" of
-    `docs/protocol/mokly-vite-adapter.md` defines it.
+  - **Optional file:** The file that the `compiler.config` field of the
+    Mokly configuration names, as in
+    `{ "compiler": { "name": "vite", "config": "mokly.vite.config.ts" } }`.
+    The user chose the `compiler` field on 2026-12-06. It replaced the
+    `vite` field and its `vite.config` option. The default export of the
+    optional file chooses the Vite setup of each Storybook folder and each
+    app setup of the parts. The section "The Optional File" of
+    `docs/protocol/mokly-vite-adapter-storybook.md` defines it.
   - **Config entry:** A Vite config file that Mokly bundles in memory and then
     runs to load a setup. The default `vite.config.*`, the file of the
     `viteConfigPath` builder option, and the optional file are config
@@ -77,10 +81,10 @@
     entry point, at line 98. So esbuild resolves the entry file itself, with
     no location check, and the bundle then runs.
   - The optional file gets two checks before it runs. The core checks the
-    `vite.config` field before the sidecar starts, at
-    `crates/mokly-catalogue/src/config_inputs.rs:197-198`. Its message is
-    `vite.config: {value} is outside repoRoot`.
-  - The tests at `tests/sidecar_vite_storybook_cli.test.ts:91` cover that
+    `compiler.config` field before the sidecar starts, at
+    `crates/mokly-catalogue/src/config_inputs.rs:99-111`. Its message is
+    `compiler.config: {value} is outside repoRoot`.
+  - The tests at `tests/sidecar_vite_storybook_cli.test.ts:90-107` cover that
     core check, with a lexical escape and a symbolic link escape.
   - In the sidecar, `confinedFile(lookup.paths.sourceRoot, file)` at
     `vite-config.ts:63` checks the optional file again. It throws

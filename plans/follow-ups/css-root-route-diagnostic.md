@@ -90,11 +90,14 @@
   - `Compiler::prepare` checks the route of each root and returns
     `CssError::RootRoute` with the root path.
   - The describe step bundles the CSS root of each entry module, each stories
-    module, and each Storybook preview. It bundles the renderer root too,
+    module, and each Storybook preview. It bundles the renderer roots too,
     except under folder graphs. A folder graph is the Vite module graph of
-    one Storybook folder, when the roots name several Storybook folders under
-    the Vite adapter. Under folder graphs, the graph step bundles the renderer
-    roots at `crates/mokly-render/src/graph.rs:228-240`.
+    one setup, when the parts of the catalogue have several setups under the
+    Vite adapter. A part is one product of a catalogue, with its own
+    renderer, and the user chose parts on 2026-12-03, option E. A part's
+    setup is the merged setup of its Storybook folder, or else the app setup
+    of its base folder. Under folder graphs, the graph step bundles the
+    renderer roots in `prepare_roots`, at `crates/mokly-render/src/graph.rs:235-247`.
   - `RenderError::diagnostic` turns an expected failure into a runtime
     diagnostic. The callers report an error with a diagnostic as
     `CatalogueError::Runtime`, `GraphError::Runtime`, or `CssError::Runtime`,
