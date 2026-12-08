@@ -1,7 +1,5 @@
 # Component Inspector Design
 
-Status: Inspect's head does not wait for the entry's detail yet. [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail) draws its waiting and failed states.
-
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the

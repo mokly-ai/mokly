@@ -1,7 +1,5 @@
 # Previous versions of removed entries
 
-Status: The unavailable state still labels its recovery Retry and moves no focus. The label Try again and the focus wait for [Milestone 4](../../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
-
 These modules turn a removed page, Markdown document or screen into the version from the pinned
 Changes baseline, for the shell of Serve, of a static build and of an embedded
 `@mokly/viewer` alike. They implement the

@@ -250,7 +250,7 @@ read only: you can scroll it, select text and follow anchors inside it, but
 its links and forms do nothing, so an old link can never take you to current
 content. It offers no compare mode, and Inspect keeps its record from the
 branch point. While it is being retrieved the canvas says so, and if it cannot
-be shown you get "Previous version unavailable" with a Retry, while the rest
+be shown you get "Previous version unavailable" with Try again, while the rest
 of the catalogue stays usable. An entry that Changes paired as moved is never
 shown as removed.
 

@@ -1,6 +1,6 @@
 # Static comparisons can mix two deployments
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from finding 1 of round 1 of the implementation
   review of the branch `calummoore/comparison-copies-by-reference-nvrk`, and
@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
-  `docs/protocol/mokly-comparison-panes.md:52-55`, and
+  `docs/protocol/mokly-comparison-panes.md:36-39`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C as its own change, which
   needs its own plan and two user decisions first.
@@ -64,12 +64,12 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:14-19`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:17-22`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
     under `docs/protocol/mokly-viewer.md:69-73`.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
-    under `static/`, under `docs/protocol/mokly-comparison-panes.md:52-55`.
+    under `static/`, under `docs/protocol/mokly-comparison-panes.md:36-39`.
   - Some pane requests start long after the pane loads: lazy images and
     frames, and images and fonts that a hover or focus rule starts. Pane
     frames take pointer hover, because
@@ -117,9 +117,9 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        only catalogue v9 and answers HTTP 426 to other versions, under
-        `docs/protocol/mokly-format-versions.md:80-85`, so its gate changes
-        too.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        Its receiver answers HTTP 426 to a version that it does not
+        support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
         viewer then reads the new layout, and each request for a moved file
@@ -153,8 +153,9 @@
     which load after acceptance, in the same race. Effort: Medium.
   - **B.** Record the digest of each current document in its entry detail,
     and verify the fetched bytes before the viewer shows them. It adds a
-    field beside `sameDocument` in the Entry Detail section of
-    `docs/protocol/mokly-shell-delivery.md`, and a compatibility rule in
+    field beside `sameDocument`, which the section Same Document of
+    `docs/protocol/mokly-entry-details.md:84-100` defines, and a
+    compatibility rule in
     `docs/protocol/mokly-format-versions.md`. The browser hash needs
     WebCrypto, which plain-HTTP origins other than `localhost` lack. It binds
     documents, not their resources. Effort: Medium.
@@ -218,7 +219,7 @@
     request file, `packages/viewer/src/shell/comparison_request.ts`, whose
     Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
     reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:63-68`: the standalone shell
+    rule of `docs/protocol/mokly-shell-fences.md:61-66`: the standalone shell
     sends `same-origin` credentials, and an embedded viewer sends none. That
     item corrects the READMEs that misstate the rule. Neither item waits for
     the other.
@@ -239,11 +240,26 @@
     the same after read of #667. Its browser check selects that read by its
     path under `/static/mokly-generated/`, which C here moves, so the check
     then follows the new path. Neither item waits for the other.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md):
+    the same cause. In both items a static host replaces files that an open
+    tab reads after its deployment check, or with no check. Its option B, a
+    preview address unique to each deployment, is option C here. Its
+    option C, a document key in each preview page, is close to option E
+    here. One change of C here also gives its option B. Neither item waits
+    for the other.
   - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
     the same rule. The deployment checks of A, D, and G here are new
-    deployment-file triggers, which six pages state today. C here changes
+    deployment-file triggers. Six pages state the triggers today, and the
+    rule is at `docs/protocol/mokly-shell-fences.md:15-24`. C here changes
     `docs/protocol/mokly-export-delivery.md`, one of those pages. That item
-    keeps the triggers on one page. Neither item waits for the other.
+    gives the triggers one home. If it lands first, a new trigger edits one
+    page. Neither item waits for the other.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
+    a weak link with the same cause. The pinned after pane and the before
+    pane of a marked view read the current document from the origin root.
+    That item checks those reads on Mokly Cloud after a deploy, and this item
+    handles a static host that replaces its files between them. Neither item
+    waits for the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

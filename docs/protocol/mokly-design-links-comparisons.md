@@ -1,7 +1,5 @@
 # Design Mockup Scheme, Comparison, And Tag Links
 
-Status: The Try again of an unavailable previous version, which the removed mockups still label Retry, waits for [Milestone 12](../../plans/smaller-catalogue-json.md#milestone-12-removed-stage-mockups-say-try-again).
-
 This page is part of the [design mockup links
 contract](./mokly-design-links.md). That page owns the scope, the link
 behavior, and the canonical destinations of every design link.
@@ -42,9 +40,11 @@ Survey, Invite, Archive, and Timeline show their previous version, its loading
 wait, its unavailable state with Try again, or the note in the place of a missing
 view, with no compare mode and no live product destination; links inside a
 previous version do nothing. The removed pages, the light-only document, the
-removed variant and the removed consumer follow the same rules. Try again of an
-unavailable previous version is a depiction, because no artboard shows that
-entry while its previous version loads again. The Example tour offers no
+removed variant and the removed consumer follow the same rules. The Try again
+of an unavailable previous version opens the artboard that shows the same entry
+while its previous version loads again, as the [loading-state
+retries](./mokly-shell-design-inventory.md#loading-state-retries) say, and it is
+a depiction where no artboard shows that. The Example tour offers no
 compare mode, and its step frames' inner links do nothing, because each
 step's title opens its screen. In the comparison details of its Changes tab,
 each changed step's title opens that screen on its Changes tab: Welcome

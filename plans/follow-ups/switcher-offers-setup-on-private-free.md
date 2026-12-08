@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 6A/6B finding 2 of the Milestone 7 review TODO in the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/app/src/screens/viewer/panel-host.tsx:63-65` and `:93-100`, `packages/app/src/viewer/panels/switcher.tsx:146-166` and `:246-247`, `packages/app/src/viewer/stage-view-decision.ts:83-102` and `docs/protocol/cloud/viewer-chrome.md:134-157`.
+- **Location:** the `setUpPublishing` rule with its comment at `packages/app/src/screens/viewer/panel-host.tsx:61-63` and the props of `<SwitcherPanel>` at `:93-100`, `NoBranches` at `packages/app/src/viewer/panels/switcher.tsx:65-86` and its use at `:218`, `packages/app/src/viewer/stage-view-decision.ts:83-102`, and the sentence that Share offers Set up publishing at `docs/protocol/cloud/viewer-chrome.md:104-108`, beside the stage's plan rule at `:134-141`.
 - **Reason:** The source keeps the current behaviour pending a product decision.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The panel host still gives the switcher Set up publishing from `project.canAdmin` alone, without the plan check.
 - **Category:** UX wording.
@@ -20,6 +20,9 @@
 - **Left out:** Keep the difference. Two surfaces then keep giving opposite answers.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: the same code. Its fix also shows the switcher's no-branches state, with **Set up publishing**, for a typed query, so the answer here reaches that case too.
+  - `plans/follow-ups/pull-request-row-never-current.md`: a weak link. Its option A changes `current` at `panel-host.tsx:97`, a prop of the same `<SwitcherPanel>` whose `setUpPublishing` at line 99 option A here changes. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** A. The stage already follows the plan rule.
 - **Action:** ask the user, because condition 5 holds: the source left the choice to a product decision.
 

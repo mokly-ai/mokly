@@ -60,5 +60,6 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
   - `plans/follow-ups/older-index-screen-list-logs-error.md`: the same code and the same decision of 2026-11-30. That item decides how the API logs the `operation-unavailable` answer for an older stored index, at line 102 of the Screens arm. Its option D changes that answer to a 4xx reason, so option C here must keep the answer that holds then.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same completion path. Its step 2 parses the stored index with `readers::index_lenient` before Complete, and option C here stores the screen titles in the ready transaction. Neither item waits for the other.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: a weak link. Its option D makes `followPages` keep one row for each key, so `listScreens` at `publications.ts:177-189` then names its row key. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list without a timeout, in an estimated 8 s at index version 9.

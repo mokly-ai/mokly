@@ -93,8 +93,8 @@ function unavailable(): never {
 
 /**
  * Whether a page descriptor's base commit derives the selected snapshot id, so
- * a late response or Retry cannot replace an open historical record after the
- * baseline changes.
+ * a late response or Try again cannot replace an open historical record after
+ * the baseline changes.
  */
 function baseMatches(data: RemovedPreviewData, baseCommit: string): boolean {
   if (data.snapshotId === undefined && data.catalogueIdentity === undefined)

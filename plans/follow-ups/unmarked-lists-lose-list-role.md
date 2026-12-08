@@ -18,9 +18,9 @@
     - `packages/ui/src/instance-tree/instance-tree.tsx:62`, the instance tree
       and each nested list that it draws, and `.mbk-instance-tree` at
       `packages/ui/src/instance-tree/instance-tree.css:10`.
-    - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the variants of
-      Inspect, and `.mbk-inspect-variants` at
-      `packages/ui/src/inspect-panel/inspect-panel.css:128`.
+    - `packages/ui/src/inspect-panel/inspect-variants.tsx:135`, the variants
+      of Inspect, and `.mbk-inspect-variants` at
+      `packages/ui/src/inspect-panel/inspect-panel.css:139`.
     - `packages/ui/src/compared-rail/compared-rail.tsx:51`, the Compared rail,
       an `ol`, and `.mbk-compared-rail` at
       `packages/ui/src/compared-rail/compared-rail.css:6`.
@@ -36,7 +36,7 @@
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:690`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:703`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.
@@ -102,7 +102,7 @@
     - Keep each list's own class for its own layout, and delete the marker
       declarations from its rule.
     - Add a rule to `packages/ui/README.md`: each list without markers uses
-      the component. Update the file entry at line 690.
+      the component. Update the file entry of `evidence-list.tsx` at line 703.
     - Update the expected markup of the three tests of the five lists in
       **Location**. Update the tests of `EvidenceList` too when its class or
       its name changes.
@@ -156,7 +156,7 @@
     change the component that draws the list, and C of that item changes the
     parts inside each item. They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same variants of
-    Inspect, in `inspect-head.tsx` and `inspect-panel.css`. That item changes
+    Inspect, in `inspect-variants.tsx` and `inspect-panel.css`. That item changes
     the label and the height of a variant row, and D changes the list around
     the rows. They do not conflict.
   - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same variants
@@ -178,6 +178,15 @@
     and D grows the list component that it draws. Build that C on the
     component. They do not conflict.
   - [instance-tree-recurses-per-owner-level.md](./instance-tree-recurses-per-owner-level.md): the same component. Its option B changes `InstanceList` in `packages/ui/src/instance-tree/instance-tree.tsx` to show nested levels only to a fixed depth, and this item changes the `<ul>` of that component at line 62. The branch that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class.
+    A split of `inspect-head.tsx` on 2026-12-08 left this item's pointer on
+    the old file. Its option C, which waits for the user, would list such
+    pointers at the change.
+  - `plans/follow-ups/waiting-lines-copied-per-status.md`: a weak link, the
+    same `packages/ui/src/usage-list/usage-list.tsx`. Its option C moves the
+    waiting line of `UsageStatus`, at lines 145-152, into one package part,
+    and D here moves the usage list at line 58 to the list component. They do
+    not conflict.
 - **Recommendation:** D. One component gives every list without markers its
   role, also a list that a later component adds.
 - **Action:** fix after merge, apply D, because D reaches five components

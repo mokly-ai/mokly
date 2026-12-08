@@ -35,6 +35,7 @@
 - **Related:**
   - `plans/follow-ups/overlay-tab-guard-keeps-two-gaps.md`: options that conflict. Its options C, E and G each also settle the capture order. With K, its option C needs no move.
   - `plans/follow-ups/overlay-guard-never-tabs-past-last-control.md`: its options C and E also move the guard after the capture. No letter offers E with the shared step of F.
+  - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: a weak link. Its option D extends the focus-outline policy in `focus-policy.ts` to fields that draw no ring. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** K. It makes the right order the default for every check. It needs no step to remember and no new check, and it does not depend on the stricter walk. The earlier recommendation was C, which holds the move after the capture that the capture record of 2026-10-31 recommended over F. K also gives C of the other two guard items its move.
 - **Action:** ask the user, because K changes the capture order, and the user reserved that choice when the approved port kept the guard before the capture.
 

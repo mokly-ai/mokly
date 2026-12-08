@@ -26,10 +26,12 @@ The [package README](./README.md) describes the public entry points and usage.
   right panel of a screen or a component, and its Inspect in the order of the
   sections; `target_panel.tsx` holds the right panel of a page, a document, a
   use case, or a removed page
-- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) — Inspect's
-  head and its Details rows, whose catalogue lookups live in
-  `details_rows.tsx`; `story_rows.tsx` draws the Story and Storybook rows of
-  a stories entry, and `inspect_variants.ts` builds the rows of Variants
+- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) and
+  [`src/shell/inspect_head_rows.tsx`](./src/shell/inspect_head_rows.tsx) —
+  Inspect's head and its rationale, and the head's Details rows, from Path to
+  Used by, whose catalogue lookups live in `details_rows.tsx`;
+  `story_rows.tsx` draws the Story and Storybook rows of a stories entry, and
+  `inspect_variants.ts` builds the rows of Variants
 - [`src/shell/inspect_frames.tsx`](./src/shell/inspect_frames.tsx) and
   [`src/shell/frames_filter.ts`](./src/shell/frames_filter.ts) — the Frames
   section, and the one Frames choice of the screens, which decides the shown

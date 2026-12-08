@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, finding 2 of review round 1.
 - **Location:** `crates/mokly-compare/src/comparison_preparation.rs:127-142`, where a paired view reads `retained_document_evidence` at line 131 and, when the identities differ, `retained_comparison_input` at line 141. `crates/mokly-compare/src/capture_generation.rs:80-89` and `:144-158`, the two reads of a view that Serve's base capture keeps, which each decode its packed closure at `:87` and `:146`. `crates/mokly-graph/src/view_validation.rs:216-233`, the two reads of a view pass session, which each clone the slot's closure at `:223` and `:231`. `crates/mokly-graph/src/session.rs:138-145` forwards both reads to it. `crates/mokly-graph/src/comparison_input.rs:65-70`, `RetainedDocumentEvidence`. `crates/mokly-graph/src/types.rs:145-150`, the doc comment and the default of `RenderGeneration::retained_document_evidence`, and the section "Captures and retained inputs" of `crates/mokly-graph/cache.md`, which describe this read. The forwarding readers `crates/mokly-compare/src/base_reader.rs:128-135` and `crates/mokly-compare/src/reuse_generation.rs:54-61`.
-- **Reason:** The fix changes `comparison_preparation.rs`, which the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` owned on 2026-12-03 and still edits, so the work waits until that branch merges.
+- **Reason:** The branch that found it merged as #681 on 2026-12-03, and the fix waited only for the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`, which no longer changes `comparison_preparation.rs`, so a later branch can start the work now.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -21,8 +21,9 @@
   - Commit `9fb9ad1f9` (#355) put the closure in the evidence when the capture kept a plain closure, so the second read was a clone. Since `406de1f5f` each read of Serve's base capture inflates and parses the packed closure.
   - Since commit `b37b5e2b0`, a view pass session gives both reads from the facts that it keeps for its slot. Each read clones the closure and decodes nothing. So the view pass session is one more implementor that option C changes.
   - `RecordingGeneration::retained_document_evidence` in `reuse_generation.rs:54-61` records a `Document` read and a `Closure` read for each evidence.
+  - On 2026-12-03 the open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn` edited `comparison_preparation.rs`, in its commit `ad765878f`. Its commit `47fcf08df` of 2026-12-06 dropped that edit. At its remote tip `12b748e1a` of 2026-12-06, the branch changes no file under `crates/mokly-compare/` against `main`.
   - On Conductive pull request #709 no view changed, so this path never ran there. A packed closure of a Conductive view is about 0.5 KB compressed. Conductive is the repository `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time.
-- **Problem:** In Serve, a changed pair decodes its base closure at `capture_generation.rs:87` for the evidence, drops it, and decodes it again at `:146` for the retained input. In a build with Changes, a changed pair clones the base closure twice instead, at `view_validation.rs:142` and `:150`.
+- **Problem:** In Serve, a changed pair decodes its base closure at `capture_generation.rs:87` for the evidence, drops it, and decodes it again at `:146` for the retained input. In a build with Changes, a changed pair clones the base closure twice instead, at `view_validation.rs:223` and `:231`.
 - **Impact if no action:** Each changed view of a Serve comparison pays one extra closure decode, and each changed view of a build with Changes pays one extra closure clone. Both are small CPU costs that grow with the number of changed views.
 - **Root question:** How can a changed pair use one base closure read while keeping its checks and its error order?
 - **Options:**
@@ -40,5 +41,7 @@
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: its option B also reads a base closure through a new `RenderGeneration` method. The two new reads can be one method, or they conflict.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same class, a trait default that hides a missing forward in `RecordingGeneration`. C gives its new read no default body, so it adds no such default.
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same class. A capture read decodes data that its caller drops, and its option C adds a `RenderGeneration` read that `BaseReader` must forward.
+  - [equal-key-reads-decode-second-copy.md](./equal-key-reads-decode-second-copy.md): the same class, a base read that decodes a second copy that its caller then drops. It cites `comparison_preparation.rs:133-139`, inside the block at lines 127-142 that C here changes. The change that lands second rebases on the first.
+  - [code-maps-outside-readme-rules.md](./code-maps-outside-readme-rules.md): the same page. This item cites `crates/mokly-graph/code.md`, and option D of that item moves the page to `crates/mokly-graph/src/README.md`. The change that lands second edits the entry at its new place. Neither item waits for the other.
 - **Recommendation:** C. It removes the second decode with one pure read and keeps the reads and checks of the changed branch.
-- **Action:** fix after merge, apply C, because the fix changes `comparison_preparation.rs`, which another open branch still edits.
+- **Action:** fix after merge, apply C, because the branch that found it has merged, and the fix changes the `RenderGeneration` trait and its readers in two crates, which needs its own branch and tests.

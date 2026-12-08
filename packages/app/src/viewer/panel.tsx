@@ -35,16 +35,42 @@ function canvasDepth(compact: boolean): ViewStyle {
       };
 }
 
-/**
- * The bar's place for what leads the panel in place of its visible title, and
- * the claim that a body makes on it while it leads.
- */
-interface PanelLeadSlot {
-  target: HTMLElement | null;
-  claim: () => () => void;
+/** A body's claim on a part of its panel, which returns the claim's release. */
+type Claim = () => () => void;
+
+/** What a body's key footer names: whether a row is active for its keys. */
+interface KeyState {
+  rowActive: boolean;
 }
 
-const PanelLeadContext = createContext<PanelLeadSlot | null>(null);
+/**
+ * What the panel gives its body: the bar's place for what leads the panel in
+ * place of its visible title, the claim that a body makes on that place, the
+ * key footer that a body shows, and the panel's own close.
+ */
+interface PanelSlots {
+  lead: HTMLElement | null;
+  claimLead: Claim;
+  showKeys: (keys: KeyState | undefined) => void;
+  close: () => void;
+}
+
+const PanelContext = createContext<PanelSlots | null>(null);
+
+/** Whether any body claims one part of the panel, and the claim it makes. */
+function useClaims(): [boolean, Claim] {
+  const [claims, setClaims] = useState(0);
+  const claim = useCallback(() => {
+    setClaims((count) => count + 1);
+    return () => setClaims((count) => count - 1);
+  }, []);
+  return [claims > 0, claim];
+}
+
+/** Holds a claim for as long as the body that makes it is mounted. */
+function useClaim(claim: Claim | undefined): void {
+  useEffect(() => claim?.(), [claim]);
+}
 
 /**
  * What leads a panel in its bar, in place of the visible title, as the
@@ -53,10 +79,63 @@ const PanelLeadContext = createContext<PanelLeadSlot | null>(null);
  * assistive technology.
  */
 export function PanelLead({ children }: { children: ReactNode }) {
-  const slot = useContext(PanelLeadContext);
-  const claim = slot?.claim;
-  useEffect(() => claim?.(), [claim]);
-  return slot?.target ? createPortal(children, slot.target) : null;
+  const panel = useContext(PanelContext);
+  useClaim(panel?.claimLead);
+  return panel?.lead ? createPortal(children, panel.lead) : null;
+}
+
+/**
+ * The keys of a body whose keys move through its rows, open one and close
+ * the panel: while the body renders it, the panel ends with those keys. Move
+ * and Open act on the active row, so they show only while `rowActive`.
+ */
+export function PanelKeys({ rowActive }: { rowActive: boolean }) {
+  const showKeys = useContext(PanelContext)?.showKeys;
+  useEffect(() => {
+    showKeys?.({ rowActive });
+    return () => showKeys?.(undefined);
+  }, [showKeys, rowActive]);
+  return null;
+}
+
+/** The panel's own close, as its Close does, for a body that ends it. */
+export function usePanelClose(): (() => void) | undefined {
+  return useContext(PanelContext)?.close;
+}
+
+/**
+ * The keys that the footer names, each before what it does, and whether it
+ * acts on the active row.
+ */
+const keyHints = [
+  { keys: ["↑", "↓"], does: "Move", onRow: true },
+  { keys: ["↵"], does: "Open", onRow: true },
+  { keys: ["esc"], does: "Close", onRow: false },
+] as const;
+
+/**
+ * The keys of a body that shows them, on a strip after the scrolling body:
+ * Move and Open while a row is active, and Close always. Like the package's
+ * key hint, it is hidden from assistive technology, which the body's own
+ * semantics serve, and a compact sheet leaves it out, because a touch reader
+ * has no keys.
+ */
+function PanelKeyFooter({ rowActive }: KeyState) {
+  const shown = keyHints.filter((hint) => rowActive || !hint.onRow);
+  return (
+    <div className="fo-panel-keys" aria-hidden="true" data-testid="panel-keys">
+      {shown.map((hint) => (
+        <span key={hint.does} className="fo-panel-key-hint">
+          {hint.keys.map((key) => (
+            <kbd key={key} className="fo-panel-key">
+              {key}
+            </kbd>
+          ))}
+          {hint.does}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -65,7 +144,8 @@ export function PanelLead({ children }: { children: ReactNode }) {
  * subject. The frame supplies the portal, the focus trap, Escape, the backdrop
  * and the inert page beneath; the panel supplies the landmark and the heading,
  * because the frame owns neither. The landmark carries `fo-canvas-panel`, which
- * the shared Canvas panel sheet draws the bar, the body and the rows under.
+ * the shared Canvas panel sheet draws the bar, the body and the rows under. The
+ * body can claim the bar's lead, show the key footer, and close the panel.
  */
 export function ViewerPanel({
   id,
@@ -81,14 +161,13 @@ export function ViewerPanel({
   children: ReactNode;
 }) {
   const compact = useCompact();
-  const [claims, setClaims] = useState(0);
-  const [target, setTarget] = useState<HTMLElement | null>(null);
-  const claim = useCallback(() => {
-    setClaims((count) => count + 1);
-    return () => setClaims((count) => count - 1);
-  }, []);
-  const slot = useMemo(() => ({ target, claim }), [target, claim]);
-  const led = claims > 0;
+  const [led, claimLead] = useClaims();
+  const [keys, showKeys] = useState<KeyState | undefined>(undefined);
+  const [lead, setLead] = useState<HTMLElement | null>(null);
+  const slots = useMemo(
+    () => ({ lead, claimLead, showKeys, close: onClose }),
+    [lead, claimLead, onClose],
+  );
   return (
     <WebModalFrame
       title={title}
@@ -118,7 +197,7 @@ export function ViewerPanel({
             {subtitle && !led && (
               <span className="fo-viewer-panel-subtitle">{subtitle}</span>
             )}
-            {led && <div className="fo-canvas-panel-search" ref={setTarget} />}
+            {led && <div className="fo-canvas-panel-search" ref={setLead} />}
           </div>
           <Action
             label="Close"
@@ -129,10 +208,11 @@ export function ViewerPanel({
           />
         </div>
         <div className="fo-viewer-panel-body">
-          <PanelLeadContext.Provider value={slot}>
+          <PanelContext.Provider value={slots}>
             {children}
-          </PanelLeadContext.Provider>
+          </PanelContext.Provider>
         </div>
+        {keys && <PanelKeyFooter rowActive={keys.rowActive} />}
       </main>
     </WebModalFrame>
   );

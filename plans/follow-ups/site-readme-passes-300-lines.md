@@ -55,5 +55,6 @@
   - `plans/follow-ups/operator-docs-pass-300-lines.md` is the same class for four operator docs, `xtask/README.md` and the root `README.md`, with the same shared wider fix. Each item splits its own files, so neither waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md` has the same cause for protocol pages. Under Prettier's default `proseWrap: "preserve"`, one-line prose keeps 15 of them under their cap.
 - **Recommendation:** D. Of the options, it is the smallest that brings the README under the split limit, it keeps every fact, and it follows the sibling pages of `packages/app` and `docs/mockups`. E keeps each entry point closest to its code, at Medium effort.
 - **Action:** fix after merge, apply D, because the README passed the split limit before the branch of the Added line, and the move touches none of the site work of that branch.

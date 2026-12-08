@@ -88,8 +88,8 @@
     `tests/fixtures/design/inventory.json:18-21` and
     `tests/fixtures/design-library/browser-inventory.json:86-103`.
     Update the link expectations and the Component Explorer table in
-    `docs/protocol/mokly-component-design-inventory.md:37-40`. Recount the
-    family in `docs/protocol/mokly-shell-canvas-inventory.md:83-84` and
+    `docs/protocol/mokly-component-design-inventory.md:38-41`. Recount the
+    family in `docs/protocol/mokly-shell-canvas-inventory.md:91-92` and
     `examples/basic/README.md:173-174`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.

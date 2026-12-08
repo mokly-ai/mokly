@@ -1,5 +1,7 @@
 # Shared Design Components
 
+Status: The Canvas artboards still copy Inspect's head, with its waiting and failed line, and the other parts of `@mokly/ui/inspect-panel`. The [design copies item](../../../../../plans/follow-ups/design-copies-of-package-parts.md) owns that fix.
+
 ## Scope
 
 These twenty-one components render both Mokly's design artboards and the
@@ -185,8 +187,7 @@ holds the entry's edit form with its prop fields; Usage draws the shipped
 usage list; and Components draws the shipped instance tree. Until the
 route's details arrive, the head holds one line where the description
 stands: `Loading description…`, or after a failed load
-`Description couldn’t be loaded.` with the shipped Try again. That line
-implements its own markup, because `@mokly/ui` does not draw the state yet. A component
+`Description couldn’t be loaded.` with the shipped Try again. A component
 opens as its variant set, so its Props edits the saved variant of the
 selected frame, or of the frame that holds the selected instance, and says
 to choose a variant while nothing is selected; choosing a variant selects

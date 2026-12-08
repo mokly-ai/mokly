@@ -1,7 +1,5 @@
 # Canvas Design Inventory
 
-Status: The Try again of the removed outcomes' `unavailable` and `inspect-unavailable` stages, which the mockups still label Retry, waits for [Milestone 12](../../plans/smaller-catalogue-json.md#milestone-12-removed-stage-mockups-say-try-again).
-
 This page is part of the [shell design inventory](./mokly-shell-design-inventory.md).
 It lists the `design/canvas` family, which depicts the Canvas viewer: the
 [canvas stage](./mokly-shell-canvas-stage.md), the floating panels, Inspect,

@@ -1,7 +1,5 @@
 # Removed Content Previews
 
-Status: The label Try again of the “Previous version unavailable” state, in place of Retry, and the focus after it wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
-
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the

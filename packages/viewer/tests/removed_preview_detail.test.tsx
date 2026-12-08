@@ -37,7 +37,7 @@ function stubDocumentFonts(): void {
   });
 }
 
-test("a rejected removed detail shows no preview and Retry requests the route detail again", async (t) => {
+test("a rejected removed detail shows no preview and Try again requests the route detail again", async (t) => {
   const index = indexFixture();
   const record = index.removedEntries.find(
     (item) => item.entry.kind === "screen",
@@ -107,7 +107,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
   assert.equal(view.container.querySelector("iframe"), null);
   assert.deepEqual(source.detailFailures, [request]);
   assert.deepEqual([...requests], []);
-  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
   assert.deepEqual(
     source.details.map((item) => item.input),
     [request, request],
