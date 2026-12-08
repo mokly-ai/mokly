@@ -3253,6 +3253,20 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     asks for a new sign-in, and a mark there could lock out a member whose
     token the gateway refreshes at the same moment. The gateway marks a grant
     whose refresh GitHub refuses.
+  - `mkc-github` gains `tracing` for the warning of a 422 body that does not
+    decode. It keeps the default features, as the other crates of the
+    workspace declare it: Cargo unifies the features, so turning them off in
+    one manifest removes nothing from the build. The record:
+    - **Dependency:** `tracing` 0.1.44, a crate.
+    - **Need:** a warning when GitHub's 422 body does not decode. The
+      workspace already uses `tracing` for diagnostics, as the `rust` skill
+      asks.
+    - **Candidates:** none, because the dependency is already in the lock.
+    - **Signals:** already used by about 25 crates of the workspace.
+    - **Brings:** no new package and no native library.
+    - **Artifact needs:** none.
+    - **Licence:** MIT, already in the build.
+    - **Consumers inherit:** none.
   - `RetryingHttp` of `mkc-github` passes each answer that is not a rate
     limit through with its status and its body, and each caller classifies
     it. Reason: the transport dropped the body of a 422 before the create
