@@ -6042,7 +6042,12 @@ Depends on: every other milestone
       one did, the frame message changes of this branch wait for the next
       release window, under the rule of
       `docs/protocol/mokly-format-versions.md`. Milestone 6 already moved
-      the element messages to version 6.
+      the element messages to version 6. Cal decided on 2026-12-08 that this
+      branch merges into `main` before the live presence branch
+      `calummoore/live-presence-cursors-implementation-degj`, which defines a
+      version 6 of its own with a `canvas-pointer` event. That branch then
+      adds its event on top of this branch's version 6, or of version 7 when a
+      release ships between the two merges.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
