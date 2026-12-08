@@ -50,6 +50,11 @@ async fn readers_hide_and_show_only_their_own_tabs_of_project_sessions() {
         flags(&fixture, Reader::Reviewer, &session).await,
         json!({"list": [[newer["id"], false], [session["id"], false]], "read": false})
     );
+    for method in [Method::PUT, Method::DELETE] {
+        fixture
+            .response(tab(method, Some(Reader::NoGitHub), &session, true), 204)
+            .await;
+    }
     let elsewhere = fixture
         .create_branch(OTHER, Reader::Member, "main", "Other task")
         .await["session"]

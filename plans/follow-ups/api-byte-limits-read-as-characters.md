@@ -43,5 +43,7 @@
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`: same file, `crates/mkc-api/src/viewer/input.rs`, and an overlapping fix. Its viewer `Query::parse` calls `valid_branch` at `:62`, and its fix parses each query into its contract type. A query type that B adds for a `branch` parameter should be the type that its fix parses into, not one more unused contract type.
   - `plans/follow-ups/optional-request-fields-accept-null.md`: the same class in reverse, where the published contract and the server check disagree on a request field. Both items change `PreviewCredential` and `MagicLink` in `crates/mkc-api/src/input.rs`.
   - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the same 1-to-1024-byte preview password limit and check, `crates/mkc-api/src/preview_dispatch.rs:55`.
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md`, the same file and the same class in reverse: both items change `crates/mkc-api/src/builds/input.rs`.
+  - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, the same struct: its options change `name` of `CreateAgentBranch`, beside the `startBranch` of option B here.
 - **Recommendation:** B. It makes the schema and the validator read one constant, which A cannot do.
 - **Action:** fix after merge, apply B, because it changes many fields outside the branch that found the problem, and the field of that branch already states its limit.

@@ -3080,6 +3080,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43
       start steps, and the composer with its model menu.
 - [ ] Add the + joined to the branch selector, and the New branch dialog
       with its Start from list, to the app's bar.
+- [ ] When the New branch dialog opens, read its proposed name from the
+      name suggestion route of Milestone 35, show it in "→ new branch
+      {name}", and send it back as `name` in the start. Found by review
+      finding 3 of Milestone 35 on 2026-12-08.
 - [ ] List every agent branch of the project in the branch selector, with
       the state of its sandbox from the branch read of Milestone 9.
 - [ ] Add the app container that reads the agent branch, the sessions and the

@@ -1,5 +1,7 @@
 //! Proposed branch names, and the start's choice between a proposed name and a new one.
 
+use mkc_domain::values::Visibility;
+use mkc_store_interface::store::Callback;
 use serde_json::json;
 
 use super::support::{Fixture, PROJECT, Reader, branches, get, post};
@@ -32,6 +34,7 @@ async fn suggestions_skip_taken_names_and_starts_keep_only_free_names_of_the_rul
         json!("editor-3/madrid-abcd"),
         json!("editor-3/kyoto-abcde"),
         json!("editor-3/kyoto-ABCD"),
+        json!("editor-3/seoul-7k2q"),
     ] {
         let command = json!({"startBranch": "main", "message": "Task", "name": name});
         let created = fixture
@@ -49,6 +52,24 @@ async fn suggestions_skip_taken_names_and_starts_keep_only_free_names_of_the_rul
             "editor-3/london-aaaa",
             "editor-3/oslo-aaaa",
             "editor-3/paris-aaaa",
+            "editor-3/seoul-7k2q",
         ]
     );
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            let mut project = queries.project(PROJECT)?.unwrap();
+            project.visibility = Visibility::Private;
+            queries.save_project(&project)
+        }))
+        .unwrap();
+    let mut private = Vec::new();
+    for reader in [Reader::Owner, Reader::Reviewer] {
+        private.push(fixture.response(get(Some(reader), &path), 200).await["name"].clone());
+    }
+    assert_eq!(private, ["editor-1/seoul-aaaa", "editor-4/tokyo-aaaa"]);
+    let error = fixture
+        .response(get(Some(Reader::NoGitHub), &path), 403)
+        .await;
+    assert_eq!(error["error"]["reason"], "permission-denied");
 }
