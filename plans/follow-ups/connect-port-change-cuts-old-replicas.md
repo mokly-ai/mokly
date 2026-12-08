@@ -53,5 +53,6 @@
 - **Related:**
   - `plans/follow-ups/public-port-change-drops-old-pods.md`: the same class of problem for the public ports, where a rule with only the new number cuts off old pods. Its network policy part is fixed, because the public ingress rules name the port `http`, and its health check part remains. The named-port support of `allows`, which D here needs, is in place.
   - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same file. Its split moves `infra/helm/tests/check.py:150`, which this item cites, and updates the pointer in the same change.
+  - `plans/follow-ups/probe-request-unchecked-against-internal-route.md`: the same request. The manual commands of option D here hold a hand copy of the connect probe's request, and the live proof of D is that probe. That item records that no test sends the probe's request to the real internal route, and its option A keeps the request in one file.
 - **Recommendation:** D. One pair of policies covers old and new pods through an update and a rollback, and no egress rule depends on how Cilium resolves a port name. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and only a deployed environment shows the fix live, through the connect probe of main-preview or a manual probe.

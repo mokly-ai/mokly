@@ -31,6 +31,7 @@
 - **Related:** The list below gives the links.
   - The open items under Previous examples are current cases of the class.
   - `plans/follow-ups/helm-check-script-passes-300-lines.md`: a shared wider fix. Its direct fixes are its options A and B, and its wider fix is D, a structural split of `infra/helm/tests/check.py`. It names its option E, which is option C here, as the detection fix for every file type, and that fix waits here.
+  - `plans/follow-ups/smoke-api-script-passes-300-lines.md`: a shared wider fix. `scripts/cloud/smoke_api.py`, with 306 lines, is one of the nine Python files above, and option C here is the wider fix of that item.
   - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: a shared wider fix. It names this item for "a length check for changed CSS files", and option C here is that check.
   - `plans/follow-ups/operator-docs-pass-300-lines.md` asks whether to split four long runbooks. Option B here would turn that choice into a gate rule.
   - `plans/follow-ups/active-plans-pass-300-lines.md` records two active plans past 300 lines. The count of this item leaves out `plans/`, and option B here gives a plan no limit. If B also gives a plan a limit, its check reports a plan that grows past it.

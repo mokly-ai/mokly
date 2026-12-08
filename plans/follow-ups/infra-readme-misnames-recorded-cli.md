@@ -3,8 +3,8 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem outside the scope that the check of finding 4 of review round 1 found.
-- **Location:** `infra/README.md:284`.
-- **Reason:** The sentence is older than this branch, which does not change `infra/README.md`.
+- **Location:** `infra/README.md:291`, the bullet "`scripts/record-catalogue-capture.py` — rebuilds" of [Key Code](../../infra/README.md#key-code).
+- **Reason:** The sentence is older than the branch that found it, `calummoore/build-logs-progress-m2em`, which does not change `infra/README.md`.
 - **Category:** Docs or spec.
 
 - **Terms:**
@@ -15,13 +15,13 @@
   - Its docstring at line 2 says: "Re-record the newest npm CLI's capture outcomes without changing stream bytes."
   - It calls `install_published_cli` of `scripts/cloud/publication_smoke_consumer.py`. That function asks npm which version the `latest` tag of `@mokly/mokly` names, and installs that release into an isolated directory.
   - `infra/tests/fixtures/README.md:61` to `:62` says that the recordings "come from the real installed `@mokly/mokly@0.18.0` CLI". That is the release that made the current recordings. The script installs the release that `latest` names when it runs, which is 0.23.0 on 2026-12-01.
-  - `infra/README.md:284` says that the script "rebuilds the isolated smoke fixture and records the real workspace CLI outcomes".
+  - `infra/README.md:291`, the bullet "`scripts/record-catalogue-capture.py` — rebuilds" of [Key Code](../../infra/README.md#key-code), says that the script "rebuilds the isolated smoke fixture and records the real workspace CLI outcomes".
   - The sentence and the script came with `5cba4dc4b`, which moved Mokly Cloud into this repository. The script has recorded the published CLI since then.
-- **Problem:** `infra/README.md:284` says that the script records the workspace CLI, but the script installs and records the newest npm release.
+- **Problem:** `infra/README.md:291`, the bullet "`scripts/record-catalogue-capture.py` — rebuilds" of [Key Code](../../infra/README.md#key-code), says that the script records the workspace CLI, but the script installs and records the newest npm release.
 - **Impact if no action:** A reader can expect the recordings to follow the workspace CLI. For example, a reader can try to catch a change of this repository's CLI with the recording check, which never runs that CLI.
 - **Root question:** What does the infra README say that the recording script records?
 - **Options:**
-  - **A.** Change the sentence at `infra/README.md:284` to say that the script records the outcomes of the newest npm release of the CLI. The README then agrees with the script and its docstring. Effort: Small.
+  - **A.** Change the sentence at `infra/README.md:291`, the bullet "`scripts/record-catalogue-capture.py` — rebuilds" of [Key Code](../../infra/README.md#key-code), to say that the script records the outcomes of the newest npm release of the CLI. The README then agrees with the script and its docstring. Effort: Small.
 - **Left out:**
   - Make the script record the workspace CLI, as the README says. It breaks a requirement that stays: `infra/tests/fixtures/README.md` says that the recordings come from a real installed release.
   - Only one approach is real. The script, its docstring, and the fixtures README already agree that the recordings come from a published release.
@@ -30,4 +30,4 @@
 - **Related:**
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same recording check. Its step 3 changes the progress lines and the recording parser, and then runs `infra/scripts/record-catalogue-capture.py --check`. That check runs the newest npm release, as this item says, so it shows the new lines only after a release that contains them. Neither item waits for the other.
 - **Recommendation:** A. Only the README sentence is wrong.
-- **Action:** fix after merge, apply A, because the sentence is older than this branch, which does not change `infra/README.md`.
+- **Action:** fix after merge, apply A, because the sentence is older than the branch that found it, `calummoore/build-logs-progress-m2em`, which does not change `infra/README.md`.

@@ -106,8 +106,11 @@
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
     in prose, in the 17 items that the **Previous examples** name. A also
-    re-anchors the three doc pointers below, which the branch
-    `calummoore/mokly-connect-181-c-settlements-pqsm` found on 2026-12-05.
+    re-anchors the four doc pointers below. The branch
+    `calummoore/mokly-connect-181-c-settlements-pqsm` found the first three
+    on 2026-12-05, and the branch
+    `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h` found the
+    fourth on 2026-12-08.
     Cost: the next edit above a rule can move the line again. Effort: Small.
     - `configured-sidecar-storybook-term-unused.md` cites line 544 of
       `crates/mokly-cli/README.md` for the sentences on the term of
@@ -121,6 +124,11 @@
       the same page for the maintenance, GitHub, billing, outbound-link and
       proxy paragraphs of the same section, from "Retention intervals
       accept" to the end of the section.
+    - `browser-integrity-check-unmanaged.md` cites lines 243-245 of
+      `docs/ops/deploy.md` on its lines 6 and 17, in **Location** and in
+      **Background**, for the rule that the Browser Integrity Check is off or
+      the API and catalogue hosts are exempt. On 2026-12-08 that rule was at
+      lines 246-248, in the section "Prerequisites".
   - **B.** In those 17 items, point to each protocol rule with a section link
     and the opening words of the rule. Use no line number for a protocol
     rule, also in **Location**. Keep line numbers for code. Benefit: the link
@@ -234,6 +242,56 @@
     - Lines 412-413 of `docs/ops/environment.md`, in
       `disabled-github-copy-includes-cleanup-settings.md`, and lines 402-444,
       in `maintenance-copy-under-delta-upload-heading.md`.
+  - On 2026-12-08 the branch
+    `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h` added lines to
+    `docs/ops/deploy.md`, `docs/protocol/cloud/infrastructure-promotion.md`
+    and `infra/README.md`, and it extended a cited range of
+    `docs/protocol/cloud/deployment-smoke-checks.md`. It added the size of
+    each edit to the line pointers of twelve items into these pages, and it
+    did not read the targets. The items are
+    `browser-integrity-check-unmanaged.md`,
+    `cloud-comparison-check-after-deploy.md`,
+    `current-only-screen-list-unavailable.md`,
+    `foundation-approval-reason-rule-differs-from-policy.md`,
+    `foundation-old-commit-reruns-not-refused.md`,
+    `foundation-reset-test-omits-instance.md`,
+    `github-app-live-smoke-not-recorded.md`,
+    `github-identity-403-lacks-typed-reason.md`,
+    `infra-readme-misnames-recorded-cli.md`, `pr-39-doc-fixes-still-apply.md`,
+    `preview-app-secrets-not-rotated.md` and
+    `rollout-skips-secret-shape-checks.md`. Its review found seven wrong
+    targets, and each of them had already pointed at other text before the
+    branch, so the shift kept them wrong:
+    - `docs/ops/deploy.md:675-676`, twice in
+      `browser-integrity-check-unmanaged.md`, for the Browser Integrity Check
+      incident at lines 689-690.
+    - `docs/ops/deploy.md:669-674`, in `preview-app-secrets-not-rotated.md`
+      and `rollout-skips-secret-shape-checks.md`, for the webhook secret
+      length incident at lines 683-688.
+    - `docs/ops/deploy.md:687-693`, in
+      `github-identity-403-lacks-typed-reason.md`, for the GitHub identity
+      incident at lines 702-706.
+    - `docs/ops/deploy.md:767-772`, twice in
+      `current-only-screen-list-unavailable.md`, for the
+      `operation-unavailable` paragraph at lines 773-780.
+    - `infra/README.md:284`, four times in
+      `infra-readme-misnames-recorded-cli.md`, for the entry of
+      `scripts/record-catalogue-capture.py` at line 291.
+    - The range `docs/ops/deploy.md:748-752` in
+      `pr-39-doc-fixes-still-apply.md`, for the merge base sentence at lines
+      752-753.
+    - "the link at line 748" in the same item, for the link
+      "Mockup comparison base" at line 756.
+  - The fix of that review read each target, corrected each wrong line, and
+    gave each pointer a section link and the first words of the cited text.
+    It also corrected the ranges that started late or ended early in
+    `current-only-screen-list-unavailable.md`,
+    `foundation-approval-reason-rule-differs-from-policy.md`,
+    `foundation-reset-test-omits-instance.md` and
+    `github-app-live-smoke-not-recorded.md`, and the pointers of
+    `deploy-render-proof-counts-an-older-chart.md`. That item
+    came in with a merge of the plan branch, and its pointers into
+    `docs/ops/deploy.md` pointed 2 or 5 lines early after the merge.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
@@ -285,6 +343,15 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
+  - [re-anchored-items-miss-template-fields.md](./re-anchored-items-miss-template-fields.md):
+    the same pass. It records the older gaps of the item layout in eight items
+    that the branch of 2026-12-08 re-anchored, and in this item: option E
+    has no cost, and this list names
+    `follow-up-copies-of-changed-protocol-sections.md` twice. Option A there
+    and option A here can land in one branch.
+  - [browser-integrity-check-unmanaged.md](./browser-integrity-check-unmanaged.md):
+    the same pointers. Option A here re-anchors its two pointers to
+    `docs/ops/deploy.md:243-245`, on its lines 6 and 17.
   - [markdown-check-lacks-pr-39-rules.md](./markdown-check-lacks-pr-39-rules.md):
     the same link test. That test checks the section links that D asks for,
     so the link rules of that item apply to them.

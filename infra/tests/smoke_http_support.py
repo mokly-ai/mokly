@@ -40,7 +40,7 @@ def matches(pattern, value):
 
 
 def valid_exchange(content_type, body):
-    """Apply the API's media type and exchange grammar, so only a valid body reaches the code check."""
+    """Check the field set and simple field grammars; the real API checks the full grammar in the running-API smoke."""
     try:
         data = json.loads(body)
     except ValueError:

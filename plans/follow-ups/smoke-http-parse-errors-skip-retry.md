@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-08, from branch `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, item 1 of its implementation.
+- **Added:** 2026-12-08, from branch `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, item 550 of its implementation.
 - **Location:** `infra/scripts/smoke.py:53-60` (`HttpClient.request`), `:67-82` (`HttpClient.upgrade`), `:155` (the errors that `check()` records), `:258` (the errors that the retry loop of `main()` catches), `:264` (the outer `except` of `main()`) and `:266-268` (the report write).
 - **Reason:** A malformed HTTP answer is rare, the smoke still fails closed meanwhile, and the same gap exists for every smoke request since before the branch that found it.
 

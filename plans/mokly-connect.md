@@ -1087,7 +1087,8 @@ a manual step for each chart change. The item as it was asked follows.
 - **Category:** Process.
 - **Location:** `.github/workflows/preview.yml:466-469`,
   `infra/scripts/smoke.py` and `.github/workflows/deploy.yml:540-619`. The
-  full item is `plans/follow-ups/pr-preview-runs-main-chart.md`.
+  full item is
+  [`plans/follow-ups/pr-preview-runs-main-chart.md`](https://github.com/mokly-ai/mokly/blob/4273820ccdb729a8ad76265bbfece12ab6ea5ecc/plans/follow-ups/pr-preview-runs-main-chart.md).
 - **Background:** A PR preview runs the pull request's images with the chart
   of `main`, because the credentialed release trusts only `main`. So the
   connect objects of the chart (the connect Service and its Ingress path,
@@ -2520,18 +2521,30 @@ milestone built decision 217 D:
 - A PR preview whose API image has no connect routes fails its smoke until its
   branch merges `main`. Reason: the trusted smoke of `main` checks the images
   of the pull request, as for every other check.
-- The six follow-up items that named the closed item, or the moved lines of
-  the smoke page, now carry those facts themselves.
-- The gap for HTTP parse errors in the smoke is a follow-up item with "fix
-  after merge", not an item for Cal:
+- The follow-up items that named the closed item now carry its facts. Each
+  item whose line pointer into a doc this branch moved points to the cited
+  text again, with a section link beside each corrected pointer.
+- Item 550: an HTTP parse error escapes the retry loop of the smoke. It is a
+  follow-up item with "fix after merge", not an item for Cal:
   [`smoke-http-parse-errors-skip-retry.md`](./follow-ups/smoke-http-parse-errors-skip-retry.md).
   Reason: it is a Rare product bug of Medium severity that predates this
-  branch, and its fix removes no check.
+  branch, and its fix removes no check. Item 551, an early exit that the new
+  ops page did not name, is fixed.
+- The review numbered its findings 552 to 556. One round ran under decision
+  184 D, because no finding was High. Fixed: 552, the running-API smoke now
+  sends the smoke's connect requests to the real API; 553, a test runs the
+  probe's own script; and the docs findings 554, 555 and 556. Deferred as
+  follow-up items: the wider fix of 553, and each problem outside the scope
+  that the review, its checks and the fix round found.
+  Item 557, the wider fix of 555, waits in the open decision
+  [`follow-up-protocol-pointers-by-section.md`](./follow-ups/follow-up-protocol-pointers-by-section.md).
+  Under decision 181 C it is not a question for Cal now.
 
 Evidence of 2026-12-08: `.context/mokly-connect/217-d/` holds the design, the
 prompts and reports of the delegates, the failure of each new test before its
-code, the 10-run counts, the actionlint output, the IAM role excerpt and the
-review reports.
+code, the 10-run counts, the actionlint output and the IAM role excerpt.
+`.context/reviews/calummoore/mokly-connect-217-d-connect-smoke-checks-im9h/`
+holds the review report, the checks and the findings file.
 
 ## Later work
 

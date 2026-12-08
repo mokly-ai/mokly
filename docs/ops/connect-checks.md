@@ -43,9 +43,14 @@ Find the likely cause and the action for each answer:
   of the pull request has no connect routes. The preview runs the smoke of
   `main`, so it fails until the branch merges `main`. Merge `main` into the
   pull request and rerun the Preview workflow.
-- **400 `validation-failed` on the upgrade:** a proxy dropped the `Upgrade`,
-  `Connection` or `Authorization` header. Check the Cloudflare rules and the
-  origin router of the API host.
+- **400 `validation-failed` on the upgrade:** the API did not get an HTTP/1.1
+  WebSocket upgrade with a bearer token. A proxy on the path changed the
+  request, or the upgrade checks of the API no longer accept the smoke request.
+  Check the Cloudflare settings and rules of the API host. Then check the
+  `/v1/connect/*` path of the GCE Ingress and the BackendConfig `api-connect` in
+  a stable environment, or the ingress-nginx Ingress `mokly-cloud-connect` in a
+  PR preview. When the API changed its checks, update the upgrade of the smoke
+  check in the same change.
 - **400 `validation-failed` on the exchange:** the exchange grammar of the API
   no longer accepts the smoke body. Update the body of the smoke check in the
   same change as the grammar.
