@@ -11,10 +11,13 @@ use crate::moves::Detector;
 
 use super::mixed_fixture;
 
+/// Two entries link the changed stylesheet, so two entry pairs change one rule.
+const STYLED: [&str; 2] = ["styled", "restyled"];
+
 #[test]
 fn the_views_of_one_comparison_share_one_copy_of_an_equal_rule_identity() {
-    let before = mixed_fixture::generation(false, false);
-    let after = mixed_fixture::generation(true, false);
+    let before = mixed_fixture::styled_generation(false, false, &STYLED);
+    let after = mixed_fixture::styled_generation(true, false, &STYLED);
     after.render_all().unwrap();
     let engine = Engine {
         moves: Arc::new(Detector),
@@ -31,35 +34,39 @@ fn the_views_of_one_comparison_share_one_copy_of_an_equal_rule_identity() {
         (UncapturedPreparation::Ordered, None),
     )
     .unwrap();
-    let styled = after
-        .catalogue()
-        .model
-        .entries
-        .iter()
-        .position(|entry| entry.metadata.path == "styled")
-        .unwrap();
-    let pair = plan
-        .pairing
-        .entries
-        .iter()
-        .position(|pair| pair.after == Some(styled))
-        .unwrap();
     let side = |declarations: &str| Some((vec![".styled".to_owned()], declarations.to_owned()));
     let changed = (side("color:red"), side("color:blue"));
-    let identities: Vec<_> = pairs[pair]
-        .views
-        .iter()
-        .flat_map(|view| &view.input.observation.rules)
-        .filter(|rule| *rule.identity == changed)
-        .map(|rule| &rule.identity)
-        .collect();
-    assert_eq!(identities.len(), 4);
-    for (left, first) in identities.iter().enumerate() {
-        for (right, second) in identities.iter().enumerate().skip(left + 1) {
-            assert!(
-                Arc::ptr_eq(first, second),
-                "styled rules {left} and {right} hold two copies of one identity"
+    let entries = &after.catalogue().model.entries;
+    let mut rules = Vec::new();
+    for path in STYLED {
+        let entry = entries
+            .iter()
+            .position(|entry| entry.metadata.path == path)
+            .unwrap();
+        let pair = plan
+            .pairing
+            .entries
+            .iter()
+            .position(|pair| pair.after == Some(entry))
+            .unwrap();
+        for view in &pairs[pair].views {
+            let route = view.input.document.after_route.as_deref().unwrap();
+            rules.extend(
+                view.input
+                    .observation
+                    .rules
+                    .iter()
+                    .filter(|rule| *rule.identity == changed)
+                    .map(|rule| (route, &rule.identity)),
             );
         }
+    }
+    assert_eq!(rules.len(), 8);
+    let (first_route, first) = rules[0];
+    for (route, identity) in &rules[1..] {
+        assert!(
+            Arc::ptr_eq(first, identity),
+            "the rules of {first_route} and {route} hold two copies of one identity"
+        );
     }
 }
