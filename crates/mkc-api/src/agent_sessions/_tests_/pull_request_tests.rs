@@ -15,7 +15,7 @@ use mkc_store_interface::store::{Callback, Queries};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::pull_request_doubles::{Doubles, opened};
+use super::pull_request_doubles::{Call, Doubles, opened};
 use super::pull_request_support::{ALL, fixture, keep_grant, observed};
 use super::seed::REPOSITORY;
 use super::support::{Fixture, PROJECT, Reader, action, branch, get};
@@ -64,15 +64,19 @@ async fn open_pull_request_opens_the_branch_into_its_start_branch_with_the_reade
     let url = "https://github.com/mokly-ai/mokly/pull/7";
     assert_eq!(answer, json!({"number": 7, "state": "open", "url": url}));
     assert_eq!(doubles.asked(), [grant]);
-    let request = NewPullRequest {
-        title: "Fix the header".into(),
+    let request = |title: &str| NewPullRequest {
+        title: title.into(),
         head: created["branch"]["name"].as_str().unwrap().into(),
         base: "main".into(),
         draft: false,
     };
     assert_eq!(
         doubles.sent(),
-        [("ghu_fresh".into(), "mokly-ai/mokly".into(), request)]
+        [(
+            "ghu_fresh".into(),
+            "mokly-ai/mokly".into(),
+            Call::Create(request("Fix the header"))
+        )]
     );
     let read = fixture
         .response(get(Some(Reader::Reviewer), &read_path), 200)
@@ -93,12 +97,10 @@ async fn open_pull_request_opens_the_branch_into_its_start_branch_with_the_reade
     fixture
         .response(action(Reader::Admin, &pull_request_path(&created)), 201)
         .await;
-    let titles: Vec<_> = doubles
-        .sent()
-        .into_iter()
-        .map(|(_, _, request)| request.title)
-        .collect();
-    assert_eq!(titles, ["Adjust the header"]);
+    assert_eq!(
+        doubles.calls(),
+        [Call::Create(request("Adjust the header"))]
+    );
 
     db.batch_execute(
         "CREATE FUNCTION reject_pull_request() RETURNS trigger LANGUAGE plpgsql AS $$

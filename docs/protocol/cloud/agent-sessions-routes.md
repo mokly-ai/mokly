@@ -69,12 +69,33 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It
-  takes no body. It answers 201 with the pull request, in the shape of
+  takes no body.
+- The pull request route answers 201 with a new pull request, in the shape of
   `pullRequest`.
+- When the branch already has an open pull request into the base, the route
+  answers 200 with that pull request. Claude can have opened it with `gh`.
+- Decision: a press that finds the open pull request answers it, rather than a
+  refusal. A double press, or a pull request that Claude opened, then gives
+  the member the pull request (decision 1500 F).
 - The pull request route checks, in this order: a signed-in reader, CSRF, the
   empty body, member access, the role that a start needs, the branch, the
   [repository access rule](./github-app.md#repository-access), and a GitHub
   token of the reader that Mokly can use. Then GitHub decides.
+- A project that fails the repository access rule gets `permission-denied`.
+- The pull request route returns these reasons after its checks:
+  - `github-sign-in-required` when Mokly holds no GitHub token of the reader
+    that it can use, or GitHub refuses that token.
+  - `permission-denied` when GitHub refuses the reader on the repository, with
+    HTTP 403 or HTTP 404.
+  - `pull-request-no-commits` when GitHub does not have the agent branch, or
+    the agent branch has no commit that its base lacks.
+  - `start-branch-missing` when GitHub no longer has the start branch, and no
+    merged pull request of the start branch gives a
+    [base](./github-app-requests.md#open-pull-request).
+- Decision: each of these refusals has a reason for the one action that it
+  asks of the member, rather than one reason with a cause, or the reasons that
+  the API already has. The panel then tells the member the next step, and `internal-error`
+  would say that Mokly failed (decision 1500 F).
 - The pull request route does not check the Free rule or the pool, because a
   pull request uses no sandbox time and no credits.
 - Without the GitHub configuration or the key that seals

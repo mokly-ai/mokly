@@ -88,8 +88,9 @@ Decision 502 is my design call of 2026-12-05 under decision 181 C, which Cal
 can reverse.
 Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
-Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 of
-Milestone 34 waits for Cal's answer.
+Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
+Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
+reverse.
 
 ### 1. How the agent runs in every place: G
 
@@ -1907,7 +1908,16 @@ I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
   title, and the recommended option pays outside the login order of
   decision 14 A, whose reason Cal confirmed in decision 49 A.
 
-### 1500. The refusals of Open pull request
+### 1500. The refusals of Open pull request: F
+
+Settled 2026-12-08 by the orchestrator of the plan as a design call under
+rule 185, because the route is not on `origin/main`: **F**, as recommended.
+Cal can reverse it. The route gives the reasons of E, a press that finds the
+branch's open pull request answers it with 200, and a start branch that
+GitHub deleted after its own pull request merged sends the new pull request
+to that merged pull request's base. Not chosen: A to E, G and H, as below.
+The design's "Calls from Open pull request (Milestone 34)" give the
+mechanics. The item as it was asked follows.
 
 Asked 2026-12-08 by Milestone 34, whose TODO asks for the reason codes of a
 refused pull request as one decision. The options check of that day rewrote
@@ -3198,8 +3208,55 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
 - Without the GitHub settings or the key ring, the route answers
   `operation-unavailable`, as each GitHub operation does without its
   settings.
-- Until decision 1500 is answered, the route gives the interim answers that
-  decision 1500 names.
+- My calls of 2026-12-08 for design call 1500 F:
+  - Three new reasons, each `failed-precondition`, 400, with no data:
+    `github-sign-in-required` for a reader whose GitHub token Mokly cannot
+    use or GitHub refuses, `pull-request-no-commits` for a branch that
+    GitHub does not have or that has no commit that its base lacks, and
+    `start-branch-missing` for a start branch that GitHub no longer has.
+    Reason: each reason asks one action of the member.
+  - The role and the repository access rule keep `permission-denied`, and a
+    GitHub 403 or 404 to the reader's token gives `permission-denied` too.
+    Reason: at this route the branch exists, so a 404 says that the token
+    cannot reach the repository.
+  - GitHub's refusal of the create, HTTP 422, is a typed outcome of the
+    create call, not a new provider error. It says whether GitHub named the
+    head, the base, or neither. Reason: other callers keep the
+    classification of an unhandled 4xx.
+  - GitHub names the head: `pull-request-no-commits`, with no other read.
+  - GitHub names the base: the route reads GitHub's closed pull requests
+    whose head is the start branch, and takes the newest merged one whose
+    head and base repositories are the linked repository. When one exists,
+    the route opens once more into its base. Without one, or when GitHub
+    also refuses that base, the answer is `start-branch-missing`. Reason:
+    GitHub is the source of truth at the press, and one retry keeps the
+    route bounded.
+  - GitHub names neither: the route reads GitHub's open pull requests from
+    the agent branch into the base. When one exists, the route stores it and
+    answers it with 200. Else it reads GitHub's compare of the base with the
+    branch, with one commit per page. `ahead_by` 0 gives
+    `pull-request-no-commits`, and any other result `internal-error`.
+    Reason: the API reads no GitHub message text.
+  - Each GitHub read of the route uses the reader's token, as the create
+    does, and a 401 to it gives `github-sign-in-required`.
+  - A token source that gives no token gives `github-sign-in-required` when
+    the grant is gone or marked, and `unavailable` otherwise.
+  - When GitHub names both branches, the head wins, because no pull request
+    opens without its head. Any other shape of GitHub's error list counts as
+    naming neither branch.
+  - The merged pull request with the highest number gives the base, and the
+    open pull request with the highest number is the 200 answer. Each list
+    reads one page of 100, newest first.
+  - A GitHub 401 to the reader's token at this route gives
+    `github-sign-in-required` and marks no grant. Reason: the answer already
+    asks for a new sign-in, and a mark there could lock out a member whose
+    token the gateway refreshes at the same moment. The gateway marks a grant
+    whose refresh GitHub refuses.
+  - `RetryingHttp` of `mkc-github` passes each answer that is not a rate
+    limit through with its status and its body, and each caller classifies
+    it. Reason: the transport dropped the body of a 422 before the create
+    could read it. Every caller already classified the answer, so no shipped
+    behaviour changes.
 
 **Calls from Milestone 35 (decision 175 C)**
 
@@ -3662,7 +3719,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 46
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -3728,6 +3785,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43
 - [ ] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
+- [ ] Show the answers of Open pull request as Milestone 46 draws them: the
+      link of a 200 answer, the sign-in notice for `github-sign-in-required`,
+      and a line for `pull-request-no-commits` and `start-branch-missing`
+      (design call 1500 F).
 
 ## Milestone 14: Publish to the branch
 
@@ -4207,9 +4268,10 @@ Decision 177 B.
       `github-app-requests.md` in one change.
   - [x] Propose the reason codes as one decision: decision 1500, asked on
         2026-12-08. Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
-  - [ ] Add the reasons with the answer to decision 1500, in the code, the
-        reason catalogue and `github-app-requests.md`. It waits for Cal's
-        answer.
+  - [ ] Add the reasons of design call 1500 F, in the code, the reason
+        catalogue, `agent-sessions-routes.md`, `github-app-requests.md` and
+        the OpenAPI document, with a test of each cause.
+        Branch: `calummoore/agents-panel-m34-pull-request-refusals-nler`.
 
 The briefs, the reports, the check logs and the test evidence are in
 `.context/agents-panel/m34/`.
@@ -4450,6 +4512,24 @@ to.
 - [ ] Test that no sandbox receives a user token, that the Git credential
       route answers only the scoped token of a running turn, and that the
       end of a turn revokes it.
+
+## Milestone 46: Mockups of the answers of Open pull request
+
+Tags: mockup
+
+Depends on: 34
+
+Design call 1500 F gives Open pull request three refusals of its own and a
+200 answer for an open pull request. No drawing shows them yet.
+
+- [ ] Draw the branch line of the Agent tab after each answer: the link
+      after a 200 answer, the sign-in notice after
+      `github-sign-in-required`, and a line after `pull-request-no-commits`
+      and after `start-branch-missing`, on desktop and on a phone.
+- [ ] State the words in `viewer-chrome-agent.md`, and check them against
+      `product-copy.md`.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

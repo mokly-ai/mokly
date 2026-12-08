@@ -86,8 +86,26 @@ with `git` and `gh` in its branch sandbox.
 ### Open Pull Request
 
 - **Open pull request** opens a pull request from the agent branch into its
-  start branch, with the GitHub App user token of the member who presses it.
-  [Agent sessions: routes](./agent-sessions-routes.md) gives its route.
+  base, with the GitHub App user token of the member who presses it.
+  [Agent sessions: routes](./agent-sessions-routes.md) gives its route, its
+  answers and its refusals.
+- The base is the start branch.
+- When GitHub no longer has the start branch, and a pull request from the
+  start branch merged in the linked repository, the base is the base of the
+  newest such pull request. Mokly reads GitHub's closed pull requests whose
+  head is the start branch to find it.
+- Decision: such a start branch sends the new pull request to the base of its
+  merged pull request, rather than a refusal, because GitHub moves an open
+  pull request the same way (decision 1500 F).
+- Mokly opens the pull request into one other base at most.
+- When GitHub refuses the pull request and names neither the branch nor the
+  base, Mokly reads the open pull requests from the agent branch into the
+  base. Without one, Mokly reads GitHub's compare of the base with the agent
+  branch.
+- Mokly tells the causes of a refusal apart with GitHub's documented fields
+  and these reads, never with GitHub's message text.
+- Each read of Open pull request uses the member's user token, as the create
+  does.
 - The pull request is ready for review, not a draft. It has no body.
 - Its title is the title of the branch's first session. Until that session
   has a title, the title is the first line of text in the session's first
@@ -100,8 +118,8 @@ with `git` and `gh` in its branch sandbox.
 - Decision: the token comes through the gateway, rather than through a
   refresh of Mokly's own. Reason: GitHub spends a refresh token at its first
   use, so a second refresh path can lose the member's kept token.
-- Mokly stores the new pull request from GitHub's answer, so the branch read
-  shows it at once. GitHub's later `pull_request` event refreshes the same
+- Mokly stores the new pull request, or the open pull request that it found,
+  from GitHub's answer, so the branch read shows it at once. GitHub's later `pull_request` event refreshes the same
   record.
 - The branch read gives the branch's pull request, also one that Claude
   opened with `gh`, as [Open pull request](./agent-sessions.md#open-pull-request)

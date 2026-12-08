@@ -66,6 +66,7 @@ async fn open_pull_request_checks_the_reader_the_branch_the_repository_and_the_g
     let query = format!("{path}?draft=true");
     let member = Some(Reader::Member);
     let (denied, missing, invalid) = ("permission-denied", "not-found", "validation-failed");
+    let sign_in = "github-sign-in-required";
     let cases = [
         ("no session", no_session, 401, "unauthenticated"),
         ("no CSRF token", no_csrf, 403, "csrf-rejected"),
@@ -85,7 +86,7 @@ async fn open_pull_request_checks_the_reader_the_branch_the_repository_and_the_g
             404,
             missing,
         ),
-        ("no kept grant", action(Reader::Admin, &path), 403, denied),
+        ("no kept grant", action(Reader::Admin, &path), 400, sign_in),
         (
             "an outsider's body",
             with_body(Some(Reader::Outsider), &path),

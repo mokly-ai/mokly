@@ -38,7 +38,7 @@ async fn open_pull_request_answers_a_missing_token_and_githubs_refusals() {
     let path = pull_request_path(&created);
     let press = || action(Reader::Member, &path);
     let failure = || GitHubTokenError::internal_message("test token failure");
-    let denied = "permission-denied";
+    let (denied, sign_in) = ("permission-denied", "github-sign-in-required");
 
     doubles.token(move |_| Err(failure()));
     refused(&fixture, "a usable grant", press(), 503, "unavailable").await;
@@ -49,31 +49,20 @@ async fn open_pull_request_answers_a_missing_token_and_githubs_refusals() {
         store.transaction(&mut Callback(&mut mark)).unwrap();
         Err(failure())
     });
-    refused(&fixture, "a marked grant", press(), 403, denied).await;
+    refused(&fixture, "a marked grant", press(), 400, sign_in).await;
     keep_grant(&fixture, Reader::Member);
     let store = fixture.store.clone();
     doubles.token(move |_| {
         keep_grant_in(store.as_ref(), Reader::Member);
         Err(failure())
     });
-    refused(&fixture, "a replaced grant", press(), 403, denied).await;
+    refused(&fixture, "a replaced grant", press(), 400, sign_in).await;
 
     doubles.token(|_| Ok(Secret::new("ghu_fresh".into())));
-    let answers: [GitHubRefusal; 6] = [
-        ("a refused token", || Error::Unauthorized, 403, denied),
+    let answers: [GitHubRefusal; 5] = [
+        ("a refused token", || Error::Unauthorized, 400, sign_in),
         ("a forbidden create", || Error::Forbidden, 403, denied),
-        (
-            "an unknown repository",
-            || Error::NotFound,
-            404,
-            "not-found",
-        ),
-        (
-            "a refused create",
-            || Error::Http { status: 422 },
-            500,
-            "internal-error",
-        ),
+        ("an unknown repository", || Error::NotFound, 403, denied),
         (
             "a rate limit",
             || Error::RateLimited { retry_after: 30 },
@@ -86,7 +75,7 @@ async fn open_pull_request_answers_a_missing_token_and_githubs_refusals() {
         doubles.github(move |_| Err(error()));
         refused(&fixture, case, press(), status, reason).await;
     }
-    assert_eq!(doubles.sent().len(), 6);
+    assert_eq!(doubles.sent().len(), 5);
     let path = branch(PROJECT, &created["branch"]["id"]);
     let read = fixture
         .response(get(Some(Reader::Member), &path), 200)

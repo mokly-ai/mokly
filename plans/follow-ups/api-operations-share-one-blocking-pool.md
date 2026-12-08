@@ -19,7 +19,7 @@
   - Some operations wait for a provider while they hold a worker:
     - Email sign-in sends its Postmark message inside the request, in `crates/mkc-auth/src/links.rs:43-54`. The Postmark client has a 10-second timeout, in `crates/mkc-email-postmark/src/transport.rs:66`.
     - The GitHub sign-in callback makes three or four GitHub calls in one request, in `crates/mkc-api/src/github/callback.rs:53-68`. Each call has a 30-second timeout, in `crates/mkc-github/src/transport.rs:36`.
-    - After a rate-limited answer, the GitHub client sleeps up to 60 seconds and tries once more, in `crates/mkc-github/src/transport.rs:125-126`. So one call can hold its worker for about 120 seconds.
+    - After a rate-limited answer, the GitHub client sleeps up to 60 seconds and tries once more, in `crates/mkc-github/src/transport.rs:129-130`. So one call can hold its worker for about 120 seconds.
     - Checkout and the billing portal call Stripe inside the request, in `crates/mkc-api/src/billing/checkout.rs:67` and `crates/mkc-api/src/billing/portal.rs:48`. The Stripe client has the same 30-second deadline and retry rule, in `crates/mkc-billing-stripe/src/transport.rs:21` and `:167-168`.
   - The preview password exchange admits 20 attempts per client address per 60 seconds. Any client can send them without the password. Each admitted attempt waited for a check slot while it held a worker.
   - On 2026-11-25 the branch `calummoore/preview-password-sign-in-jofl` moved that wait off the pool. An admitted attempt now waits for a check slot without a worker, and only the check runs on one.

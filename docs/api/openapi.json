@@ -4593,7 +4593,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Open the agent branch's pull request into its start branch with the reader's GitHub token.",
+        "summary": "Open the agent branch's pull request with the reader's GitHub token, or answer the branch's open pull request.",
         "operationId": "openAgentBranchPullRequest",
         "parameters": [
           {
@@ -4635,6 +4635,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "The open pull request of the branch into the same base, which GitHub already had.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchPullRequest"
+                }
+              }
+            }
+          },
           "201": {
             "description": "The opened pull request.",
             "content": {
@@ -4654,13 +4664,16 @@
         },
         "x-reasons": [
           "csrf-rejected",
+          "github-sign-in-required",
           "internal-error",
           "not-found",
           "operation-unavailable",
           "payload-too-large",
           "permission-denied",
+          "pull-request-no-commits",
           "rate-limited",
           "session-expired",
+          "start-branch-missing",
           "unauthenticated",
           "unavailable",
           "validation-failed"
@@ -8797,6 +8810,7 @@
                       "github-email-unverified",
                       "github-identity-conflict",
                       "github-installation-conflict",
+                      "github-sign-in-required",
                       "head-changed",
                       "internal-error",
                       "invalid-anchor",
@@ -8811,9 +8825,11 @@
                       "operation-unavailable",
                       "payload-too-large",
                       "permission-denied",
+                      "pull-request-no-commits",
                       "rate-limited",
                       "review-closed",
                       "session-expired",
+                      "start-branch-missing",
                       "subscription-active",
                       "token-revoked",
                       "unauthenticated",
@@ -8864,6 +8880,7 @@
           "github-email-unverified",
           "github-identity-conflict",
           "github-installation-conflict",
+          "github-sign-in-required",
           "head-changed",
           "internal-error",
           "invalid-anchor",
@@ -8879,11 +8896,13 @@
           "payload-too-large",
           "permission-denied",
           "plan-required",
+          "pull-request-no-commits",
           "rate-limited",
           "review-closed",
           "session-expired",
           "slug-reserved",
           "slug-taken",
+          "start-branch-missing",
           "subscription-active",
           "token-revoked",
           "unauthenticated",

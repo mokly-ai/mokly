@@ -72,12 +72,25 @@ impl GitHub {
         path: String,
         body: Option<String>,
     ) -> Result<Response> {
-        response::checked(self.http.send(&Request {
+        response::checked(self.user_exchange(token, method, path, body)?)
+    }
+
+    /// Send one request with a member's user token, and give GitHub's answer
+    /// with its status unclassified, so that the caller can read the body of
+    /// a refusal.
+    pub(crate) fn user_exchange(
+        &self,
+        token: &Secret,
+        method: Method,
+        path: String,
+        body: Option<String>,
+    ) -> Result<Response> {
+        self.http.send(&Request {
             method,
             endpoint: Endpoint::Api(path),
             bearer: Some(token.clone()),
             body,
-        })?)
+        })
     }
 }
 
