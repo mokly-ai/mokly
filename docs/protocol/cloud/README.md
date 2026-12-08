@@ -38,7 +38,8 @@ Change a doc only when a requirement or a decision changes.
   ownership, reproducible output, the moves and index corpus and the CLI
   failure codes.
 - [Deployment smoke checks](./deployment-smoke-checks.md) — health, build revision,
-  migration readiness, app serving and catalogue isolation after every rollout.
+  migration readiness, app serving, catalogue isolation and the connect routes
+  after every rollout, and the main-preview connect probe.
 - [Infrastructure promotion](./infrastructure-promotion.md) — the promotion
   sequence, exact-plan apply, destructive-action approval and single-use
   cleanup and recovery;

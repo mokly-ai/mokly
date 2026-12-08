@@ -28,15 +28,15 @@ publish proofs have not been repeated for the new names.
 CI builds API and catalogue once and the app separately for each environment's
 baked origins. It pushes all three immutable digests, deploys the shared origin Worker,
 runs the required `preview-platform` job, publishes a real main-preview
-Terraform plan plus rendered Helm inputs, applies that exact saved plan, and
-deploys/smokes main-preview. Deployment does not run the optional Stripe
-catalogue `archive` command; an operator may invoke it under the
+Terraform plan plus rendered Helm inputs, applies that exact saved plan,
+deploys/smokes main-preview and runs its connect probe. Deployment does not run
+the optional Stripe catalogue `archive` command; an operator may invoke it under the
 [manual clean-up contract](../protocol/cloud/billing-catalogue.md#archive).
 
 Production promotion is opt-in: leave repository variable
 `MKC_PRODUCTION_ENABLED` unset or `false` while only main-preview is provisioned.
 The required check then requires origin-router, preview-platform and
-main-preview rollout/smoke success and
+main-preview rollout/smoke success and a passed main-preview connect probe, and
 reports production as disabled. Other values besides `true` and `false` fail
 before builds or deployment start. Image builds and publication still prepare
 both app variants.
@@ -467,9 +467,11 @@ defines the comparison and aliases.
    `billing.enabled` is true; the key read fails closed.
 5. The deploy identity rolls out those exact values and requires public smoke
    success.
+6. In main-preview, the deploy identity then probes the internal connect route
+   of each API pod. Production planning starts only after the probe passed.
 
-The promotion sequence ends after rollout and smoke; it has no automatic
-catalogue archive step.
+The promotion sequence ends after rollout, smoke and the main-preview connect
+probe. It has no automatic catalogue archive step.
 
 The workflow-level concurrency group serializes stable promotions and the GCS
 backend lock protects each state. The required aggregate rejects a failed
@@ -629,8 +631,11 @@ a client-supplied forwarded header. Reassess using real traffic and add a
 Cloudflare health rate-limit rule if per-client edge throttling is needed.
 Kubelet and GCLB health probes reach the backend without this public policy.
 
-Post-rollout HTTP smoke is mandatory. A first install allows up to 15 minutes
-for the new GCE load balancer; later releases use a 60-second retry budget.
+Post-rollout HTTP smoke is mandatory. It includes the two connect requests.
+Main-preview then runs the connect probe. A failed probe keeps the release, and
+production waits. [Connect checks](./connect-checks.md) gives the operator
+steps for both. A first install allows up to 15 minutes for the new GCE load
+balancer; later releases use a 60-second retry budget.
 That budget is shorter than GCE's one-to-three-minute URL-map and certificate
 propagation, so before a release that changes an environment's ingress
 hostnames or origin certificate, stage the new hostnames on the live ingress
@@ -638,10 +643,10 @@ and the new certificate in its `origin-tls` Secret, wait for the ingress sync
 events, and drop the `kubectl-patch` entry from the ingress managed fields so
 Helm's server-side apply does not conflict. The 2026-09-24 unified-domain
 rollouts of main-preview and production needed exactly this.
-Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A
-failure fails the workflow and rolls back to the preceding Helm revision when
-one exists. Database migrations are never rolled back automatically; use
-backward-compatible forward migrations for live upgrades. A reset that fails
+Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A Helm
+or smoke failure fails the workflow and rolls back to the preceding Helm
+revision when one exists. Database migrations are never rolled back
+automatically; use backward-compatible forward migrations for live upgrades. A reset that fails
 after database recreation leaves serving and maintenance workloads stopped;
 correct the failure and dispatch the same reset again, or explicitly restore a
 Cloud SQL backup. Helm cannot recover the deleted rows. First-install failure

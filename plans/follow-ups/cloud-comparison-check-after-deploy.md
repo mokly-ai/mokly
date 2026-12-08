@@ -56,7 +56,9 @@
   - The Mokly Cloud app hosts the workspace `@mokly/viewer`. Each push to
     `main` deploys main-preview. Production deploys only when the repository
     variable `MKC_PRODUCTION_ENABLED` is exactly `true`, under
-    `docs/protocol/cloud/deployment-smoke-checks.md:41-43`.
+    `docs/protocol/cloud/deployment-smoke-checks.md:41-44`, the paragraph
+    "Every configured stable release deploys" of
+    [Stable Promotion](../../docs/protocol/cloud/deployment-smoke-checks.md#stable-promotion).
   - On main-preview, the app is `https://br-main.preview.D` and the API is
     `https://br-main.preview.api.D`. `D` is the app and API domain, under
     `docs/ops/environment.md:13-15` and `:49-53`.
@@ -84,7 +86,8 @@
     `docs/protocol/cloud/platform-model.md:205-207`.
   - Released CLIs write "after" copies until an npm release holds the merge.
     The Publish Proof section of `docs/ops/deploy.md` installs
-    `@mokly/mokly@latest`, at line 756. So this check publishes with the
+    `@mokly/mokly@latest`, at line 764, the command "npm install --prefix" of
+    [Publish Proof](../../docs/ops/deploy.md#publish-proof). So this check publishes with the
     workspace CLI of this repository.
   - The automatic tests run the viewer against local hosts, not against the
     deployed cloud.

@@ -41,6 +41,7 @@
   - `plans/follow-ups/connect-port-change-cuts-old-replicas.md` and `plans/follow-ups/public-port-change-drops-old-pods.md`: the same file. They cite `check.py:150` and `check.py:211-227`. B, D and F move those lines, so the split re-anchors both pointers in the same change.
   - `plans/follow-ups/cloud-gzip-listing-rollout.md`: the same file. Its step 3 tells the operator to change the `api_env["MKC_UPLOAD_BLOB_GZIP"]` assertion of `check.py`, now at `:122`, with the disabled case at `:137`. B, D and F move these lines, so the split updates its step 3 in the same change.
   - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: the same cause and the same wider fix. The audit reads neither CSS nor Python, and E here covers both.
+  - `plans/follow-ups/smoke-api-script-passes-300-lines.md`: the same class. `scripts/cloud/smoke_api.py` is another Python file past 300 lines that no gate reads, with one long function, and it shares the wider fix E here.
   - `plans/follow-ups/helm-check-assertions-cannot-fail.md`: the same file. A split that moves each check into a topic module makes its search for assertions that cannot fail shorter.
 - **Recommendation:** D. It brings `check.py` under the rule as B does, and its render context removes the reason that the connect checks touched nine places of `check()`. E best protects the whole class, and it waits for the user in the class item.
 - **Action:** fix after merge, apply D, because D is Medium, it adds files, and no end user meets the problem before a later branch can fix it.

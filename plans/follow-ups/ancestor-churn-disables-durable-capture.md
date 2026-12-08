@@ -204,6 +204,24 @@
     - Suspected source: a change in an ancestor folder of
       `target/durable-capture-fixtures` during the first capture. Nobody
       traced the run, so the changed folder is not known.
+  - A second natural failure of the same test, on 2026-12-08:
+    - The run was `cargo xtask check --suite repository`, with
+      `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=0` and
+      `CARGO_PROFILE_TEST_DEBUG=0`, on the branch
+      `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, whose
+      changes touch no Rust code.
+    - The failure text and the flags of the first capture were the same as
+      on 2026-12-07.
+    - The run started from an empty `target/`, because an earlier run had
+      filled the disk and its `target/` was deleted. The suite runs its
+      steps in order, at `xtask/src/check/runner.rs:97-110`: the test builds
+      of `test_builds()` come before the Rust tests of `rust_tests`, at
+      `xtask/src/check/commands.rs:96-101`. Nextest also builds every test
+      binary before it runs a test. So the builds of the suite did not write
+      to `target/` while the tests ran, and the writer of an ancestor folder
+      during the run is not known. Nobody traced the run.
+    - The test then passed 3 of 3 runs alone, and once more in a full
+      `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`.
   - Test isolation and its limit:
     - Two shared helpers give each owner its own folder under
       `target/durable-capture-fixtures` in the checkout. They serve 16 tests.

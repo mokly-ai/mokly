@@ -4,8 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
 - **Location:**
-  - `docs/ops/deploy.md:568-586`, the paragraphs that start "The recorded 2026-09-18 preflight", in the section "Images, Migration And Rollout". The counts are at `:581-583`.
-  - `docs/ops/deploy.md:597`, the sentence "All three ServiceAccounts disable Kubernetes token automount".
+  - `docs/ops/deploy.md:570-588`, the paragraphs that start "The recorded 2026-09-18 preflight", in [Images, Migration And Rollout](../../docs/ops/deploy.md#images-migration-and-rollout). The counts are at `:583-585`, from "The render contained 25 resources".
+  - `docs/ops/deploy.md:599`, the sentence "All three ServiceAccounts disable Kubernetes token automount" of [Images, Migration And Rollout](../../docs/ops/deploy.md#images-migration-and-rollout).
   - The current resources: the golden renders `infra/helm/tests/golden/production.yaml` and `infra/helm/tests/golden/main-preview.yaml`.
 - **Reason:** The counts went stale on `origin/main` on 2026-11-20, outside the diff of the Mokly connect plan, and the home of the dated record waits for the user in another item.
 
@@ -19,7 +19,7 @@
   - Pull request #350 of 2026-11-20 moved the cloud into this repository. Its production golden render held 29 resources, among them five CronJobs and four ServiceAccounts. Pull request #704 of 2026-12-04 added the `api-live` Service and its BackendConfig, so the render held 31.
   - The Mokly connect plan adds five resources: the Service and the BackendConfig `api-connect`, and the NetworkPolicies `api-connect-egress`, `api-connect-ingress` and `mokly-cloud-serving`. The production golden render then holds 36 resources.
   - The paragraph after the record says "All three ServiceAccounts disable Kubernetes token automount". The render holds four ServiceAccounts: `api`, `catalogue`, `app`, and `reset` from `infra/helm/mokly-cloud/templates/bootstrap.yaml:21-32`. All four disable the automount.
-  - The same runbook holds other dated operator records, such as "The 2026-09-19 rollout used revision" at `docs/ops/deploy.md:654` and "The publish proof ran on 2026-09-20" at `:705`. `plans/follow-ups/runbooks-state-manual-settings-as-live.md` asks the user where such dated checks live.
+  - The same runbook holds other dated operator records, such as "The 2026-09-19 rollout used revision" at `docs/ops/deploy.md:659` and "The publish proof ran on 2026-09-20" at `:710`, both in [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout). `plans/follow-ups/runbooks-state-manual-settings-as-live.md` asks the user where such dated checks live.
 - **Problem:** The runbook gives exact resource counts that the chart no longer renders: 25 resources in the record and three ServiceAccounts in the rules, against 36 resources and four ServiceAccounts today. A reader who checks a render against them cannot tell whether the difference is wrong.
 - **Impact if no action:** An operator who compares a new render or a dry run with the runbook can stop a deploy to investigate a difference that is correct, or learn to ignore the counts.
 - **Root question:** How does the runbook give an operator a resource count that matches the chart that the operator deploys?
@@ -31,7 +31,7 @@
   - **E.** A, and move the dated record to a verification record for stable environments, such as a new `docs/ops/stable-verification.md` beside `docs/ops/preview-verification.md`. The other dated records of the runbook can follow. Cost: one more page, and the choice waits for the answer of the runbooks item. Effort: Small.
 - **Left out:** Update the counts of the record in place with no new preflight. It records a proof that nobody ran, so it fails the goal of a true record.
 - **Wider fix:** E. With every dated record on a verification record page, the runbook copies no count of the chart, and no later chart change makes it stale. The golden renders, which the gate checks, hold the count. It waits for the runbooks item.
-- **Previous examples:** The dated rollout record at `docs/ops/deploy.md:654` and the publish proof record at `:705`. `plans/follow-ups/rollout-skips-secret-shape-checks.md` calls the incident record at `docs/ops/deploy.md:664-669` history, and `plans/follow-ups/stable-publish-proof-incomplete.md` asks for a new publish proof record in the same runbook.
+- **Previous examples:** The dated rollout record at `docs/ops/deploy.md:659`, "The 2026-09-19 rollout used revision", and the publish proof record at `:710`, "The publish proof ran on 2026-09-20", both in [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout). `plans/follow-ups/rollout-skips-secret-shape-checks.md` calls the incident record at `docs/ops/deploy.md:683-688`, item "2. **Webhook secret length.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), history, and `plans/follow-ups/stable-publish-proof-incomplete.md` asks for a new publish proof record in the same runbook.
 - **Related:**
   - `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: options that conflict. Its option A sends dated checks to a verification record, which E here follows and B here contradicts. The move of the record waits for its answer.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: the same file. It asks whether to split the long runbooks, `docs/ops/deploy.md` among them. B and E make that file shorter, and a split moves the section that holds the record.
