@@ -26,5 +26,7 @@
 - **Left out:** A test or a script that finds unused impls: it would need type information that only the compiler has, and the lint already gives it for helper functions.
 - **Wider fix:** C. It prevents the class in every repository that uses the shared skill.
 - **Previous examples:** The `CaptureResult` impl for `serde_json::Result`, deleted on 2026-11-16, and the `CompareResult` impl at `crates/mokly-compare/src/comparison_error.rs:19`.
+- **Related:**
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class, unused Rust code that `rustc` does not report. Its option B resolves named items, so it does not report an unused trait implementation such as the adapters here. Neither item waits for the other.
 - **Recommendation:** C. The lint then catches the next case, and the rule reaches the other repositories.
 - **Action:** fix after merge, apply C, because it changes crates outside the branch and the shared skills repository.

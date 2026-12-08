@@ -25,8 +25,8 @@
     - For each screen variant, it scans `index.screens` for the parent, at
       lines 103-109. For each component variant, it scans
       `index.components` in the same way, at lines 125-131.
-    - For each use case path of each screen, it scans `index.use_cases` and
-      the steps of each use case, at lines 110-120.
+    - For each use case path of each screen, it scans `index.use_cases`, and
+      the steps of the use case whose path matches, at lines 110-120.
     - For each step of each use case, it scans `index.screens` for the screen
       of the step, at lines 136-147.
   - So the work grows with the number of variants times the number of records
@@ -35,7 +35,7 @@
     extra work.
   - The function already builds `screen_paths` once, at lines 95-99, for one
     part of the flow step check. `tree_validation` uses a set of entry paths,
-    at `crates/mokly-model/src/tree_validation.rs:12`.
+    at `crates/mokly-model/src/tree_validation.rs:13`.
   - No test names `ContractViolation::ScreenVariant`,
     `ContractViolation::ComponentVariant`,
     `ContractViolation::FlowMembership` or `ContractViolation::FlowStep`. The
@@ -134,6 +134,12 @@
     so it becomes a product caller of these scans. B here changes
     `FamilyValidation::with_schemas`, which that check builds. The options do
     not conflict, and the change that lands second adapts.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md):
+    the same function. Its recommended option D adds a web-address check and
+    a new `ContractViolation` beside the content checks of
+    `crates/mokly-model/src/public_validation.rs`, which option A here
+    rewrites. The branch that lands second keeps the check of the first.
+    Neither item waits for the other.
 - **Recommendation:** A. It removes every scan inside one function, and it
   keeps the API and the errors of the reader. B also removes a copy of the
   lookup code, but it changes the family check too.

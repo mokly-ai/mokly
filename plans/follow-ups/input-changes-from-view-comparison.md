@@ -29,7 +29,7 @@
 - **Terms:**
   - **Base usage read:** `result.before.comparison_usage(route)` in
     `crates/mokly-compare/src/projection_inputs.rs:52`. It returns the
-    component instances and props of one base view. Since 2026-12-03, a
+    component instances and props of one base view. Since #734 (`ddb4bd310`, 2026-12-06), a
     build with Changes reads the base usage that its view pass kept instead,
     at line 50.
   - **Base capture:** `CapturedGeneration` in
@@ -37,15 +37,15 @@
     to a 256 MiB bound (`crates/mokly-compare/src/capture_weight.rs:9`). A
     read of any other base view composes it again, unless the render cache
     still holds it, or in Serve the render store, Serve's disk store of
-    rendered documents. Since 2026-12-03, only Serve keeps a base capture.
+    rendered documents. Since #734 (`ddb4bd310`, 2026-12-06), only Serve keeps a base capture.
     The capture pass puts each base view that it reads in that cache
-    (`crates/mokly-graph/src/evaluation.rs:85` and `:120-122`), but the cache
+    (`self.state.cache.retain` at `crates/mokly-graph/src/evaluation.rs:136`), but the cache
     is bounded, so a large catalogue loses most of them before the
     projection reads them.
   - **Same-document view:** a paired view whose two sides have one route and
     documents with equal bytes. `Consumer::consume` records it as
     `DocumentComparison.same_document`, at
-    `crates/mokly-compare/src/comparison_consumer.rs:184-186`.
+    `crates/mokly-compare/src/comparison_consumer.rs:185-187`.
   - **Counterpart component:** a current component entry that the comparison
     paired with a base component entry
     (`crates/mokly-compare/src/projection_context.rs:34-38`).
@@ -55,12 +55,12 @@
     pass of a build, `crates/mokly-compare/src/build_comparison.rs:102`. It
     reads both sides of every paired view.
 - **Background:**
-  - Since 2026-12-03, a `mokly build` or `mokly publish` with Changes writes
+  - Since #734 (`ddb4bd310`, 2026-12-06), a `mokly build` or `mokly publish` with Changes writes
     the pages in its view pass, under `docs/protocol/mokly-build-pass.md`. The
     view pass reads, compares, and writes each view once.
     After the pass, it projects the workspace of each entry detail in the
     timing span `output.stage`, which `assemble_pass` opens at
-    `crates/mokly-static/src/assembly.rs:88`.
+    `crates/mokly-static/src/assembly.rs:91-92`.
   - Current details run as tasks on the render workers, in
     `crates/mokly-static/src/comparison_details.rs`. Removed screens and
     components run in `crates/mokly-static/src/comparison_output.rs:36-45`.
@@ -74,7 +74,7 @@
     usage is a copy of the same base usage
     (`projection_removed::details` in `crates/mokly-compare/src/projection_removed.rs`), so its read
     cannot list an input change either.
-  - Since 2026-12-03, `build` and `publish` keep the base usage of each
+  - Since #734 (`ddb4bd310`, 2026-12-06), `build` and `publish` keep the base usage of each
     changed view:
     - The view pass saves it while it writes the before document, in
       `BeforeFiles::write` at
@@ -82,11 +82,11 @@
     - A changed view there is a base view with a viewport whose document
       differs from the head document of the same route, or that has no such
       head document.
-    - Since commit `4a2abae9f`, a bounded `UsageStore` in
+    - Since #734, commit `ddb4bd310`, a bounded `UsageStore` in
       `crates/mokly-static/src/comparison_usage.rs` holds that usage.
     - The store keeps up to 8 MiB of serialized usage in memory, and it
       writes the rest to `.before-usage` in the private stage.
-      `docs/protocol/mokly-export.md:144-146` states that bound.
+      `docs/protocol/mokly-export.md:142-144` states that bound.
     - The closing projection reads one view's usage at a time through the
       `BeforeUsage` trait, at
       `crates/mokly-compare/src/projection_workspace.rs:17-20`.
@@ -113,7 +113,7 @@
     `crates/mokly-server/src/changes_detail.rs` and
     `crates/mokly-server/src/comparison_metadata.rs`. Serve keeps the
     accepted `ComparisonResult` until the next accepted classification
-    (`crates/mokly-server/src/changes.rs:146-155`,
+    (`crates/mokly-server/src/changes.rs:145-154`,
     `crates/mokly-server/src/snapshot.rs:34`), and no bound charges it.
   - The view comparison holds both usages of each paired view in
     `Consumer::consume` (`comparison_consumer.rs:222-235`). For a view that
@@ -191,7 +191,7 @@
     - In `build` and `publish`, the usage store then needs only the base
       usage of the views of removed entries and of the views past the cap
       below. `projection_removed::details_from_usage` still copies the usage
-      of removed views into their details (`projection_removed.rs:114-118`).
+      of removed views into their details (`projection_removed.rs:124-128`).
       So there B saves the serialization and the disk writes of the other
       changed views, and no composition.
     - In Serve, B saves the composition of each changed view that the
@@ -208,7 +208,7 @@
       the end of `output.stage`. In Serve, the accepted `ComparisonResult`
       keeps them until the next accepted classification, with no charge, so
       measure a Serve Changes publication too.
-    - Since commit `4a2abae9f`, `docs/protocol/mokly-export.md:144-146` lets
+    - Since #734, commit `ddb4bd310`, `docs/protocol/mokly-export.md:142-144` lets
       a build hold at most 8 MiB of base usage in memory. The carried props
       grow with the number of changed instances. So a build needs the byte
       cap below from the start, with the store as the fallback past the cap.
@@ -248,9 +248,9 @@
     - Add a test that compares the carried changes with the read-based
       result. Commit `90509eac9` (#671) added two facts of each document to
       `Consumer::consume` in the same way. They were `same_document` and
-      `before_embed_markup`, first named `before_frames`. Commit `4a2abae9f`
+      `before_embed_markup`, first named `before_frames`. #734, commit `ddb4bd310`,
       deleted `before_embed_markup`. `same_document` stays, at
-      `comparison_consumer.rs:184-186`.
+      `comparison_consumer.rs:185-187`.
     - Effort: Large.
   - **C.** Skip the base read when no instance of the head view whose props
     the entry supplies has a counterpart component, because the projection
@@ -266,18 +266,18 @@
     every Conductive view needed about 256 MiB × 6,868 / 986, about 1.75 GiB.
     Since that commit it needs about 256 MiB × 6,868 / 6,651, about 264 MiB.
     The 256 MiB bound is a rule of
-    `docs/protocol/mokly-comparison-capture.md:5`.
+    `docs/protocol/mokly-comparison-capture.md:7`.
   - A usage-only sidecar call, because the JavaScript render is most of the
     cost.
   - Reading every base usage first and giving the projection a copy of the
     result that serves them, because it renders at least the views that A
     renders.
-  - Reading the base usage inside the page-write stream. Since 2026-12-03,
+  - Reading the base usage inside the page-write stream. Since #734 (`ddb4bd310`, 2026-12-06),
     the view pass of a build does this: it reads each base view once and
     keeps its usage as part of that read. Serve has no page-write stream, so
     this approach cannot remove the reads of Serve.
   - Running the base half of the snapshot capture before the projection and
-    projecting from its usages. Commit `4a2abae9f` deleted `write_before`,
+    projecting from its usages. #734, commit `ddb4bd310`, deleted `write_before`,
     the capture-based snapshot writer of builds. Serve captures a snapshot
     only when a reviewer opens a
     diff, so an early capture composes at least the views that A composes,
@@ -335,7 +335,7 @@
     measurement shows a count of the changed path. B records the number of
     carried changes for that reason. Neither item waits for the other.
   - `plans/follow-ups/story-recorded-props-value-kinds.md`: the same props key
-    comparison, at `projection_inputs.rs:77-81`, decides each input change.
+    comparison, at `projection_inputs.rs:77-82`, decides each input change.
     Its fix changes which props keys differ, and B moves that comparison into
     the view comparison. Neither item waits for the other.
   - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: its fix
@@ -357,6 +357,17 @@
     and `changes.classify` keeps the `counts` record of
     `review.compare-views`. The counters of B here then sit beside those
     records. Neither item waits for the other.
+  - [removed-variant-reused-path-affected.md](./removed-variant-reused-path-affected.md):
+    the same function, a weak link. Its Location names
+    `crates/mokly-compare/src/projection_inputs.rs:70-76` and `:79-83`, the
+    titles and the variant path that option B here moves into the record of
+    carried changes. The branch that lands second keeps the fix of the
+    first. Neither item waits for the other.
+  - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
+    the same store rule, a weak link. Its option C adds a bounded store of
+    head usage beside the 8 MiB base usage bound of
+    `docs/protocol/mokly-export.md:142-144`. Option B here changes what that
+    base usage store holds. Neither item waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

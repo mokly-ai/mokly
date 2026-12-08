@@ -10,13 +10,18 @@
 - **Source:** Review.
 - **Category:** Repository rule.
 - **Background:** `packages/viewer/src/shell/README.md` documents the Browse
-  shell, a flat directory of 186 entries since PR #249, and 192 before it.
-  The contributor rules target about 200 lines for a file and ask to split a
-  file that passes 300. The README had 494 lines under one heading on
-  2026-10-21, and 542 lines on `main` at `f93afcea`. Since PR #249 of
-  2026-10-30 it has 557 lines and still only two section headings, "Branch
-  name" and "Scope". The repository link check reads only `README.md` files,
-  `docs/`, `plans/`, and `AGENTS.md`.
+  shell, a flat directory of 241 entries on `main` at `0a83e6a0a`. It had 186
+  entries after PR #249, and 192 before it. The contributor rules target
+  about 200 lines for a file and ask to split a file that passes 300. The
+  README had 494 lines under two section headings at `8f3db91b1` of
+  2026-10-21, a commit that only the `origin/rebuild/*` branches hold, 542 lines on `main` at `f93afcea`, and 557 lines after PR #249
+  of 2026-10-30. On 2026-12-08 it has 1,018 lines on `main` at `0a83e6a0a`
+  and 1,020 lines on the branch
+  `calummoore/smaller-json-milestone-8-records-by-qmnl`. It has three
+  section headings: "Branch name", "Scope", and "Key Code" at line 1012. The
+  repository link check reads `README.md` files, `docs/`, `plans/`,
+  `AGENTS.md`, and the Markdown under the AGPL paths, at
+  `tests/markdown_links.test.ts:20-30`.
 - **Problem:** The page mixes entry points, standalone mechanics, and
   subject details under too few headings, and it passes the 300-line split
   rule.
@@ -40,8 +45,9 @@
 - **Wider fix:** D. Code comments keep each mechanism beside its owner and
   leave a short index.
 - **Previous examples:** The viewer package README was split into pages
-  under `packages/viewer/docs/` and has 306 lines since PR #249, and 294
-  before it. An earlier decision kept the browser test guide,
+  under `packages/viewer/docs/`. It had 306 lines after PR #249, and 294
+  before it. On 2026-12-08 it has 308 lines on `main` and 311 lines on the
+  branch of the Background. An earlier decision kept the browser test guide,
   `tests/browser/README.md`, as one page with a heading for each subject and
   a recorded exception.
 - **Related:**
@@ -68,6 +74,16 @@
     file. Its option D rewords the position sentence at
     `packages/viewer/src/shell/README.md:302-304`, and each option here can
     move that sentence. The change that lands second moves or rewords it.
+  - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the
+    same class and the same shared wider fix, for `apps/site/README.md`. Each
+    item splits its own README, so neither waits for the other.
+  - [shell-breakpoint-source-claims.md](./shell-breakpoint-source-claims.md):
+    the same file. Its option A rewords the breakpoint paragraph of
+    `packages/viewer/src/shell/README.md`, which starts at line 456, and each
+    option here can move it. The change that lands second moves or rewords
+    that paragraph.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

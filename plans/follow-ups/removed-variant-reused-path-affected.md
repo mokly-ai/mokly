@@ -199,6 +199,11 @@
     and detail flags, and `eligible` reads `can_compare` and
     `comparison_kind`, which this item changes. Neither item waits for the
     other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same function, a weak link. Its option B moves the titles and the
+    variant path of `crates/mokly-compare/src/projection_inputs.rs:70-76`
+    and `:79-83` into a record of carried changes. The branch that lands
+    second keeps the fix of the first. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

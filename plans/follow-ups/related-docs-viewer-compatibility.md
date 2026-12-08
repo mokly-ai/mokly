@@ -3,14 +3,15 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-18, from PR #333, post-push review finding 1.
-- **Location:** `packages/viewer/src/shell/details_rows.tsx:74` and `:90`,
-  `packages/viewer/tests/document_details.test.tsx:84`,
+- **Location:** `packages/viewer/src/shell/details_rows.tsx:76` and `:91-93`,
+  `packages/viewer/tests/document_details.test.tsx:96`,
   `packages/viewer/src/catalogue/index_reader.ts:25`,
   `packages/viewer/src/host/types.ts:114-121`,
   `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
-  `crates/mokly-model/src/projection.rs:110`,
+  `crates/mokly-model/src/projection.rs:49`,
+  `crates/mokly-model/src/projection_details.rs:33`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:50-51`.
+  `docs/protocol/mokly-format-versions.md:48-49`.
 - **Reason:** Removing the lookup deletes live viewer code, which needs the
   user's approval. On 2026-11-18, the user deferred this choice to a later
   batch.
@@ -28,10 +29,10 @@
     `mock:{catalogue path}` references. Comparison metadata calls the same
     resolver with its existing move mapper. Other labels and their order
     stay unchanged. Removed records keep their base-authored labels.
-  - The viewer reads references in `details_rows.tsx:89`. The next two lines
+  - The viewer reads references in `details_rows.tsx:91`. The next two lines
     scan current documents for a `details.sourcePath` that equals a plain
     value. A match becomes a link labelled with the document's title.
-  - The test at `document_details.test.tsx:84` supplies a raw source path
+  - The test at `document_details.test.tsx:96` supplies a raw source path
     and requires that link. It also checks plain labels for removed
     documents, unmatched values, and removed entries.
   - Releases 0.18.0 and 0.19.0 wrote index version 9 with raw source paths.
@@ -40,9 +41,16 @@
   - At commit `c3e1026b3`, the viewer's version gate accepts version 9 and copies its
     content. The published package exports `MoklyViewer`. Its public `index`
     prop accepts an object or a URL through `host/types.ts` and
-    `catalogue/sources.ts`. Released version-9 indexes therefore still
-    reach the lookup.
-  - `packages/viewer/docs/concepts/README.md:19-20` tells hosts to supply
+    `catalogue/sources.ts`. So at that commit, released version-9 indexes
+    still reached the lookup.
+  - Since #646, commit `a52bb078a` of 2026-12-02, the viewer gate reads
+    only catalogue index version 10, and release v0.25.0 shipped it.
+    `docs/protocol/mokly-format-versions.md:53` says "Version 10 shipped in
+    Mokly 0.25.0." The gate is 10 on `main` at `0a83e6a0a` and 11 on the
+    primary branch, at `packages/viewer/src/catalogue/index_reader.ts:11`.
+    So no version-9 index reaches the lookup on `main`, in v0.25.0 and
+    later, or on the primary branch.
+  - `packages/viewer/docs/concepts/README.md:24-25` tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
     `packages/app/package.json` names `@mokly/viewer` `0.23.0` at commit `c3e1026b3`, the
@@ -58,13 +66,13 @@
   the new Rust resolver. The documents protocol says every value without a
   reference stays a display label. The format protocol says no stored-state
   converter or fallback exists at any boundary.
-- **Impact if no action:** New output shows the correct links. Before the
-  change that raises the index to version 11, older version-9 indexes still
-  turn raw paths into links, contrary to the stated rule. After that change,
-  the lookup is a second matching rule that no accepted index needs. The
+- **Impact if no action:** New output shows the correct links. Since the
+  version 10 gate of v0.25.0, no version-9 index reaches the lookup, so the
+  lookup is a second matching rule that no accepted index needs. The
   shared producer resolver does not retire the viewer's second matching
-  rule. The viewer protocol identifies duplicate calculations as a drift
-  risk in `docs/protocol/mokly-viewer.md:52-57`.
+  rule. The viewer protocol names a second copy of rules in the viewer as a
+  drift risk, for the read-model checks, in
+  `docs/protocol/mokly-viewer.md:53-58`.
 - **Root question:** Does the viewer keep its own source-path rule for
   related documents, beside the resolver of the producer?
 - **Options:**
@@ -106,6 +114,12 @@
 - **Previous examples:** PR #131, commit `c4138a0b9`, added the viewer
   lookup as a feature. PR #281, commit `f08d02dfb`, adapted it when the
   Rust producer took over viewer calculations.
+- **Related:**
+  - [usage-record-format-versions.md](./usage-record-format-versions.md):
+    the same format change. Option C here waits for the raise of the
+    catalogue index to version 11 on the primary branch, which also carries
+    the Storybook usage rules that option A there asked to raise. No option
+    here raises the number itself. Neither item waits for the other.
 - **Recommendation:** A. One function change and one changed test input
   reach the protocol end state, and the index version 11 gate already
   rejects the catalogues that needed the lookup.

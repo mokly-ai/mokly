@@ -74,6 +74,17 @@
 - **Related:** `plans/follow-ups/vite-lazy-css-order.md`: its option F links
   lazy CSS by the imports that resolved before a view rendered, so that
   option needs this item first.
+  [renderer-story-uses-on-component-pages.md](./renderer-story-uses-on-component-pages.md):
+  the same function, `renderMarkup`. B here changes when a Suspense fallback
+  reaches the output, and option E there tests a registered fallback on a
+  component page. The branch that lands second runs that test again. Neither
+  item waits for the other.
+  [suspense-hides-mokly-render-errors.md](./suspense-hides-mokly-render-errors.md):
+  the same function, `renderMarkup` at
+  `packages/mokly/src/sidecar/render-markup.ts:24`, and the same option B, a
+  render with React's static prerender API. Its Left out names the lazy case
+  of this item. One branch can make the render change for both. Neither item
+  waits for the other.
 - **Recommendation:** A. It makes the output independent of render order, and
   it keeps the current render path and style collection. Choose B if the user
   also wants other Suspense content to render.

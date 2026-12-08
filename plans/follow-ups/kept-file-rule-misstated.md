@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found at `docs/protocol/mokly-shell-fences.md:68`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found in the sentence now at `docs/protocol/mokly-shell-fences.md:72`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
 - **Location:** `docs/protocol/mokly-shell-fences.md:60-61` and `:72`, in Fetch And Fences, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:50-84` and `:108-110`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
 - **Reason:** Option A changes a protocol rule with no recorded user decision, and options B, C and D change tested behaviour that `main` has.
 
@@ -24,7 +24,7 @@
   - On 2026-10-27 the user chose that historical files carry `detailId` in place of `generation`. Commit `f93afceaa` of 2026-10-29 records that decision.
   - `f93afceaa` also wrote the first held-file sentence: "Held details stay installed when a new index lists the same `detailId`". `main` keeps those words. `c3e1026b3` of 2026-12-01 wrote the current words for family files.
   - The fence of a family file checks the `revision`, the `detailId`, the catalogue identity, and the `path` and `kind` through `matchesEntry`, at `packages/viewer/src/catalogue/detail_fences.ts:55-66` and `:108-110`.
-  - The fence of a historical file is at lines 68-83. It checks the catalogue identity and the removed record with the same path and `snapshotId`. It also checks that the file has no `revision`, and its `detailId`, `path` and `kind`.
+  - The fence of a historical file is at lines 68-83. It checks the catalogue identity and the removed record with the same path and `snapshotId`. It also checks that the file has no `revision`, that its own `snapshotId` equals the request, at line 78, and its `detailId`, `path` and `kind`.
   - On 2026-12-05 the user chose that the fence page states the `path` and `kind` checks of both file shapes, which it had left out since #285. So under D a held file follows those checks too.
   - The fence of a historical file reads no generation. The test at `packages/viewer/tests/detail_fences.test.ts:176-188` accepts the same file against an index that names another comparison generation.
   - Another sentence of the page, at line 72, says that "the shell keeps the index and the details for the page's lifetime". That is not true across Serve publications.

@@ -41,6 +41,7 @@
   - `plans/follow-ups/verified-copy-error-side.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets, and the comparison public files that the embed scan does not parse, through the streaming write of the same stage writer, which records the ownership entries that `StageWriter::finish` returns. A file that the scan parses keeps one whole read and an ordinary write.
   - `plans/follow-ups/stage-entries-before-install.md`: its option B is the filesystem check before installation that **Left out** here rejects under the user decision of 2026-11-03. It checks the stage for unlisted entries, not the records. That item recommends its option C, one unnamed scratch file for the spill, and keeps B as an option that needs the user. Neither item waits for the other.
+  - [gate-feature-unification-hides-test-features.md](./gate-feature-unification-hides-test-features.md): the same feature. Option C here adds a test constructor behind `test-support` of `mokly-model`, and that item records that the gate turns that feature on for every crate in one Cargo run. Neither item waits for the other.
 - **Recommendation:** C. It keeps the records consistent through the type, and the `test-support` feature gives the tests a route without a product bypass.
 - **Action:** ask the user, because C removes existing public field access and changes the test route of a safety test.
 

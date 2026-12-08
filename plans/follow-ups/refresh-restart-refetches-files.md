@@ -31,7 +31,7 @@
 - **Impact if no action:** A navigation during a Serve refresh repeats the fetch and the parse of the index and of shared family files. The update of the page waits for the repeated fetches.
 - **Root question:** When the reader moves to another route while a Serve refresh loads, how does the refresh adopt the new route's files in one commit without fetching again what it already fetched at the same revision?
 - **Options:**
-  - **A.** Applied on 2026-12-02. A test counts the requests while the route moves inside one family, at `packages/viewer/tests/data_requests.test.ts:243-263`. Effort: Small.
+  - **A.** Applied on 2026-12-02. A test counts the requests while the route moves inside one family, in the test `a refresh reads one index and one family while the route moves to a family member`, at `packages/viewer/tests/data_loading.test.ts:179-199`. Effort: Small.
   - **B.** Applied on 2026-12-02. Navigation and the refresh share `sameDetailKeys`. The refresh restarts only when the new route needs other files, at `packages/viewer/src/shell/data_loading.ts:146-158`. Effort: Small.
   - **C.** Keep each response that the new route still needs at the same revision. On a restart, keep the index of the first pass and each fetched file whose key the new route also requests. Fetch only the missing files. Then fence and adopt all files in one commit, as today. A newer publication still starts a new refresh. Cost: more fence tests for the kept files. The restart test at `packages/viewer/tests/data_requests.test.ts:219-241` changes its index count from 2 to 1. The double fetch of the two loaders stays. Effort: Medium.
   - **D.** C, and fetch each detail file through one request map that the navigation loader and the refresh share. Effort: Large.

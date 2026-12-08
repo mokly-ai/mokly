@@ -98,3 +98,7 @@ impl<'a> FamilyValidation<'a> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/family_validation_tests.rs"]
+mod family_validation_tests;

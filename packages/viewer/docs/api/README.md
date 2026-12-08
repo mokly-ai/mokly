@@ -74,7 +74,7 @@ lists every boundary.
 entry and its variants, or the historical file of a removed entry.
 `decodeEntryDetail` returns the entries of that file in file order, the parent
 first, as `EntryDetail` values. It is not a reader. Each view holds its own
-usage lists. The decoder builds one slot and one range record for each table
+`usage`. The decoder builds one slot and one range record for each table
 record, and one instance record for each table record and `order`. The views
 that hold the same record share that object, and each instance shares the
 `props` value of its table record. The other values come from the file without

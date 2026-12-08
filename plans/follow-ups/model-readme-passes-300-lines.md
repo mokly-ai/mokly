@@ -1,0 +1,49 @@
+# Model README passes the 300-line split limit
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`, which grew the README from 333 to 391 lines.
+- **Location:** `crates/mokly-model/README.md:23-197`, the section "What This Crate Does", and `crates/mokly-model/README.md:301-380`, the section Key Code.
+- **Reason:** The README passed the split limit at 333 lines on the primary branch `calummoore/json-optimisation-plan-4bg8` before Milestone 8, and Milestone 8 kept to its reader change.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Split limit:** the 300 lines past which the shared always-on rules ask to split a file, with a target of about 200 lines.
+  - **Key Code:** the README section that names the entry points of the code, each with one sentence, as the `documentation` skill asks.
+  - **Sibling page:** a Markdown page in the folder of a README that holds one topic of it and links back to it, such as `crates/mokly-graph/cache.md`.
+- **Background:**
+  - The shared always-on rules from `Firna-AI/skills`, which `AGENTS.md` names, say: "Keep files short. Target about 200 lines and split a file that passes 300." No gate caps a README.
+  - `crates/mokly-model/README.md` has 264 lines on `main` at `0a83e6a0a`. It has 333 lines at `435b3a07e`, the primary branch before Milestone 8. It has 391 lines and 2,656 words on 2026-12-08, on the branch of the **Added** line.
+  - The `documentation` skill gives a Rust crate README the sections Responsibilities, "What This Crate Does", Quick Start, Development, Key Code and Related Docs, in that order, and it asks for example code in Quick Start.
+  - Its sections on 2026-12-08: the title block at lines 1-7, Responsibilities at 8-22, "What This Crate Does" at 23-197, Quick Start at 198-287, Development at 288-300, Key Code at 301-380, and Related Docs at 381-391.
+  - "What This Crate Does" has 175 lines and no subheading. Its reader and validation text runs from "Their readers gate the version" at line 68 to the `FamilyValidation` sentences at lines 150-152, about 85 lines. The other text is at lines 25-55, the prop validator, the ownership marker, path admission and canonical encoding, and at lines 154-197, projection, review, the digest material and schema inference.
+  - Key Code has 26 entries and 51 continuation lines. Most continuation lines wrap a first sentence. Only 5 entries have a second sentence: `detail_encoding.rs`, the `public_index.rs` group, `public_visual.rs`, `readers.rs` and `nullable.rs`.
+  - `crates/mokly-graph` splits its README into five sibling pages: `cache.md`, `code.md`, `delivery.md`, `rendering.md` and `workers.md`. `code.md` holds more entry points, and `crates/mokly-graph/README.md:148` links it from Key Code. Each topic page opens with a sentence that links back, such as "This page is part of the `mokly-graph` README." in `crates/mokly-graph/cache.md`.
+  - Other items cite lines of this README. `plans/follow-ups/model-readme-reasons-sentence.md` cites lines 91-106, 93-96 and 97-102. `plans/follow-ups/record-position-text-rule.md` cites lines 93-96 and 97-102. `plans/follow-ups/receiver-read-model-validation.md` and `plans/follow-ups/upload-misses-family-files.md` cite lines 208-248 of the Quick Start. `plans/follow-ups/test-only-detail-expansion.md` cites lines 298-299 and 356-357. `plans/follow-ups/public-reader-depth-limit.md` replaces the depth text at line 115. A split moves those lines, so it updates each citation of an open item.
+  - `tests/markdown_links.test.ts:22-30` reads only `AGENTS.md`, the Markdown under `docs/` and `plans/`, files named `README.md`, and the Markdown under the cloud paths. So it does not check a new sibling page such as `crates/mokly-model/reading.md`. The links that such a page takes over, such as `../../docs/protocol/mokly-entry-details.md#entries-and-views`, then go unchecked. `plans/follow-ups/crate-topic-pages-skip-link-check.md` records that gap for the pages of other crates.
+- **Problem:** The README has 391 lines, past the split limit, and it grew by 58 lines on one branch. Its reader and validation text alone is about 86 lines of one section with no subheading.
+- **Impact if no action:** Each change to the readers makes the README longer. A reader scans about 2,600 words to find an entry point or a reader rule.
+- **Root question:** How does the model README get back under the split limit, with every fact kept?
+- **Options:**
+  - **A.** Move the reader and validation text, lines 68-152, word for word into a sibling page, such as `crates/mokly-model/reading.md`. The README keeps one sentence that links the page. The README then has about 308 lines, still past the limit. The new page is not link-checked until the gap of `plans/follow-ups/crate-topic-pages-skip-link-check.md` closes. Effort: Small.
+  - **B.** Do A, and cut each Key Code entry to one sentence. Move the second sentences of the 5 entries above into the doc comments of their modules. That removes about 9 lines, so the README then has about 299 lines, at the limit. Effort: Small.
+  - **C.** Do A, and move the producer, projection, review and inference text, lines 25-55 and 154-197, word for word into a second sibling page. "What This Crate Does" keeps a short summary with links to the two pages. The README then has about 240 lines. The two new pages are not link-checked, as under A. Effort: Medium.
+  - **D.** Move the sentences of "What This Crate Does" that describe mechanics into the doc comments of their modules, as `plans/follow-ups/shell-readme-length.md` recommends for its README. Examples are the own stack of the key walk, the visit and depth limits of the privacy walk, and the one-read rule of the family check. Keep the public behaviour in the README. Each sentence needs a call on whether a caller can use it, and the line count that remains is unknown. Effort: Medium.
+- **Left out:**
+  - Move Key Code to another page. The `documentation` skill keeps Key Code in the README of its area. `crates/mokly-graph/code.md` holds only more entry points, and its README keeps a Key Code section.
+  - Move a Quick Start example to another page. The `documentation` skill asks for example code in Quick Start.
+  - Cut text without a move. Facts with no other home would be lost, and a doc on `main` is functionality that only the user can approve to delete.
+  - Change nothing. It fails the split rule of the always-on rules.
+- **Wider fix:** None. The split rule of the always-on rules and the Key Code rule of the `documentation` skill are in force. [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) holds a length check for changed Markdown files outside `docs/protocol/`. That check is a new gate, so it waits for the user.
+- **Previous examples:** The README items under **Related** record other docs past the split limit: the viewer, site, mockups, shell and sidecar READMEs, and the operator docs.
+- **Related:**
+  - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): a shared wider fix. Its option B would report this README in the change that grows it.
+  - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md), [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md), [mockups-readme-passes-300-lines.md](./mockups-readme-passes-300-lines.md), [shell-readme-length.md](./shell-readme-length.md) and [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md): the same class and the same shared wider fix. Each item splits its own files, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`. Each item splits its own README, so neither waits for the other.
+  - [crate-topic-pages-skip-link-check.md](./crate-topic-pages-skip-link-check.md): the same cause. The link test skips crate topic pages, and A and C here add such pages. Neither item waits for the other.
+  - [test-only-detail-expansion.md](./test-only-detail-expansion.md): the same file. A split moves the lines 298-299 and 356-357 that it cites, and its options C and D delete them. The branch that lands second updates the citations. Neither item waits for the other.
+  - [public-reader-depth-limit.md](./public-reader-depth-limit.md): the same passage. Its option D replaces the depth text at line 115, which A and C move. The branch that lands second edits the moved sentence. Neither item waits for the other.
+  - [model-readme-reasons-sentence.md](./model-readme-reasons-sentence.md) and [record-position-text-rule.md](./record-position-text-rule.md): the same paragraph, at lines 91-106, which A, B and C move. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
+- **Recommendation:** C. It brings the README well under the split limit with word-for-word moves only, and it follows the sibling pages of `crates/mokly-graph`. B leaves the README at about 299 lines, and D needs a call for each sentence. D best protects the codebase, because each mechanic then lives beside its code.
+- **Action:** fix after merge, apply C, because the README passed the split limit before Milestone 8, and the move touches none of the reader change of that milestone.

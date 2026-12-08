@@ -49,6 +49,11 @@
 - **Wider fix:** None. The `documentation` skill already requires docs that
   match the code.
 - **Previous examples:** None found.
+- **Related:**
+  - [shell-readme-length.md](./shell-readme-length.md): the same file. Each
+    of its options can move the breakpoint paragraph of
+    `packages/viewer/src/shell/README.md` that A here rewords. The change that
+    lands second moves or rewords that paragraph.
 - **Recommendation:** A. It corrects the docs without a code
   change.
 - **Action:** fix after merge, apply A, because a comment and a

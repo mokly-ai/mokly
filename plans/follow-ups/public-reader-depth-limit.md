@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 44, its wider fix: option D of its check, with the problem outside the scope that D also fixes.
 - **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:135-157`, in the `payload` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-47`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option deletes the 128-level depth check of the privacy walk, which `origin/main` has, and that needs the user's approval.
+- **Reason:** The recommended option deletes the 128-level depth check of the privacy walk, which `origin/main` has, and that needs the user's approval.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -18,6 +18,7 @@
   - **Tagged props:** the JSON form of recorded prop data. It wraps each
     value with its type, so each object level takes three JSON levels.
 - **Background:**
+  - On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. That branch merged on 2026-12-03 as `e7631becf` (#664), so that wait is over.
   - Both lenient readers decode the JSON with a 256-level bound,
     `MAX_JSON_DEPTH` at `bounded_json.rs:5`. Then they check the version, and
     they run the privacy walk, at `readers.rs:153-155`, in the
@@ -63,7 +64,9 @@
     both reader modes:
     - Remove the depth check of the walk. Keep its node limit and its privacy
       rules.
-    - Add the 63-object detail case to a `detail_lenient` test.
+    - Keep the 63-object detail case of `detail_lenient`. Option B added it
+      as the test `lenient_detail_reads_sixty_three_nested_prop_objects` at
+      `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:134`.
     - Replace the depth text in `crates/mokly-model/README.md`, section
       "What This Crate Does", and in the **Background** of
       `plans/follow-ups/receiver-read-model-validation.md`.
@@ -86,6 +89,8 @@
     link, the same file. Its option A adds a `from_str` variant to
     `bounded_json`, which must keep the 256-level limit that D here makes the
     only depth limit of both reader modes. Neither item waits for the other.
+  - [instance-tree-recurses-per-owner-level.md](./instance-tree-recurses-per-owner-level.md): the same class in the viewer. The Components tab of the shell workspace builds its instance tree with one nested call for each owner level. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same passage. Its options A and C move the depth text at `crates/mokly-model/README.md:115`, which D here replaces, into a sibling page. The branch that lands second edits the moved sentence. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds

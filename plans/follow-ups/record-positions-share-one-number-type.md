@@ -1,0 +1,53 @@
+# Record positions of every table share one type
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: the blocked wider fix D of review finding 101. The orchestrator asks it as user item 33.
+- **Location:** `crates/mokly-model/src/public_detail_file.rs:101-179` and `:262-280`, the generated `DetailInstanceRecord.ts`, `DetailSlotRecord.ts`, `DetailInputOwner.ts`, `DetailRangeTarget.ts` and `DetailFileUsage.ts` under `packages/model/src/generated/catalogue/`, `packages/viewer/src/catalogue/detail_reader.ts:67-99`, `:121-157`, `:159-177` and `:200-231`, and `packages/viewer/tests/detail_table_fixture.ts`.
+- **Reason:** The recommended option makes valid code that writes a plain number into a position fail to compile, and a new build error needs the user.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Detail file:** the JSON file of entry detail 5 with one record table: the family file of a current parent entry and its variants, or the historical file of one removed entry, under `docs/protocol/mokly-entry-details.md:12-17`.
+  - **Record table:** the three lists `records.instances`, `records.slots` and `records.ranges` of a detail file.
+  - **Record position:** a number in a view or in a record that names one record of one table, by its zero-based place in that list.
+  - **Branded type:** a TypeScript type such as `number & { readonly table: "slots" }`. A plain number or a number of another brand does not fit it, so the compiler rejects a mix.
+  - **ts-rs:** the generator that `cargo xtask generate-types` runs. It writes the TypeScript types of `@mokly/model` under `packages/model/src/generated/` from the Rust types.
+- **Background:**
+  - The Rust wire types at `crates/mokly-model/src/public_detail_file.rs` give every position the type `usize`, and ts-rs prints each one as `number`. The position fields are:
+    - `slot` of `DetailInstanceRecord`, line 115, a position in the slot table.
+    - `instance` of `DetailSlotRecord`, line 125, in the instance table, and its `source_slot`, printed `sourceSlot`, line 133, in the slot table.
+    - `instance` of the `Instance` variant of `DetailInputOwner`, line 159, in the instance table. `DetailInstanceRecord` and `DetailSlotRecord` both hold this owner.
+    - `instance` and `slot` of `DetailRangeTarget`, lines 170 and 175.
+    - The lists `instances`, `slots` and `ranges` of the `Ready` variant of `DetailFileUsage`, lines 274-278, one list for each table.
+  - The viewer decoder `decodeEntryDetail` in `packages/viewer/src/catalogue/detail_reader.ts` resolves each position with one generic function, `recordAt<T>(table, position: unknown)` at lines 67-86. It checks the value at run time. It cannot check that the caller passed the right table.
+  - Since the fix of 2026-12-08, `ownerAt` at lines 88-99 resolves the owner of every instance and slot record. Its parameter takes only the instance nodes, so `ownerAt(slots, owner)` fails to compile with `TS2345`.
+  - Eight other calls still pass a table and a position that only the code text pairs: the source slot at line 143, the range targets at lines 150 and 152, the view lists at lines 164, 174 and 175, and the slot's instance and the instance's slot at lines 213 and 221. Each compiles with any table.
+  - Only test code writes positions in TypeScript, as plain numbers. The test encoder `packages/viewer/tests/detail_table_fixture.ts` does it with `positionOf` at line 163. The test `a valid owner chain of 50,000 instance records decodes` at `packages/viewer/tests/detail_reader.test.ts:209-230` writes `instance: at + 1` in each `DetailInstanceRecord` and `instances.map((_, at) => at)` in the view's usage. The Rust encoder in `mokly-model` writes the files that Mokly ships.
+  - A host reads these types from `@mokly/model`. A branded number is still a number, so code that reads a position keeps working.
+- **Problem:** A position read against the wrong table compiles, and only a test with distinct positions in each table can find it. Before the fix of 2026-12-08, the slot owner mapping read `keyAt(instances, owner.instance)` in one place and the instance owner used `recordAt` in another. `keyAt(slots, owner.instance)` compiled with exit 0.
+- **Impact if no action:** A later edit of the decoder or of a Rust reader can resolve a source slot or a range target in the wrong table. The tests then pass when the two tables have a record at that position, and the shell shows the wrong owner or the wrong region.
+- **Root question:** How does a position read against the wrong table fail before the code runs, in every position field?
+- **Options:**
+  - **A.** Change nothing. `ownerAt` covers the owners, and the round-trip test at `packages/viewer/tests/detail_round_trip.test.ts:121-126` and `:225` checks a slot that an instance supplies. The other eight calls stay unchecked by the compiler. Effort: Small.
+  - **B.** In the decoder only, give each table its own lookup that takes the record that holds the position, such as `sourceSlotOf(slots, record)`, next to `ownerAt`. Cost: no change to published types, but each new position field needs its own helper, and a plain `recordAt` call still compiles. Effort: Small.
+  - **C.** Generate one branded type for each table from the Rust wire types, such as `InstancePosition`, `SlotPosition` and `RangePosition`, with a ts-rs `type` attribute or a Rust newtype for each table. The decoder then gets one lookup for each table that takes only its brand. So a position read against the wrong table fails the typecheck in every field, also the source slot and the range targets. Effort: Medium.
+    - It changes the published types of `@mokly/model`. Code that writes a plain number into a position then fails to compile.
+    - The test encoder `packages/viewer/tests/detail_table_fixture.ts` and the chain test at `packages/viewer/tests/detail_reader.test.ts:209-230` must pass their positions through `readEntryDetail` or a brand helper.
+    - Add a type test that a slot position passed to the instance lookup fails the typecheck, with `@ts-expect-error`, as `packages/app/src/_tests_/page-parts.type-test.tsx` does for the app.
+    - A Rust newtype also makes the Rust readers check the table at compile time.
+- **Left out:**
+  - A table tag in each position of the wire format. It adds bytes to every file, which works against the goal of smaller detail files, for a check that the compiler can make.
+  - A hand-written TypeScript overlay of the generated types. It breaks the rule of the `shared-types` skill: change the Rust type, and do not patch the TypeScript.
+  - A lint for calls of `recordAt`. It is a detection fix, C prevents the class through the types, and a new lint needs the user.
+- **Wider fix:** C. Each position field then carries its table in its type, so every read in every field is checked, also a field that a later change adds. B covers only the fields that get a helper.
+- **Previous examples:**
+  - Review finding 101 of 2026-12-08, above: the slot owner mapping could read the wrong table, and the fix added `ownerAt`.
+  - Review finding 102 of Milestone 7 of `plans/smaller-catalogue-json.md`, fixed in commit `af84622d8` on 2026-12-02. The decoder read a view position as `table[position]`, so a value such as `"length"` gave a property of the list. The fix put every view position lookup behind `recordAt`.
+- **Related:**
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md): the same kind of fix for another class. Its option C makes the generated current index records stricter through the Rust types and `cargo xtask generate-types`, as C here does for positions. Each adds a build error for some valid code, and the user decides each one. Neither waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): the same function, `recordAt`. Its option D removes the text branch of `recordAt`, and C here replaces `recordAt` with one lookup for each table. The branch that lands second keeps the rule of the first in each lookup. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same function. `recordAt` throws `DetailPositionError`, which option A there exports. The lookups of C here must throw the same class. Neither item waits for the other.
+- **Recommendation:** C. It checks every position field at compile time with one Rust change, and only two test files of this repository write positions in TypeScript: the test encoder and the chain test of the decoder.
+- **Action:** ask the user, because valid code that writes a plain number into a position would fail to compile.

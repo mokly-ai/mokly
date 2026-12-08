@@ -3,8 +3,8 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 43, with the problem outside the scope that its check found.
-- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, the `componentOutput` and `ensureComponentOutput` functions, `packages/mokly/src/sidecar/render-markup.ts:67`, in the `renderMarkup` function, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, in the `Component` function of `componentWrapper`, `crates/mokly-html/src/component_root.rs:49-62`, in the `check` function, `crates/mokly-model/src/usage_references.rs:155-164`, in the `validate` function, `packages/frame/src/probe/ranges.ts:31-36`, in the `documentRanges` function, and `docs/protocol/mokly-component-usage-records.md`, section "Root Output Boundary".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the protocol rule that the uses in a configured renderer record, and no recorded user decision covers that change.
+- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, the `componentOutput` and `ensureComponentOutput` functions, `packages/mokly/src/sidecar/render-markup.ts:67`, in the `renderMarkup` function, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, in the `Component` function of `componentWrapper`, `crates/mokly-html/src/component_root.rs:49-62`, in the `check` function, `crates/mokly-model/src/usage_references.rs:156-161` and `:163-165`, in the `validate` function, `packages/frame/src/probe/ranges.ts:31-36`, in the `documentRanges` function, and `docs/protocol/mokly-component-usage-records.md`, section "Root Output Boundary".
+- **Reason:** The recommended option changes the protocol rule that the uses in a configured renderer record, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -26,11 +26,12 @@
     `docs/protocol/mokly-component-usage-records.md` puts the wrappers of the
     renderer outside the root range. Each other range names the root as its
     parent.
-  - Three readers require each range inside the root on a component page:
-    - the core, at `crates/mokly-html/src/component_root.rs:49-62`, in the
-      `check` function.
+  - The core, at `crates/mokly-html/src/component_root.rs:49-62`, in the
+    `check` function, rejects a root inside an instance or slot range, or
+    after one, at line 55. It accepts a range after the root.
+  - Two readers require each later range inside the root on a component page:
     - the Rust usage reader, at
-      `crates/mokly-model/src/usage_references.rs:155-164`, in the
+      `crates/mokly-model/src/usage_references.rs:156-161` and `:163-165`, in the
       `validate` function.
     - the frame probe of Browse, at `packages/frame/src/probe/ranges.ts:31-36`,
       in the `documentRanges` function.
@@ -41,6 +42,10 @@
   - Story component uses and `defineComponent` wrappers both record their
     placement through `instancePlacement`, at
     `packages/mokly/src/authoring/usage.ts:31-55`.
+  - On 2026-11-30 the user chose to decide every open follow-up item after
+    the Storybook branch `calummoore/mokly-storybook-integration` merged into
+    `main`. That branch merged on 2026-12-03 as `e7631becf` (#664), so that
+    wait is over.
 - **Problem:**
   - A registered banner that the renderer renders before the component
     output makes the core reject the view with
@@ -97,7 +102,7 @@
   `defineComponent` wrappers included.
 - **Previous examples:** None found. The fallback test "the core accepts the
   kept records and compacted orders", at
-  `tests/sidecar_story_suspense.test.ts:98-112`, covers plain HTML outside the
+  `tests/sidecar_story_suspense.test.ts:96-112`, covers plain HTML outside the
   empty root.
 - **Related:**
   - [usage-record-format-versions.md](./usage-record-format-versions.md)
@@ -105,6 +110,15 @@
     and D here change how readers read ranges. Apply the format rules of
     the release window in which the user chooses one. A and E change no
     format.
+  - [react-lazy-first-render-fallback.md](./react-lazy-first-render-fallback.md)
+    and
+    [suspense-hides-mokly-render-errors.md](./suspense-hides-mokly-render-errors.md):
+    the same function, `renderMarkup` in
+    `packages/mokly/src/sidecar/render-markup.ts`. Option B of each renders
+    with the static prerender API of React. That changes when a Suspense
+    fallback reaches the output, which is one of the four cases that option E
+    here tests. The branch that lands second runs the fallback test again.
+    Neither item waits for the other.
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.

@@ -50,7 +50,7 @@
     `docs/protocol/cloud/publication-upload-validation.md:98-99`, which
     stays.
   - A "gated" column in the Version Boundary table of
-    `mokly-artifact-compatibility.md:90-100`. It adds another copy of the
+    `mokly-artifact-compatibility.md:89-99`. It adds another copy of the
     list.
   - A test that compares the pages. The repository rules forbid a test that
     asserts the words of a protocol page.
@@ -68,6 +68,12 @@
     list of the version gates that leaves out one gate. There, the rejection
     table at `docs/protocol/mokly-upload-validation.md:22` names the 426 of
     the envelope and the marker, but not of the index. Neither item waits for
+    the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same page. Its step 9 removes the status line of
+    `docs/protocol/cloud/mokly-artifact-compatibility.md`, and B here moves
+    the version gate statement of its section Version Boundary. The branch
+    that lands second keeps the change of the other. Neither item waits for
     the other.
 - **Recommendation:** B. One list keeps every page true when a gate changes,
   at the cost of A.

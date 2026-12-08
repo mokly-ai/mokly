@@ -1,0 +1,36 @@
+# The instance tree recurses once per owner level
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
+- **Location:** `packages/viewer/src/shell/workspace_instances.tsx:27-46`, the function `instanceNodes`, and its caller `instanceUsage` at lines 49-63.
+- **Reason:** `instanceNodes` is on `main` before the branch, and the branch changed only the decoder that feeds it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Owner chain:** instance records in which each instance is owned by the next one, so the depth of the tree equals the length of the chain.
+  - **Components tab:** the tab of the shell workspace that lists the component instances of the shown view as a tree. Its title is "Components", or "Nested components" on a component page, at `packages/viewer/src/shell/workspace_panel.tsx:180`. `WorkspaceInstances` in `packages/viewer/src/shell/workspace_instances.tsx` renders it.
+- **Background:**
+  - `instanceNodes` at `packages/viewer/src/shell/workspace_instances.tsx:27-46` builds the tree. For one owner, it filters the whole instance list for the instances of that owner. Then it calls itself for each of them, at line 41.
+  - So it makes one nested call for each level of the owner chain, and it filters the whole list once for each instance. A chain of n instances costs n nested calls and about n² filter steps.
+  - `instanceUsage` at lines 49-63 calls it while `WorkspaceInstances` renders, at line 86. An error that the shell throws in a render reaches the catcher at `packages/viewer/src/shell/catalogue_boundary.tsx`, which turns it into the failure state of the viewer root.
+  - The viewer decoder accepts deep chains on purpose. The test `a valid owner chain of 50,000 instance records decodes` at `packages/viewer/tests/detail_reader.test.ts:209` decodes a chain of 50,000 instance records. The decoder walks the key inputs with its own stack.
+  - Mokly writes owner chains only as deep as the authored component nesting. Only a hand-made or damaged file holds a chain of thousands of levels.
+  - Nobody opened the Components tab on such a file. A JavaScript engine has a call stack of some thousands of frames, so a chain of 50,000 levels is expected to throw `RangeError: Maximum call stack size exceeded`.
+  - The package component `InstanceList` at `packages/ui/src/instance-tree/instance-tree.tsx:48` renders each nested list inside a `details` element of its parent, at lines 87-107. So a deep chain also gives one nested component and one nested `details` element for each level, also inside a closed `details`. React 19.2.3 walks the committed tree with recursive functions, the `recursivelyTraverse…` functions of `node_modules/react-dom/cjs/react-dom-client.production.js`. So the render of a 50,000-level chain can still overflow after a change of `instanceNodes` alone. Nobody ran it.
+  - `instanceNodes` is not exported. Only `packages/viewer/tests/scoped_shell_usage.test.tsx` renders `WorkspaceInstances`.
+- **Problem:** `instanceNodes` recurses once for each level of the owner chain, and it filters the whole list for each instance. So a chain that the decoder accepts can overflow the stack in a render and fail the viewer root.
+- **Impact if no action:** A file with a very deep owner chain decodes, and then the Components tab can fail the whole viewer in place of its view. The quadratic filter can also block the render of a large view.
+- **Root question:** How does the Components tab build and show the tree of any owner chain that the decoder accepts?
+- **Options:**
+  - **A.** Group the instances by owner key once, in a `Map`, then build the tree with an explicit stack and no recursion. The cost is linear in the number of instances. Add a test that renders the tab for a 50,000-level chain, beside the tab tests of `packages/viewer/tests/scoped_shell_usage.test.tsx`, because `instanceNodes` is not exported. Cost: the render of `InstanceList` can still overflow in React, and the test then shows it. Effort: Small.
+  - **B.** Do A, and show nested levels only to a fixed depth, with a line that says how many levels the tab hides. It also bounds the DOM depth of `InstanceList`. Cost: a new state of the tab, which needs a mockup and product copy. Effort: Medium.
+  - **C.** Change nothing. Only a hand-made or damaged file holds such a chain. Effort: Small.
+- **Left out:** A depth limit in the decoder or in the Rust readers. It adds a new rejection of a file that the format allows, and the decoder test above keeps deep chains valid on purpose.
+- **Wider fix:** B. It bounds both the tree that the viewer builds and the depth that React renders. A removes only the recursion of the viewer code.
+- **Previous examples:** The decoder of the smaller catalogue JSON branch walks key inputs with its own stack, at `packages/viewer/src/catalogue/detail_keys.ts:48`, and the Rust key walk keeps its own stack too, as `crates/mokly-model/README.md` says. `plans/follow-ups/public-reader-depth-limit.md` records that the Rust privacy walk no longer recurses.
+- **Related:**
+  - [public-reader-depth-limit.md](./public-reader-depth-limit.md): the same class in the Rust privacy walk, which now uses its own stack. Neither item waits for the other.
+- **Recommendation:** A. It removes the recursion and the quadratic filter of the viewer code at Small effort, with no change of what the tab shows, and its test shows whether the React render of a deep chain still overflows. B best protects the codebase, but it adds a tab state with a mockup and copy for a file that only a hand-made input holds.
+- **Action:** fix after merge, apply A, because only a hand-made or damaged file meets the problem, and A changes no behaviour of a valid view.

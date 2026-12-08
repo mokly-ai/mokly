@@ -123,7 +123,7 @@
       details by entry path in `Snapshot::details` at
       `crates/mokly-server/src/snapshot.rs:40`, kept four slots for each path
       in `RecentDetails` at
-      `crates/mokly-server/src/detail_publication.rs:16-18`, and wrote each
+      `crates/mokly-server/src/detail_publication.rs:15-17`, and wrote each
       detail as `entries/{path}.json` at
       `crates/mokly-server/src/changes_detail.rs:45`.
     - At that commit, the change that raises the catalogue index to version
@@ -133,9 +133,11 @@
     - `docs/protocol/mokly-shell-delivery.md` already required one family
       file for a parent and its variants, in its section Routes. Its section
       Updates In Serve required that a family whose content does not change
-      keeps its file. The status lines of that page and of
-      `docs/protocol/mokly-format-versions.md` said that the family files and
-      their reuse in Serve were not built yet.
+      keeps its file. The status line of that page said that the family
+      files and their reuse in Serve were not built yet. The status line of
+      `docs/protocol/mokly-format-versions.md` named the family and historical
+      files, and the source of the after pane for Milestone 9, not the reuse
+      in Serve.
   - The unit of reuse since commit `b513abd6d` of 2026-12-01, on the branch
     `calummoore/json-optimisation-plan-4bg8`:
     - Serve builds, encodes and reuses one family file for each family.

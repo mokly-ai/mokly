@@ -3,14 +3,15 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 86, with option E as its wider fix. Updated on 2026-11-30 from the re-check of finding 86 in review round 2.
-- **Location:** `crates/mokly-model/src/usage_context.rs:106-119` and `:130-132`, `crates/mokly-model/src/usage_references.rs:100`, `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", `docs/protocol/mokly-format-versions.md`, section "Version Inventory", `docs/protocol/mokly-component-usage-records.md`, section "Validation", and `crates/mkc-mokly-contract/src/index.rs:28-43`, the `CatalogueIndex::parse` function.
-- **Reason:** On 2026-11-30 the user deferred the open Storybook items until after that branch merged. On 2026-12-03, the merge put the existing Storybook usage rules in index 11 and entry detail 5. That addresses the version change proposed in A for those rules. The proposal for a compatibility gate in E still needs a user decision.
+- **Location:** `crates/mokly-model/src/usage_context.rs:106-119` and `:130-132`, `crates/mokly-model/src/usage_references.rs:100`, `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", `docs/protocol/mokly-format-versions.md`, section "Version Inventory", `docs/protocol/mokly-component-usage-records.md`, section "Validation", and `crates/mkc-mokly-contract/src/index.rs:31-46`, the `CatalogueIndex::parse` function.
+- **Reason:** Option E proposes a compatibility gate, a new gate that no recorded user decision covers.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Entry detail:** the versioned JSON record that carries the views and
-    the usage evidence of one catalogue entry.
+  - **Entry detail:** the versioned JSON file that carries the views and
+    the usage evidence of one entry family, or of one removed entry, since
+    entry detail 5.
   - **Catalogue index:** the versioned JSON record that lists the entries of
     a catalogue. Readers and receivers check its version first.
   - **Contextual reader:** the check of an entry detail against its index,
@@ -19,10 +20,23 @@
   - **Implicit slot:** each element that a screen supplies to a use of a
     story component. Its name comes from its prop and its key or position.
 - **Background:**
-  - Before this merge, `main` used catalogue index 10 and entry detail 4.
-    Release v0.22.0 of 2026-11-27 reads index 9 and detail 4.
-    The [format inventory](../../docs/protocol/mokly-format-versions.md#version-inventory)
-    now gives index 11 and entry detail 5.
+  - On 2026-11-30 the user deferred the open Storybook items until after
+    the Storybook branch merged. It merged into `main` on 2026-12-03 as
+    `e7631becf` (#664), with index 10 and entry detail 4. The same day, the
+    merge `961edac69` of `main` into the primary branch
+    `calummoore/json-optimisation-plan-4bg8` put the existing Storybook
+    usage rules under index 11 and entry detail 5. They reach `main` when
+    that branch merges.
+  - `main` at `0a83e6a0a` uses catalogue index 10 and entry detail 4, at
+    `crates/mokly-model/src/versions.rs:4` and `:8`. The Storybook merge
+    #664 kept those numbers. Release v0.22.0 of 2026-11-27 reads index 9 and
+    detail 4.
+  - Release v0.26.0 of 2026-12-06 contains #664, so it writes the Storybook
+    usage rules under detail 4. Release v0.25.1 and earlier do not contain
+    #664, and their readers reject those rules.
+  - On the primary branch `calummoore/json-optimisation-plan-4bg8`, the
+    [format inventory](../../docs/protocol/mokly-format-versions.md#version-inventory)
+    gives index 11 and entry detail 5.
   - The section "Versions" of `docs/protocol/mokly-catalogue-serialization.md`
     says that optional fields are additive. A removal, a required addition, a
     changed meaning, a new union discriminant, or an incompatible path
@@ -43,8 +57,10 @@
     keeps the flag, at `crates/mokly-model/src/catalogue.rs:125-132`.
   - The public `story` field is the only sign of a stories entry. The readers
     use it to skip the schema check and to accept implicit slots, at
-    `usage_references.rs:100` and `usage_context.rs:130-132`. The v0.22.0 reader
-    ignores the `story` field.
+    `usage_references.rs:100` and `usage_context.rs:130-132`. The lenient
+    readers of v0.22.0 ignore the `story` field. Its strict readers reject
+    an unknown field with `UnknownField`, at
+    `v0.22.0:crates/mokly-model/src/readers.rs:156-159`.
   - On 2026-11-26 the user chose answer E to track I decision 2: every prop
     value of a story component use records without a failure. The section
     "Value Forms" of `docs/protocol/mokly-story-component-recorded-props.md`
@@ -56,10 +72,18 @@
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     plans a receiver check with `readers::detail_lenient`,
     `FamilyValidation::new` and `validate_family`, in its step 3, at
-    `receiver-read-model-validation.md:221-231`.
-  - The cloud receiver gates only the upload envelope and the index version,
-    at `crates/mkc-mokly-contract/src/index.rs:28-43`.
+    `receiver-read-model-validation.md:227-237`.
+  - The cloud receiver gates the upload envelope version, at
+    `crates/mkc-mokly-contract/src/manifest.rs:14` and `:69`, the ownership
+    marker version, at `crates/mkc-mokly-contract/src/inventory.rs:16` and
+    `:64`, and the index version, in `CatalogueIndex::parse` at
+    `crates/mkc-mokly-contract/src/index.rs:31-46`. It gates no usage rule.
 - **Problem:**
+  - Since #664, `main` at `0a83e6a0a` and release v0.26.0 write the
+    Storybook usage rules under index 10 and detail 4. Releases v0.25.0 and
+    v0.25.1 read index 10 and detail 4, so they pass both version gates and
+    then can reject that data. v0.25.1 checks the schema of every recorded
+    instance, at `crates/mokly-model/src/usage_context.rs:75` of that tag.
   - Before the merge, the Storybook writer put implicit slots, story props
     without the schema check, and the new ids into detail 4. The v0.22.0
     reader rejected index 10 at the version check. Given a detail alone, it
@@ -102,8 +126,8 @@
   - Add the names of implicit slots to the declared slots of the component.
     The names come from the content of each use, so no component record can
     list them all.
-  - Add a list of required features to the records. The v0.22.0 reader
-    ignores unknown fields, so it never reads the list.
+  - Add a list of required features to the records. The lenient readers of
+    v0.22.0 ignore unknown fields, so they never read the list.
 - **Wider fix:** E. A check against the readers of the last release catches
   every such change before a release. It adds a gate, which the user
   reserves.
@@ -111,9 +135,9 @@
   when the shape of the detail changed.
 - **Related:**
   - [renderer-story-uses-on-component-pages.md](./renderer-story-uses-on-component-pages.md)
-    shares the fix, and its options B, C, and D wait for this answer. They
-    place ranges outside `r-0`, which the v0.22.0 reader rejects. The raise
-    of A here carries them.
+    shares the fix. Its options B, C, and D place ranges outside `r-0`, which
+    the v0.22.0 reader rejects. Each follows the format rules of the release
+    window in which the user chooses it.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     is the planned caller of the contextual reader. Option A raises the index
     number that the cloud receiver gates.
@@ -121,8 +145,23 @@
     shares the raise with its option C only. That option adds a sign to the
     usage record of a use whose supplied type has no name.
   - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
-    work that waits for this answer. Option C of that item adds kinds to the
-    published value, which needs a new format number.
+    the same format rules. Option C of that item adds kinds to the published
+    value, which needs a new format number under the format rules of its own
+    release window.
+  - [related-docs-viewer-compatibility.md](./related-docs-viewer-compatibility.md):
+    the same format change. Its option C waits for the raise of the
+    catalogue index to version 11 on the primary branch, which also carries
+    the usage rules that option A here asked to raise. No option there
+    raises the number itself. Neither item waits for the other.
+  - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    a fix of the links. Its Background names this item and
+    `related-docs-viewer-compatibility.md` as a pair, and its option B
+    corrects the links of such pairs. Neither item waits for the other.
+  - [generation-layout-requirement.md](./generation-layout-requirement.md):
+    the same class. It asks what an earlier viewer must show after a later
+    layout change, and its option B states that rule in
+    `docs/protocol/mokly-format-versions.md`, the page whose rules this item
+    applies. Neither item waits for the other.
 - **Recommendation:** Before the merge, A proposed to raise both numbers
   once and include any approved changes to renderer story uses. The merge
   raises both numbers for the existing usage rules. Use the format rules

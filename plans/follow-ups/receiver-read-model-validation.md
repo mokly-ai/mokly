@@ -102,25 +102,30 @@
     - Before it completes an upload, a receiver checks the index and every
       entry detail of the upload, current and removed.
     - A failed check answers 400 or 422. The CLI maps both statuses to
-      `upload-invalid-bundle`, and it reads no rejection body.
+      `upload-invalid-bundle`. The section Rejections, at lines 11-13, says
+      that Mokly does not read a rejection body.
   - The check adds no rule set of its own. It applies the rules of the
     core's readers as they are. Rules that only the old viewer applied are
     not part of it, for example a `relatedDocs` reference to a current
     document, a current and a removed record with one path, and select
     options. Those stay producer rules of the core.
-  - `crates/mokly-model/README.md` gives these context rules at commit `c3e1026b3`:
-    - A detail read alone cannot check the relationships that need its index.
-    - `detail_context::validate(&detail, &index)` checks a current detail
-      against its index: identity, deployment, revision, kind, exact views,
-      and reason presence. It also checks the recorded usage against the
-      index's component schemas.
-    - It accepts a current detail only. A removed detail has a
-      `snapshotId`, and the function rejects it.
-    - A historical caller supplies the component schemas of the base
-      catalogue to `usage_context`. An upload carries no base catalogue.
-    - `UsageSchemas` compiles each used component schema once.
-      `detail_context::validate_with` shares one `UsageSchemas` across the
-      details of one publication.
+  - `crates/mokly-model/README.md` gives these context rules:
+    - A structural detail read alone cannot validate the relationships that
+      need the index, at lines 145-146.
+    - `detail_context::read` reads a current family file and validates it
+      against its installed index, and `FamilyValidation` validates the read
+      family files of one publication, at lines 120-136. They reject a file
+      whose identity or revision differs from the index, or that has a
+      snapshot id.
+    - So a check against the current index accepts current family files
+      only. A historical file of a removed entry has a `snapshotId`, and
+      `validate_fence` at `crates/mokly-model/src/detail_context.rs:81-96`
+      rejects it.
+    - Historical callers supply the component schemas of the base catalogue,
+      at lines 144-145. An upload carries no base catalogue.
+    - `UsageSchemas` compiles each used component schema once per
+      publication. `FamilyValidation::new` builds one `UsageSchemas` for
+      every family file of the publication, at lines 148-152.
   - In release `v0.24.0`, current details live under `mokly-viewer/entries/`, one for
     each entry. Removed details live under
     `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison
@@ -163,8 +168,9 @@
     copy of the value. So they trust the content. At commit `c3e1026b3` the checks are
     `checkCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:25`
     and `checkEntryDetail` at
-    `packages/viewer/src/catalogue/detail_reader.ts:23`. The readers of
-    0.18.0 still checked every field.
+    `packages/viewer/src/catalogue/detail_reader.ts:23`. In the working tree
+    of 2026-12-08, `checkEntryDetail` is at line 45 of that file. The readers
+    of 0.18.0 still checked every field.
   - The app embeds the workspace `@mokly/viewer` of this repository, 0.24.0
     at `packages/app/package.json:23` at commit `cf50a84bd`, with these
     readers.
@@ -227,7 +233,7 @@
      index. Build the validation with `FamilyValidation::new` from the index
      and the read component family files, each a `DetailFileRead`. The head
      of each of those files supplies the component schema, so read those
-     files first. The receiver example at `crates/mokly-model/README.md:202-242`
+     files first. The receiver example at `crates/mokly-model/README.md:208-248`
      shows this read order.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
@@ -370,3 +376,16 @@
     `material::decode_keyed`. `FamilyValidation` computes no key, and its
     table check only decodes the props, at
     `crates/mokly-model/src/detail_view_check.rs:23`.
+  - [fallback-keys-checkout-folder.md](./fallback-keys-checkout-folder.md):
+    a former shared status line. Until commit `c3e1026b3` of 2026-12-01, the
+    status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    Now that line links only that item, and the status line of
+    `docs/protocol/mokly-entry-details.md` links only this item. So step 9
+    here and option A there edit different lines. Neither item waits for the
+    other.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
+    page. Its option B moves the statement of the receiver version gates on
+    `docs/protocol/cloud/mokly-artifact-compatibility.md`, section Version
+    Boundary, and step 9 here removes the status line of that page. The
+    branch that lands second keeps the change of the other. Neither item
+    waits for the other.

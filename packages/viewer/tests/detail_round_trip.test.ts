@@ -106,13 +106,23 @@ const icon: ComponentInstanceRecord = {
   propsKey: EMPTY,
 };
 
-/** The content slot, and the panel's body slot that forwards it, in key order. */
+/**
+ * The frame's content slot, the panel's footer slot and the panel's body slot
+ * that forwards the content slot, in key order. The frame supplies the footer
+ * slot, which the panel does not render, and the entry supplies the other two.
+ */
 const slots: ComponentSlotRecord[] = [
   {
     key: CONTENT,
     instanceKey: FRAME,
     name: "content",
     owner: { kind: "entry" },
+  },
+  {
+    key: expectedSlotKey(PANEL, "footer"),
+    instanceKey: PANEL,
+    name: "footer",
+    owner: { kind: "instance", instanceKey: FRAME },
   },
   {
     key: BODY,

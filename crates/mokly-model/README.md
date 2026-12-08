@@ -119,15 +119,21 @@ Both detail readers check usage row instance keys and require positive counts.
 
 `detail_context::read` reads a current family file and validates it against
 its installed index. `family_validation::FamilyValidation` validates the read
-family files of one publication. Each checks that the file holds the members
-of the family in index order, and checks the fence once. For each entry it
-checks identity, revision, the
-content id of the family's
-index record, kind, exact views, and reason presence against ready included
-membership in the matching index record. It checks the component, the id, and
-the props schema of each table record once. It checks each view through the
-keys of the table: the input order, one record for each key, the slot order,
-references, cycles, slot names, and ranges.
+family files of one publication. Each check rejects a file that does not hold
+the members of its family in index order. It rejects a file whose identity or
+revision differs from the index, or that has a snapshot id. It rejects a file
+whose content id differs from the index record of its family. It rejects an
+entry whose kind, exact views, view evidence, or reason presence differs from
+its index record. An entry has reasons exactly when its index record shows
+ready included membership. It rejects an entry whose usage list placement,
+`before` address, or schema owner differs from its index record, or whose
+document keys do not follow the color schemes of that record. It rejects a
+component variant whose props break the schema of its parent. It rejects a
+table record with an unknown component, a bad local id, or props that break
+the component schema. It rejects a view with a wrong input order, a key
+without exactly one record, a wrong slot order, a bad reference, a cycle, an
+undeclared slot name, or a bad range. The check reads each table record once,
+so its work stays in proportion to the file.
 `usage_context::validate` and `detail_context::validate` check in-memory usage
 and details. They check recorded props against component schemas,
 recompute the shared props, instance, and slot keys, and check references,

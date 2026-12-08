@@ -14,7 +14,7 @@
     `publish_family` and `write_usage` of usage completion.
   - `crates/mokly-server/src/replacement.rs:80-103`: `encode_details` of the
     rebuild.
-  - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-206`: the
+  - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-208`: the
     share check of the Changes publication, and `rebuilt`.
   - `crates/mokly-model/src/detail_encoding.rs:181-191`: the encoder check of
     one revision for each family.
@@ -51,7 +51,7 @@
     index already holds the `detailId` of each family, on the record of its
     parent. `Snapshot::detail` at `crates/mokly-server/src/snapshot.rs:69-76`
     already gives each typed detail the revision of the snapshot. Only tests
-    call it, at `crates/mokly-server/tests/http/support.rs:279` and
+    call it, at `crates/mokly-server/tests/http/support.rs:280` and
     `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:161-162`.
   - Three production lines read a stored `detail_id`:
     - `detail_family::install` copies the parent's id into the index, at
@@ -107,7 +107,7 @@
       each family, Serve gave each detail one owner when it encoded it.
     - Changes: when the inputs of one member change, the family-level share
       check at `crates/mokly-server/src/changes_detail.rs:50-61` fails. Then
-      `rebuilt`, at lines 187-206, copies every member of the family with
+      `rebuilt`, at lines 187-208, copies every member of the family with
       `source.clone()`. Before commit `b513abd6d`, Serve rebuilt only the
       changed entry.
   - The Changes path needs one more step under every option below:
@@ -175,9 +175,9 @@
     file-level field then lives on a member, so a shared member needs no
     revision check. The Rust readers already return such a value,
     `DetailFileRead`, under the user's answer of 2026-12-05. D carries a
-    family value into the family encoder and Serve. Cost: it changes the
-    design call of 2026-11-28 for the encoder and Serve, which that answer
-    does not cover,
+    family value into the family encoder and Serve. Cost: it gives the
+    encoder input and the Serve store a family value, which neither the
+    design call of 2026-11-28 nor that answer covers,
     so it needs the user. It changes the encoder input of `build` and Serve,
     and the typed consumers that build or read `EntryDetail`. The Changes
     publication still needs per-member sharing in `changes_detail::apply`.
@@ -220,10 +220,11 @@
     brought copies back for the unchanged members of a changed family, and
     this item holds that work.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md):
-    the same code. Its option C changes the reuse branch of
-    `RecentDetails::publish`, where `stamp` runs, and the warning callback of
-    `EncodedDetails::encode`. One branch can carry both fixes, in either
-    order.
+    the same code. Its options A and B change the reuse paths, such as the
+    reuse branch of `RecentDetails::publish`, where `stamp` runs. Its option
+    C reports the size warning from the installed family files and replaces
+    the warning callback of `EncodedDetails::encode`. One branch can carry
+    both fixes, in either order.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the
     same function. Its recommended option D makes the timing reporter end a
     stage span with `error` unless the span records `ok`, so
@@ -235,6 +236,14 @@
     `crates/mokly-server/src/detail_encoding.rs:32-41`. C here changes the
     `detailId` writes and the result of the same function. The change that
     lands second adapts to the first.
+  - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
+    a part of the same fix, a weak link. Its option D makes
+    `DetailView.usage` an `Arc<CatalogueUsage>`, which is one case of option A
+    here. Neither item waits for the other.
+  - [detail-view-match-copies.md](./detail-view-match-copies.md): the same
+    function, `write_usage` at `crates/mokly-server/src/evidence.rs:182-196`,
+    a weak link. Its fix of the detail view match is independent of the copy
+    here. Neither item waits for the other.
 - **Recommendation:** C. It shares every unchanged entry on the usage,
   rebuild and Changes paths. It changes no stored type, and it adds no second
   home of the family `detailId` beside the index. D best protects the

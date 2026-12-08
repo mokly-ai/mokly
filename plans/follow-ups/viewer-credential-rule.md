@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision.
-- **Location:** `packages/viewer/README.md:203-204`, `packages/viewer/src/previews/README.md:30`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:56-61`, `docs/protocol/mokly-comparison-panes.md:36-40`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:159-164`.
+- **Location:** `packages/viewer/README.md:206-207`, `packages/viewer/src/previews/README.md:30`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:63-68`, `docs/protocol/mokly-comparison-panes.md:36-40`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:159-164`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -18,7 +18,7 @@
     comparison that Serve prepares on request.
 - **Background:**
   - On 2026-11-12 the user chose the credential rule, as decision 1A of PR
-    #289 (`b1c6d6be4`). `docs/protocol/mokly-shell-fences.md:56-61` records
+    #289 (`b1c6d6be4`). `docs/protocol/mokly-shell-fences.md:63-68` records
     it. The standalone shell sends `credentials: "same-origin"` with every
     read, and an embedded viewer sends `credentials: "omit"`. The decision
     rejected `omit` for the standalone shell, because a private preview proxy
@@ -43,7 +43,7 @@
     build: with the index, the details, the deployment file, the live
     routes, the Serve selection and its renewal, and the pane and preview
     documents.
-  - `packages/viewer/README.md:203-204` says that the viewer "reads no
+  - `packages/viewer/README.md:206-207` says that the viewer "reads no
     cookie, and uses no ambient credential".
   - `packages/viewer/src/previews/README.md:30` says that `renewPreview`
     omits credentials. `renewPreview`, at
@@ -57,7 +57,7 @@
   - Serve reads no cookie. It checks only the origin and a token header, in
     `crates/mokly-server/src/security.rs:23-34`.
 - **Problem:** Two READMEs and one doc comment misstate the recorded rule.
-  `packages/viewer/README.md:203-204` promises no ambient credential, and
+  `packages/viewer/README.md:206-207` promises no ambient credential, and
   `packages/viewer/src/previews/README.md:30` and
   `packages/viewer/src/catalogue/sources.ts:68` say that `renewPreview` and
   `fetchJson` send none. The standalone shell sends `same-origin` with every
@@ -68,7 +68,7 @@
 - **Root question:** How do the viewer READMEs and doc comments describe the
   credentials that each viewer request sends?
 - **Options:**
-  - **A.** Correct both READMEs. In `packages/viewer/README.md:203-204`, say
+  - **A.** Correct both READMEs. In `packages/viewer/README.md:206-207`, say
     that the standalone shell sends same-origin credentials with every read,
     in Serve and in a static build, and that an embedded viewer sends none.
     Link the [shell fetch rules](../../docs/protocol/mokly-shell-fences.md#fetch-and-fences),
@@ -79,7 +79,7 @@
     `packages/viewer/src/catalogue/sources.ts:68`, say that it asks for no
     credentials and that the fetch of the caller can set them. Effort: Small.
   - **B.** Make every viewer request omit credentials, and edit
-    `docs/protocol/mokly-shell-fences.md:56-61` and
+    `docs/protocol/mokly-shell-fences.md:63-68` and
     `docs/protocol/mokly-comparison-panes.md:36-40`. It reverses the user's
     decision of 2026-11-12. A private preview proxy then rejects every read
     of the standalone shell after the page loads. Effort: Medium.

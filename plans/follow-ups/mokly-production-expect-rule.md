@@ -7,7 +7,10 @@
   the scope, and the checks of its round 4 review.
 - **Location:** `crates/mokly-server/src/revision_file.rs:21-22`
   (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:245-247`
-  (`encode`), the two calls that the review found. `Cargo.toml:67-76`, the
+  (`encode`), the two calls that the review found.
+  `crates/mokly-model/src/readers.rs:175` and
+  `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and `:81`,
+  six calls that a later review named. `Cargo.toml:71-80`, the
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
@@ -66,9 +69,25 @@
     `unwrap` lines.
   - When this item was added on 2026-11-22, eight production `expect` lines
     had come after #284.
-  - `Cargo.toml:73-76` already denies `unwrap_used`, `expect_used`, and
-    `panic` for Clippy. `:71` sets `unsafe_code = "forbid"`, and `:70` sets
-    `missing_docs = "warn"`. All 28 `mkc-*` crates set
+  - Later cases, from round 1 of the review of pull request #768, branch
+    `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08.
+    The review named six production `expect` calls of `mokly-model` of the
+    same kind. It found no input that makes them fail:
+    - `crates/mokly-model/src/readers.rs:175`: "the four public reader types
+      contain only JSON data and string map keys".
+    - `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and
+      `:81`: the encoding of the tagged props and of the instance, slot,
+      historical snapshot and catalogue key preimages, whose messages say
+      that these values hold only strings or JSON data.
+    - All six are on `main` at `0a83e6a0a` before that branch. There the
+      call of `readers.rs` is at line 155.
+    - Each of the six guards a `serde_json` encode of a value that holds
+      only JSON data or strings, not an invariant of a Serve index. Under
+      option B, each needs a type whose encode cannot fail. Under option C,
+      each returns a typed encode error to its caller.
+  - `Cargo.toml:78-80` already denies `unwrap_used`, `expect_used`, and
+    `panic` for Clippy. `:75` sets `unsafe_code = "forbid"`, and `:74` sets
+    `missing_docs = "warn"`. All 31 `mkc-*` crates set
     `[lints] workspace = true`. No `mokly-*` crate and not `xtask` sets it.
   - The Mokly Clippy stage, `rust_clippy` at
     `xtask/src/check/rust_commands.rs:167-169`, runs
@@ -76,8 +95,10 @@
     through `mokly_cargo` at `:172-174`. `design_matrix_clippy` at `:152-165`
     lints `mokly-cli` with its `design-matrix` feature under the same
     `-D warnings`.
-  - Six Mokly crates hold FFI `unsafe` code in 14 production files. The 14th
-    is `crates/mokly-cli/src/allocator.rs`, added on 2026-11-22. The count
+  - Six Mokly crates hold FFI `unsafe` code in 15 production files.
+    `crates/mokly-cli/src/allocator.rs` came on 2026-11-22, and
+    `crates/mokly-platform/src/huge_pages.rs` came with #687, commit
+    `68a6f6904` of 2026-12-03. The count
     leaves out the debug-only `crates/mokly-cli/src/test_faults/allocator_probe.rs`
     and `mokly-test-support`.
   - So a plain opt-in of the workspace lints would also reject that FFI code.

@@ -10,7 +10,7 @@
     your authoring".
   - `docs/protocol/mokly-storybook.md`, sections "The Entry And Its
     Variants" and "Args And Props".
-  - `docs/guides/authoring/storybook.md:40-44`, in the section "Add a
+  - `docs/guides/authoring/storybook.md:47-51`, in the section "Add a
     stories file".
 - **Reason:** The stale line is older than the branch that found it, and that
   branch does not change the entry rules of a stories file.
@@ -40,14 +40,16 @@
     parent page", of 2026-11-23, applied it on the branch
     `calummoore/mokly-storybook-integration`. That commit did not change the
     upgrade guide.
-  - On `origin/main`, each story is still a variant, and the meta's `args`
-    are the props of the parent. So the line becomes wrong on `main` when the
-    integration branch merges.
+  - The integration branch merged into `main` on 2026-12-03 as `e7631becf`
+    (#664). On `main`, `docs/protocol/mokly-storybook.md:91` says "The first
+    included story in source order is the parent page." Release v0.26.0
+    contains #664 and ships the stale bullet. So the line is already wrong on
+    `main` and in a release.
   - Section "Args And Props" of the same protocol page says that only the
     data args of a story are props. The composed argTypes decide which args
     are data args, and each story render applies their `mapping` and `if`.
     So argTypes give more than control hints.
-  - `docs/guides/authoring/storybook.md:40-44` already says that the first
+  - `docs/guides/authoring/storybook.md:47-51` already says that the first
     included story becomes the parent page, and that each other included
     story renders as a variant.
 - **Problem:** The upgrade guide says that every story of a stories file is a
@@ -81,6 +83,10 @@
     under options D to H of that item, the source-order rule that this item
     copies changes to an order that Storybook gives: the order of its index
     under D to G, or the first story of its autodocs page under H.
+  - [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md):
+    the same file and the same kind of fix, a sentence of
+    `docs/guides/start/upgrade.md` that needs a correction. One guide change
+    can carry both. Neither fix waits for the other.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

@@ -129,6 +129,17 @@
     or removed entry, writing fewer before files that no reader opens waits
     for" the item, which stays true when the cases of the item change, as
     option E here asks.
+  - A later case, from round 1 of the review of pull request #768, branch
+    `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08. The
+    commit `29c8dd012` of that branch made the viewer decoder throw
+    `DetailPositionError` for a cycle of record positions too. It added that
+    fact to `plans/follow-ups/detail-position-error-not-exported.md`, but it
+    kept the step of option A that asks the decoder to throw the same class
+    for a cycle. The fresh check of the items before the commit `2e6da0b79`
+    led to other fixes in that item, but not to a fix of option A. So the item
+    asked for work that the code had already done. The fix round of the same
+    review deleted the step. Option B here holds this case: a writer who adds
+    a fact re-checks every field of the item against it.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -180,7 +191,9 @@
   The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
   added decision contradicted on 2026-12-02, as the **Background** says. On
   2026-12-04 three status lines kept a claim that the narrowed option of
-  their linked item no longer met, as the **Background** says.
+  their linked item no longer met, as the **Background** says. On 2026-12-08
+  `plans/follow-ups/detail-position-error-not-exported.md` kept a step of an
+  option that its added fact showed as built, as the **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -198,13 +211,21 @@
     to the skills repository can carry both.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    a later case of the class. They record 31 missing **Related** links and
+    a later case of the class. They record 30 missing **Related** links, 15 in each, and
     stale fields in 16 items and more, which option B here prevents.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md):
+    a later case of the class. A commit added a built fact to it and kept the
+    option step that the fact made built.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same page. Its option C adds a rule to "Keeping an item current" that re-anchors the code pointers that a change moves. One pull request to the skills repository can carry both.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same page. It changes the prompt of "Checking new items" in
+    `skills/plans/references/follow-up-items.md`. One pull request to the
+    skills repository can change that page for both items. Neither item waits
+    for the other.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

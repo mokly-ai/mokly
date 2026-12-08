@@ -30,7 +30,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/upload-plan-index-version-status.md` adds the 426 row for an unsupported index version. Both items change the 426 rules of `docs/protocol/mokly-upload-validation.md`, so one change can carry both answers.
-  - `plans/follow-ups/cloud-version-gate-copies.md`: its fix corrects the third Background line of this item, which leaves out the ownership marker 3 gate. Neither item waits for the other.
+  - `plans/follow-ups/cloud-version-gate-copies.md`: the same gate list. The third Background line of this item copies the receiver version gates, upload envelope 3, ownership marker 3 and one catalogue index version, and that item keeps one statement of those gates. The index 11 merge already added the ownership marker 3 gate to the line here. Neither item waits for the other.
   - The 2026-12-01 [version-guard proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-version-guard.md)
     illustrated the same issue. #667 kept the version gates for that layout.
 - **Recommendation:** B. It gives correct advice in both directions without a change at the wire. C protects the codebase best, but only for CLIs that ship after it.

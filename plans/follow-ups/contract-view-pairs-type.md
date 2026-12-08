@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, round 1 review, the wider fix of finding 2, "Repeated views exhaust memory during completion".
 - **Location:**
-  - The contract: `crates/mkc-mokly-contract/src/index_document.rs:48`, `crates/mkc-mokly-contract/src/index_records.rs:17-26`, `crates/mkc-mokly-contract/src/index_projection.rs:33-37` and `crates/mkc-mokly-contract/src/index.rs:75-78`.
-  - The readers: `crates/mkc-publications/src/screens.rs:23-49`, `crates/mkc-publications/src/screen_observation.rs:10-30`, `crates/mkc-publications/src/reservation/finish.rs:46` and `crates/mkc-api/src/viewer/projection.rs:111-127`.
+  - The contract: `crates/mkc-mokly-contract/src/index_document.rs:48`, `crates/mkc-mokly-contract/src/index_records.rs:17-26`, `crates/mkc-mokly-contract/src/index_projection.rs:33-37` and `crates/mkc-mokly-contract/src/index.rs:78-81`.
+  - The readers: `crates/mkc-publications/src/screens.rs:23-49`, `crates/mkc-publications/src/screen_observation.rs:10-30`, `crates/mkc-publications/src/reservation/finish.rs:48` and `crates/mkc-api/src/viewer/projection.rs:111-127`.
   - The test sites: `crates/mkc-publications/src/_tests_/screens_tests.rs:15-22` and `:47`, `crates/mkc-mokly-contract/src/_tests_/index/projection_tests.rs:39`, `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:133` and `crates/mkc-mokly-contract/tests/compatibility/moves_tests.rs:96-99`.
 - **Reason:** The fix changes a public type of `crates/mkc-mokly-contract` and its callers, and commit `4c94c4d61` already stops the memory growth that repeated pairs caused.
 
@@ -18,14 +18,14 @@
   - **Screens API:** the paged operation `listScreens`, which lists the current screens of a publication with their titles and view pairs.
   - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:60`.
 - **Background:**
-  - The receiver reads the views of each screen as a plain list: `views: Vec<ViewAxes>` at `crates/mkc-mokly-contract/src/index_document.rs:48`, and the public `Screen` type at `crates/mkc-mokly-contract/src/index_records.rs:17-26`, "Available current views, in index order". `index_projection.rs:33-37` moves the list into `Screen` at line 36, repeats included, and `current_screens()` at `crates/mkc-mokly-contract/src/index.rs:75-78` returns it.
+  - The receiver reads the views of each screen as a plain list: `views: Vec<ViewAxes>` at `crates/mkc-mokly-contract/src/index_document.rs:48`, and the public `Screen` type at `crates/mkc-mokly-contract/src/index_records.rs:17-26`, "Available current views, in index order". `index_projection.rs:33-37` moves the list into `Screen` at line 36, repeats included, and `current_screens()` at `crates/mkc-mokly-contract/src/index.rs:78-81` returns it.
   - The list can repeat a pair any number of times, and it can be empty: `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:129-133` accepts `views: []`.
   - Two production readers use `current_screens()`, both through `screens::current` at `crates/mkc-publications/src/screens.rs:23-49`:
-    - Completion, through `screen_observation::views` at `crates/mkc-publications/src/screen_observation.rs:10-30`, which `crates/mkc-publications/src/reservation/finish.rs:46` calls.
+    - Completion, through `screen_observation::views` at `crates/mkc-publications/src/screen_observation.rs:10-30`, which `crates/mkc-publications/src/reservation/finish.rs:48` calls.
     - The screens API, through `projection::screens` at `crates/mkc-api/src/viewer/projection.rs:111-127`.
-  - Only `screens::current` removes repeated pairs, at lines 29-34. It drops a screen without views at lines 35-37.
+  - Of the readers of `current_screens()`, only `screens::current` removes repeated pairs, at lines 29-34 of `crates/mkc-publications/src/screens.rs`, and it drops a screen without views at lines 35-37. Later, the store type `ScreenViews::new` at `crates/mkc-store-interface/src/publication_screens.rs:56-74` also drops repeats into its fixed slots, and it keeps a screen without views.
   - Before commit `4c94c4d61`, completion copied each screen path once for each listed view. One crafted index with one screen, a 1,024-byte path and 838,853 repeated pairs made one completion hold about 858 MiB, and two completions passed the 1.5 GiB API limit. That commit added the removal in `screens::current` and a store type with one path and a fixed set of pairs, `ScreenViews` in `crates/mkc-store-interface/src/publication_screens.rs:46-81`.
-  - The core reader requires the views of each entry to equal mobile, then desktop, for each colour scheme of the entry, in `visual` at `crates/mokly-model/src/public_validation.rs:196-216`. So it refuses a repeated pair. No receiver runs it on uploads yet.
+  - The core reader requires the views of each entry to equal mobile, then desktop, for each colour scheme of the entry, in `visual` at `crates/mokly-model/src/public_validation.rs:238-259`. So it refuses a repeated pair. No receiver runs it on uploads yet.
   - On 2026-11-03 the user chose to check the read model once, where it enters from outside, with the core's own Rust readers. The section "Content Check" of `docs/protocol/cloud/publication-review.md:39-46` keeps only one rule of the receiver's own, and its line 46 answers a failed check with 400 `upload-invalid-bundle`.
 - **Problem:** Each new reader of `current_screens()` gets every repeated pair and must remove the repeats itself. A reader that forgets brings back the growth that commit `4c94c4d61` removed.
 - **Impact if no action:** A later caller of `current_screens()` can again copy data once for each repeated pair, and only a review or an allocation test would find it.

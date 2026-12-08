@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-22, from `calummoore/canvas-redesign-m20-site-decisions-of-fqcp`, which grew the README from 353 to 396 lines.
-- **Location:** `apps/site/README.md:203-289`, the Content Boundaries section, and `apps/site/README.md:310-367`, the Key Code section. `plans/follow-ups/flaky-site-lighthouse-performance.md:14` and `:20` cite lines of the README.
+- **Location:** `apps/site/README.md:227-312`, the Content Boundaries section, and `apps/site/README.md:333-393`, the Key Code section, on 2026-12-08. `plans/follow-ups/flaky-site-lighthouse-performance.md:14` and `:20` cite lines of the README.
 - **Reason:** The README passed the split limit at 353 lines before that branch, and on 2026-11-22 the branch kept to its site work and recorded the split here.
 - **Source:** Implementation.
 - **Category:** Repository rule.
@@ -22,18 +22,19 @@
   - The last 11 entries of Key Code, at lines 357-367, name the tests. They have 472 words.
   - By lines, the longest sections are "What This Package Does", with 96 lines and 898 words, and Content Boundaries, with 87 lines and 757 words.
   - So a move of the test entries alone leaves about 387 lines, and a move of Key Code alone about 342. A move of Key Code and Content Boundaries leaves about 260.
+  - On 2026-12-08 the README has 421 lines and 5,564 words, on `origin/main` at `0a83e6a0a` and on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`. Content Boundaries is at lines 227-312, and Key Code at lines 333-393. The counts above and the line estimates of the options start from the 396 lines of `d2366d29a`, so each estimate is about 25 lines higher today.
   - Other packages split a long README in two ways:
     - A topic moves into a sibling page. `packages/app/account-entry.md`, `cloud-builds.md` and `testing.md` sit beside `packages/app/README.md`, which has 298 lines at `d2366d29a`. Other sibling pages are `docs/mockups/add-or-change-a-screen.md` and `composition.md`, `crates/mokly-graph/cache.md` and `workers.md`, and `crates/mokly-server/background.md`.
     - Each sibling page opens with a sentence that links back to its README, such as "This page is part of the `mokly-graph` README." in `crates/mokly-graph/cache.md`. The README keeps the moved heading with one sentence that links the page, as `docs/mockups/README.md` keeps "Add Or Change A Screen".
     - Key Code moves into another README. The root `README.md` links `docs/development/README.md#key-code`, `packages/mokly/README.md` links `src/sidecar/README.md#key-code`, and `xtask/README.md` links `remote/README.md#key-code`.
-  - `apps/README.md:98` and `docs/development/cloud.md:286` link the README with no anchor. No doc, README or test links one of its headings, and no test reads its text.
+  - `apps/README.md:98` and `docs/development/cloud.md:307` link the README with no anchor. No doc, README or test links one of its headings, and no test reads its text.
   - The link check also checks a new page under `apps/site/`. A page in that folder keeps every relative link of the moved text valid.
   - `plans/follow-ups/flaky-site-lighthouse-performance.md:14` and `:20` cite README lines 128, 248, 251 and 258 for the Lighthouse command and Key Code entries. Those lines no longer hold them.
-- **Problem:** The README has 396 lines, past the split limit, and it grew by 43 lines on one branch. Key Code holds half its words, and two prose sections hold 183 of its lines.
+- **Problem:** The README had 396 lines at `d2366d29a` and has 421 lines on 2026-12-08, past the split limit. It grew by 43 lines on one branch. Key Code holds half its words, and two prose sections hold 183 of its lines.
 - **Impact if no action:** Each site change makes the README longer. A reader scans about 5,200 words to find an entry point or a rule for site work.
 - **Root question:** How does the site README get back under the split limit, with every fact kept?
 - **Options:**
-  - **A.** Change nothing. The README stays at 396 lines, past the split limit. Effort: Small.
+  - **A.** Change nothing. The README stays past the split limit, at 421 lines on 2026-12-08. Effort: Small.
   - **B.** Move the 11 test entries word for word into a sibling testing page, `apps/site/testing.md`, as `packages/app/testing.md` does for the app. The Development section links it. The README keeps about 387 lines, still past the limit. Effort: Small.
   - **C.** Move Key Code word for word into a sibling page, `apps/site/key-code.md`. The README keeps the heading `### Key Code` and one sentence that links the page. The README keeps about 342 lines, still past the limit, and half its words. Effort: Small.
   - **D.** Do C, and move Content Boundaries word for word into a second sibling page, `apps/site/content-boundaries.md`. The README keeps that heading and one sentence that links the page too. The README then has about 260 lines. Effort: Small.
@@ -50,6 +51,9 @@
   - `plans/follow-ups/mockups-readme-passes-300-lines.md` is the same class for the mockups README. Its open options cut Key Code mechanics into doc comments, which this item leaves out.
   - `plans/follow-ups/viewer-readme-passes-300-lines.md` is the same class for `packages/viewer/README.md`, with the same shared wider fix. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/flaky-site-lighthouse-performance.md` cites README lines that the split moves. The split updates those citations.
+  - [shell-readme-length.md](./shell-readme-length.md) is the same class for `packages/viewer/src/shell/README.md`, with the same shared wider fix. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/operator-docs-pass-300-lines.md` is the same class for four operator docs, `xtask/README.md` and the root `README.md`, with the same shared wider fix. Each item splits its own files, so neither waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
 - **Recommendation:** D. Of the options, it is the smallest that brings the README under the split limit, it keeps every fact, and it follows the sibling pages of `packages/app` and `docs/mockups`. E keeps each entry point closest to its code, at Medium effort.
 - **Action:** fix after merge, apply D, because the README passed the split limit before the branch of the Added line, and the move touches none of the site work of that branch.

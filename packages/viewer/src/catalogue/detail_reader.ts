@@ -7,6 +7,7 @@ import type {
   ComponentRangeRecord,
   ComponentSlotRecord,
   DetailFileUsage,
+  DetailInputOwner,
   DetailInstanceRecord,
   DetailRecords,
   EntryDetail,
@@ -84,6 +85,19 @@ function recordAt<T>(table: readonly T[], position: unknown): T {
   );
 }
 
+/**
+ * The owner instance that an instance or slot record names, or `undefined`
+ * when the entry owns the record. Only the instance table holds owners.
+ */
+function ownerAt(
+  instances: readonly InstanceNode[],
+  owner: DetailInputOwner,
+): InstanceNode | undefined {
+  return owner.kind === "instance"
+    ? recordAt(instances, owner.instance)
+    : undefined;
+}
+
 /** One instance record of the table, with the fields computed once for it. */
 interface TableInstance {
   readonly record: DetailInstanceRecord;
@@ -123,13 +137,7 @@ function recordTable(records: DetailRecords): RecordTable {
         key,
         instanceKey: instance.key,
         name,
-        owner:
-          owner.kind === "instance"
-            ? {
-                kind: "instance",
-                instanceKey: keyAt(instances, owner.instance),
-              }
-            : { kind: "entry" },
+        owner: inputOwner(ownerAt(instances, owner)),
         ...(sourceSlot === undefined
           ? {}
           : { sourceSlotKey: keyAt(slots, sourceSlot) }),
@@ -208,8 +216,8 @@ function keyNodes(records: DetailRecords) {
   }));
   for (const node of instances) {
     const { owner, slot } = node.record;
-    if (owner.kind === "instance")
-      node.owner = recordAt(instances, owner.instance);
+    const ownerNode = ownerAt(instances, owner);
+    if (ownerNode !== undefined) node.owner = ownerNode;
     if (slot !== undefined) node.slot = recordAt(slots, slot);
   }
   const cycle = computeKeys([...instances, ...slots]);
