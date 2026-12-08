@@ -13,10 +13,12 @@ fn screen_family_compiles_one_schema_and_checks_every_members_props() {
     let counts = read.map(|read| {
         let start = schema_compilations();
         let family = read(&file.to_string()).unwrap();
-        assert_eq!(family.len(), 2);
+        let schemas: Vec<_> = family.entries().map(|entry| entry.prop_schema()).collect();
+        assert!(family.prop_schema().is_some());
         assert_eq!(
-            family[0].prop_schema, family[1].prop_schema,
-            "both members carry the copied head schema"
+            schemas,
+            [family.prop_schema(); 2],
+            "both members own the head schema"
         );
         schema_compilations() - start
     });

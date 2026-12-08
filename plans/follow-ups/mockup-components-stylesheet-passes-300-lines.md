@@ -22,5 +22,6 @@
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`, the same file. Options B to E of that item add a header comment to `docs/mockups/styles/components.css`, and A here splits that file. The change that lands second adapts: after the split, each part gets its own header.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): a weak link, the same class, a file past the 300-line split limit. It splits `crates/mokly-model/README.md`. Each item splits its own files, so neither waits for the other.
 - **Recommendation:** A. One move restores the target, and it changes no rule's effect.
 - **Action:** fix after merge, apply A, because the file was already long on `origin/main`, and the split reaches files outside this change.

@@ -64,7 +64,7 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:19-24`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:17-19`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
     under `docs/protocol/mokly-viewer.md:69-73`.
   - After the viewer accepts a document, the pane frame loads the document's
@@ -219,7 +219,7 @@
     request file, `packages/viewer/src/shell/comparison_request.ts`, whose
     Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
     reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:63-68`: the standalone shell
+    rule of `docs/protocol/mokly-shell-fences.md:61-66`: the standalone shell
     sends `same-origin` credentials, and an embedded viewer sends none. That
     item corrects the READMEs that misstate the rule. Neither item waits for
     the other.
@@ -248,11 +248,12 @@
     here. One change of C here also gives its option B. Neither item waits
     for the other.
   - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
-    the same rule. Options A, D, and G here add deployment checks, which
-    change the deployment-file triggers of
-    `docs/protocol/mokly-shell-fences.md:17-26`. That item gives the
-    triggers one home. If it lands first, a new trigger edits one page.
-    Neither item waits for the other.
+    the same rule. The deployment checks of A, D, and G here are new
+    deployment-file triggers. Six pages state the triggers today, and the
+    rule is at `docs/protocol/mokly-shell-fences.md:15-24`. C here changes
+    `docs/protocol/mokly-export-delivery.md`, one of those pages. That item
+    gives the triggers one home. If it lands first, a new trigger edits one
+    page. Neither item waits for the other.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
     a weak link with the same cause. The pinned after pane and the before
     pane of a marked view read the current document from the origin root.

@@ -13,7 +13,6 @@ use super::validate;
 
 #[test]
 fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
-    let details = current_details();
     let mut index = readers::index(include_str!(
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
@@ -39,7 +38,8 @@ fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
     let mut second = variant.clone();
     second["path"] = json!(second_path);
     family["entries"] = json!([parent, variant, second]);
-    let mut validation = FamilyValidation::new(&index, details.values());
+    let component = readers::detail(&fixture["current"]["components/action"].to_string()).unwrap();
+    let mut validation = FamilyValidation::new(&index, [&component]);
     let complete = readers::detail_lenient(&family.to_string()).unwrap();
     validation.validate_family(&complete).unwrap();
 
@@ -50,9 +50,9 @@ fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
     variant_head["entries"] = json!([variant]);
     family["entries"] = json!([parent, second, variant]);
     let results = [missing_variant, variant_head, family].map(|file| {
-        let entries = readers::detail_lenient(&file.to_string()).unwrap();
+        let file = readers::detail_lenient(&file.to_string()).unwrap();
         validation
-            .validate_family(&entries)
+            .validate_family(&file)
             .map_err(|error| match error {
                 ReadError::Contract { message, .. } => message,
                 other => panic!("expected a contract error: {other}"),

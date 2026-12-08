@@ -1,9 +1,10 @@
-//! Complete acyclic input graphs and physical region ordering.
+//! Complete acyclic input graphs and physical region ordering of one view.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::axes::EntryKind;
 use crate::detail_context::invalid;
+use crate::detail_records::TableInstance;
 use crate::public_records::CatalogueComponent;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -11,37 +12,77 @@ use crate::usage::{
     ComponentInputOwner, ComponentInstanceRecord, ComponentRangeRecord, ComponentRangeTarget,
     ComponentSlotRecord,
 };
+use crate::usage_schemas::UsageSchemas;
 
-pub(crate) fn validate(
-    instances: &[ComponentInstanceRecord],
-    slots: &[ComponentSlotRecord],
-    ranges: &[ComponentRangeRecord],
+/// The fields of one instance of a view that its references name.
+pub(crate) struct InstanceRef<'a> {
+    key: &'a str,
+    owner: Option<&'a str>,
+    slot_key: Option<&'a str>,
+    component_id: &'a str,
+}
+
+impl<'a> InstanceRef<'a> {
+    /// The fields of an in-memory record.
+    pub(crate) fn of_record(record: &'a ComponentInstanceRecord) -> Self {
+        Self {
+            key: &record.key,
+            owner: owner_key(&record.owner),
+            slot_key: record.slot_key.as_deref(),
+            component_id: &record.component_id,
+        }
+    }
+
+    /// The fields of a table record of a read file.
+    pub(crate) fn of_table(record: &'a TableInstance) -> Self {
+        Self {
+            key: &record.key,
+            owner: owner_key(&record.owner),
+            slot_key: record.slot_key.as_deref(),
+            component_id: &record.component_id,
+        }
+    }
+}
+
+/// The key of an owner instance, or none for the entry.
+pub(crate) fn owner_key(owner: &ComponentInputOwner) -> Option<&str> {
+    match owner {
+        ComponentInputOwner::Entry => None,
+        ComponentInputOwner::Instance { instance_key } => Some(instance_key),
+    }
+}
+
+/// Check the references, the slot names, the cycles and the regions of one view by key.
+/// The caller has checked that each key occurs once in the view.
+pub(crate) fn validate<'a>(
+    instances: impl IntoIterator<Item = InstanceRef<'a>>,
+    slots: impl IntoIterator<Item = &'a ComponentSlotRecord>,
+    ranges: impl IntoIterator<Item = &'a ComponentRangeRecord>,
     kind: EntryKind,
-    components: &[CatalogueComponent],
+    schemas: &UsageSchemas<'_>,
 ) -> Result<(), ReadError> {
     let instances: BTreeMap<_, _> = instances
-        .iter()
-        .map(|instance| (instance.key.as_str(), instance))
+        .into_iter()
+        .map(|instance| (instance.key, instance))
         .collect();
-    let slots: BTreeMap<_, _> = slots.iter().map(|slot| (slot.key.as_str(), slot)).collect();
-    let owner_key = |owner: &ComponentInputOwner| match owner {
-        ComponentInputOwner::Entry => None,
-        ComponentInputOwner::Instance { instance_key } => Some(instance_key.clone()),
-    };
+    let slots: BTreeMap<_, _> = slots
+        .into_iter()
+        .map(|slot| (slot.key.as_str(), slot))
+        .collect();
     let mut graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for instance in instances.values() {
         let mut edges = Vec::new();
-        if let Some(owner) = owner_key(&instance.owner) {
-            if !instances.contains_key(owner.as_str()) {
+        if let Some(owner) = instance.owner {
+            if !instances.contains_key(owner) {
                 return Err(invalid(ContractViolation::UsageReference));
             }
             edges.push(format!("i:{owner}"));
         }
-        if let Some(slot) = &instance.slot_key {
+        if let Some(slot) = instance.slot_key {
             let slot = slots
-                .get(slot.as_str())
+                .get(slot)
                 .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
-            if owner_key(&slot.owner) != owner_key(&instance.owner) {
+            if owner_key(&slot.owner) != instance.owner {
                 return Err(invalid(ContractViolation::UsageReference));
             }
             edges.push(format!("s:{}", slot.key));
@@ -52,17 +93,16 @@ pub(crate) fn validate(
         let receiver = instances
             .get(slot.instance_key.as_str())
             .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
-        let component = components
-            .iter()
+        let component = schemas
+            .component(receiver.component_id)
             .map(CatalogueComponent::fields)
-            .find(|component| component.entry.path == receiver.component_id)
             .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
         if component.story.is_none() && !component.slots.contains(&slot.name) {
             return Err(invalid(ContractViolation::UsageReference));
         }
         let mut edges = vec![format!("i:{}", receiver.key)];
         if let Some(owner) = owner_key(&slot.owner) {
-            if !instances.contains_key(owner.as_str()) {
+            if !instances.contains_key(owner) {
                 return Err(invalid(ContractViolation::UsageReference));
             }
             edges.push(format!("i:{owner}"));
@@ -87,7 +127,7 @@ pub(crate) fn validate(
     let mut stack: Vec<&str> = Vec::new();
     let mut placed = BTreeSet::new();
     let mut roots = 0;
-    for (position, range) in ranges.iter().enumerate() {
+    for (position, range) in ranges.into_iter().enumerate() {
         if range.id != format!("r-{position}") {
             return Err(invalid(ContractViolation::UsageRange));
         }
@@ -151,7 +191,14 @@ fn acyclic(
             return false;
         }
         pending.push((key, true));
-        pending.extend(graph[key].iter().rev().map(|next| (next.as_str(), false)));
+        pending.extend(
+            graph
+                .get(key)
+                .into_iter()
+                .flatten()
+                .rev()
+                .map(|next| (next.as_str(), false)),
+        );
     }
     true
 }

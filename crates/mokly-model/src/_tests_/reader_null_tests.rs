@@ -3,12 +3,13 @@
 use serde_json::{Value, json};
 
 use crate::controls::{ComponentControl, ControlInput};
+use crate::detail_usage_read::UsageRead;
 use crate::prop_schema::Primitive;
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::empty_index;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
-use crate::usage::{CatalogueUsage, ComponentInputOwner};
+use crate::usage::ComponentInputOwner;
 use crate::wire_props::{ComponentWireValue, NullTag};
 
 #[test]
@@ -136,16 +137,17 @@ fn nullable_comparison_constants_and_tagged_props_keep_their_values() {
             result.is_ok(),
             "const null and tagged null props must remain accepted"
         );
-        let detail = result.unwrap().remove(0);
-        let schema = detail.prop_schema.unwrap();
+        let read = result.unwrap();
+        let detail = read.entries().next().unwrap();
+        let schema = detail.prop_schema().unwrap();
         assert_eq!(schema.required, Some(vec!["label".into()]));
         assert_eq!(
-            schema.properties.unwrap()["label"].constant,
+            schema.properties.as_ref().unwrap()["label"].constant,
             Some(Primitive::Null)
         );
         assert_eq!(
-            detail.props,
-            Some([("label".into(), ComponentWireValue::Null([NullTag::Value]))].into())
+            detail.props(),
+            Some(&[("label".into(), ComponentWireValue::Null([NullTag::Value]))].into())
         );
     }
 }
@@ -177,7 +179,7 @@ fn unknown_null_extensions_remain_additive() {
         readers::detail(&expected_control.to_string()).unwrap()
     );
     assert_eq!(
-        decoded[0].controls.as_ref().unwrap()["label"],
+        decoded.entries().next().unwrap().controls().unwrap()["label"],
         ComponentControl {
             label: Some("Label".into()),
             description: None,
@@ -203,10 +205,11 @@ fn unknown_null_extensions_remain_additive() {
     );
     let decoded = result.unwrap();
     assert_eq!(decoded, readers::detail(&expected.to_string()).unwrap());
-    let CatalogueUsage::Ready { instances, .. } = &decoded[0].views[0].usage else {
+    let view = decoded.entries().next().unwrap().views().next().unwrap();
+    let UsageRead::Ready { instances, .. } = view.usage() else {
         panic!("expected decoded usage");
     };
-    assert_eq!(instances[0].owner, ComponentInputOwner::Entry);
+    assert_eq!(instances[0].record.owner, ComponentInputOwner::Entry);
     assert!(matches!(
         readers::detail(&value.to_string()),
         Err(ReadError::Contract {

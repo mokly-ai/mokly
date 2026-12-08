@@ -47,7 +47,7 @@ fn the_generation_has_no_review_file_and_removed_details_are_compact() {
     );
     assert_eq!(detail.matches('\n').count(), 1, "{detail}");
     let decoded = readers::detail(detail).unwrap();
-    assert_eq!(decoded[0].revision, None);
+    assert_eq!(decoded.revision(), None);
     let file: EntryDetailV5 = serde_json::from_str(detail).unwrap();
     assert_eq!(detail, canonical::to_string(&file).unwrap());
 }

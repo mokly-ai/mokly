@@ -41,5 +41,6 @@
   - `plans/follow-ups/docs-added-after-audit-keep-code-names.md`. Its option B audits and aligns protocol docs, and a split in that work would use this audit rule.
   - The deleted item [`build-spec-comments-name-old-doc.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/build-spec-comments-name-old-doc.md), same class. Its stale comments named a document that a split moved, which this audit would find. The comment issue is resolved: the branch `conductor/follow-ups-app-test-fixes` fixed both comments on 2026-11-03.
   - `plans/follow-ups/active-plans-pass-300-lines.md`: its option B moves the longest section of two plans into linked pages, which is such a move.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same kind of change. Its options split `crates/mokly-model/README.md` by moving text word for word into sibling pages, a move between documents that must keep every rule. Neither item waits for the other.
 - **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. C best protects the codebase, because every repository then gets the rule.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and each option that adds the rule changes agent rules.

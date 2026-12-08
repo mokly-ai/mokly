@@ -109,6 +109,10 @@
     cause, a list of the version gates that leaves out one gate. There, two
     cloud pages leave out the marker 3 gate. Neither item waits for the
     other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak
+    link, the same gate. Its option A raised the catalogue index number that the
+    cloud gate in `crates/mkc-mokly-contract/src/index.rs` reads, so a released
+    CLI gets the 426 answer. Neither item waits for the other.
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426

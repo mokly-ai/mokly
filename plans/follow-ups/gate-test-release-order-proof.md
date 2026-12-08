@@ -101,7 +101,7 @@
   - A reading of the source shows that this test still passes without that
     condition, and when the signal moves before the loop.
   - `eager_cold_sources_wait_for_serve_readiness`, in
-    `crates/mokly-cli/src/_tests_/eager_cold_gate_tests.rs:50`, has a mock that
+    `crates/mokly-cli/src/_tests_/eager_cold_gate_tests.rs:90`, has a mock that
     sends an event for each readiness check before it reads the latch. The
     test then reads the latch itself, opens readiness, and joins the wait.
   - That test never checks that the wait was still pending before the
@@ -111,8 +111,8 @@
     `self.cancel.cancelled()` in `SourceWait::enter`, in
     `crates/mokly-cli/src/serve_eager_source_gate.rs:95`. The wait then returns
     at once, but it still checks readiness.
-  - The caller at `crates/mokly-cli/src/changes_base_sources.rs:104` to line
-    110 picks the lease state. A caller that always claims a complete lease
+  - The caller at `crates/mokly-cli/src/changes_base_sources.rs:115` to line
+    121 picks the lease state, in its call of `admission.enter` at line 116. A caller that always claims a complete lease
     passes every test too.
   - The independent checks read source only. On 2026-11-21 the branch applied
     test-only direct fixes. The dispatch test uses three routes and a window
@@ -127,6 +127,16 @@
   - Commit `673edf8c5` added assertions for the pnpm and Yarn hook guards of
     private base installs. Before it, no test asserted those guard variables.
     Four temporary guard mutations then failed the new assertions.
+- **Related:**
+  - [contract-violation-table-test.md](./contract-violation-table-test.md):
+    the same option. Its option E proposes the same mutation-testing gate,
+    limited to the receiver check modules of `mokly-model`, for a check that
+    no test makes reject. One decision covers both: an answer to C here also
+    answers E there.
+  - [threaded-test-waits-without-exit.md](./threaded-test-waits-without-exit.md):
+    the same skill. It also asks the user for a rule in the shared `testing`
+    skill, for threaded test waits. One change of the skill can carry both
+    answers. Neither item waits for the other.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
 - **Action:** ask the user, because A changes the shared `testing` skill, a

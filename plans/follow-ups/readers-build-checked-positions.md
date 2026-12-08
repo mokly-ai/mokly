@@ -1,0 +1,75 @@
+# Readers can skip the check of a position
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: the wider fix E of review finding 4 and the wider fix B of review finding 102, one class in two languages.
+- **Location:** `crates/mokly-model/src/detail_records.rs:76-92`, `crates/mokly-model/src/detail_usage_read.rs:64-98`, `crates/mokly-model/src/detail_decode.rs:86-89`, `crates/mokly-model/src/detail_entry_read.rs:174-184`, `crates/mokly-model/src/detail_view_check.rs:28-40`, and `packages/viewer/src/catalogue/detail_reader.ts:58-99`, `:121-173` and `:196-237`.
+- **Reason:** Both fixes rewrite reader code that works and that the tests of the same review now cover, so they wait for their own change.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Record table:** the three lists `records.instances`, `records.slots` and `records.ranges` of one detail file. Each usage record is kept once there.
+  - **Position:** a number in the `usage` of a view, or in a record, that names one record of one table by its zero-based place in the list.
+  - **Position site:** one place in a reader that reads a position from the file and turns it into a record.
+  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`. They decode one detail file and check it without the index.
+- **Background:**
+  - The rule: a reader stops on a position outside its table. The structural read gives `UsageReference`, under Encoded Records of `docs/protocol/mokly-component-usage-records.md`. The viewer throws `DetailPositionError`, and the shell then fails only that route, under the Fail-Closed Rules of `docs/protocol/mokly-shell-fences.md`.
+  - Rust, the positions of a view:
+    - `RecordTable::check_view` at `crates/mokly-model/src/detail_records.rs:76-92` compares the instance list, the slot list and the range list of a view with their tables. `detail_decode.rs:87-89` calls it for each view, before `DetailFileRead::new`.
+    - The read keeps the wire `usage`. Later, `detail_usage_read::encoded` at `crates/mokly-model/src/detail_usage_read.rs:64` drops a slot or range position outside its table with `filter_map`, at lines 91 and 95, with no error. So `check_view` is the only guard of those two lists.
+    - `ViewRead::usage` at `crates/mokly-model/src/detail_entry_read.rs:174` and `detail_view_check::check_view` at `crates/mokly-model/src/detail_view_check.rs:31` read the wire positions. `ViewRead::positions` at line 182 of `detail_entry_read.rs` and `DetailFileRead::new` at `crates/mokly-model/src/detail_read.rs:41` are crate-private.
+  - Rust, the positions in records: `positions()` at `crates/mokly-model/src/detail_records.rs:96-123` checks the seven record position fields, and `computed()` at lines 190-194 checks the same positions again when it reads their keys.
+  - Viewer:
+    - `recordAt` at `packages/viewer/src/catalogue/detail_reader.ts:67-86` is the one check. It turns a position into its record or throws `DetailPositionError`.
+    - Ten sites call it, directly or through `ownerAt` at lines 92-99 and `keyAt` at lines 123-124: the view lists at lines 160, 170 and 171, the range targets at lines 146 and 148, and in `keyNodes` the receiving instance of a slot at line 213, the owner and the slot of an instance at lines 219-221, and the owner and the source slot of a slot at lines 225-227.
+    - `decodeEntryDetail` at lines 58-62 gives the raw lists of `file.records` to `recordTable` at line 60, and the whole file to `decodeMembers` at line 61, which reads no record today.
+    - A site that indexes a table directly skips the check. With `!`, a damaged file then throws a `TypeError` and the viewer shows the catalogue failure, or `undefined` enters a view list. At the two owner sites the plainest skip compiles without `!`, because `ownerAt` already returns `InstanceNode | undefined`, so the file decodes with the entry as owner and wrong keys, with no error.
+  - What the tests cover since the same review:
+    - Rust: `both_readers_stop_on_a_view_or_record_position_outside_its_table` in `crates/mokly-model/tests/detail_files/outside_table_tests.rs` has eight literal cases: the slot list and the range list of a view, the owner of an instance, the receiving instance, the owner and the source slot of a slot, and the instance target and the slot target of a range. The instance list of a view is at `crates/mokly-model/tests/detail_files/round_trip_tests.rs:105`, and the slot of an instance is in `positional_records_stop_on_a_cycle_and_on_a_position_outside_the_table` at `crates/mokly-model/src/_tests_/reader_fixtures.rs:187`.
+    - The Rust cases are a list. A position list or field that a later change adds needs its own case. For the slot owner, the source slot and the range targets, a removed condition of `positions()` changes no result, because `computed()` repeats it. For the slot of an instance, the key walk `detail_keys::compute` runs directly after `positions()` (`detail_records.rs:53-54`), and it refuses a slot past the table with `UsageReference` at `crates/mokly-model/src/detail_keys.rs:42-44`.
+    - Viewer: the test `each of the ten position fields throws a position error for a position outside its table` at `packages/viewer/tests/detail_positions.test.ts:75` breaks each number of the written card family of `packages/viewer/tests/detail_family_fixture.ts`, outside `props` and in each ready view. It then asserts the literal list of the ten fields.
+    - The viewer walk covers only the fields that the family holds. A later position field fails the list only after someone adds it to the family.
+- **Problem:** In both languages each position site holds its own check, and only tests show that no site skips it. A later list, field or edit can read a raw position, and only a test that knows that field finds it.
+- **Impact if no action:** A later change can add a position field or rewrite a site without the check. A damaged file then passes the structural read with a view that silently loses records, or fails the whole viewer, or decodes with wrong keys, in place of a refusal or a route failure.
+- **Root question:** How does each reader make sure that no position reaches a record without the check, also at a site that a later change adds?
+- **Options:**
+  - **A.** Change nothing, and keep the literal Rust cases and the viewer walk. Risk: each later position list or field needs a new case, as **Background** says. Effort: Small.
+  - **B.** Rust: let the structural read build checked view positions. Effort: Medium.
+    - One constructor compares each position of a view list with its table, and only that constructor builds a checked list.
+    - `RecordTable::check_view` builds the checked usage of each view, and the read keeps it in place of the wire `usage`.
+    - `detail_usage_read::encoded`, `ViewRead::usage` and `detail_view_check::check_view` take only the checked usage. So no list skips the check, and no position drops out of a view. The instance case then shows the refusal for all three lists, and a later list must also go through the constructor.
+    - Keep the round-trip case of `crates/mokly-model/tests/detail_files/slot_round_trip_tests.rs`, because a type does not check which key a position gives.
+    - Cost: a refactor of about six files of `mokly-model`. The behaviour and the public API stay, because `ViewRead::positions` and `DetailFileRead::new` are crate-private. The viewer keeps its own check at each site.
+  - **C.** Viewer: give each table one wrapper. Effort: Medium.
+    - The wrapper's read method `at(position)` checks the position and throws `DetailPositionError`, with the rule of `recordAt`. It also gives a way to iterate, because the decoder maps over each table to build its records.
+    - `decodeEntryDetail` wraps the raw lists of `file.records` before any read, so `recordTable`, `keyNodes` and `viewUsage` get only the wrappers. No site of that code can then read a raw position, and the existing cases show the behaviour for every site.
+    - Cost: a rewrite of the position sites of `detail_reader.ts`. The decoded values, the errors and the messages stay. The Rust read keeps its own check at each site.
+  - **D.** B and C in one branch, after the merge. Effort: Medium, because each part keeps its behaviour and the tests of both readers already exist.
+    - Each reader then makes a skipped check impossible in its language, and the two readers keep one rule.
+    - Cost: the costs of B and C together, about six Rust files and the position sites of one viewer file, in one review.
+- **Left out:**
+  - A fallible `ViewRead::usage` that returns an error in place of the skip. It adds a second guard that no test proves and changes the API of every caller. B is better on every point.
+  - A check of every position before the decode, beside `recordAt`. It puts two guards on each site, so a test cannot show that either works.
+  - A proxy around each viewer table that throws on a read outside the table. It fails for a key such as `"length"`, which reads the list length, and a trap that repeats the rules of `recordAt` is C at run time.
+  - A lint against a raw read of a table in the decoder file. It is a detection fix that needs the user, and a read through another array method passes it.
+  - A mutation-testing tool. It only detects a gap, and its standard mutators do not turn a call of `recordAt` into a raw read. [contract-violation-table-test.md](./contract-violation-table-test.md) holds that question.
+  - Branded position types for each table. They stop a read from the wrong table, not a skipped check, so they fail this goal alone. [record-positions-share-one-number-type.md](./record-positions-share-one-number-type.md) holds them, and they can join C.
+- **Wider fix:** D. It is the structural fix of the class in both languages: a later list, field or site gets the check through the type or the wrapper, with no new case.
+- **Previous examples:**
+  - Commit `af84622d8` of 2026-12-02: the viewer decoder read a view position as `table[position]`, so the text `"length"` returned a property of the list. The fix added `recordAt` and one test for that value.
+  - A review fix of 2026-12-08 that added `ownerAt`: the slot owner site could read the wrong table, and no test failed.
+  - The same review on 2026-12-08 found that the Rust tests refused only the instance list of a view and the slot of an instance, and that the viewer tests refused two of the ten sites. Its fix added the literal cases and the viewer walk above.
+- **Related:**
+  - [record-positions-share-one-number-type.md](./record-positions-share-one-number-type.md): the same sites, another class. Its option C gives each table a branded position type, and C or D here can then give each wrapper a lookup that takes only its brand. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a detection fix for the same gap. Its options E and F run a mutation tool, which can find a check with no rejecting test but not a skipped call. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): the same function. Its option D removes the text branch of `recordAt`, and `at` of C or D here keeps the rule that is in force when it lands. The branch that lands second adapts. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same error. `at` of C or D here throws `DetailPositionError`, and that item asks whether the package exports it. Neither item waits for the other.
+  - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): the same error. That item keeps the message of `DetailPositionError` in the shell, and C or D here keeps each message as it is. Neither item waits for the other.
+  - [test-only-detail-expansion.md](./test-only-detail-expansion.md): the same file. B or D here changes the input of `detail_usage_read::read`, beside `ViewInstance::to_record` at `crates/mokly-model/src/detail_usage_read.rs:38-53`, which that item moves or deletes. The branch that lands second adapts. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files at other lines. Its options change the helper import and the error calls of `crates/mokly-model/src/detail_records.rs` and `crates/mokly-model/src/detail_decode.rs`, which B or D here rewrites. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its **Location** names the test-only counter of `crates/mokly-model/src/detail_records.rs` at lines 130-131 and 196-205, and B or D here rewrites `check_view` at lines 76-92 of that file. Neither item waits for the other.
+  - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): a weak link, the same file at other lines. Its option C adds a check to `check_table` in `crates/mokly-model/src/detail_view_check.rs`, and B or D here changes `check_view` at lines 28-40 of that file. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): code that the receiver task runs. Its check of each upload calls `readers::detail_lenient`, where each position site of the structural read checks its own positions. B or D here changes that read, with the same refusals. Neither item waits for the other.
+- **Recommendation:** D. Each part makes a skipped check impossible in its language, and one branch keeps the two readers on one rule.
+- **Action:** fix after merge, apply D, because both parts rewrite reader code that works and that the tests already cover, so the fix gains nothing before the merge.

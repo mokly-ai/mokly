@@ -216,6 +216,12 @@
     summed on the Conductive pull request #709 catalogue. The measured edits
     here bundled no stylesheet.
     Neither item waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same code. Its option G adds sub-stages for the parts of
+    `changes::project` to the allow list in
+    `crates/mokly-cli/src/serve_trace_stages.rs`, as option C here does for the
+    head graph preparation. One change can carry both. Neither item waits for
+    the other.
 - **Recommendation:** B. No option is clearly best until a split names the
   work inside `graph.prepare.documents`, and B names it without a product
   change. D best protects the codebase, at Large effort.

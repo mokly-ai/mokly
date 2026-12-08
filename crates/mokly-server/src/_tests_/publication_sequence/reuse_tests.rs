@@ -137,8 +137,8 @@ fn repeated_edit_phases_do_not_build_equal_details_again_at_either_catalogue_siz
                 mokly_model::readers::detail(std::str::from_utf8(&bytes).unwrap()).unwrap();
             assert_eq!(
                 content
-                    .iter()
-                    .map(|entry| entry.entry.path.as_str())
+                    .entries()
+                    .map(|entry| entry.path())
                     .collect::<Vec<_>>(),
                 ["screen-0", "screen-0/z-variant", "screen-0/a-variant"]
             );

@@ -1,0 +1,40 @@
+# The gate unifies test features across crates
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem that the review listed for a follow-up item.
+- **Location:** `xtask/src/check/rust_commands.rs:93-106`, the function `nextest`, and `:172-174`, the function `mokly_cargo`. `crates/mokly-model/Cargo.toml:27-29`, the `test-support` feature. `crates/mokly-server/Cargo.toml:44` and `crates/mokly-static/Cargo.toml:38`, the dev-dependencies that turn it on. `docs/protocol/developer-test-commands.md:12`, the one-crate test command.
+- **Reason:** The fixes add a gate step or change how the gate runs Cargo, and a new gate rule needs the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Feature unification:** Cargo builds one copy of a crate for one run, with every feature that any selected crate asks for, dev-dependencies included.
+  - **`test-support`:** the Cargo feature of `mokly-model` at `crates/mokly-model/Cargo.toml:27-29`. It compiles `canonical_view` and `detail_expansion` for the tests of other crates.
+  - **Self dev-dependency:** a crate that lists itself under `[dev-dependencies]` with a feature, so that its own integration tests get that feature. `crates/mokly-platform/Cargo.toml:20-22` has one.
+- **Background:**
+  - `mokly_cargo` at `xtask/src/check/rust_commands.rs:172-174` runs Cargo with `--locked -p mokly-* -p xtask`. The Rust tests of the gate run through `nextest` at lines 93-106, in one Cargo run for all these crates. Its doc comment says that every shard selects the same packages, so that Cargo resolves the same dependency features as the complete suite.
+  - `crates/mokly-server/Cargo.toml:44` and `crates/mokly-static/Cargo.toml:38` list `mokly-model` with `features = ["test-support"]` under `[dev-dependencies]`.
+  - So in the gate, Cargo builds `mokly-model` with `test-support` for every crate, also for the integration tests of `mokly-model` itself.
+  - The review ran `cargo tree --locked --offline -p 'mokly-*' -p xtask -e features -i mokly-model` on 2026-12-08. It showed `mokly-model feature "test-support"`. The same query with only `-p mokly-model` did not show it.
+  - `docs/protocol/developer-test-commands.md:12` gives `cargo nextest run -p <crate>` as the command that runs the Rust tests of one crate. In that run, `test-support` is off for `mokly-model`.
+  - Other crates share the class. 15 `mokly-*` crates define a `mock` feature, and dev-dependencies of other crates turn some of them on, such as `mokly-html = { workspace = true, features = ["mock"] }` at `crates/mokly-graph/Cargo.toml:38`. The cloud suite runs `cargo nextest run --locked -p mkc-*` as one Cargo run, at `xtask/src/check/cloud_commands.rs:28`, and `crates/mkc-api/Cargo.toml:77-78` turns on `test-support` of `mkc-live` and `mkc-publications` there.
+  - One gate step runs a crate alone: `design_matrix_clippy` at `xtask/src/check/rust_commands.rs:151-165`, which `xtask/src/check/commands.rs:139` adds. It runs `cargo clippy --locked -p mokly-cli --features design-matrix --all-targets`, so it covers only `mokly-cli`.
+  - The unit tests of `mokly-model` compile `detail_expansion` through `cfg(test)`, so they do not need the feature. On 2026-12-08 no integration test under `crates/mokly-model/tests/` uses `canonical_view` or `detail_expansion`.
+- **Problem:** A test of `mokly-model` that needs `test-support` without a self dev-dependency passes the gate, and it does not compile under `cargo nextest run -p mokly-model`. No check runs `mokly-model`, or any other crate with a test-only feature, alone.
+- **Impact if no action:** A developer who runs the documented one-crate command meets a compile error on a branch whose gate passed. The same holds for each later crate with a test-only feature.
+- **Root question:** How does a crate whose tests need its own test-only feature pass both the gate and the one-crate test command?
+- **Options:**
+  - **A.** Change nothing. A test that needs the feature adds a self dev-dependency, as `crates/mokly-platform/Cargo.toml:20-22` does, and the review checks it. Effort: Small.
+  - **B.** Add a gate step that compiles the tests of each crate with a test-only feature alone, such as `cargo check --tests --locked -p mokly-model`. The candidates are `mokly-model` with `test-support`, the 15 `mokly-*` crates with a `mock` feature, and `mkc-live` and `mkc-publications` with `test-support`. It adds a gate step and its run time under `docs/protocol/ci-test-timing.md`. Effort: Medium.
+  - **C.** Run the tests of each crate in its own Cargo run in the gate. It removes the unification, but it builds the shared crates again for each crate, and it changes the shard rule of the `nextest` doc comment. Effort: Large.
+- **Left out:** A change of the Cargo feature resolver. The resolver of the workspace already keeps dev-dependency features apart from normal builds, and no setting keeps them apart within one test run.
+- **Wider fix:** B. It reports the class for each crate, also for a later test-only feature.
+- **Previous examples:** None found.
+- **Related:**
+  - [test-only-detail-expansion.md](./test-only-detail-expansion.md): the same feature. Its round-trip choice with a self dev-dependency needs a test that passes `cargo nextest run -p mokly-model` alone, which B here would check. Neither item waits for the other.
+  - [entry-detail-test-only-deserialize.md](./entry-detail-test-only-deserialize.md): the same fix. Its option C needs a self dev-dependency of `mokly-model` with `test-support`, which the gate does not check today. Neither item waits for the other.
+  - [corpus-fixture-unit-test-reads.md](./corpus-fixture-unit-test-reads.md): the same cause. Its option A moves `mokly-html` tests to `crates/mokly-html/tests/` behind the `mock` feature, which the gate turns on through `crates/mokly-graph/Cargo.toml:38` and `cargo nextest run -p mokly-html` does not. Neither item waits for the other.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): the same feature. Its option C adds a test constructor behind `test-support` of `mokly-model`, whose tests in other crates the gate unifies. Neither item waits for the other.
+- **Recommendation:** B. It makes the gate fail where the one-crate command fails, at the cost of one compile step for each such crate.
+- **Action:** ask the user, because B adds a gate step, and a new gate rule needs the user.

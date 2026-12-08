@@ -204,6 +204,10 @@
   - `plans/follow-ups/worker-native-load-versions.md`: a weak link, the same
     code in `vite-fetch.ts` and `vite-evaluate.ts`. Its option C compiles
     changed dependencies through Vite, so more fetch records hold code.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** B. It makes the recipe meet the limit that the page
   states and that the user accepted in decision 18e, and it changes no
   requirement. C best protects the transport, but it changes the stated

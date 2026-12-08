@@ -216,6 +216,10 @@
     the renderer's default annotations twice, at `story-reader.ts:86-87`. So
     F here runs the combined hook of the composed preview, not of the
     project. A fix of that item can change which combined hook F runs.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** E, which is C with the rule for a hook without a
   cleanup. C removes the changes of a failed setup, and the rule tells
   authors how to keep a successful setup in its own folder. D isolates every

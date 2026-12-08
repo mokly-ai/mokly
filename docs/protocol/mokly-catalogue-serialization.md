@@ -1,6 +1,6 @@
 # Catalogue Serialization, Identity And Versions
 
-Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The encoded record order waits for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
+Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 ## Canonical Bytes
 

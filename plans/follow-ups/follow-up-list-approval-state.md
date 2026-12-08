@@ -130,6 +130,10 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here changes its list. Neither item waits
     for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the
+    same page `references/follow-up-items.md` at other sections. Its option B
+    adds four upkeep rules there. One pull request to the skills repository can
+    carry both. Neither item waits for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

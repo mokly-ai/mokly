@@ -1,0 +1,38 @@
+# Two modules copy the detail contract error helper
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
+- **Location:** `crates/mokly-model/src/detail_context.rs:172` and `crates/mokly-model/src/detail_validation.rs:154`.
+- **Reason:** `origin/main` already holds both copies, and the branch that found them changed what the Rust readers return, not these helpers.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **`ReadError::Contract`:** the error of the Rust readers of `mokly-model` for a payload that breaks a contract rule. It holds the name of the boundary, such as `"entry detail"`, and a `ContractViolation`.
+- **Background:**
+  - `detail_context::invalid` at `crates/mokly-model/src/detail_context.rs:172` and `detail_validation::invalid` at `crates/mokly-model/src/detail_validation.rs:154` have the same body. Each is `pub(crate)`, and each builds `ReadError::Contract` with the boundary `"entry detail"` and the given violation.
+  - Five modules import the copy of `detail_context`: `usage_references.rs`, `usage_schemas.rs`, `detail_view_check.rs`, `usage_context.rs` and `family_validation.rs`. Four modules import the copy of `detail_validation`: `detail_decode.rs`, `detail_records.rs`, `detail_keys.rs` and `detail_member.rs`.
+  - On `origin/main`, the copy of `detail_validation` is a private function at line 126 of its file, and the copy of `detail_context` is `pub(crate)` at line 131. On 2026-12-01 the branch `calummoore/json-optimisation-plan-4bg8` made the copy of `detail_validation` `pub(crate)` for `detail_decode.rs`. The branch of the **Added** line gave it its other three importers.
+  - Other boundaries keep one helper each: `public_validation::invalid` at `crates/mokly-model/src/public_validation.rs:19` for `"catalogue index"`, and a private helper that takes the boundary as an argument at `crates/mokly-model/src/public_privacy.rs:126`.
+  - `crates/mokly-model/src/readers.rs` builds `ReadError::Contract` inline three times, at lines 77, 109 and 177.
+- **Problem:** Two functions build the same entry detail contract error. A change of the boundary name or of the error shape must change both, and a missed copy gives two wordings for one boundary.
+- **Impact if no action:** The two copies can drift apart. Each new detail module picks one of the two, so both copies keep gaining importers.
+- **Root question:** How does the crate build the contract error of the entry detail boundary in one place?
+- **Options:**
+  - **A.** Keep `detail_context::invalid`, delete the copy in `detail_validation.rs`, and import the kept helper in its four importers and in `detail_validation.rs`. No behaviour changes. Effort: Small.
+  - **B.** Add one constructor, such as `ReadError::contract(boundary, violation)`, in `crates/mokly-model/src/readers.rs`, with one constant for each boundary name. Replace the helpers of `detail_context.rs`, `detail_validation.rs`, `public_validation.rs` and `public_privacy.rs`, and the three inline errors of `readers.rs`, with it. No behaviour changes. Cost: every call site of the four helpers changes, about 125 calls of `invalid(` in the product files under `crates/mokly-model/src`. The change is mechanical. The importers change too: the nine detail modules of the **Background**, and `tree_validation.rs`, `public_comparison.rs` and `removed_validation.rs`, which import `public_validation::invalid`. Effort: Small.
+  - **C.** Change nothing. Risk: the two copies can drift, as **Impact if no action** says. Effort: Small.
+- **Left out:** A lint against two functions with the same body. It is a detection fix, B prevents the class through one constructor, and a new lint needs the user.
+- **Wider fix:** B. One constructor for every boundary leaves no helper body to copy.
+- **Previous examples:** None found.
+- **Related:**
+  - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): a weak link, the same files under B. B here changes the helper import and the error calls of `usage_references.rs` and `usage_schemas.rs`, and that item edits other lines of both files. Under A both files keep their import of `detail_context::invalid` at `usage_references.rs:6` and `usage_schemas.rs:7`. Both changes are small, and the branch that lands second adapts. Neither item waits for the other.
+  - [public-reader-depth-limit.md](./public-reader-depth-limit.md): the same file under B. That item edits the `validate` function of `crates/mokly-model/src/public_privacy.rs`, whose helper B here replaces. The branch that lands second adapts. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same files at other lines. Its **Location** names `detail_validation.rs`, `detail_records.rs` and `detail_keys.rs`. A or B here deletes the helper at `detail_validation.rs:154-159` and changes the helper import of the other two files. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): a weak link, the same files at other lines. That item rewrites `detail_records.rs:76-92` and `detail_decode.rs:86-89`. A or B here changes the helper import and the error calls of both files. Neither item waits for the other.
+  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md): a weak link, the same code under B. That item rewrites the four checks of `validate` in `crates/mokly-model/src/public_validation.rs:100-147`, which call `public_validation::invalid` at `:19`. B here replaces that helper. The branch that lands second adapts. Neither item waits for the other.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file under B. Its option D adds a check beside the content checks of `crates/mokly-model/src/public_validation.rs`, and that check calls the helper that B here replaces. Neither item waits for the other.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md): a weak link, the same file under A or B. Its **Location** is `crates/mokly-model/src/usage_context.rs:57-60`, a module that imports `detail_context::invalid`, which B here replaces. Neither item waits for the other.
+- **Recommendation:** B. It leaves one constructor for every contract boundary, so no helper body is left to copy, and it changes no behaviour at the same Small effort as A.
+- **Action:** fix after merge, apply B, because both copies are on `origin/main`, the branch that found them changed no helper, and the fix changes no behaviour, so it can wait for its own small change.

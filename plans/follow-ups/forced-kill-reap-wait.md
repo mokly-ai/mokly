@@ -106,6 +106,7 @@
   - `plans/follow-ups/idle-release-loses-stop-control.md`: its options C and D
     wait for the exit of each released process after a kill, so a fix here
     sets when they retire a slot.
+  - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): a candidate cause. A Windows test of three builds timed out at 300 s with an unknown source. Each of its builds runs `finish` at the idle release and at the stop, so a sidecar that does not exit after its kill hangs the build in this wait.
 - **Recommendation:** B. One bounded wait keeps every caller live and reports
   the stuck process, and the pending kill still ends it when the kernel lets
   it.

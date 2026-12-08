@@ -99,6 +99,12 @@
   - `plans/follow-ups/pass-holds-head-usage-until-closing.md`: the same code. Its option B moves the match of `apply_usage` in `assembly_views.rs` into the view pass, where it fills each detail view as the pass stages its page. Neither item waits for the other.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same function. Its options B and D remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match a change here keeps. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same code. The page writes of head-only builds call `apply_usage`, whose match this item cites at `assembly_views.rs:179-181`, and step 3 there moves those writes into the view pass. A Changes build still calls it through `apply_staged_usage`. Neither item waits for the other.
+  - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md):
+    the same function, `write_usage` at
+    `crates/mokly-server/src/evidence.rs:182-196`, a weak link. That item
+    removes the copy of unchanged family members, which is independent of
+    the view match here. Neither item waits for the other.
+  - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the same file. Its option B moves the `Reads` store of `crates/mokly-static/src/assembly_views.rs` onto a shared stream helper, beside the functions that this item changes. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

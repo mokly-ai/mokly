@@ -13,6 +13,8 @@ use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::{EntryContent, VisualEntry};
+use mokly_model::detail_expansion::expand;
+use mokly_model::material;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 use mokly_model::readers;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
@@ -63,18 +65,19 @@ fn plans() -> BTreeMap<String, DocumentPlan> {
         .collect()
 }
 
-/// The usage of each view names its route in its one instance id.
+/// The usage of each view names its route in its one instance id, with the keys that a
+/// reader computes from the record.
 fn usage(route: &str) -> CatalogueUsage {
     CatalogueUsage::Ready {
         instances: vec![ComponentInstanceRecord {
-            key: "a".repeat(64),
+            key: material::instance_key(&ComponentInputOwner::Entry, None, route),
             id: route.into(),
             component_id: "example/components/card".into(),
             owner: ComponentInputOwner::Entry,
             slot_key: None,
             order: 0,
             props: BTreeMap::new(),
-            props_key: "b".repeat(64),
+            props_key: material::props_key(&BTreeMap::new()),
             source: None,
         }],
         slots: vec![],
@@ -169,10 +172,11 @@ fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsag
         .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
-    let detail =
-        readers::detail(std::str::from_utf8(files["mokly-viewer/entries/home.json"]).unwrap())
-            .unwrap()
-            .remove(0);
+    let detail = expand(
+        &readers::detail(std::str::from_utf8(files["mokly-viewer/entries/home.json"]).unwrap())
+            .unwrap(),
+    )
+    .remove(0);
     let mut attached: Vec<_> = detail
         .views
         .iter()

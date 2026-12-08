@@ -212,6 +212,11 @@
     `family`. The options here change how the `detail.build` span of the same
     call reports a failure. The options do not conflict. The change that
     lands second adapts to the first.
+  - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the
+    same code. Its option B moves the entry detail job of
+    `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
+    span at line 106, onto a shared stream helper. Neither item waits for the
+    other.
 - **Recommendation:** D. Its default makes each stage span that does not
   record `ok` end with `error`, so no new span can bring this defect back. C
   is not the applied option, because a new closure span that skips its

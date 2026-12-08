@@ -3,11 +3,11 @@
 use std::collections::BTreeSet;
 use std::fs;
 
+use mokly_model::detail_usage_read::UsageRead;
 use mokly_model::family_validation::FamilyValidation;
 use mokly_model::namespace;
 use mokly_model::public_records::CatalogueComponent;
 use mokly_model::readers;
-use mokly_model::usage::CatalogueUsage;
 
 use super::diagnostic_support::fixture::{fixture, write};
 
@@ -80,25 +80,32 @@ export const Main = { render: () => <Badge><span>Label</span></Badge> };"#,
         readers::detail(&fs::read_to_string(entries.join("badge.json")).unwrap()).unwrap();
     assert_eq!(
         badge_family
-            .iter()
-            .map(|detail| detail.entry.path.as_str())
+            .entries()
+            .map(|detail| detail.path())
             .collect::<Vec<_>>(),
         ["badge", "badge/Compact"]
     );
     let composite_family =
         readers::detail(&fs::read_to_string(entries.join("composite.json")).unwrap()).unwrap();
-    let mut validation = FamilyValidation::new(&index, badge_family.iter());
+    let mut validation = FamilyValidation::new(&index, [&badge_family]);
     validation.validate_family(&badge_family).unwrap();
     validation.validate_family(&composite_family).unwrap();
-    let CatalogueUsage::Ready {
+    let view = composite_family
+        .entries()
+        .next()
+        .unwrap()
+        .views()
+        .next()
+        .unwrap();
+    let UsageRead::Ready {
         instances, slots, ..
-    } = &composite_family[0].views[0].usage
+    } = view.usage()
     else {
         panic!("expected ready usage");
     };
     assert_eq!(instances.len(), 1);
-    assert_eq!(instances[0].component_id, "badge");
+    assert_eq!(instances[0].record.component_id, "badge");
     assert_eq!(slots.len(), 1);
     assert_eq!(slots[0].name, "children-0");
-    assert_eq!(slots[0].instance_key, instances[0].key);
+    assert_eq!(slots[0].instance_key, instances[0].record.key);
 }

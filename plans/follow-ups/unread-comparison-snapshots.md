@@ -620,6 +620,7 @@
     the same contract fixture,
     `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, which both items
     regenerate. Neither item waits for the other.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
   - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
     the same code. `PendingComparison::finish`, at
     `crates/mokly-static/src/stage_writer.rs:250-273`, names the generation
@@ -628,7 +629,8 @@
     pages that state how a generation is named. Neither item waits for the
     other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
-    the same code. It changes the usage save of `BeforeFiles::write`, at
+    the same code. Its option B computes the input changes in the view
+    comparison, so it changes the usage save of `BeforeFiles::write`, at
     `crates/mokly-static/src/comparison_pass_files.rs:62-64`, and the
     removed details of `Output::append`, at
     `crates/mokly-static/src/comparison_output.rs:44-53`. B and C here

@@ -7,7 +7,7 @@ import type { FamilyDetailFile } from "@mokly/model";
 
 import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
-import { richDetails } from "./reader_unknown_fixtures.js";
+import { RICH_INSTANCE, richDetails } from "./reader_unknown_fixtures.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
@@ -141,7 +141,7 @@ test("equal usage keeps an active highlight and selected instance during a publi
     publication(revision, (index) => {
       homeScreen(index).detailId = detail.detailId;
     });
-  const key = "a1".repeat(32);
+  const key = RICH_INSTANCE;
   const shell = await renderPublicationShell(
     indexAt(0),
     [[{ path: HOME }, detail]],

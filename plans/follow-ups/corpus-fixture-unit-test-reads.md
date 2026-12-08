@@ -104,6 +104,8 @@
     which ran both section readers. That is the pattern of option A. A
     later change removed both differential tests and the feature, because
     they were one-time equivalence proofs.
+- **Related:**
+  - [gate-feature-unification-hides-test-features.md](./gate-feature-unification-hides-test-features.md): the same cause. Option A here puts tests behind the `mock` feature of `mokly-html`, which the gate turns on through `crates/mokly-graph/Cargo.toml:38` and `cargo nextest run -p mokly-html` does not. That item adds a check for it. Neither item waits for the other.
 - **Recommendation:** A. It applies both rules: every corpus test becomes an
   integration test, and one loader serves all three.
 - **Action:** fix after merge, apply A, because the two older tests came to

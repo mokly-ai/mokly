@@ -298,6 +298,10 @@
     fixture in the same way, or with that helper when it lands first. Each
     option there keeps an absolute `nextConfigPath`, so B here does not change
     those tests.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent in both cases, which the protocol already names as the
   root of the setup, and no project changes its `main.*`. C best protects

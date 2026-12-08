@@ -17,7 +17,7 @@
     - Milestone 5 left one, in `docs/protocol/cloud/viewer-read-model.md`.
     - Milestone 6 left two, in `docs/protocol/mokly-live-evidence.md` and `docs/protocol/mokly-entry-details.md`.
   - That plan then added the TODO "Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts." to each open milestone that a status line links: Milestones 4, 6, 7, 8 and 9. No status line links Milestones 10 and 11, which are also open, so they have no such TODO. That copy covers only that plan.
-  - A fourth miss came with that TODO in place. The status line of `docs/protocol/mokly-shell-fences.md:3` said that the family files and their fences come with Milestone 7, and that the stop on a bad record position comes with Milestone 8.
+  - A fourth miss came with that TODO in place. The status line of `docs/protocol/mokly-shell-fences.md` said that the family files and their fences come with Milestone 7, and that the stop on a bad record position comes with Milestone 8. That page has no status line now, because both behaviours are built.
     - On 2026-12-01 the change of Milestone 7, one file for each family, removed its own clause and left the Milestone 8 clause as it was.
     - Milestone 7 had shipped that stop for view positions. The viewer decoder throws for a view position that names no record of its table, and the route fails. So the line marked a shipped check as pending.
     - On 2026-12-02 the review of that change found it, and a fix narrowed the clause to the stop "on a record that names a position outside its table, or on a cycle of positions".

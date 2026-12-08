@@ -166,6 +166,12 @@
     that carries the tracing span and the subscriber dispatch. C here puts
     its helper at the same `spawn_blocking` sites. One helper can carry the
     lease, the span and the dispatch, so one branch can build both.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same rule. Its options H and I add a Serve idle job that builds and
+    encodes ready rebuild records after the first ready Changes. That job must
+    follow the idle rule here and hold a writer activity lease. Neither item
+    waits for the other.
 - **Recommendation:** A. It uses the existing controller at each complete
   owner, keeps every output and scheduling rule, and adds no counter, gate,
   or lint.

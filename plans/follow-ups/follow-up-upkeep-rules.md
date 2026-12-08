@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-08, from round 3 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: the blocked wider fixes of findings 212, 213, 214 and 215, which the orchestrator asked as user item 34.
+- **Added:** 2026-12-08, from round 3 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: the blocked wider fixes of findings 212, 213, 214 and 215.
 - **Location:** "Writing an item", "Keeping an item current", and "Checking new items" of `skills/plans/references/follow-up-items.md`, and the **Location**, **Terms**, and **Done when** slots of `skills/plans/templates/follow-up.md`, in the shared skills repository `Firna-AI/skills`.
 - **Reason:** Each option except A changes rules of the shared skills that every repository uses, and the user has not answered.
 
@@ -13,7 +13,14 @@
   - **Status line:** the line below the title of a protocol page that names the behaviour that is not built yet and links the item or milestone that builds each part.
   - **Done when:** the last slot of a follow-up item. It says what ends the work and which status lines the item removes.
   - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill runs over each new or rewritten item.
-- **Background:** Round 3 of the review of #703, on 2026-12-08, found four kinds of broken item text that no rule prevents. Two items still waited for a branch that #734 merged on 2026-12-06. Five of 138 **Done when** slots remove a whole status line that also holds another item's clause. Fourteen items list six to nine terms, and the template does not give the cap of five. Eight items cite commit `4a2abae9f`, which the squash merge of #734 dropped.
+- **Background:**
+  - Round 3 of the review of #703, on 2026-12-08, found four kinds of broken item text that no rule prevents.
+  - Two items still waited for a branch that #734 merged on 2026-12-06.
+  - Five of 138 **Done when** slots removed a whole status line that also held another item's clause.
+  - Fourteen items listed six to nine terms, and the template does not give the cap of five.
+  - Eight items cited commit `4a2abae9f`, which the squash merge of #734 dropped.
+  - The item check of that round also found line pointers that merges had moved. This is a fifth kind. B adds no rule for it, and C names targets so that fewer pointers go stale.
+  - Later on 2026-12-08, after the hand fixes that **Previous examples** gives, no other item cites `4a2abae9f` or `88c63463a`. Four items still cite `376abfc4a`, which no branch of the remote holds. Nine items still list six to nine terms.
 - **Problem:** The shared skills have no rule for three of these cases, and the template does not give the **Terms** cap that the item layout of `decisions-and-findings` gives, so each case comes back until a review finds it.
 - **Impact if no action:** Reviews keep fixing these cases by hand, and a wrong **Done when** can delete a warning that is still true.
 - **Root question:** How do the shared skills keep each follow-up item true and inside its layout when branches merge and pages change?
@@ -28,12 +35,15 @@
 - **Left out:** A gate in `follow-ups.sh` for these cases, because the rules and the item check report them without a failure.
 - **Wider fix:** C, because a named target does not go stale when lines move.
 - **Previous examples:** Round 3 of the review of #703 and its item check, on 2026-12-08:
-  - Moved pointers: line pointers in follow-up items and in the plan of the smaller catalogue JSON change named lines that the change or the merge of #734 had moved, as in `comparison-generation-name-rule.md`, `view-pass-progress-and-timings.md`, and `removed-component-unproven-empty-lists.md`. The item check found many more, which #734, #744, #746, and #769 had moved.
+  - Moved pointers: line pointers in follow-up items and in the plan of the branch `calummoore/json-optimisation-plan-4bg8` named lines that the change or the merge of #734 had moved, as in `comparison-generation-name-rule.md`, `view-pass-progress-and-timings.md`, and `removed-component-unproven-empty-lists.md`. The item check found many more, which #734, #744, #746, and #769 had moved.
   - Merged branches: `serve-head-reads-base-renders.md` and `head-only-builds-view-pass.md` waited for `calummoore/screen-capture-optimization-dtjg`, and `generation-rule-keeps-unread-files.md` sent readers to a `git show` of the branch of #703.
   - Whole status lines: `unread-comparison-snapshots.md`, `configured-stylesheet-package-imports.md`, `storybook-stories-function-not-read.md`, `render-store-resume-state-record.md`, and `render-store-idle-work-owners.md`.
   - Long **Terms** lists: `unread-comparison-snapshots.md` listed six terms.
   - Dropped commits: eight items, among them `stage-entries-before-install.md` and `input-changes-from-view-comparison.md`, cited `4a2abae9f`. The item check found more commits that only deleted branches hold, such as `376abfc4a` and `88c63463a`.
-  - The primary branch of the smaller catalogue JSON change fixed the cases of the items that it edited by hand on 2026-12-08. The long **Terms** lists of other items, and the dropped commits of the items that it did not edit, stay.
+  - The branch `calummoore/json-optimisation-plan-4bg8` fixed the cases of the items that it edited by hand on 2026-12-08. Some cases in the items that it did not edit stay:
+    - `376abfc4a` in `comparison-reads-bypass-side-permits.md`, `default-sidecar-count.md`, `equal-key-reads-decode-second-copy.md` and `view-pass-end-peak-memory.md`.
+    - Six to nine terms in `ancestor-churn-disables-durable-capture.md`, `bundle-response-single-encoding.md`, `capacity-reading-sampling-cost.md`, `input-failures-discard-warnings.md`, `pass-writer-repeats-equality-check.md`, `sequential-evidence-capture-cost.md`, `serve-refresh-refetches-unchanged-families.md`, `static-tabs-mix-held-details.md` and `upload-misses-family-files.md`.
+  - A later case, from round 2 of the review of pull request #768 on 2026-12-08, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: references that only a plan, a review or an orchestrator message explains. The item bodies that the branch added or rewrote named review finding numbers, milestone labels such as "Milestone 8" and "track I", "the plan", "the primary branch" without its name, and the path of the plan of the change. The review counted 16 places in 8 items, and its fix found 26 places in 13 items, among them `record-positions-share-one-number-type.md`, `model-readme-passes-300-lines.md`, `test-only-detail-expansion.md` and `sidecar-readme-split.md`. The fix replaced each one by hand with the fact that it stood for. "Writing an item" already forbids such numbers in the body, but no question of the item check names them. Neither B nor C adds such a question.
 - **Related:**
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class for moved code pointers. It asks for a report of the pointers that a change moves, and C here names targets so that fewer pointers move. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same class for pointers into protocol pages. Its rule of protocol pointers by section is the protocol part of C here. Neither item waits for the other.
@@ -41,6 +51,10 @@
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same template. Its option B limits the **Reason** slot, and the **Terms** cap of B here limits the **Terms** slot. One pull request to the skills repository can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same prompt of the item check, which B here extends. One pull request to the skills repository can carry both.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md) and [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page, "Keeping an item current". One pull request to the skills repository can carry them all.
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same rule as the later case of pull request #768 above, a number or a label in the body that only another document explains. That item rewrites the reasons of 77 items by hand. Neither item waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md), [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md), [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md) and [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): the same class. Each fixes stale pointers, stale facts, missing **Done when** slots or one-way links by hand, which the rules here prevent in part. Neither side waits for the other.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md) and [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): weak links, the same template `skills/plans/templates/follow-up.md` at other placeholders. One pull request to the skills repository can carry them all. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): weak links, the same page `skills/plans/references/follow-up-items.md` at other sections, and the listing script. One pull request to the skills repository can carry them all. Neither item waits for the other.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md), [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), and [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md): the same class. Each fixes stale pointers or commits by hand, which the rules here prevent. Neither side waits for the other.
 - **Recommendation:** B, because four small rules close four gaps that reviews keep fixing by hand. C best protects the codebase.
 - **Action:** ask the user, because B changes rules of the shared skills that every repository uses.

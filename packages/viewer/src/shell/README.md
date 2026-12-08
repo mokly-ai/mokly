@@ -300,9 +300,9 @@ and the loading, failure, and version states of both roots render
 host's inspection render `@mokly/ui/highlight-label`.
 `catalogue_boundary.tsx` wraps the ready shell of both roots. A document of the
 supported version that the shell cannot render, an entry detail included,
-moves the root to its failure state with Try again. A detail file whose view
-names a record position outside its table fails only the route that requested
-it. A value that host code
+moves the root to its failure state with Try again. A detail file that
+`decodeEntryDetail` refuses with `DetailPositionError` fails only the route
+that requested it. A value that host code
 throws passes on to the host. Both
 inspection layers
 draw one `@mokly/ui/highlight-mask` over each highlighted frame from the same

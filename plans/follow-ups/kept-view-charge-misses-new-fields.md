@@ -116,6 +116,7 @@
     the charge in `reuse_weight.rs` reads the rules through that type, and
     the options here that charge each field must charge inside it. One
     answer of the user can settle the guard question of both items.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

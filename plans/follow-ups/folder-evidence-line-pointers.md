@@ -279,6 +279,10 @@
     that it moves. Its option B names this item as the inventory of moved
     pointers, and its option C lists them at the change that moves them. It
     does not change the 50 pointers here. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its option C lets each code pointer name its function or test, with a line
+    only in **Location**, so that fewer pointers go stale when lines move.
+    Neither item waits for the other.
 - **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

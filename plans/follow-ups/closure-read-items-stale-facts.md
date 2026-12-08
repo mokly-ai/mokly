@@ -264,6 +264,13 @@
     the kept compilations of `ClosureCompilations`. B here records in the
     graph item that option D there could reuse that type, which `commit`
     empties for each key that it commits. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
+    weaker link of the same class. Its option B adds a rule that keeps the
+    fields of an item true when a change adds facts to it. Neither item waits
+    for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

@@ -24,8 +24,8 @@ The viewer checks the format version of the index and of each detail before it
 reads a field. It does not check their other content, so supply the files that
 Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
-again, and `onError` reports it with code `catalogue`. A detail file whose
-view holds a reference that names no record of its table fails only the route that
+again, and `onError` reports it with code `catalogue`. A detail file that the
+[fail-closed rules](../../../../docs/protocol/mokly-shell-fences.md#fail-closed-rules) list fails only the route that
 needs it. An embedded viewer checks `mokly-viewer/deployment.json` only when
 its index came from a URL. It checks with each detail request of an in-shell navigation,
 on the first in-shell navigation to a screen whose family file arrived with

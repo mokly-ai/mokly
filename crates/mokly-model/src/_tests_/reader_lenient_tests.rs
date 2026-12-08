@@ -2,7 +2,6 @@
 
 use serde_json::{Value, json};
 
-use crate::canonical;
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
@@ -104,12 +103,8 @@ fn lenient_detail_keeps_rows_that_differ_only_in_an_unknown_field() {
     let mut extended = row.clone();
     extended["later"] = json!(1);
     value["usedBy"] = json!([row, extended]);
-    let actual = readers::detail_lenient(&value.to_string())
-        .unwrap()
-        .remove(0)
-        .workspace
-        .unwrap()
-        .used_by;
+    let read = readers::detail_lenient(&value.to_string()).unwrap();
+    let actual = read.entries().next().unwrap().used_by();
     assert_eq!(serde_json::to_value(actual).unwrap(), json!([row, row]));
 }
 
@@ -136,10 +131,14 @@ fn lenient_detail_rejects_invalid_usage_row_keys_and_counts() {
 fn entry_detail_readers_keep_the_same_document_marker() {
     let fixture = reader_fixtures::detail("components/action");
     let decoded = readers::detail_lenient(&fixture.to_string()).unwrap();
-    let encoded = canonical::to_string(&decoded).unwrap();
-    let value: Value = serde_json::from_str(&encoded).unwrap();
-    assert_eq!(value[0]["views"][0]["sameDocument"], json!(true));
-    assert_eq!(value[0]["views"][1].get("sameDocument"), None);
+    let markers: Vec<_> = decoded
+        .entries()
+        .next()
+        .unwrap()
+        .views()
+        .map(|view| view.same_document())
+        .collect();
+    assert_eq!(markers[..2], [true, false]);
     assert_eq!(readers::detail(&fixture.to_string()).unwrap(), decoded);
 }
 
@@ -176,7 +175,7 @@ fn strict_readers_report_unknown_fields_after_typed_decoding() {
         "/entries/0/before",
         "/entries/0/views/0/usage",
         "/records/instances/0",
-        "/records/instances/0/source",
+        "/records/instances/0/owner",
         "/entries/0/views/0/resourceEvidence/rules/0/owner",
         "/entries/0/reasons/0",
         "/entries/0/workspace",

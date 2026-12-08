@@ -30,8 +30,10 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/upload-plan-index-version-status.md` adds the 426 row for an unsupported index version. Both items change the 426 rules of `docs/protocol/mokly-upload-validation.md`, so one change can carry both answers.
-  - `plans/follow-ups/cloud-version-gate-copies.md`: its fix corrects the third Background line of this item, which leaves out the ownership marker 3 gate. Neither item waits for the other.
+  - `plans/follow-ups/cloud-version-gate-copies.md`: the same gate list. The third Background line of this item copies the receiver version gates, upload envelope 3, ownership marker 3 and one catalogue index version, and that item keeps one statement of those gates. The index 11 merge already added the ownership marker 3 gate to the line here. Neither item waits for the other.
   - The 2026-12-01 [version-guard proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-version-guard.md)
     illustrated the same issue. #667 kept the version gates for that layout.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak link, the same gate. Its option A raised the catalogue index number that the cloud gate in `crates/mkc-mokly-contract/src/index.rs` reads, so a released CLI gets the 426 answer. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): a weak link, the same gate. Its step 6 keeps the 426 version gate of `docs/protocol/mokly-upload-validation.md:11-18` before the content check. Neither item waits for the other.
 - **Recommendation:** B. It gives correct advice in both directions without a change at the wire. C protects the codebase best, but only for CLIs that ship after it.
 - **Action:** ask the user, because B changes the 426 message that `docs/protocol/mokly-upload-validation.md:16-18` and `docs/protocol/mokly-viewer-namespace.md:108-110` state.

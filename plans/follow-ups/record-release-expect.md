@@ -48,6 +48,7 @@
 - **Related:** [mokly-production-expect-rule.md](./mokly-production-expect-rule.md)
   holds the open choice of the rule for these calls, and the release work
   waits for its answer.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** If the rule item keeps the calls, with its option A, no
   release work is needed, and this item closes with no code change. For each
   other answer, B, because a single map entry removes the partial state at

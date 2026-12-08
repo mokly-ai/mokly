@@ -167,6 +167,7 @@
     Its option A stops a run from writing its scripts flag into the
     configuration. D keeps `review.baseInstallScripts` in the identity,
     because it can change the base install.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose lines 26 and 40 the **Location** here names. Neither item waits for the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
 - **Action:** fix after merge, apply D, because D reaches every

@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 
+use crate::detail_usage_read::UsageRead;
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
 use crate::review::ReviewEntryAddress;
-use crate::usage::CatalogueUsage;
 use crate::wire_props::{ComponentWireValue, StringTag};
 
 #[test]
@@ -107,20 +107,21 @@ fn privacy_preserves_authored_data_names_but_checks_map_record_values() {
     }
     let detail = reader_fixtures::detail("product/browse/home");
     let decoded = readers::detail_lenient(&detail.to_string()).unwrap();
+    let home = decoded.entries().next().unwrap();
     assert_eq!(
-        decoded[0].before,
-        Some(ReviewEntryAddress {
+        home.before(),
+        Some(&ReviewEntryAddress {
             path: "product/browse/home".into(),
             title: "Home".into(),
             props: Some(Default::default()),
             supplied_slots: None,
         })
     );
-    let CatalogueUsage::Ready { instances, .. } = &decoded[0].views[0].usage else {
+    let UsageRead::Ready { instances, .. } = home.views().next().unwrap().usage() else {
         panic!("expected decoded usage");
     };
     assert_eq!(
-        instances[0].props,
+        instances[0].record.props,
         [(
             "label".into(),
             ComponentWireValue::String(StringTag::Value, "Go".into())
@@ -140,14 +141,20 @@ fn lenient_detail_reads_sixty_three_nested_prop_objects() {
     change["before"]["depth"] = depth.clone();
     change["after"]["depth"] = depth.clone();
     let read = readers::detail_lenient(&detail.to_string()).unwrap();
-    let entry = serde_json::to_value(&read[0]).unwrap();
+    let entry = read.entries().next().unwrap();
+    let UsageRead::Ready { instances, .. } = entry.views().next().unwrap().usage() else {
+        panic!("expected decoded usage");
+    };
     assert_eq!(
-        entry["views"][0]["usage"]["instances"][0]["props"]["depth"],
+        serde_json::to_value(&instances[0].record.props["depth"]).unwrap(),
         depth
     );
-    let change = &entry["workspace"]["inputChanges"][0];
-    assert_eq!(change["before"]["depth"], depth);
-    assert_eq!(change["after"]["depth"], depth);
+    let change = &entry.workspace().unwrap().input_changes[0];
+    assert_eq!(
+        serde_json::to_value(&change.before["depth"]).unwrap(),
+        depth
+    );
+    assert_eq!(serde_json::to_value(&change.after["depth"]).unwrap(), depth);
 }
 
 #[test]
@@ -216,7 +223,9 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
     ));
     value["later"] = Value::Null;
     assert_eq!(
-        readers::detail_lenient(&value.to_string()).unwrap()[0].schema_version,
+        readers::detail_lenient(&value.to_string())
+            .unwrap()
+            .schema_version(),
         5
     );
 }

@@ -166,7 +166,7 @@ fn current_detail() -> Value {
 /// The revision that the reader decodes, or the contract rule that it reports.
 fn outcome(value: &Value) -> Result<Option<u64>, Option<ContractViolation>> {
     match detail(&value.to_string()) {
-        Ok(detail) => Ok(detail[0].revision),
+        Ok(detail) => Ok(detail.revision()),
         Err(ReadError::Contract { message, .. }) => Err(Some(message)),
         Err(_) => Err(None),
     }
@@ -223,15 +223,20 @@ fn current_and_removed_detail_fences_are_exclusive() {
 #[test]
 fn strict_detail_reads_both_usage_lists_and_rejects_invalid_rows() {
     let value = reader_fixtures::detail("components/action");
-    let workspace = detail(&value.to_string())
-        .unwrap()
-        .remove(0)
-        .workspace
-        .unwrap();
-    let mut expected = value["entries"][0]["workspace"].clone();
-    expected["usedBy"] = value["usedBy"].clone();
-    expected["affected"] = value["affected"].clone();
-    assert_eq!(serde_json::to_value(workspace).unwrap(), expected);
+    let read = detail(&value.to_string()).unwrap();
+    let parent = read.entries().next().unwrap();
+    assert_eq!(
+        serde_json::to_value(parent.workspace()).unwrap(),
+        value["entries"][0]["workspace"]
+    );
+    assert_eq!(
+        serde_json::to_value(parent.used_by()).unwrap(),
+        value["usedBy"]
+    );
+    assert_eq!(
+        serde_json::to_value(parent.affected()).unwrap(),
+        value["affected"]
+    );
 
     for list in ["usedBy", "affected"] {
         for (field, invalid) in reader_fixtures::invalid_usage_row_fields() {

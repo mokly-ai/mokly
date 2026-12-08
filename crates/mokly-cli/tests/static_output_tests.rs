@@ -5,12 +5,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mokly_model::detail_context;
+use mokly_model::detail_usage_read::UsageRead;
+use mokly_model::family_validation::FamilyValidation;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::digest;
 use mokly_model::readers;
-use mokly_model::usage::CatalogueUsage;
-use mokly_model::usage_schemas::UsageSchemas;
 use tempfile::TempDir;
 
 mod diagnostic_support;
@@ -135,8 +134,8 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
             (
                 file.as_str(),
                 members
-                    .iter()
-                    .map(|entry| entry.entry.path.as_str())
+                    .entries()
+                    .map(|entry| entry.path())
                     .collect::<Vec<_>>(),
             )
         })
@@ -154,17 +153,12 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
             ("page.json", vec!["page"]),
         ]
     );
-    let details: BTreeMap<_, _> = families
-        .into_iter()
-        .flat_map(|(_, members)| members)
-        .map(|detail| (detail.entry.path.clone(), detail))
-        .collect();
-    let mut schemas = UsageSchemas::new(&index.components, &details);
+    let mut validation = FamilyValidation::new(&index, families.iter().map(|(_, family)| family));
     let mut views = 0;
-    for detail in details.values() {
-        detail_context::validate_with(detail, &index, &mut schemas).unwrap();
-        for view in &detail.views {
-            assert!(matches!(view.usage, CatalogueUsage::Ready { .. }));
+    for (_, family) in &families {
+        validation.validate_family(family).unwrap();
+        for view in family.entries().flat_map(|entry| entry.views()) {
+            assert!(matches!(view.usage(), UsageRead::Ready { .. }));
             views += 1;
         }
     }

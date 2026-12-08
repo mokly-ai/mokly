@@ -4,10 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mokly_model::axes::Viewport;
+use mokly_model::detail_read::DetailFileRead;
 use mokly_model::material::digest;
 use mokly_model::output::validation::{INDEX, MARKER};
-use mokly_model::public_detail::EntryDetail;
-use mokly_model::public_index::True;
 use mokly_model::public_metadata::{
     CatalogueChanges, ChangeKind, ChangesStatus, ComparisonSelection,
 };
@@ -76,20 +75,20 @@ fn ready_build_writes_no_comparison_files_when_no_row_compares() {
         }
     ));
     let detail = screen_detail(&files, SCREEN);
+    let entry = detail.entries().next().unwrap();
     assert_eq!(
-        detail
-            .views
-            .iter()
-            .map(|view| view.same_document.as_ref())
+        entry
+            .views()
+            .map(|view| view.same_document())
             .collect::<Vec<_>>(),
-        [Some(&True), Some(&True)]
+        [true, true]
     );
-    assert!(!detail.workspace.unwrap().comparison_eligible);
+    assert!(!entry.workspace().unwrap().comparison_eligible);
     let ignored = screen_detail(&files, CLOCK);
-    let mobile = &ignored.views[0];
-    assert_eq!(mobile.viewport, Viewport::Mobile);
-    assert_eq!(mobile.state, Some(ReviewState::IgnoredOnly));
-    assert_eq!(mobile.same_document, None);
+    let mobile = ignored.entries().next().unwrap().views().next().unwrap();
+    assert_eq!(mobile.viewport(), Viewport::Mobile);
+    assert_eq!(mobile.state(), Some(ReviewState::IgnoredOnly));
+    assert!(!mobile.same_document());
     assert_eq!(
         build
             .index
@@ -154,7 +153,7 @@ fn assert_declared_page_move_leaves_generation_empty() {
 fn an_eligible_index_view_keeps_the_before_generation_without_workspace_usage() {
     let build = build(Case::IndexView);
     let detail = screen_detail(&build.writes.sorted(), SCREEN);
-    assert_eq!(detail.workspace, None);
+    assert_eq!(detail.entries().next().unwrap().workspace(), None);
     assert!(matches!(
         build
             .index
@@ -187,7 +186,7 @@ fn an_affected_workspace_keeps_the_before_generation_without_index_eligibility()
         [&UNMODIFIED; 4]
     );
     let detail = screen_detail(&build.writes.sorted(), SCREEN);
-    let workspace = detail.workspace.unwrap();
+    let workspace = detail.entries().next().unwrap().workspace().unwrap();
     assert!(workspace.comparison_eligible);
     assert_eq!(
         workspace
@@ -263,10 +262,8 @@ fn assert_retained_generation(build: &Build) {
     assert_eq!(actual, expected);
 }
 
-fn screen_detail(files: &BTreeMap<&str, &[u8]>, path: &str) -> EntryDetail {
-    readers::detail(std::str::from_utf8(files[family_file(path).as_str()]).unwrap())
-        .unwrap()
-        .remove(0)
+fn screen_detail(files: &BTreeMap<&str, &[u8]>, path: &str) -> DetailFileRead {
+    readers::detail(std::str::from_utf8(files[family_file(path).as_str()]).unwrap()).unwrap()
 }
 
 fn family_file(path: &str) -> String {

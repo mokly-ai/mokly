@@ -104,6 +104,10 @@
     the same code. Its option B adds a report mode to `follow-ups.sh`, whose
     score C here changes. On 2026-12-05 Cal chose option C of that item,
     which changes no script. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the
+    same template at other placeholders. Its option B gives the **Terms** slot
+    the cap of five. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

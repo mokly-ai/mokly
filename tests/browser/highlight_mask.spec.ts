@@ -7,6 +7,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
 import type {} from "./viewer_harness.js";
+import { screenInstance } from "./viewer_marker_test_helpers.js";
 import {
   canvasFrame,
   chooseViewport,
@@ -189,20 +190,13 @@ for (const layout of ["canvas", "narrow"] as const)
         "data-mokly-frame-state",
         "ready",
       );
-      await page.evaluate(async () => {
-        const host = window.viewerHarness.get("one");
-        const family = host.details["home"]!;
-        const usage = family.entries[0]!.views.find(
-          (view) => view.viewport === "desktop" && view.colorScheme === "light",
-        )!.usage;
-        if (usage.status !== "ready") throw new Error("Expected ready usage");
-        await host.ref.current.highlightInstance({
-          screenPath: "home",
-          viewport: "desktop",
-          colorScheme: "light",
-          key: family.records.instances[usage.instances[0]!]!.key,
-        });
-      });
+      await page.evaluate(
+        async (instance) => {
+          const host = window.viewerHarness.get("one");
+          await host.ref.current.highlightInstance(instance);
+        },
+        screenInstance(fixture, "desktop", "action"),
+      );
       await expectReportedMask(page, desktop);
       // A move inside the frame moves the outline by the frame's scale.
       const scale = await frameScale(page, desktop);

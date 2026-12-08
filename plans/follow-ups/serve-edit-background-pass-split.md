@@ -438,6 +438,7 @@
   - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): the same
     goal. That record splits the edit bundle of each warm mokly-cloud edit,
     which comes before the background pass. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,

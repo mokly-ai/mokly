@@ -91,6 +91,10 @@
     the same page. Its option C adds a rule to "Keeping an item current" that
     re-anchors the code pointers that a change moves. One pull request can
     change that section for both items.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same page,
+    "Keeping an item current" of `skills/plans/references/follow-up-items.md`.
+    Its option B adds a rule there for the merge of a branch. One pull request
+    to the skills repository can carry both. Neither item waits for the other.
   - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md) and
     [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): the
     two lists of the case of 2026-12-08 under **Previous examples**. B here

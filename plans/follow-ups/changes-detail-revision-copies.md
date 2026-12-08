@@ -20,14 +20,15 @@
   (`encode_index`), `crates/mokly-server/src/changes_execution.rs:170`
   (`ChangesPass::publish`) and line 199 (`install_ready`),
   `crates/mokly-server/src/shared_publication.rs:77` (`SharedPublication::changes`),
-  `crates/mokly-model/src/projection.rs:74` (`index`), and
-  `crates/mokly-compare/src/projection_index.rs:26` (`apply`).
-- **Reason:** The code lies outside the diffs of both branches that found it,
-  and on 2026-11-21 the user asked for a separate later task. On 2026-11-22
-  the performance orchestrator closed the second speed change of branch
-  `calummoore/mokly-edit-background-render-olos`, which built option H,
-  because its memory cost was near the 2% limit and its pooled speed check
-  missed its bar.
+  `crates/mokly-model/src/projection.rs:74` (`index`),
+  `crates/mokly-compare/src/projection_index.rs:26` (`apply`),
+  `crates/mokly-model/src/projection_usage.rs:108-114` (`workspaces`, the
+  cause of the rebuilds of the first edit), and
+  `crates/mokly-server/src/detail_encoding.rs:25` (the `detail.build` span
+  that A counts).
+- **Reason:** On 2026-11-21 the user asked for this phase as a separate later
+  task, and its next step, option A, is a measurement that no branch has run
+  since Serve shares whole families.
 
 - **Source:** Implementation.
 - **Category:** Performance.
@@ -69,6 +70,28 @@
       H did not merge. Option H below
       gives its measurements, and option I, new on that date, gives the cut of
       its memory.
+    - W1 and C1 were the two other cuts of that change. W1 kept a copy of the
+      adopted watch record with the resources that the background pass
+      observed, so that a later candidate with equal inputs reused it. C1
+      kept an index of the React Native Web style registry text in each
+      sidecar generation. C1 came back on 2026-11-23 for the cold start.
+      [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
+      gives both in its section "H, W1, and C1, measured on 2026-11-22".
+    - On 2026-11-22 the performance orchestrator closed that change, because
+      its memory cost was near the 2% limit and its pooled speed check missed
+      its bar, as option H says.
+    - The commits `ea6724a03`, `11f8e4ac4`, and `0910565bf` are not in a
+      fresh clone, and no branch of the remote holds them. Read their code
+      through the GitHub link above.
+    - The recommendation of this item changed over time. Until 2026-11-21 it
+      was A, then B if the measurement showed a cost. Then it was A on every
+      warm edit. Until 2026-11-22 it was A on the first edit after a warm
+      start, and then H if the split showed that the detail builds were its
+      largest part. From 2026-11-22 it was "H with I", and from 2026-12-01 I,
+      only if an allocator change removes the retained core RSS of
+      [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md).
+      On 2026-12-08 that condition is still open, so the recommendation is A
+      for family files.
   - The performance orchestrator was the coordinating agent session of the
     Serve speed work that ended on 2026-11-24. The user delegated the design
     calls of that work to it. So its choices in this item are agent calls,
@@ -77,6 +100,12 @@
   - Mokly Serve serves a mockup catalogue for development and watches its
     sources. After each source edit, it prepares a new head generation from
     the working tree.
+  - A cold start is a Serve start with a fresh cache. A warm start is a
+    Serve start that restores its state from the cache and the render store
+    that an earlier Serve session of the same catalogue left. To make one for
+    A, start Serve, wait for its first `ready` Changes, stop it, and start it
+    again with the same cache and the same `--base`. The first edit after a
+    warm start is the first source edit of that second session.
   - Then a classification compares the head with the base: the merge base of
     `HEAD` and the configured review base. Serve publishes the result as the
     Changes state of the catalogue index and the details.
@@ -123,7 +152,7 @@
       details by entry path in `Snapshot::details` at
       `crates/mokly-server/src/snapshot.rs:40`, kept four slots for each path
       in `RecentDetails` at
-      `crates/mokly-server/src/detail_publication.rs:16-18`, and wrote each
+      `crates/mokly-server/src/detail_publication.rs:15-17`, and wrote each
       detail as `entries/{path}.json` at
       `crates/mokly-server/src/changes_detail.rs:45`.
     - At that commit, the change that raises the catalogue index to version
@@ -133,9 +162,11 @@
     - `docs/protocol/mokly-shell-delivery.md` already required one family
       file for a parent and its variants, in its section Routes. Its section
       Updates In Serve required that a family whose content does not change
-      keeps its file. The status lines of that page and of
-      `docs/protocol/mokly-format-versions.md` said that the family files and
-      their reuse in Serve were not built yet.
+      keeps its file. The status line of that page said that the family
+      files and their reuse in Serve were not built yet. The status line of
+      `docs/protocol/mokly-format-versions.md` named the family and historical
+      files, and the source of the after pane of a comparison, as not built
+      yet. It did not name the reuse in Serve.
   - The unit of reuse since commit `b513abd6d` of 2026-12-01, on the branch
     `calummoore/json-optimisation-plan-4bg8`:
     - Serve builds, encodes and reuses one family file for each family.
@@ -297,6 +328,9 @@
     - In mode `off`, the comparison mean was 211.10 ms, with a range of 157 to
       333 ms. The coarse mean was 272.20 ms. Do not read a difference between
       modes as probe overhead or as a saving.
+    - The coarse comparison mean is 271.878 ms under "Results" and 272.20 ms
+      here. The records of 2026-11-21 give both values and do not explain the
+      difference. Read both as about 272 ms.
     - In mode `off`, a classification spent a mean of 96.1 ms outside the
       comparison. Mode `off` gives no split of that time.
     - Use coarse and off values to rank work. Use detail values only to name
@@ -341,8 +375,14 @@
     and keep the shared `Arc` of the others, if the reuse rule allows it. It
     acts after the complete projection, so it keeps the projection rule. It
     helps only if A shows that the stamp copies details. Effort: Medium.
-    Applied on 2026-11-22: an unchanged detail is shared with its typed
-    revision, and only a built or changed detail takes the new revision.
+    Applied on 2026-11-22 for one detail for each entry: an unchanged detail
+    was shared with its typed revision, and only a built or changed detail
+    took the new revision. Since commit `b513abd6d` the share unit is the
+    family. When one member's inputs differ, `rebuilt` clones and stamps every
+    member, the unchanged ones too, at
+    `crates/mokly-server/src/changes_detail.rs:62-71` and `:194-195`.
+    [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
+    holds that copy.
   - **C.** Stamp the revision only at the encoding, and keep the typed
     details free of it, if every typed consumer can take the revision from
     the snapshot. It also acts after the complete projection. It helps only
@@ -359,7 +399,8 @@
     and encode the index with fewer copies. Each classification still
     projects every view. Cost: it helps only the parts that a split names.
     Effort: Medium. Applied on 2026-11-22: no clone of an unchanged detail,
-    and an index encoder with no second value tree.
+    and an index encoder with no second value tree. Since commit `b513abd6d`
+    the unchanged members of a changed family are cloned again, as B says.
   - **F.** Start the projection parts that do not read the comparison result
     while the comparison runs, such as `projection::index`. Apply the
     comparison result after it ends. Each classification still runs every
@@ -385,7 +426,13 @@
       where every other caller of the build lock uses
       `tokio::task::spawn_blocking`. The step stopped on
       `PublicationWriter::candidate`, which the rebuild loop calls after the
-      debounce, and not on the activity lease that the kept plan names.
+      debounce. It did not stop on the writer activity lease, which the plan
+      of that work named: a `WriteLease` of `WriteActivity` in
+      `crates/mokly-graph/src/write_activity.rs`, which local Serve work holds
+      to pause optional writes.
+    - At the head, `idle_records.rs` and `install_records` do not exist, and
+      the `PublicationWriter` trait at
+      `crates/mokly-server/src/publication.rs:136-139` has only `replace`.
     - The build: after the first ready Changes, an idle step built the detail
       that the next rebuild builds for each unchanged entry, with the code of
       the rebuild, encoded it in chunks of 32 on idle workers, and kept it as
@@ -404,10 +451,18 @@
       rebuild encoded no detail, against 375, 0, 13, 305, and 0 on `main`.
       The idle step made 377 encodes, 94 to 109 ms of wall time and 45 to
       54 ms of encode time, starting 8 to 9 ms after the first ready Changes.
+    - The speed bar that H missed: the decisive check, untimed, needed all
+      edits at least 15 ms sooner than `main`, and edit 1 not slower. Pooled
+      over 12 warm rounds of 3 one-line edits, all edits were 12 ms sooner,
+      which missed that bar. Edit 1 was 4 ms sooner. A return of H or I must
+      pass the same bar.
     - Bytes: the strict build and Serve byte proofs of the branch were equal
       to `main`.
     - Memory on mokly-cloud, one cold session of 10 edits for each arm with a
-      counting allocator in the core: the ready records held 8.9 MiB of
+      counting allocator in the core. The counting allocator was a temporary
+      wrapper of the mimalloc global allocator of the core, at
+      `crates/mokly-cli/src/main.rs:103`, that reports the live bytes. It is
+      not in the repository: the ready records held 8.9 MiB of
       typed details and 9.6 MiB of encoded bytes, 18.5 MiB, from the first
       ready Changes until the first edit. At the first edit the rebuild
       shared the encoded bytes, its own typed details replaced the typed
@@ -423,7 +478,10 @@
       edit, 512 MiB against 486 MiB.
     - The pooled whole-tree memory checks passed: mokly-cloud +1.27% and
       `examples/basic` +1.97% over 8 cold pairs each, with W1 and C1 of the
-      same change.
+      same change. A pair is one untimed cold 10-edit Serve session of each
+      arm. The whole-tree peak is the highest sample of the anonymous memory
+      and swap of one session, read from its cgroup. The check passes when the
+      paired mean of the peak differences is at most 2% of the peak of `main`.
   - **I.** H, with no typed copy in a ready record. Since commit `b513abd6d`
     the unit of reuse is the family, so H and I keep one ready record and one
     check for each family, not for each entry path. Effort: Medium.
@@ -503,7 +561,15 @@
     a publication that changes one member of a family copies its unchanged
     members, and that item holds the fix. Its option C changes
     `RecentDetails::publish`, and option I here adds a record form to the
-    same function. The later change adapts to the earlier one.
+    same function. The later change adapts to the earlier one. The copy of
+    unchanged members at `crates/mokly-server/src/detail_encoding.rs:42-46`
+    and the stamp in `crates/mokly-server/src/detail_publication.rs` share
+    one cause: a per-member `EntryDetail` that repeats family data. The Rust
+    readers no longer have that cause: they return one `DetailFileRead` for
+    each file, at `crates/mokly-model/src/detail_read.rs`, which Serve does
+    not use. Option D of that item would carry one family value into the
+    Serve snapshot. If that value lands first, the ready record of I keeps
+    that family value, not a list of member details.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md):
     the same code, the reuse branch of `RecentDetails::publish` at
     `crates/mokly-server/src/detail_publication.rs:63-72` and the family
@@ -512,17 +578,6 @@
     they reuse also skips the encoder that gives the `detail-size` warning.
     Under option C of that item, Serve reports the warning from the installed
     files, so I then needs no change for it.
-  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
-    the same cause and the same code. That item names the copy of unchanged
-    family members at `crates/mokly-server/src/detail_encoding.rs:42-46` and
-    the stamp in `crates/mokly-server/src/detail_publication.rs`, and their
-    cause: a per-member `EntryDetail` that repeats family data. Its shared
-    wider fix is one family value in `mokly-model` that also serves the Serve
-    snapshot. On 2026-12-05 the user chose its option C, a family value for
-    the Rust readers only, which Milestone 8 of
-    `plans/smaller-catalogue-json.md` builds. If a family value also reaches
-    the Serve snapshot first, the ready record of I keeps that family value,
-    not a list of member details.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same code. Its option D changes the index encode at
     `crates/mokly-server/src/changes.rs:212-215`, inside `changes::project`.
@@ -533,21 +588,28 @@
     its option B removes the base usage reads of the workspace projection,
     which Serve's Changes publications also run. Neither item waits for the
     other.
-- **Recommendation:** I, only if an allocator change removes the retained
-  core RSS that the item
-  [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
-  describes. I is H with no typed copy in a ready record. H is the only
-  measured cut of the first edit on the critical path, and I removes its
-  typed copies. Without the allocator change, the memory of H stays near the
-  2% limit. If no allocator change removes that RSS, I stays out, and A, run
-  again for family files, chooses the next option, because the figures of
-  this item count one detail for each entry. Until 2026-12-01 this line named
-  "H with I" for the same choice.
-  Until 2026-11-22 the recommendation was A, on the first edit after a warm
-  start, and then H if the split shows that the detail builds are its largest
-  part. Before that it was A on every warm edit, and until 2026-11-21 it was
-  A, then B if the measurement showed a cost.
-- **Action:** fix after merge, apply I, because the performance orchestrator
-  chose on 2026-11-22 that H comes back as its own small pull request only
-  after an allocator change removes its retained RSS. Without that change,
-  apply A for family files first.
+  - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md):
+    the same code and the same cause. Its **Location** names the readiness
+    check of `projection_usage::workspaces` at
+    `crates/mokly-model/src/projection_usage.rs:103-114`, which leaves the
+    workspace of the first rebuild unset here, and the Serve caller at
+    `crates/mokly-server/src/changes_detail.rs:101-110`. Its option B
+    changes when a file gets a workspace, so it changes which family records
+    equal their members here. The change that lands second adapts. Neither
+    item waits for the other.
+  - [render-store-idle-work-owners.md](./render-store-idle-work-owners.md):
+    the same rule. It defines the idle rule of Serve and the writer activity
+    lease of each Serve job. Options H and I here add an idle job, which must
+    follow that rule and hold that lease. Neither item waits for the other.
+  - [head-graph-preparation-cost.md](./head-graph-preparation-cost.md): the
+    same code. Its option C and option G here both add sub-stages to the
+    allow list in `crates/mokly-cli/src/serve_trace_stages.rs`. One change
+    can carry both. Neither item waits for the other.
+- **Recommendation:** A. The figures of this item count one detail for each
+  entry, and I waits for an allocator change that
+  [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) has not
+  found, so a split of the first edit for family files must choose the next
+  option. I best cuts the first edit, if that allocator change comes.
+- **Action:** fix after merge, apply A, because the performance orchestrator
+  chose on 2026-11-22 that H comes back only after an allocator change removes
+  its retained RSS, and on 2026-12-08 that change has not come.

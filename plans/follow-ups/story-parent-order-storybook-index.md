@@ -275,6 +275,10 @@
   - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
     a weak link. Both change the selection of the included stories in
     `readStories`, at `story-reader.ts:89-114`.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** F, changed from D by the second check of the review. D
   gives the file index, but Storybook sorts the index with `storySort` before
   its sidebar and its docs page read it. F gives the first story of the

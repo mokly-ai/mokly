@@ -25,5 +25,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code, the frame hook in `frame_mount_hook.ts`. Its option B ends the hold of refreshes at the frame's `load` or `error`, at its unmount, or at a new `documentKey`.
+  - [flaky-marker-event-list-before-frame-ready.md](./flaky-marker-event-list-before-frame-ready.md): the same code. Its fix waits for the `ready` state that `finishMountedUsage` sets, before the test sets its marker. A fix here keeps `error`, so that wait must also end on `error` and fail there.
 - **Recommendation:** A. It fixes the race in one place with a direct test.
 - **Action:** fix after merge, apply A, because the defect exists on `origin/main` and is outside the change that found it.

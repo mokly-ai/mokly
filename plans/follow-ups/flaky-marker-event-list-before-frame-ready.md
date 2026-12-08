@@ -1,0 +1,49 @@
+# Compact marker test sees an extra unavailable event
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, at commit `0c72e3f4a`.
+- **Location:** `tests/browser/viewer_markers_position.spec.ts:41-64`, the test and its exact event list. `tests/browser/viewer_marker_test_helpers.ts:66-102`, `openMarkerViewer` and `setViewerMarkers`. `packages/viewer/src/shell/frame_markers.ts:95-158`, `ShellFrameMarkers.evaluate`. `packages/viewer/src/shell/marker_geometry.ts:71-84`, `markerStatus`. `docs/protocol/mokly-viewer-markers.md:52-61`, the marker states.
+- **Reason:** The change that saw the failure changed neither this test, its helpers, nor the marker code, and one fix in its own branch reaches every open branch.
+
+- **Source:** Implementation.
+- **Category:** Test.
+- **Terms:**
+  - **Viewer harness:** the browser test host `window.viewerHarness`, built in `packages/viewer/tests/browser_entry.tsx` and typed in `tests/browser/viewer_harness.ts`. It mounts `MoklyViewer` and records each host callback in `events`.
+  - **Marker:** a host-supplied overlay that the viewer places over one instance of a frame, and whose state it reports through `onMarkerChange` as the `markers` event.
+  - **postMessage adapter:** the frame adapter of a cross-origin frame. The `cross = true` run of a marker spec uses it, and the `cross = false` run uses the same-origin adapter.
+  - **Frame state attribute:** `data-mokly-frame-state` on each canvas `<iframe>`. Its value is the frame status `ShellFrameStatus` of `packages/viewer/src/shell/frame_session_usage.ts:17-18`: `loading`, `ready`, `error`, `outdated`, or `unavailable`.
+  - **Compact layout:** the viewer layout below the layout breakpoint, which the specs reach with `NARROW_WINDOW`, 860 by 800 pixels.
+- **Background:**
+  - The test "postMessage below the layout breakpoint, marker tracks the canvas's pan, a picked frame and a resize without remounting" is the `cross = true` run of the test at `tests/browser/viewer_markers_position.spec.ts:41`.
+  - It opens the viewer with `openMarkerViewer`, sets one marker on the mobile frame's Action instance with `setViewerMarkers`, and waits until the marker is `visible`.
+  - Then, at lines 52-64, it asserts the exact list of `markers` events: `[]` for the first empty marker list, then `[{ id: "primary", status: "visible" }]`.
+  - `openMarkerViewer`, at `viewer_marker_test_helpers.ts:66-91`, waits only until the viewer's ref exists. It does not wait for a frame to mount.
+  - `ShellFrameMarkers.evaluate` reports `unavailable` when the canvas shows a non-Current comparison, no mounted frame session matches the marker, the usage is not valid, the key is not present, or the measurement ended with no boundary. `markerStatus` at `marker_geometry.ts:71-84` gives that result. Its internal `pending` result emits no event. This test shows only Current, so the comparison case does not apply.
+  - `docs/protocol/mokly-viewer-markers.md:59-61` makes `unavailable` the documented state while "the frame or usage is pending". So the viewer follows its contract when it reports `unavailable` before `visible`.
+  - The viewer harness exposes no readiness signal. The frame state attribute is the existing signal. The viewer sets it to `ready` after `finishMountedUsage` in `packages/viewer/src/shell/frame_session_usage.ts:107-136` has applied every usage revision to the mounted frame. `tests/browser/stage_centring.spec.ts:54` already waits for it. A frame that fails gets `error`, or `outdated` when an earlier Mokly built its page, and never gets `ready`.
+  - The pull request that saw the failure changed another test of the same spec, the flow-step test that starts at `tests/browser/viewer_markers_position.spec.ts:187`, at lines 189-227. Playwright gives each test its own page, so that test cannot add an event to this test.
+  - That pull request also changed the viewer's detail reader: `packages/viewer/src/catalogue/detail_reader.ts`, `detail_keys.ts`, `detail_members.ts`, and `packages/viewer/src/components/keys.ts`. That code decodes the usage that a frame applies before it becomes `ready`. A slower decode cannot add the event alone, but it can make a late frame more likely. So it is a candidate contributor. The same-origin run uses the same reader and passed.
+- **Problem:**
+  - CI run 48095467343, attempt 1, job "Browser (Node 22.15.0, shard 2/9)", on 2026-12-08, failed the test at `tests/browser/viewer_markers_position.spec.ts:58:7`.
+  - The failure text was `expect(received).toEqual(expected) // deep equality`, with "- Expected - 0" and "+ Received + 9". The received list held one more event, `{ id: "primary", status: "unavailable" }`, before the expected `{ id: "primary", status: "visible" }`.
+  - The same-origin run of the same test passed in that job. Attempt 2 reran the failed jobs, and the browser shard passed, with this test included.
+  - Suspected source: async ordering in the test. The test sets the marker before the mobile frame is mounted and ready with valid usage. The postMessage adapter adds messages to the mount and to each usage update, so its frame can become ready later. Nobody reproduced the extra event yet.
+- **Impact if no action:** The Browser suite of the required CI fails now and then on a change that does not touch the markers, and each failure costs a rerun of its shard.
+- **Root question:** How does the test set its marker only after the frame that the marker names is ready, so that the exact event list holds on every run?
+- **Options:**
+  - **A.** In this test only, wait until the shown mobile frame has `data-mokly-frame-state="ready"` before `setViewerMarkers`. The wait ends with a failure when the frame gets `error` or `outdated`. Put the wait in a helper in `viewer_marker_test_helpers.ts`. It keeps every assertion. Other marker tests can still set a marker before their frame is ready. Effort: Small.
+  - **B.** Make `openMarkerViewer` wait by default until each shown canvas frame has `data-mokly-frame-state="ready"`, with a parameter that skips the wait. Every marker test then starts from a ready frame. The wait ends with a failure when a frame gets `error` or `outdated`. The nine callers of `openMarkerViewer` are `tests/browser/viewer_markers_canvas.spec.ts:55` and `:120`, `tests/browser/viewer_markers_position.spec.ts:45`, `:162`, and `:191`, `tests/browser/canvas_overlay_stacking.spec.ts:171`, and `tests/browser/viewer_markers_states.spec.ts:37`, `:146`, and `:212`. The first five run once for each adapter, so the nine calls run in 14 tests. The fixer runs each of the 14 tests 10 times, 140 runs in total. The two tests at `tests/browser/viewer_markers_states.spec.ts:146` and `:212` replace the frame adapter after the open, so the fixer checks that their frames still mount through the replaced adapter. Effort: Medium.
+  - **C.** Change the viewer so that a marker stays in the internal `pending` result while a matching frame of the current selection still mounts or waits for usage. A host then sees no `unavailable` before `visible`. It changes the contract at `docs/protocol/mokly-viewer-markers.md:59-61`, so it needs a user decision. Effort: Medium.
+- **Left out:**
+  - Assert only the last `markers` event. It loosens an assertion, which needs the user's approval, and it hides an extra event that a real defect can cause.
+  - Add a retry, a sleep, or a longer time limit. The flaky-test rule of the `testing` skill forbids each one, because each hides the race.
+- **Wider fix:** B. A default wait in the shared opener removes the race for each marker test, also for a later test that asserts an exact event list.
+- **Previous examples:**
+  - This test: none found. A search read the attempt-1 failed logs of 67 runs: the 49 other failed CI runs from 2026-12-04 to 2026-12-08, and the 18 runs of that range whose second attempt cleared a failure. The command `gh run list --workflow CI --status failure --created 2026-12-04..2026-12-08 --limit 500` lists the failed runs. The test failed in none of them.
+  - The class: commit `894f5f4dd` (#507, 2026-11-25) fixed a viewer harness test in `tests/browser/viewer_readiness.spec.ts`. That test received one late `hover` event from frame timing before its final assertion. The fix moved the pointer out of every canvas frame first, and kept every assertion.
+- **Related:**
+  - [frame-ready-overwrites-error.md](./frame-ready-overwrites-error.md): the same code. A and B here wait for the `ready` state that `finishMountedUsage` sets. That item fixes a race in which `ready` hides an earlier `error`. With that fix a failed frame keeps `error`, so the wait here must also end on `error` and `outdated`, and fail there.
+  - [host-content-cleanup-errors.md](./host-content-cleanup-errors.md): a weak link. Both items cite `docs/protocol/mokly-viewer-markers.md`, but that item cites its section Errors And Lifecycle, not the marker states. Option C here changes the marker states only.
+- **Recommendation:** B. It is the structural wider fix, and it changes only the test helper. A is the direct fix, for a branch that must fix this one test first.
+- **Action:** fix after merge, apply B, because the test is outside the change that saw it fail. The fixing branch first reproduces the extra event, for example with a delayed mount or a delayed usage update of the mobile frame, and records the pass counts before and after the fix under `.context/`. When no delay reproduces the event, the source stays unknown, and the item goes back to the user.

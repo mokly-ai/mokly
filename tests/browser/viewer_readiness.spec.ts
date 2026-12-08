@@ -6,6 +6,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
 import type {} from "./viewer_harness.js";
+import { screenInstance } from "./viewer_marker_test_helpers.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
@@ -44,23 +45,14 @@ for (const cross of [false, true]) {
       await page.waitForFunction(() =>
         Boolean(window.viewerHarness.get("one").ref.current),
       );
-      await page.evaluate(async () => {
-        const host = window.viewerHarness.get("one");
-        const family = host.details["home"]!;
-        const usage = family.entries[0]!.views.find(
-          (view) => view.viewport === "mobile",
-        )!.usage;
-        if (usage.status !== "ready") throw new Error("Expected ready usage");
-        await host.ref.current.highlightInstance({
-          screenPath: "home",
-          viewport: "mobile",
-          colorScheme: "light",
-          key: usage.instances
-            .map((position) => family.records.instances[position]!)
-            .find((instance) => instance.id === "action")!.key,
-        });
-        host.events.length = 0;
-      });
+      await page.evaluate(
+        async (instance) => {
+          const host = window.viewerHarness.get("one");
+          await host.ref.current.highlightInstance(instance);
+          host.events.length = 0;
+        },
+        screenInstance(fixture, "mobile", "action"),
+      );
       const sibling = page.frameLocator(canvasFrame("desktop"));
       await sibling
         .getByRole("button", { name: "Visible", exact: true })

@@ -1,16 +1,31 @@
-/** Read the wire detail and expand its record table for shell consumers. */
+/** Read the wire detail and decode its record table for shell consumers. */
 
 import type {
-  DetailFileView,
+  CatalogueUsage,
+  ComponentInputOwner,
+  ComponentInstanceRecord,
+  ComponentRangeRecord,
+  ComponentSlotRecord,
+  DetailFileUsage,
+  DetailInputOwner,
+  DetailInstanceRecord,
   DetailRecords,
-  DetailView,
   EntryDetail,
   EntryDetailV5,
   EntryDetailVersion,
 } from "@mokly/model";
 
 import { record } from "../components/data.js";
+import { propsKey } from "../components/keys.js";
 
+import {
+  computeKeys,
+  inputOwner,
+  type InstanceNode,
+  type KeyNode,
+  type SlotNode,
+} from "./detail_keys.js";
+import { decodeMembers } from "./detail_members.js";
 import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
@@ -34,104 +49,20 @@ function checkEntryDetail(value: unknown): EntryDetailV5 {
   return value as EntryDetailV5;
 }
 
-/** Expand the members in file order, with each view's records in its own order. */
+/**
+ * Decode the members in file order, each view with its own usage. The views
+ * that hold one decoded record share it: one slot and one range record for
+ * each table record, and one instance record for each table record and order.
+ * Each instance shares the props of its table record.
+ */
 export function decodeEntryDetail(value: EntryDetailV5): EntryDetail[] {
   const file = checkEntryDetail(value);
-  const { schemaVersion, identity, detailId, kind, records } = file;
-  const { propSchema, controls, controlOrder, usedBy, affected } = file;
-  const schema = {
-    ...(propSchema === undefined ? {} : { propSchema }),
-    ...(controls === undefined ? {} : { controls }),
-    ...(controlOrder === undefined ? {} : { controlOrder }),
-  };
-  const lists = {
-    ...(usedBy === undefined ? {} : { usedBy }),
-    ...(affected === undefined ? {} : { affected }),
-  };
-  return file.entries.map((member, at) => {
-    const {
-      path,
-      details,
-      reasons,
-      before,
-      views,
-      props,
-      documentKey,
-      documentKeys,
-      resourceEvidence,
-      workspace,
-    } = member;
-    const ownsHead = kind === "screen" || (kind === "component" && at === 0);
-    return {
-      schemaVersion,
-      identity,
-      detailId,
-      ...("revision" in file ? { revision: file.revision } : {}),
-      entry: {
-        kind,
-        path,
-        ...("snapshotId" in file ? { snapshotId: file.snapshotId } : {}),
-      },
-      details,
-      ...(reasons === undefined ? {} : { reasons }),
-      ...(before === undefined ? {} : { before }),
-      views: views.map((view) => decodeView(view, records)),
-      ...(props === undefined ? {} : { props }),
-      ...(ownsHead ? schema : {}),
-      ...(documentKey === undefined ? {} : { documentKey }),
-      ...(documentKeys === undefined ? {} : { documentKeys }),
-      ...(resourceEvidence === undefined ? {} : { resourceEvidence }),
-      ...(workspace === undefined
-        ? {}
-        : {
-            workspace: {
-              comparisonEligible: workspace.comparisonEligible,
-              relatedComponents: workspace.relatedComponents,
-              inputChanges: workspace.inputChanges,
-              ...(ownsHead ? lists : {}),
-            },
-          }),
-    };
-  });
+  const table = recordTable(file.records);
+  return decodeMembers(file, (usage) => viewUsage(table, usage));
 }
 
-function decodeView(view: DetailFileView, records: DetailRecords): DetailView {
-  const {
-    viewport,
-    colorScheme,
-    documentKey,
-    usage,
-    state,
-    ignoredIds,
-    resourceEvidence,
-    sameDocument,
-  } = view;
-  return {
-    viewport,
-    colorScheme,
-    documentKey,
-    usage:
-      usage.status === "ready"
-        ? {
-            status: "ready",
-            instances: lookup(records.instances, usage.instances),
-            slots: lookup(records.slots, usage.slots),
-            ranges: lookup(records.ranges, usage.ranges),
-          }
-        : { status: usage.status },
-    ...(state === undefined ? {} : { state }),
-    ...(ignoredIds === undefined ? {} : { ignoredIds }),
-    ...(resourceEvidence === undefined ? {} : { resourceEvidence }),
-    ...(sameDocument === undefined ? {} : { sameDocument }),
-  };
-}
-
-/** A table position that the file cannot decode. */
+/** A table position that the file cannot decode, or a cycle of positions. */
 export class DetailPositionError extends Error {}
-
-function lookup<T>(table: readonly T[], positions: readonly number[]): T[] {
-  return positions.map((position) => recordAt(table, position));
-}
 
 function recordAt<T>(table: readonly T[], position: unknown): T {
   const index = typeof position === "string" ? Number(position) : position;
@@ -152,4 +83,155 @@ function recordAt<T>(table: readonly T[], position: unknown): T {
   throw new DetailPositionError(
     `Missing detail record at position ${reference}`,
   );
+}
+
+/**
+ * The owner instance that an instance or slot record names, or `undefined`
+ * when the entry owns the record. Only the instance table holds owners.
+ */
+function ownerAt(
+  instances: readonly InstanceNode[],
+  owner: DetailInputOwner,
+): InstanceNode | undefined {
+  return owner.kind === "instance"
+    ? recordAt(instances, owner.instance)
+    : undefined;
+}
+
+/** One instance record of the table, with the fields computed once for it. */
+interface TableInstance {
+  readonly record: DetailInstanceRecord;
+  readonly key: string;
+  readonly owner: ComponentInputOwner;
+  readonly slotKey: string | undefined;
+  readonly propsKey: string;
+  /** The owner key and slot key, the scope in which a view counts orders. */
+  readonly scope: string;
+  /** The decoded record for each order that a view gives this record. */
+  readonly orders: Map<number, ComponentInstanceRecord>;
+}
+
+/** Each table record decoded once, by position. */
+interface RecordTable {
+  readonly instances: readonly TableInstance[];
+  readonly slots: readonly ComponentSlotRecord[];
+  readonly ranges: readonly ComponentRangeRecord[];
+}
+
+function recordTable(records: DetailRecords): RecordTable {
+  const { instances, slots } = keyNodes(records);
+  const keyAt = (table: readonly KeyNode[], position: unknown) =>
+    recordAt(table, position).key;
+  return {
+    instances: instances.map(({ record, key, owner, slot }) => ({
+      record,
+      key,
+      owner: inputOwner(owner),
+      slotKey: slot?.key,
+      propsKey: propsKey(record.props),
+      scope: `${owner?.key ?? ""}/${slot?.key ?? ""}`,
+      orders: new Map(),
+    })),
+    slots: slots.map(({ record, key, instance, owner, sourceSlot }) => ({
+      key,
+      instanceKey: instance.key,
+      name: record.name,
+      owner: inputOwner(owner),
+      ...(sourceSlot === undefined ? {} : { sourceSlotKey: sourceSlot.key }),
+    })),
+    ranges: records.ranges.map(({ id, target, parentId }) => ({
+      id,
+      target:
+        target.kind === "instance"
+          ? { kind: "instance", instanceKey: keyAt(instances, target.instance) }
+          : target.kind === "slot"
+            ? { kind: "slot", slotKey: keyAt(slots, target.slot) }
+            : { kind: "root" },
+      ...(parentId === undefined ? {} : { parentId }),
+    })),
+  };
+}
+
+/** A ready view's records, its instances in key order with their view's order. */
+function viewUsage(table: RecordTable, usage: DetailFileUsage): CatalogueUsage {
+  if (usage.status !== "ready") return { status: usage.status };
+  const counts = new Map<string, number>();
+  const instances = usage.instances.map((position) => {
+    const instance = recordAt(table.instances, position);
+    const order = counts.get(instance.scope) ?? 0;
+    counts.set(instance.scope, order + 1);
+    return orderedInstance(instance, order);
+  });
+  return {
+    status: "ready",
+    instances: instances.sort((left, right) =>
+      left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
+    ),
+    slots: usage.slots.map((position) => recordAt(table.slots, position)),
+    ranges: usage.ranges.map((position) => recordAt(table.ranges, position)),
+  };
+}
+
+function orderedInstance(
+  instance: TableInstance,
+  order: number,
+): ComponentInstanceRecord {
+  const found = instance.orders.get(order);
+  if (found !== undefined) return found;
+  const { record } = instance;
+  const decoded = {
+    key: instance.key,
+    id: record.id,
+    componentId: record.componentId,
+    owner: instance.owner,
+    ...(instance.slotKey === undefined ? {} : { slotKey: instance.slotKey }),
+    order,
+    props: record.props,
+    propsKey: instance.propsKey,
+  };
+  instance.orders.set(order, decoded);
+  return decoded;
+}
+
+/**
+ * Resolve each position of the instance and slot records, then compute every
+ * key. The walk follows each of these positions, so it stops on a cycle
+ * through any of them.
+ */
+function keyNodes(records: DetailRecords) {
+  const instances = records.instances.map((record, position): InstanceNode => ({
+    table: "instance",
+    position,
+    record,
+    mark: "new",
+    key: "",
+  }));
+  const slots = records.slots.map((record, position): SlotNode => ({
+    table: "slot",
+    position,
+    record,
+    instance: recordAt(instances, record.instance),
+    mark: "new",
+    key: "",
+  }));
+  for (const node of instances) {
+    const { owner, slot } = node.record;
+    const ownerNode = ownerAt(instances, owner);
+    if (ownerNode !== undefined) node.owner = ownerNode;
+    if (slot !== undefined) node.slot = recordAt(slots, slot);
+  }
+  for (const node of slots) {
+    const { owner, sourceSlot } = node.record;
+    const ownerNode = ownerAt(instances, owner);
+    if (ownerNode !== undefined) node.owner = ownerNode;
+    if (sourceSlot !== undefined) node.sourceSlot = recordAt(slots, sourceSlot);
+  }
+  const cycle = computeKeys([...instances, ...slots]);
+  if (cycle !== undefined) {
+    const names = cycle.map(({ table, position }) => `${table} ${position}`);
+    throw new DetailPositionError(
+      `Detail records name each other in a cycle: ${names.join(", ")}`,
+    );
+  }
+  return { instances, slots };
 }

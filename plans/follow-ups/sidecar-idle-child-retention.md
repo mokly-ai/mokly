@@ -37,3 +37,4 @@
   - [sidecar-loaded-state-selection.md](./sidecar-loaded-state-selection.md) addresses the useful state that cross-root replacement destroys. Design both policies together.
   - [eager-base-postcss-edit-peak-variance.md](./eager-base-postcss-edit-peak-variance.md): occasional higher edit peaks at the same sampled process set. That task must establish attribution before it assumes idle-child retention.
   - [view-pass-end-peak-memory.md](./view-pass-end-peak-memory.md): the same cause. The sidecars of the view pass live through the whole pass with their children, and that item asks how a build keeps its peak memory at the end of the pass at or below that of `main`.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.

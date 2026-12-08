@@ -18,7 +18,7 @@
   `packages/viewer/src/shell/data_loading.ts:35-50` and `:57-73`,
   `packages/viewer/src/shell/data_requests.ts:114-115`,
   `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99`, and
-  `:104-117`, `docs/protocol/mokly-shell-fences.md:17-26`, and
+  `:104-117`, `docs/protocol/mokly-shell-fences.md:15-24`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C of
   static-pane-deployment-mix.md as its own change, which needs its own plan
@@ -54,7 +54,7 @@
     URL.
   - A static catalogue requests the deployment file with the detail requests
     of an in-shell navigation, and before it opens a comparison or a removed
-    entry, under `docs/protocol/mokly-shell-fences.md:17-26`. An embedded
+    entry, under `docs/protocol/mokly-shell-fences.md:15-24`. An embedded
     viewer checks only when it fetched the index from a URL.
   - The navigation check runs beside the detail loads, not before them.
     `startDeploymentCheck`, at
@@ -69,7 +69,7 @@
     in-shell visit to a screen whose family file arrived with another entry.
     `routeDetailDelivery` keeps the stage loading until that check answers,
     at `packages/viewer/src/shell/data_requests.ts:114-115`.
-    `docs/protocol/mokly-shell-fences.md:21-23` states that rule.
+    `docs/protocol/mokly-shell-fences.md:19-21` states that rule.
   - Three loads run with no check at all: the first load, a later navigation
     whose details the shell already holds, at `data_detail_loader.ts:84-99`,
     and a frame load after the check answered.
@@ -150,7 +150,7 @@
     - On a change, the shell performs a full page load, and an embedded
       viewer emits one `onError`.
     - It adds one deployment read to the first load and to each navigation.
-      `docs/protocol/mokly-shell-fences.md:17` says that the first load
+      `docs/protocol/mokly-shell-fences.md:15` says that the first load
       reads no deployment file, so that rule and the list of requests
       change.
     - A mixed frame stays visible until the check answers. A resource that a
@@ -207,7 +207,7 @@
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
     adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:63-68`: the standalone shell sends
+    `docs/protocol/mokly-shell-fences.md:61-66`: the standalone shell sends
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.
@@ -234,9 +234,12 @@
     first. Neither item waits for the other.
   - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
     the same rule. Option A here adds a deployment check after the stage
-    frames load, which changes the deployment-file triggers. That item gives
-    the triggers one home. If it lands first, A edits one page. Neither item
-    waits for the other.
+    frames load, a new deployment-file trigger, which six pages state today.
+    C here changes `docs/protocol/mokly-export-delivery.md`, one of those
+    pages. That item gives the triggers one home. If it lands first, A edits
+    one page. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
+  - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md),
     [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md),
     [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md),

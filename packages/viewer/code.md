@@ -80,9 +80,9 @@ The [package README](./README.md) describes the public entry points and usage.
   the standalone root: a document of the supported version that the shell
   cannot render, an entry detail included, becomes the root's failure state
   with Try again, and a value that host code throws passes on to the host;
-  `hostErrors` records those values for one viewer. A detail file whose view
-  names a record position outside its table fails only its route and does
-  not reach the boundary
+  `hostErrors` records those values for one viewer. A detail file that
+  `decodeEntryDetail` refuses with `DetailPositionError` fails only its route
+  and does not reach the boundary
 - [`src/shell/comparison_canvas.tsx`](./src/shell/comparison_canvas.tsx) and
   [`src/shell/comparison_viewport.tsx`](./src/shell/comparison_viewport.tsx) —
   the containers of the compare on the canvas's frames, which own each
@@ -95,8 +95,8 @@ The [package README](./README.md) describes the public entry points and usage.
   embedded font families
 - [`src/catalogue`](./src/catalogue) — the version gates for the catalogue
   index, entry detail, and live descriptor. The public readers return typed
-  copies. `decodeEntryDetail` returns the decoded entries of a detail file
-  without a copy. The index and detail transports adopt the JSON they fetch
+  copies. `decodeEntryDetail` returns the decoded entries of a detail file,
+  whose views share each decoded record. The index and detail transports adopt the JSON they fetch
   directly. This directory also holds the optional deployment reader, detail
   fences, `held_details.ts`, which holds each accepted detail file with its
   decoded entries, and public catalogue types.
@@ -160,8 +160,15 @@ The [package README](./README.md) describes the public entry points and usage.
   entry detail reader `readEntryDetail`, whose typed copy keeps the `reasons`
   of each entry in the review v8 order of the core's
   [`review_order.rs`](../../crates/mokly-model/src/review_order.rs), and
-  `decodeEntryDetail`, which returns the entries of a file without a copy and
-  throws `DetailPositionError` for a record position outside the file's table
+  `decodeEntryDetail`, which builds each decoded record once for the views
+  that share it and throws `DetailPositionError` for a position outside the
+  file's table, in a view or in a record, or for a cycle of positions
+- [`src/catalogue/detail_keys.ts`](./src/catalogue/detail_keys.ts) — computes
+  the instance and slot keys of a record table with its own stack, and finds a
+  cycle of the positions in its instance and slot records
+- [`src/catalogue/detail_members.ts`](./src/catalogue/detail_members.ts) —
+  gives each member of a detail file its decoded entry, with the head fields
+  that it owns
 - [`src/shell/public_reasons.ts`](./src/shell/public_reasons.ts) — the
   detail reasons that the comparison details show, for a record that
   Changes lists

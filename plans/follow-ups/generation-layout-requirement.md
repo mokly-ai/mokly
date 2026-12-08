@@ -6,7 +6,7 @@
   branch `calummoore/comparison-copies-by-reference-nvrk`: option C of the
   check of finding 53, the blocked wider fix of that finding. The branch
   fixed the finding itself with its option A.
-- **Location:** `docs/protocol/mokly-format-versions.md:95-117` (Comparison
+- **Location:** `docs/protocol/mokly-format-versions.md:97-119` (Comparison
   Generation Layout), `docs/protocol/mokly-viewer-namespace.md:86-91`
   (Version Gates), and `docs/guides/start/upgrade.md:322-331`.
 - **Reason:** The fix adds a requirement for each later layout change, and no
@@ -30,7 +30,7 @@
     the generation names the before resources that the build skips, and a
     new viewer resolves a link to one of them to the current file.
 - **Background:**
-  - `docs/protocol/mokly-format-versions.md:95-117` gives the layout rule. A
+  - `docs/protocol/mokly-format-versions.md:97-119` gives the layout rule. A
     layout change keeps the numbers of the index, the entry detail, the
     upload envelope, and the ownership marker. A viewer that does not know a
     layout can request a pane document that the layout omits, and it then
@@ -134,6 +134,11 @@
   `calummoore/comparison-copies-by-reference-nvrk` corrected it on the same
   day.
 - **Related:**
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): the
+    same class. It asks how a released reader learns that a catalogue follows
+    newer usage rules, under the rules of
+    `docs/protocol/mokly-format-versions.md`, where B here states the layout
+    rule. Neither item waits for the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
     list waits for this decision. Under B, the decision on the skip list
     must accept wrong before panes in earlier viewers, or choose another

@@ -277,6 +277,11 @@
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class. Its option C lists the code pointers that a change moves
     at that change. Neither item waits for the other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md):
+    an item of its lists. The Background here names it and
+    `related-docs-viewer-compatibility.md` as a pair. Since 2026-12-08 the
+    two items link each other as the same format change. Neither item waits
+    for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

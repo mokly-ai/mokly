@@ -93,10 +93,10 @@
     a live generation. A static build has no `live` field.
   - The side identity, at `crates/mokly-render/src/side.rs:124-136`,
     is `head` for the head and the base commit for a base. Neither depends
-    on the folder. `docs/protocol/mokly-sidecar.md:97-98` says that the
+    on the folder. `docs/protocol/mokly-sidecar.md:99-100` says that the
     whole-bundle key contains the generation id, so it differs on each side.
     Render input keys hold no side marker. The decision at
-    `docs/protocol/mokly-build-pass.md:65-68` is that render sharing in a
+    `docs/protocol/mokly-build-pass.md:94-97` is that render sharing in a
     build with Changes goes one way, from the head to the base, and it
     rejects a side marker in every key. Serve shares equal keys in both
     directions.
@@ -137,13 +137,13 @@
     Remove the status line of `docs/protocol/mokly-shell-delivery.md:3`,
     whose only link names this item. The clause about
     `plans/follow-ups/receiver-read-model-validation.md` stands in the
-    status line of `docs/protocol/mokly-entry-details.md` since the index 11
-    change, and it stays there.
+    status line of `docs/protocol/mokly-entry-details.md` since commit
+    `c3e1026b3` of 2026-12-01, and it stays there.
     Effort: Medium. Keep the link-only read rule and the three conditions
     from the finding check:
     - Leave out the loaded `stories` entries of a link-only read of
       `main.*`, so that adding `url` to a root moves no key. Since
-      2026-11-30 those entries travel with `describe` and stay out of
+      #664, `e7631becf` of 2026-12-03, those entries travel with `describe` and stay out of
       the bundle request.
       - `main.*` is the main configuration file of a Storybook folder.
       - `url` is the root setting that gives the address of the project's
@@ -162,7 +162,7 @@
       base commit, from `crates/mokly-render/src/side.rs:124-136`. Without it,
       equal content can match across sides. That is a behaviour change that
       needs the user.
-    - Rewrite `docs/protocol/mokly-sidecar.md:97-98`. It says that the
+    - Rewrite `docs/protocol/mokly-sidecar.md:99-100`. It says that the
       whole-bundle key contains the generation id and so differs on each
       side.
   - **B.** Make the sidecar's compilation identity folder-independent, with
@@ -241,6 +241,13 @@
     head read never takes a base render under an equal key. Option A here
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    a former shared status line. Until commit `c3e1026b3` of 2026-12-01, the
+    status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    Now that line links only this item, and the status line of
+    `docs/protocol/mokly-entry-details.md` links only that item. So option A
+    here and step 9 there edit different lines. Neither item waits for the
+    other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

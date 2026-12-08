@@ -127,13 +127,12 @@ fn writes_every_detail_in_path_order_with_its_own_id_when_the_workers_finish_out
     expected.push(INDEX.to_owned());
     assert_eq!(order, expected);
     for (file, path) in writes.files.iter().zip(PATHS) {
-        let mut decoded = readers::detail(std::str::from_utf8(&file.bytes).unwrap()).unwrap();
-        let detail = decoded.remove(0);
+        let detail = readers::detail(std::str::from_utf8(&file.bytes).unwrap()).unwrap();
         let wire: serde_json::Value = serde_json::from_slice(&file.bytes).unwrap();
-        assert_eq!(detail.entry.path, path);
-        assert_eq!(detail.detail_id, canonical::detail_id(&wire).unwrap());
+        assert_eq!(detail.entries().next().unwrap().path(), path);
+        assert_eq!(detail.detail_id(), canonical::detail_id(&wire).unwrap());
         let record = index.pages.iter().find(|page| page.entry.path == path);
-        assert_eq!(record.unwrap().detail_id, detail.detail_id, "{path}");
+        assert_eq!(record.unwrap().detail_id, detail.detail_id(), "{path}");
     }
 }
 

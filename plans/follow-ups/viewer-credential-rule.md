@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision.
-- **Location:** `packages/viewer/README.md:206-207`, `packages/viewer/src/previews/README.md:28`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:63-68`, `docs/protocol/mokly-comparison-panes.md:30-34`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:159-164`.
+- **Location:** `packages/viewer/README.md:206-207`, `packages/viewer/src/previews/README.md:28`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:61-66`, `docs/protocol/mokly-comparison-panes.md:30-34`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:160-165`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -18,7 +18,7 @@
     comparison that Serve prepares on request.
 - **Background:**
   - On 2026-11-12 the user chose the credential rule, as decision 1A of PR
-    #289 (`b1c6d6be4`). `docs/protocol/mokly-shell-fences.md:63-68` records
+    #289 (`b1c6d6be4`). `docs/protocol/mokly-shell-fences.md:61-66` records
     it. The standalone shell sends `credentials: "same-origin"` with every
     read, and an embedded viewer sends `credentials: "omit"`. The decision
     rejected `omit` for the standalone shell, because a private preview proxy
@@ -47,7 +47,7 @@
     cookie, and uses no ambient credential".
   - `packages/viewer/src/previews/README.md:28` says that `renewPreview`
     omits credentials. `renewPreview`, at
-    `packages/viewer/src/previews/request.ts:159-164`, asks for `omit`, but
+    `packages/viewer/src/previews/request.ts:160-165`, asks for `omit`, but
     the comparison environment of the standalone shell sends `same-origin`.
   - The doc comment of `fetchJson`, at
     `packages/viewer/src/catalogue/sources.ts:68`, says "An ordinary
@@ -82,7 +82,7 @@
     request can pick the wrong mode, and the READMEs must follow each site.
     Effort: Small.
   - **B.** Make every viewer request omit credentials, and edit
-    `docs/protocol/mokly-shell-fences.md:63-68` and
+    `docs/protocol/mokly-shell-fences.md:61-66` and
     `docs/protocol/mokly-comparison-panes.md:30-34`. It reverses the user's
     decision of 2026-11-12. A private preview proxy then rejects every read
     of the standalone shell after the page loads. Effort: Medium.
@@ -123,8 +123,9 @@
   - [private-comparison-overlay-blocks-current.md](./private-comparison-overlay-blocks-current.md):
     its Background, at line 22, relies on the standalone `same-origin` rule
     that B here reverses. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
   - [private-comparison-after-read-unchecked.md](./private-comparison-after-read-unchecked.md):
-    the same rule. Its lines 49-55 state that the comparison and
+    the same rule. Its lines 48-55 state that the comparison and
     removed-preview reads of the embedded viewer send no credentials, with
     `omit` in pinned delivery. C here moves that mode out of
     `packages/viewer/src/previews/presentation.ts:174` into the fetch of the

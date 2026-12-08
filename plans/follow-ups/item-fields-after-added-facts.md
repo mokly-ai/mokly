@@ -11,8 +11,8 @@
   round 2 of the review of the branch
   `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request
   #703: the wider fix E of finding 210.
-- **Location:** `skills/plans/references/follow-up-items.md`, the sections
-  "Writing an item" and "Keeping an item current", and
+- **Location:** `skills/plans/references/follow-up-items.md`, the section
+  "Keeping an item current", and
   `skills/documentation/SKILL.md`, the section "Status lines", in the
   `Firna-AI/skills` repository.
 - **Reason:** The fix is a new rule in the shared `plans` skill, the shared
@@ -76,9 +76,10 @@
     exists. No rule says to write the line from the **Problem** of the
     linked item, or to check the line again when a change edits the cases
     of that item.
-  - A widened case of the class: on 2026-12-01 the commit `7d883475f` of the
-    branch `calummoore/mokly-storybook-integration` added or extended the
-    status lines of 14 protocol pages. The next review round and its fix
+  - A widened case of the class: on 2026-12-01 a commit of the branch
+    `calummoore/mokly-storybook-integration`, which merged into `main` as
+    `e7631becf` (#664) on 2026-12-03, added or extended the status lines of
+    14 protocol pages. The next review round and its fix
     round found these lines out of step with their items:
     - The line of `docs/protocol/mokly-storybook-setup.md` left out a
       cleanup that throws partway, which
@@ -129,6 +130,17 @@
     or removed entry, writing fewer before files that no reader opens waits
     for" the item, which stays true when the cases of the item change, as
     option E here asks.
+  - A later case, from round 1 of the review of pull request #768, branch
+    `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08. A
+    commit of that branch made the viewer decoder throw
+    `DetailPositionError` for a cycle of record positions too. It added that
+    fact to `plans/follow-ups/detail-position-error-not-exported.md`, but it
+    kept the step of option A that asks the decoder to throw the same class
+    for a cycle. The fresh check of the items before the next commit
+    led to other fixes in that item, but not to a fix of option A. So the item
+    asked for work that the code had already done. The fix round of the same
+    review deleted the step. Option B here holds this case: a writer who adds
+    a fact re-checks every field of the item against it.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -175,15 +187,17 @@
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
   [experiment-records-related-lines.md](./experiment-records-related-lines.md)
-  records missing **Related** lines. On 2026-12-01, the status lines of the
-  commit `7d883475f` drifted from their items, as the **Background** says.
+  records missing **Related** lines. On 2026-12-01, the status lines of a
+  commit of `calummoore/mokly-storybook-integration` drifted from their items, as the **Background** says.
   The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
   added decision contradicted on 2026-12-02, as the **Background** says. On
   2026-12-04 three status lines kept a claim that the narrowed option of
-  their linked item no longer met, as the **Background** says. On
-  2026-12-08 round 3 of the review of #703 and its item check found five of
-  138 **Done when** slots that removed a whole status line that also held
-  the clause of another item: `unread-comparison-snapshots.md`,
+  their linked item no longer met, as the **Background** says. On 2026-12-08
+  `plans/follow-ups/detail-position-error-not-exported.md` kept a step of an
+  option that its added fact showed as built, as the **Background** says.
+  Also on 2026-12-08, round 3 of the review of #703 and its item check found
+  five of 138 **Done when** slots that removed a whole status line that also
+  held the clause of another item: `unread-comparison-snapshots.md`,
   `configured-stylesheet-package-imports.md`,
   `storybook-stories-function-not-read.md`,
   `render-store-resume-state-record.md`, and
@@ -206,14 +220,33 @@
     to the skills repository can carry both.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    a later case of the class. They record 30 missing **Related** links and
+    a later case of the class. They record 30 missing **Related** links, 15 in each, and
     stale fields in 16 items and more, which option B here prevents.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md):
+    a later case of the class. A commit added a built fact to it and kept the
+    option step that the fact made built.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same page. Its option C adds a rule to "Keeping an item current" that re-anchors the code pointers that a change moves. One pull request to the skills repository can carry both.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same page. It changes the prompt of "Checking new items" in
+    `skills/plans/references/follow-up-items.md`. One pull request to the
+    skills repository can change that page for both items. Neither item waits
+    for the other.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class. Its option B adds the rule that a **Done when** names each part of a status line by its link, which the status line rule here also needs. One pull request to the skills repository can carry both.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
+    the same class. It records items with no **Done when** slot for the status
+    lines that link them, and one-way **Related** links. Options B and C here
+    keep the links and the status lines of an item true. Neither item waits for
+    the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md)
+    and
+    [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    weaker links of the same class. They correct by hand stale facts and
+    pointers that later changes left in other items, which option B here
+    prevents in part. Neither side waits for the other.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader
