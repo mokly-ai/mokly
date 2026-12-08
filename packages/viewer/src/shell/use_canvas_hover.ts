@@ -1,0 +1,65 @@
+/**
+ * The hover outline of a canvas for its container to draw, from the reader
+ * of `canvas_hover_reader.ts`: what a click at the pointer would select in
+ * Inspect, or the element under the pointer during a host's element pick, on
+ * one of the canvas's frames, with its name and its box; none where nothing
+ * shows. The container passes the canvas's frames, its selection, the canvas
+ * mode of the shown tab, the layout, and the titles of the components.
+ */
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+
+import {
+  CanvasHoverReader,
+  type CanvasHoverOutline,
+} from "./canvas_hover_reader.js";
+import type { CanvasMode } from "./canvas_modes.js";
+import type { CanvasSelected } from "./canvas_selection.js";
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameSession,
+} from "./frame_registry.js";
+
+export function useCanvasHover({
+  mode,
+  selected,
+  sessions,
+  titles,
+  wide,
+}: {
+  /** The canvas mode of the shown tab, as `workspaceCanvasMode` gives it. */
+  mode: CanvasMode;
+  selected: CanvasSelected | undefined;
+  /** The mounted session of each canvas frame, by the frame's key. */
+  sessions: ReadonlyMap<string, ShellFrameSession>;
+  /** The title of each component, by its path. */
+  titles: ReadonlyMap<string, string>;
+  /** Whether the canvas has the wide layout, from `useCanvasLayout`. */
+  wide: boolean;
+}): CanvasHoverOutline | undefined {
+  const registry = useOptionalShellFrameRegistry();
+  const reader = useMemo(
+    () => registry && new CanvasHoverReader(registry),
+    [registry],
+  );
+  const subscribe = useCallback(
+    (listener: () => void) => reader?.subscribe(listener) ?? (() => {}),
+    [reader],
+  );
+  const snapshot = useCallback(() => reader?.snapshot(), [reader]);
+  const outline = useSyncExternalStore(subscribe, snapshot, () => undefined);
+  useEffect(() => reader?.connect(), [reader]);
+  // Before the paint, so an outline that a new selection changes never
+  // shows for one frame.
+  useLayoutEffect(
+    () => reader?.update({ mode, selected, sessions, titles, wide }),
+    [mode, reader, selected, sessions, titles, wide],
+  );
+  return outline;
+}

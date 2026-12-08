@@ -56,20 +56,48 @@ finished; it is never shown as zero consumers.
 
 ## Select on a frame
 
-While Inspect is the selected tab, click an element on a frame to select the
-innermost component under the pointer. The canvas outlines it with handles
-and tags for its component and its size. Selection then lists the props and
-slots that it received, its size and box model, and its component's source
-file, and its component chip opens the component's page. Selecting an
-instance under Components does the same. Click the empty canvas to clear the
-selection. Press Escape to select the component that holds the selected one,
-or to clear the selection when no component holds it. In Inspect, a click on
-a link or a control in the page selects too: the link does not follow, and
-the control does not change. A ⌘ or Ctrl click or a middle click on a link to
-another entry selects nothing and opens the link in a new browser tab. A
-click selects nothing while the Browse tab or Changes is the selected tab.
-Your selection stays while you look at another tab, and Inspect shows it
-again when you return.
+While Inspect is the selected tab, click a frame to select the innermost
+component under the pointer. The canvas outlines it with handles and tags for
+its component and its size. Selection then lists the props and slots that it
+received, its size and box model, and its component's source file, and its
+component chip opens the component's page. Selecting an instance under
+Components does the same.
+
+Click again inside the selected component to select the element under the
+pointer, such as a heading or a link. While an element is selected, a click
+inside the component that holds it selects another of its elements. A click on
+a component nested inside that component selects the nested component, and a
+click on the component's own text outside its elements keeps the selection. A
+click outside every component selects the element under the pointer at once.
+The canvas outlines a selected element as it outlines a component, and its tag
+gives the element's tag name and first class, such as `a.firna-view`.
+Selection shows the element's tag, `id` and classes, its size and box model,
+and its place in the source. Its chip names the component that holds the
+element, such as `Action · primary`, and a click on the chip selects that
+component. For an element outside every component, the chip names the entry.
+
+While the pointer rests on a frame, a thin outline and a tag show what a click
+there selects: a component or an element. Where a click would select nothing,
+such as on a component's own text, no outline shows. A touch screen shows no
+outline. Elements become selectable when the frame's element details are
+ready, and component clicks work while they load. A frame without element
+details reads `Element details aren’t available for this frame.` under a
+selected component's head, and its clicks select components only. While
+Highlight components is on, a click selects components only too. On a narrow
+screen, the pill above the dock names the selected element, the component that
+holds it and its padding, such as `a.firna-view in Action padding 10`.
+
+Press Escape to step up one level: from an element to its parent element, from
+a component's top element to that component, and from a nested component to
+the component that holds it. On an outermost component, a selected frame or an
+element at the top of the page, Escape clears the selection. Click the empty
+canvas to clear the selection at once. In Inspect, a click on a link or a
+control in the page selects too: the link does not follow, and the control
+does not change. A ⌘ or Ctrl click or a middle click on a link to another entry
+selects nothing and opens the link in a new browser tab. A click selects
+nothing while the Browse tab or Changes is the selected tab. Your selection
+stays while you look at another tab, and Inspect shows it again when you
+return.
 
 ## Stylesheet evidence
 

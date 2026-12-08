@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/zoom-on-keypad-rjji`, review round 1, finding 2, and its problem outside the scope.
-- **Location:** `packages/viewer/src/shell/canvas_stage.tsx:83-106` (`useCanvasKeys`) and `:115-134` (`useChromeZoom`); `packages/viewer/src/shell/search_keys.ts:120-152` (`useSearchKeys`, effects at `:125` and `:142`); `packages/viewer/src/shell/canvas_escape.ts:27-61` (`useCanvasEscape`); `packages/viewer/src/shell/compare_mode_keys.ts:57-88` (`useCompareModeKeys`); `packages/viewer/src/shell/root_context.tsx:143` (`ShellRootProvider`).
+- **Location:** `packages/viewer/src/shell/canvas_stage.tsx:83-106` (`useCanvasKeys`) and `:115-134` (`useChromeZoom`); `packages/viewer/src/shell/search_keys.ts:120-152` (`useSearchKeys`, effects at `:125` and `:142`); `packages/viewer/src/shell/canvas_escape.ts:29-63` (`useCanvasEscape`); `packages/viewer/src/shell/compare_mode_keys.ts:57-88` (`useCompareModeKeys`); `packages/viewer/src/shell/root_context.tsx:143` (`ShellRootProvider`).
 - **Reason:** The fix touches four listeners that the branch did not change, and the branch only needed a test for its own listener.
 
 - **Terms:**

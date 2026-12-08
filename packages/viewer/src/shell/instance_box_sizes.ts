@@ -1,6 +1,7 @@
 /**
- * The box of a selected instance from its frame's boundary list, and the
- * rounded sizes of its box model, in the frame's CSS pixels.
+ * The box of a selected instance from its frame's boundary list, the
+ * smallest rectangle that holds a list of boxes, and the rounded sizes of a
+ * box model, in the frame's CSS pixels.
  */
 
 import type {
@@ -27,13 +28,19 @@ export function boundaryBox(
   key: string,
   copy?: string,
 ): Box | undefined {
-  const boxes = boundaries
-    .filter((boundary) => boundary.key === key)
-    .flatMap((boundary) =>
-      boundary.ranges.flatMap((range) =>
-        copy === undefined || range.id === copy ? range.boxes : [],
+  return smallestBox(
+    boundaries
+      .filter((boundary) => boundary.key === key)
+      .flatMap((boundary) =>
+        boundary.ranges.flatMap((range) =>
+          copy === undefined || range.id === copy ? range.boxes : [],
+        ),
       ),
-    );
+  );
+}
+
+/** The smallest rectangle that holds `boxes`, if there are any. */
+export function smallestBox(boxes: readonly Box[]): Box | undefined {
   if (!boxes.length) return undefined;
   const left = Math.min(...boxes.map((box) => box.x));
   const top = Math.min(...boxes.map((box) => box.y));

@@ -108,6 +108,10 @@ test("a frame click gives the first copy before the runtime check passes, and th
   assert.deepEqual(host.outline(), FIRST);
   check.resolve();
   await act(flush);
+  // A later click on the selected Badge selects its element, so the Card
+  // takes a click first, and the Badge then takes the next one.
+  host.emit({ type: "click", key: CARD, boxes: [], element: 0 });
+  await act(flush);
   await host.click(4);
   assert.deepEqual(host.outline(), LATER);
 });

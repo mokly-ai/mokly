@@ -263,6 +263,7 @@ export function ComponentWorkspace({
             removedScreen: preview !== undefined,
             reveal: picked.reveal,
             routed: entry,
+            selectHolder: views.selectHolder,
             selection: views.details,
             set: set
               ? { ...views.set, chosen: chosenRow?.value.path }

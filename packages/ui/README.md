@@ -233,25 +233,43 @@ disabled toggle, such as `Light only`, and the change mark of a toggle that
 hides a changed view, whose wording the toggle names through
 `aria-describedby`. It holds the Highlight components switch, whose
 description takes the id `descriptionId`. `InspectSelection` draws the
-Selection section for nothing, an instance, or a frame, and `BoxModel` the
-box model as one image whose accessible name gives the same numbers in
-words. With `elementDetailsLoading`, the section draws the plain note
+Selection section for nothing, an instance, an element, or a frame, and
+`BoxModel` the box model of an instance or an element as one image whose
+accessible name gives the same numbers in words. The head of a selected
+element holds the chip of its holding component, such as `Action · primary`,
+which is a button that reaches `onSelectHolder`, or the chip of the entry,
+which is a picture. Its rows give the element's tag, its `id` and its
+classes when it has them, and its size, and its source line gives the
+element's own line, the line where its holding component is used after the
+component's name, or the entry's file. The section draws no path and no
+children of an element. `elementDetails` gives the state of the listed
+frame's element details: with `loading`, the section draws the plain note
 `Loading element details…` directly below its head in each of its states,
-so above the hint with nothing selected.
+so above the hint with nothing selected, and with `unavailable`, the plain
+note `Element details aren’t available for this frame.` below the head of a
+selected instance.
 
 `CanvasSelection` draws the selection on a frame: a signal outline with
-square handles and a size tag below its middle. A selected instance has eight
-handles, a tag above its top-left corner that names its component, and the
-redline of its left padding, which hides while the padding is too narrow on
-screen to read. A selected frame has a handle at each corner. `CanvasFrame`
+square handles and a size tag below its middle. A selected instance or
+element has eight handles, a tag above its top-left corner that names it,
+and the redline of its left padding, which hides while the padding is too
+narrow on screen to read. An instance's tag names its component, and an
+element's tag gives its tag and first class, such as `a.firna-view`, after
+the element glyph. A selected frame has a handle at each corner.
+`CanvasHoverOutline` draws what a click at the pointer would select, an
+element or an instance: a 1px outline at its box with its name in a soft tag,
+and no handles, size tag, or redline. It lets the pointer through to the
+frame, and assistive technology skips it, because it follows the pointer. `CanvasFrame`
 holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
 `onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,
 and `canvasSelectionBoxes` gives the boxes of its outline, handles, tags, and
 redline that show, for a host that places the selection in view. `CanvasFrame` gives
 its label to `labelRef`, and `EntryBar` its bar to `ref`. `SelectionPill` draws the compact layout's
-pill above the dock, which names the selected instance and opens the panel's
-sheet.
+pill above the dock, which names the selection and opens the panel's sheet:
+an instance's component, first prop, and padding, or with `kind="element"`
+an element's name, `in` and its holding component or the entry, and its
+padding, such as `a.firna-view in Action padding 10`.
 
 `CanvasStage` draws the canvas of the wide layout: a full-bleed dot grid that
 holds one section, with the zoom pill at the bottom centre of its stage. The
@@ -674,14 +692,18 @@ override the desktop layout rules.
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
   change marks, and the Highlight components switch
 - [`src/inspect-selection/inspect-selection.tsx`](./src/inspect-selection/inspect-selection.tsx)
-  — `InspectSelection`: the Selection section for nothing, an instance, or a
-  frame, with the box model of `box-model.tsx`
+  — `InspectSelection`: the Selection section for nothing, an instance, an
+  element, or a frame, with the element's parts of `inspect-element.tsx`, the
+  shared chip, rows, and source line of `selection-parts.tsx`, and the box
+  model of `box-model.tsx`
 - [`src/canvas-selection/canvas-selection.tsx`](./src/canvas-selection/canvas-selection.tsx)
   — `CanvasSelection`: the outline, the handles, the name and size tags, and
   the padding redline of the selection on a frame, and
-  `canvasSelectionBoxes`, the boxes of its marks
+  `canvasSelectionBoxes`, the boxes of its marks; `canvas-hover-outline.tsx`
+  holds `CanvasHoverOutline`, and `selection-box.ts` the box that both place
 - [`src/selection-pill/selection-pill.tsx`](./src/selection-pill/selection-pill.tsx)
-  — `SelectionPill`: the compact layout's pill of the selected instance
+  — `SelectionPill`: the compact layout's pill of the selected instance or
+  element
 - [`src/prop-field/prop-field.tsx`](./src/prop-field/prop-field.tsx) —
   `PropField` and `PropFields`: a field with its label, help, error, and
   optional supply, and the native control of each kind in `prop-input.tsx`;
@@ -795,7 +817,8 @@ override the desktop layout rules.
   `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
-  frame picker, and the external link
+  frame picker, the external link, and an element and the entry that a
+  selection names
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
   unavailable or a failed preview, and the `<iframe>` element

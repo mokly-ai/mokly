@@ -1,7 +1,7 @@
 /* The Selection section of Inspect: the chip of the selected instance's
-   component or of the selected frame, the supplied props and the size with
-   the name in the quiet label column and the value in mono, the box model,
-   and the component's source file. */
+   component, of a selected element's holding component or entry, or of the
+   selected frame, the rows with the name in the quiet label column and the
+   value in mono, the box model, and the source line. */
 .mbk-inspect-chip {
   display: inline-flex;
   align-items: center;
@@ -16,13 +16,21 @@
   white-space: nowrap;
 }
 
-a.mbk-inspect-chip:hover {
+/* The chip of a holding component selects that instance, as a button with
+   the chip's look. */
+button.mbk-inspect-chip {
+  border: 0;
+  cursor: pointer;
+}
+
+:is(a, button).mbk-inspect-chip:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-/* The note while the listed frame's element details load, directly below
-   the section's head and above what the section shows. */
+/* The note while the listed frame's element details load, or on a frame
+   without them, directly below the section's head and above what the
+   section shows. */
 .mbk-inspect-hint.mbk-inspect-note {
   margin: 0 0 10px;
 }
@@ -79,6 +87,12 @@ a.mbk-inspect-chip:hover {
 .mbk-inspect-source > svg {
   flex: none;
   margin-top: 1px;
+}
+
+/* An element's source line names its holding component before the line
+   where that component is used, in the panel's own face. */
+.mbk-inspect-source-owner {
+  font-family: var(--cv-sans);
 }
 
 /* The box model: a hatched band of soft signal around the content box, with

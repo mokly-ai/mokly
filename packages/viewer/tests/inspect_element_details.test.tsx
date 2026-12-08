@@ -18,6 +18,7 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
+import { frameLayersSources, layersModel } from "../src/shell/layers_model.js";
 import { WorkspaceInspect } from "../src/shell/workspace_inspect.js";
 
 import { canvasPlans, registerDom } from "./canvas_frame_fixture.js";
@@ -133,6 +134,38 @@ test("Selection notes that element details load while the listed frame's check i
       await flush();
     });
     assert.equal(noteShown(container), false, name + " after the check passes");
+    cleanup();
+  }
+});
+
+test("Selection takes the note from the head's rule: a frame that waits for its first read loads, as the Layers head says", async (t) => {
+  registerDom(t);
+  const frame = canvasPlans("product/browse/home")[0];
+  assert.ok(frame);
+  const { container } = renderInspect(frame, selections.none);
+  try {
+    // The frame has no box yet, so no read moment has come for it.
+    const { session } = await act(async () => {
+      registry!.elements.setDemand({ inspect: true });
+      const added = addFrame(registry!, { shown: false });
+      added.session.identity = {
+        colorScheme: frame.scheme,
+        entryPath: frame.entry.path,
+        viewport: frame.viewport,
+      };
+      registry!.changed();
+      await flush();
+      return added;
+    });
+    assert.equal(registry!.elements.getState(session).kind, "idle");
+    const { head } = layersModel({
+      ...frameLayersSources(registry!, session),
+      entryTitle: "Home",
+      titles: new Map(),
+    });
+    assert.equal(head.elementDetails, "loading");
+    assert.equal(noteShown(container), true);
+  } finally {
     cleanup();
   }
 });

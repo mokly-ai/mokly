@@ -127,7 +127,7 @@
     then cannot break a pointer, and a search for the symbol finds the
     pointers that a rename breaks. Cost: a symbol can repeat in one file, so a
     pointer can need its enclosing symbol too, such as
-    `InstanceBoxModelReader.connect`. It departs from the "file path and line"
+    `FrameBoxReader.connect`. It departs from the "file path and line"
     wording of the template, and it replaces the rule of B that keeps line
     numbers for code. Effort: Small.
   - **H.** Propose a report-only script for the shared `plans` skill, beside

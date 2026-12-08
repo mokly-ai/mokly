@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 152 of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:66-72` (the element pick ends with `evidence`) and lines 176-186 (`restoreViewerEvidence` starts the instance pick again). `tests/browser/viewer_evidence.spec.ts:64-94` (the instance pick survives a ready update). `docs/protocol/mokly-frame-elements.md`, section "Element Pick". `docs/protocol/mokly-viewer-element-host-features.md:116-117`.
+- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:66-72` (the element pick ends with `evidence`) and lines 176-186 (`restoreViewerEvidence` starts the instance pick again). `tests/browser/viewer_evidence.spec.ts:64-94` (the instance pick survives a ready update). `docs/protocol/mokly-frame-elements.md`, section "Element Pick". `docs/protocol/mokly-viewer-element-host-features.md:125-126`.
 - **Reason:** Every option sets a rule for hosts that no page states, and a new rule for hosts is Cal's choice.
 
 - **Source:** Review.
@@ -18,7 +18,7 @@
   - The frame contract says that a usage update ends the frame's element pick without an event (`docs/protocol/mokly-frame-elements.md`, section "Element Pick"). So the frame no longer picks after any usage update, and the viewer must end its pick or start the frame's pick again.
   - For an active instance pick, the callback cancels the pick in the controller and starts it again on the visible sessions (`restoreViewerEvidence`, `host_bridge_evidence.ts:176-186`). The host gets no `onPickEnd`. The browser spec "same-origin ready evidence restores active pick on retained frames" holds this (`tests/browser/viewer_evidence.spec.ts:64-94`).
   - The selection contract says that evidence invalidation ends an active pick once with its reason (`docs/protocol/mokly-viewer-selection.md:142-145`). The markers contract says that an active pick ends with `evidence` when ready evidence or a referenced key disappears (`docs/protocol/mokly-viewer-markers.md:139-141`).
-  - The element host features page says that an element pick follows the lifecycle of its instance form (`docs/protocol/mokly-viewer-element-host-features.md:116-117`).
+  - The element host features page says that an element pick follows the lifecycle of its instance form (`docs/protocol/mokly-viewer-element-host-features.md:125-126`).
 - **Problem:** An active element pick ends with `evidence` at a ready update, while an instance pick survives it. A check of the code at the head showed this end with a ready update whose new check passed. No page and no design call states this end, and the element page says the opposite.
 - **Impact if no action:** A host whose data refreshes during an element pick sees the pick end with `evidence`, although nothing that the reader sees changed. The docs give the host no way to expect it.
 - **Root question:** What happens to an active element pick when its frame adopts new usage data and the page still matches its map?
@@ -32,7 +32,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/element-features-lack-usage-update-tests.md`: work that waits for the answer. Its test of a ready update during an element pick asserts the rule that this item chooses.
-  - `plans/follow-ups/pick-end-at-another-claim.md`: the same page sentence, `docs/protocol/mokly-viewer-element-host-features.md:116-117`. Both items ask where the element pick leaves the rule of its instance form. Neither answer depends on the other, and one page edit can state both.
+  - `plans/follow-ups/pick-end-at-another-claim.md`: the same page sentence, `docs/protocol/mokly-viewer-element-host-features.md:125-126`. Both items ask where the element pick leaves the rule of its instance form. Neither answer depends on the other, and one page edit can state both.
   - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same pick. B here keeps the rule that a pick runs only on valid usage, which makes one of its conditions false. A change that lets a pick run on invalid usage must check that item again.
 - **Recommendation:** B. It keeps the stated rule that the element pick follows its instance form, and a host sees no end when nothing that the reader sees changed.
 - **Action:** ask the user, because each option sets a rule that hosts see and no page states.

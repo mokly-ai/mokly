@@ -7,7 +7,7 @@
   scope that the check of finding 17 of its second review found.
 - **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:84-90`
   (section "Selected Instance") and
-  `docs/protocol/mokly-viewer-element-selection.md:141-146` (section
+  `docs/protocol/mokly-viewer-element-selection.md:137-142` (section
   "Selected Element"), the rules that clear a selection; and the product in
   `packages/viewer/src/shell/canvas_selection.ts:153-154` (in `reconciled`) and
   `packages/viewer/src/shell/canvas_compact.ts:101-109`.
@@ -33,7 +33,7 @@
   - The element selection page clears an element selection when its frame is
     replaced, when its frame's usage stops being ready, when the frame's map
     is not available, and when a runtime check of its frame fails
-    (`docs/protocol/mokly-viewer-element-selection.md:141-146`). Under Cal's
+    (`docs/protocol/mokly-viewer-element-selection.md:137-142`). Under Cal's
     answer E of 2026-12-04 to
     [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md),
     which Milestone 7 of `plans/element-inspection.md` built, the frame's map

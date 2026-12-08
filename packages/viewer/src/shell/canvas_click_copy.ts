@@ -4,18 +4,14 @@
  * the range parents. Else the first copy of the key that lies directly in
  * that element, whose nearest enclosing element it is. Else the first copy.
  * A click without an element, or on a frame without a checked map, gives the
- * first copy. The hover outline shows the copy that a click at that point
- * would give.
+ * first copy. `canvasClickSelection` gives this copy to the instance that a
+ * click selects, so the hover outline shows the copy that a click at that
+ * point would give.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
 import { copyParent, regionElements } from "./copy_elements.js";
-import { readyFrameRanges } from "./frame_instances.js";
-import type {
-  ShellFrameRegistry,
-  ShellFrameSession,
-} from "./frame_registry.js";
 import { holdingRanges, rangeIndex } from "./holding_component.js";
 import { copiesOf } from "./instance_copies.js";
 
@@ -46,20 +42,4 @@ export function clickCopy({
     return index !== undefined && copyParent(map, elements, index) === element;
   });
   return direct ?? copies[0];
-}
-
-/** The copy that a click on a frame's session gives, with its checked map. */
-export function clickedCopy(
-  registry: ShellFrameRegistry | undefined,
-  session: ShellFrameSession,
-  key: string,
-  element: number | undefined,
-): string | undefined {
-  const state = registry?.elements.getState(session);
-  return clickCopy({
-    element,
-    key,
-    map: state?.kind === "ready" ? state.map : undefined,
-    ranges: readyFrameRanges(session),
-  });
 }

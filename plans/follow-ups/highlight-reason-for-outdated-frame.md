@@ -19,5 +19,6 @@
 - **Related:**
   - `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`: a shared fix. Its option D gives the `error` state of the viewer the code of its cause, as a `data-mokly-frame-error` attribute. B here gives the session one typed lifecycle state that carries the failure reason, so one design can serve both.
   - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): the same state. Its `presentWorkspaceInspection` test at `workspace_inspection_runtime.ts:148` and its guard `frameUsageState` both read `session.status`, which option B here replaces with a typed lifecycle state. If option A there lands first, B here has one reader fewer to change. That item leaves `inspectionAvailability`, which gives the reasons of this item, as it is.
+  - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same code, the guard `frameUsageState` (`packages/viewer/src/shell/frame_instances.ts:166-173`). B here replaces its `session.status` reads, and that item makes its `validFrameUsage` call at line 172 stop throwing for malformed usage. Neither answer depends on the other.
 - **Recommendation:** B. Both consumers then read one source of the reason.
 - **Action:** fix after merge, apply B, because it changes the frame registry and its inspection consumers for a secondary message.

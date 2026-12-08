@@ -1,0 +1,112 @@
+/**
+ * What the hover outline shows at the pointer, under the element selection's
+ * "Escape And Hover" and the element pick of the host features: what a click
+ * at that point would select in Inspect, nothing where the click would keep
+ * the selection, and during a host's element pick the element under the
+ * pointer in every tab.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { canvasHoverTarget } from "../src/shell/canvas_hover.js";
+import type { CanvasSelected } from "../src/shell/canvas_selection.js";
+
+import { checkedPage } from "./layers_fixture.js";
+
+// A Toolbar whose slot holds an Action that the entry writes: `main` (0),
+// the Toolbar's `div.toolbar` (1), the slot's `p` (2), and the Action's
+// `button.action` (3).
+const { map, usage } = checkedPage();
+const [toolbar, action] = usage.instances.map(({ key }) => key) as [
+  string,
+  string,
+];
+const frame = "desktop-light";
+const base = {
+  frame,
+  selected: undefined as CanvasSelected | undefined,
+  map,
+  ranges: usage.ranges,
+  mode: "inspect" as const,
+  wide: true,
+  claim: undefined,
+  elementPick: false,
+};
+const toolbarCopy = { kind: "instance", frame, key: toolbar, copy: "r-0" };
+const actionCopy = { kind: "instance", frame, key: action, copy: "r-2" };
+const element = (number: number) => ({
+  kind: "element",
+  frame,
+  element: number,
+});
+
+test("in Inspect the outline shows what a click would select: the component under the pointer, then an element that it holds, and nothing where the click keeps the selection", () => {
+  const hover = (
+    key: string | null,
+    number: number | undefined,
+    selected?: CanvasSelected,
+  ) => canvasHoverTarget({ ...base, key, element: number, selected });
+  assert.deepEqual(hover(toolbar, 1), toolbarCopy);
+  const selected = toolbarCopy as CanvasSelected;
+  assert.deepEqual(hover(toolbar, 1, selected), element(1));
+  assert.deepEqual(hover(action, 3, selected), actionCopy);
+  // The Toolbar's own text stands in `main`, which the Toolbar does not
+  // hold, so a click there keeps the selection.
+  assert.equal(hover(toolbar, 0, selected), undefined);
+  // A click on what is selected already changes nothing.
+  assert.equal(hover(toolbar, 1, element(1) as CanvasSelected), undefined);
+  // The paragraph in the Toolbar's slot belongs to the Toolbar.
+  assert.deepEqual(hover(toolbar, 2, selected), element(2));
+  assert.deepEqual(hover(null, 0), element(0));
+  // Without a checked map, a click outside every component selects nothing.
+  assert.equal(
+    canvasHoverTarget({ ...base, key: null, element: 0, map: undefined }),
+    undefined,
+  );
+});
+
+test("no outline shows outside Inspect or in the compact layout, and under Highlight components it shows the highlighted component under the pointer, never an element", () => {
+  const over = { ...base, key: toolbar, element: 1 };
+  for (const mode of ["browse", "changes"] as const)
+    assert.equal(canvasHoverTarget({ ...over, mode }), undefined, mode);
+  assert.equal(canvasHoverTarget({ ...over, wide: false }), undefined);
+  const highlight = { ...over, claim: "workspace" as const };
+  assert.deepEqual(
+    canvasHoverTarget({ ...highlight, selected: element(1) as CanvasSelected }),
+    toolbarCopy,
+  );
+  assert.equal(
+    canvasHoverTarget({
+      ...highlight,
+      selected: toolbarCopy as CanvasSelected,
+    }),
+    undefined,
+  );
+  assert.equal(
+    canvasHoverTarget({ ...highlight, key: null, element: 0 }),
+    undefined,
+  );
+});
+
+test("during a host pick only an element pick shows an outline: the element under the pointer, in every tab, but not in the compact layout", () => {
+  const pick = {
+    ...base,
+    key: toolbar,
+    element: 1,
+    claim: "pick" as const,
+    elementPick: true,
+  };
+  for (const mode of ["browse", "inspect", "changes"] as const)
+    assert.deepEqual(canvasHoverTarget({ ...pick, mode }), element(1), mode);
+  assert.deepEqual(
+    canvasHoverTarget({ ...pick, selected: element(1) as CanvasSelected }),
+    element(1),
+  );
+  assert.equal(canvasHoverTarget({ ...pick, element: undefined }), undefined);
+  assert.equal(canvasHoverTarget({ ...pick, element: 9 }), undefined);
+  assert.equal(canvasHoverTarget({ ...pick, wide: false }), undefined);
+  // An instance pick keeps its own presentation, and the canvas's own
+  // outline does not show during any pick.
+  assert.equal(canvasHoverTarget({ ...pick, elementPick: false }), undefined);
+});

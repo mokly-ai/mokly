@@ -1,12 +1,22 @@
 /**
  * What Inspect's Selection section and the compact layout's pill say of the
  * canvas selection: a selected instance's component, frame, supplied props
- * and slots, size, box model and source file, or a selected frame's size,
- * variant and scheme. The sizes are whole CSS pixels.
+ * and slots, size, box model and source file; a selected element's holding
+ * component or entry, frame, tag, `id`, classes, size, box model and source;
+ * or a selected frame's size, variant and scheme. The sizes are whole CSS
+ * pixels.
  */
 
 import type { ComponentInstanceRecord } from "@mokly/model";
-import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
+import type {
+  ElementSource,
+  InspectSelectionState,
+  SelectedElement,
+} from "@mokly/ui/inspect-selection";
+import type {
+  SelectionPillElement,
+  SelectionPillInstance,
+} from "@mokly/ui/selection-pill";
 
 import { decodeProps } from "../components/codec.js";
 import type { ComponentViewRecord } from "../components/view_types.js";
@@ -21,6 +31,8 @@ import {
 } from "./canvas_frames.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import type { InstanceBoxReading } from "./instance_box_model.js";
+import type { SelectedElementSource } from "./selected_element.js";
+import type { SelectedElementView } from "./use_selected_element.js";
 import { SCHEME_LABELS } from "./view_marks.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { propValues } from "./workspace_props.js";
@@ -59,9 +71,68 @@ function frameName(plan: CanvasFramePlan): string {
     : viewportFrameLabel(plan.viewport, plan.scheme);
 }
 
+/** The size and the box model of a reading, as the Selection section shows them. */
+function measuredParts(
+  reading: InstanceBoxReading | undefined,
+): Pick<SelectedElement, "boxModel" | "size"> {
+  const sizes = reading?.sizes;
+  return {
+    ...(sizes
+      ? {
+          boxModel: {
+            ...sizes.padding,
+            height: sizes.contentHeight,
+            width: sizes.contentWidth,
+          },
+        }
+      : {}),
+    ...(reading
+      ? {
+          size: {
+            height: Math.round(reading.box.height),
+            width: Math.round(reading.box.width),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * An element's source as the Selection section shows it: the section writes
+ * the holding component's title before the line where it is used.
+ */
+function elementSource(source: SelectedElementSource): ElementSource {
+  return source.kind === "use"
+    ? { kind: "use", path: source.path, line: source.line }
+    : source;
+}
+
+/** What the Selection section shows of a selected element. */
+function elementState(
+  { details }: SelectedElementView,
+  plan: CanvasFramePlan,
+  reading: InstanceBoxReading | undefined,
+): SelectedElement {
+  const { classes, id, owner, source, tag } = details;
+  return {
+    kind: "element",
+    ...measuredParts(reading),
+    classes,
+    frame: frameName(plan),
+    holder:
+      owner.kind === "component"
+        ? { kind: "instance", id: owner.instanceId, title: owner.title }
+        : { kind: "entry", title: owner.title },
+    ...(id === undefined ? {} : { idAttribute: id }),
+    ...(source ? { source: elementSource(source) } : {}),
+    tag,
+  };
+}
+
 /** What the Selection section shows. */
 export function selectionDetails({
   data,
+  element,
   frameSize,
   plans,
   reading,
@@ -70,6 +141,8 @@ export function selectionDetails({
   sourceOf,
 }: {
   data: WorkspaceData;
+  /** The selected element, while its frame's checked map names it. */
+  element: SelectedElementView | undefined;
   /** The nominal size of a frame, by its key. */
   frameSize(key: string): CanvasFrameSize;
   /** The source file of a component, by its path. */
@@ -93,39 +166,28 @@ export function selectionDetails({
       variant: plan.entry.title,
     };
   }
+  if (selected?.kind === "element") {
+    const plan = plans.find((candidate) => candidate.key === selected.frame);
+    return plan && element
+      ? elementState(element, plan, reading)
+      : { kind: "none" };
+  }
   if (!record) return { kind: "none" };
   const { instance, plan, usage } = record;
   const component = data.components.find(
     (candidate) => candidate.path === instance.componentId,
   );
   const values = decodeProps(instance.props);
-  const sizes = reading?.sizes;
   const source = sourceOf(instance.componentId);
   return {
     kind: "instance",
-    ...(sizes
-      ? {
-          boxModel: {
-            ...sizes.padding,
-            height: sizes.contentHeight,
-            width: sizes.contentWidth,
-          },
-        }
-      : {}),
+    ...measuredParts(reading),
     component: {
       ...(component ? { href: viewHref(component.path) } : {}),
       title: component?.title ?? instance.componentId,
     },
     frame: frameName(plan),
     props: propValues(Object.keys(values), values),
-    ...(reading
-      ? {
-          size: {
-            height: Math.round(reading.box.height),
-            width: Math.round(reading.box.width),
-          },
-        }
-      : {}),
     slots: usage.slots
       .filter((slot) => slot.instanceKey === instance.key)
       .map(
@@ -140,23 +202,36 @@ export function selectionDetails({
   };
 }
 
-/** What the compact layout's pill names of a selected instance. */
+/** What the compact layout's pill names, without its press. */
+export type PillDetails =
+  Omit<SelectionPillElement, "onOpen"> | Omit<SelectionPillInstance, "onOpen">;
+
+/**
+ * What the compact layout's pill names of a selected instance or element:
+ * an instance's component and first prop, or an element's name and its
+ * holder's title, and the left padding of either when it has a box model.
+ */
 export function pillDetails(
   details: InspectSelectionState,
   reading: InstanceBoxReading | undefined,
-):
-  | {
-      component: string;
-      padding?: number;
-      prop?: { name: string; value: string };
-    }
-  | undefined {
+  element: SelectedElementView | undefined,
+): PillDetails | undefined {
+  const padding = reading?.sizes?.padding.left;
+  const padded = padding === undefined ? {} : { padding };
+  if (details.kind === "element")
+    return element
+      ? {
+          kind: "element",
+          holder: details.holder.title,
+          name: element.name,
+          ...padded,
+        }
+      : undefined;
   if (details.kind !== "instance") return undefined;
   const [first] = details.props;
-  const padding = reading?.sizes?.padding.left;
   return {
     component: details.component.title,
-    ...(padding === undefined ? {} : { padding }),
+    ...padded,
     ...(first ? { prop: first } : {}),
   };
 }

@@ -24,12 +24,12 @@
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
     `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
     Browse tab in the viewer, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:75`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:78`, the sections of
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
   - `packages/ui/README.md:221-222`, the sentence of `InspectPanel`, in the
-    paragraph at lines 215-237.
+    paragraph at lines 215-250.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -81,8 +81,8 @@
   - Other sections of Inspect already wrap a long word with
     `overflow-wrap: anywhere`:
     - the prop names of the Selection section, at
-      `packages/ui/src/inspect-selection/inspect-selection.css:47`, and its
-      source path, at `:76`;
+      `packages/ui/src/inspect-selection/inspect-selection.css:55`, and its
+      source path, at `:84`;
     - the field labels of Props, at
       `packages/ui/src/prop-field/prop-field.css:20`;
     - the saved values, at `packages/ui/src/props-panel/props-panel.css:22`.
@@ -92,7 +92,7 @@
   - In the viewer, two files put these sections in the Inspect panel:
     - `workspace_browse.tsx`, from line 39, puts the head with its Details
       rows, the evidence, the variant list, and Frames in the Browse tab;
-    - `workspace_inspect.tsx`, from line 75, puts Selection and the folds
+    - `workspace_inspect.tsx`, from line 78, puts Selection and the folds
       Props, Usage, and Components in Inspect.
   - The cloud mockup `published-browse.tsx` draws the Browse tab with the
     package Inspect panel.
@@ -165,7 +165,7 @@
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf` of
   2026-11-24, gave the prop names and the source path of the Selection
   section `overflow-wrap: anywhere`, at
-  `packages/ui/src/inspect-selection/inspect-selection.css:47` and `:76`.
+  `packages/ui/src/inspect-selection/inspect-selection.css:55` and `:84`.
 - **Related:**
   - `plans/follow-ups/storybook-row-rule-single-source.md`: the same Story
     row. Its option B moves the Story and Storybook rows into one `@mokly/ui`

@@ -1,7 +1,5 @@
 # Element Host Features
 
-Status: The element pick draws no hover outline yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) draws it.
-
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
 
@@ -46,17 +44,28 @@ component through the element pick.
 ## Element Pick
 
 `startPick("element")` starts a pick of an element on an inspectable Current
-view, and reads the map of each Current frame. While it is active, the hover
-outline shows the element under the pointer. The first accepted click on an
-element emits `onInstanceClick` when an instance is under the pointer, ends
-the pick, and emits `onPickEnd({ reason: "selected", element })`. The click's
-default action does not run, under the frame's
+view, and reads the map of each Current frame. While it is active, in every
+tab, the [hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
+shows the element under the pointer, also over the selection, and the outline
+of what a click selects does not show. An instance pick keeps its own
+presentation and draws no hover outline. The compact layout draws no hover
+outline during a pick. The first accepted click on an element emits
+`onInstanceClick` when an instance is under the pointer, ends the pick, and
+emits `onPickEnd({ reason: "selected", element })`. The click's default action
+does not run, under the frame's
 [pick rules](./mokly-frame-elements.md#element-pick), so a link in the page
 does not navigate. The other rules of the instance pick apply: activation,
 `onPickStart`, Escape, cancellation, and the end reasons. Concurrent calls with
 the same target share one activation. A call with the other target cancels the
 pending or active pick, as `cancelPick` does, before it starts. A frame without
 element details offers no element to pick.
+
+Decision of the element inspection orchestrator on 2026-12-08: the pick draws
+the outline of the element under the pointer in every tab, because a pick
+takes the click in every tab, so the outline of what an Inspect click selects
+would show a click that the pick takes. That outline during a pick was
+rejected. An outline during a pick in the compact layout was rejected too,
+because the rule that a phone draws no hover has no exception.
 
 Before the pick starts, the viewer runs the runtime check of a frame again
 when a `geometry` event of that frame came after its last check. A frame whose

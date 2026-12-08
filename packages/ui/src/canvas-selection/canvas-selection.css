@@ -1,10 +1,11 @@
 /* The selection on a canvas frame: a 1.5px signal outline with square
    handles, the name tag above the top-left corner, the size tag below the
    middle, and the padding redline with its value outside the box. A frame's
-   selection covers the frame; an instance's stands at its box, which the
-   frame's scale places. The marks keep their size at every zoom, and the
-   redline starts after the border and runs the padding's length, both at
-   the frame's scale. A handle takes the surface of the document under it. */
+   selection covers the frame; an instance's or an element's stands at its
+   box, which the frame's scale places. The marks keep their size at every
+   zoom, and the redline starts after the border and runs the padding's
+   length, both at the frame's scale. A handle takes the surface of the
+   document under it. */
 .mbk-canvas-selection {
   position: absolute;
   inset: 0;
@@ -13,7 +14,8 @@
   pointer-events: none;
 }
 
-.mbk-canvas-selection[data-selection-box] {
+.mbk-canvas-selection[data-selection-box],
+.mbk-canvas-hover {
   inset: auto;
   top: calc(var(--mbk-selection-y) * var(--mbk-canvas-frame-scale, 1) * 1px);
   left: calc(var(--mbk-selection-x) * var(--mbk-canvas-frame-scale, 1) * 1px);
@@ -82,9 +84,11 @@
   left: 0;
 }
 
-/* The name and size tags: signal fills with their text on the signal. */
+/* The name and size tags: signal fills with their text on the signal. The
+   hover outline's name tag takes the same shape and place. */
 .mbk-canvas-selection-name,
-.mbk-canvas-selection-size {
+.mbk-canvas-selection-size,
+.mbk-canvas-hover-name {
   position: absolute;
   display: inline-flex;
   align-items: center;
@@ -97,7 +101,8 @@
   white-space: nowrap;
 }
 
-.mbk-canvas-selection-name {
+.mbk-canvas-selection-name,
+.mbk-canvas-hover-name {
   bottom: calc(100% + 6px);
   left: -1px;
   gap: 4px;
@@ -160,6 +165,23 @@
   color: var(--cv-on-signal);
   font: 600 10px/1 var(--cv-mono);
   transform: translateY(-50%);
+}
+
+/* What a click at the pointer would select: a 1px signal outline with no
+   handles, no size tag and no redline, and its name tag in the soft signal
+   with a signal ring, so it reads apart from the selection. Like the
+   selection, it stands over the document and lets the pointer through. */
+.mbk-canvas-hover {
+  position: absolute;
+  z-index: 1;
+  box-shadow: 0 0 0 1px var(--cv-signal);
+  pointer-events: none;
+}
+
+.mbk-canvas-hover-name {
+  background: var(--cv-signal-soft);
+  box-shadow: inset 0 0 0 1px var(--cv-signal);
+  color: var(--cv-signal-deep);
 }
 
 /* The canvas's one rule for the fixed-size tags on a frame: while the canvas

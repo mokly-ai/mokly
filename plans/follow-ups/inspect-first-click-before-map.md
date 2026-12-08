@@ -4,7 +4,7 @@
 - **Kind:** Fix in this branch.
 - **Added:** 2026-12-03, from the branch `calummoore/element-inspection-docs-m17-a2js`, pull request #697: the review of Milestone 17 of `plans/element-inspection.md`, which documents Browse, Inspect, and Layers.
 - **Location:** `docs/protocol/mokly-viewer-element-selection.md`, section
-  "Maps" (lines 168-230), and `docs/protocol/mokly-viewer-layers.md`, section
+  "Maps" (lines 164-226), and `docs/protocol/mokly-viewer-layers.md`, section
   "Head" (lines 26-72).
   `docs/protocol/mokly-component-inspector-design.md`, section "Selection",
   gives the loading line at lines 137-149 and the unavailable line at lines
@@ -24,7 +24,8 @@
   `docs/protocol/mokly-shell-design-catalogue.md:177-179`.
   In `plans/element-inspection.md`, "Delivery" records Cal's choice of
   2026-12-03 and its load rule. "Browse and Inspect", part "The Layers tree",
-  records the mockup calls.
+  records the mockup calls. The body copies the choice, the rule, and the
+  calls that the work needs.
   `docs/protocol/mokly-frame-elements.md:84-88` and line 98 give the event
   rules in "Element Under The Pointer".
   `packages/frame/src/probe/elements.ts:92-99` gives `__eventElement`, and
@@ -62,6 +63,18 @@
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
+  - **Milestones:** the parts of `plans/element-inspection.md` that this
+    item names. Milestone 7 built the element selection in the viewer, and
+    Milestone 8 shows it on the canvas and in Inspect. Milestone 17
+    documented Browse, Inspect, and Layers. Milestone 18 built Browse and
+    Inspect in the shell, with the line below the head of Selection.
+    Milestone 19 builds the Layers tree, shows the line in its head, and
+    deletes this item. Milestone 20 built the frame's Inspect state.
+    Milestone 21 built the Layers model in the viewer. Milestone 26 drew the
+    mockups of Cal's answers of 2026-12-04, with the design calls of that
+    day, and Milestone 27 stated those answers in the protocol pages.
+    Milestone 30 drew the phone artboards of Cal's answer C of 2026-12-04
+    to `phone-selection-under-open-sheet.md`.
   - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` of one view, which gives each body element a number and its details.
   - **Runtime check:** the frame's comparison of the map's element count and tag checksum with its own document, before the frame names any element.
   - **Element details:** the tag, `id`, classes, and source of an element, which the viewer reads from the frame's map. Under Cal's answer E of 2026-12-04 to [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md), which Milestone 7 of `plans/element-inspection.md` built, the frame's map is the map of a saved view's document key, or the map at a control preview's path under its render id. The section "Reads" of `docs/protocol/mokly-element-map.md` states that definition.
@@ -73,8 +86,10 @@
     component under the pointer. After the frame's runtime check passes, a
     click outside every component selects its element at once. The built
     viewer has the three tabs (`packages/ui/src/panel-tabs/panel-tabs.tsx:17`).
-    It cannot select an element yet. Milestone 7 built the element selection
-    in the canvas selection, and Milestone 8 wires it to the canvas.
+    Milestone 7 built the element selection in the canvas selection, and
+    Milestone 8 wired it to the canvas: `canvasClickSelection` in
+    `packages/viewer/src/shell/canvas_click_selection.ts` decides what a
+    click in Inspect selects.
   - On 2026-12-03 Cal chose that a frame names an element only after a
     runtime check passes. Hover and click carry `element` only while the page
     matches the last passed check. A mount with no passed check reports no
@@ -101,7 +116,7 @@
     Inspect shows the pending state in the Layers head and the Selection
     section. The section "Maps" of
     `docs/protocol/mokly-viewer-element-selection.md` states the click result
-    at lines 189-192. "Component clicks work at once. A click selects an
+    at lines 185-188. "Component clicks work at once. A click selects an
     element only after the frame's runtime check passes. Before that, a
     click that would select an element, such as a click outside every
     component, selects nothing, and the selection stays." The orchestrator
@@ -213,11 +228,14 @@
   the map loads, so a first click there selects nothing. The protocol pages
   state that result and the pending state. The mockups draw the state. The
   Selection section shows the pending state with the note
-  `Loading element details…` below its head (`elementDetailsLoading` of
+  `Loading element details…` below its head (the prop `elementDetails` of
+  `InspectSelection` in
   `packages/ui/src/inspect-selection/inspect-selection.tsx`, which
-  `useElementDetailsLoading` of
-  `packages/viewer/src/shell/element_details_loading.ts` sets). The Layers
-  tree, whose head shows the same state, does not exist yet.
+  `useElementDetailsLine` of
+  `packages/viewer/src/shell/element_details_line.ts` sets from
+  `elementDetailsLine` of `packages/viewer/src/shell/frame_element_details.ts`,
+  the one rule of the line that the Layers head takes too). The Layers tree,
+  whose head shows the same state, does not exist yet.
 - **Impact if no action:** A reader clicks a heading on a visible frame, sees nothing happen, and clicks again.
 - **Root question:** How does Inspect respond while a frame prepares element selection?
 - **Options:**
@@ -247,13 +265,16 @@
   - [The item `element-pick-swallows-clicks-after-page-change.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/element-pick-swallows-clicks-after-page-change.md): the same rule. That item asked what a host's element pick does after a page change, when the pick stops a click that names no element. Its option D is E here, a flag for a click that the frame cannot name. On 2026-12-04 Cal chose A here, C there, and B for [`page-change-after-check-stops-element-clicks.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), so no answer adds the flag. Milestone 7 of `plans/element-inspection.md` built C there and deleted that item.
   - [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md), deleted on 2026-12-08: the same click rule. That item asked how Inspect finds the copy that a click or a hover hits when no numbered element of that copy is under the pointer or inside the copy. The orchestrator of `plans/element-inspection.md` chose its option D on 2026-12-04, and a canvas click now gives the copy that holds the clicked element, else the first copy that lies directly in that element, else the first copy. So a click that carries no element, such as a click before the runtime check passes, gets the first copy (`docs/protocol/mokly-viewer-instance-copies.md`, section "Chosen Copy"). That is the pending component click of A here, so an instance with copies gives that click its first copy. Neither answer depends on the other.
   - [The item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md): the same loading line. Cal chose E there, with the path of its option A, on 2026-12-04, so each prop edit of a control preview gives a new render with a new map path, and the loading line of A here shows after each edit. Milestone 7 of `plans/element-inspection.md` built E and deleted that item. Neither answer depends on the other.
-  - [second-click-on-instance-text-leaves-it.md](./second-click-on-instance-text-leaves-it.md): the same rule, the section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`. A here wrote its bullet on a click outside every component before the runtime check passes. Cal chose A there on 2026-12-04, which changed its first bullet: a click selects the element under the pointer only when the component that decides the click holds that element. Neither answer depends on the other.
+  - [`second-click-on-instance-text-leaves-it.md` at commit `e5871be8f`](https://github.com/mokly-ai/mokly/blob/e5871be8f82bb978f00fedb31f1a1929975f3a93/plans/follow-ups/second-click-on-instance-text-leaves-it.md), deleted on 2026-12-08: the same rule, the section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`. A here wrote its bullet on a click outside every component before the runtime check passes. Cal chose A there on 2026-12-04, which changed its first bullet: a click selects the element under the pointer only when the component that decides the click holds that element. Milestone 8 of `plans/element-inspection.md` built A there and deleted that item. Neither answer depends on the other.
   - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the same test. The browser case of `design/canvas/layers/default/loading-selected`, a row of the sheet pan case in `tests/browser/design_sheet_pan_cases.ts` at `tests/browser/design_sheet_pan_states.ts:126-129`, which the Background here cites, keeps that selection and its tags 8px or more above the compact sheet. That row replaced the phone case of `loading-selected` that stood in `tests/browser/design_canvas_cases.ts`. Cal chose C there on 2026-12-04, which requires that for each selection on a phone. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), deleted on 2026-12-07: the same states and checks. The `LOADING_COPIES` table in `tests/helpers/design_layers.ts` checks the marked row of the two loading states of this item. That item cited the table and the same row of `loading-selected` at `tests/browser/design_sheet_pan_states.ts:126-129`. Cal chose its option B on 2026-12-06, and `layersMarkViolations` in `tests/helpers/design_layers_marks.ts` now checks the Layers mark of every Inspect copy that draws the Layers tree and the Selection section: the tree marks exactly one row when Selection shows a selected instance or element, and no row when it shows the hint or a selected frame of a variant set. The check reads the Inspect copies of these pending states too, the cleared copy of `loading-selected` among them. Neither answer depends on the other.
   - [The item `page-change-outside-inspect-skips-check.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/page-change-outside-inspect-skips-check.md): the same section "Maps" and the same loading line. That item asked when the viewer checks a page that changed while no check was due, such as in the Browse tab. It waited for Cal, and Cal chose its option A on 2026-12-05: the viewer also checks a frame when it shows in Inspect again, and before an element pick starts, if a `geometry` event of that frame came after its last check. Milestone 7 of `plans/element-inspection.md` built A and deleted that item. The pending state of A here starts only at the first show in Inspect and at a later read of the map, so such a check shows no loading line.
   - [inspect-body-owns-selection-section.md](./inspect-body-owns-selection-section.md): the same Selection section. Its option D gives the Selection section of every Inspect copy one shared wrapper, which writes the section and its head. The loading note of A here stands directly below that head and above the hint, so the wrapper must keep that order. Neither answer depends on the other.
   - [test-helper-comments-cite-plan-calls.md](./test-helper-comments-cite-plan-calls.md): the same facts. The comments at `tests/helpers/design_layers.ts:134` and `:206` cite the design calls of 2026-12-04 that A here applies, the second one as item 127. That item rewords them as current facts and links the sections "Head", "Frames Without Element Details", and "Open Rows" of `docs/protocol/mokly-viewer-layers.md` and "Selection" of `docs/protocol/mokly-component-inspector-design.md`. Its Background copies what the calls say, so it does not depend on this item. Neither answer depends on the other.
   - [page-changes-escape-element-pick-start.md](./page-changes-escape-element-pick-start.md): the same rule. A frame names an element only after a passed check, there after a page change during the start of a host's element pick.
+  - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same pending state, which the section "Head" of `docs/protocol/mokly-viewer-layers.md:55-60` ends when the map read and any check after it settle. In that item a map read that waits for a body cancel keeps `Loading element details…` on screen, the line that A here shows. Neither answer depends on the other.
+  - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same code. The element state of a frame session publishes `unavailable` while `validFrameUsage` fails (`packages/viewer/src/shell/frame_element_session.ts:169`), and the Selection line and the Layers head show that state. That item makes the call return false, not throw, for malformed usage. Neither answer depends on the other.
+  - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): the same code. Its option B moves the test at `frame_element_session.ts:169`, which publishes the `unavailable` element state that A here shows, onto the guard of a session's usage, with the same result. Neither answer depends on the other.
 - **Recommendation:** A, which Cal chose on 2026-12-04. Component clicks need no map and keep working, and the reader sees why an element click waits. D was the fallback that needs no new copy. E best protects the codebase, but it changes the version 6 click event.
 - **Action:** fix now, apply A, because Cal chose A on 2026-12-04 and
   approved the pending state with new copy. The orchestrator of Milestone 26
@@ -261,8 +282,8 @@
   calls of that day. Milestone 27 stated the rules in "Maps" of
   `docs/protocol/mokly-viewer-element-selection.md`, "Head" of
   `docs/protocol/mokly-viewer-layers.md`, and "Selection" of
-  `docs/protocol/mokly-component-inspector-design.md`. The status lines
-  link Milestones 18 and 19. After the merge of Milestone 26, the last
+  `docs/protocol/mokly-component-inspector-design.md`. The status lines of
+  those pages link Milestone 19. After the merge of Milestone 26, the last
   content round of Milestone 27 in `plans/element-inspection.md` took the
   mockup copy into those pages on 2026-12-04, and recorded the reason for
   when the line ends in "Head". It listed the saved states in the artboard

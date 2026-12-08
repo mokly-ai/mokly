@@ -73,7 +73,7 @@ test("a click in Inspect selects the Toolbar, and Escape or the empty canvas cle
   await page.keyboard.press("Escape");
   await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
   await expect(selection(page)).toContainText(
-    "Click an element on a frame to see its props.",
+    "Click an element on a frame to inspect it.",
   );
 
   await page.keyboard.press("Shift+Digit1");
@@ -96,7 +96,7 @@ test("Escape pressed inside a frame clears the Toolbar that a click in it select
   await page.keyboard.press("Escape");
   await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
   await expect(selection(page)).toContainText(
-    "Click an element on a frame to see its props.",
+    "Click an element on a frame to inspect it.",
   );
 });
 

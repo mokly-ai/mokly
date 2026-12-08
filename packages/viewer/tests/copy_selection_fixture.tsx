@@ -16,6 +16,7 @@ import type { Dispatch, ReactNode } from "react";
 import type { FrameAdapter, FrameMount, InstanceBoundary } from "@mokly/frame";
 import type { ElementMapV1 } from "@mokly/model";
 
+import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
@@ -152,6 +153,8 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
     state,
   });
   seen.picks = picks;
+  // The canvas's Escape steps the selection up, as the canvas stage asks.
+  useCanvasActiveFrame(false, "components/action", picks.escape);
   seen.views = useWorkspaceSelection({
     data: WORKSPACE,
     frames: [plan],

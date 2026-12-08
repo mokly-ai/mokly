@@ -1,7 +1,8 @@
 /**
  * The shell of the canvas key tests: an embedded root that hears the shell's
  * keys, a frame inside it whose document forwards its keys through the fake
- * adapter, and the canvas selection of the Action's variant set.
+ * adapter, and the canvas selection of the Action's variant set, whose
+ * Escape the canvas's active frame hears, as on the canvas stage.
  */
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
@@ -11,6 +12,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { TopBarHandle } from "@mokly/ui/top-bar";
 
+import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
@@ -76,7 +78,7 @@ export function Selection({
 }) {
   const [state, dispatch] = useCanvasSelectionState(undefined);
   seen.registry = useOptionalShellFrameRegistry();
-  seen.selection = useCanvasSelection({
+  const selection = useCanvasSelection({
     dispatch,
     mode: () => mode,
     plans,
@@ -89,6 +91,9 @@ export function Selection({
     set: true,
     state,
   });
+  seen.selection = selection;
+  // The canvas's Escape steps the selection up, as the canvas stage asks.
+  useCanvasActiveFrame(false, "components/action", selection.escape);
   return null;
 }
 

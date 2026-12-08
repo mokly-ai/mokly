@@ -278,6 +278,11 @@
   the canonical branch, in the same way as G here gives it the open panel
   sheet. One branch can add both values. Neither answer depends on the
   other.
+  [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
+  same mockup, `NestedHighlight` in `layers/parts/highlight.tsx`, whose
+  `sheet` and `sheetPan` props at lines 166-167 E and G change. Its option C
+  redraws the labels of the same artboard's nested regions. Neither answer
+  depends on the other.
 - **Recommendation:** E, which G joins. Each artboard then states its phone
   sheet in the code, so a dropped panel shows in the typecheck and in review,
   and the pan reads the same sheet. F best serves a reader of a narrow

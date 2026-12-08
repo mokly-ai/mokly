@@ -11,7 +11,7 @@
   `packages/ui/src/canvas-frame/canvas-frame.css:40-49`, the shipped frame
   label, whose top anchors a selected frame that does not fit, under Cal's
   answer A of 2026-12-05 to `plans/follow-ups/selection-taller-than-sheet-strip.md`;
-  `docs/protocol/mokly-viewer-selection-presentation.md:145-156`, its section
+  `docs/protocol/mokly-viewer-selection-presentation.md:183-194`, its section
   "Compact Layout", which says that the one frame draws the selection as the
   wide layout does; and `docs/protocol/mokly-viewer-layers.md`, section
   "Pointer And Keys", the page scroll to a Layers selection. In the mockups:
@@ -42,7 +42,7 @@
   which a selection in an expanded sheet lowers. The other shipped parts
   that Milestones 18 and 19 build on: the entry bar, 52px high, at
   `packages/ui/src/entry-bar/entry-bar.css:18`; the name tag and the size
-  tag at `packages/ui/src/canvas-selection/canvas-selection.css:85-111`; and
+  tag at `packages/ui/src/canvas-selection/canvas-selection.css:87-116`; and
   the viewer's compact stage in `packages/viewer/src/shell/canvas_stage.tsx`.
   The pages that list the
   phone sheets: `docs/protocol/mokly-shell-canvas-inventory.md:27-31`, its
@@ -91,8 +91,8 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`reveal` at `packages/viewer/src/shell/workspace_selection_view.tsx:131-140`,
-    and the `select` callback of `useWorkspaceSelection` at `:185-193`).
+    (`reveal` at `packages/viewer/src/shell/workspace_selection_view.tsx:144-153`,
+    and the `select` callback of `useWorkspaceSelection` at `:202-210`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
@@ -129,7 +129,7 @@
   - These y values are screen pixels of the mockups, where a label scales
     with the frame: at the phone's 72% zoom, a label is 13.6px high. The
     product keeps the labels and the tags at their size at every zoom
-    (`docs/protocol/mokly-viewer-selection-presentation.md:116-118`).
+    (`docs/protocol/mokly-viewer-selection-presentation.md:154-156`).
   - A design call of 2026-12-04 in `plans/element-inspection.md`, in its
     design section "Browse and Inspect", part "Highlight components",
     answers this artboard with a second saved state:

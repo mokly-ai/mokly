@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #766 on the branch `calummoore/element-inspection-layers-model-m21-ekdl`: a problem outside the scope of round 2 of its review.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:146-151` (`presentWorkspaceInspection`, with the hand-written test at line 148). `packages/viewer/src/shell/frame_instances.ts:153-155` (`validFrameUsage`) and lines 166-188 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:88-109` (`inspectionAvailability`). `packages/viewer/src/shell/README.md:807-814`, which names `frameUsageState` as the one guard.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:146-151` (`presentWorkspaceInspection`, with the hand-written test at line 148). `packages/viewer/src/shell/frame_instances.ts:153-155` (`validFrameUsage`) and lines 166-188 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:88-109` (`inspectionAvailability`). `packages/viewer/src/shell/README.md:828-835`, which names `frameUsageState` as the one guard.
 - **Reason:** The hand-written test dates from 2026-09-21, before the guard existed, and the review that found it covered only the changes of its own branch.
 
 - **Source:** Review.
@@ -35,5 +35,6 @@
   - [highlight-reason-for-outdated-frame.md](./highlight-reason-for-outdated-frame.md): the same state. Option B of that item gives the session one typed lifecycle state, and line 134 and the guard both read `session.status`. That is the new session state of the **Problem** here. If A here lands first, B there has one reader fewer to change. `inspectionAvailability`, which gives the reason of that item, stays as it is under A here.
   - [highlight-reason-after-failed-details.md](./highlight-reason-after-failed-details.md): a weak link, the same file. `inspectionAvailability` picks the reason that this item changes, and A here leaves it as it is.
   - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md): a weak link, the same file. That item rewords the comment of `inspectionAvailability` (`workspace_inspection_runtime.ts:71-75`), which A here leaves as it is. Neither answer depends on the other.
+  - [inspect-first-click-before-map.md](./inspect-first-click-before-map.md): the same code. B here moves the test at `frame_element_session.ts:169`, which publishes the `unavailable` element state that that item shows, onto the guard, with the same result. Neither answer depends on the other.
 - **Recommendation:** A. It removes the copy with no change of result, for one line.
 - **Action:** fix after merge, apply A, because the copy is older than the branch that found it and lies outside the changes that its review covered.

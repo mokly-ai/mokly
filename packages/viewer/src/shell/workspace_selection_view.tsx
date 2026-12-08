@@ -1,13 +1,17 @@
 /**
- * What a workspace shows of its canvas selection: the selection over its
- * frame, a variant set's selectable frame names, the empty canvas that
- * clears it, Inspect's Selection section and Components section, the
- * variant set's chosen row, the Frames filter's changes, and the pill above
- * the compact layout's dock. The canvas draws, clears, and selects under the
+ * What a workspace shows of its canvas selection: the selection and the
+ * hover outline over their frames, a variant set's selectable frame names,
+ * the empty canvas that clears it, the canvas's Escape that steps it up,
+ * Inspect's Selection section with the chip that selects a selected
+ * element's holding component, Inspect's Components section, the variant
+ * set's chosen row, the Frames filter's changes, and the pill above the
+ * compact layout's dock. The canvas draws, clears, and selects under the
  * rules of the shown tab in `canvas_modes.ts`. A highlight label selects its
  * instance and selects Inspect, and in an entry without Inspect it only
  * draws. A selection from the component tree also scrolls the frame's
- * document to the instance.
+ * document to the instance. On a phone, a selection that a control of the
+ * open panel sheet makes, such as a Components row or the holder's chip,
+ * pans above the sheet.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -34,8 +38,8 @@ import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { frameInstanceRef } from "./frame_instances.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
-import { useInstanceBoxModel } from "./instance_box_model.js";
 import { useShellRoot } from "./root_context.js";
+import { useSelectionBoxModel } from "./selection_box_model.js";
 import {
   pillDetails,
   selectedInstanceRecord,
@@ -46,6 +50,7 @@ import { useShellStore } from "./store_context.js";
 import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
 import { useSheetPan } from "./use_sheet_pan.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import { holderPress, useWorkspaceElement } from "./workspace_element.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
@@ -91,23 +96,31 @@ export function useWorkspaceSelection({
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;
-  const reading = useInstanceBoxModel(
+  const reading = useSelectionBoxModel(registry, session, selected);
+  const sourceOf = (path: string) =>
+    store.catalogue.byPath.get(path)?.details.sourcePath;
+  const { element, hover, titles } = useWorkspaceElement({
+    data,
+    picks,
+    plan,
     registry,
     session,
-    selected?.kind === "instance" ? selected : undefined,
-  );
+    sourceOf,
+    tab,
+    wide,
+  });
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
   const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
   const selectionRef = useShellRoot()?.elements.selection;
   const record = selectedInstanceRecord(selected, frames, previewViews);
+  // The selected instance's component, or the selected element's name.
   const name = record
-    ? (data.components.find(
-        (component) => component.path === record.instance.componentId,
-      )?.title ?? record.instance.componentId)
-    : undefined;
+    ? (titles.get(record.instance.componentId) ?? record.instance.componentId)
+    : element?.name;
   const details = selectionDetails({
     data,
+    element,
     frameSize: (key) =>
       nominalSize(
         frames.find((frame) => frame.key === key),
@@ -117,7 +130,7 @@ export function useWorkspaceSelection({
     reading,
     record,
     selected,
-    sourceOf: (path) => store.catalogue.byPath.get(path)?.details.sourcePath,
+    sourceOf,
   });
   // A frame of a set selects in place on the wide canvas, and in the
   // compact layout it is the frame that the picker shows.
@@ -141,9 +154,11 @@ export function useWorkspaceSelection({
     plan ?? frames.find((frame) => !frame.hidden && frame.view !== undefined);
   const canvas: Pick<
     WorkspaceCanvas,
-    "onEmptyClick" | "onFrameSelect" | "onFrameSize" | "overlay"
+    "onEmptyClick" | "onEscape" | "onFrameSelect" | "onFrameSize" | "overlay"
   > = {
     onEmptyClick: canvasClears(tab, selected) ? picks.clear : undefined,
+    // The canvas's Escape steps the selection up, which keeps the frame active.
+    onEscape: picks.escape,
     onFrameSelect: set && frameLabelSelects(tab) ? chooseFrame : undefined,
     onFrameSize: (key, size) =>
       setMeasured((current) =>
@@ -152,19 +167,21 @@ export function useWorkspaceSelection({
           ? current
           : { ...current, [key]: size },
       ),
-    overlay: drawn
-      ? (frame, size) =>
-          selectionOverlay({
-            name,
-            plan: frame,
-            reading,
-            ref: selectionRef,
-            selected: drawn,
-            size,
-          })
-      : undefined,
+    overlay:
+      drawn || hover
+        ? (frame, size) =>
+            selectionOverlay({
+              hover,
+              name,
+              plan: frame,
+              reading,
+              ref: selectionRef,
+              selected: drawn,
+              size,
+            })
+        : undefined,
   };
-  const pill = pillDetails(details, reading);
+  const pill = pillDetails(details, reading, element);
   const drawnFrame = drawn?.frame;
   return {
     canvas,
@@ -206,6 +223,7 @@ export function useWorkspaceSelection({
           }}
         />
       ) : null,
+    selectHolder: holderPress(element, selected, picks, sheetPan),
     // The selected instance shows in Selection, which Inspect holds.
     selectLabel: workspaceInspectable(data)
       ? (label: WorkspaceHighlightLabel) => {

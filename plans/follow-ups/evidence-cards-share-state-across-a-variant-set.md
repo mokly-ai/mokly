@@ -15,7 +15,7 @@
     workspace with `workspaceKey`.
   - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:160`, the
+  - `packages/viewer/src/shell/workspace_panel.tsx:199` and `:162`, the
     evidence in the Changes tab and in the Browse tab.
   - `packages/viewer/src/shell/public_workspace.ts:131` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
@@ -188,7 +188,7 @@
     build it with that C. The page fix, its B, does not wait for this answer.
     C here is option E of that item.
   - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same
-    `workspace.tsx`, whose lines 96-97 decide the tab here, and a shared fix.
+    `workspace.tsx`, whose lines 98-99 decide the tab here, and a shared fix.
     Its option B builds the first mounted harness of `ComponentWorkspace` on
     a variant set. The viewer test of each option here needs one too. Build
     one harness for both, such as one that starts from

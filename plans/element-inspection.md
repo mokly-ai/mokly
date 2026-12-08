@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and no hover outline reads it yet. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 8 draws the hover outline of a copy, and Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -1186,7 +1186,7 @@ of this plan starts a Codex session.
   decision 8's option I, these clicks apply in Inspect only. No click in
   Inspect follows a link, as the section "Browse and Inspect" says.
   - Note of 2026-12-04: under Cal's answer A of that day to item 141,
-    `plans/follow-ups/second-click-on-instance-text-leaves-it.md`, a later
+    [the item `second-click-on-instance-text-leaves-it.md` at commit `e5871be8f`](https://github.com/mokly-ai/mokly/blob/e5871be8f82bb978f00fedb31f1a1929975f3a93/plans/follow-ups/second-click-on-instance-text-leaves-it.md), a later
     click selects the element under the pointer only when the component that
     decides the click holds that element. Otherwise the selection stays. The
     section "Clicks" of `docs/protocol/mokly-viewer-element-selection.md`
@@ -1807,7 +1807,7 @@ the five questions that the answers left open with design calls on
   a click selects nothing, and Inspect shows that element details are
   loading. Cal's answer A of 2026-12-04 in the section "Delivery" sets this.
   - Note of 2026-12-04: under Cal's answer A of that day to item 141,
-    `plans/follow-ups/second-click-on-instance-text-leaves-it.md`, the later
+    [the item `second-click-on-instance-text-leaves-it.md` at commit `e5871be8f`](https://github.com/mokly-ai/mokly/blob/e5871be8f82bb978f00fedb31f1a1929975f3a93/plans/follow-ups/second-click-on-instance-text-leaves-it.md), the later
     click selects the element under the pointer only when that component
     holds the element. Otherwise the selection stays. The section "Clicks" of
     `docs/protocol/mokly-viewer-element-selection.md` states the rule.
@@ -3698,6 +3698,191 @@ and the orchestrator accepted them:
 - The scroll to a chosen copy rejects with `missing-instance` when it cannot
   name the instance for a scroll by key, as `scrollToInstance` does.
 
+### Design calls of Milestone 8
+
+The orchestrator of the Milestone 8 workspace made these calls on 2026-12-08.
+Each call settles an edge case inside a recorded decision or answer, as the
+section "Process from 2026-12-05" says. The briefs and the reports of the
+implementors are in `.context/element-inspection/m8/`.
+
+- Selection takes the element-details line of the frame that Inspect lists
+  from the rule of the Layers head: one rule of the frame's usage and element
+  state. So the idle state before the first read, and a ready map of another
+  usage revision, read as loading in Selection too, and a frame without a
+  session shows no line. Reason: the design call of 2026-12-04 in "The Layers
+  tree" and review finding 304 of Milestone 18 say that both places take the
+  lines from one source. This replaces the call of the Milestone 18
+  implementors in "Design calls of Milestone 18" that Selection shows
+  `Loading element details…` only while the listed frame has a mounted
+  session whose element details are pending. Rejected: that pending-only
+  rule, under which Selection showed no line while the Layers head showed the
+  loading line.
+- The hover outline does not show where a click would select what is
+  selected already. Reason: such a click changes nothing, as the hover rule of
+  Cal's answer A to item 141 says for the own text of the selected instance.
+  Rejected: an outline over the selection, which doubles the selection's
+  outline and its name tag.
+- While Highlight components is on, the hover outline follows the click: it
+  outlines the highlighted component under the pointer and never an element.
+  Reason: hover shows what the next click selects, and under the highlight a
+  click selects components only.
+- During a host's element pick, in every tab, the hover outline shows the
+  element under the pointer, and the canvas's own outline shows during no
+  host pick. An instance pick keeps its presentation and gets no outline.
+  Reason: the section "Element Pick" of
+  `docs/protocol/mokly-viewer-element-host-features.md` gives the element pick
+  the outline, and a pick takes the click in every tab, so the outline of
+  Inspect would show a click that the pick takes. Rejected: the outline of
+  Inspect during a pick.
+- `InspectSelection` of `@mokly/ui` takes one status prop, `elementDetails`
+  with `"loading"` or `"unavailable"`, in place of the boolean
+  `elementDetailsLoading` that the Milestone 18 implementors chose in "Design
+  calls of Milestone 18". Reason: that call named a status union for
+  Milestone 8, with the unavailable line, and the boolean is in no release, so
+  it is no removal against `v0.26.0`. Rejected: the boolean as an alias.
+
+The implementors of the milestone made these calls on the same day. The
+orchestrator accepted each one.
+
+- The hover outline:
+  - The outline is hidden from assistive technology. Reason: it follows the
+    pointer and only shows ahead of time what a click selects. After the
+    click, the selection and the Selection section name the result, and the
+    Layers tree is the keyboard path. Rejected: an image with a name, which a
+    screen reader finds as a node that changes at each pointer move, and a
+    live region, which announces each pointer move.
+  - A `geometry` event of its frame ends the outline until the next hover.
+    Reason: the page can move under a pointer that rests, and the frame sends
+    no hover until the pointer moves. Rejected: a new measurement of the same
+    target, which after a scroll follows the element away from the pointer.
+    Cost: on a page that changes all the time, the outline comes back only at
+    the next pointer move.
+  - The compact layout draws no hover outline, also during a host's element
+    pick. Reason: the rule that a phone draws no hover has no exception.
+    Rejected: a pick outline in the compact layout.
+  - The hover's measurements never end a host pick. Reason: a hover is no
+    host request, and the milestone keeps how and when a host pick ends.
+    Rejected: measurements through the pick's requests, which can end an
+    active pick at a failed request.
+  - A late hover exit of another frame keeps the outline. Only an exit of the
+    frame of the current hover ends it. Reason: each frame sends its own
+    events, so the exit of the frame that the pointer left can come late.
+    Rejected: an outline that every exit ends.
+  - A new hover target removes the old outline at once, and the new outline
+    shows when its box arrives. Reason: the outline never shows a target that
+    the click would not select. Rejected: the old outline until the new box
+    arrives.
+  - For a key with one copy, the outline takes the boxes of the `hover` event
+    only while the usage revision of the event stands, else it reads the
+    boundary list. Reason: the event's boxes belong to the usage that the
+    frame measured.
+- The clicks and Escape:
+  - One accessor gives the checked map: a ready map counts only when its
+    region table matches the frame's current usage. The clicks, the hover,
+    Escape, the Layers model, the element box, and the element-details line
+    read it. Reason: element numbers of another usage revision can point at
+    the wrong rows, and one accessor keeps the rules in agreement. Rejected:
+    the raw ready state that the clicks and Escape read before. This extends
+    the call of the Milestone 21 `non-ui implementor` on a ready element state
+    whose map does not match the current usage to every reader.
+  - Only the Highlight components switch makes clicks select components only.
+    A host's own instance highlight in Inspect keeps the element clicks and
+    their hover. Reason: the rule names the switch, and the frame still
+    reports `element` in mode `highlight`. Rejected: components only under
+    every highlight.
+  - The record that takes the selection back after a click that follows a
+    link starts again at each click. A navigation restores only the selection
+    before the latest click, when that click selected. Reason: a click that
+    selected nothing kept an earlier click's record, so its link could undo
+    the earlier click. Rejected: the old record.
+  - One Escape listener of the canvas decides the step and the active frame:
+    the canvas's active frame asks the selection to step, and a step keeps the
+    frame active. Reason: no race and no dependence on the order of effects,
+    and the shell keys keep their order. Rejected: two listeners with a
+    shared flag, and a deferred decision in the active frame.
+  - Escape changes no selection while the stage shows no canvas: its loading
+    or unavailable state, or the state of a removed variant. Reason: Escape
+    acts only on the selection that the canvas draws. Rejected: a second
+    listener in the selection only for that state.
+- The selected element:
+  - The element's box is measured again when the frame's checked map
+    changes, as after a prop edit. Reason: the outline must not stay empty
+    until the next `geometry` event.
+  - The line `Element details aren’t available for this frame.` shows in
+    Selection only with an instance selected. Reason: the inspector design
+    states the line in the instance paragraph, and the mockups draw it only
+    there. An element selection clears on such a frame. Rejected: the line in
+    every state, as the loading line does, and the line also with an element
+    selected, a state that cannot occur.
+  - The chip of a holding component is a button that selects that instance,
+    and the chip of an element that belongs to the entry is a picture.
+    Reason: the product selects the instance in place and has no address for
+    it, and the entry has no instance to select. Rejected: a link with an
+    address.
+  - Selection gives no source line for a holding component whose use records
+    no source, and none for an entry without a known file. Reason: the rule
+    names the line where the holding component is used, and the entry's file
+    would name the wrong place. Rejected: the entry's file as a fallback.
+  - The size, the box model, and the source of an element are optional, and a
+    missing value removes only its row or its part. Reason: a frame or a
+    custom adapter can give no box model, as for an instance.
+- The wiring of the shell:
+  - While the frame of a selected element reads and checks its map again,
+    such as after a usage update of the same document, Selection shows the
+    hint with the loading line, and the canvas draws no outline of the
+    element. The selection stays, and its details come back when the check
+    passes. Reason: until the check passes, the element's number can point at
+    the wrong row. Rejected: the last details, which can name the wrong
+    element.
+  - An element outside every component belongs to the entry of its own frame.
+    On a variant set, that entry is the frame's variant, with its title and
+    its file. Reason: the variant's file holds the elements of its frame.
+    Rejected: the routed entry, whose file does not hold another variant's
+    elements.
+  - A press on the chip of the holding component scrolls no page. On a phone
+    it requests the pan above the open panel sheet, as each control of the
+    sheet that names a selection does. Reason: the holding component holds
+    the selected element, so it stands in view. Rejected: a scroll to the
+    instance, which can bring another copy into view.
+  - The hover outline is cut to the edges of its frame, as the selection is,
+    and it draws after the selection. Where the two boxes meet, the hover's
+    name tag then stands over the selection's name tag, as
+    `design/canvas/elements/hover` draws it. Rejected: the selection's tag
+    over the hover's tag, which hides what the next click selects.
+  - A use case draws only the outline of a host's element pick on its step
+    frames, which read the map of their screen view. It has no Inspect, so it
+    draws no outline of what a click selects. Reason: the pick offers the
+    elements of each Current frame with element details. Rejected: no pick
+    outline on a use case.
+- The protocol pages: the rules of the hover outline moved from the section
+  "Escape And Hover" of `docs/protocol/mokly-viewer-element-selection.md` to a
+  new section "Hover Outline" of
+  `docs/protocol/mokly-viewer-selection-presentation.md`, for the 250-line
+  cap. "Escape And Hover" keeps one sentence with a link, because code
+  comments, the shell README, and three pages link that heading. The pick
+  outline is the one exception to "Hover draws no outline" in the Browse tab
+  and in Changes in `docs/protocol/mokly-viewer-selection-canvas.md`.
+- The shipped guides:
+  - `docs/guides/catalogue/browse.md` keeps its sentence on the Browse tab,
+    and the Escape rule follows the sentence on Inspect, because an Escape
+    steps up a selection only in Inspect. It names the Escape that turns off
+    Highlight components, and not the host pick, because no shipped guide
+    describes a host pick.
+  - `docs/guides/catalogue/details.md` says that no outline shows where a
+    click would select nothing, such as on a component's own text. Rejected:
+    "nothing new", which could make a reader expect no outline over the
+    selection, a rule that the protocol page did not state then.
+  - The chip of an element outside every component "names the entry", not
+    "the screen", because on a component's own page the entry is the
+    component.
+  - The source is "its place in the source", one phrase for the element's own
+    line, the line where its holding component is used, and the file alone.
+  - The section does not quote the empty hint or `Loading element details…`,
+    and it does not name the padding redline of an element, because it starts
+    with the action and the text for a component does not name the redline.
+  - The sentence "the link does not follow" stays without a condition, under
+    the guide call of Milestone 18.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -4271,7 +4456,7 @@ Show element selection on the canvas and in Inspect, as the mockups of
 Milestones 1 and 16 draw it. Under decision 8's option I, the element clicks
 apply in Inspect only.
 
-- [ ] Add the clicks of decisions 2 and 7 to the canvas in Inspect: the
+- [x] Add the clicks of decisions 2 and 7 to the canvas in Inspect: the
       second click, the first click outside every component, Escape, and the
       hover outline of the element that the next click selects. Escape steps
       up under decision 17's C, with the rule that Milestone 21 added to the
@@ -4280,7 +4465,8 @@ apply in Inspect only.
       and 17's C for every kind of selection, so this TODO's Escape part is
       the active frame of the TODO "Keep the frame active after an Escape that
       steps up the selection".
-  - [ ] Apply option A of item 141,
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+  - [x] Apply option A of item 141,
         `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. Wire the
         second click of `packages/viewer/src/shell/use_canvas_selection.ts`
         and the hover outline to the rule that Milestone 7 gives the canvas
@@ -4289,10 +4475,12 @@ apply in Inspect only.
         otherwise the selection stays. The hover outline shows what a click
         there would select, so over the own text of such an instance it draws
         no outline. Delete the item, and fix the links to it.
-  - [ ] Draw the hover outline of a host's element pick, which shows the
+        Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+  - [x] Draw the hover outline of a host's element pick, which shows the
         element under the pointer, with the hover outline of the canvas
         (design call of 2026-12-04 in "Design calls of Milestone 7").
-- [ ] Draw the hover outline of an instance with copies with the copy that
+        Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Draw the hover outline of an instance with copies with the copy that
       `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives,
       and with the boxes of that copy's range. The frame's `hover` event
       carries the boxes of every copy of the key
@@ -4300,36 +4488,44 @@ apply in Inspect only.
       draw them as they come. The test starts at a frame `hover` event, with
       the later copy in its own parent element, so that it fails when the
       outline takes the first copy or the boxes of every copy.
-- [ ] Keep the frame active after an Escape that steps up the selection. Every
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Keep the frame active after an Escape that steps up the selection. Every
       other Escape keeps today's rule for the active frame (design call of
       2026-12-03 in "How the frame stops links in Inspect"). Also update the
       sentence of the shipped guide `docs/guides/catalogue/browse.md:85` that
       says that Escape ends the active frame, with the
       `external docs implementor`.
-- [ ] Change the empty hint in
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Change the empty hint in
       `packages/ui/src/inspect-selection/inspect-selection.tsx` to "Click an
       element on a frame to inspect it." Add no Elements row to a
       component's Selection section, because decision 15's C replaces the
       keyboard path with the Layers tree.
-- [ ] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
       `SelectionPill` in `packages/ui/src` for an element. The chip and the
       pill name the holding component, under decision 16's B. The path and
       the children are not buttons, under decision 15's C. Show no path and
       no children in the Selection section, because the Layers tree shows
       them (design call of 2026-12-03 in "The Layers tree").
-- [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
       and the Inspect container.
-- [ ] Show the state of a frame whose element details are not available.
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Show the state of a frame whose element details are not available.
       The line "Element details aren’t available for this frame." stays
       below the Selection head while the tree's head shows it too (design
       call of 2026-12-03 in "The Layers tree"). Both places take the line
       from one source, as the design call of 2026-12-04 in "The Layers tree"
       on `Loading element details…` says.
-- [ ] Update the section "Select on a frame" of the shipped guide
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Update the section "Select on a frame" of the shipped guide
       `docs/guides/catalogue/details.md` for element selection, with the
       `external docs implementor`.
-- [ ] Add browser specs for element selection in Serve, in a static build,
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
+- [x] Add browser specs for element selection in Serve, in a static build,
       and with `postMessageAdapter`.
+      Branch: `calummoore/element-inspection-element-selection-ui-2bh9`.
 
 ## Milestone 9: Element reference alignment
 

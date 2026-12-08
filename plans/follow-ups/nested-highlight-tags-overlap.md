@@ -8,7 +8,7 @@
   option A until the user chooses.
 - **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:85`
   and `packages/viewer/src/viewer/inspection_label_position.ts:21` give the
-  shipped label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
+  shipped label offset. `packages/ui/src/canvas-selection/canvas-selection.css:87-116`
   gives the viewer's name tag and size tag.
   `examples/basic/specs/design/components/parts/label_places.ts:137-169`
   gives `placeLabels` in the mockups. Lines 7-24 give the label's offset,
@@ -33,7 +33,7 @@
   `docs/protocol/mokly-component-workspace-design.md:36-90`, and
   `docs/protocol/mokly-viewer-selection-presentation.md:19-20` and lines
   39-82 in "Selected Instance". The last page gives the fixed label size at
-  lines 116-121. `docs/protocol/mokly-viewer-instance-copies.md:17-19`
+  lines 154-159, section "Tags At A Small Zoom". `docs/protocol/mokly-viewer-instance-copies.md:17-19`
   gives the copy that a label selects. "Browse and Inspect", part
   "Highlight components", in `plans/element-inspection.md` records the
   Milestone 26 calls.
@@ -43,6 +43,14 @@
 - **Source:** Implementation.
 - **Category:** Product bug.
 - **Terms:**
+  - **Milestones:** the parts of `plans/element-inspection.md` that this
+    item names. Milestone 18 built Browse and Inspect in the shell.
+    Milestone 19 builds the Layers tree in Inspect, which shows the nested
+    regions that C places labels for, and deletes this item. Milestone 26
+    drew the mockups of Cal's answers of 2026-12-04, with the design calls
+    of that day, and Milestone 27 stated those answers in the protocol
+    pages. Milestone 30 drew the phone artboards of Cal's answer C of
+    2026-12-04 to `phone-selection-under-open-sheet.md`.
   - **Highlight components:** a switch that dims each shown frame and
     outlines and labels the frame's registered components. The viewer holds
     it in the Frames section of the right panel's Browse tab
@@ -83,7 +91,7 @@
     `docs/protocol/mokly-component-workspace-design.md` states it, and
     Milestone 19 of `plans/element-inspection.md` removes the top clamp.
   - The 20px name tag ends 6px above the selection box, and the size tag starts
-    8px below it. See `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
+    8px below it. See `packages/ui/src/canvas-selection/canvas-selection.css:87-116`
     and `docs/protocol/mokly-viewer-selection-presentation.md:19-20`.
     The mockups draw the same tags with `.cv-sel-name` and `.cv-sel-size`
     in the selection part named in **Location**.
@@ -143,8 +151,8 @@
       the label. The name tag stays above its box at every depth, with or
       without the highlight.
     - An instance with several copies has one label. The Milestone 26 call
-      puts it at the first copy. Finding 10 of review round 2 of the
-      Milestone 27 branch corrected this on 2026-12-04, and the pages state
+      puts it at the first copy. Review round 2 of the Milestone 27 branch
+      corrected this on 2026-12-04, and the pages state
       the correction: the label stands at the copy whose box places it, the
       first copy that shows a box, which can be a later copy. That label
       gives way when the reader selects that copy, even when the label moved
@@ -208,7 +216,7 @@
     result at every zoom. The shipped viewer and the protocol keep the label
     at its size while the boxes scale (the `left` and `top` of
     `workspaceHighlightLabels` at `workspace_inspection_labels.tsx:65-66`
-    and line 85, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
+    and line 85, and `docs/protocol/mokly-viewer-selection-presentation.md:154-159`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
     "Highlight components" uses the sizes the canvas draws for the test.
@@ -295,8 +303,9 @@
     canvas pans the selection, with its tags and the labels of its highlight
     depth, above the open sheet, and a selection in an expanded sheet first
     lowers the sheet to its compact height. Milestone 30 of
-    `plans/element-inspection.md` redrew the artboard on 2026-12-04, and
-    Milestones 18 and 19 build the rule.
+    `plans/element-inspection.md` redrew the artboard on 2026-12-04.
+    Milestone 18 built the rule for the sheet's own controls on 2026-12-08,
+    and Milestone 19 builds it for the rows of the Layers tree.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
     deleted on 2026-12-07: the same states. The label check of
     `tests/helpers/design_label_places.ts` reads
@@ -338,8 +347,8 @@
     (`docs/protocol/mokly-viewer-selection-presentation.md:51-55`), so C here
     reads that chosen copy. The canvas selection now keeps that copy, so
     Milestone 19 of `plans/element-inspection.md` builds C on it. A Layers row
-    and the hover outline give no copy until Milestones 19 and 8, as the
-    status line of `docs/protocol/mokly-viewer-instance-copies.md` says.
+    gives no copy until Milestone 19, as the status line of
+    `docs/protocol/mokly-viewer-instance-copies.md` says.
   - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
     the same marks. That item sets which part of a selection taller than
     the strip above a phone's compact sheet the pan shows: Cal chose its
@@ -362,6 +371,20 @@
     `docs/protocol/mokly-component-workspace-design.md`. Its Background
     copies the label rule of C here, so it does not depend on this item.
     Neither answer depends on the other.
+  - [sheet-pan-labels-before-page-scroll.md](./sheet-pan-labels-before-page-scroll.md):
+    the same code. C here changes where `workspaceHighlightLabels` places
+    labels, which sets the extent that the pan of that item measures, and
+    which its option C would copy. Neither answer depends on the other.
+  - [use-case-highlight-unavailable.md](./use-case-highlight-unavailable.md):
+    the same label places, which `workspace_inspection_labels.tsx` sets.
+    Its option B draws those labels on step frames too. Neither answer
+    depends on the other.
+  - [canvas-phone-sheet-explicit.md](./canvas-phone-sheet-explicit.md): the
+    same mockup, `NestedHighlight` in
+    `examples/basic/specs/design/canvas/layers/parts/highlight.tsx`. That
+    item changes its `sheet` and `sheetPan` props at lines 166-167, and C
+    here redraws the labels of its nested regions. Neither answer depends on
+    the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
   A. It places every stacked label, not only the selected instance's. The
   first recommendation was A, which kept today's label and tag rules in

@@ -1,6 +1,6 @@
 /**
  * The frames that the canvas selection follows: the mounted session of each
- * frame of a workspace's canvas, the state that the selection reads of each
+ * frame of a workspace's canvas, or of a use case's step frames, the state that the selection reads of each
  * frame, the selection that a route names, and the frame that a variant
  * set's selected frame moves to in the compact layout.
  */
@@ -13,14 +13,14 @@ import type { ShellFrameSession } from "./frame_registry.js";
 import { instanceCopies } from "./instance_copies.js";
 import type { ShellRoute } from "./routes.js";
 
-/** Whether a session shows a frame of the canvas. */
+/** Whether a session shows a frame of the canvas, such as a step frame. */
 function showsFrame(
   session: ShellFrameSession,
   plan: CanvasFramePlan,
 ): boolean {
   const identity = session.identity;
   return (
-    identity.stepIndex === undefined &&
+    identity.stepIndex === plan.step?.index &&
     identity.entryPath === (plan.variantPath ?? plan.entry.path) &&
     identity.variantPath === plan.variantPath &&
     identity.viewport === plan.viewport &&
