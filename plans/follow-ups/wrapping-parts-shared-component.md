@@ -25,9 +25,9 @@
   - The rule `.mbk-evidence-selectors code > .mbk-evidence-part:first-child`
     at line 225 of the same sheet, which makes the first part of a selector
     inline text.
-  - `examples/basic/specs/design/canvas/parts/inspect.tsx:19`, `WrappingPath`,
+  - `examples/basic/specs/design/canvas/parts/inspect.tsx:20`, `WrappingPath`,
     the copy of the path chip parts in the Canvas mockups, and `.cv-path-part`
-    at `examples/basic/design-canvas-inspect.css:271`.
+    at `examples/basic/design-canvas-inspect.css:272`.
   - The path chip tests, which check markup only:
     `packages/ui/tests/inspect-panel.test.tsx:151` and
     `packages/viewer/tests/nav_rows_render.test.tsx:65`.
@@ -40,8 +40,8 @@
     `tests/browser/comparison_evidence_wrap.spec.ts:33`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:227-229`, the sentence of `MetadataPath`, and
-    `:742-744`, the file entry of `wrap-parts.ts`.
+  - `packages/ui/README.md:229-231`, the sentence of `MetadataPath`, and
+    `:744-746`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -85,7 +85,7 @@
     only in the 284px panel, or when a scrollbar takes width from the panel.
     The old inline block wrapped above 225.65px, about 32.7 characters, in
     the 312px panel, and above 197.65px, about 28.6, in the 284px panel.
-  - `docs/protocol/mokly-shell-design.md:159` says that paths render as
+  - `docs/protocol/mokly-shell-design.md:132` says that paths render as
     monospace chips that may wrap after each `/`.
   - `MetadataPath` puts each segment in a span with `white-space: nowrap`, and
     a `<wbr>` after its `/`.
@@ -145,9 +145,9 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:227-229`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:229-231`.
       Add the entry of the new component to the file entries of the evidence
-      at lines 732-747.
+      at lines 734-749.
     - Import the new component sheet in each sheet that loads the parts:
       - `packages/ui/src/styles.css`, which sets the cascade order. It loads
         `metadata-row.css` at line 16, and `comparison-evidence.css` at line
@@ -181,7 +181,7 @@
   - B, which the branch applied on 2026-12-04 as
     `tests/browser/comparison_evidence_wrap.spec.ts`. It tests the card only.
   - Let the whole chip wrap anywhere. It breaks the rule of
-    `docs/protocol/mokly-shell-design.md:159`, because a name that fits on
+    `docs/protocol/mokly-shell-design.md:132`, because a name that fits on
     the next line would break in the middle.
   - A check of the CSS declarations, or more checks of the spans. Neither can
     show where a line breaks.

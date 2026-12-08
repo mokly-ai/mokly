@@ -17,7 +17,7 @@
     `FileList` keys the item of each file by the file's path.
   - `packages/ui/src/comparison-evidence/file-card.tsx:88`, where `FileCard`
     renders `<details open={open}>`.
-  - `packages/ui/README.md:207-211`, the sentences on the open state of a
+  - `packages/ui/README.md:209-213`, the sentences on the open state of a
     card.
   - `packages/viewer/tests/page_evidence_fixture.tsx:137`, `published`, the
     shell model of a published index with its loaded details, for the
@@ -50,7 +50,7 @@
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     The status line at line 3 of that page names this bug and links this
     item.
-  - `packages/ui/README.md:207-211` says that a card takes the open rule when
+  - `packages/ui/README.md:209-213` says that a card takes the open rule when
     it first renders. It takes the rule again when the list changes between
     one stylesheet with outcomes and several. Between those times, a reader's
     choice holds while the evidence stays mounted.
@@ -117,7 +117,7 @@
     - The Canvas mockup parts
       `examples/basic/specs/design/canvas/parts/changes.tsx:123`,
       `examples/basic/specs/design/canvas/components/parts/changes.tsx:78`,
-      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:41`.
+      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:29`.
     - The entry of the wrap browser test,
       `tests/browser/comparison_evidence_wrap_entry.tsx:10`.
   - The package tests render `ComparisonEvidence` 12 times: twice in
@@ -236,6 +236,7 @@
     `ComparisonEvidence` and its host in `workspace_evidence.tsx`. C here adds
     a prop to the component and to each host, beside the paired props that
     that item names at `workspace_evidence.tsx:82`. They do not conflict.
+  - `plans/follow-ups/use-case-highlight-unavailable.md`: a weak link, the same file. That item changes the use case's Frames section in `packages/viewer/src/shell/target_panel.tsx:139-150`, and options A, B, and D here change the evidence placements of the same file. Neither answer depends on the other.
 - **Recommendation:** B. It fixes both page placements with the smallest
   change. It keeps the stepper mounted, so keyboard focus survives in the
   embedded viewer. It does not wait on the variant set question. C best

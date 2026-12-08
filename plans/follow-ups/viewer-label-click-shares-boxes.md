@@ -30,5 +30,6 @@
   - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. Its option A adds a failed-list path through `inspection_layer.tsx` and `host_bridge_events.ts`, the files that the options here edit.
   - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): the same code. Its option A takes the label's box from the box list of `inspection_layer.tsx:236` at line 237, the list that a label click passes here. Neither answer depends on the other.
   - [element-highlight-labels-take-the-pointer.md](./element-highlight-labels-take-the-pointer.md): the same package label, `HighlightLabel`. Its option B lets a label that only draws pass the pointer by default, so the buttons of a host's instance highlight here must keep `pointerEvents="auto"`. Neither answer depends on the other.
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same click handler. Option A of that item deletes the guard `owned !== pickSessions.current` at `packages/viewer/src/viewer/host_bridge_events.ts:92`, next to lines 84 and 89 that B here edits. Neither answer depends on the other.
 - **Recommendation:** B. One place covers both instance callbacks, where A misses hover and C must know each callback's shape.
 - **Action:** fix after merge, apply B, because it is outside that branch's diff.

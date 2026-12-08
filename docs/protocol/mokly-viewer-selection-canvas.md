@@ -191,7 +191,7 @@ defines the sizes that the selection and Inspect show.
 
 ## Related Docs
 
-- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer selection, events and imperative use](./mokly-viewer-selection.md)
 - [Canvas selection presentation](./mokly-viewer-selection-presentation.md)
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Layers tree](./mokly-viewer-layers.md)

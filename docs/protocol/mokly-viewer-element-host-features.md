@@ -1,5 +1,7 @@
 # Element Host Features
 
+Status: An active element pick still ends with `evidence` at each usage update of its frames, and an active instance pick does not end yet when another inspection owner takes over. [Milestone 33](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) starts the element pick again after a ready usage update, and ends the instance pick with `cancelled`.
+
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
 
@@ -76,6 +78,21 @@ each frame again under the
 the first or a later one, ends an active element pick once with
 `reason: "evidence"`.
 
+Another inspection owner, such as a host highlight of either target, ends an
+active element pick once with `reason: "cancelled"`, as it ends an instance
+pick under the
+[selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use).
+
+A usage update of a frame of an active element pick ends the frame's own pick
+without an event, under the frame's
+[pick rules](./mokly-frame-elements.md#element-pick). The viewer then waits
+for the new runtime check of that frame. When the new usage is ready and valid
+and the check passes, the viewer starts the element pick of the frame again,
+and the host gets no end event. When the new usage is not ready or not valid,
+or the new check fails, the pick ends once with `reason: "evidence"`. A click
+in that frame between the update and the restart picks nothing, as for an
+instance pick.
+
 Decision by Cal on 2026-12-04: during a pick, the viewer checks each frame
 again after each `geometry` event, and a failed check ends the pick with
 `evidence`, because hosts already handle that reason, no frame message
@@ -129,7 +146,7 @@ of their instance forms.
 
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Embeddable viewer API](./mokly-viewer-api.md)
-- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer selection, events and imperative use](./mokly-viewer-selection.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Element references](./mokly-element-references.md)
 - [Element map](./mokly-element-map.md)

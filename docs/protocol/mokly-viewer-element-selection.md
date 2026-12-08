@@ -233,7 +233,7 @@ and scroll to an element that a host gets.
 ## Related Docs
 
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
-- [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Viewer selection, events and imperative use](./mokly-viewer-selection.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Element host features](./mokly-viewer-element-host-features.md)
 - [Layers tree](./mokly-viewer-layers.md)

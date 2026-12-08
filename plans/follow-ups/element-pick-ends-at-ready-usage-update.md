@@ -1,10 +1,10 @@
 # An element pick ends at every usage update
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix in this branch.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 152 of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:66-72` (the element pick ends with `evidence`) and lines 176-186 (`restoreViewerEvidence` starts the instance pick again). `tests/browser/viewer_evidence.spec.ts:64-94` (the instance pick survives a ready update). `docs/protocol/mokly-frame-elements.md`, section "Element Pick". `docs/protocol/mokly-viewer-element-host-features.md:125-126`.
-- **Reason:** Every option sets a rule for hosts that no page states, and a new rule for hosts is Cal's choice.
+- **Location:** `packages/viewer/src/viewer/host_bridge_evidence.ts:66-72` (the element pick ends with `evidence`) and lines 176-186 (`restoreViewerEvidence` starts the instance pick again). `tests/browser/viewer_evidence.spec.ts:64-94` (the instance pick survives a ready update). `docs/protocol/mokly-frame-elements.md`, section "Element Pick". `docs/protocol/mokly-viewer-element-host-features.md:142-143`.
+- **Reason:** Milestone 33 of `plans/element-inspection.md` builds Cal's answer B of 2026-12-08 in this branch.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -17,10 +17,13 @@
   - For an active element pick, the callback ends the pick with `evidence` when any changed session is a session of the pick (`host_bridge_evidence.ts:66-72`). It does not look at the new usage or at the new runtime check.
   - The frame contract says that a usage update ends the frame's element pick without an event (`docs/protocol/mokly-frame-elements.md`, section "Element Pick"). So the frame no longer picks after any usage update, and the viewer must end its pick or start the frame's pick again.
   - For an active instance pick, the callback cancels the pick in the controller and starts it again on the visible sessions (`restoreViewerEvidence`, `host_bridge_evidence.ts:176-186`). The host gets no `onPickEnd`. The browser spec "same-origin ready evidence restores active pick on retained frames" holds this (`tests/browser/viewer_evidence.spec.ts:64-94`).
-  - The selection contract says that evidence invalidation ends an active pick once with its reason (`docs/protocol/mokly-viewer-selection.md:142-145`). The markers contract says that an active pick ends with `evidence` when ready evidence or a referenced key disappears (`docs/protocol/mokly-viewer-markers.md:139-141`).
-  - The element host features page says that an element pick follows the lifecycle of its instance form (`docs/protocol/mokly-viewer-element-host-features.md:125-126`).
-- **Problem:** An active element pick ends with `evidence` at a ready update, while an instance pick survives it. A check of the code at the head showed this end with a ready update whose new check passed. No page and no design call states this end, and the element page says the opposite.
-- **Impact if no action:** A host whose data refreshes during an element pick sees the pick end with `evidence`, although nothing that the reader sees changed. The docs give the host no way to expect it.
+  - The selection contract says that evidence invalidation ends an active pick once with its reason (`docs/protocol/mokly-viewer-selection.md:142-144`). The markers contract says that an active pick ends with `evidence` when ready evidence or a referenced key disappears (`docs/protocol/mokly-viewer-markers.md:141-143`).
+  - The element host features page says that an element pick follows the lifecycle of its instance form (`docs/protocol/mokly-viewer-element-host-features.md:142-143`).
+  - On 2026-12-08 Cal chose option B. After a usage update of a frame of an active element pick, the viewer waits for the new runtime check. When the new usage is ready and valid and the check passes, it starts the element pick again with `pickElements(true)`. It ends the pick with `evidence` only when the new usage is not ready or valid, or when the new check fails. A click between the update and the restart picks nothing, as for the instance pick. The frame rule of `docs/protocol/mokly-frame-elements.md`, that a usage update ends the frame's element pick without an event, does not change.
+  - The commit that recorded the answer states the rule in `docs/protocol/mokly-viewer-element-host-features.md`, section "Element Pick", and in `docs/protocol/mokly-frame-usage.md`, section "Viewer Coordination". A status line on each page links Milestone 33 of `plans/element-inspection.md`, which builds the rule.
+  - The element pick sends `pickElements(true)` to each frame in `ViewerElementPick` (`packages/viewer/src/viewer/host_bridge_element_pick.ts:102-107`), and it watches the frame's runtime check with `watchPick` at lines 111-121, which `packages/viewer/src/shell/frame_element_controller.ts` gives. B starts the frame's pick again there after the new check passes.
+- **Problem:** An active element pick ends with `evidence` at a ready update, while an instance pick survives it. A check of the code at the head showed this end with a ready update whose new check passed. No page and no design call states this end, and the element pages now state the restart of B.
+- **Impact if no action:** A host whose data refreshes during an element pick sees the pick end with `evidence`, although nothing that the reader sees changed. The pages say that the pick goes on.
 - **Root question:** What happens to an active element pick when its frame adopts new usage data and the page still matches its map?
 - **Options:**
   - **A.** Record today's rule. The element page says that every usage update of a frame of an element pick ends the pick with `evidence`. No code changes. Cost: hosts learn a rule that differs from the instance pick. Effort: Small.
@@ -28,11 +31,16 @@
   - **C.** Keep the frame's element pick across a usage update. The frame contract then says that a usage update keeps an element pick while the new runtime check passes. Cost: it changes a frame rule and both built-in adapters, and the frame must run the check before it can keep the pick. Effort: Large.
 - **Left out:**
   - Change nothing and record nothing: it fails the goal, because hosts cannot know the rule.
-- **Wider fix:** None. The question is one rule for hosts, not a class of defects.
-- **Previous examples:** None found.
+- **Wider fix:** None of these options. The class is an element form of a host feature whose lifecycle leaves the rule of its instance form. One owner of the pick lifecycle for both targets would prevent it in the pick. That owner is the wider fix of `plans/follow-ups/pick-end-at-another-claim.md`, so it is not an option here.
+- **Previous examples:** `plans/follow-ups/pick-end-at-another-claim.md`: when another owner takes the inspection claim, the element pick ends and the instance pick stays active.
 - **Related:**
-  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: work that waits for the answer. Its test of a ready update during an element pick asserts the rule that this item chooses.
-  - `plans/follow-ups/pick-end-at-another-claim.md`: the same page sentence, `docs/protocol/mokly-viewer-element-host-features.md:125-126`. Both items ask where the element pick leaves the rule of its instance form. Neither answer depends on the other, and one page edit can state both.
-  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same pick. B here keeps the rule that a pick runs only on valid usage, which makes one of its conditions false. A change that lets a pick run on invalid usage must check that item again.
-- **Recommendation:** B. It keeps the stated rule that the element pick follows its instance form, and a host sees no end when nothing that the reader sees changed.
-- **Action:** ask the user, because each option sets a rule that hosts see and no page states.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: work that waited for the answer. Milestone 33 writes its case of a ready update during an element pick, which asserts B, and updates that item.
+  - `plans/follow-ups/pick-end-at-another-claim.md`: the same page sentence, `docs/protocol/mokly-viewer-element-host-features.md:142-143`. Both items ask where the element pick leaves the rule of its instance form. Cal answered both on 2026-12-08, B there and B here, and one page edit stated both. Milestone 33 builds both.
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same pick. B here keeps the rule that a pick runs only on valid usage, which makes one of its conditions false. A change that lets a pick run on invalid usage must check that item again. So Milestone 33 ends the pick in the run of the update when the new usage is not ready or valid, or checks that item again.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same end path. The `evidence` end at `host_bridge_evidence.ts:66-72`, and the end that B here keeps for usage that is not ready or valid or a failed new check, run `onPickEnd` inside the viewer's work. Its option E covers them.
+  - `plans/follow-ups/page-changes-escape-element-pick-start.md`: the same cause. The restart of B checks the frame and then sends `pickElements(true)`, so a page change between the two can escape the check, as at the start of a pick there. Neither answer depends on the other.
+  - `plans/follow-ups/failed-restore-ends-pick-without-event.md`: the same callback, `useViewerEvidenceRestoration`. Milestone 33 changes its element pick branch at `host_bridge_evidence.ts:66-72`, and that item changes the catch of the instance restoration at lines 128-135. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same callback. That item changes the element highlight branch at `host_bridge_evidence.ts:97-116`, beside the element pick branch that B here changes. Neither answer depends on the other.
+  - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same harness call. Milestone 33 adds an element pick case to `tests/browser/viewer_evidence.spec.ts`, which calls `window.evidence.update`, the call whose equal updates that item checks. Neither item waits for the other.
+- **Recommendation:** B, which Cal chose on 2026-12-08. It keeps the stated rule that the element pick follows its instance form, and a host sees no end when nothing that the reader sees changed.
+- **Action:** fix now, apply B, because Cal chose B on 2026-12-08.

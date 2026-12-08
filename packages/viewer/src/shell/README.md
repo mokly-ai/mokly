@@ -53,7 +53,7 @@ navigation and the right panel. The tree renders only in the browser:
 `src/browser.tsx` mounts the standalone shell into the stub that Serve and
 `build` deliver, and React hosts render it inside `MoklyViewer`, with
 host-owned slots as ordinary children. The
-[viewer contract](../../../../docs/protocol/mokly-viewer-selection.md#shell-tree-and-state)
+[viewer contract](../../../../docs/protocol/mokly-viewer-shell-state.md#shell-tree-and-state)
 defines the tree and its state model, and the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md)
 the data it reads.
