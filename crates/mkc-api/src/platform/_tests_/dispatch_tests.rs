@@ -57,6 +57,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
             Endpoint::AgentSessions => assert!(matches!(
                 operation,
                 Operation::CreateAgentBranch
+                    | Operation::SuggestAgentBranchName
                     | Operation::CreateAgentBranchSession
                     | Operation::GetAgentBranch
                     | Operation::ListAgentSessions
@@ -64,6 +65,8 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::ListAgentSessionEvents
                     | Operation::SendAgentSessionMessage
                     | Operation::StopAgentSessionTurn
+                    | Operation::HideAgentSessionTab
+                    | Operation::ShowAgentSessionTab
             )),
             Endpoint::GitHub => assert!(operation.github()),
             Endpoint::Billing => assert!(operation.billing()),

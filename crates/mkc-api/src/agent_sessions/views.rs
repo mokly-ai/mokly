@@ -30,10 +30,13 @@ pub(crate) struct AgentSessionView {
     pub(super) created_at: DateTime<Utc>,
     #[schema(minimum = 0, maximum = 9007199254740991.0)]
     pub(super) last_sequence: i64,
+    /// True when the reader of this request hid the session's tab.
+    pub(super) hidden: bool,
 }
 
-impl From<AgentSession> for AgentSessionView {
-    fn from(row: AgentSession) -> Self {
+impl AgentSessionView {
+    /// The reader's view of a stored session, with whether this reader hid its tab.
+    pub(super) fn new(row: AgentSession, hidden: bool) -> Self {
         Self {
             id: row.start.id,
             project_id: row.start.project_id,
@@ -44,6 +47,7 @@ impl From<AgentSession> for AgentSessionView {
             starter: row.start.starter.into(),
             created_at: row.start.created_at,
             last_sequence: row.last_sequence,
+            hidden,
         }
     }
 }
@@ -79,6 +83,15 @@ impl From<AgentBranch> for AgentBranchView {
 pub(crate) struct AgentBranchCreated {
     pub(super) branch: AgentBranchView,
     pub(super) session: AgentSessionView,
+}
+
+/// A free branch name for the reader, which nothing reserves.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AgentBranchNameSuggestion {
+    /// A name of the form {login}/{city}-{suffix} that no agent branch of the project had
+    /// when the API read it.
+    pub(super) name: String,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

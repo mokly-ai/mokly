@@ -102,7 +102,10 @@ The agent session queries store project-scoped agent branches and their
 sessions. Branch insertion handles a project/name conflict without aborting
 the transaction. Session lists join the agent branch by name and use the
 complete newest-first key. Messages and their events commit together, and
-session row locks protect sequence allocation.
+session row locks protect sequence allocation. A name check reads whether a
+project has an agent branch of a given name. A hide keeps the first hide time
+of a tab, a show of a shown tab changes nothing, and one read returns the
+hidden tabs of a reader among given sessions.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and
@@ -220,7 +223,7 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log.
+- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, and [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.

@@ -1,12 +1,13 @@
 //! Strict JSON bodies and session list and event cursors.
 
 use std::collections::HashMap;
+use std::result;
 
 use mkc_domain::ids::ProjectId;
 use mkc_domain::validation;
 use mkc_store_interface::agent_sessions::SessionKey;
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer};
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
@@ -30,6 +31,21 @@ pub(crate) struct CreateAgentBranch {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub(super) message: String,
+    /// A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
+    /// it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
+    /// lower case, a city of the API's list and four characters from a to z and 0 to 9, and
+    /// no agent branch of the project has it. Else the start makes a new name instead of
+    /// refusing the request.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "proposed_name")]
+    pub(super) name: Option<String>,
+}
+
+/// A present `name` must be a string: `null` is malformed, as every other non-string is.
+fn proposed_name<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> result::Result<Option<String>, D::Error> {
+    Ok(Some(String::deserialize(deserializer)?))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -50,6 +66,7 @@ pub(crate) struct SendAgentSessionMessage {
 
 pub(crate) enum Action {
     CreateBranch(CreateAgentBranch),
+    SuggestName,
     CreateSession(Uuid, CreateAgentBranchSession),
     GetBranch(Uuid),
     List(ListQuery),
@@ -57,6 +74,8 @@ pub(crate) enum Action {
     Events(Uuid, EventQuery),
     Send(Uuid, SendAgentSessionMessage),
     Stop(Uuid),
+    Hide(Uuid),
+    Show(Uuid),
 }
 
 impl Action {
@@ -104,7 +123,10 @@ impl Action {
             _ if bytes.is_empty() && query.is_empty() => match operation {
                 Operation::GetAgentSession => Self::Get(id("sessionId")?),
                 Operation::StopAgentSessionTurn => Self::Stop(id("sessionId")?),
+                Operation::HideAgentSessionTab => Self::Hide(id("sessionId")?),
+                Operation::ShowAgentSessionTab => Self::Show(id("sessionId")?),
                 Operation::GetAgentBranch => Self::GetBranch(id("branchId")?),
+                Operation::SuggestAgentBranchName => Self::SuggestName,
                 _ => return Err(ApiError::ValidationFailed),
             },
             _ => return Err(ApiError::ValidationFailed),

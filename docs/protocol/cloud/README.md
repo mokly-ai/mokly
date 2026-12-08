@@ -230,6 +230,8 @@ Change a doc only when a requirement or a decision changes.
   [branch sandboxes](./agent-sessions-sandbox.md) owns the sandbox of each
   branch, the runner and its link, its limit, its live screens and `git` and
   `gh` in a turn,
+  [names and tabs](./agent-sessions-names-and-tabs.md) the branch names, the
+  session titles, the hidden tabs and their routes,
   [agent logins](./agent-logins.md) the stored logins and the login
   order, the [model gateway](./model-gateway.md) the gateway that adds a
   login to each model request, and [agent usage](./agent-usage.md) the pools,

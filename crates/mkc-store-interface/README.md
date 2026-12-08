@@ -113,6 +113,9 @@ conflict returns `false` so the service can choose another name. A start locks
 the workspace and reads its plan. The service creates the branch when needed,
 the session and its first message in one transaction. Session log writes lock
 the session and give each message or stop its sequence.
+`agent_branch_name_exists` checks whether a project has a branch name.
+`hide_agent_session_tab`, `show_agent_session_tab` and
+`hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization, the confirmed seat items and leased seat
@@ -214,7 +217,7 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, and the queries for starts and event writes.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, and the hidden tab writes and read.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns` and `NewAgentTurn`, the turn records that the model gateway writes, checks and revokes.
 

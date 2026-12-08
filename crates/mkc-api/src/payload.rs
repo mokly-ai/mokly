@@ -8,7 +8,8 @@ use utoipa::ToSchema;
 
 use crate::agent_logins::views::AgentLoginView;
 use crate::agent_sessions::views::{
-    AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
+    AgentBranchCreated, AgentBranchNameSuggestion, AgentBranchView, AgentSessionEvent,
+    AgentSessionView,
 };
 use crate::billing::views::{Billing, HostedSession};
 use crate::builds::history::HistoryEntry;
@@ -53,6 +54,7 @@ pub(crate) enum Payload {
     BuildLog(Log),
     AgentBranch(AgentBranchView),
     AgentBranchCreated(AgentBranchCreated),
+    AgentBranchNameSuggestion(AgentBranchNameSuggestion),
     AgentSession(AgentSessionView),
     AgentSessions(Page<AgentSessionView>),
     AgentSessionEvent(AgentSessionEvent),

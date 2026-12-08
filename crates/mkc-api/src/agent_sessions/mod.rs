@@ -5,6 +5,7 @@ mod names;
 mod reads;
 pub(crate) mod service;
 mod starts;
+mod tabs;
 pub(crate) mod views;
 mod writes;
 

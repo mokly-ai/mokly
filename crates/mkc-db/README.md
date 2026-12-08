@@ -60,6 +60,10 @@ Nullable times record the token's revocation and the turn's end. The expiry
 follows the start, and neither the login ID nor the digest is empty.
 Deleting a session deletes its turns.
 
+The hidden tab table holds one row for each reader and session whose tab the
+reader hid, with the time of the hide. Deleting the session or the user
+deletes the row.
+
 The agent branch migration clears development session and runner records in
 both directions. Its rollback restores the session schema. These records
 have no production data.
@@ -97,6 +101,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_logins \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_logins.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_hidden_tabs \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_hidden_tabs.rs
 cargo xtask migration-immutability
 ```
 
@@ -134,6 +141,7 @@ the existing rows are preserved.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
+- [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

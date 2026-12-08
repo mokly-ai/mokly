@@ -71,6 +71,7 @@ name no user reads.
 | agent_sessions              | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_messages      | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
+| agent_hidden_tabs           | mkc-store-pg | agent session service in mkc-api                           |
 | agent_turns                 | mkc-store-pg | model gateway in mkc-api                                   |
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
@@ -82,6 +83,9 @@ creator's ID and name. A session keeps its starter's ID and name, its nullable
 title and its event sequence. The first message, session and any new agent
 branch commit together. Events are messages and stops. Branches and sessions
 have no end state.
+
+One `agent_hidden_tabs` row means that one reader hid the tab of one
+session. The row goes with its session and with the reader's account.
 
 Each turn of a session has one `agent_turns` row. The row holds the turn's
 login ID, its start and the expiry of its turn token. It keeps a SHA-256

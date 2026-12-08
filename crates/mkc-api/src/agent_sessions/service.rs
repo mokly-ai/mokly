@@ -80,14 +80,19 @@ impl AgentSessionsApi for AgentSessionsService {
                     },
                 )
             }
+            Action::SuggestName => {
+                run(true, "suggest agent branch name", &mut |queries, member| {
+                    member.suggest_name(queries, user, self.runtime.as_ref())
+                })
+            }
             Action::GetBranch(id) => run(true, "read agent branch", &mut |queries, member| {
                 member.get_branch(queries, id)
             }),
             Action::List(query) => run(true, "read branch sessions", &mut |queries, member| {
-                member.list(queries, &query)
+                member.list(queries, user, &query)
             }),
             Action::Get(id) => run(true, "read agent session", &mut |queries, member| {
-                member.get(queries, id)
+                member.get(queries, user, id)
             }),
             Action::Events(id, query) => {
                 run(true, "read agent session events", &mut |queries, member| {
@@ -114,6 +119,15 @@ impl AgentSessionsApi for AgentSessionsService {
                     member.stop(queries, user, id, at, &kind)
                 })
             }
+            Action::Hide(id) => {
+                let at = self.runtime.now();
+                run(false, "hide agent session tab", &mut |queries, member| {
+                    member.hide(queries, user, id, at)
+                })
+            }
+            Action::Show(id) => run(false, "show agent session tab", &mut |queries, member| {
+                member.show(queries, user, id)
+            }),
         }
     }
 }

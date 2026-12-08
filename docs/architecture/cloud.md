@@ -253,6 +253,7 @@ holds the preview lifecycle requirements.
   [Cloud build API](../protocol/cloud/cloud-build-api.md).
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md),
+  [Names and tabs](../protocol/cloud/agent-sessions-names-and-tabs.md),
   [Agent logins](../protocol/cloud/agent-logins.md),
   [Model gateway](../protocol/cloud/model-gateway.md), and
   [Agent usage](../protocol/cloud/agent-usage.md).

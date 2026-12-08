@@ -215,14 +215,21 @@ Automatic builds updates preserve the stored value when the field is absent. Bui
 
 Agent branch routes under `/v1/projects/{projectId}/agent-branches` create
 an agent branch with its first Claude session and message, read the branch,
-and add sessions with their first messages. Session routes under
-`/v1/projects/{projectId}/agent-sessions` list sessions by agent branch name,
-read sessions and their events, and record starter-only messages and stops.
+and add sessions with their first messages. `name-suggestion` under the
+same path proposes a free branch name for the reader, and the branch start
+keeps a proposed `name` when it follows the name rule and is free. Session
+routes under `/v1/projects/{projectId}/agent-sessions` list sessions by agent
+branch name, read sessions and their events, and record starter-only messages
+and stops. `PUT` and `DELETE` on a session's `hidden` path hide and show its
+tab for the reader only, and every session view carries the reader's `hidden`
+flag.
 Every start checks member access, the editing role, the workspace plan and a
 connected GitHub account. The shared 16 KiB body limit is the only message
 size limit, and blank messages are refused.
 The [session contract](../../docs/protocol/cloud/agent-sessions.md#routes)
-defines access and start rules. The [generated operations](../../docs/api/openapi.json)
+defines access and start rules, and the
+[names and tabs contract](../../docs/protocol/cloud/agent-sessions-names-and-tabs.md#routes)
+the name and tab routes. The [generated operations](../../docs/api/openapi.json)
 define request bodies and response schemas.
 Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
@@ -496,7 +503,7 @@ setting or test detection that selects the fake runner. The
 - [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Session operation contracts](./src/contract/agent_sessions.rs) define the eight routes and their reasons.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.

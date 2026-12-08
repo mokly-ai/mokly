@@ -81,7 +81,7 @@ The numbers are those of the brainstorm, so a gap in the numbers is not a
 missing item. Decision 180 replaced decisions 3 A, 5 D, 31 C, 32 A, 33 A and
 72 B on 2026-12-04, and each of them says so.
 Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04. Decision 1100
-of Milestone 8 waits for Cal's answer.
+of Milestone 8 and decision 1300 of Milestone 35 wait for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -1453,6 +1453,150 @@ options F to I, and changed the recommendation from A to F. Its report is in
   a decision, and it adds behaviour at a boundary that no requirement
   covers.
 
+### 1300. Who pays for a session title
+
+Asked 2026-12-08 by Milestone 35, whose title TODO needs a model login. The
+options check of that day rewrote the root question, corrected the facts of
+A, B and D, added options F to I, and changed the recommendation from B to
+I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** Milestone 35;
+  `docs/protocol/cloud/agent-sessions-names-and-tabs.md`, "Session Titles";
+  `docs/protocol/cloud/agent-usage.md`.
+- **Terms:**
+  - **Title call:** one request to a small model that names a session from
+    its first message, in three to five words.
+  - **Mokly key:** one of Mokly's own Anthropic API keys. It pays for the
+    turns on Mokly credits, and the gateway holds it as a hidden login.
+- **Background:**
+  - My call in decision 180 says that a small model names each session tab
+    from its first message. `agent-sessions-names-and-tabs.md` states it.
+    Until then, the tab says Untitled.
+  - Decision 14 A orders the logins of each turn: the starter's personal
+    login, then the workspace login, then Mokly credits. Decision 49 A
+    gives its reason: Mokly pays for model use only when nobody has a login.
+  - A title call is not a turn. It runs once for each session, outside the
+    agent, and no decision says which login pays for it.
+  - The gateway admits only a turn token, and only from Claude Code: it
+    refuses each request without Claude Code's markers with 403
+    `model_client_not_allowed` (agent-runner `docs/credential-sidecar.md`,
+    "Gateway routes"). A turn token exists only while a turn runs.
+  - `agent-logins.md` says that Mokly credits go only through the gateway,
+    and my call of Milestone 8 says that only a metered turn may use the
+    Mokly keys.
+  - The small Claude model is Claude Haiku 5.5, at $0.10 for each million
+    input tokens and $0.50 for each million output tokens. With thinking
+    off, a title call with 4,000 characters of the message costs about
+    $0.00015. Haiku 5.5 thinks by default, and it can refuse with no
+    fallback model.
+  - Conductive names a new workspace with Cloudflare Workers AI, on the
+    account of its own host. It rejected the member's login, because each
+    title then spends the member's subscription and waits for the sandbox.
+    It also rejected an operator's Claude key, because it sends each first
+    message to another company, and names from the first words of the
+    message, because they are weaker
+    (`docs/protocol/workspace-and-session-names.md`).
+- **Problem:** No rule says who pays for the call that names a session. So
+  Milestone 35 cannot choose the login, the route or the moment of the call.
+- **Impact if no action:** Every session tab stays Untitled. Open pull
+  request has no title, because its title is the title of the branch's
+  first session (the calls from the docs of Milestone 30).
+- **Root question:** How does each session get a useful name from its first
+  message, and who pays for that name and receives the message? The options
+  check rewrote this question from "which account pays", because the first
+  one set a time that no requirement states and left out who receives the
+  message.
+- **Options:**
+  - **A.** The turn's login pays, in the order of decision 14 A, through the
+    gateway with the first turn's token. The gateway refuses a request
+    without Claude Code's markers, so the API must imitate Claude Code, for
+    every kind of login. The name shows only after the sandbox starts and
+    the first turn begins, and Milestone 11 builds the call. Effort: Large.
+  - **B.** Mokly pays, outside the pools, with a key of its own for titles.
+    The API sends one title call to Claude Haiku 5.5, with thinking off,
+    when it stores the first message, so the name shows within seconds. No
+    pool and no member's login pays. Mokly pays about $0.00015 for each
+    session, with at most three tries. The title key stays apart from the
+    Mokly keys, so the rules that Mokly credits go only through the gateway
+    and that only a metered turn uses a Mokly key stay. A workspace whose
+    logins are own endpoints sends no turn to Anthropic, so its first
+    message reaches Anthropic only for the title. An operator puts the key
+    in place, and without it sessions stay Untitled. Effort: Medium.
+  - **C.** B, but the meter charges each title call to the workspace's pool
+    as Mokly credits, or to the member's trial credit on Free. A workspace
+    whose members use their own logins still spends pool credits on titles,
+    and a spent pool leaves new sessions Untitled. It needs the meter of
+    Milestone 19. Effort: Medium.
+  - **D.** Mokly pays for a small model of another provider on its own
+    account, such as Cloudflare Workers AI. The first message then goes to
+    a company that sees no turn, so the legal pages change, and the API
+    needs that provider's token. Effort: Medium.
+  - **E.** No model call. The name is the first line of the first message,
+    cut to 60 characters, as Conductive names its later sessions. Nobody
+    pays, and the name shows at once. It reverses my call in decision 180
+    that a small model names each session, and such names are weaker.
+    Effort: Small.
+  - **F.** The login order pays, through a direct call at the first message.
+    The API sends the title call straight to the first usable login of
+    decision 14 A: the starter's API key or own endpoint, then the
+    workspace's, then a Mokly key. It skips a subscription token, because no
+    recorded permission covers a call that does not come from Claude Code.
+    The name shows within seconds, and the option follows the words of
+    decision 49 A. A login then pays for a call that is not a turn, which
+    `agent-logins.md` does not allow today, an own endpoint may not serve
+    the small model, and Mokly's share still needs B's key. Effort: Large.
+  - **G.** The agent names its own session in its first turn. The Mokly MCP
+    server gets a tool that sets the title, and the instructions of a first
+    turn tell Claude to call it first. `mokly connect` sends the title to
+    the API as an extension event of the runner that it embeds. The turn's
+    login pays, every kind of login works, and no new company gets the
+    message. The name waits for the sandbox and the first turn, Claude can
+    skip the tool, and the name no longer comes from a small model. It adds
+    work to the plan `mokly-connect` and to Milestones 11 and 33, and the
+    tool may count as a "session call" that decision 176 did not choose.
+    Effort: Large.
+  - **H.** Mokly pays for a small model of its own cloud host. The API sends
+    the title call to a small model of Vertex AI in Mokly's Google Cloud
+    project, signed in with the API's workload identity. Google Cloud is
+    already a named provider, so only its purposes in the Privacy Policy
+    change. No key is stored, and nothing waits for the Mokly keys. It needs
+    a Terraform change that turns on Vertex AI and gives the API's service
+    account its role, a one-time console step for a Claude model, and a
+    check of the region that serves the model. Effort: Medium.
+  - **I.** B, plus E's name as the fallback. While the call runs, the tab
+    says Untitled. After the last failed try, after a refusal, or with no
+    key, the name is the first line of the first message, cut to 60
+    characters, and the API logs one warning. Every session then has a
+    name, and Open pull request always has a title. The name is weaker when
+    the model fails, and the "Untitled" rule changes for that case. Effort:
+    Medium.
+- **Left out:**
+  - The member names each session, because each tab then stays Untitled
+    until a member acts, which fails the goal.
+  - A title from Claude's first reply, because E is better on every point.
+- **Wider fix:** None, because no other model call outside a turn is
+  planned.
+- **Previous examples:** Conductive's
+  `docs/protocol/workspace-and-session-names.md`, which names workspaces on
+  its own host's account. Decision 14 A, which orders the logins of a turn.
+- **Related:** Decision 1100 asks how an operator learns that a Mokly key
+  fails, and B, C, H and I add one more call on Mokly's account. The open
+  usage-sink TODO of Milestone 8 adds the Mokly keys to the gateway.
+  `plans/follow-ups/legal-pages-omit-three-providers.md` records that the
+  legal pages name no model provider. Only E and I give every first session
+  a title for Open pull request (`github-app-requests.md`).
+- **Recommendation:** I. A name costs Mokly about a hundredth of a US cent,
+  it shows while the sandbox starts, it spends no member's subscription, and
+  its fallback names every session, which Open pull request needs. The first
+  recommendation was B. The options check changed it to I. If Cal wants no
+  stored key, H with the same fallback gives the same result.
+- **Action:** ask the user, because no recorded decision says who pays for a
+  title, and the recommended option pays outside the login order of
+  decision 14 A, whose reason Cal confirmed in decision 49 A.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -2225,6 +2369,50 @@ My calls of 2026-12-06, under decision 181 C. Cal can reverse each one.
   of the login routes, and keeps no copy. A login with a refusal mark still
   serves the turn that picked it, because a turn keeps its login until it
   ends (decision 14).
+
+**Calls from Milestone 35 (decision 175 C)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
+
+- One row of `agent_hidden_tabs` means that one reader hid one session's
+  tab. The row goes with its session and with the reader's account. Reason:
+  decision 175 C hides a tab for that reader only.
+- `PUT .../agent-sessions/{sessionId}/hidden` hides the reader's tab and
+  `DELETE` on the same path shows it again. Both answer 204 and repeat
+  safely. Reason: the mark exists or not, as a GitHub star does, and the
+  agent login routes use the same verbs for a record of one reader.
+- Every reader with member access hides and shows tabs, reviewers included.
+  The routes check no role and no GitHub account. Reason: a hidden tab
+  changes only the reader's own view, and every member reads every session.
+- Each session read gives `hidden` for its reader: the list, the read and
+  both starts. Reason: the tab row and the session history need it beside
+  each session, in one read.
+- A hide or a show sends no live notice. Another window of the same reader
+  sees it at its next read. Reason: each notice goes to every member of the
+  project, and the change is the reader's alone.
+- A hidden tab stays hidden when its session gets new events, and only the
+  reader's show brings it back. Reason: decision 175 C makes the session
+  history the way back.
+- `GET .../agent-branches/name-suggestion` answers `{name}`, as the slug
+  suggestions of workspaces and projects take the same path form. It needs
+  member access and a connected GitHub account, because the name holds the
+  reader's login. It checks no role and no plan, because the name reveals
+  nothing and the start checks both.
+- A name is free when no agent branch of the project has it, as the start
+  already checks. Neither the suggestion nor the start reads the repository's
+  branches, because the random suffix makes a clash with a pushed branch
+  rare. The suggestion reserves nothing.
+- The start body takes an optional `name`. The start keeps it when it has
+  the form of the name rule with the caller's login and is free, and else
+  makes a new name with no refusal. Reason: the calls from the docs of
+  Milestone 30 say that the API keeps the name or makes a new one.
+- The title call is a narrow call from the API, not a call through the
+  gateway, because the gateway refuses each request that does not come from
+  Claude Code with 403 `model_client_not_allowed`. Under options B, C, F
+  and I of decision 1300, it is one Anthropic Messages request for Claude
+  Haiku 5.5 with thinking off, over raw HTTP, because Rust has no official
+  SDK. The answer to decision 1300 picks the login and the moment. Found by
+  the options check of decision 1300, which corrected my first call.
 
 **Replaced design calls**
 
@@ -3034,13 +3222,20 @@ Depends on: 4, 8
 
 Decision 175 C and my calls of decision 180.
 
-- [ ] Store the tabs that each reader hid, with routes to hide a tab and to
-      show it again from the session history.
+- [x] Store the tabs that each reader hid, with routes to hide a tab and to
+      show it again from the session history. Branch:
+      `calummoore/agents-panel-m35-session-tabs-crsp`.
 - [ ] Name each session from its first message with a small model, and store
-      the title.
-- [ ] Propose a free branch name for the New branch dialog, and let the
+      the title. Waits for Cal's answer to decision 1300. Branch:
+      `calummoore/agents-panel-m35-session-tabs-crsp`.
+- [x] Propose a free branch name for the New branch dialog, and let the
       start take it back, as the calls from the docs of Milestone 30 say.
-- [ ] Test both routes against Postgres.
+      Branch: `calummoore/agents-panel-m35-session-tabs-crsp`.
+- [x] Test both routes against Postgres. Branch:
+      `calummoore/agents-panel-m35-session-tabs-crsp`.
+
+The briefs, the reports, the test evidence and the check logs are in
+`.context/agents-panel/m35/`.
 
 ## Milestone 36: A wider right panel for the host tab
 

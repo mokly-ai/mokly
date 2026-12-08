@@ -4585,6 +4585,187 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Suggest a free agent branch name for the reader without reserving it.",
+        "operationId": "suggestAgentBranchName",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A name for the reader's GitHub login that no agent branch of the project had when read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchNameSuggestion"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Hide a session's tab for the reader only.",
+        "operationId": "hideAgentSessionTab",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tab hidden, or already hidden."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Show a session's tab again for the reader.",
+        "operationId": "showAgentSessionTab",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tab shown, or it was not hidden."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/live/projects/{projectId}": {
       "get": {
         "tags": [
@@ -6476,6 +6657,20 @@
         },
         "additionalProperties": false
       },
+      "AgentBranchNameSuggestion": {
+        "type": "object",
+        "description": "A free branch name for the reader, which nothing reserves.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A name of the form {login}/{city}-{suffix} that no agent branch of the project had\nwhen the API read it."
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentLogin": {
         "type": "object",
         "description": "The agent, credential kind and readiness of a connected login.",
@@ -6523,7 +6718,8 @@
           "agent",
           "starter",
           "createdAt",
-          "lastSequence"
+          "lastSequence",
+          "hidden"
         ],
         "properties": {
           "id": {
@@ -6563,6 +6759,10 @@
             "format": "int64",
             "maximum": 9007199254740991,
             "minimum": 0
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the reader of this request hid the session's tab."
           }
         },
         "additionalProperties": false
@@ -7492,6 +7692,10 @@
             "type": "string",
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps\nit when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in\nlower case, a city of the API's list and four characters from a to z and 0 to 9, and\nno agent branch of the project has it. Else the start makes a new name instead of\nrefusing the request."
           }
         },
         "additionalProperties": false

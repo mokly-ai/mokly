@@ -6,6 +6,8 @@ mod access_tests;
 mod admission_tests;
 mod branch_tests;
 mod log_tests;
+mod name_tests;
 mod runtime;
 pub(crate) mod seed;
 pub(crate) mod support;
+mod tab_tests;
