@@ -75,7 +75,11 @@ also checks that Serve serves the index and exits with status 0 on `SIGTERM`.
 choice of the lifeline for each value and each kind of stdin. On Unix, they
 check that a FIFO and a socket carry the lifeline, and that a character device
 and a regular file do not. They also check the warning lines in plain and rich
-mode.
+mode. On Unix, two of them run the real `start` over scripted reads of a
+`LifelineStdinMock`, wait for the stop request under a hang guard, and count
+the reads. Bytes and interruptions read again until end-of-file, which takes
+four reads. A failed read ends the watch with no further read, which takes two
+reads.
 
 The connect tests build one test binary,
 [`connect_tests.rs`](./connect_tests.rs), from the modules in

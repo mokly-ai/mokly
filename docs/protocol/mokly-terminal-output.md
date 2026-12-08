@@ -26,10 +26,10 @@ Every invocation selects one reporter before command work starts:
 
 Unknown `MOKLY_OUTPUT` values have no effect. For the other commands, for help
 and version, and for a command line that fails to parse, `json` has no effect,
-like an unknown value. Mode selection does not control
-colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
-mode and render no progress. Plain mode is the automation contract. Rich mode is the interactive
-developer experience. Stdin is never claimed in plain mode.
+like an unknown value. Mode selection does not control colour. Help and version use
+the [fixed bytes](./mokly-terminal-help.md) in either mode and render no progress.
+Plain mode is the automation contract. Rich mode is the interactive developer experience.
+Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-host.md#lifeline).
 
 ## Colour, Glyphs, And Width
 

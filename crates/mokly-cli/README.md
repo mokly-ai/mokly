@@ -635,12 +635,17 @@ changed.
   `input` reads the kind of stdin with `fstat`: a FIFO or a socket is
   `Input::Pipe`. On Windows, `input` is `Input::Unsupported`, so each value
   that is not empty gives the Windows warning. `Warning::line` formats the
-  warning. `start` runs the `mokly-lifeline` thread, which reads stdin, ignores
-  the bytes, and sends the stop request at end-of-file or at a read error other
-  than `EINTR`. Nothing joins the thread.
+  warning. On Unix, the watch reads stdin through the trait `LifelineStdin`,
+  whose `read` returns the count of bytes, 0 at end-of-file, or the `Errno`.
+  `UnixStdin` is the system reader: it reads fd 0 with `rustix::io::read` into
+  a buffer of 512 bytes. Tests use the `unimock` api `LifelineStdinMock`.
+  `start` takes the lifeline, a boxed `LifelineStdin`, and the stop sender. It
+  runs the `mokly-lifeline` thread, which reads past bytes and interruptions,
+  ignores the bytes, and sends the stop request at end-of-file or at a read
+  error other than `EINTR`. Nothing joins the thread.
   [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
-  and then the signal handlers. A failed thread start fails Serve as a failed
-  signal handler does.
+  with `UnixStdin` and then the signal handlers. A failed thread start fails
+  Serve as a failed signal handler does.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
