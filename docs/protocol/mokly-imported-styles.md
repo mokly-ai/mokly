@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Only one renderer is a delivery root yet, and each entry root drops its closure. Under folder graphs, the renderer is a root only in a graph that renders a screen or a component, and the preview and stories file roots keep the files of its closure. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) makes the renderer of each part a delivery root in each graph whose copy a document links, and each root then drops only the closures that this page names. One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
+Status: One PostCSS module still transforms every root. [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) transforms each root with the PostCSS module of its owner part.
 
 ## Delivery
 

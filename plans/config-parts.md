@@ -2516,13 +2516,25 @@ Files: `crates/mokly-graph/src/{render_inputs,render_calculation,render_preparat
 
 The core keys and links the renderer of each part (C12, C24).
 
-- [ ] Give the render input key of an entry module the closure of its own
+- [x] Give the render input key of an entry module the closure of its own
       part's renderer (`render_inputs.rs:175-199`, `render_calculation.rs:154`
       and `:185-191`).
-- [ ] Make each renderer module a delivery root: once on the esbuild path, and
+  - [x] My call of 2026-12-08: when the module graph does not name the
+        renderer of a part, only the modules of that part keep the
+        whole-bundle key, as every module did with one renderer. Under folder
+        graphs, a key holds the closure of the renderer of its part only when
+        that renderer is ready in the graph, as a graph without the renderer
+        gave no renderer closure before. The reuse facts record the renderer or
+        preview root of each exporter, so an edit of one renderer computes
+        again only the keys of its part.
+  - [x] My call of 2026-12-08: in the parts shape, the configuration key gives
+        each part's renderer its resolved identity, as the flat shape does for
+        its renderer. The key of the flat shape does not change, so the
+        contract fixtures stay.
+- [x] Make each renderer module a delivery root: once on the esbuild path, and
       under the Vite adapter once for each graph whose copy the stylesheet
       list selects (`bundle_style_roots.rs:97-151`).
-  - [ ] Under answer E of Decision 6 and answer B of Decision 3, a graph has
+  - [x] Under answer E of Decision 6 and answer B of Decision 3, a graph has
         the renderer root of a part exactly when the stylesheet list selects
         that copy for a document, also a graph that renders only stories or
         HTML entries of the part. The first graph that bundles a copy delivers
@@ -2530,14 +2542,33 @@ The core keys and links the renderer of each part (C12, C24).
         leaves the renderer route for the next graph" in
         `tests/storybook_renderer_styles.test.ts:92-105` changes its expected
         routes.
-- [ ] Link the renderer stylesheet of the document's own part first, then
+    - [x] My call of 2026-12-08: the parts whose renderer stylesheet a
+          document links are the parts with a screen, a component, or a
+          story, because each other part of the React content of a document
+          has a component whose own document links that stylesheet. So the
+          selection needs no list of documents.
+    - [x] My call of 2026-12-08: the copy of a part is in the graph of the
+          part's Storybook folder, or in the first graph when that folder has
+          no graph, where the entries and the renderer of the part compile
+          until Milestone 10 (C32). A selected copy that its graph does not
+          defer gets no root and no link. The sidecar defers the renderer of
+          each part in that graph, so this does not occur.
+    - [x] My call of 2026-12-08: the first graph that bundles a copy is the
+          first graph whose selected copy compiled, also when the copy has no
+          CSS, so a later copy keeps its prefixed route as before.
+    - [x] My call of 2026-12-08: the CSS Modules preparation before
+          `describe` keeps no renderer copy root under folder graphs, as
+          before, because the documents are not known before the description.
+          The CSS Modules of each copy get their class maps from the pass over
+          the uncovered CSS Modules of each graph.
+- [x] Link the renderer stylesheet of the document's own part first, then
       that of each other part of its React content, in configuration order
       (C12 and its extension of 2026-12-03, `stylesheet_routes.rs:31-112`). A
       screen or component document with no React content links its own part's
       renderer stylesheet (`stylesheet_routes.rs:103-104`). The expected links
       of the embedded screen at
       `tests/storybook_folder_graph_renderer_links.test.ts:84` then change.
-  - [ ] Under answer B of Decision 3, a story document links the stylesheet
+  - [x] Under answer B of Decision 3, a story document links the stylesheet
         of its own part's renderer, the copy of its own part's graph, also
         under folder graphs (`stylesheet_routes.rs:92-94`). A stories file
         root then drops the closure of its own part's renderer under folder
@@ -2548,12 +2579,18 @@ The core keys and links the renderer of each part (C12, C24).
         preview and entry stylesheets without a renderer link" in
         `tests/storybook_renderer_styles.test.ts:76-90` changes its expected
         links and stylesheets. Name each changed expectation in the report.
-  - [ ] Under answer E of Decision 6, a screen or component document without
+    - [x] My call of 2026-12-08: the parts with the Storybook folder of a
+          preview are the parts whose folder selects that preview file. When
+          one of them names no renderer, the preview root drops nothing,
+          because the stories of that part link no renderer stylesheet. A
+          part whose renderer has no stylesheet root in that graph counts with
+          an empty closure.
+  - [x] Under answer E of Decision 6, a screen or component document without
         React content links the copy of its own part's graph, not the copy at
         the module route (`stylesheet_routes.rs:103-105`). The expected links
         of `tests/storybook_folder_graph_renderer_links.test.ts:84-89` and
         `:126-139` then change.
-- [ ] Fail with `bundle-failed` and the message of the renderer state when
+- [x] Fail with `bundle-failed` and the message of the renderer state when
       the stylesheet list selects a renderer copy that its graph did not
       compile, under the rule of "The Graph Of Each File" in
       `mokly-vite-adapter-folder-graphs.md`. Added on 2026-12-08 by the
@@ -2561,41 +2598,60 @@ The core keys and links the renderer of each part (C12, C24).
       failed renderer only when the graph renders a screen, a component, or a
       story of the part, because it does not know the HTML documents of a
       part.
-  - [ ] Test: under the Vite adapter with two setups, an HTML screen of a
+  - [x] My call of 2026-12-08: the failure is `RenderError::Renderer`, whose
+        runtime code is `bundle-failed`, with the message of the renderer
+        state. The CLI prints it as `build-invalid`, as every runtime failure.
+  - [x] Test: under the Vite adapter with two setups, an HTML screen of a
         part whose graph cannot compile its renderer fails the build with
         `bundle-failed`. Break: the build passes, and the screen links no
         renderer stylesheet.
-- [ ] Remove only the closure of the entry's own part's renderer from an entry
+    - [x] In `tests/storybook_folder_graph_renderer_links.test.ts`.
+- [x] Remove only the closure of the entry's own part's renderer from an entry
       root (`bundle_style_roots.rs:22-76`).
-- [ ] Delete `ResolvedConfig::renderer()` and `ResolvedModules.renderer`. Move
+- [x] Delete `ResolvedConfig::renderer()` and `ResolvedModules.renderer`. Move
       every consumer that the replaced ways list.
-- [ ] Tests:
-  - [ ] An edit of one part's renderer moves only the keys of that part's
+  - [x] `ResolvedConfig::part_renderer` gives the renderer of one part, and
+        `ResolvedConfig::file_renderers` the renderer of the part of each
+        entry module and stories file.
+- [x] Tests:
+  - [x] An edit of one part's renderer moves only the keys of that part's
         views. Break: it moves every key, or none.
-  - [ ] A document links its own part's renderer stylesheet first. An HTML
+    - [x] In `crates/mokly-render/tests/integration/renderer_path_tests.rs`,
+          and for the Serve reuse of keys in
+          `crates/mokly-graph/src/_tests_/render_reuse_tests.rs`.
+  - [x] A document links its own part's renderer stylesheet first. An HTML
         screen whose only React content is a component of the other part
         links its own part's renderer stylesheet, then that part's renderer
         stylesheet. Break: the screen links only the renderer stylesheet of its
         React content, or only the first renderer's stylesheet.
-  - [ ] An HTML screen of the second part with no React content links the
+  - [x] An HTML screen of the second part with no React content links the
         second part's renderer stylesheet. Break: it links the first part's
         renderer stylesheet.
-  - [ ] Under the Vite adapter with two setups, a story of each part links
+    - [x] Both in one test of
+          `crates/mokly-render/tests/integration/renderer_path_tests.rs`.
+  - [x] Under the Vite adapter with two setups, a story of each part links
         the copy of its own part's renderer stylesheet from its own graph, and
         its preview and stories file stylesheets leave out the renderer's
         files. Break: the story links no renderer stylesheet, or the copy of
         the other graph.
-  - [ ] Under the Vite adapter with two setups, an HTML screen of a part with
+    - [x] In `tests/storybook_folder_graph_renderer_links.test.ts`, in place
+          of the test "a story retains renderer files in its preview and entry
+          stylesheets without a renderer link".
+  - [x] Under the Vite adapter with two setups, an HTML screen of a part with
         only HTML entries links the copy of its own part's renderer stylesheet
         from its own graph, also when the other part names the same renderer
         module and its graph comes first. Break: the screen links no renderer
         stylesheet, or the copy at the module route.
-  - [ ] Two parts with two renderers name one Storybook folder, and its
+    - [x] In `tests/storybook_folder_graph_renderer_links.test.ts`.
+  - [x] Two parts with two renderers name one Storybook folder, and its
         preview imports a file that only the first renderer imports. A story of
         the second part keeps that file in the preview stylesheet (C49). Break:
         the preview drops the file for both parts.
-- [ ] Update the READMEs of `crates/mokly-graph` and `crates/mokly-render`.
-- [ ] Remove or narrow each status line that links this milestone.
+    - [x] In `crates/mokly-render/tests/integration/preview_stylesheet_tests.rs`.
+- [x] Update the READMEs of `crates/mokly-graph` and `crates/mokly-render`.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/config-parts/m8/`.
 
 ## Milestone 9: PostCSS module of each part
 

@@ -1,7 +1,5 @@
 # Watched Catalogue Development
 
-Status: The render input key of an entry module still holds the closure of one renderer for every part. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) gives it the closure of the renderer of its own part.
-
 ## Watch Inputs
 
 `mokly serve` watches by default; `--no-watch` serves one snapshot. Watch
