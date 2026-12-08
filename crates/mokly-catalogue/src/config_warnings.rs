@@ -28,10 +28,8 @@ pub(crate) fn collect(
         )
     };
     let subject = WarningSubject::Configuration(path);
-    let mut warnings: Vec<_> = config
-        .stylesheet_rules()
-        .into_iter()
-        .map(|(_, rule)| rule)
+    let mut warnings: Vec<_> = (0..config.part_count())
+        .flat_map(|part| config.part_stylesheets(part))
         .filter(|rule| has_extglob(&rule.r#match))
         .map(|rule| Warning {
             code: "stylesheet-extglob",

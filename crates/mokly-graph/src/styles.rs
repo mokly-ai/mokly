@@ -105,34 +105,37 @@ pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<Sty
     roots.into_values().collect()
 }
 
-/// The standalone stylesheet roots that the catalogue config or components declare.
-/// Each declared path is a repository path, resolved from the base folder of its
+/// The standalone stylesheet roots that the rules of every part or the components
+/// declare. A configured path resolves from the base folder of its rule's part. Each
+/// declared path is a repository path, resolved from the base folder of its
 /// component's part.
 pub fn local_roots(
     config: &ResolvedConfig,
     component_stylesheets: &BTreeMap<String, Vec<String>>,
 ) -> BTreeMap<String, StylesheetRoot> {
     let mut roots = BTreeMap::new();
-    for (part, rule) in config.stylesheet_rules() {
-        for path in rule
-            .stylesheets
-            .iter()
-            .chain(rule.light_stylesheets.iter().flatten())
-            .chain(rule.dark_stylesheets.iter().flatten())
-        {
-            if external(path) || path.starts_with('$') {
-                continue;
+    for part in 0..config.part_count() {
+        for rule in config.part_stylesheets(part) {
+            for path in rule
+                .stylesheets
+                .iter()
+                .chain(rule.light_stylesheets.iter().flatten())
+                .chain(rule.dark_stylesheets.iter().flatten())
+            {
+                if external(path) || path.starts_with('$') {
+                    continue;
+                }
+                let Some(logical) = config.part_repository_path(part, path) else {
+                    continue;
+                };
+                roots.entry(logical.clone()).or_insert(StylesheetRoot {
+                    path: logical.clone(),
+                    stylesheets: vec![logical],
+                    excluded: Default::default(),
+                    vite_folder: None,
+                    local_css: true,
+                });
             }
-            let Some(logical) = config.part_repository_path(part, path) else {
-                continue;
-            };
-            roots.entry(logical.clone()).or_insert(StylesheetRoot {
-                path: logical.clone(),
-                stylesheets: vec![logical],
-                excluded: Default::default(),
-                vite_folder: None,
-                local_css: true,
-            });
         }
     }
     for path in component_stylesheets.values().flatten() {

@@ -10,6 +10,7 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::vite;
 use mokly_graph::policy::FilePolicy;
+use mokly_graph::styles::local_roots;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::error::{InternalError, RenderError, Result};
@@ -33,26 +34,7 @@ pub(crate) fn validate(
             });
         }
     };
-    let configured: BTreeSet<_> = config
-        .stylesheet_rules()
-        .into_iter()
-        .flat_map(|(part, rule)| {
-            [
-                rule.stylesheets,
-                rule.light_stylesheets.unwrap_or_default(),
-                rule.dark_stylesheets.unwrap_or_default(),
-            ]
-            .into_iter()
-            .flatten()
-            .filter_map(move |path| {
-                (!path.starts_with('$')
-                    && !path.starts_with("http://")
-                    && !path.starts_with("https://"))
-                .then(|| config.part_repository_path(part, &path))
-                .flatten()
-            })
-        })
-        .collect();
+    let configured: BTreeSet<_> = local_roots(config, &BTreeMap::new()).into_keys().collect();
     let mut declarations = BTreeMap::new();
     for entry in catalogue
         .model

@@ -291,9 +291,11 @@ The property test of the source maps over the vendored HTML corpus lives in
   gives the accepted forms.
 - [`src/config_parts.rs`](./src/config_parts.rs) defines `PartConfig`, one
   part of the parts shape. `ResolvedConfig::parts` gives the parts in
-  configuration order, with the flat shape as one part,
+  configuration order, with the flat shape as one part, and
+  `ResolvedConfig::part_count` gives their number.
   `ResolvedConfig::part_index_for_root` gives the part of a resolved root, and
-  `ResolvedConfig::stylesheet_rules` gives each rule with its part.
+  `ResolvedConfig::part_stylesheets` gives the stylesheet rules of one part,
+  which apply only to the documents of that part's entries.
 - [`src/config_compiler.rs`](./src/config_compiler.rs) defines
   `CompilerConfig`, the `compiler` field, and `ResolvedConfig::compiler`, the
   compiler of a side. Each reader matches on the `CompilerName` that it gives.

@@ -192,20 +192,6 @@ impl ResolvedConfig {
         confined_to_repository(&self.repo_root, &[&path]).then(|| relative(&path, &self.repo_root))
     }
 
-    /// Every stylesheet rule with the index of its part, in configuration order.
-    pub fn stylesheet_rules(&self) -> Vec<(usize, StylesheetRule)> {
-        self.parts()
-            .into_iter()
-            .enumerate()
-            .flat_map(|(index, part)| {
-                part.stylesheets
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(move |rule| (index, rule))
-            })
-            .collect()
-    }
-
     /// The stylesheet rules of a part, in authored order. They apply only to
     /// the documents of the part's own entries.
     pub fn part_stylesheets(&self, part: usize) -> &[StylesheetRule] {
