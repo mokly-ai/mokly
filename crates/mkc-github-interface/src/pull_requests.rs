@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::credentials::Secret;
 use crate::error::Result;
 
 /// Open/closed GitHub pull request state; merged is a separate property.
@@ -140,6 +141,33 @@ pub struct Created {
     pub id: i64,
     /// GitHub's browser URL.
     pub html_url: String,
+}
+
+/// A new pull request from one branch of a repository into another branch of
+/// the same repository.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct NewPullRequest {
+    /// User-visible title, at most 256 characters.
+    pub title: String,
+    /// The branch that holds the changes.
+    pub head: String,
+    /// The branch that the changes go into.
+    pub base: String,
+    /// Whether GitHub opens the pull request as a draft.
+    pub draft: bool,
+}
+
+/// Pull request writes made with a member's own GitHub App user token, so
+/// that GitHub names the member as the author and checks the member's access.
+#[unimock::unimock(api = UserPullRequestsMock)]
+pub trait UserPullRequests: Send + Sync {
+    /// Open `pull` in `repository`, an `owner/name` full name, with `token`.
+    fn create(
+        &self,
+        token: &Secret,
+        repository: &str,
+        pull: &NewPullRequest,
+    ) -> Result<PullRequest>;
 }
 
 /// PR reads and writes; cloud review product policy belongs to a later milestone.

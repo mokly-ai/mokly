@@ -31,7 +31,7 @@
 - **Wider fix:** C. A rule in the `plans` skill settles the conflict for every later plan. D settles it too, but it keeps the long plans.
 - **Previous examples:** `plans/follow-ups/operator-docs-pass-300-lines.md` records four long operator docs. `plans/follow-ups/changed-files-have-no-length-check.md` records long docs outside `docs/protocol/`, and it counts no plan.
 - **Related:**
-  - `plans/follow-ups/operator-docs-pass-300-lines.md`: the same class for operator docs. Both ask whether to split a long doc that no repository rule caps.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`: the same class for operator docs. That item found on 2026-12-08 that the shared rule "split a file that passes 300" reaches its runbooks, and it now splits them after the merge.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its option B adds a length check for changed docs outside `docs/protocol/`, but it gives a plan no limit. If it also gives a plan a limit, it reports a plan that grows past it.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: it asks how a move of text between documents keeps every rule. Option B here is such a move.
 - **Recommendation:** C. One rule in the `plans` skill ends the conflict for every plan, and B applies it to the two plans of today.

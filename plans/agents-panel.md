@@ -88,7 +88,8 @@ Decision 502 is my design call of 2026-12-05 under decision 181 C, which Cal
 can reverse.
 Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
-Cal answered decision 1100 of Milestone 8 on 2026-12-08.
+Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 of
+Milestone 34 waits for Cal's answer.
 
 ### 1. How the agent runs in every place: G
 
@@ -1523,6 +1524,26 @@ Decided 2026-12-06, Cal: **D**.
 Not chosen: **A**, keep the process. **B**, only the parallel start. **C**,
 B and one review round, with no answers in one pass.
 
+### 185. What needs Cal's answer: the plan and unshipped work
+
+Decided 2026-12-08, Cal, as a standing rule beside decision 181 C:
+
+- The plan is the agents' tool to track their work. An agent changes it
+  freely as it learns, and a change of the plan needs no approval.
+- An item that only changes work that is not on `origin/main` yet, such as
+  a protocol page, a route or a rule that only an unmerged branch holds, is
+  a normal fix or a design call, not a question. Before an agent asks Cal,
+  it checks each "ask the user" line against `origin/main`.
+- Cal still answers a new gate or rejection of shipped behaviour, a change
+  of a stored format on `origin/main`, a change of the shared skills, a
+  reversal of one of his decisions, and a change of output that
+  `origin/main` ships.
+
+Under this rule, the orchestrator settled these items on 2026-12-08 as
+design calls, which Cal can reverse: 1500 F (Milestone 34), item 501 B and
+item 470 G of the `mokly-connect` follow-up items, and item 218 B (no list of
+host origins until a host needs one).
+
 ### 1100. No operator alert when Mokly keys fail: A
 
 Decided 2026-12-08, Cal: **A**. The login store logs an error with a fixed text for each refusal report of a Mokly key, and a log-based alert policy in Terraform notifies the operators, as for a stopped overage report. A billing failure needs no alert of Mokly, because Anthropic's billing emails reach Cal, and the runbook of the Mokly keys says so. Not chosen: B to I, as below, and two options added on 2026-12-08 after the item was asked: J, a job that reads Anthropic's API key list with an Admin API key and alerts on a key that is not active or expires soon, and K, J plus a check of Anthropic's usage report against the turns on Mokly credits. The item as it was asked follows.
@@ -1885,6 +1906,196 @@ I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
 - **Action:** ask the user, because no recorded decision says who pays for a
   title, and the recommended option pays outside the login order of
   decision 14 A, whose reason Cal confirmed in decision 49 A.
+
+### 1500. The refusals of Open pull request
+
+Asked 2026-12-08 by Milestone 34, whose TODO asks for the reason codes of a
+refused pull request as one decision. The options check of that day rewrote
+the root question, found a seventh cause and four shared assumptions, added
+options E to H, and changed the recommendation from D to F. Its report is in
+`.context/agents-panel/m34/reports/options-check-1500.md`.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:**
+  - `crates/mkc-api/src/agent_sessions/`, the route of Open pull request.
+  - `crates/mkc-github/src/response.rs`, which drops the body of a 422.
+  - `docs/protocol/cloud/github-app-requests.md`, section "Open Pull Request".
+  - `docs/protocol/cloud/agent-sessions-routes.md`.
+  - `docs/protocol/cloud/rest-api.md`, section "Reason Catalogue".
+  - `docs/protocol/cloud/viewer-chrome-agent.md`, the branch line, for G.
+- **Terms:**
+  - **Open pull request route:**
+    `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`. It
+    opens the agent branch's pull request into its start branch with the
+    GitHub token of the member who presses Open pull request.
+  - **Kept grant:** the GitHub user token and refresh token that Mokly keeps
+    sealed for a member since Milestone 32.
+  - **Reason:** the machine-readable cause of a refused request. The reason
+    catalogue of `rest-api.md` gives each reason its code, its HTTP status
+    and its data.
+- **Background:**
+  - Decision 177 B puts Open pull request in the branch line of the Agent
+    tab. The design calls of 2026-12-04 open the pull request into the start
+    branch with the pressing member's token.
+  - The route refuses a missing sign-in, CSRF, member access, the role and an
+    unknown branch with the reasons that exist. A GitHub rate limit gets
+    `rate-limited`, and a GitHub outage gets `unavailable`.
+  - No reason names these seven causes:
+    1. Mokly holds no GitHub token of the member that it can use, or GitHub
+       refuses that token. Only a new GitHub sign-in helps.
+    2. GitHub has no branch of that name. Claude did not push it yet, or
+       GitHub deleted it.
+    3. The agent branch already has an open pull request into its start
+       branch.
+    4. The agent branch has no commit that its start branch lacks.
+    5. GitHub refuses the member's token on the repository, with HTTP 403 or
+       HTTP 404. Mostly the member cannot see the repository.
+    6. The project's repository fails the repository access rule, for
+       example because the project has no linked repository.
+    7. GitHub no longer has the start branch. GitHub can delete a member's
+       branch after its pull request merges, and the mockups start an agent
+       branch from `calummoore/sydney-v1`.
+  - The panel offers Open pull request only while the branch read says that
+    the branch is on GitHub and has no open pull request. So causes 2 and 3
+    come from a race, such as a pull request that Claude opened with `gh`
+    before Mokly stored it.
+  - Normal use meets cause 4. The branch line can show "No commits yet"
+    beside Open pull request, and a member can press after the pull request
+    merged. After a squash or a rebase merge, GitHub opens a second pull
+    request of the merged changes instead of a refusal.
+  - GitHub refuses causes 2, 3, 4 and 7 with HTTP 422. Its answer names the
+    field for causes 2 and 7. Only its message text tells cause 3 from cause
+    4, and the API matches no message text. A read of the branch's open pull
+    requests, or of GitHub's compare, tells them apart. `mkc-github` drops
+    the body of a 422 today.
+  - Until the answer, the route answers `permission-denied` for causes 1, 5
+    and 6, and `internal-error` for causes 2, 3, 4 and 7. A GitHub 404 for
+    cause 5 gives `not-found`.
+- **Problem:** No rule says what the route answers for six of these causes.
+  Decision 1200 E settles cause 6. The interim answers name no cause, and
+  `internal-error` says that Mokly failed.
+- **Impact if no action:** The panel cannot tell the member what to do. A
+  press on a branch with no new commit shows an internal error.
+- **Root question:** How does Open pull request give the member the agent
+  branch's pull request, or the next step toward it? The options check
+  rewrote the question, because a question that starts after a refusal hides
+  the answers that need no refusal, such as the existing pull request of
+  cause 3.
+- **Shared assumptions:**
+  - The route opens the pull request with the pressing member's own token.
+    Source: the design call of 2026-12-04 and `github-app-requests.md`. Kept.
+    A pull request of the App's bot would also let the member who asked for
+    it approve it, which GitHub forbids to its author.
+  - The panel shows Open pull request only while the branch read says that
+    the branch is on GitHub and has no open pull request. Source:
+    `viewer-chrome-agent.md`. Kept.
+  - The panel also offers it beside "No commits yet", and again after a
+    merged pull request. Source: `viewer-chrome-agent.md` and the design call
+    of Milestone 34 that the panel links a pull request only while it is
+    open. No reason covers a press that GitHub refuses, or a second pull
+    request of merged changes. G drops it.
+  - Cause 5 shares `permission-denied` with the role check. Source: the
+    options. Kept, because the panel offers no press to a reviewer.
+  - Cause 6 is the cause of decision 1200 at another route. Source: the
+    repository access rule of `github-app.md`. Kept. Cal answered 1200 E on
+    2026-12-08, so each option answers cause 6 with `permission-denied`, as a
+    start does.
+  - The start branch is always the base. Source: `agent-sessions.md`, whose
+    reason is that the New branch dialog offers no other target. That reason
+    is gone once GitHub deletes the start branch. F and H drop it.
+  - A GitHub 404 keeps the generic answer `not-found`. Source: the code and
+    the interim answers. At this route the branch exists, so a 404 says that
+    the member's token cannot reach the repository. E to H drop it.
+  - The API reads no GitHub message text. Source: `github-app-requests.md`,
+    "never string matching arbitrary errors". Kept, because GitHub documents
+    `resource`, `field` and `code`, not the text.
+- **Options:**
+  - **A.** One new reason, `pull-request-refused`, `failed-precondition`,
+    400, with no data, for causes 2, 3 and 4. Causes 1 and 5 keep
+    `permission-denied`. A client cannot tell the causes apart, so the panel
+    gives one line for all of them. Effort: Small.
+  - **B.** One new reason, `pull-request-refused`, `failed-precondition`,
+    400, with `{cause}`. The cause is `sign-in`, `not-on-github`,
+    `already-open` or `no-commits`, for causes 1 to 4. Cause 5 keeps
+    `permission-denied`. One entry names many causes, as `build-ineligible`
+    does. Effort: Medium.
+  - **C.** A reason for each action of the member. `github-sign-in-required`,
+    `failed-precondition`, 400, for cause 1. `pull-request-exists`,
+    `already-exists`, 409, with `{number}`, for cause 3.
+    `pull-request-no-commits`, `failed-precondition`, 400, for causes 2 and
+    4, because the member's next step is the same for both: a push of a
+    commit. Cause 5 keeps `permission-denied`. Effort: Medium.
+  - **D.** C, but a press that finds an open pull request into the start
+    branch answers that pull request, 200, in place of a refusal. A double
+    press, or a pull request that Claude opened, then gives the member the
+    pull request. Two new reasons. Effort: Medium.
+  - **E.** D, with three changes. A third new reason,
+    `start-branch-missing`, `failed-precondition`, 400, with no data, answers
+    cause 7. A GitHub 404 at the create gets the answer of cause 5. The route
+    names cause 4 only when GitHub's compare shows no commit that the start
+    branch lacks, and any other 422 stays `internal-error`. `mkc-github` then
+    keeps the `errors` list of a 422, and it gains a compare read and a read
+    of the open pull requests of one head. Effort: Medium.
+  - **F.** E, with one more rule. When GitHub deleted the start branch after a
+    pull request from it merged, the route opens into the base of that
+    merged pull request, as GitHub moves an open pull request when its base
+    merges and goes. A start branch without such a merge gets
+    `start-branch-missing`. The branch line still says "From {start branch}"
+    while GitHub shows another base. After a squash merge of the start
+    branch, the new pull request shows the start branch's changes again.
+    Effort: Medium.
+  - **G.** E, and the branch line offers Open pull request only while it
+    shows a commit, no merged pull request holds the branch's tip, no stored
+    push deleted the start branch, and the reader's `githubTokenUsable` is
+    true. For the same facts, the route gives E's reasons before it asks
+    GitHub, as Conductive's bar does with "No commits yet" and Merged. It
+    changes `viewer-chrome-agent.md`, adds a merged state of the branch line
+    with its mockup, and needs the commit facts of Milestone 11. Effort:
+    Large.
+  - **H.** E, and a push that deletes a start branch moves each agent branch
+    from it to the default branch, with a line that says so, as Conductive's
+    decision 304 does. It changes the push handler, stores the move, adds a
+    state of the branch line with its mockup, and moves the sandbox's base. A
+    start branch that never merged then puts its own commits in the pull
+    request. Effort: Large.
+- **Left out:**
+  - The reasons that exist, for causes 2 to 4, because each
+    `failed-precondition` reason names its own case, and `internal-error`
+    says that Mokly failed.
+  - `unauthenticated` for cause 1, because a client then reads that the
+    Mokly session ended.
+  - A read of the branch's commits on GitHub before each create, because it
+    is E's compare read moved before the create. After a refusal, a press
+    that succeeds costs no extra request, and the read cannot disagree with
+    GitHub's answer.
+  - No new reason, with the panel reading the branch and the session again
+    after each refusal, because no read shows cause 4, and GitHub's events
+    can reach Mokly after the press.
+  - The default branch as the base for each start branch that GitHub
+    deleted, because F follows GitHub's own rule and refuses a start branch
+    that never merged.
+  - GitHub's compare page in place of the route, because decision 177 B opens
+    the pull request with one press. Conductive's decision 220 also rejected
+    links to GitHub only.
+  - The App's token in place of the member's token, for the reasons of the
+    first shared assumption.
+- **Wider fix:** None. This route is the only GitHub write with a member's
+  token, so a shared mapping of such refusals would have one caller.
+- **Previous examples:** `build-ineligible` gives one reason with a cause.
+  Decision 150 D chose a reason of its own for the limit over one agent
+  refusal with a cause.
+- **Related:** Decision 1200 E answers `permission-denied` at the starts when
+  the repository access rule fails. Each option answers cause 6 the same
+  way.
+- **Recommendation:** F. It keeps D's answers and E's fixes, and it gives the
+  member the pull request when the start branch merged and GitHub then
+  deleted it. The first draft recommended D. G best protects the member in
+  normal use, and Milestone 13, which builds the branch line, can take its
+  rule.
+- **Action:** ask the user, because each option adds a refusal at a new route,
+  and the plan's TODO asks for this choice as a decision.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -2929,6 +3140,68 @@ member's GitHub App user token with its refresh token and expiry.
   `agentLogins: false`. Reason: no turn can run there. A sign-in there keeps
   no token, so the sign-in notice would never clear.
 
+**Calls from Open pull request (Milestone 34)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
+
+- The branch read gives `onGitHub`. It is true while the newest tip that the
+  `push` handler stored for the branch's name, in the project's linked
+  repository, names a commit. A push that deletes the branch makes it false.
+  Reason: the push handler already stores each tip and each deletion, so the
+  agent branch needs no record of its own. A deleted branch takes no pull
+  request.
+- The branch read gives `pullRequest`, or null. It holds `number`, `state`
+  and `url`. `state` is `open`, `closed` or `merged`, as the viewer's pull
+  request reads say. The pull request has the agent branch as its head in the
+  linked repository, never in a fork. An open pull request comes first: the
+  one into the start branch, then the newest. Without one, the newest pull
+  request comes. Reason: the TODO asks for a state, so the read keeps a
+  merged pull request too. The panel still links a pull request only while
+  it is open.
+- The `push` and `pull_request` handlers send an `agent-branch` notice for
+  each agent branch whose read their write changes. The route's record of a
+  new pull request does too. A rename of the repository changes `url` only at
+  the next read, by the live channel's rule for a field from another record.
+  Reason: the panel then shows Open pull request and the link with no read of
+  its own.
+- The route is
+  `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`,
+  operation `openAgentBranchPullRequest`. It takes no body, because the
+  branch gives the head, the base and the title. It answers 201 with the pull
+  request, in the shape of `pullRequest`.
+- The route checks, in this order: a signed-in reader, CSRF, the empty body,
+  member access, the role that a start needs, the branch, the repository
+  access rule, and the reader's kept grant. Then GitHub decides. Reason: "each
+  member who can add a session" names the roles. A pull request uses no
+  sandbox time and no credits, so the Free rule and the pool do not apply.
+  `github-app.md` already says that a removed repository takes no new
+  provider operation.
+- The route asks the gateway for a fresh token of the reader's kept grant.
+  The gateway refreshes it under the same rotation right as the Git requests
+  of a turn. Mokly adds no refresh of its own. Reason: GitHub spends a
+  refresh token at its first use, so a second refresh path can race the
+  gateway and lose the grant. `Firna-AI/agent-runner` gains
+  `Gateway::github_token` for this, under Cal's go-ahead of 2026-12-01 for
+  the changes that Mokly needs.
+- The pull request goes from the agent branch into its start branch. It is
+  ready for review, and it has no body. Its title is the title of the
+  branch's first session. Until that session has a title, the title is the
+  first line of text in its first message, cut to 256 characters, GitHub's
+  limit. Reason: the first message names the change, and Milestone 35 adds
+  the titles.
+- The route stores the new pull request from GitHub's answer in the record
+  that the `pull_request` handler writes. Reason: the branch read then shows
+  it at once, and GitHub's event later refreshes the same record.
+- When GitHub opened the pull request but the store write fails, the route
+  still answers 201 with the pull request. Reason: the pull request exists,
+  GitHub's event stores it later, and a second press would only meet
+  GitHub's refusal of a second pull request.
+- Without the GitHub settings or the key ring, the route answers
+  `operation-unavailable`, as each GitHub operation does without its
+  settings.
+- Until decision 1500 is answered, the route gives the interim answers that
+  decision 1500 names.
+
 **Calls from Milestone 35 (decision 175 C)**
 
 My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
@@ -2972,6 +3245,57 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   Haiku 5.5 with thinking off, over raw HTTP, because Rust has no official
   SDK. The answer to decision 1300 picks the login and the moment. Found by
   the options check of decision 1300, which corrected my first call.
+
+**Calls from the session titles of Milestone 35 (decision 1300 I)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
+
+- The title key is the optional setting `MKC_TITLE_KEY`, from the secret
+  `mkc-{environment}-title-key`, which the Helm flag `sessionTitles.enabled`
+  mounts in the stable releases only. The flag stays false until an operator
+  adds the value, because the secret mount fails without a version. PR
+  previews never get the key, so they use the fallback. Reason: Cal asked for
+  a setting and a secret like `MKC_SECRET_KEYS`.
+- An invalid key value logs one warning at start, and the API runs with the
+  fallback only. Reason: an optional feature key must not stop the API.
+- A title worker in each API replica claims the oldest session with no title
+  in Postgres for 2 minutes, makes its title, and writes it. It polls every
+  30 seconds, and a start wakes the worker of its own replica at once.
+  Reason: the title shows within seconds, a crash or a deploy loses no
+  title, and two replicas never call the model twice for one session.
+- The call sends the first 4,000 characters of the first message, with
+  effort low, 64 output tokens at most, and no sampling parameters, under
+  API version `2026-10-21`. Reason: a short name needs no more, and the
+  decision priced the call on 4,000 characters.
+- Up to 3 tries of 20 seconds each. Only a timeout, a lost connection, or
+  HTTP 408, 409, 429 or 5xx tries again, after 1 and then 2 seconds, or the
+  `retry-after` of the answer, at most 10 seconds. A refusal gives the
+  fallback at once. Reason: the retryable classes of the Messages API.
+- The model's answer loses its quotes, its Markdown marks and a leading
+  "Title:" label, each underscore becomes a space, and it is cut to 60
+  characters. An empty answer counts as a failed try. Reason: small models
+  wrap or label a name, as Conductive found.
+- The fallback is the first line with text of the first message, with each
+  run of white space as one space, cut to 60 characters, with no ellipsis.
+  Reason: the words of decision 1300 I.
+- A title is written only while the session has none, so it never changes,
+  and the write sends the session's live notice. Reason: the notice rule
+  already covers the title.
+- One warning for each fallback after a failed call or a refusal, with the
+  cause and the session, never the key or the message. With no key, one
+  line at start. Reason: decision 1300 I logs one warning, and a missing key
+  must not log once for each session.
+- A failing title key gets no alert of its own. Each fallback after a failed
+  call logs its warning with the cause, such as HTTP 401, and the session
+  still gets its title. Reason: decision 1100 A alerts on the Mokly keys of
+  the login store, and the title key is not one of them; a failing title key
+  lowers only the quality of a title.
+- The Privacy Policy and `site-legal.md` now name Anthropic, which receives
+  the first message of each session for its title, and the policy's
+  effective date moves to 2026-12-08. Stripe and E2B stay in
+  `plans/follow-ups/legal-pages-omit-two-providers.md` for Cal. Reason:
+  Cal asked to include that item where this change makes it apply, and only
+  the Anthropic part comes from the title call.
 
 **Calls from Milestone 45 (decisions 473 A and 474 C)**
 
@@ -3342,11 +3666,13 @@ One sandbox for each agent branch (decision 180).
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
       of `@mokly/mokly` that contains `connect`. The template installs only
-      `claude` as an agent, at the version that the runner pin names. The
-      start order and the start folder of `connect` wait for the answer to
-      item 470 of the `mokly-connect` follow-up items
-      (`connect-start-loads-work-tree-code.md`), whose recommended option
-      starts `connect` right after the clone, outside the work tree.
+      `claude` as an agent, at the version that the runner pin names. By
+      item 470 G of the `mokly-connect` follow-up items (rule 185), the
+      template starts `connect` right after the clone, before the install or
+      any other code of the branch runs, from a folder outside the work
+      tree, with an absolute `--config`, and with only absolute entries
+      outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
+      variable.
 - [ ] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
@@ -3989,13 +4315,29 @@ Depends on: 32
 
 Decision 177 B.
 
-- [ ] Record when an agent branch is on GitHub, from the App's `push` events.
-- [ ] Add the route that opens the agent branch's pull request into its start
+- [x] Record when an agent branch is on GitHub, from the App's `push` events.
+      Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
+- [x] Add the route that opens the agent branch's pull request into its start
       branch with the token of the member who presses Open pull request, and
       the pull request's number and state in the branch read.
+      Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
+  - [x] Let `runner-sidecar`'s `Gateway` give a fresh token of one GitHub
+        login, in `Firna-AI/agent-runner`, and pin the merged commit. My call
+        of 2026-12-08, under Cal's go-ahead of 2026-12-01:
+        [PR #27](https://github.com/Firna-AI/agent-runner/pull/27), merged at
+        `30e0f6b` on 2026-12-08. CI on agent-runner `main` passed.
+        Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
 - [ ] Propose the reason codes of a refused pull request as one decision,
       then add them to the code, the reason catalogue and
       `github-app-requests.md` in one change.
+  - [x] Propose the reason codes as one decision: decision 1500, asked on
+        2026-12-08. Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
+  - [ ] Add the reasons with the answer to decision 1500, in the code, the
+        reason catalogue and `github-app-requests.md`. It waits for Cal's
+        answer.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m34/`.
 
 ## Milestone 35: Session tabs
 
@@ -4006,9 +4348,10 @@ Decision 175 C and my calls of decision 180.
 - [x] Store the tabs that each reader hid, with routes to hide a tab and to
       show it again from the session history. Branch:
       `calummoore/agents-panel-m35-session-tabs-crsp`.
-- [ ] Name each session from its first message with a small model, and store
-      the title. Waits for Cal's answer to decision 1300. Branch:
-      `calummoore/agents-panel-m35-session-tabs-crsp`.
+- [x] Name each session from its first message with a small model, and store
+      the title. Cal answered decision 1300 with I on 2026-12-08: a title key
+      of Mokly's own, and the first line of the first message as the
+      fallback. Branch: `calummoore/agents-panel-m35-session-tabs-crsp`.
 - [x] Propose a free branch name for the New branch dialog, and let the
       start take it back, as the calls from the docs of Milestone 30 say.
       Branch: `calummoore/agents-panel-m35-session-tabs-crsp`.

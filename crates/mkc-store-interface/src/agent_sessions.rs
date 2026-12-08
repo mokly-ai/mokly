@@ -37,6 +37,45 @@ pub struct AgentBranch {
     pub created_at: DateTime<Utc>,
 }
 
+/// An agent branch with the GitHub facts that its read shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentBranchRead {
+    /// The stored branch.
+    pub branch: AgentBranch,
+    /// Whether the newest tip that GitHub reported for the branch's name, in
+    /// the project's linked repository, names a commit.
+    pub on_github: bool,
+    /// The branch's pull request in the linked repository, if it has one.
+    pub pull_request: Option<BranchPullRequest>,
+}
+
+/// The pull request that an agent branch's read shows.
+///
+/// Its head is the branch, and both its head and its base repository are the
+/// project's linked repository. An open pull request comes first: the one
+/// into the start branch, then the highest number. Without an open one, the
+/// highest number comes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BranchPullRequest {
+    /// Repository-local pull request number.
+    pub number: i64,
+    /// Whether the pull request is open.
+    pub open: bool,
+    /// Whether the pull request was merged.
+    pub merged: bool,
+    /// The linked repository's current `owner/name`.
+    pub repository: String,
+}
+
+/// The title and the first message of an agent branch's first session.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FirstSession {
+    /// Model-generated session title, absent until the first turn names it.
+    pub title: Option<String>,
+    /// The text of the session's first message.
+    pub message: Option<String>,
+}
+
 /// Session facts captured when a member starts it.
 #[derive(Clone, Debug)]
 pub struct SessionStart {
@@ -61,7 +100,7 @@ pub struct AgentSession {
     pub start: SessionStart,
     /// Current name of the session's agent branch.
     pub branch: String,
-    /// Model-generated session title, absent until the first turn names it.
+    /// Session title, absent until the title job names the session from its first message.
     pub title: Option<String>,
     /// Last committed event sequence, or zero for an empty log.
     pub last_sequence: i64,
@@ -128,6 +167,14 @@ pub trait AgentSessions {
     fn agent_branch_name_exists(&mut self, project: ProjectId, name: &str) -> Result<bool>;
     /// Read a branch by project and ID.
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>>;
+    /// Read a branch by project and ID, with the GitHub facts of its read.
+    fn agent_branch_read(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+    ) -> Result<Option<AgentBranchRead>>;
+    /// Read the oldest session of a branch, with its title and first message.
+    fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>>;
     /// Insert a session with an empty event log. The caller adds its first message atomically.
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()>;
     /// Read a session by project and ID.
@@ -151,6 +198,17 @@ pub trait AgentSessions {
     ) -> Result<Vec<SessionEvent>>;
     /// Check whether the last event of a locked session is a message.
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool>;
+    /// Claim the oldest session with no title whose title claim is absent or ended at `now`,
+    /// and hold it until `until`. Return none when no session waits for a title.
+    fn claim_agent_session_title(
+        &mut self,
+        now: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Option<Uuid>>;
+    /// Read the text of a session's first message, the event of sequence one.
+    fn agent_session_first_message(&mut self, id: Uuid) -> Result<Option<String>>;
+    /// Set the title of a session that has none. Return false when it already has one.
+    fn set_agent_session_title(&mut self, id: Uuid, title: &str) -> Result<bool>;
     /// Allocate the next sequence and insert an event and its message, if any.
     fn append_agent_session_event(
         &mut self,

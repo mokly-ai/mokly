@@ -348,6 +348,7 @@
         "crates/mkc-store-pg",
         "crates/mkc-test-pg",
         "crates/mkc-test-support",
+        "crates/mkc-title-model",
         "crates/mkc-upload-memory",
         "crates/mkc-upload-memory-interface",
         "packages/app",

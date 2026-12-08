@@ -158,6 +158,10 @@
   - `docs/protocol/mokly-changes-controls.md:69` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
+- **Related:** [flaky-right-panel-tab-memory.md](flaky-right-panel-tab-memory.md):
+  a test of the same store value `panelTab` fails when it leaves an entry
+  before the entry's details arrive. The answer here decides which tab such a
+  reader sees, and that item's option B checks it.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
 - **Action:** ask the user, because each option adds a tab precedence that the

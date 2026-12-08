@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_config::settings::Settings;
+use mkc_github_interface::pull_requests::UserPullRequests;
 use mkc_github_interface::user_tokens::UserTokens;
 use mkc_publications::build_check_rerequests::BuildCheckRerequests;
 use mkc_publications::build_check_worker::BuildCheckDelivery;
@@ -40,6 +41,8 @@ pub(crate) struct GitHubServices {
     pub(crate) reconciler: Option<Arc<dyn BuildReconciler>>,
     /// The App's calls on a member's user token, present with the GitHub settings.
     pub(crate) user_tokens: Option<Arc<dyn UserTokens>>,
+    /// The members' pull request create, present with the GitHub settings.
+    pub(crate) user_pull_requests: Option<Arc<dyn UserPullRequests>>,
 }
 
 pub(crate) trait GitHubComposer {
@@ -88,6 +91,7 @@ impl GitHubComposer for GitHubComposition {
                 locations: publishing.locations.clone(),
                 configured: settings.builds.is_some(),
             })),
+            user_pull_requests: Some(providers.user_pull_requests),
             ..GitHubServices::default()
         };
         result.user_tokens = Some(providers.user_tokens);

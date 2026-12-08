@@ -17,6 +17,7 @@ from namespace_contract import (
 )
 from runtime_settings import check_runtime_settings
 from secret_keys_contract import check_stable_secret_keys
+from title_key_contract import check_title_key
 
 ROOT = Path(__file__).resolve().parents[3]
 CHART = ROOT / "infra/helm/mokly-cloud"
@@ -82,6 +83,7 @@ def check(update=False):
             documents = chart_support.parse_yaml(rendered)
             if environment != "preview-pr":
                 check_stable_secret_keys(environment, options, run)
+            check_title_key(environment, options, run)
             for workload in ("api", "app", "catalogue"):
                 spec = chart_support.resource(documents, "Deployment", workload)["spec"]
                 min_ready = spec.get("minReadySeconds", 0)

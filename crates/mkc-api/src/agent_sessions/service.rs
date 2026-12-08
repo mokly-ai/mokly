@@ -9,6 +9,7 @@ use mkc_domain::values::Role;
 use mkc_store_interface::agent_sessions::{SessionActor, SessionEventKind};
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Queries, Store};
+use tokio::sync::Notify;
 
 use crate::api_transaction;
 use crate::error::{ApiError, Result};
@@ -27,6 +28,8 @@ pub(crate) struct AgentSessionsService {
     pub(crate) store: Arc<dyn Store>,
     pub(crate) runtime: Arc<dyn Runtime>,
     pub(crate) entitlements: Arc<dyn Entitlements>,
+    /// Wakes the title worker of this replica after a start commits its first message.
+    pub(crate) title_wake: Arc<Notify>,
 }
 
 pub(super) struct ProjectMember<'a> {
@@ -62,7 +65,7 @@ impl AgentSessionsApi for AgentSessionsService {
             Action::CreateBranch(input) => {
                 let branch = self.runtime.id();
                 let creation = SessionCreation::new(self.runtime.as_ref());
-                run(false, "create agent branch", &mut |queries, member| {
+                let reply = run(false, "create agent branch", &mut |queries, member| {
                     member.create_branch(
                         queries,
                         &actor,
@@ -71,17 +74,21 @@ impl AgentSessionsApi for AgentSessionsService {
                         &creation,
                         self.runtime.as_ref(),
                     )
-                })
+                })?;
+                self.title_wake.notify_one();
+                Ok(reply)
             }
             Action::CreateSession(branch, input) => {
                 let creation = SessionCreation::new(self.runtime.as_ref());
-                run(
+                let reply = run(
                     false,
                     "create agent branch session",
                     &mut |queries, member| {
                         member.create_session(queries, &actor, branch, &input.message, &creation)
                     },
-                )
+                )?;
+                self.title_wake.notify_one();
+                Ok(reply)
             }
             Action::SuggestName => {
                 run(true, "suggest agent branch name", &mut |queries, member| {

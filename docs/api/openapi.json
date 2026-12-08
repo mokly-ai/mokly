@@ -4588,6 +4588,85 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/pull-request": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Open the agent branch's pull request into its start branch with the reader's GitHub token.",
+        "operationId": "openAgentBranchPullRequest",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The opened pull request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchPullRequest"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "rate-limited",
+          "session-expired",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/agent-branches/name-suggestion": {
       "get": {
         "tags": [
@@ -6771,7 +6850,9 @@
           "name",
           "startBranch",
           "creator",
-          "createdAt"
+          "createdAt",
+          "onGitHub",
+          "pullRequest"
         ],
         "properties": {
           "id": {
@@ -6795,6 +6876,21 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "onGitHub": {
+            "type": "boolean",
+            "description": "Whether the newest tip that GitHub reported for the branch's name, in\nthe project's linked repository, names a commit."
+          },
+          "pullRequest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentBranchPullRequest",
+                "description": "The branch's pull request in the project's linked repository, or null."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -6825,6 +6921,36 @@
           "name": {
             "type": "string",
             "description": "A name of the form {login}/{city}-{suffix} that no agent branch of the project had\nwhen the API read it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchPullRequest": {
+        "type": "object",
+        "description": "The pull request of an agent branch.",
+        "required": [
+          "number",
+          "state",
+          "url"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The pull request on GitHub, with the repository's current name."
           }
         },
         "additionalProperties": false

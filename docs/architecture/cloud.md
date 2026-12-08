@@ -42,41 +42,8 @@ Mokly protocol docs, as the
 
 ### The API
 
-The API is one process. Its HTTP surface is the REST API that the app and
-the producer call, and the model gateway of [agent sessions](./cloud-agents.md).
-The API's Rust types generate the OpenAPI document of the REST API; the REST
-API serves exactly the document's operations, and the app's typed client is
-generated from it. Its services own the behavior of each
-record: the account and platform services own users, workspaces,
-projects, grants, slugs, and publishing tokens; the authentication service
-owns magic links, desktop grants, sessions, and rate limits; the GitHub integration service
-owns installations, repository state, and webhook deliveries; the
-publication service owns upload attempts, ready publications, branch
-aliases, access grants, retention, blob collection, the check outbox, and
-cloud builds with their attempts, logs, and build-scoped tokens; the billing
-service owns customers, subscriptions, seat commands, plan entitlements, and
-the usage ledger of the agent pools with its overage reports; the agent
-session service owns agent branches, their sessions and the sessions' events,
-and the agent logins.
-
-The same process runs the workers that drain the durable queues in the
-database: the GitHub delivery worker that applies webhook deliveries, the
-billing delivery worker that applies Stripe events, the seat reconciler
-that keeps seat counts and Stripe quantities equal, and, when the overage
-price passed its startup check, the overage worker that sends whole cents of
-agent overage to the Stripe meter. With GitHub configured,
-every replica also runs the check delivery loop that creates and updates the
-`Mokly` check runs of publications and builds. With builds configured, every
-replica also runs the build worker, which claims queued builds, runs each
-attempt in a sandbox, and reconciles the environment's sandboxes. Publication
-cleanup and blob collection are workers behind the same traits; the API binary
-runs them as a daily maintenance command in each stable environment, using
-only the database and the file store.
-
-The API binary is a composition root. It constructs the concrete adapters
-(Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
-sandbox runner, and the upload memory budget) and injects them into the
-services as trait objects. A service never names an adapter.
+[The API](./cloud-api.md) describes the API process, the services that own
+each record, the workers that it runs, and its composition root.
 
 ### The live channel
 
@@ -124,7 +91,9 @@ around it.
 ### Agent sessions
 
 [Agent sessions](./cloud-agents.md) describes the agent branches, their branch
-sandboxes, the model gateway and the GitHub access of agent turns.
+sandboxes, the model gateway and the GitHub access of agent turns. The API
+also calls Anthropic directly, with a title key of Mokly's own and outside the
+model gateway, to name each session from its first message.
 
 ## Boundaries
 

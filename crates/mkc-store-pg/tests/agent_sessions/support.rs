@@ -28,36 +28,42 @@ struct Scenario<'a>(&'a mut dyn FnMut(&mut dyn Queries, &Fixture) -> Result<()>)
 
 impl Transaction for Scenario<'_> {
     fn run(&mut self, queries: &mut dyn Queries) -> Result<Decision> {
-        let workspace = Uuid::from_u128(100).into();
-        queries.insert_organization(&Organization {
-            id: workspace,
-            name: "Agent sessions".into(),
-            slug: "agents".parse().unwrap(),
-            version: 1,
-            created_at: time(0),
-            plan: Plan::Free,
-        })?;
-        let fixture = Fixture {
-            project: Uuid::from_u128(101).into(),
-            other: Uuid::from_u128(102).into(),
-        };
-        for (id, slug) in [(fixture.project, "product"), (fixture.other, "other")] {
-            queries.insert_project(&Project {
-                id,
-                organization_id: workspace,
-                slug: slug.parse().unwrap(),
-                repository: "mokly-ai/mokly".into(),
-                config_path: format!("{slug}.json"),
-                name: slug.into(),
-                visibility: Visibility::Public,
-                require_approval: false,
-                automatic_builds: false,
-                version: 1,
-            })?;
-        }
+        let fixture = projects(queries)?;
         (self.0)(queries, &fixture)?;
         Ok(Decision::Rollback)
     }
+}
+
+/// Insert the workspace and its two projects.
+pub(super) fn projects(queries: &mut dyn Queries) -> Result<Fixture> {
+    let workspace = Uuid::from_u128(100).into();
+    queries.insert_organization(&Organization {
+        id: workspace,
+        name: "Agent sessions".into(),
+        slug: "agents".parse().unwrap(),
+        version: 1,
+        created_at: time(0),
+        plan: Plan::Free,
+    })?;
+    let fixture = Fixture {
+        project: Uuid::from_u128(101).into(),
+        other: Uuid::from_u128(102).into(),
+    };
+    for (id, slug) in [(fixture.project, "product"), (fixture.other, "other")] {
+        queries.insert_project(&Project {
+            id,
+            organization_id: workspace,
+            slug: slug.parse().unwrap(),
+            repository: "mokly-ai/mokly".into(),
+            config_path: format!("{slug}.json"),
+            name: slug.into(),
+            visibility: Visibility::Public,
+            require_approval: false,
+            automatic_builds: false,
+            version: 1,
+        })?;
+    }
+    Ok(fixture)
 }
 
 pub(super) fn run(scenario: &mut dyn FnMut(&mut dyn Queries, &Fixture) -> Result<()>) {

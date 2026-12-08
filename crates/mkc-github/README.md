@@ -16,13 +16,14 @@ typed GitHub REST and OAuth requests through reqwest.
 ## What This Crate Does
 
 `GitHub` is one struct that implements `Repositories`, `Checks`,
-`PullRequests` and `Identities` from injected `Http`, `Tokens` and `AppJwt`
-trait objects. `ReqwestFactory`, `RsaSignerFactory` and `CachedTokensFactory`
-return those trait objects, and `SystemClock` and `ThreadSleeper` are the
-native `Clock` and `Sleeper`. Methods are synchronous; call them from a
-blocking worker. `SystemGitHubProviderFactory` in `mkc-api` supplies the
-composition; its API and web origins are GitHub's own unless a development
-deployment points them at [`mkc-github-double`](../mkc-github-double/README.md).
+`PullRequests`, `UserPullRequests` and `Identities` from injected `Http`,
+`Tokens` and `AppJwt` trait objects. `ReqwestFactory`, `RsaSignerFactory` and
+`CachedTokensFactory` return those trait objects, and `SystemClock` and
+`ThreadSleeper` are the native `Clock` and `Sleeper`. Methods are synchronous;
+call them from a blocking worker. `SystemGitHubProviderFactory` in `mkc-api`
+supplies the composition; its API and web origins are GitHub's own unless a
+development deployment points them at
+[`mkc-github-double`](../mkc-github-double/README.md).
 
 The transport bounds a response to 8 MiB, a request to 30 seconds and
 pagination to 100 pages, refuses paths outside the configured origins and
@@ -46,6 +47,10 @@ The OAuth code exchange decodes the whole user grant: the access token, and
 the refresh token and both lifetimes when the App issues expiring user tokens.
 An empty refresh token counts as none. The `/user` read keeps the account's
 optional display name.
+
+`UserPullRequests::create` sends `POST /repos/{owner}/{repo}/pulls` with a
+member's user token and decodes the new pull request. A 401 to a user token
+is final, because only the token's owner can renew it.
 
 `HmacVerifier` authenticates the original webhook bytes. API policy, durable
 delivery storage, account linking and the delivery worker live in `mkc-api`;
@@ -105,9 +110,10 @@ fn github(
 ```
 
 The returned `GitHub` serves as `Arc<dyn Repositories>`, `Arc<dyn Checks>`,
-`Arc<dyn PullRequests>` and `Arc<dyn Identities>`; pair it with
-`HmacVerifier { secret }` for webhook acceptance. Register the App and its
-callback as the [manual smoke](../../docs/ops/github-app-smoke.md) describes.
+`Arc<dyn PullRequests>`, `Arc<dyn UserPullRequests>` and `Arc<dyn Identities>`;
+pair it with `HmacVerifier { secret }` for webhook acceptance. Register the App
+and its callback as the [manual smoke](../../docs/ops/github-app-smoke.md)
+describes.
 
 ## Development
 
@@ -126,9 +132,9 @@ records over loopback HTTP.
 
 ### Key Code
 
-- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401.
+- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401, and the user-token request path, where a 401 is final.
 - [checks.rs](./src/checks.rs) — the `GitHub` implementation of `Checks`: the App-filtered recovery list of a head's Mokly runs and the check mutations.
-- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange.
+- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests`, `UserPullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange.
 - [tokens.rs](./src/tokens.rs) — `CachedTokensFactory`, `MemoryTokenCache` and `InstallationTokenIssuer`: the installation token cache with one refresh lock, reuse until 60 seconds before expiry, and invalidation on uninstall, suspension, disconnect or a 401, and the uncached single-repository token a build attempt mints.
 - [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
 - [signing.rs](./src/signing.rs) — `RsaSignerFactory`, the RS256 App JWT signer with injected time.

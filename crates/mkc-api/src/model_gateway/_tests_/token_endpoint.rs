@@ -5,8 +5,21 @@
 use std::sync::Arc;
 use std::thread;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use tiny_http::{Header, Request, Response, Server};
+
+/// GitHub's answer to a refresh, with the new tokens `ghu_refreshed` and
+/// `ghr_refreshed`.
+pub(super) fn refreshed() -> Value {
+    json!({
+        "access_token": "ghu_refreshed",
+        "expires_in": 28800,
+        "refresh_token": "ghr_refreshed",
+        "refresh_token_expires_in": 15897600,
+        "scope": "",
+        "token_type": "bearer"
+    })
+}
 
 /// What one refresh request carried to the token endpoint.
 #[derive(Debug, PartialEq)]

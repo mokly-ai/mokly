@@ -2,16 +2,16 @@
 
 use mkc_domain::validation;
 use mkc_github_interface::error::Error;
-use mkc_github_interface::pull_requests::State;
 use mkc_publications::build_scheduler::BuildReference;
 use mkc_store_interface::build_state::BuildTrigger;
 use mkc_store_interface::github_delivery::Delivery;
-use mkc_store_interface::github_refs::{Branch, PullRequest};
+use mkc_store_interface::github_refs::Branch;
 use mkc_store_interface::github_repository::Repository;
 use mkc_store_interface::store::Callback;
 use serde::de::DeserializeOwned;
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::github::pull_observation;
 
 use super::events::{
     CheckAction, CheckRunEvent, CheckSuiteEvent, InstallationAction, InstallationEvent, PullAction,
@@ -139,21 +139,7 @@ impl GitHubHandlers {
             event.action,
             PullAction::Opened | PullAction::Reopened | PullAction::Synchronize
         );
-        let record = PullRequest {
-            repository_id: repository.id,
-            number: pull.number,
-            title: pull.title,
-            author: pull.author,
-            open: pull.state == State::Open,
-            merged: pull.merged,
-            head_ref: pull.head.name,
-            head_sha: pull.head.sha,
-            base_ref: pull.base.name,
-            base_sha: pull.base.sha,
-            head_repository_id: pull.head.repo.map(|repo| repo.id),
-            base_repository_id: pull.base.repo.map(|repo| repo.id),
-            updated_at,
-        };
+        let record = pull_observation::record(repository.id, pull, updated_at);
         let builds = if automatic {
             self.builds(
                 BuildReference::PullRequest(record.clone()),

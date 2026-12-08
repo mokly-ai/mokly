@@ -5,6 +5,8 @@ database:
   mode: namespace
 agentLogins:
   enabled: true
+sessionTitles:
+  enabled: false
 api:
   trustedProxyHops: 2
   # The shared cloudflare.trustedProxyCidrs are appended by the helper.

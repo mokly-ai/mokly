@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
+use mkc_config::title_key::TitleKey;
 use mkc_db::migration::{
     DieselMigrations, MigrationRunner, MigrationStatusFactory, PooledMigrationStatusFactory,
 };
@@ -19,6 +20,7 @@ use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
 
 use crate::agent_logins;
+use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
@@ -36,6 +38,7 @@ use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
 use crate::scoped_tokens::revoker;
 use crate::secret_sealing::KeyRing;
+use crate::session_titles;
 
 impl ConfiguredApplicationFactory {
     pub(crate) fn compose(&self, mut settings: Settings) -> Result<ApiApplication> {
@@ -164,6 +167,25 @@ impl ConfiguredApplicationFactory {
             )?)),
             None => None,
         };
+        let titles = session_titles::composition::compose(
+            &mem::replace(&mut settings.title_key, TitleKey::Off),
+            self.title_models.as_ref(),
+            store.clone(),
+            runtime.clone(),
+        );
+        let pull_requests: Option<Arc<dyn AgentPullRequests>> =
+            match (integration.user_pull_requests, &model_gateway) {
+                (Some(github), Some(model_gateway)) => Some(Arc::new(AgentPullRequestService {
+                    store: store.clone(),
+                    runtime: runtime.clone(),
+                    tokens: self
+                        .github_tokens
+                        .clone()
+                        .unwrap_or_else(|| model_gateway.github_tokens.clone()),
+                    github,
+                })),
+                _ => None,
+            };
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -181,7 +203,9 @@ impl ConfiguredApplicationFactory {
                     store: store.clone(),
                     runtime: runtime.clone(),
                     entitlements: billing.entitlements,
+                    title_wake: titles.wake.clone(),
                 }),
+                pull_requests,
                 auth: auth.clone(),
                 platform,
                 health,
@@ -213,6 +237,7 @@ impl ConfiguredApplicationFactory {
                 event_kinds: self.live_event_kinds,
             },
             model_gateway,
+            titles,
         })
     }
 }

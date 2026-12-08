@@ -85,7 +85,8 @@ name no user reads.
 Agent branch names are unique within each project. Each session belongs to
 an agent branch of the same project. A branch keeps its start branch and its
 creator's ID and name. A session keeps its starter's ID and name, its nullable
-title and its event sequence. The first message, session and any new agent
+title and its event sequence. A session's title is written once, only while
+the session has none. The first message, session and any new agent
 branch commit together. Events are messages and stops. Branches and sessions
 have no end state.
 

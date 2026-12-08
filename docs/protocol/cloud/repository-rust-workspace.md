@@ -84,6 +84,10 @@ The crates and what each owns:
   the runner and publication reconciliation depend on the provider interface.
   See [Cloud build runner](./cloud-build-runner.md) and the
   [build interface guide](../../../crates/mkc-build-interface/README.md).
+- `mkc-title-model`: the session title model contract, its HTTP adapter on
+  Anthropic's Messages API, and the text rules of a title; see
+  [Session titles](./agent-sessions-names-and-tabs.md#session-titles). Only
+  the API depends on it.
 - `mkc-test-support` and `mkc-test-pg`: pure shared fixtures and
   disposable, verified Postgres scratch schemas; both are
   dev-dependencies only.

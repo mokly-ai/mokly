@@ -148,6 +148,14 @@
         }
       }
     },
+    "sessionTitles": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
     "builds": {
       "type": "object",
       "required": ["enabled"],

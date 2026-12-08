@@ -8,8 +8,8 @@ use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::Plan;
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentSession, AgentSessions, SessionEvent, SessionEventKind, SessionKey,
-    SessionStart,
+    AgentBranch, AgentBranchRead, AgentSession, AgentSessions, FirstSession, SessionEvent,
+    SessionEventKind, SessionKey, SessionStart,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -24,6 +24,7 @@ mod branches;
 mod events;
 mod row;
 mod tabs;
+mod titles;
 
 impl AgentSessions for PgQueries<'_> {
     fn lock_agent_session_plan(&mut self, workspace: OrganizationId) -> Result<Option<Plan>> {
@@ -40,6 +41,18 @@ impl AgentSessions for PgQueries<'_> {
 
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>> {
         branches::get(self, project, id)
+    }
+
+    fn agent_branch_read(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+    ) -> Result<Option<AgentBranchRead>> {
+        branches::read(self, project, id)
+    }
+
+    fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>> {
+        branches::first_session(self, branch)
     }
 
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()> {
@@ -122,6 +135,22 @@ impl AgentSessions for PgQueries<'_> {
 
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool> {
         events::can_stop(self, id)
+    }
+
+    fn claim_agent_session_title(
+        &mut self,
+        now: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Option<Uuid>> {
+        titles::claim(self, now, until)
+    }
+
+    fn agent_session_first_message(&mut self, id: Uuid) -> Result<Option<String>> {
+        titles::first_message(self, id)
+    }
+
+    fn set_agent_session_title(&mut self, id: Uuid, title: &str) -> Result<bool> {
+        titles::set(self, id, title)
     }
 
     fn append_agent_session_event(

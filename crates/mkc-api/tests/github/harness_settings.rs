@@ -7,6 +7,7 @@ use mkc_config::builds::BuildSettings;
 use mkc_config::github::GitHubSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
+use mkc_config::title_key::TitleKey;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 
 use super::harness::{APP, SECRET};
@@ -58,6 +59,7 @@ pub(super) fn settings_url(
         billing: None,
         secret_keys: Vec::new(),
         http_loopback: false,
+        title_key: TitleKey::Off,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,
