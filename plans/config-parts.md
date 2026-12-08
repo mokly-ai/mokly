@@ -2335,17 +2335,17 @@ Files: `crates/mokly-graph/src/{styles,document_composition,planning}.rs` and
 
 Each document uses the rules of its entry's part (C10).
 
-- [ ] Compile the matchers of each part. Link the first matching rule of the
+- [x] Compile the matchers of each part. Link the first matching rule of the
       entry's part (`crates/mokly-graph/src/styles.rs:43-64` and `:156-255`,
       `document_composition.rs:53-71`).
-- [ ] Place the declared stylesheets of every rendered component at the marker
+- [x] Place the declared stylesheets of every rendered component at the marker
       of the entry's part, each from its own component's part.
-- [ ] Delete the rule state of C32.
-- [ ] Test: two parts have rules with the same `match` and different files.
+- [x] Delete the rule state of C32.
+- [x] Test: two parts have rules with the same `match` and different files.
       Each entry links only the files of its own part. Break: a rule of the
       other part applies.
-- [ ] Update the README of `crates/mokly-graph`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Update the README of `crates/mokly-graph`.
+- [x] Remove or narrow each status line that links this milestone.
 
 ## Milestone 6: Renderer of each part in the request and on the esbuild path
 

@@ -1,7 +1,5 @@
 # Component Stylesheets
 
-Status: Mokly does not limit the marker and the placement to the rules of the document's own part yet. [Milestone 5 of the configuration parts plan](../../plans/config-parts.md#milestone-5-stylesheet-rules-of-each-part) adds this limit.
-
 ## Two Kinds Of Component CSS
 
 A component's CSS reaches a document in two ways. Styles that a
