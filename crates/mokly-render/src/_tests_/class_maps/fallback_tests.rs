@@ -12,12 +12,11 @@ use crate::stylesheet_store::StylesheetCache;
 use super::support::{attempt, compiled, inner, key, maps, roots, tree, watch};
 
 #[test]
-fn nonempty_stores_live_heads_postcss_duplicate_keys_and_one_worker_stay_serial() {
+fn nonempty_stores_postcss_duplicate_keys_and_one_worker_stay_serial() {
     for scenario in [
         "shared-record",
         "shared-miss",
         "local-record",
-        "live-head",
         "postcss",
         "duplicate",
         "one-worker",
@@ -39,7 +38,6 @@ fn nonempty_stores_live_heads_postcss_duplicate_keys_and_one_worker_stay_serial(
         if scenario == "empty" {
             roots.clear();
         }
-        let head = Arc::new(Mutex::new(StylesheetCache::default()));
         let compiler = attempt(
             inner(
                 Arc::new(move |root, _| {
@@ -57,12 +55,7 @@ fn nonempty_stores_live_heads_postcss_duplicate_keys_and_one_worker_stay_serial(
                 tree(events)
             },
             &shared,
-        )
-        .with_head(if scenario == "live-head" {
-            Arc::downgrade(&head)
-        } else {
-            Default::default()
-        });
+        );
         if scenario == "shared-miss" {
             shared.lock().unwrap().reject("other".into());
         }

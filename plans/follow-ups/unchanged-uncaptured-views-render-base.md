@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/conductive-compare-views-in-parallel-3fub`, option E of its decision on uncaptured views. The performance orchestrator chose option A and asked for option E as a follow-up item. Narrowed to Serve on 2026-12-03, when `build` and `publish` with Changes stopped capturing.
-- **Location:** `crates/mokly-compare/src/comparison_preparation.rs:216-250`, `crates/mokly-compare/src/capture_collection.rs:73-96`, `crates/mokly-compare/src/capture_generation.rs:80-89`, and `crates/mokly-graph/src/session_render.rs:136`.
+- **Location:** `crates/mokly-compare/src/comparison_preparation.rs:216-250`, `crates/mokly-compare/src/capture_collection.rs:73-96`, `crates/mokly-compare/src/capture_generation.rs:80-89`, and `crates/mokly-graph/src/session_render.rs:147-159`.
 - **Reason:** It needs a new `mokly-graph` method and a new retained fact in Serve's base capture, so it goes beyond the change that moved the uncaptured views of builds onto the comparison workers.
 
 - **Terms:**
@@ -11,7 +11,7 @@
   - **Codec identity:** the 32-byte hash that `EncodedView::comparison_identity` and `EncodedView::encode_identified` compute over a document's bytes, tree, annotations, and retained metadata, in `crates/mokly-graph/src/document_codec.rs`.
   - **Equal-document path:** the preparation of a paired view that uses the head document for both sides, builds one matching tree, and skips the canonical and in-document style comparisons, in `Preparation::retained` and `comparison_documents::prepare`.
   - **Ordered pass:** the calling thread of Serve's comparison, which prepares each uncaptured view in order, because Serve's render workers also serve foreground requests (`UncapturedPreparation::Ordered` in `crates/mokly-compare/src/comparison_policy.rs`).
-  - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time.
+  - **Conductive:** the product repository `Firna-AI/conductive`, whose large Mokly catalogue the performance work measured at pull request #709.
 - **Background:**
   - Since 2026-12-03, `build` and `publish` with Changes capture no side. Their view pass reads each view of each side once, under `docs/protocol/mokly-build-pass.md`, so no base read repeats there.
   - Serve keeps its base capture. Serve's comparison prepares each uncaptured view in its ordered pass: it reads the base document and the head document, then reads both closures (`crates/mokly-compare/src/comparison_preparation.rs:216-250`).

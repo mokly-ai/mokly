@@ -16,6 +16,7 @@ use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
 
+use crate::bundle_class_maps::ClassMapPath;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
@@ -90,6 +91,11 @@ pub(crate) fn describe(
     let attempt = stylesheets::attempt(runtime, config, &side);
     let compiler = attempt.compiler;
     let context = attempt.context;
+    let class_map_path = match (runtime.head_styles.is_some(), context.is_some()) {
+        (false, _) => ClassMapPath::Head,
+        (true, true) => ClassMapPath::BaseSerial,
+        (true, false) => ClassMapPath::BaseWorkers(runtime.workers.as_ref()),
+    };
     let story_previews = |selected, modules| {
         bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
     };
@@ -101,6 +107,7 @@ pub(crate) fn describe(
             &previous.folder_graphs,
             &params,
             &story_previews(&previous.render.storybook_previews, &previous.modules),
+            class_map_path,
         )?;
         let digest = maps.fingerprint();
         if let Some(existing) = candidates
@@ -142,6 +149,7 @@ pub(crate) fn describe(
             &folder_graphs,
             &params,
             &story_previews(&bundle_attempt::selected_previews(&result), &modules),
+            class_map_path,
         )?,
     };
     let class_maps_digest = maps.fingerprint();

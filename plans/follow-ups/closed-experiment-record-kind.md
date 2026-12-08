@@ -56,11 +56,15 @@
 - **Wider fix:** A. One listed kind keeps every later record correct.
 - **Previous examples:** none outside these records.
 - **Related:**
-  [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
-  a weak link, the same template. Its option C adds fields to the
-  placeholders of `skills/plans/templates/follow-up.md`, where option A here
-  adds a kind. One pull request to the skills repository can carry both
-  changes. Neither item waits for the other.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same template. Its option C changes the **Location** field of
+    `skills/plans/templates/follow-up.md`, and option A here adds a kind to the
+    same template, so one pull request can change the template for both items.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    a weak link, the same template. Its option C adds fields to the
+    placeholders of `skills/plans/templates/follow-up.md`, where option A here
+    adds a kind. One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

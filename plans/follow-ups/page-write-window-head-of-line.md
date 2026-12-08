@@ -70,8 +70,9 @@
     sidecar, the sides take turns. The side read limit of the comparison
     (`crates/mokly-compare/src/comparison_read_limit.rs:23-29`) no longer
     applies inside the view pass since 2026-12-04.
-  - The open branch `calummoore/conductive-serial-work-in-base-prepare-m8mn`
-    deletes the side read limit. `main` still has it.
+  - On 2026-12-03 the open branch
+    `calummoore/conductive-serial-work-in-base-prepare-m8mn` deleted the side
+    read limit. Since 2026-12-06 that branch keeps the limit as on `main`.
   - E2B is the cloud sandbox of Mokly Cloud builds. On E2B, the first view
     pass measurement of Conductive pull request #709 found about 1.75 of 4
     sidecars busy on average. It measured commit `3dea0cd2c` on 2026-12-03.
@@ -145,8 +146,7 @@
   size. A window counted in sidecars, because it keeps the head-of-line block.
   Moving the frame probe and the digest to the workers, because the writer
   thread is idle. A removal of the side read limit, because the view pass no
-  longer applies it, an open branch deletes it, and the head-of-line block
-  stays without it.
+  longer applies it, and the head-of-line block stays without it.
 - **Wider fix:** D, because it removes the block for every ordered stream.
 - **Previous examples:** `docs/protocol/mokly-comparison-capture.md:44-49`
   rejected a bound of twice the window on started views for the capture,

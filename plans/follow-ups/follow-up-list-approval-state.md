@@ -112,6 +112,10 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same code. Its option B adds a report mode to the listing helper,
     whose list option B here changes.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same template. Its option C changes the **Location** field of
+    `skills/plans/templates/follow-up.md`, and option D here replaces the
+    **Kind** field of the same file.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page. Its option C adds a rule for copied claims to
     `references/follow-up-items.md` and fields to the placeholders of

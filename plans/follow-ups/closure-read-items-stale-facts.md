@@ -1,4 +1,4 @@
-# Three follow-up items miss the stylesheet closure read
+# Three follow-up items hold stale stylesheet facts
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -8,11 +8,11 @@
   the scope.
 - **Location:** These items under `plans/follow-ups/`, at the lines that
   **Background** names:
-  - `graph-preparation-compiles-roots-twice.md:16-34`, `:69-74`, `:137-140`,
-    and `:180-204`.
+  - `graph-preparation-compiles-roots-twice.md:20-44`, `:86-91`, `:169-172`,
+    and `:210-235`.
   - `vite-renderer-pruning-css-modules.md:7-9`, `:42-57`, `:68-88`,
     `:92-116`, `:124`, and `:155`.
-  - `css-bundling-global-pool.md:7-15`, `:82-97`, and `:163-164`.
+  - `css-bundling-global-pool.md:7-33` and `:126-131`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
   separate branch.
@@ -35,13 +35,15 @@
     through the project's own Vite setup.
 - **Background:**
   - Each entry names an item, the text that is wrong, and the fact that holds.
-    The line numbers hold on 2026-12-03, at the head of the branch above.
+    The line numbers hold on 2026-12-03, at the head of the branch above. The
+    serial-work branch, `calummoore/conductive-serial-work-in-base-prepare-m8mn`,
+    later moved some code and item lines, and the entries give those at its head.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
   - `graph-preparation-compiles-roots-twice.md`, the readers of graph
     preparation:
-    - Lines 69 to 74 name two readers of the stylesheet attempt, the
+    - Lines 86 to 91 name two readers of the stylesheet attempt, the
       `CachedStylesheets` of the side: the root jobs, and `local_input_digest`
       under the Vite adapter.
     - They leave out the closure read. `prepare_roots`, at
@@ -49,9 +51,9 @@
       preview root before the root jobs, under any adapter.
     - By then the class-map pass has filled the stores of the attempt. So
       `closure_bundle`, at
-      `crates/mokly-render/src/stylesheet_class_maps.rs:59-77`, calls
+      `crates/mokly-render/src/stylesheet_class_maps.rs:58-76`, calls
       `CachedStylesheets::bundle`, which compiles a root that the stores lost.
-    - Option D, at lines 180 to 204, says that D must serve both readers under
+    - Option D, at lines 210 to 235, says that D must serve both readers under
       the Vite adapter. The closure read takes its roots first under any
       adapter, so D must serve that read too.
   - The same item, the hand-off of option D:
@@ -70,13 +72,12 @@
     - So with that cap the type keeps about as many bundles as one store keeps
       records, not the 632 roots of one side. D still needs the new bound that
       it names.
-    - The bullet on a new memory owner, at lines 137 to 140, does not name
+    - The bullet on a new memory owner, at lines 169 to 172, does not name
       this owner.
-    - The **Location** of the item lacks four of these places:
-      `crates/mokly-render/src/graph.rs:228-240`,
-      `crates/mokly-render/src/stylesheet_class_maps.rs:59-77`,
-      `crates/mokly-render/src/stylesheet_closures.rs:9-61`, and
-      `docs/architecture/memory-bounds.md:13-18`.
+    - The **Location** of the item lacks `docs/architecture/memory-bounds.md:13-18`.
+      It already names `crates/mokly-render/src/graph.rs` at line 228,
+      `crates/mokly-render/src/stylesheet_class_maps.rs:58-76`, and
+      `crates/mokly-render/src/stylesheet_closures.rs` at lines 30 to 48.
   - `vite-renderer-pruning-css-modules.md`, a case that #664 fixed:
     - Its **Problem**, at lines 69 to 76, says that Mokly prunes a CSS Module
       that the renderer's plain CSS reaches with `@import`.
@@ -122,7 +123,7 @@
       reported dependencies.
     - `crates/mokly-render/src/bundle_styles.rs:128`, at line 9, and `:128` to
       line 148, at line 155 → the class map fallback, `fill_uncovered` at
-      `crates/mokly-render/src/bundle_styles.rs:199-232`.
+      `crates/mokly-render/src/bundle_styles.rs:196-229`.
     - `crates/mokly-render/src/stylesheets.rs:173` to line 192, at line 49 →
       `scan_roots` at `crates/mokly-render/src/stylesheets.rs:132-169`.
     - `crates/mokly-css/src/vite.rs:99`, at lines 7 and 44 → the dependency
@@ -152,46 +153,32 @@
     - `docs/guides/authoring/vite.md:102` to line 105, at line 108 → the
       pruning text at `docs/guides/authoring/vite.md:171-176`.
   - `css-bundling-global-pool.md`, the direct compile calls:
-    - Lines 82 to 91 name two call sites that compile outside
-      `RenderWorkers::stylesheets`. One is the class-map pass, at
-      `crates/mokly-render/src/bundle_styles.rs:178` and line 225. The other
-      is stylesheet resource evaluation.
-    - Three more direct calls compile on the calling thread:
-      - The closure read, `closure_bundle` at
-        `crates/mokly-render/src/stylesheet_class_maps.rs:59-77`.
-        `prepare_roots` calls it through `stylesheet_closure`, at
-        `crates/mokly-render/src/bundle_style_roots.rs:84`.
-      - The class-map pass calls `prepare_roots` at
-        `crates/mokly-render/src/bundle_styles.rs:145`, and graph preparation
-        calls it at `crates/mokly-render/src/graph.rs:228`.
-      - Under the Vite adapter, the class-map pass bundles each root at
-        `crates/mokly-render/src/bundle_styles.rs:171`.
-      - Under the Vite adapter, graph preparation bundles each local root in
-        `local_input_digest`, at `crates/mokly-render/src/bundle_styles.rs:123`,
-        which `crates/mokly-render/src/graph.rs:153` calls.
-    - The Vite path also runs the `lightningcss` bundler. `vite::bundle` ends
-      in `Preparation::finish`, which calls `delivery::bundle` at
-      `crates/mokly-css/src/compiler.rs:111`.
-    - Step 5 of the **Task**, at lines 163 to 164, traces only the bundles of
-      `class_maps` and of stylesheet resource evaluation. The **Location**
-      names none of the three calls.
+    - Its **Background**, at lines 107 to 162, and its **Location**, at lines
+      7 to 33, now name each direct call: the class-map pass, the closure read
+      through `prepare_roots`, both Vite bundles, and stylesheet resource
+      evaluation. Its step 5 traces each direct call site.
+    - It still leaves out the `lightningcss` bundler of the Vite path.
+      `vite::bundle` ends in `Preparation::finish`, which calls
+      `delivery::bundle` at `crates/mokly-css/src/compiler.rs:111`. The Vite
+      bullet, at lines 126 to 131, can name it.
   - The same item, the batch rule:
-    - Lines 92 to 97 say that `class_maps` compiles up to four roots at once
-      "when the stylesheet store is empty".
+    - Lines 92 to 97 said that `class_maps` compiles up to four roots at once
+      "when the stylesheet store is empty". On 2026-12-03 the serial-work
+      branch rewrote that text, and it now gives each condition below.
     - `ClassMapCompiler::class_maps`, at
-      `crates/mokly-render/src/stylesheet_class_maps.rs:27-54`, runs the batch
+      `crates/mokly-render/src/stylesheet_class_maps.rs:27-53`, runs the batch
       only when all of these hold:
       - The worker count is at least two. It is the smallest of the available
         parallelism, four, and the root count.
-      - The shared store and the local store of the attempt are empty, and no
-        head store is alive.
+      - The shared store and the local store of the attempt are empty. The
+        serial-work branch removed the condition that no head store is alive.
       - Each root has its own key.
       - The compiler gives a plain-CSS fork for each root. A PostCSS or a Vite
         attempt gives none, at
         `crates/mokly-render/src/stylesheet_compiler.rs:51-53` and `:76-79`.
-- **Problem:** Three items describe the stylesheet preparation as it was
-  before #664 added the closure read, and their line pointers miss their
-  targets. Two facts can mislead a decision. The graph item misses a reader of
+- **Problem:** Three items describe parts of the stylesheet preparation as
+  they were before #664, and some of their line pointers miss their targets.
+  Two facts can mislead a decision. The graph item misses a reader of
   its hand-off, and the Vite item asks about a case that #664 fixed.
 - **Impact if no action:** A later branch can design a hand-off that misses a
   reader, ask the user about a fixed case, trace too few compile calls, or open
@@ -205,7 +192,8 @@
     - The closure read and the reuse of `ClosureCompilations` in the graph
       item.
     - The fixed case and the reason of B in the Vite item.
-    - The direct calls and the batch rule in the CSS bundling item.
+    - The bundler of the Vite path in the CSS bundling item. Changed on
+      2026-12-06: its other direct calls and its batch rule now hold.
   - **B.** Correct every problem that **Background** lists, at the head of the
     fixing branch. Read each target again, name its symbol or rule beside each
     pointer, and add each missing **Location** entry. Cost: lines can drift
@@ -222,9 +210,10 @@
   `follow-up-copies-of-changed-protocol-sections.md`, option C of
   `follow-up-checks-miss-claim-conditions.md`, and option E of
   `follow-up-protocol-pointers-by-section.md`, all in the shared skills. For
-  line pointers into code, no open item proposes a rule. The `documentation`
-  skill asks only for a search of `plans/` when a change removes or renames a
-  name.
+  line pointers into code, option C of
+  `follow-up-pointers-anchor-on-symbols.md` proposes symbol anchors in the
+  shared `plans` skill, and it waits for the user. The `documentation` skill
+  asks only for a search of `plans/` when a change removes or renames a name.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md),
     [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),
@@ -236,7 +225,7 @@
     hold stale facts and line pointers of other items.
 - **Related:**
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same class and fix, for 16 other items that the same review and checks
+    the same class and fix, for 15 other items that the same review and checks
     found. One branch can fix both, and neither item waits for the other.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. `vite-renderer-pruning-css-modules.md` names the
@@ -264,6 +253,23 @@
     the kept compilations of `ClosureCompilations`. B here records in the
     graph item that option D there could reuse that type, which `commit`
     empties for each key that it commits. Neither item waits for the other.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the graph item of **Background**. B here corrects its readers, its option
+    D, and its **Location**. Neither item waits for the other.
+  - [css-bundling-global-pool.md](./css-bundling-global-pool.md): the CSS
+    bundling item of **Background**. B here adds the bundler of the Vite path
+    to it. Neither item waits for the other.
+  - [serial-work-moved-pointers.md](./serial-work-moved-pointers.md): the same
+    class and fix. Both record the pointers of
+    `vite-renderer-pruning-css-modules.md:9` and `:155` into `fill_uncovered`,
+    so one fix must update both items. Neither item waits for the other.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same class and fix, for line pointers that earlier changes moved. One
+    branch can fix both, and neither item waits for the other.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same class. Its option C anchors code places on symbols, so that new
+    items stop adding hand-written lines that go stale like those here.
+    Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

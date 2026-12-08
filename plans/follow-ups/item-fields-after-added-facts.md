@@ -179,6 +179,10 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [follow-up-pointers-anchor-on-symbols.md](./follow-up-pointers-anchor-on-symbols.md):
+    the same page, `skills/plans/references/follow-up-items.md`. Its option C
+    changes "Writing an item" of that page and the **Location** field of the
+    follow-up template. One pull request can change that page for both items.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

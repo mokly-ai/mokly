@@ -7,6 +7,7 @@ use mokly_css::types::{Bundle, StylesheetBundlerMock};
 use mokly_sidecar::methods;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::bundle_class_maps::ClassMapPath;
 use crate::render_environment::ClassMaps;
 use crate::stylesheet_class_maps::ClassMapsMock;
 
@@ -79,9 +80,16 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         ("orphan.module.css".into(), vec![]),
     ]);
     assert_eq!(
-        super::prepare(&compiler, &modules, &[], &params, &BTreeMap::new())
-            .unwrap()
-            .maps,
+        super::prepare(
+            &compiler,
+            &modules,
+            &[],
+            &params,
+            &BTreeMap::new(),
+            ClassMapPath::Head,
+        )
+        .unwrap()
+        .maps,
         expected
     );
 }
