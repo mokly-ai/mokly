@@ -1,7 +1,5 @@
 # Imported Stylesheet Routes Of Later Graphs
 
-Status: The route of a later graph of an app setup does not have the form of this rule yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives the later graphs of an app setup this route.
-
 This page continues the
 [routes of the imported stylesheet contract](./mokly-imported-styles.md#routes-and-ownership).
 It defines the routes of the renderer stylesheets that the Vite adapter

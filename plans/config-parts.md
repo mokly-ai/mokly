@@ -2909,15 +2909,43 @@ generated `TransformViteCssParams`,
 A stylesheet that no graph imports takes its owner part's setup, and an app
 setup gets its renderer route (C14, C20).
 
-- [ ] Send the setup of the owner part with each `transformViteCss` request.
+- [x] Send the setup of the owner part with each `transformViteCss` request.
       Delete `rootStorybookFolder`, the location steps and the first-folder
       fallback of `stylesheetFolder` (`vite-project-config.ts:40-66`), and the
       `standalone_roots` of `vite_stylesheets.rs:44-86`.
-  - [ ] Send the owner part of answer A of Decision 4, from the helper of
+  - [x] Send the owner part of answer A of Decision 4, from the helper of
         Milestone 9.
-- [ ] Delete the folder copy on each resolved root (C32).
-- [ ] Give a later app setup graph the route of C20.
-- [ ] Move the test "configured and declared stylesheets use root ownership,
+  - [x] My call of 2026-12-08: the request names the owner of the setup in
+        `owner`, a `ViteCssOwner`: the graph that imports the stylesheet, by
+        the name of its folder graph, or the owner part of a stylesheet that
+        no graph imports, by its position in the parts of the request. It
+        replaces `storybookFolder` and `rootStorybookFolder`. A stylesheet of
+        the one graph of a single setup names no owner and takes the setup of
+        the first part, which every part shares. Reason: the two cases
+        exclude each other, and the core gives the one graph of a single
+        setup no name.
+  - [x] My call of 2026-12-08: the core sends the owner part, and the
+        sidecar resolves the setup of that part, because the sidecar checks
+        whether the Storybook folder of a part exists, as for the `bundle`
+        request. The result of a request without a graph keeps the folder
+        probes when two or more folders are candidates, so Serve transforms
+        the stylesheet again when the folder of its owner part appears.
+  - [x] My call of 2026-12-08: under the Vite adapter, each configured or
+        declared root carries its owner part, so the record key of the
+        stylesheet cache holds it, and the recipe of the stylesheet node key
+        holds it as `vitePart`, as for the PostCSS module of Milestone 9. The
+        roots of the esbuild path keep their keys. The effective roots leave
+        the settings key of the stylesheet records with `standalone_roots`.
+- [x] Delete the folder copy on each resolved root (C32).
+  - [x] My call of 2026-12-08: `ResolvedStorybook` keeps the provenance of a
+        root that the main file of its part's Storybook folder reads or
+        selects, without the folder: the index of its configured root, the
+        main file, and its entry. The type keeps its name.
+- [x] Give a later app setup graph the route of C20.
+  - [x] My call of 2026-12-08: the core takes the setup of a later graph from
+        the name of the graph, and `mokly-css` writes the route from that
+        typed setup, so `mokly-css` reads no graph name.
+- [x] Move the test "configured and declared stylesheets use root ownership,
       folder parents, and the first folder" in
       `tests/storybook_stylesheet_setups.test.ts:31-73` to answer A of
       Decision 4. Keep each assertion that the answer keeps. The owner of
@@ -2925,20 +2953,31 @@ setup gets its renderer route (C14, C20).
       because the parts of the moved test replace the first folder and the
       folder parents. Name each changed expectation and its reason in the
       report.
-- [ ] Tests:
-  - [ ] Under answer A of Decision 4, a stylesheet that only the second part
+  - [x] The four assertions of the deepest root and the deepest setup folder
+        stay, also for `packages/web/ui/theme/ui.css`. `shared/declared.css`
+        takes the setup of its one linking part, and `loose/loose.css` the
+        app setup of its own part. The other tests of the file, which relied
+        on the location steps, follow answer A of Decision 4 too, and the
+        test of the location fallback of the sidecar went.
+- [x] Tests:
+  - [x] Under answer A of Decision 4, a stylesheet that only the second part
         links takes the second part's setup, also when it lies in the first
         part's setup folder. Break: the location of the file decides.
-  - [ ] A renderer that a Storybook part and a later app setup part share
+    - [x] In the moved test of `tests/storybook_stylesheet_setups.test.ts`.
+  - [x] A renderer that a Storybook part and a later app setup part share
         delivers at the module route and at the route of C20. Break: both
         graphs use one route.
-  - [ ] A later app setup graph of a part whose base folder is the repository
+  - [x] A later app setup graph of a part whose base folder is the repository
         root delivers its renderer stylesheet at
         `styles/x~/vite-app/{renderer module path}.css` (the extension of
         C20). Break: the route has no folder segment, so it equals the module
         route of a file in a `vite-app` folder.
-- [ ] Update the READMEs of `crates/mokly-render` and `crates/mokly-css`.
-- [ ] Remove or narrow each status line that links this milestone.
+    - [x] Both in the new `tests/vite_app_renderer_routes.test.ts`, and the
+          route form in `crates/mokly-css/src/_tests_/compiler_tests.rs`.
+- [x] Update the READMEs of `crates/mokly-render` and `crates/mokly-css`.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/config-parts/m11/`.
 
 ## Milestone 12: Base side of a comparison
 

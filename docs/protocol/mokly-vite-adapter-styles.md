@@ -1,7 +1,5 @@
 # Vite Adapter Stylesheets
 
-Status: A later graph of an app setup does not deliver its renderer stylesheet at the route of its base folder yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it that route.
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 

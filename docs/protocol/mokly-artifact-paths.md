@@ -1,7 +1,5 @@
 # Path-Derived Artifact Paths
 
-Status: The route of a later graph of an app setup does not name its base folder in the form of the route rules yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives the later graphs of an app setup their route.
-
 ## Layout
 
 Every entry owns one directory named by its path under the

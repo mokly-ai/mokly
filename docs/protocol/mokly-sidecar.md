@@ -1,6 +1,6 @@
 # Render Sidecar
 
-Status: In Serve, a head read can still take a render that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share renders one way. `transformViteCss` still names the Storybook folder of the deepest root that holds a stylesheet that no graph imports. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) sends the setup of its owner part.
+Status: In Serve, a head read can still take a render that the base made under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) makes Serve share renders one way.
 
 ## Purpose And Boundary
 
