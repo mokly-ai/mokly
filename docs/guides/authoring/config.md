@@ -25,21 +25,22 @@ JSON file named by `--config`.
 ```
 
 Filesystem fields resolve from the configuration's directory by default.
-Inputs stay inside `repoRoot`. The configuration contains data. Product
-JavaScript runs in entry modules, the renderer, and the optional PostCSS
+A part can set another base folder, as [Parts](/docs/authoring/config/#parts)
+explains. Inputs stay inside `repoRoot`. The configuration contains data.
+Product JavaScript runs in entry modules, the renderer, and the optional PostCSS
 module. Mokly can also run Storybook's `main.*` to select source files.
 
 ## Source roots
 
 A root selects authored files and determines their path prefix.
 
-| Field         | Purpose                                                               |
-| ------------- | --------------------------------------------------------------------- |
-| `dir`         | Select a config-relative source directory.                            |
-| `files`       | Select files with globs relative to `dir`. This field requires `dir`. |
-| `path`        | Add a prefix to the derived catalogue paths.                          |
-| `transparent` | Remove named directories from derived paths.                          |
-| `storybook`   | Set a config-relative Storybook folder and an optional published URL. |
+| Field         | Purpose                                                                            |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `dir`         | Select a source directory relative to the base folder.                             |
+| `files`       | Select files with globs relative to `dir`. This field requires `dir`.              |
+| `path`        | Add a prefix to the derived catalogue paths.                                       |
+| `transparent` | Remove named directories from derived paths.                                       |
+| `storybook`   | Set a Storybook folder relative to the base folder, and an optional published URL. |
 
 The default root is `specs`. Default patterns include mockup modules,
 Storybook stories, HTML screens, HTML components, HTML pages, YAML use cases,
@@ -123,7 +124,7 @@ rules.
 
 For loader settings, see [Loader choices](/docs/authoring/styles/#loader-choices).
 
-Set `vite` to `true` or `{}` to compile JavaScript with the project's Vite
+Set `compiler` to `"vite"` to compile JavaScript with the project's Vite
 setup. See [Vite](/docs/authoring/vite/) for installation and module settings.
 
 ### Workspace packages
@@ -227,21 +228,67 @@ The configuration declares no output directory and no build recipe.
 
 | Field                       | Meaning                                                                                        |
 | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `roots`                     | Source directories, Storybook folders, file globs, path prefixes, and transparent directories  |
+| `roots`                     | The source roots of a flat configuration                                                       |
+| `parts`                     | The parts of the catalogue, each with its own base folder and part fields                      |
 | `repoRoot`                  | Repository root; the configuration directory is the default                                    |
 | `colorSchemes`              | A unique set that includes `light`; the default is light only                                  |
-| `stylesheets`               | Ordered route rules with shared and scheme-specific CSS                                        |
-| `renderer`                  | A local module that wraps React renders with product providers                                 |
-| `postcss`                   | A local module that supplies consumer PostCSS plugins                                          |
-| `vite`                      | Use the project's Vite setup for JavaScript with `true` or `{}`                                |
+| `stylesheets`               | Ordered route rules with shared and scheme-specific CSS, in a flat configuration               |
+| `renderer`                  | A local module that wraps React renders with product providers, in a flat configuration        |
+| `postcss`                   | A local module that supplies consumer PostCSS plugins, in a flat configuration                 |
+| `compiler`                  | `"mokly"`, the default, or `"vite"` to compile with the project's Vite setup                   |
 | `moduleResolution`          | Consumer aliases, package roots, conditions, fields, extensions, loaders, and `sourcePackages` |
 | `instanceNameProps`         | The props that name a story component use, in order                                            |
 | `review.base`               | The Git ref used to find the comparison base                                                   |
 | `review.baseInstallScripts` | Run lifecycle scripts for base dependency installs, default false                              |
 | `watch`                     | Additional watch rules and the debounce interval                                               |
 
-Paths resolve from the configuration file by default. Inputs stay inside `repoRoot`.
+A configuration sets `parts` or the flat fields `roots`, `renderer`,
+`postcss`, and `stylesheets`, not both.
+
+`compiler` also accepts an object with a required `name`. Only `"vite"`
+accepts `config`, which names an optional Vite file:
+`{ "name": "vite", "config": "mokly.vite.config.ts" }`.
+
+Inputs stay inside `repoRoot`.
 Before a Git operation, `repoRoot` must be the Git repository's top level.
 A build with `--no-changes` can run without Git.
 
 Use `--no-changes` on a build when a comparison is not needed.
+
+### Parts
+
+A part is one product of the catalogue, such as a site, an app, or a component
+library. A flat configuration is one part. To add more products, list them in
+`parts`, and put the part fields in each part. The other fields stay at the top
+level and apply to every part.
+
+```json
+{
+  "colorSchemes": ["light", "dark"],
+  "parts": [
+    {
+      "dir": "apps/site",
+      "roots": [{ "dir": "src/mockups" }],
+      "renderer": "src/render.tsx"
+    },
+    {
+      "dir": "packages/ui",
+      "renderer": "renderer.tsx",
+      "postcss": "postcss.config.mjs"
+    }
+  ]
+}
+```
+
+| Field         | Meaning                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `dir`         | The base folder of the part, relative to the configuration file; the configuration's directory is the default |
+| `roots`       | The source roots of the part; the default is `specs` in the base folder                                       |
+| `renderer`    | A local module that wraps the React renders of the part's entries                                             |
+| `postcss`     | A local module that supplies consumer PostCSS plugins for the part                                            |
+| `stylesheets` | Ordered route rules for the documents of the part's entries                                                   |
+
+The paths of a part resolve from its base folder. In a flat configuration, the
+base folder is the configuration's directory. `repoRoot`, `parts[].dir`,
+`compiler.config`, and `moduleResolution.packageRoots` always resolve from the
+configuration's directory.

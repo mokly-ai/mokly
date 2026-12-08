@@ -2184,9 +2184,9 @@ module, and the rules keep the temporary states of C32.
         `packages/mokly/src/authoring/config.ts`.
   - [x] Add the folder to `generated_sources` and to its check in
         `xtask/src/artifacts.rs`.
-- [ ] Update the field tables of `docs/guides/authoring/config.md` with `parts`
+- [x] Update the field tables of `docs/guides/authoring/config.md` with `parts`
       and the part fields, so that `tests/guides_reference.test.ts` passes.
-  - [ ] `compiler` in place of `vite` in the table at `:236`, in the change
+  - [x] `compiler` in place of `vite` in the table at `:236`, in the change
         that renames the schema field.
 - [x] Move each file that writes the configuration field `vite` to
       `compiler`, with every assertion: 7 Rust test files, 9 Node fixtures,
