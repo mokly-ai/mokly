@@ -88,8 +88,9 @@ fn escaping_paths_and_unsupported_suffixes_fail_without_source_access() {
         "file:config.mjs",
     ] {
         for vite in [false, true] {
-            let error = config_postcss::validate_part(&Unimock::new(()), &config(path, vite), 0)
-                .unwrap_err();
+            let error =
+                config_postcss::validate_part(&Unimock::new(()), &config(path, vite), 0, path)
+                    .unwrap_err();
             assert_message(
                 error,
                 format!(
@@ -98,8 +99,13 @@ fn escaping_paths_and_unsupported_suffixes_fail_without_source_access() {
             );
         }
     }
-    let error = config_postcss::validate_part(&Unimock::new(()), &config("postcss.json", false), 0)
-        .unwrap_err();
+    let error = config_postcss::validate_part(
+        &Unimock::new(()),
+        &config("postcss.json", false),
+        0,
+        "postcss.json",
+    )
+    .unwrap_err();
     assert_message(error, "postcss module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: postcss.json".into());
 }
 
@@ -129,8 +135,13 @@ fn missing_non_file_and_physical_escape_have_the_catalogued_diagnostics() {
                 .next_call(matching!((path) if *path == Path::new("/repo/postcss.mjs")))
                 .returns(Ok(node)),
         );
-        let error =
-            config_postcss::validate_part(&tree, &config("../postcss.mjs", false), 0).unwrap_err();
+        let error = config_postcss::validate_part(
+            &tree,
+            &config("../postcss.mjs", false),
+            0,
+            "../postcss.mjs",
+        )
+        .unwrap_err();
         assert_message(error, if escaped {
             "postcss must name a base-folder-relative module inside repoRoot: ../postcss.mjs; choose an existing .ts, .mts, .js, .mjs or .cjs file"
         } else {
@@ -152,7 +163,7 @@ fn every_supported_suffix_keeps_both_logical_and_physical_inputs() {
                 }))
             },
         ));
-        let module = config_postcss::validate_part(&tree, &config(&path, false), 0)
+        let module = config_postcss::validate_part(&tree, &config(&path, false), 0, &path)
             .unwrap()
             .unwrap();
         assert_eq!(

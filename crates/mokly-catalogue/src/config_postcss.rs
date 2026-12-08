@@ -39,32 +39,26 @@ pub(crate) fn shape(value: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Check the PostCSS module of one part. Under the Vite adapter, only the
-/// text and lexical checks apply, because the setup replaces the module.
+/// Check `value`, the `postcss` setting of part `part`. Under the Vite
+/// adapter, only the text and lexical checks apply, because the setup
+/// replaces the module.
 pub(crate) fn validate_part(
     tree: &dyn SourceTree,
     config: &ResolvedConfig,
     part: usize,
+    value: &str,
 ) -> Result<Option<ProjectedInput>> {
-    let Some(value) = config
-        .parts()
-        .into_iter()
-        .nth(part)
-        .and_then(|part| part.postcss)
-    else {
-        return Ok(None);
-    };
     let setting = config.part_setting(part, "postcss");
     if value.is_empty()
-        || invalid_path_text(&value)
+        || invalid_path_text(value)
         || value.contains(':')
-        || Path::new(&value).has_root()
+        || Path::new(value).has_root()
     {
-        return Err(path_error(&setting, &value));
+        return Err(path_error(&setting, value));
     }
-    let path = config.part_local_path(part, &value);
+    let path = config.part_local_path(part, value);
     if !confined_to_repository(&config.repo_root, &[&path]) {
-        return Err(path_error(&setting, &value));
+        return Err(path_error(&setting, value));
     }
     match config.compiler() {
         CompilerName::Mokly => {}
@@ -74,17 +68,17 @@ pub(crate) fn validate_part(
         path.extension().and_then(|extension| extension.to_str()),
         Some("ts" | "mts" | "js" | "mjs" | "cjs")
     ) {
-        return Err(file_error(&setting, &value));
+        return Err(file_error(&setting, value));
     }
     let node = match tree.project(&path) {
         Ok(Some(node)) => node,
-        _ => return Err(file_error(&setting, &value)),
+        _ => return Err(file_error(&setting, value)),
     };
     if !confined_to_repository(&config.repo_root, &[&node.identity]) {
-        return Err(path_error(&setting, &value));
+        return Err(path_error(&setting, value));
     }
     if node.kind != FileKind::File {
-        return Err(file_error(&setting, &value));
+        return Err(file_error(&setting, value));
     }
     Ok(Some(ProjectedInput {
         path,
