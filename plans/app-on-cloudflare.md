@@ -532,24 +532,24 @@ The router and the GKE app do not change yet.
 
 On 2026-12-07 the agent created both projects through the REST API, at the user's request: `mokly-app` (production branch `production`, `mokly-app.pages.dev`) and `mokly-app-preview` (production branch `main-preview`, `mokly-app-preview.pages.dev`). Both hold no deployment yet. The runbook step below still documents how to create them.
 
-- [ ] Document the operator step in `docs/ops/deploy.md`: create the
+- [x] Document the operator step in `docs/ops/deploy.md`: create the
       Pages projects that decision 3 names, through the REST API or the
       dashboard, because Wrangler 4.164 `pages project create` delegates to
       Workers.
-- [ ] `deploy.yml`: `release-main-preview` deploys the main-preview build to
+- [x] `deploy.yml`: `release-main-preview` deploys the main-preview build to
       the production branch `main-preview` of `mokly-app-preview`, and
       `release-production` deploys the production build to the production
       branch `production` of `mokly-app`, each before its Helm rollout, in the
       `cloudflare-pages` environment. Only these `main` jobs hold the token.
-- [ ] Before the deploy, record the ID of the live production deployment of
+- [x] Before the deploy, record the ID of the live production deployment of
       the project, because a Pages rollback adds no deployment. When the
       release fails at any later step, including a failure before
       `helm upgrade`, roll the project back to that ID with
       `POST .../deployments/{id}/rollback`. A release with no earlier
       deployment has nothing to restore.
-- [ ] `render-values.py` reads `MKC_*APP_CONFIG` for the API settings outside
+- [x] `render-values.py` reads `MKC_*APP_CONFIG` for the API settings outside
       the app loop.
-- [ ] `smoke.py`: the environment's Pages alias answers `/_config` with the
+- [x] `smoke.py`: the environment's Pages alias answers `/_config` with the
       release revision and passes the app-served and boot-asset checks. It
       sends a browser user agent, because Cloudflare's bot check answers
       error 1010 to the default Python one (check whether the current

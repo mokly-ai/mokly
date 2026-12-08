@@ -315,6 +315,122 @@ class ReleaseTests(unittest.TestCase):
         preview = (ROOT / ".github/workflows/preview.yml").read_text()
         self.assertNotIn("MKC_APP_BASE_PATH", deploy + preview)
 
+    def test_pages_deploy_records_the_live_deployment_before_upload(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            calls = directory / "calls"
+            output = directory / "output"
+            curl = directory / "curl"
+            curl.write_text(
+                "#!/usr/bin/env bash\n"
+                "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\n"
+                "printf '%s\\n' '{\"success\":true,\"result\":{\"canonical_deployment\":{\"id\":\"deployment-old\"}}}'\n"
+            )
+            npx = directory / "npx"
+            npx.write_text(
+                "#!/usr/bin/env bash\n"
+                "printf 'npx %s\\n' \"$*\" >> \"$CALLS\"\n"
+            )
+            for executable in (curl, npx):
+                executable.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(ROOT / "infra/scripts/pages-deploy.sh")], cwd=ROOT,
+                env=dict(os.environ, PATH=str(directory) + ":" + os.environ["PATH"],
+                         CALLS=str(calls), GITHUB_OUTPUT=str(output),
+                         CLOUDFLARE_ACCOUNT_ID="account", CLOUDFLARE_API_TOKEN="token",
+                         CLOUDFLARE_PROJECT_NAME="mokly-app-preview", PAGES_BRANCH="main-preview",
+                         PAGES_DIRECTORY=".context/app/main-preview", MKC_REVISION="a" * 40),
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_text().splitlines(), [
+                "previous_deployment_id=deployment-old", "deployed=true"])
+            calls_text = calls.read_text()
+            self.assertLess(calls_text.index("curl "), calls_text.index("npx "))
+            self.assertIn("--branch main-preview", calls_text)
+
+    def test_pages_release_rolls_back_after_pre_helm_or_smoke_failure(self):
+        for failure_stage in ("before helm upgrade", "smoke failure"):
+            with self.subTest(failure_stage=failure_stage), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                calls = directory / "calls"
+                output = directory / "output"
+                curl = directory / "curl"
+                curl.write_text(
+                    "#!/usr/bin/env bash\n"
+                    "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\n"
+                    "if [[ \"$*\" == *'/rollback' ]]; then\n"
+                    "  printf '%s\\n' '{\"success\":true}'\n"
+                    "else\n"
+                    "  printf '%s\\n' '{\"success\":true,\"result\":{\"canonical_deployment\":{\"id\":\"deployment-old\"}}}'\n"
+                    "fi\n"
+                )
+                npx = directory / "npx"
+                npx.write_text("#!/usr/bin/env bash\nprintf 'npx %s\\n' \"$*\" >> \"$CALLS\"\n")
+                for executable in (curl, npx):
+                    executable.chmod(0o755)
+                environment = dict(os.environ, PATH=str(directory) + ":" + os.environ["PATH"],
+                                   CALLS=str(calls), GITHUB_OUTPUT=str(output),
+                                   CLOUDFLARE_ACCOUNT_ID="account", CLOUDFLARE_API_TOKEN="token",
+                                   CLOUDFLARE_PROJECT_NAME="mokly-app-preview", PAGES_BRANCH="main-preview",
+                                   PAGES_DIRECTORY=".context/app/main-preview", MKC_REVISION="a" * 40)
+                release = directory / "release"
+                release.write_text(
+                    "#!/usr/bin/env bash\n"
+                    "set -euo pipefail\n"
+                    f"bash '{ROOT / 'infra/scripts/pages-deploy.sh'}'\n"
+                    "echo \"$FAILURE_STAGE\" >> \"$CALLS\"\n"
+                    "exit 1\n"
+                )
+                release.chmod(0o755)
+                failed_release = subprocess.run(
+                    ["bash", str(release)], cwd=ROOT,
+                    env=dict(environment, FAILURE_STAGE=failure_stage),
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(failed_release.returncode, 1, failed_release.stderr)
+                previous = next(line.split("=", 1)[1] for line in output.read_text().splitlines()
+                                if line.startswith("previous_deployment_id="))
+                rolled_back = subprocess.run(
+                    ["bash", str(ROOT / "infra/scripts/pages-rollback.sh")], cwd=ROOT,
+                    env=dict(environment, PAGES_PREVIOUS_DEPLOYMENT_ID=previous),
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(rolled_back.returncode, 0, rolled_back.stderr)
+                calls_text = calls.read_text()
+                self.assertLess(calls_text.index("npx "), calls_text.index("/rollback"))
+                self.assertIn("deployment-old/rollback", calls_text)
+
+    def test_empty_pages_project_has_nothing_to_restore(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            calls = directory / "calls"
+            output = directory / "output"
+            curl = directory / "curl"
+            curl.write_text(
+                "#!/usr/bin/env bash\n"
+                "printf 'curl %s\\n' \"$*\" >> \"$CALLS\"\n"
+                "printf '%s\\n' '{\"success\":true,\"result\":{\"canonical_deployment\":null}}'\n"
+            )
+            npx = directory / "npx"
+            npx.write_text("#!/usr/bin/env bash\nprintf 'npx %s\\n' \"$*\" >> \"$CALLS\"\n")
+            for executable in (curl, npx):
+                executable.chmod(0o755)
+            environment = dict(os.environ, PATH=str(directory) + ":" + os.environ["PATH"],
+                               CALLS=str(calls), GITHUB_OUTPUT=str(output),
+                               CLOUDFLARE_ACCOUNT_ID="account", CLOUDFLARE_API_TOKEN="token",
+                               CLOUDFLARE_PROJECT_NAME="mokly-app", PAGES_BRANCH="production",
+                               PAGES_DIRECTORY=".context/app/production", MKC_REVISION="a" * 40)
+            deployed = subprocess.run(
+                ["bash", str(ROOT / "infra/scripts/pages-deploy.sh")], cwd=ROOT,
+                env=environment, capture_output=True, text=True, timeout=10)
+            self.assertEqual(deployed.returncode, 0, deployed.stderr)
+            self.assertIn("previous_deployment_id=", output.read_text())
+            rolled_back = subprocess.run(
+                ["bash", str(ROOT / "infra/scripts/pages-rollback.sh")], cwd=ROOT,
+                env=dict(environment, PAGES_PREVIOUS_DEPLOYMENT_ID=""),
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(rolled_back.returncode, 0, rolled_back.stderr)
+            self.assertIn("nothing to restore", rolled_back.stdout)
+            self.assertNotIn("/rollback", calls.read_text())
+
     def test_main_deploy_owns_the_shared_origin_router(self):
         deploy = (ROOT / ".github/workflows/deploy.yml").read_text()
         preview = (ROOT / ".github/workflows/preview.yml").read_text()

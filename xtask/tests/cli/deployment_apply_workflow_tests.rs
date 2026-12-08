@@ -87,7 +87,7 @@ fn ordered(workflow: &Value) -> bool {
             ])
         && preview_release["if"]
             == "github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (needs.apply-main-preview.outputs.applied == 'true' && needs.catalogue-main-preview.outputs.completed == 'true')"
-        && preview_release["environment"].is_null()
+        && preview_release["environment"] == "cloudflare-pages"
         && jobs.get("catalogue-archive-main-preview").is_none()
         && production_plan["environment"].is_null()
         && production_plan["needs"] == json!(["publish", "release-main-preview"])
@@ -123,13 +123,69 @@ fn ordered(workflow: &Value) -> bool {
             ])
         && production_release["if"]
             == "github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (needs.apply-production.outputs.applied == 'true' && needs.catalogue-production.outputs.completed == 'true')"
-        && production_release["environment"].is_null()
+        && production_release["environment"] == "cloudflare-pages"
         && jobs.get("catalogue-archive-production").is_none()
         && jobs
             .as_object()
             .unwrap()
             .values()
             .all(|job| !job["needs"].to_string().contains("catalogue-archive-"))
+}
+
+#[test]
+fn stable_releases_deploy_and_restore_pages_around_the_rollout() {
+    let text = fs::read_to_string(repository().join(".github/workflows/deploy.yml")).unwrap();
+    let workflow: Value = serde_saphyr::from_str(&text).unwrap();
+    for (name, project, branch, directory) in [
+        (
+            "release-main-preview",
+            "mokly-app-preview",
+            "main-preview",
+            ".context/app/main-preview",
+        ),
+        (
+            "release-production",
+            "mokly-app",
+            "production",
+            ".context/app/production",
+        ),
+    ] {
+        let job = &workflow["jobs"][name];
+        assert_eq!(job["environment"], "cloudflare-pages", "{name}");
+        assert_eq!(job["env"]["CLOUDFLARE_PROJECT_NAME"], project, "{name}");
+        assert_eq!(job["env"]["PAGES_BRANCH"], branch, "{name}");
+        assert_eq!(job["env"]["PAGES_DIRECTORY"], directory, "{name}");
+        assert!(
+            job["env"]["CLOUDFLARE_API_TOKEN"]
+                .as_str()
+                .is_some_and(|value| value.contains("secrets.CLOUDFLARE_PAGES_API_TOKEN"))
+        );
+        let download = artifact_position(
+            job,
+            "actions/download-artifact@",
+            "workload-images",
+            ".context",
+        )
+        .unwrap();
+        let deploy = command_position(job, "pages-deploy.sh").unwrap();
+        let rollout = command_position(job, "rollout.sh \"$ENVIRONMENT\"").unwrap();
+        let rollback = command_position(job, "pages-rollback.sh").unwrap();
+        assert!(
+            download < deploy && deploy < rollout && rollout < rollback,
+            "{name}"
+        );
+        let rollback_step = &job["steps"][rollback];
+        assert!(
+            rollback_step["if"]
+                .as_str()
+                .is_some_and(|value| value.contains("failure()"))
+        );
+        assert!(
+            rollback_step["env"]["PAGES_PREVIOUS_DEPLOYMENT_ID"]
+                .as_str()
+                .is_some_and(|value| value.contains("steps.pages.outputs.previous_deployment_id"))
+        );
+    }
 }
 
 #[test]

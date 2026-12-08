@@ -44,18 +44,21 @@ foundation imports, enablement and rotation.
   The image install sets `ELECTRON_SKIP_BINARY_DOWNLOAD=1` because it runs no
   Electron process. The static server uses the manifest for CSP, serves the export and assets at `/`, keeps
   `/_health` and `/_config` at the root, and marks every app document `noindex`.
+  Stable releases also publish the matching Pages folder before the Helm
+  rollout. A later release failure restores the recorded Pages deployment.
 - [Helm chart](./helm/mokly-cloud/README.md): `database.mode` selects stable
   Cloud SQL or namespace Postgres, migration/init behavior, identity, billing
   and publication maintenance, and ingress.
 - `helm/platform/`: exact cert-manager and ingress-nginx values plus the
   catalogue DNS-01 `ClusterIssuer` template for the shared preview namespace.
 - `scripts/`: pinned tools, local checks, image build/push, stable rollout,
-  shared preview-platform installation/readiness, PR deploy/destroy/seed/link
-  entrypoints, unprivileged catalogue capture, root-layout HTTP smoke, the
-  foundation and environment Terraform wrappers, the Deploy wait for the
-  Foundation run and the exact destructive-plan policy. Provider errors
-  propagate; scripts never infer success from a failed command or fabricate
-  missing secrets. The entry points are listed under [Key Code](#key-code).
+  Pages record/deploy/rollback, shared preview-platform installation/readiness,
+  PR deploy/destroy/seed/link entrypoints, unprivileged catalogue capture,
+  root-layout HTTP smoke, the foundation and environment Terraform wrappers,
+  the Deploy wait for the Foundation run and the exact destructive-plan policy.
+  Provider errors propagate; scripts never infer success from a failed command
+  or fabricate missing secrets. The entry points are listed under
+  [Key Code](#key-code).
 - `helm/tests/`: checked-in golden renders and failing template cases.
 - `e2b/build/`: credential-free build Dockerfile and versioned template definition.
   Its base image uses a tagged SHA-256 digest. The candidate assertion requires
@@ -267,6 +270,7 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/render-values.py` — validates release inputs and writes the nonsecret Helm values; `--origins` and `--domain-layout` print the derived hosts.
 - `scripts/build_values.py` — validates the nonsecret cloud build group before `render-values.py` writes it into the release values.
 - `scripts/rollout.sh` — the stable Helm rollout and smoke; `RESET_RELEASE=true` stops the workloads, recreates the database under the reset identity and migrates it from empty before the release.
+- `scripts/pages-deploy.sh` and `scripts/pages-rollback.sh` — record the live production deployment, publish a stable Pages folder and restore the recorded deployment after a failed release.
 - `scripts/terraform-environment.sh`, `scripts/terraform-foundation.sh` and `scripts/terraform-root.sh` — the stable-environment and foundation plan, check and apply wrappers, and the shared body that both source.
 - `scripts/terraform-plan-policy.py`, `scripts/terraform_plan_roots.py` and `scripts/terraform_approval_format.py` — the destructive-action policy whose `approval` command generates the committed document, the Terraform roots and foundation trust set that it checks, and the module that formats the generated approval JSON for the repository's Prettier check.
 - `scripts/foundation-gate.py` — the Deploy wait for the Foundation run of the same commit.

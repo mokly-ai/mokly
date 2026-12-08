@@ -365,6 +365,44 @@ still needs a credentialed real-cluster result; a denial requires the smallest
 recorded foundation grant, not a guessed permission or broad admin role. The
 workflow-file/federation trust remains on `main`.
 
+## Stable App Pages
+
+Create the two stable app Pages projects before enabling the Deploy workflow.
+Use the Cloudflare dashboard or the Pages REST API. Do not run `wrangler pages
+project create`: Wrangler 4.164 delegates that command to Workers.
+
+The projects and their production branches are fixed:
+
+| Project             | Production branch | Pages address                         |
+| ------------------- | ----------------- | ------------------------------------- |
+| `mokly-app-preview` | `main-preview`    | `https://mokly-app-preview.pages.dev` |
+| `mokly-app`         | `production`      | `https://mokly-app.pages.dev`         |
+
+With a token that can edit Pages projects, create them through the REST API:
+
+```sh
+export CLOUDFLARE_ACCOUNT_ID='your-account-id'
+export CLOUDFLARE_API_TOKEN='your-pages-token'
+
+curl --fail-with-body --request POST \
+  "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{"name":"mokly-app-preview","production_branch":"main-preview"}'
+
+curl --fail-with-body --request POST \
+  "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header 'Content-Type: application/json' \
+  --data '{"name":"mokly-app","production_branch":"production"}'
+```
+
+If a project already exists, verify its production branch in the dashboard or
+with `GET /accounts/{account_id}/pages/projects/{project_name}`. Set
+`CLOUDFLARE_ACCOUNT_ID` as a repository variable. Set
+`CLOUDFLARE_PAGES_API_TOKEN` as a secret in the `cloudflare-pages` environment.
+Restrict that environment to `main` deployments.
+
 ## Public Site
 
 The public site is a direct-upload Cloudflare Pages deployment, independent of

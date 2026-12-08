@@ -77,7 +77,10 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: workload-images
-          path: source/.context/images/*.tar
+          path: |
+            source/.context/images/*.tar
+            source/.context/app/main-preview
+            source/.context/app/production
           retention-days: 1
           if-no-files-found: error
 
@@ -143,7 +146,7 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: workload-images
-          path: .context/images
+          path: .context
       - name: Push immutable digest
         if: steps.credentials.outputs.enabled == 'true'
         id: image
@@ -542,6 +545,7 @@ jobs:
     needs: [apply-main-preview, catalogue-main-preview, sync-main-preview-email]
     if: github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (needs.apply-main-preview.outputs.applied == 'true' && needs.catalogue-main-preview.outputs.completed == 'true')
     runs-on: ubuntu-24.04
+    environment: cloudflare-pages
     timeout-minutes: 40
     concurrency:
       group: deploy-main-preview
@@ -554,6 +558,11 @@ jobs:
     env:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+      CLOUDFLARE_PROJECT_NAME: mokly-app-preview
+      PAGES_BRANCH: main-preview
+      PAGES_DIRECTORY: .context/app/main-preview
       MKC_REGION: ${{ vars.MKC_REGION }}
       MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
       MKC_CLOUDFLARE_ZONE_ID: ${{ vars.MKC_CLOUDFLARE_ZONE_ID }}
@@ -592,12 +601,34 @@ jobs:
       - name: Install pinned tools
         if: steps.credentials.outputs.enabled == 'true'
         run: bash infra/scripts/install-tools.sh
+      - name: Set up Node.js
+        if: steps.credentials.outputs.enabled == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        if: steps.credentials.outputs.enabled == 'true'
+        run: npm install --global npm@11.21.0
+      - name: Install locked dependencies
+        if: steps.credentials.outputs.enabled == 'true'
+        run: npm ci
+      - name: Download the built Pages folders
+        if: steps.credentials.outputs.enabled == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: workload-images
+          path: .context
       - name: Download the reviewed release inputs
         if: steps.credentials.outputs.enabled == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: plan-main-preview
           path: .context/plans/main-preview
+      - name: Deploy main-preview app to Pages
+        if: steps.credentials.outputs.enabled == 'true'
+        id: pages
+        run: bash infra/scripts/pages-deploy.sh
       - name: Deploy workloads and require smoke success
         if: steps.credentials.outputs.enabled == 'true'
         id: rollout
@@ -612,6 +643,11 @@ jobs:
           path: .context/deployment-smoke.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Roll back main-preview Pages after release failure
+        if: ${{ failure() && steps.credentials.outputs.enabled == 'true' && steps.pages.outputs.deployed == 'true' }}
+        env:
+          PAGES_PREVIOUS_DEPLOYMENT_ID: ${{ steps.pages.outputs.previous_deployment_id }}
+        run: bash infra/scripts/pages-rollback.sh
 
   plan-production:
     name: Plan production infrastructure
@@ -885,6 +921,7 @@ jobs:
       ]
     if: github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (needs.apply-production.outputs.applied == 'true' && needs.catalogue-production.outputs.completed == 'true')
     runs-on: ubuntu-24.04
+    environment: cloudflare-pages
     timeout-minutes: 40
     concurrency:
       group: deploy-production
@@ -897,6 +934,11 @@ jobs:
     env:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+      CLOUDFLARE_PROJECT_NAME: mokly-app
+      PAGES_BRANCH: production
+      PAGES_DIRECTORY: .context/app/production
       MKC_REGION: ${{ vars.MKC_REGION }}
       MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
       MKC_CLOUDFLARE_ZONE_ID: ${{ vars.MKC_CLOUDFLARE_ZONE_ID }}
@@ -935,12 +977,34 @@ jobs:
       - name: Install pinned tools
         if: steps.credentials.outputs.enabled == 'true'
         run: bash infra/scripts/install-tools.sh
+      - name: Set up Node.js
+        if: steps.credentials.outputs.enabled == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        if: steps.credentials.outputs.enabled == 'true'
+        run: npm install --global npm@11.21.0
+      - name: Install locked dependencies
+        if: steps.credentials.outputs.enabled == 'true'
+        run: npm ci
+      - name: Download the built Pages folders
+        if: steps.credentials.outputs.enabled == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: workload-images
+          path: .context
       - name: Download production release inputs
         if: steps.credentials.outputs.enabled == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: plan-production
           path: .context/plans/production
+      - name: Deploy production app to Pages
+        if: steps.credentials.outputs.enabled == 'true'
+        id: pages
+        run: bash infra/scripts/pages-deploy.sh
       - name: Deploy workloads and require smoke success
         if: steps.credentials.outputs.enabled == 'true'
         id: rollout
@@ -955,6 +1019,11 @@ jobs:
           path: .context/deployment-smoke.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Roll back production Pages after release failure
+        if: ${{ failure() && steps.credentials.outputs.enabled == 'true' && steps.pages.outputs.deployed == 'true' }}
+        env:
+          PAGES_PREVIOUS_DEPLOYMENT_ID: ${{ steps.pages.outputs.previous_deployment_id }}
+        run: bash infra/scripts/pages-rollback.sh
 
   required:
     name: Deployment required

@@ -9,7 +9,7 @@ from smoke_http_support import API, APP, CSP, DESKTOP, DOMAIN, REVISION, SmokeTr
 class SmokeTests(SmokeTransport):
     def test_complete_response_contract(self):
         results = self.check()
-        self.assertEqual(len(results), 12)
+        self.assertEqual(len(results), 14)
         self.assertTrue(all(item["passed"] for item in results))
 
     def test_enabled_desktop_catalogue_policy_is_accepted(self):
@@ -94,12 +94,14 @@ class SmokeTests(SmokeTransport):
 
     def test_production_checks_the_site_instead_of_preview_root(self):
         results = []
-        smoke.checks(self.client, APP, API, DOMAIN, REVISION, False, True, results)
-        self.assertEqual(len(results), 12)
-        self.assertEqual(results[5], {"check": "production-site", "passed": True})
+        smoke.checks(self.client, APP, API, DOMAIN, REVISION, False, True,
+                     "https://mokly-app.pages.dev", results)
+        self.assertEqual(len(results), 14)
+        self.assertEqual(results[7], {"check": "production-site", "passed": True})
         self.responses["/docs/"][0] = 404
         with self.assertRaisesRegex(ValueError, "Production site"):
-            smoke.checks(self.client, APP, API, DOMAIN, REVISION, False, True, [])
+            smoke.checks(self.client, APP, API, DOMAIN, REVISION, False, True,
+                         "https://mokly-app.pages.dev", [])
 
     def test_bad_status_redirect_and_non_json_fail(self):
         for status in (301, 401, 500, 503):
@@ -149,6 +151,30 @@ class SmokeTests(SmokeTransport):
                 with self.assertRaisesRegex(ValueError, error):
                     self.check()
 
+    def test_pages_build_requires_matching_configuration_and_immutable_asset(self):
+        original_config = self.responses["/_config"][2]
+        data = json.loads(original_config)
+        for key, value in (("revision", "b" * 40), ("appOrigin", "https://wrong.invalid"),
+                           ("apiOrigin", "https://api.wrong.invalid"),
+                           ("catalogueBaseDomain", "wrong.invalid")):
+            with self.subTest(key=key):
+                self.responses["/_config"][2] = json.dumps(dict(data, **{key: value})).encode()
+                with self.assertRaisesRegex(ValueError, "Pages build configuration"):
+                    self.check()
+        self.responses["/_config"][2] = original_config
+        asset = self.responses["/_expo/static/js/web/entry-abcdef1234567890.js"]
+        original_cache = asset[1]["Cache-Control"]
+        asset[1]["Cache-Control"] = "public, max-age=31536000"
+        with self.assertRaisesRegex(ValueError, "not immutable"):
+            self.check()
+        asset[1]["Cache-Control"] = original_cache
+
+    def test_pages_build_requires_a_missing_asset_to_return_404(self):
+        missing = "/__mkc_smoke_missing__-" + REVISION[:12] + ".js"
+        self.responses[missing][0] = 200
+        with self.assertRaisesRegex(ValueError, "missing asset did not return 404"):
+            self.check()
+
     def test_preview_root_requires_the_worker_response_contract(self):
         fixture = "/preview-root-app"
         original = self.responses[fixture]
@@ -196,18 +222,20 @@ class OriginTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "MKC_DESKTOP_CLIENT.*true or false"):
                     smoke.configuration(environment)
         for value in ("true", "false"):
-            self.assertEqual(smoke.configuration(dict(values, MKC_DESKTOP_CLIENT=value))[-1],
+            self.assertEqual(smoke.configuration(dict(values, MKC_DESKTOP_CLIENT=value))[-2],
                              value == "true")
 
     def test_documented_manual_invocation_uses_the_root_app_layout(self):
         values = dict(MKC_APP_ORIGIN=APP, MKC_API_ORIGIN=API,
                       MKC_CATALOGUE_DOMAIN=DOMAIN, MKC_REVISION=REVISION, MKC_DESKTOP_CLIENT="true")
-        self.assertEqual(smoke.configuration(values), (APP, API, DOMAIN, REVISION, True, True))
+        self.assertEqual(smoke.configuration(values),
+                         (APP, API, DOMAIN, REVISION, True, True, "https://mokly-app-preview.pages.dev"))
 
     def test_origin_validation(self):
         values = dict(MKC_APP_ORIGIN=APP, MKC_API_ORIGIN=API,
                       MKC_CATALOGUE_DOMAIN=DOMAIN, MKC_REVISION=REVISION, MKC_DESKTOP_CLIENT="true")
-        self.assertEqual(smoke.configuration(values), (APP, API, DOMAIN, REVISION, True, True))
+        self.assertEqual(smoke.configuration(values),
+                         (APP, API, DOMAIN, REVISION, True, True, "https://mokly-app-preview.pages.dev"))
         for value in ("http://example.invalid", APP + "/", APP + "?q=x",
                       "https://user:secret@app.example.invalid", "https://" + DOMAIN):
             with self.subTest(value=value), self.assertRaises(ValueError):
@@ -223,7 +251,8 @@ class OriginTests(unittest.TestCase):
         api = "https://api.example.invalid"
         values = dict(MKC_APP_ORIGIN=app, MKC_API_ORIGIN=api,
                       MKC_CATALOGUE_DOMAIN=DOMAIN, MKC_REVISION=REVISION, MKC_DESKTOP_CLIENT="true")
-        self.assertEqual(smoke.configuration(values), (app, api, DOMAIN, REVISION, False, True))
+        self.assertEqual(smoke.configuration(values),
+                         (app, api, DOMAIN, REVISION, False, True, "https://mokly-app.pages.dev"))
 
     def test_mismatched_public_host_layout_is_rejected(self):
         values = dict(MKC_APP_ORIGIN=APP, MKC_API_ORIGIN="https://api.example.invalid",

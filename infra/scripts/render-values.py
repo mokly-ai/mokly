@@ -112,6 +112,21 @@ def values(environment, variables):
     if preview:
         expected_env["catalogue"].update(MKC_GCS_BUCKET=PREVIEW_BUCKET,
                                          MKC_GCS_PREFIX=f"pr-{result['prNumber']}")
+    app_config = json.loads(variables.get("MKC_APP_CONFIG", "{}") or "{}")
+    if not isinstance(app_config, dict) or set(app_config) - {
+            "env", "healthPath", "port", "github", "billing", "builds"}:
+        raise ValueError("Workload config contains unsupported settings")
+    result["github"] = github_config(app_config.get("github"))
+    result["billing"] = billing_config(app_config.get("billing"))
+    result["builds"] = builds_config(app_config.get("builds"))
+    if preview and result["builds"]["enabled"]:
+        raise ValueError("PR previews cannot enable builds")
+    if result["builds"]["enabled"] and not result["github"]["enabled"]:
+        raise ValueError("Builds require GitHub configuration")
+    if preview and result["github"]["enabled"]:
+        raise ValueError("PR previews cannot enable GitHub configuration")
+    if preview and result["billing"]["enabled"]:
+        raise ValueError("Billing is not enabled in PR environments")
     for workload in ("api", "app", "catalogue"):
         key = "MKC_" + workload.upper() + "_IMAGE"
         image = variables.get(key, "")
@@ -119,7 +134,8 @@ def values(environment, variables):
             raise ValueError(f"{key} requires a built Artifact Registry digest")
         result[workload] = {"enabled": True, "image": image}
         if workload != "api":
-            extra = json.loads(variables.get("MKC_" + workload.upper() + "_CONFIG", "{}") or "{}")
+            extra = app_config if workload == "app" else json.loads(
+                variables.get("MKC_" + workload.upper() + "_CONFIG", "{}") or "{}")
             allowed = {"env", "healthPath", "port"}
             if workload == "app":
                 allowed.update(("github", "billing", "builds"))
@@ -136,18 +152,6 @@ def values(environment, variables):
                     for k, v in env.items()):
                 raise ValueError("Runtime env must match the release origins and storage; secrets use managed mounts")
             result[workload].update(port=port, healthPath="/_health", env=expected_env[workload])
-            if workload == "app":
-                result["github"] = github_config(extra.get("github"))
-                result["billing"] = billing_config(extra.get("billing"))
-                result["builds"] = builds_config(extra.get("builds"))
-                if preview and result["builds"]["enabled"]:
-                    raise ValueError("PR previews cannot enable builds")
-                if result["builds"]["enabled"] and not result["github"]["enabled"]:
-                    raise ValueError("Builds require GitHub configuration")
-                if preview and result["github"]["enabled"]:
-                    raise ValueError("PR previews cannot enable GitHub configuration")
-                if preview and result["billing"]["enabled"]:
-                    raise ValueError("Billing is not enabled in PR environments")
     if preview:
         result["api"].update(trustedProxyHops=2, trustedProxyCidrs=["10.24.0.0/14"])
     return result

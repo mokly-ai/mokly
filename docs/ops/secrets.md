@@ -101,8 +101,9 @@ destroy. Keep the test assertion until that staged cleanup is complete.
 
 ### Cloudflare Pages token
 
-The Site and Preview workflows deploy `mokly-site` and `mokabook`. They use a
-token with Cloudflare Pages Edit on the account that owns both projects. Keep
+The Site, Preview and Deploy workflows deploy `mokly-site`, `mokabook`,
+`mokly-app` and `mokly-app-preview`. They use a token with Cloudflare Pages
+Edit on the account that owns these projects. Keep
 `CLOUDFLARE_ACCOUNT_ID` as a repository variable.
 
 Before merging the updated workflows, configure GitHub Actions in the
@@ -112,12 +113,16 @@ repository settings.
 2. Under **Deployment branches and tags**, select **Selected branches and
    tags**. Add one branch rule for `main`.
 3. Add the token as the `CLOUDFLARE_PAGES_API_TOKEN` environment secret.
-4. Under **Secrets and variables** → **Actions**, delete the repository
-   secrets `CLOUDFLARE_PAGES_API_TOKEN` and `CLOUDFLARE_API_TOKEN`. If an
+4. After the updated workflows merge, and not before, because the workflows
+   on `main` until then read the repository secrets: under **Secrets and
+   variables** → **Actions**, delete the repository secrets `CLOUDFLARE_PAGES_API_TOKEN` and `CLOUDFLARE_API_TOKEN`. If an
    organization secret supplies the same token, remove access for this repository.
 
 GitHub checks the base branch against the environment rule on
-`pull_request_target`. Only deploy and cleanup jobs enter the environment.
+`pull_request_target`. Only deploy and cleanup jobs, and the stable release
+jobs that deploy the app to Pages, enter the environment. A stable release
+fails before its Helm rollout when the environment has no token, so steps 1
+to 3 must be done before the merge.
 They pass the token to their validation, deploy and cleanup steps. PR builds
 run without the token.
 

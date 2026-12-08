@@ -13,6 +13,7 @@ SHUTDOWN_POLL_SECONDS = 0.05
 REVISION = "a" * 40
 APP = "https://br-main.preview.example.invalid"
 API = "https://br-main.preview.api.example.invalid"
+PAGES = "https://mokly-app-preview.pages.dev"
 DOMAIN = "catalogue.example.invalid"
 DESKTOP = smoke.smoke_admission.DESKTOP_ORIGIN
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline'; "
@@ -36,6 +37,13 @@ class SmokeTransport(unittest.TestCase):
             "/_expo/static/js/web/entry-abcdef1234567890.js": [200, {
                 "Content-Type": "text/javascript", "Cache-Control": "public, max-age=31536000, immutable"},
                 b"console.log('app')"],
+            "/_config": [200, {"Content-Type": "application/json", "Cache-Control": "no-store"},
+                json.dumps({"appOrigin": APP, "apiOrigin": API,
+                            "catalogueBaseDomain": DOMAIN, "revision": REVISION}).encode()],
+            "/pages-root": [200, {"Content-Type": "text/html"},
+                b'<!doctype html><html><script src="/_expo/static/js/web/entry-abcdef1234567890.js"></script></html>'],
+            "/__mkc_smoke_missing__-" + REVISION[:12] + ".js": [404, {
+                "Content-Type": "text/html", "Cache-Control": "no-store"}, b""],
             "/preview-root-app": [200, {"Content-Type": "text/html", "Cache-Control": "no-cache",
                 "X-Robots-Tag": "noindex"},
                 b'<!doctype html><html><script src="/_expo/static/js/web/entry-abcdef1234567890.js"></script></html>'],
@@ -109,8 +117,12 @@ class SmokeTransport(unittest.TestCase):
         class LocalTransport(smoke.HttpClient):
             def get(self, url, origin=None):
                 parsed = smoke.urlsplit(url)
-                path = ("/preview-root-app" if parsed.hostname == smoke.urlsplit(APP).hostname
-                        and parsed.path == "/" else parsed.path)
+                if parsed.hostname == smoke.urlsplit(APP).hostname and parsed.path == "/":
+                    path = "/preview-root-app"
+                elif parsed.hostname.endswith(".pages.dev") and parsed.path == "/":
+                    path = "/pages-root"
+                else:
+                    path = parsed.path
                 return super().get(f"http://127.0.0.1:{port}" + path, origin)
 
             def options(self, url, origin):
@@ -133,5 +145,5 @@ class SmokeTransport(unittest.TestCase):
 
     def check(self, enabled=True):
         results = []
-        smoke.checks(self.client, APP, API, DOMAIN, REVISION, True, enabled, results)
+        smoke.checks(self.client, APP, API, DOMAIN, REVISION, True, enabled, PAGES, results)
         return results

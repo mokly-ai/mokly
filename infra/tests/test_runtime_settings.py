@@ -88,7 +88,7 @@ class RuntimeSettingsTests(unittest.TestCase):
                     MKC_API_ORIGIN=api, MKC_APP_ORIGIN=app, MKC_CATALOGUE_DOMAIN=domain,
                     MKC_REVISION=revision, MKC_DESKTOP_CLIENT=flag,
                 ))
-                self.assertIs(config[-1], overlay["desktopClient"])
+                self.assertIs(config[-2], overlay["desktopClient"])
 
                 golden = HELM_TESTS / "golden" / path.name
                 documents = parse_yaml(golden.read_text())

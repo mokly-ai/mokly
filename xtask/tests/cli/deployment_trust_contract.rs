@@ -22,12 +22,13 @@ const ID_TOKEN_JOBS: [&str; 16] = [
 ];
 const PROVIDER: &str = "${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}";
 const PLAN: &str = "${{ secrets.GCP_PLAN_SERVICE_ACCOUNT }}";
-const DEPLOY_SECRETS: [&str; 5] = [
+const DEPLOY_SECRETS: [&str; 6] = [
     PROVIDER,
     PLAN,
     "${{ secrets.GCP_APPLY_SERVICE_ACCOUNT }}",
     "${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}",
     "${{ secrets.GCP_POSTMARK_SYNC_SERVICE_ACCOUNT }}",
+    "${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}",
 ];
 const FOUNDATION_SECRETS: [&str; 3] = [
     PROVIDER,

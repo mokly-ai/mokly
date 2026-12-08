@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import sys
 import time
 from urllib.error import HTTPError, URLError
@@ -18,6 +19,11 @@ import smoke_admission
 
 
 USER_AGENT = "mkc-smoke"
+PAGES_TLS_RETRY_SECONDS = 180
+
+
+class PagesTlsError(Exception):
+    """A Pages alias is still completing its first TLS certificate setup."""
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -62,6 +68,22 @@ class HttpClient:
 
     def resolve(self, host):
         socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+
+
+def tls_failure(error):
+    reason = getattr(error, "reason", error)
+    text = str(reason).lower()
+    return (isinstance(error, ssl.SSLError) or isinstance(reason, ssl.SSLError)
+            or "ssl" in text or "tls" in text or "handshake" in text)
+
+
+def pages_get(client, url):
+    try:
+        return client.get(url)
+    except (OSError, URLError) as error:
+        if tls_failure(error):
+            raise PagesTlsError("Pages alias TLS handshake failed") from error
+        raise
 
 
 class AppAssetParser(HTMLParser):
@@ -113,13 +135,16 @@ def configuration(environment):
         if api_host != f"{label}.preview.api.{public_domain}":
             raise ValueError("Preview app and API origins do not share one environment label")
         preview = True
+        pages = ("https://mokly-app-preview.pages.dev" if label == "br-main"
+                 else f"https://{label}.mokly-app-preview.pages.dev")
     else:
         if api_host != "api." + app_host:
             raise ValueError("Production API origin must be api.<app-host>")
         preview = False
+        pages = "https://mokly-app.pages.dev"
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Expected a full Git revision")
-    return app, api, domain, revision, preview, smoke_admission.desktop_enabled(environment)
+    return app, api, domain, revision, preview, smoke_admission.desktop_enabled(environment), pages
 
 
 def require(condition, description):
@@ -127,11 +152,29 @@ def require(condition, description):
         raise ValueError(description)
 
 
-def checks(client, app, api, domain, revision, preview, desktop_client, results):
+def app_served(client, origin, page, preview, no_redirect=False, description=None):
+    require(page.status == 200 and
+            page.headers.get("content-type", "").startswith("text/html") and
+            b"<html" in page.body.lower() and
+            (not preview or page.headers.get("x-robots-tag", "").lower() == "noindex") and
+            (not no_redirect or "location" not in page.headers),
+            description or "App document was not served through the expected origin")
+    asset_path = app_asset(page.body)
+    asset_url = urlsplit(asset_path)
+    require(not asset_url.scheme and not asset_url.netloc and asset_path.startswith("/"),
+            "App document asset was not root-relative")
+    asset = pages_get(client, origin + asset_path) if no_redirect else client.get(origin + asset_path)
+    require(asset.status == 200, "App document asset was not served")
+    if hashed_asset(asset_path):
+        require("immutable" in asset.headers.get("cache-control", "").lower(),
+                "Hashed app asset was not immutable")
+
+
+def checks(client, app, api, domain, revision, preview, desktop_client, pages, results):
     def check(name, action):
         try:
             action()
-        except (ValueError, KeyError, TypeError, OSError, URLError) as error:
+        except (PagesTlsError, ValueError, KeyError, TypeError, OSError, URLError) as error:
             results.append({"check": name, "passed": False, "error": str(error)})
             raise
         results.append({"check": name, "passed": True})
@@ -149,23 +192,31 @@ def checks(client, app, api, domain, revision, preview, desktop_client, results)
         client, api + "/v1/health", app, desktop_client, "API", 200))
     page = client.get(app + "/sign-in")
 
-    def app_served():
-        require(page.status == 200 and
-                page.headers.get("content-type", "").startswith("text/html") and
-                b"<html" in page.body.lower() and
-                (not preview or page.headers.get("x-robots-tag", "").lower() == "noindex"),
-                "App sign-in document was not served through the public origin")
-        asset_path = app_asset(page.body)
-        asset_url = urlsplit(asset_path)
-        require(not asset_url.scheme and not asset_url.netloc and asset_path.startswith("/"),
-                "App document asset was not root-relative")
-        asset = client.get(app + asset_path)
-        require(asset.status == 200, "App document asset was not served")
-        if hashed_asset(asset_path):
-            require("immutable" in asset.headers.get("cache-control", "").lower(),
-                    "Hashed app asset was not immutable")
+    check("app-served", lambda: app_served(
+        client, app, page, preview, description="App sign-in document was not served through the public origin"))
+    def pages_build():
+        configuration_response = pages_get(client, pages + "/_config")
+        require(configuration_response.status == 200 and
+                configuration_response.headers.get("content-type", "").startswith("application/json") and
+                configuration_response.headers.get("cache-control") == "no-store",
+                "Pages build configuration was not served")
+        configuration_data = json.loads(configuration_response.body)
+        require(isinstance(configuration_data, dict) and
+                configuration_data.get("appOrigin") == app and
+                configuration_data.get("apiOrigin") == api and
+                configuration_data.get("catalogueBaseDomain") == domain and
+                configuration_data.get("revision") == revision,
+                "Pages build configuration does not match the release")
+        app_document = pages_get(client, pages + "/")
+        app_served(client, pages, app_document, False, no_redirect=True,
+                   description="Pages app document was not served")
 
-    check("app-served", app_served)
+    check("app-build", pages_build)
+    def pages_missing_asset():
+        missing_asset = pages_get(client, pages + "/__mkc_smoke_missing__-" + revision[:12] + ".js")
+        require(missing_asset.status == 404, "Pages missing asset did not return 404")
+
+    check("pages-missing-asset", pages_missing_asset)
     if preview:
         preview_root = client.get(app + "/")
         check("preview-root", lambda: require(
@@ -223,6 +274,7 @@ def main():
         require(re.fullmatch(r"[1-9][0-9]{0,2}", timeout) and int(timeout) <= 900,
                 "MKC_SMOKE_TIMEOUT_SECONDS must be an integer from 1 to 900")
         deadline = time.monotonic() + int(timeout)
+        pages_tls_deadline = None
         attempt = 0
         while time.monotonic() < deadline:
             attempt += 1
@@ -232,6 +284,17 @@ def main():
                 report["passed"] = True
                 report.pop("error", None)
                 break
+            except PagesTlsError as error:
+                report["error"] = str(error)
+                print(f"Smoke attempt {attempt} failed: {error}", file=sys.stderr)
+                if pages_tls_deadline is None:
+                    pages_tls_deadline = time.monotonic() + PAGES_TLS_RETRY_SECONDS
+                    deadline = max(deadline, pages_tls_deadline)
+                remaining = min(deadline - time.monotonic(), pages_tls_deadline - time.monotonic())
+                if remaining > 0:
+                    time.sleep(min(5, remaining))
+                else:
+                    break
             except (ValueError, KeyError, TypeError, OSError, URLError) as error:
                 report["error"] = str(error)
                 print(f"Smoke attempt {attempt} failed: {error}", file=sys.stderr)

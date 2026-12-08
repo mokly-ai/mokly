@@ -74,6 +74,33 @@ class SmokeTimingTests(unittest.TestCase):
         self.assertEqual(elapsed, 900)
         self.assertEqual(calls, 180)
 
+    def test_new_pages_alias_tls_failure_stops_after_three_minutes(self):
+        clock = [0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / "smoke.json"
+            environment = {
+                "MKC_APP_ORIGIN": "https://br-main.preview.example.invalid",
+                "MKC_API_ORIGIN": "https://br-main.preview.api.example.invalid",
+                "MKC_CATALOGUE_DOMAIN": "catalogues.invalid",
+                "MKC_REVISION": "a" * 40, "MKC_SMOKE_REPORT": str(report),
+                "MKC_DESKTOP_CLIENT": "true", "MKC_SMOKE_TIMEOUT_SECONDS": "60",
+            }
+            with patch.dict(os.environ, environment, clear=True), \
+                    patch.object(smoke.time, "monotonic", side_effect=lambda: clock[0]), \
+                    patch.object(smoke.time, "sleep", side_effect=sleep), \
+                    patch.object(smoke, "checks", side_effect=smoke.PagesTlsError("TLS")) as probe, \
+                    redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+                result = smoke.main()
+            saved = json.loads(report.read_text())
+        self.assertEqual(result, 1)
+        self.assertEqual(clock[0], smoke.PAGES_TLS_RETRY_SECONDS)
+        self.assertEqual(probe.call_count, 36)
+        self.assertEqual(saved["error"], "TLS")
+
     def test_invalid_budgets_fail_before_network_requests(self):
         for budget in ("0", "-1", "901", "unlimited"):
             with self.subTest(budget=budget):
