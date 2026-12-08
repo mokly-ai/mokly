@@ -112,8 +112,11 @@ five drawings:
 | `product/settings/billing/unpriced`              | `product/settings/billing`            | Screen   | Team without amounts when a configured price is unverified, with the Pricing link                 |
 | `product/settings/billing/checkout-opening`      | `product/settings/billing`            | Screen   | Upgrade to Team busy with Opening… until the page leaves for Checkout                             |
 | `product/settings/billing/portal-opening`        | `product/settings/billing`            | Screen   | Manage billing busy with Opening… until the page leaves for the Customer Portal                   |
-| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The free plan's pane over the repository step that opened it; on mobile, its full-screen route    |
-| `product/settings/billing/cli-form`              | `product/settings/billing`            | Screen   | The free plan's pane over the CLI form that opened it; on mobile, its full-screen route           |
+| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The free plan's pane over the repository step; on mobile, its route, whose way back is the step   |
+| `product/settings/billing/cli-form`              | `product/settings/billing`            | Screen   | The free plan's pane over the CLI form; on mobile, its route, whose way back is the form          |
+| `product/settings/billing/viewer`                | `product/settings/billing`            | Screen   | The free plan's pane that a branch's Team card opens; on mobile, its way back names the project   |
+| `product/settings/billing/viewer/pull-request`   | `product/settings/billing/viewer`     | Variant  | The same pane from a pull request's Team card; Close and the way back return to the pull request  |
+| `product/settings/billing/viewer/build`          | `product/settings/billing/viewer`     | Variant  | The same pane from a plan-refused build's card; Close and the way back return to the build's page |
 | `product/settings/danger/scope-loading`          | `product/settings/danger`             | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
@@ -145,16 +148,22 @@ repository and config path and previews the resulting address. Its Visibility
 choice starts at Public on the free plan and at Private on Team. On the free
 plan, Private draws the plan consequence, whose Open billing for an owner opens
 `product/settings/billing/repository-step`. The CLI form's Open billing opens
-`product/settings/billing/cli-form`. The Workspace pane's own empty
-state says that projects are public on the free plan. The created-project
-screen carries the project's resulting visibility fact once.
+`product/settings/billing/cli-form`. On mobile, each of these Billing routes
+goes back to its form and names the form's title. The Workspace pane's own
+empty state says that projects are public on the free plan. The
+created-project screen carries the project's resulting visibility fact once.
 
 `product/viewer/standalone/plan` draws, as a screen beside `product/viewer/standalone`, the
 private project on the free plan whose stage card offers an owner Open billing
 beside the switcher; `product/viewer/standalone/plan-reader` is the same card read by
 everyone else, with one sentence to ask an owner in place of the action, as
 `product/viewer/standalone/reader` is for the unpublished branch. Values and copy come
-from [Billing](./billing.md).
+from [Billing](./billing.md). The owner's Open billing opens
+`product/settings/billing/viewer`. The same card on
+`product/viewer/pull-request/plan`, and the plan-refused build's card on
+`product/viewer/standalone/build/failed/plan`, open its `pull-request` and
+`build` variants. On mobile, each Billing route goes back to the page of its
+card and names the project.
 
 The Workspace pane draws one fact for GitHub, **GitHub accounts**. Its value
 names the connected accounts, joined by ", ". A suspended account reads

@@ -1,0 +1,40 @@
+# Free plan drawings open the Team Billing drawing
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, on `calummoore/public-private-choice-95pl`, during the documentation of the way back from the Billing pane. The problem is older than that branch, and the branch does not change these two drawings.
+- **Location:** The owner's **Open billing** in `docs/mockups/src/screens/product/settings/workspace-projects.tsx:143-147` and in `docs/mockups/src/screens/product/settings/project-visibility.tsx:60`, each with `to="product/settings/billing"`. The other three **Open billing** links are in `docs/mockups/src/screens/product/account/visibility-choice.tsx:91`, `docs/mockups/src/screens/product/viewer/unpublished-stage.tsx:98-99` and `docs/mockups/src/screens/product/viewer/build-stage.tsx:80-81`. The Billing drawings are `BillingPane` in `docs/mockups/src/screens/product/settings/billing-pane.tsx`. The test of the Workspace drawing is `docs/mockups/src/_tests_/billing-drawings.test.ts:11-21`.
+- **Reason:** Both links are on `origin/main` unchanged, and the branch that found them changes neither drawing.
+- **Category:** Mockup.
+
+- **Terms:**
+  - **Drawing:** one page of the cloud mockup catalogue under `docs/mockups`. A link in a drawing leads to another drawing, and the app follows the drawings as its design.
+  - **Variant:** a further drawing of the same mockup entry, such as `product/settings/billing/empty`, the `empty` state of `product/settings/billing`.
+  - **Blank stage:** the empty viewer placeholder that a settings drawing shows beneath the dialog on desktop, with no controls.
+  - **Free and Team:** the two plans of a workspace. Only Team makes a project private.
+  - **Billing pane:** the `billing` pane of the settings dialog. On Free it offers an owner **Upgrade to Team**, and on Team it shows the seats and **Manage billing**.
+- **Background:**
+  - Two drawings of a Free workspace give an owner **Open billing**: `product/settings/workspace/plan`, the Workspace pane, and `product/settings/project/visibility/plan`, the visibility modal after Free refused **Make private**.
+  - Both links lead to `product/settings/billing`, whose default state draws Team with **Manage billing**. Its `empty` variant, `product/settings/billing/empty`, draws the free plan with **Upgrade to Team**.
+  - The requirements send both links to the Billing pane of the same workspace, which on Free offers **Upgrade to Team**. `docs/protocol/cloud/settings-dialog-states.md:34-38` and `docs/protocol/cloud/billing-plan-gates.md:29-30` give the link, and the "Free plan" row of `docs/protocol/cloud/billing.md:86` gives the pane.
+  - The app follows the requirements. Both of its controls are `PlanConsequence` with `to="billing"`, in `packages/app/src/settings/panes/workspace-projects.tsx:159-162` and `packages/app/src/settings/panes/project-visibility.tsx:103-105`, and each opens the Billing pane inside settings.
+  - The other three **Open billing** links of the catalogue lead to free plan drawings, through `setupBilling` in `docs/mockups/src/screens/product/setup-destinations.ts` and `viewerBilling` in `docs/mockups/src/screens/product/viewer/billing-destinations.ts`. Tests check those targets, but no test checks the targets of the two links of this item.
+- **Problem:** A reader of the catalogue who follows **Open billing** from either drawing lands on a Team workspace, with no **Upgrade to Team**. So the drawings contradict the requirements above, and the upgrade flow that they start does not continue.
+- **Screenshot:** None, because the work that found the problem was read-only. A picture would mark **Open billing** on `product/settings/workspace/plan`, and **Manage billing** on the Team drawing that it opens.
+- **Impact if no action:** The catalogue shows a broken upgrade flow from the Workspace pane and from the visibility modal. A designer or an agent who follows the link can take the Team drawing as the design of that step.
+- **Root question:** How does each **Open billing** in a drawing of a Free workspace lead to a Billing drawing of the free plan?
+- **Options:**
+  - **A.** Point both links at `product/settings/billing/empty`. Assert each target in `billing-drawings.test.ts` with `drawnPage`, `links` and `destination` of `docs/mockups/src/_tests_/drawn-page.ts`, as `docs/mockups/src/_tests_/visibility-choice.test.ts:156-160` does. Name each target in `docs/protocol/cloud/product-mockups-settings.md`, in the Workspace pane's sentence at `:138` and in the modal's row at `:68`, as that page names the targets of the other three links. Effort: Small.
+  - **B.** A, through one shared **Open billing** part that all five links use. Its destination type admits only the free plan's Billing drawings: `product/settings/billing/empty` and the drawings that `setupBilling` and `viewerBilling` give. A call site of the part then cannot pass `product/settings/billing`. The part needs a line in the key code list of `docs/mockups/README.md`. Effort: Small.
+  - **C.** Add a catalogue test that checks that every **Open billing** link leads to a Billing drawing of the free plan. It is a test for the class, so it needs the user's approval. Effort: Medium.
+- **Left out:**
+  - Draw the free plan in the default state of `product/settings/billing`. The inventory row at `docs/protocol/cloud/product-mockups-settings.md:30` gives that state the Team facts and **Manage billing**, so it breaks a requirement that stays.
+  - Give each of the two panes its own Billing drawing, as each setup form and each viewer card has. Those drawings exist because their Close and their phone way back return to the page that opened Billing. A pane switch inside settings keeps Close and the phone way back **Settings**, in the drawings at `docs/mockups/src/screens/product/settings/surface.tsx:88-92` and in the app at `packages/app/src/settings/layer-screen.tsx:241-243`. So `product/settings/billing/empty`, over the blank stage, already shows the result.
+  - Point the Billing entry of the settings rail at the free plan's drawing in Free drawings. The rail of every desktop settings drawing links each pane's canonical drawing, as `docs/mockups/src/_tests_/settings-session-waits.test.ts:165-175` and `docs/mockups/src/_tests_/workspaces-settings.test.ts:203-219` expect. That entry is not an **Open billing**, so it is outside the root question.
+- **Wider fix:** B. Its destination type refuses the Team drawing at every call site of the part, and a later **Open billing** uses the same part.
+- **Previous examples:** Commit `6dad917e2` moved the **Open billing** of each viewer Team card, and of the plan-refused build's card, from `product/settings/billing` to a free plan drawing, through `viewerBilling`. Until commit `c10df3e0d` on 2026-12-03, the CLI form's **Open billing** led to `product/settings/billing/empty` through a `freeBilling` constant.
+- **Related:**
+  - `plans/follow-ups/repository-access-drawing-shows-the-viewer.md`, the same class: a link in a drawing opens a settings drawing that does not match the page that opened it. That item draws the GitHub accounts pane over the repository step. The two fixes do not conflict.
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same class: a drawing differs from the app, and no check reports it. Its option B compares fact values and external link labels, so it does not catch a wrong internal link target.
+- **Recommendation:** B. One typed part fixes both links and stops a later **Open billing** from leading to the Team drawing, with no new test for the class.
+- **Action:** fix after merge, apply B, because both drawings are on `origin/main` and outside the purpose of the branch that found them, and the requirements above settle that the drawings, not the app, are wrong.

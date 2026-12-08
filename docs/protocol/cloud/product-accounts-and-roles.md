@@ -134,7 +134,7 @@ When the form opens again in that tab, for example after a reload, the
 full-screen Billing route or Checkout, it restores those answers. Creating the
 project forgets them. A Checkout landing returns to the form that opened the
 Billing pane, as
-[Settings dialog](./settings-dialog.md#history-and-entry-points) defines.
+[Billing subscriptions](./billing-subscriptions.md#return-to-the-page) defines.
 
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.

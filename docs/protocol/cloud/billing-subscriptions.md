@@ -1,5 +1,10 @@
 # Billing Subscriptions
 
+Status: The tab does not make a Checkout record yet, and a Checkout landing
+does not keep its record until the return ends.
+[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
+builds both.
+
 This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in
@@ -75,14 +80,9 @@ A return URL never changes the plan. The success landing shows the confirming
 state and re-reads billing until the webhook has landed or a bounded wait of
 thirty seconds ends with one retry. After a read that reports Team, switching
 panes or closing settings uses the reconciled plan without a page reload. The
-cancelled landing is the pane as it was.
-
-A return URL names only the Billing pane. When the tab opened that pane over a
-page, the landing brings the reader back to that page, as
-[Settings dialog](./settings-dialog.md#history-and-entry-points) defines.
-Decision: the tab, not the API, remembers that page, so the client supplies no
-return URL. A return path sent with the Checkout request was rejected, because
-a press that reuses a stored Checkout request keeps the first press's URLs.
+cancelled landing is the pane as it was. A return URL names only the Billing
+pane, so the landing brings the reader back to the page where Checkout
+started, as [Return to the page](#return-to-the-page) defines.
 
 The desktop app's window opens Checkout in the system browser, so the return
 lands there, not in the window. The window's first focus after it opened
@@ -111,6 +111,48 @@ recovery, Portal access and subscription cancellation remain available.
 Webhook processing and seat reconciliation are defined in
 [Billing workers](./billing-workers.md); startup price verification is defined
 in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution).
+
+### Return To The Page
+
+Each time the Billing pane sends the reader to Checkout, the tab makes one
+Checkout record for the pane's workspace. The record holds the page that this
+visit of the pane was opened over, in the same form as the
+[opening record](./settings-dialog.md#history-and-entry-points). On a compact
+surface, that is the page that the full-screen Billing route replaced. The
+record holds no page when this visit was not opened over a page, such as a
+visit from the compact settings index.
+
+A later Checkout record replaces an earlier one. A landing never makes a
+Checkout record. A record lapses one hour after the tab makes it, which is
+the life of a stored Checkout request.
+
+A Checkout landing, success or cancelled, for the workspace of a live Checkout
+record uses the record's page. The landing keeps the record until the return
+ends, so a reload or a change of width during the confirmation keeps the page.
+
+- On a wide surface, the landing redirects to the recorded page with the
+  recorded dialog keys, the pane open and the landing's query, in place of the
+  project's viewer or the workspace's destination. The pane confirms the plan
+  of the workspace whose Checkout ended, over that page. The return ends when
+  the pane removes the landing from the address.
+- On a compact surface, the full-screen pane confirms the plan. Once a read
+  reports Team, or at once for a cancelled landing, the app replaces the
+  landing's address with the recorded page, without adding a history entry.
+  The return ends there.
+
+A landing without a live Checkout record that holds a page, such as one in the
+browser where the desktop app opened Checkout, follows the
+[URL grammar](./settings-dialog.md#url-grammar) of the settings routes.
+
+Decision: the tab, not the API, remembers the page, so the client supplies no
+return URL. A return path sent with the Checkout request was rejected, because
+a press that reuses a stored Checkout request keeps the first press's URLs.
+
+Decision: each Checkout makes its own record, which its landing keeps until
+the return ends. A landing that takes the opening record and removes it was
+rejected, because a Checkout from the settings index could then return to an
+older page, and a reload or a change of width during the confirmation lost
+the page.
 
 ## Configuration
 

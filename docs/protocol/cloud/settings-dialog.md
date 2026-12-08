@@ -1,5 +1,10 @@
 # Settings Dialog
 
+Status: The full-screen Billing route does not go back to the page that it
+replaced yet, and a Checkout landing does not use a Checkout record yet.
+[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
+builds both.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -167,11 +172,10 @@ last opened project for workspace routes) with `?settings=` set,
 preserving any query state. When the workspace has no project, the redirect
 targets the workspace's destination in the Navigation table with the same
 `?settings=` value, so the dialog still opens over the page the user is on. A
-Checkout landing with a live record of the page beneath the Billing pane
-redirects to that page instead, as
-[History and entry points](#history-and-entry-points) defines. Share and help
-links use the route form so they work on every surface; the complete table of
-terminal destinations is in
+Checkout landing whose Checkout record holds a page redirects to that page
+instead, as [Return to the page](./billing-subscriptions.md#return-to-the-page)
+defines. Share and help links use the route form so they work on every
+surface; the complete table of terminal destinations is in
 [Navigation](./product-navigation.md#resolution-and-fallbacks).
 
 ## History And Entry Points
@@ -203,28 +207,31 @@ delayed state. Either return value is removed from the address without adding
 a history entry.
 
 Each time the `billing` pane opens over a product page, the tab records that
-page for the pane's workspace. The record holds the page's path, and its query
-without the dialog's keys and `checkout`. The record keeps the dialog's keys,
-such as `settingsProject`, apart from the page, because on a page that names
-no workspace, the dialog's project gives the pane its workspace. On a compact
-surface, the tab makes the record before the full-screen route replaces the
-page. A later record replaces an earlier one. A record lapses one hour after
-the tab makes it, which is the life of a stored Checkout request.
+page for the pane's workspace. This opening record holds the page's path, and
+its query without the dialog's keys and `checkout`. The record keeps the
+dialog's keys, such as `settingsProject`, apart from the page, because on a
+page that names no workspace, the dialog's project gives the pane its
+workspace. On a compact surface, the tab makes the record before the
+full-screen route replaces the page. A later opening record replaces an
+earlier one. A record lapses one hour after the tab makes it, which is the
+life of a stored Checkout request.
 
-A Checkout landing, success or cancelled, for the workspace of a live record
-uses the record once and removes it:
+On a compact surface, the bar of a Billing route that replaced a page goes
+back to that page, not to the settings index. The opening record holds that
+page. The way back names the page by its title: the setup form's title, such
+as **Choose a repository** or **Publish with the CLI**, or the project's name
+for a viewer page. A Checkout landing whose Checkout record holds a page goes
+back to that page the same way while its confirmation waits. Every other
+visit, such as one from the settings index or the route's typed address,
+keeps the way back to the settings index, **Settings**.
 
-- On desktop, the landing redirects to the recorded page with the recorded
-  dialog keys, the pane open and the landing's query, in place of the
-  project's viewer or the workspace's destination. The pane confirms the plan
-  of the workspace whose Checkout ended, over that page.
-- On a compact surface, the full-screen pane confirms the plan as above. Once
-  a read reports Team, or at once for a cancelled landing, the app replaces
-  the landing's address with the recorded page, without adding a history
-  entry.
+Decision: the bar goes back to the page, so one press returns the reader
+there. The browser's own Back alone was rejected, because the bar then offers
+no way to the page. A compact layer over the page, with no change of address,
+was rejected, because it changes how settings work on every compact screen.
 
-A landing without a live record, such as one in the browser where the desktop
-app opened Checkout, follows [URL grammar](#url-grammar).
+A Checkout landing returns to the page where its Checkout started, as
+[Return to the page](./billing-subscriptions.md#return-to-the-page) defines.
 
 ## States
 

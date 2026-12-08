@@ -142,6 +142,23 @@ The design of decision 4 B and the Checkout record, made by the agent on
   returns to the page. So a reload or a change of width during the
   confirmation keeps the page. A landing never makes a Checkout record, and a
   Checkout from the compact settings index returns to no older page.
+- The docs implementor's calls of 2026-12-08: the Checkout record and the
+  landing rule live in `billing-subscriptions.md`, so `settings-dialog.md`
+  stays under its cap. The way back to the page undoes the history entry
+  with `back()`, as Close already does. Decision 4 B and the per-Checkout
+  record are stated as decisions in force beside their rules.
+  `folio-viewer.md` and `product-accounts-and-roles.md` changed too, because
+  a sentence and a link went stale.
+- A compact Checkout landing whose Checkout record holds a page also goes
+  back to that page while its confirmation waits. Decision 4 B says the route
+  returns to the page that the pane was opened over, and the landing's pane
+  was opened over that page. The agent's call of 2026-12-08: the first wording
+  of this design said "came from that page", which was narrower than the
+  decision.
+- A compact Billing route that widens before Checkout opens the dialog over
+  the project's viewer or the workspace's default page, as on `main`. Cal
+  decides in `plans/follow-ups/widened-billing-route-loses-its-page.md`
+  whether it opens over the opening record's page instead.
 
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
 - [Billing](../docs/protocol/cloud/billing.md).
@@ -541,14 +558,14 @@ Decision 4 B changes the compact Billing route that the setup forms open.
 
 Depends on: 6
 
-- [ ] State the compact back rule of decision 4 B in
+- [x] State the compact back rule of decision 4 B in
       `docs/protocol/cloud/settings-dialog.md` and
       `docs/protocol/cloud/web-product-shell.md`.
-- [ ] State the two records and the landing rule of the Checkout record in
+- [x] State the two records and the landing rule of the Checkout record in
       `docs/protocol/cloud/settings-dialog.md`,
       `docs/protocol/cloud/billing-subscriptions.md` and
       `docs/protocol/cloud/product-navigation.md`.
-- [ ] Update the inventory rows of the changed mockups.
+- [x] Update the inventory rows of the changed mockups.
 
 ## Milestone 8: App of the way back and the Checkout record
 

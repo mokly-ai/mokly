@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim. The full-screen Billing route does not go back to the page that it replaced yet. [Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record) builds the way back.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
@@ -244,7 +244,7 @@ opens a third layer. The dialog sits centered over the stage behind the scrim.
 
 **Layer**. The mobile presentation of the same pane: a full-height `surface`
 column under a sticky 20px-gutter bar on the same surface with a hairline. The
-bar's leading control returns to the settings index from a pane, or closes
-settings from the index, with the wordmark trailing. The body stacks the
-pane's `h1` in the 15px `uiTitle` size and its content with 20px gutters and
-24px between sections.
+bar's leading control returns from a pane to the settings index, or to the page
+that a Billing route replaced, and closes settings from the index, with the
+wordmark trailing. The body stacks the pane's `h1` in the 15px `uiTitle` size
+and its content with 20px gutters and 24px between sections.

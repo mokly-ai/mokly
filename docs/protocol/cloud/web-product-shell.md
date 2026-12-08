@@ -1,5 +1,10 @@
 # Web Product Shell
 
+Status: The full-screen Billing route does not go back to the page that it
+replaced yet.
+[Milestone 8: App of the way back and the Checkout record](../../../plans/project-visibility-on-create.md#milestone-8-app-of-the-way-back-and-the-checkout-record)
+builds the way back.
+
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for
@@ -30,14 +35,14 @@ is a comparison against the saved value, so a save settles the field without
 the pane resetting anything.
 
 A pane has four ways out and no other: back to the page settings was opened
-over — the page beneath on the dialog, `/dashboard` on the full-screen layer;
-to another address in the product; by an act that leaves settings without
-naming a destination, which is how signing out works; and after an act the
-reader has already confirmed by name and cannot undo, which is the only one
-that does not ask. All four forget what was unsaved once the reader has
-answered. A pane reaches or lists other panes by pane, never by address, and a
-pane switch follows the surface's own rule about whether it is a step the
-reader can take back.
+over — the page beneath on the dialog, and on the full-screen layer the page
+that a Billing route replaced, or else `/dashboard`; to another address in the
+product; by an act that leaves settings without naming a destination, which is
+how signing out works; and after an act the reader has already confirmed by
+name and cannot undo, which is the only one that does not ask. All four forget
+what was unsaved once the reader has answered. A pane reaches or lists other
+panes by pane, never by address, and a pane switch follows the surface's own
+rule about whether it is a step the reader can take back.
 
 The router owns paths and the application owns the query. A change that alters
 only the query of the current path — the viewer's selection and panel, and the
@@ -71,6 +76,7 @@ What each surface costs the history stack:
 | ----------------------------------------------------------------------- | -------------------------- |
 | Open a viewer panel, or open the settings dialog                        | push one entry             |
 | Close an overlay the application opened                                 | undo that entry (`back()`) |
+| Go back from a compact Billing route to the page that it replaced       | undo that entry (`back()`) |
 | Switch pane, correct a value, change the selection, move between panels | replace                    |
 | Clear the Checkout return parameter from the billing pane's address     | replace                    |
 | Return a compact Checkout landing to the page the tab recorded          | replace                    |
