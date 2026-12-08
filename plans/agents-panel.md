@@ -1926,8 +1926,8 @@ options E to H, and changed the recommendation from D to F. Its report is in
     3. The agent branch already has an open pull request into its start
        branch.
     4. The agent branch has no commit that its start branch lacks.
-    5. GitHub refuses the member's token on the repository, with a 403 or a
-       404. Mostly the member cannot see the repository.
+    5. GitHub refuses the member's token on the repository, with HTTP 403 or
+       HTTP 404. Mostly the member cannot see the repository.
     6. The project's repository fails the repository access rule, for
        example because the project has no linked repository.
     7. GitHub no longer has the start branch. GitHub can delete a member's
@@ -1949,9 +1949,9 @@ options E to H, and changed the recommendation from D to F. Its report is in
   - Until the answer, the route answers `permission-denied` for causes 1, 5
     and 6, and `internal-error` for causes 2, 3, 4 and 7. A GitHub 404 for
     cause 5 gives `not-found`.
-- **Problem:** No rule says what the route answers for these seven causes.
-  The interim answers name no cause, and `internal-error` says that Mokly
-  failed.
+- **Problem:** No rule says what the route answers for six of these causes.
+  Decision 1200 E settles cause 6. The interim answers name no cause, and
+  `internal-error` says that Mokly failed.
 - **Impact if no action:** The panel cannot tell the member what to do. A
   press on a branch with no new commit shows an internal error.
 - **Root question:** How does Open pull request give the member the agent
@@ -1975,8 +1975,9 @@ options E to H, and changed the recommendation from D to F. Its report is in
   - Cause 5 shares `permission-denied` with the role check. Source: the
     options. Kept, because the panel offers no press to a reviewer.
   - Cause 6 is the cause of decision 1200 at another route. Source: the
-    repository access rule of `github-app.md`. Kept, so each option answers
-    cause 6 as decision 1200 answers a start.
+    repository access rule of `github-app.md`. Kept. Cal answered 1200 E on
+    2026-12-08, so each option answers cause 6 with `permission-denied`, as a
+    start does.
   - The start branch is always the base. Source: `agent-sessions.md`, whose
     reason is that the New branch dialog offers no other target. That reason
     is gone once GitHub deletes the start branch. F and H drop it.
@@ -2061,8 +2062,9 @@ options E to H, and changed the recommendation from D to F. Its report is in
 - **Previous examples:** `build-ineligible` gives one reason with a cause.
   Decision 150 D chose a reason of its own for the limit over one agent
   refusal with a cause.
-- **Related:** Decision 1200 asks what a start answers when the repository
-  access rule fails. Each option answers cause 6 as decision 1200 does.
+- **Related:** Decision 1200 E answers `permission-denied` at the starts when
+  the repository access rule fails. Each option answers cause 6 the same
+  way.
 - **Recommendation:** F. It keeps D's answers and E's fixes, and it gives the
   member the pull request when the start branch merged and GitHub then
   deleted it. The first draft recommended D. G best protects the member in
