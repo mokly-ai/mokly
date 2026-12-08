@@ -69,7 +69,7 @@ function linksIn(node: Node): Element[] {
 const named = sample.workspace + " / " + sample.project;
 const menuPath = "product/viewer/standalone/account-menu";
 
-/** The ready pill's state in its name; the pill shows only its dot. */
+/** The ready pill's state in its name; the pill shows only its mark. */
 const readyPhrase = "Ready";
 
 /** The one control that fills a pill, or a failure naming the pill. */
@@ -112,7 +112,7 @@ test("each composition's pill is one control, named by every word it can show", 
     assert.equal(attribute(pill, "title"), whole, where);
     assert.equal(byClass(control, "fo-canvas-pill-chevron").length, 1, where);
   }
-  // The full pill draws the whole branch in mono, the state's dot with no
+  // The full pill draws the whole branch in mono, the state's mark with no
   // phrase, and the short SHA inside its control.
   const control = pillControl(full, "full");
   assert.equal(
@@ -122,10 +122,10 @@ test("each composition's pill is one control, named by every word it can show", 
   const state = one(control, "fo-top-state");
   assert.equal(byClass(state, "fo-top-state-detail").length, 0);
   assert.equal(label(one(state, "mono-value")), publication.sha);
-  // The compact pill draws its dot and the branch's last segment in mono,
+  // The compact pill draws its mark and the branch's last segment in mono,
   // and leaves the state out.
   const short = pillControl(compact, "compact");
-  assert.equal(byClass(short, "fo-canvas-pill-dot").length, 1);
+  assert.equal(byClass(short, "fo-canvas-pill-mark").length, 1);
   assert.equal(label(one(short, "fo-canvas-pill-branch")), "sydney-v1");
   assert.equal(byClass(compact, "fo-top-state").length, 0);
 });

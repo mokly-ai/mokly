@@ -1,9 +1,13 @@
-import { WaitingDot } from "../components/placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../components/placeholders";
 
 import { useCompactBar } from "./bar-width";
 import { Slot } from "./chrome";
-import { PillChevron, PillDot, PublicationPill } from "./pill";
+import {
+  PillChevron,
+  PillMarkSlot,
+  PublicationPill,
+  WaitingMark,
+} from "./pill";
 
 /**
  * The bar's controls whose labels the answer decides, while the route reads
@@ -67,11 +71,11 @@ export function PublicationSlotWait() {
   return (
     <Slot name="switcher">
       <PublicationPill waiting>
-        {compact && <PillDot />}
+        {compact && <PillMarkSlot />}
         <ReferenceTriggerWait />
         <span className="fo-top-state" aria-hidden="true">
           <span className="fo-canvas-pill-rule" />
-          <WaitingDot />
+          <WaitingMark />
           <span className="fo-top-state-detail">
             <TextBar width="6em" />
           </span>

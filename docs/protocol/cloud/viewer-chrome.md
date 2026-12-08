@@ -36,7 +36,7 @@ side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
 its placeholder; the switch leaves the bar later. As the full bar narrows, it
 drops the pill's short SHA, then History's label, which keeps its glyph,
-accessible name and tooltip, then the pill's state phrase, whose mark stays. When
+accessible name and tooltip, then the pill's state phrase and its divider, whose mark stays. When
 the bar's own width is too narrow for all five, as on mobile, the publication
 stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
 Firna **More** menu in `topBarEnd` carries the project, history and share, then
@@ -84,7 +84,7 @@ fallback again.
 | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
 | `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
-| `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
+| `history`     | History                                                    | This branch's publications and, for members, its builds, each an immutable link, in History's order                             |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
 | `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
@@ -172,12 +172,11 @@ head SHA stays secondary to the branch or pull request that produced it, and the
 chrome shows no publication time. Switching a branch or pull request resolves
 its newest ready publication. A branch's publication state — ready, publishing,
 failed or none — shows in the switcher rows and in history; there is no list
-page. History lists newest first with Ready and Failed labels and immutable
-links, and a failed row offers its details rather than loading an absent
-catalogue. For readers with member access, switcher rows and history also carry
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) as Publishing
-or Failed, and history reads `listHistory`, which joins the reference's builds
-to its publications.
+page. History's rows are immutable links, and a failed row offers its details
+rather than loading an absent catalogue; their order and words, and the
+[cloud builds](./viewer-build-navigation.md#history-and-switcher) that switcher
+rows and history carry for readers with member access, are in History And
+Switcher.
 
 The package's catalogue is not cloud navigation. The switchers, history, share
 and the account sit in the package's three top-bar slots around its own mark and

@@ -1,10 +1,15 @@
 import type { Viewport } from "@mokly/mokly";
 
 import { SiteLink } from "../page-parts";
-import { WaitingDot } from "../placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
-import { Pill, PillChevron, PillDot, PillState } from "./pill";
+import {
+  Pill,
+  PillChevron,
+  PillMarkSlot,
+  PillState,
+  WaitingMark,
+} from "./pill";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, switcherPath } from "./reference-trigger";
@@ -100,7 +105,7 @@ export function BranchSlot({
   if (name === undefined)
     return (
       <Pill waiting>
-        <PillDot state={meta.state} part={compactPart(viewport)} />
+        <PillMarkSlot state={meta.state} part={compactPart(viewport)} />
         <ReferencePlaceholder />
         <PillState meta={meta} />
       </Pill>
@@ -126,11 +131,11 @@ export function BranchSlot({
 export function SlotPlaceholder({ viewport }: { viewport: Viewport }) {
   return (
     <Pill waiting>
-      <PillDot part={compactPart(viewport)} />
+      <PillMarkSlot part={compactPart(viewport)} />
       <ReferencePlaceholder />
       <span className="fo-top-state" aria-hidden="true">
         <span className="fo-canvas-pill-rule" />
-        <WaitingDot />
+        <WaitingMark />
         <span className="fo-top-state-detail">
           <TextBar width="6em" />
         </span>

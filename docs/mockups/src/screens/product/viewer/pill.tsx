@@ -1,13 +1,15 @@
-import { resolveStatusDotColor } from "@firna/ui/status-dot";
+import { SkeletonCircle } from "@firna/ui/skeleton";
 import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
-import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
+import {
+  quietOnMutedUiTheme,
+  stateMarkColor,
+} from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
 import type { PublicationState } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
 import { Icon, icons } from "../icons";
 import type { IconName } from "../icons";
-import { WaitingDot } from "../placeholder-rows";
 
 import type { SlotBar } from "./published-bar";
 
@@ -16,6 +18,9 @@ export type ReferenceKind = "branch" | "pullRequest";
 
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
 const glyphSize = 14;
+
+/** The size of a state mark, in px, as the application draws it. */
+const stateMarkSize = 12;
 
 /**
  * The mark each state takes in the pill: a check for ready, a clock for
@@ -29,17 +34,10 @@ const stateMarks = {
   none: "absent",
 } as const satisfies Record<PublicationState, IconName>;
 
-/** The package's dot tone for each catalogue tone, which the mark takes. */
-const markTones = {
-  success: "primary",
-  warning: "warning",
-  danger: "danger",
-  neutral: "neutral",
-} as const;
-
 /** What the pill says of a publication, with a pull request's author. */
 export interface PillMeta {
-  state: PublicationState;
+  /** The state, once a read gives it; none while the read runs. */
+  state?: PublicationState;
   detail: string;
   sha?: string;
   /** The pull request's author, who leads the state's phrase. */
@@ -161,24 +159,32 @@ export function PillReference({
 }
 
 /**
- * The state's mark, in the colour of the state's tone and drawn with a
+ * The state's mark, in the colour of the state's status dot and drawn with a
  * heavier stroke than a chrome glyph so that its colour reads at its small
- * size. It is decorative: the pill's name says the state in words.
+ * size, or the mark's placeholder at its own size while a read decides the
+ * state. It is decorative: the pill's name says the state in words.
  */
-export function PillMark({ state }: { state: PublicationState }) {
+function PillMark({ state }: { state?: PublicationState }) {
   const theme = useSharedUiTheme();
+  if (state === undefined) return <WaitingMark />;
   const Glyph = icons[stateMarks[state]];
   return (
     <span className="fo-state-mark" aria-hidden="true">
       <Glyph
-        size={12}
+        size={stateMarkSize}
         strokeWidth={2}
-        color={resolveStatusDotColor(
-          theme.colors,
-          markTones[publicationTones[state]],
-        )}
+        color={stateMarkColor(theme, publicationTones[state])}
         aria-hidden
       />
+    </span>
+  );
+}
+
+/** The state mark's placeholder, at the mark's own size. */
+export function WaitingMark() {
+  return (
+    <span className="fo-state-mark" aria-hidden="true">
+      <SkeletonCircle diameter={stateMarkSize} />
     </span>
   );
 }
@@ -189,7 +195,7 @@ export function PillMark({ state }: { state: PublicationState }) {
  * waiting pill in a desktop drawing serves both compositions, so there the
  * mark carries the class that shows it in the compact bar only.
  */
-export function PillDot({
+export function PillMarkSlot({
   state,
   part,
 }: {
@@ -200,10 +206,12 @@ export function PillDot({
   return (
     <span
       className={
-        part === undefined ? "fo-canvas-pill-dot" : "fo-canvas-pill-dot " + part
+        part === undefined
+          ? "fo-canvas-pill-mark"
+          : "fo-canvas-pill-mark " + part
       }
     >
-      {state === undefined ? <WaitingDot /> : <PillMark state={state} />}
+      <PillMark state={state} />
     </span>
   );
 }

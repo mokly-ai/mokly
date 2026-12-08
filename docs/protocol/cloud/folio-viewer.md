@@ -54,9 +54,8 @@ state's phrase gives way, then the reference, down to the pill's floor, and the
 controls keep their width. With the widest centre, a pull request's publication in
 Changes beside GitHub and View latest, the pill keeps only its glyph and the start
 of its reference from 1022px to about 1069px with the Mac window's buttons. As the
-full bar narrows, the pill drops its short SHA, then History becomes a square quiet
-Button that draws its clock alone and keeps its accessible name and tooltip, then
-the pill drops its phrase and divider and keeps its dot. A narrower bar, as on
+full bar narrows, it gives up parts in the order of the
+[slot inventory](./viewer-chrome.md#slot-inventory). A narrower bar, as on
 mobile, cannot fit those five cloud targets, so `topBarStart` stays empty,
 `topBarCenter` keeps only the pill, which starts right after the mark and takes the
 free room, and `topBarEnd` carries one quiet **More** trigger with a chevron. Its
@@ -100,13 +99,13 @@ divider's stronger line. The full pill draws the reference's glyph, branch or
 pull request, the reference, a short divider, the state's mark, the state's
 phrase in secondary ink at the 13px `ui` size, the short SHA in muted mono and a
 trailing chevron in muted ink; a pull request's phrase starts with its author,
-whom a ready pill shows alone, and no pill shows a date. Each state's mark is a
-glyph in its tone, a check, clock, alert or dash for ready, publishing, failed
-or none, so that no state is told by color alone. The compact pill draws the
-mark, the glyph, the reference's compact name, a pull request's number or the
-last segment of a branch, and the chevron. A branch reads in regular mono at the
-`ui` size, as a reference does; a pull request keeps its number in semibold
-before its title in sans. The Button's name and the pill's tooltip are the whole
+whom a ready pill shows alone: its mark says Ready, which keeps the bar's room,
+and no pill shows a date. Each state's mark is a glyph in its status dot's
+color, a check, clock, alert or dash for ready, publishing, failed or none, so
+no state is told by color alone. The compact pill draws the mark, the glyph,
+the reference's compact name, a pull request's number or a branch's last
+segment, and the chevron. A branch reads in regular mono at the `ui` size, as a
+reference does; a pull request keeps its number in semibold before its title in sans. The Button's name and the pill's tooltip are the whole
 reference, the state's phrase and the short SHA, separated by commas, so they
 hold every word that the pill shows. While a read decides the reference, the
 pill holds no control: a placeholder in the reference's own frame beside the
@@ -157,7 +156,8 @@ never nests a second panel or a dialog.
 
 **Publication row**. The rows a switcher, projects, history or share panel
 lists, built from the shared list rows at panel density with no hairline
-between them: a decorative status dot, the ref or the publication time as a
+between them but under History's [pinned row](./viewer-build-navigation.md#history-and-switcher):
+a decorative status dot, the ref or the publication time as a
 13px medium title, 14px on a phone, a 12px muted state line beneath, and the
 short SHA in mono before the row's end. A branch reads in mono, as a reference
 does, at 13px also on a phone; a pull request keeps its number in semibold and

@@ -20,7 +20,7 @@ const meta = {
     sha: publication.sha,
   },
   empty: { state: "none", detail: "Not published" },
-  loading: { state: "none", detail: "Loading" },
+  loading: { detail: "Loading" },
   error: { state: "failed", detail: "Publication unavailable" },
 } as const satisfies Record<ScreenState, SlotMeta>;
 

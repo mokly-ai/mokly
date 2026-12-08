@@ -44,8 +44,8 @@ admission time and head SHA. The switcher follows both paginated reference
 lists through `nextCursor`, at most 20 pages of 50 rows. A capped list says
 how many rows it read and offers both ways on. Standalone entry follows the
 same complete branch traversal when the default branch has no ready target.
-History reads one page, and lists the entry the stage shows first when that
-page does not hold it.
+History reads one page, as
+[History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
 
 ## Selection Mapping
 

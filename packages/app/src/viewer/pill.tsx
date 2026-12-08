@@ -1,13 +1,13 @@
+import { SkeletonCircle } from "@firna/ui/skeleton";
 import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { Action } from "../components/action";
-import { StateMark } from "../components/controls";
+import { StateMark, stateMarkSize } from "../components/controls";
 import { Icon } from "../components/icons";
 import type { IconName } from "../components/icons";
-import { WaitingDot } from "../components/placeholder-rows";
 
 import { useCompactBar } from "./bar-width";
 import type { PublicationState } from "./resolution";
@@ -31,14 +31,31 @@ const stateMarks = {
   none: "absent",
 } as const satisfies Record<PublicationState, IconName>;
 
-/** The state's mark, in the state's tone. */
-function PillMark({ state }: { state: PublicationState }) {
-  return <StateMark tone={publicationTones[state]} icon={stateMarks[state]} />;
+/**
+ * The state's mark, in the state's tone, or the mark's placeholder at its own
+ * size while a read decides the state.
+ */
+function PillMark({ state }: { state?: PublicationState }) {
+  return state === undefined ? (
+    <WaitingMark />
+  ) : (
+    <StateMark tone={publicationTones[state]} icon={stateMarks[state]} />
+  );
+}
+
+/** The state mark's placeholder, at the mark's own size. */
+export function WaitingMark() {
+  return (
+    <span className="fo-state-mark" aria-hidden="true">
+      <SkeletonCircle diameter={stateMarkSize} />
+    </span>
+  );
 }
 
 /** What the pill says about the publication or build the stage shows. */
 export interface PillStatus {
-  state: PublicationState;
+  /** The state, once a read gives it; none while the read runs. */
+  state?: PublicationState;
   /** The state in words, such as Ready or Publishing now. */
   detail: string;
   /** A pull request's author, who leads the state's words. */
@@ -161,10 +178,10 @@ export function PillReference({
  * The compact pill's state mark, which stands for the state that the compact
  * pill leaves out, or its placeholder while a read decides that state.
  */
-export function PillDot({ state }: { state?: PublicationState }) {
+export function PillMarkSlot({ state }: { state?: PublicationState }) {
   return (
-    <span className="fo-canvas-pill-dot">
-      {state === undefined ? <WaitingDot /> : <PillMark state={state} />}
+    <span className="fo-canvas-pill-mark">
+      <PillMark state={state} />
     </span>
   );
 }
@@ -196,7 +213,7 @@ function compactName(label: string): string {
  * on the pill opens the switcher. The full pill draws the reference's glyph,
  * the whole reference and the publication's state, which ends with the
  * chevron. The compact pill draws the state mark, the glyph, the reference's
- * compact name and the chevron, and the bar hides the state. In both, the
+ * compact name and the chevron, and leaves the state's words out. In both, the
  * whole reference, the state's words and the short SHA are the Button's name
  * and the pill's tooltip, so a part that the bar drops stays in the name,
  * and so does the word for a state that only the mark shows.
@@ -229,14 +246,13 @@ export function PublicationTrigger({
         testID="viewer-publication"
         content={
           <span className="fo-canvas-pill-content">
-            {compact && <PillDot state={status.state} />}
+            {compact && <PillMarkSlot state={status.state} />}
             {kind && <PillGlyph kind={kind} />}
             <PillReference
               reference={compact ? compactName(label) : label}
               kind={kind}
             />
-            <PublicationMeta status={status} />
-            {compact && <PillChevron />}
+            {compact ? <PillChevron /> : <PublicationMeta status={status} />}
           </span>
         }
       />
@@ -250,8 +266,9 @@ export function PublicationTrigger({
  * mark stands for them, the short SHA in mono and the chevron at the pill's
  * end.
  * The reference leads, so the pill names what the reader recognizes and the
- * publication's own identity stays secondary. The compact bar hides it. While
- * nothing names the reference, it stands beside the reference's placeholder.
+ * publication's own identity stays secondary. The compact pill draws none of
+ * it. While nothing names the reference, it stands beside the reference's
+ * placeholder, where the compact bar hides it but keeps its chevron.
  */
 export function PublicationMeta({ status }: { status: PillStatus }) {
   const words = shownWords(status);

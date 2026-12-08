@@ -31,7 +31,7 @@ export interface ChromeSubject {
    * What the slot says about a build in place of a publication: the state its
    * switcher row would read, with no SHA, because a build is not a publication.
    */
-  status?: { state: PublicationState; detail: string };
+  status?: { state?: PublicationState; detail: string };
 }
 
 /**
@@ -116,10 +116,13 @@ export function chromeSubject(input: {
   };
 }
 
-/** What the slot says while a build is read, or after its first read failed. */
+/**
+ * What the slot says while a build is read, or after its first read failed.
+ * While the read runs no state is known, so the pill waits with its mark.
+ */
 const buildReads = {
-  idle: { state: "none", detail: "Loading" },
-  loading: { state: "none", detail: "Loading" },
+  idle: { detail: "Loading" },
+  loading: { detail: "Loading" },
   missing: { state: "failed", detail: "Build unavailable" },
   error: { state: "failed", detail: "Build couldn’t load" },
 } as const;

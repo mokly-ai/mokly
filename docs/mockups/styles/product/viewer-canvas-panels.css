@@ -171,13 +171,18 @@
 [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
   background: var(--mk-color-signal-soft);
 }
-/* The entry the stage shows, pinned first when the page of newer entries
-   does not hold it: a rule below it sets it apart from the newest-first list. */
-[data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-pinned) {
+/* The entry the stage shows, pinned first when History's page does not hold
+   it: a rule below it sets it apart from the newest-first rows that follow.
+   A pinned row with no row after it draws no rule. */
+[data-color-scheme]
+  .fo-canvas-rows
+  li:has(> .fo-canvas-row-pinned):not(:last-child) {
   position: relative;
   margin-bottom: calc(2 * var(--mk-space-2) + 1px);
 }
-[data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-pinned)::after {
+[data-color-scheme]
+  .fo-canvas-rows
+  li:has(> .fo-canvas-row-pinned):not(:last-child)::after {
   content: "";
   position: absolute;
   inset-inline: var(--mk-space-3);

@@ -7,7 +7,7 @@ import { screenFile } from "./catalogue-paths";
 /**
  * What the drawings' full bar gives up as it narrows, in both schemes: the
  * pill's short SHA, then History's label, then the pill's divider and the
- * words of its state, whose dot stays, and then the compact bar with More.
+ * words of its state, whose mark stays, and then the compact bar with More.
  */
 
 const size = { width: 1440, height: 900 } as const;
@@ -59,8 +59,8 @@ for (const scheme of ["light", "dark"] as const) {
           "divider" + at,
         ).toBeVisible({ visible: shown.rule });
         await expect(
-          pill.locator('.fo-top-state > [aria-hidden="true"]'),
-          "dot" + at,
+          pill.locator(".fo-top-state > .fo-state-mark"),
+          "mark" + at,
         ).toBeVisible();
         await expect(more, "More" + at).toBeHidden();
       }

@@ -127,22 +127,26 @@ export function referenceRowState(
 }
 
 /**
- * What the publication slot says beside a build's reference: the state that
- * the pill says of a publication, Ready once the build has published, with
- * no SHA, because a build is not a publication.
+ * What the pill and History say of a build: the state that the pill says of
+ * a publication, Ready once the build has published, with no SHA, because a
+ * build is not a publication. Every build state is named here, so a state
+ * that the API adds fails the typecheck until the pill and History name it.
  */
 export function buildSlot(build: Build): {
   state: PublicationState;
   detail: string;
 } {
-  if (buildActive(build.state)) {
-    return { state: "publishing", detail: "Publishing now" };
+  switch (build.state) {
+    case "queued":
+    case "running":
+      return { state: "publishing", detail: "Publishing now" };
+    case "published":
+      return { state: "ready", detail: "Ready" };
+    case "failed":
+    case "timed-out":
+      return { state: "failed", detail: "Unable to publish" };
+    case "superseded":
+    case "cancelled":
+      return { state: "none", detail: "Not published" };
   }
-  if (build.state === "published") {
-    return { state: "ready", detail: "Ready" };
-  }
-  if (buildFailed(build.state)) {
-    return { state: "failed", detail: "Unable to publish" };
-  }
-  return { state: "none", detail: "Not published" };
 }

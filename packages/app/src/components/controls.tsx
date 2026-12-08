@@ -2,9 +2,14 @@ import { Avatar } from "@firna/ui/avatar";
 import { Badge } from "@firna/ui/badge";
 import { List, ListItem } from "@firna/ui/list";
 import { SegmentedControl } from "@firna/ui/segmented";
-import { resolveStatusDotColor, StatusDot } from "@firna/ui/status-dot";
+import { StatusDot } from "@firna/ui/status-dot";
 import { Table, TableCell } from "@firna/ui/table";
 import { useSharedUiTheme } from "@firna/ui/theme";
+import {
+  stateMarkColor,
+  statusTones,
+} from "@mokly-cloud/tokens/shared-ui-theme";
+import type { StatusTone } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
 import { useCompact } from "../layout/viewport";
@@ -15,15 +20,10 @@ import type { IconName } from "./icons";
 import { WaitingListRow } from "./placeholder-rows";
 import type { WaitingRow } from "./placeholder-rows";
 
-const statusTones = {
-  neutral: "neutral",
-  success: "primary",
-  warning: "warning",
-  danger: "danger",
-} as const;
+export type { StatusTone };
 
-/** The semantic states a row or dot may report. */
-export type StatusTone = keyof typeof statusTones;
+/** The size of a state mark, in px. */
+export const stateMarkSize = 12;
 
 /**
  * A decorative dot for chrome too tight for a badge. The control that holds
@@ -53,9 +53,9 @@ export function StateMark({
   return (
     <span className="fo-state-mark" aria-hidden="true">
       <Glyph
-        size={12}
+        size={stateMarkSize}
         strokeWidth={2}
-        color={resolveStatusDotColor(theme.colors, statusTones[tone])}
+        color={stateMarkColor(theme, tone)}
         aria-hidden
       />
     </span>

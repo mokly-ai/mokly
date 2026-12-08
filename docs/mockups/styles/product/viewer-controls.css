@@ -131,7 +131,7 @@
   flex: none;
   align-items: center;
 }
-:where([data-color-scheme]) .fo-canvas-pill-dot,
+:where([data-color-scheme]) .fo-canvas-pill-mark,
 :where([data-color-scheme]) .fo-canvas-pill-extra {
   display: flex;
   flex: none;

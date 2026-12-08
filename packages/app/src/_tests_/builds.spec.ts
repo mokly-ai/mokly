@@ -100,7 +100,7 @@ test("Publish this branch follows its build to the published catalogue", async (
   for (const step of ["checkout", "install", "publish"]) {
     await expect(steps(page, step)).toContainText("Done");
   }
-  // A ready publication shows its dot and no phrase.
+  // A ready publication shows its mark and no phrase.
   await expect(page.locator(".fo-top-state")).toHaveAttribute(
     "data-mkc-publication-state",
     "ready",

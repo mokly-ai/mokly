@@ -19,6 +19,7 @@ with its [color tables](../../docs/protocol/cloud/design-tokens-color.md).
 - Emit every `--mk-*` property on the document root, or the caller's selector,
   with the paper scope rule.
 - Derive live, static, primary-action, header-pill and muted-surface control themes from the same tokens.
+- Map each status tone to its Firna tone in one place, `statusTones`, so every dot, badge and state mark of the app and the mockups takes one colour per state. `stateMarkColor` gives a state mark the colour of its tone's status dot.
 
 The package ships no stylesheet. The styles under `docs/mockups/styles` use
 its properties. Each surface loads its own self-hosted Geist and Geist Mono.

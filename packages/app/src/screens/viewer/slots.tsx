@@ -17,7 +17,7 @@ import {
 import { ReferenceTriggerWait } from "../../viewer/chrome-wait";
 import type { ViewerSlots, ViewerView } from "../../viewer/host";
 import {
-  PillDot,
+  PillMarkSlot,
   PublicationMeta,
   PublicationPill,
   PublicationTrigger,
@@ -46,14 +46,18 @@ export function accountLabel(user: User): AccountReader {
   return name ? { name, address: user.email } : { name: user.email };
 }
 
-/** What the state beside the publication trigger says, in the reader's terms. */
+/**
+ * What the state beside the publication trigger says, in the reader's terms.
+ * While a read runs, no state is known yet, so the pill draws its mark's
+ * placeholder beside Loading.
+ */
 function meta(subject: ChromeSubject): {
-  state: PublicationState;
+  state?: PublicationState;
   detail: string;
   sha?: string;
 } {
   if (subject.status) return subject.status;
-  if (subject.resolving) return { state: "none", detail: "Loading" };
+  if (subject.resolving) return { detail: "Loading" };
   if (subject.missing) {
     return { state: "failed", detail: "Publication unavailable" };
   }
@@ -123,7 +127,7 @@ function publicationSlot(input: SlotInput): ReactNode {
     <Slot name="switcher" slotRef={input.refs.switcher}>
       {label === undefined ? (
         <PublicationPill waiting>
-          {compact && <PillDot state={current.state} />}
+          {compact && <PillMarkSlot state={current.state} />}
           <ReferenceTriggerWait />
           <PublicationMeta status={current} />
         </PublicationPill>

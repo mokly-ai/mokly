@@ -6,7 +6,7 @@ import { readHistory } from "../../data/builds";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { buildPath, publicationPath } from "../../navigation/paths";
-import { buildActive } from "../build-state";
+import { buildSlot } from "../build-state";
 import {
   publicationState,
   publicationTones,
@@ -67,19 +67,19 @@ function publicationRow(
 }
 
 /**
- * A build stands for its own upload until that upload commits, in the words a
- * publication uses: Publishing now while it runs and Unable to publish once it
- * failed. Its details are the build's own address, and the build the stage
+ * A build stands for its own upload until that upload commits, in the words
+ * that the pill says of it, so History and the pill never name one build in
+ * two ways. Its details are the build's own address, and the build the stage
  * shows is where the reader already is, as the current publication is.
  */
 function buildRow(build: Build, context: RowContext): PanelRow {
-  const state = buildActive(build.state) ? "publishing" : "failed";
+  const slot = buildSlot(build);
   const current = build.id === context.currentBuildId;
   return {
     id: build.id,
     title: publishedMoment(build.createdAt),
-    detail: state === "publishing" ? "Publishing now" : "Unable to publish",
-    status: publicationTones[state],
+    detail: slot.detail,
+    status: publicationTones[slot.state],
     sha: shortSha(build.headSha),
     current,
     ...(current

@@ -3,7 +3,7 @@ import { Action } from "../page-parts";
 import {
   Pill,
   PillChevron,
-  PillDot,
+  PillMarkSlot,
   PillGlyph,
   pillName,
   PillReference,
@@ -22,9 +22,9 @@ export const switcherPath = "product/viewer/switcher";
  * reference and what the stage shows of it as its own content, so a press
  * anywhere on the pill opens the switcher. The full pill draws the
  * reference's glyph, the whole reference and the publication's state with its
- * short SHA and the chevron; the compact pill draws the status dot, the
+ * short SHA and the chevron; the compact pill draws the state mark, the
  * glyph, the reference's compact name and the chevron. A ready pill shows no
- * state words, only a pull request's author, because its dot stands for
+ * state words, only a pull request's author, because its mark stands for
  * Ready. In both, the Button is named by the whole reference, the state's
  * words and the short SHA, and the pill's frame gives the same words as its
  * tooltip. A glyph is drawn only once a branch or pull request names the
@@ -61,7 +61,7 @@ export function ReferenceTrigger({
         to={to}
         content={
           <span className="fo-canvas-pill-content">
-            {bar.compact && <PillDot state={meta.state} />}
+            {bar.compact && <PillMarkSlot state={meta.state} />}
             {kind && <PillGlyph kind={kind} />}
             <PillReference
               reference={bar.compact ? compactLabel(reference) : reference}
