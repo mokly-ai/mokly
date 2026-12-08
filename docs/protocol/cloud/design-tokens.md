@@ -184,10 +184,16 @@ in light and at 60% in dark, with no blur, so the canvas still reads beneath
 it. [Viewer compositions](./folio-viewer.md#compositions) gives the mobile
 forms of the panel, the dialog and its layer.
 
-Focus is a 2px solid `focus` outline with a 3px offset, never removed; local
-links round it with `radius.tight`. A row that is one link draws it inside the
-row's frame, with the row's corners, because a panel clips its rows and the
-rows touch. Forced-colors mode retains a system outline.
+Focus is a 2px solid `focus` outline with a 3px offset. Local links round it
+with `radius.tight`. A row that is one link draws it inside the row's frame,
+with the row's corners, because a panel clips its rows and the rows touch.
+Forced-colors mode retains a system outline. The outline is never removed,
+except on a search whose keys move an active row, such as the [switcher's
+search](./viewer-chrome.md#chrome-and-publication-identity). While a row is
+listed, the active row draws the row's outline in the search's place. While no
+row is listed, the search's text caret is its focus mark. Decision: such a
+search draws no outline also while no row is listed, rather than its own outline
+in that state alone, because its text caret already marks the focus there.
 
 One shared rule, which the catalogue and the application both load, applies
 this outline on `:focus-visible` to every element that takes focus through

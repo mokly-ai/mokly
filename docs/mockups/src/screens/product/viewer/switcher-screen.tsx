@@ -26,7 +26,8 @@ const searchLabel = "Find a branch or pull request";
  * title: the package's plain field with the search glyph, which the field's
  * own name labels for assistive technology and shows as its placeholder.
  * While the references load or fail it keeps its place, disabled until there
- * is something to search.
+ * is something to search. It draws no ring of its own: the active row draws
+ * the focus, and the caret marks it while no row is listed.
  */
 function SwitcherSearch({
   value,
@@ -45,6 +46,7 @@ function SwitcherSearch({
         placeholder={searchLabel}
         prefixIcon={icons.search}
         variant="plain"
+        focusIndicator="none"
         size={viewport === "mobile" ? "lg" : "md"}
         value={value}
         onChangeText={staticNoop}
@@ -96,6 +98,12 @@ function SwitcherPage({
   /** Whether Mokly has observed this repository's branches at all. */
   references?: boolean;
 }) {
+  // Only the loaded switcher lists rows. The desktop search takes the focus
+  // as the panel opens, so its Current row is active; a phone's sheet leaves
+  // the search unfocused, so no row is.
+  const listed = state === "default" && references;
+  const active =
+    listed && viewport === "desktop" ? publication.branch : undefined;
   return (
     <ViewerPanelScreen
       id="product/viewer/switcher"
@@ -111,6 +119,7 @@ function SwitcherPage({
           viewport={viewport}
         />
       }
+      keys={{ rowActive: active !== undefined }}
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -153,6 +162,7 @@ function SwitcherPage({
               building="product/viewer/standalone/publish/publishing"
               unpublished="product/viewer/standalone/publish"
               current={publication.branch}
+              active={active}
             />
             <RefGroup
               kind="pullRequest"
