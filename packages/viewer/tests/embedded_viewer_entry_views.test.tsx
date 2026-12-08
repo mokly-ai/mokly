@@ -18,12 +18,12 @@ import {
   detailFileFixture,
   rawDetailFixtures,
   rawIndexFixture,
+  withDarkViews,
 } from "./catalogue_reader_fixture.js";
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,
   offeredModeTiles,
-  withDarkViews,
 } from "./presentation_v7_helpers.js";
 
 const SECOND = "components/action/second";

@@ -185,11 +185,9 @@ test("package guide frontmatter and CommonMark stay inside the site boundary", a
   }
 });
 
-test("guide version pins match the installed package", () => {
+test("every guide version literal equals the installed package", () => {
   const found: Array<{ id: string; version: string }> = [];
   for (const guide of guides) {
-    // Migration steps name the releases that changed the format.
-    if (guide.id === "start/upgrade") continue;
     const source = readFileSync(guide.source, "utf8");
     for (const match of source.matchAll(/(?<![\d.])\d+\.\d+\.\d+(?!\.\d)/gu))
       found.push({ id: guide.id, version: match[0] });

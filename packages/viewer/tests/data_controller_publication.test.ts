@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel } from "@mokly/model";
 
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import {
   initialSnapshot,
   shellStateWithCatalogue,
@@ -139,9 +140,12 @@ test("a publication that adds a variant step holds its family in the same commit
   await flush();
   assert.equal(fixture.commits.length, 1);
   assert.deepStrictEqual(fixture.controller.snapshot.index, published);
-  assert.ok(
-    fixture.controller.snapshot.details
-      .get("current:product/browse/home")
-      ?.entries.has("product/browse/home/empty"),
+  const step = published.screens.find(
+    (screen) => screen.path === "product/browse/home/empty",
+  );
+  assert.ok(step);
+  assert.equal(
+    heldEntryDetail(fixture.controller.snapshot.details, step)?.entry.path,
+    step.path,
   );
 });

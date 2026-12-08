@@ -9,6 +9,8 @@ import type {
   EntryDetail,
   Viewport,
 } from "../../packages/model/dist/index.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { entryDetailRequest } from "../../packages/viewer/src/catalogue/detail_fences.js";
 import {
   decodeEntryDetail,
   readEntryDetail,
@@ -149,15 +151,17 @@ async function loadCatalogue(
     }
     assert.equal(index.changesStatus, "unavailable");
     const details = new Map<string, EntryDetail>();
-    let unsettled = visual.flatMap(({ entry }) =>
-      "detailId" in entry ? [entry.path] : [],
-    );
+    let unsettled = [
+      ...new Set(
+        visual.map(({ entry }) => entryDetailRequest(entry, true).path),
+      ),
+    ];
     // Each publication can settle more usage, so recheck after every event.
     while (unsettled.length > 0) {
       const pending = new Set<string>();
       await fetchAll(unsettled, async (path) => {
         const file = readEntryDetail(
-          await (await read(`mokly-viewer/entries/${path}.json`)).json(),
+          await (await read(familyDetailPath(path))).json(),
         );
         for (const detail of decodeEntryDetail(file)) {
           details.set(detail.entry.path, detail);
