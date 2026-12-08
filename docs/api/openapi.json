@@ -6389,7 +6389,7 @@
       },
       "ConnectExchangeRequest": {
         "type": "object",
-        "description": "Code and checkout description sent by the machine.",
+        "description": "Code and checkout description sent by the machine.\n\nThis schema describes a version 1 body only. `linkVersion` can be any positive integer.\nA body of another version gets 426 `connect-unsupported-version` after the rate limit\nadmits it, whatever its other fields.",
         "required": [
           "code",
           "linkVersion",
@@ -6412,7 +6412,6 @@
           },
           "linkVersion": {
             "type": "integer",
-            "format": "int64",
             "description": "Requested link protocol version. The exchange accepts version 1.",
             "minimum": 1
           },

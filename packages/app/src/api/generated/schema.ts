@@ -1354,14 +1354,17 @@ export interface components {
                 account: string;
             } | null;
         };
-        /** @description Code and checkout description sent by the machine. */
+        /**
+         * @description Code and checkout description sent by the machine.
+         *
+         *     This schema describes a version 1 body only. `linkVersion` can be any positive integer.
+         *     A body of another version gets 426 `connect-unsupported-version` after the rate limit
+         *     admits it, whatever its other fields.
+         */
         ConnectExchangeRequest: {
             /** @description One-use connect code. */
             code: string;
-            /**
-             * Format: int64
-             * @description Requested link protocol version. The exchange accepts version 1.
-             */
+            /** @description Requested link protocol version. The exchange accepts version 1. */
             linkVersion: number;
             /** @description Exact SemVer of the CLI, at most 255 UTF-8 bytes. */
             moklyVersion: string;
