@@ -8,6 +8,8 @@ use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
+use crate::redaction::Message;
+
 use super::lines::Reporter;
 
 /// Share the reporter used by tracing before and after the code exchange.
@@ -26,17 +28,20 @@ impl WarningSink {
     }
 
     /// Write a warning through the current redacting reporter.
-    pub(super) fn warning(&self, text: &str) {
+    pub(super) fn warning(&self, message: &Message) {
         let reporter = self
             .0
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        reporter.warning(text);
+        reporter.warning(message);
     }
 }
 
 /// Print WARN and ERROR events with a message from Mokly and agent runner libraries.
+///
+/// The message and the fields of the event are one input part, so the
+/// redactor hides each secret in them and escapes their control characters.
 ///
 /// An event with no message, such as the ERROR event of
 /// `#[tracing::instrument(err)]`, repeats an error that its function returns.
@@ -63,7 +68,7 @@ impl<S: Subscriber> Layer<S> for WarningLayer {
             let mut fields = Fields::default();
             event.record(&mut fields);
             fields.message.push_str(&fields.extra);
-            self.sink.warning(&fields.message);
+            self.sink.warning(&Message::new().input(&fields.message));
         }
     }
 }

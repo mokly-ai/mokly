@@ -14,6 +14,7 @@ use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
 use crate::connect::lines::Reporter;
+use crate::redaction;
 
 /// One unclaimed runner channel, replaced when the host opens a newer one.
 #[derive(Default)]
@@ -98,10 +99,15 @@ impl Transport for HelloWatcher {
                 .iter()
                 .find(|offer| offer.agent == Agent::Claude);
             let status = match version {
-                Some(offer) => format!("agent claude {}: offered", offer.version),
-                None => format!("agent claude: not offered, needs {CLAUDE_VERSION}"),
+                Some(offer) => redaction::Message::new()
+                    .fixed("agent claude ")
+                    .input(&offer.version)
+                    .fixed(": offered"),
+                None => redaction::Message::new()
+                    .fixed("agent claude: not offered, needs ")
+                    .fixed(CLAUDE_VERSION),
             };
-            self.reporter.lines().status(&status);
+            self.reporter.lines().status(status);
         }
         self.transport.send(message).await
     }

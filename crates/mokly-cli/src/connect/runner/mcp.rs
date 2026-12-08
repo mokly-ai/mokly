@@ -1,7 +1,6 @@
 //! Write the Mokly MCP entry with the fixed local origin for the run.
 
 use std::collections::BTreeMap;
-use std::fmt::Display;
 use std::io;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -9,6 +8,8 @@ use std::path::Path;
 use serde_json::json;
 use tempfile::NamedTempFile;
 use thiserror::Error;
+
+use crate::redaction::Message;
 
 /// Entry name read by the agent runner.
 pub(super) const MOKLY_SERVER: &str = "mokly";
@@ -46,11 +47,11 @@ pub enum McpFileError {
 
 impl McpFileError {
     /// Give the reason for the Connect warning.
-    pub(super) fn reason(&self) -> &dyn Display {
+    pub(super) fn reason(&self) -> Message {
         match self {
-            Self::Executable => &"the Mokly executable path is not Unicode",
-            Self::Directory => &"the MCP file has no parent directory",
-            Self::Write { source } => source,
+            Self::Executable => Message::from("the Mokly executable path is not Unicode"),
+            Self::Directory => Message::from("the MCP file has no parent directory"),
+            Self::Write { source } => Message::new().input(source),
         }
     }
 }
@@ -91,3 +92,7 @@ fn write(
     file.persist(path)?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "_tests_/mcp_tests.rs"]
+mod mcp_tests;

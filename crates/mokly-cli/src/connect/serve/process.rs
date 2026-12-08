@@ -10,6 +10,7 @@ use tokio::process::{ChildStderr, ChildStdout};
 use tokio_util::task::AbortOnDropHandle;
 
 use crate::connect::lines::Reporter;
+use crate::redaction::Message;
 
 use super::launch::LaunchError;
 
@@ -168,7 +169,12 @@ async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
         let input = match reader.fill_buf().await {
             Ok(input) => input,
             Err(source) => {
-                reporter.warning(&format!("Serve output could not be read: {source}."));
+                reporter.warning(
+                    &Message::new()
+                        .fixed("Serve output could not be read: ")
+                        .input(source)
+                        .fixed("."),
+                );
                 return;
             }
         };
@@ -195,7 +201,7 @@ async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
 /// Write a whole line through the redactor, or the warning for a longer line.
 fn write_diagnostic(line: &[u8], overflow: bool, reporter: &Reporter) {
     if overflow {
-        reporter.warning("A serve output line was too long to show.");
+        reporter.warning(&Message::from("A serve output line was too long to show."));
     } else {
         let bytes = line.strip_suffix(b"\r").unwrap_or(line);
         reporter.serve_stderr(&String::from_utf8_lossy(bytes));

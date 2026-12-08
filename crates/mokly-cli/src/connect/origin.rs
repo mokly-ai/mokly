@@ -17,6 +17,8 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinSet;
 use tokio_util::task::AbortOnDropHandle;
 
+use crate::redaction::Message;
+
 use super::forward::{self, Source};
 use super::lines::Lines;
 use super::serve::supervisor::ServeAddress;
@@ -57,9 +59,12 @@ impl Forwarding {
         let local = match LocalListener::bind(binder, upstream.clone()).await {
             Ok(listener) => Some(listener),
             Err(error) => {
-                lines.warning(&format!(
-                    "Connect could not start the local serve origin: {error}."
-                ));
+                lines.warning(
+                    &Message::new()
+                        .fixed("Connect could not start the local serve origin: ")
+                        .input(error)
+                        .fixed("."),
+                );
                 None
             }
         };

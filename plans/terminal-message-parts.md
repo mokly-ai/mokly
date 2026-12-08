@@ -41,8 +41,9 @@ Design calls, each made by the orchestrator of this branch on 2026-12-08:
   a fixed method, because each new call site could pick wrong.
 - `Computed` is an explicit trait for Mokly's own values. Each
   implementation states why its text holds no input.
-- The first-pass review runs on Sonnet 5.5, because the task message says
-  so for this task. The `models` skill now names Opus for that action.
+- The first-pass review runs on Opus 5.5 at max effort, as the `models`
+  skill names it. The task message first named Sonnet 5.5; the plan
+  orchestrator withdrew that on 2026-12-08.
 
 Contract owners:
 
@@ -104,9 +105,9 @@ Depends on: 2
 
 Depends on: 3
 
-- [ ] Move the `connect` `Output` trait, its status lines, its warnings and
+- [x] Move the `connect` `Output` trait, its status lines, its warnings and
       the relay of serve lines to `Message` and `SafeText`.
-- [ ] Add the one-letter secret tests of `connect` status lines.
+- [x] Add the one-letter secret tests of `connect` status lines.
 
 ## Milestone 5: Terminal boundary
 

@@ -34,7 +34,7 @@ use {
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
     mokly_cli::connect::warnings::{WarningLayer, WarningSink},
     mokly_cli::output::warning_line,
-    mokly_cli::redaction::Message,
+    mokly_cli::redaction::{Message, SafeText},
     mokly_cli::version::VERSION,
     mokly_git::{control, system::SystemRunner},
     mokly_link::machine::LinkMachine,
@@ -250,11 +250,11 @@ struct TerminalOutput(Arc<dyn Terminal>);
 
 #[cfg(unix)]
 impl Output for TerminalOutput {
-    fn stdout(&self, text: &str) {
-        self.0.stdout(text);
+    fn stdout(&self, text: &SafeText) {
+        self.0.stdout(text.as_str());
     }
 
-    fn stderr(&self, text: &str) {
-        self.0.stderr(text);
+    fn stderr(&self, text: &SafeText) {
+        self.0.stderr(text.as_str());
     }
 }

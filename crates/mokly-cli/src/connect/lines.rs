@@ -1,4 +1,9 @@
 //! Write Connect lines and errors with the current secret redactor.
+//!
+//! Each line is a [`Message`] of Mokly's fixed copy, the numbers that the
+//! command computes, and input, such as the viewer URL or the error of the
+//! operating system. The redactor turns it into [`SafeText`] once, so a short
+//! code or link token hides only the input and never changes Mokly's words.
 
 use std::fmt::Display;
 use std::sync::Arc;
@@ -11,16 +16,17 @@ use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
 
 use crate::output::{Style, warning_line};
-use crate::redaction::{Message, Redactor};
+use crate::redaction::{Message, Redactor, SafeText};
 
 use super::exchange::ExchangeFailure;
 
-/// Output streams for the command.
+/// Output streams for the command. Each line is safe text, so its input has
+/// passed the redactor.
 pub trait Output: Send + Sync {
     /// Write a complete status line to standard output.
-    fn stdout(&self, text: &str);
+    fn stdout(&self, text: &SafeText);
     /// Write a complete diagnostic to standard error.
-    fn stderr(&self, text: &str);
+    fn stderr(&self, text: &SafeText);
 }
 
 /// Own the terminal, style, and credentials shared by Serve and its probes.
@@ -48,17 +54,26 @@ impl Reporter {
         }
     }
 
-    pub(super) fn warning(&self, message: &str) {
+    /// Write a warning line. Only the input parts of the message are redacted.
+    pub(super) fn warning(&self, message: &Message) {
         self.lines().warning(message);
     }
 
+    /// Warn that a child process could not be ended. The cause is input.
     pub(super) fn child_end_failed(&self, source: &dyn Display) {
-        self.warning(&format!("A child process could not be ended: {source}."));
+        self.warning(
+            &Message::new()
+                .fixed("A child process could not be ended: ")
+                .input(source)
+                .fixed("."),
+        );
     }
 
+    /// Relay one stderr line of serve. The whole line is input.
     pub(super) fn serve_stderr(&self, line: &str) {
-        self.output
-            .stderr(&format!("{}\n", self.redactor.safe(line)));
+        let mut text = self.redactor.redact(&Message::new().input(line));
+        text.push_fixed("\n");
+        self.output.stderr(&text);
     }
 }
 
@@ -88,9 +103,12 @@ impl LinkOutput {
         let runner_filter = match filter.register_token(&SensitiveString::new(token)) {
             Ok(()) => Some(Arc::new(filter)),
             Err(error) => {
-                reporter.warning(&format!(
-                    "Connect could not prepare the agent runner filter: {error}."
-                ));
+                reporter.warning(
+                    &Message::new()
+                        .fixed("Connect could not prepare the agent runner filter: ")
+                        .input(error)
+                        .fixed("."),
+                );
                 None
             }
         };
@@ -101,6 +119,7 @@ impl LinkOutput {
     }
 }
 
+/// Write the status lines, warnings, and refusals of one redactor.
 #[derive(Clone, Copy)]
 pub(super) struct Lines<'a> {
     pub(super) output: &'a dyn Output,
@@ -109,42 +128,55 @@ pub(super) struct Lines<'a> {
 }
 
 impl Lines<'_> {
-    /// Write a warning whose whole text is input. Milestone 4 of the
-    /// terminal message plan gives each warning its fixed parts.
-    pub(super) fn warning(&self, message: &str) {
-        self.output.stderr(&warning_line(
-            self.style,
-            &Message::new().input(message),
-            self.redactor,
-            false,
-        ));
+    /// Write a warning line. Only the input parts of the message are redacted.
+    pub(super) fn warning(&self, message: &Message) {
+        self.output
+            .stderr(&warning_line(self.style, message, self.redactor, false));
     }
 
     pub(super) fn branch_invalid(&self) {
-        self.status("branch name not sent: it breaks the branch grammar");
+        self.status(Message::from(
+            "branch name not sent: it breaks the branch grammar",
+        ));
     }
 
+    /// Name the CLI that serves. Its version is input.
     pub(super) fn serve(&self, source: ServeSource, version: &CliVersion) {
         let source = match source {
             ServeSource::Checkout => "checkout",
             ServeSource::Bundled => "bundled",
         };
-        self.status(&format!("serve: {source} {}", version.as_str()));
+        self.status(
+            Message::new()
+                .fixed("serve: ")
+                .fixed(source)
+                .fixed(" ")
+                .input(version.as_str()),
+        );
     }
 
+    /// Give the viewer URL, which is input.
     pub(super) fn linked(&self, url: &str) {
-        self.status(&format!("linked: {url}"));
+        self.status(Message::new().fixed("linked: ").input(url));
     }
 
-    pub(super) fn ended(&self, reason: &str) {
-        self.status(&format!("ended by the host: {reason}"));
+    /// End the link with the close reason of the host as input, or with a
+    /// fixed cause.
+    pub(super) fn ended(&self, reason: Message) {
+        self.status(Message::from("ended by the host: ").append(reason));
     }
 
+    /// Give the wait in whole seconds, rounded up, as a computed number.
     pub(super) fn reconnecting(&self, wait: Duration) {
         let seconds = wait
             .as_secs()
             .saturating_add(u64::from(wait.subsec_nanos() > 0));
-        self.status(&format!("reconnecting in {seconds} s"));
+        self.status(
+            Message::new()
+                .fixed("reconnecting in ")
+                .computed(seconds)
+                .fixed(" s"),
+        );
     }
 
     pub(super) fn refusal(&self, failure: ExchangeFailure) {
@@ -152,9 +184,16 @@ impl Lines<'_> {
             .stderr(&failure.diagnostic(self.style, self.redactor));
     }
 
-    /// Write a redacted Connect status line.
-    pub(super) fn status(&self, message: &str) {
-        let line = self.redactor.safe(&format!("Mokly connect {message}"));
-        self.output.stdout(&format!("{line}\n"));
+    /// Write `Mokly connect ` and the message as one redacted status line.
+    pub(super) fn status(&self, message: Message) {
+        let mut line = self
+            .redactor
+            .redact(&Message::from("Mokly connect ").append(message));
+        line.push_fixed("\n");
+        self.output.stdout(&line);
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/lines_tests.rs"]
+mod lines_tests;

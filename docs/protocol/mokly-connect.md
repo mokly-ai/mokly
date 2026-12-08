@@ -1,7 +1,5 @@
 # Mokly Connect
 
-Status: Connect lines still redact the code and the link token in Mokly's fixed copy too, so a short code can change Mokly's own words and markers. [Milestone 4](../../plans/terminal-message-parts.md#milestone-4-connect-lines) limits redaction to input, as [Secrets](#secrets) says.
-
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
