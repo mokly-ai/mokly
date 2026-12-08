@@ -12,13 +12,10 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
 use mokly_graph::cache_handle::RenderCacheHandle;
-use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::graph::Graph;
 use mokly_graph::key::NodeKey;
-use mokly_graph::types::{
-    DocumentPlan, RenderGeneration, RenderGenerationMock, RenderGraph, RenderSummary,
-};
-use mokly_graph::workers::{ComparisonTaskMock, RenderWorkers, ThreadWorkers};
+use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderGraph};
+use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
 use mokly_html::composition::{ComposeRequest, Composed, Composer};
 use mokly_html::error::Result;
 use mokly_html::parse;
@@ -32,46 +29,22 @@ use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::cancellation::BuildCancellation;
 use crate::cancelled_work::CancellableWorkers;
-use crate::capture_workers::{CaptureCapacityMock, CaptureWorkers, CountedWorkers};
-use crate::static_build::PhasesMock;
+use crate::static_build::{Phases, PhasesMock};
 
-use super::{CaptureCounts, CountedComparison};
+use super::CountedComparison;
 
 type Counts = Arc<Mutex<Vec<(usize, usize)>>>;
 
 pub(super) struct Command {
-    counts: Arc<CaptureCounts>,
+    phases: Arc<dyn Phases>,
     pub(super) workers: Arc<dyn RenderWorkers>,
     pub(super) reported: Counts,
     pub(super) cancellation: Arc<BuildCancellation>,
 }
 
 impl Command {
-    /// A command whose captures count through its capture workers, at a capacity of two.
-    pub(super) fn new() -> Self {
-        Self::with_workers(|counts| {
-            let pool = Arc::new(ThreadWorkers::new(2).unwrap());
-            Arc::new(CountedWorkers {
-                inner: Arc::new(CaptureWorkers {
-                    inner: pool.clone(),
-                    capture: pool,
-                    capacity: Arc::new(Unimock::new(
-                        CaptureCapacityMock::capacity
-                            .each_call(matching!())
-                            .returns(2_usize),
-                    )),
-                }),
-                counts,
-            })
-        })
-    }
-
     /// A command whose head-only pass reads on this many render worker threads.
     pub(super) fn pass(threads: usize) -> Self {
-        Self::with_workers(|_| Arc::new(ThreadWorkers::new(threads).unwrap()))
-    }
-
-    fn with_workers(workers: impl FnOnce(Arc<CaptureCounts>) -> Arc<dyn RenderWorkers>) -> Self {
         let reported: Counts = Arc::default();
         let events = reported.clone();
         let phases = Unimock::new(
@@ -82,13 +55,11 @@ impl Command {
                 })),
         )
         .no_verify_in_drop();
-        let counts = Arc::new(CaptureCounts::new(Arc::new(phases)));
-        let inner = workers(counts.clone());
         let cancellation = Arc::new(BuildCancellation::new(Arc::new(FixedClock)));
         Self {
-            counts,
+            phases: Arc::new(phases),
             workers: Arc::new(CancellableWorkers {
-                inner,
+                inner: Arc::new(ThreadWorkers::new(threads).unwrap()),
                 cancellation: cancellation.clone(),
             }),
             reported,
@@ -99,7 +70,7 @@ impl Command {
     pub(super) fn comparison(&self, inner: Arc<dyn Comparison>) -> CountedComparison {
         CountedComparison {
             inner,
-            counts: self.counts.clone(),
+            phases: self.phases.clone(),
         }
     }
 
@@ -222,52 +193,4 @@ pub(super) fn plans(routes: &[&str]) -> impl Clause {
     RenderGenerationMock::plans
         .some_call(matching!())
         .returns(plans)
-}
-
-pub(super) fn source(
-    routes: &[&str],
-    render: impl Fn() + Send + Sync + 'static,
-) -> Arc<dyn RenderGeneration> {
-    let documents = routes.len();
-    Arc::new(Unimock::new((
-        plans(routes),
-        RenderGenerationMock::comparison_capture
-            .some_call(matching!())
-            .returns(None),
-        RenderGenerationMock::collect_comparison
-            .some_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                render();
-                Ok(RenderSummary {
-                    documents,
-                    ..Default::default()
-                })
-            })),
-        RenderGenerationMock::resource_routes
-            .some_call(matching!())
-            .returns(Vec::new()),
-    )))
-}
-
-pub(super) fn capture(workers: &dyn RenderWorkers, documents: usize) {
-    let observer = workers.capture_observer();
-    let task = Unimock::new(
-        ComparisonTaskMock::run
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                if let Some(observer) = &observer {
-                    observer.rendered();
-                }
-            }))
-            .n_times(documents),
-    );
-    let mut consumer = Unimock::new((
-        CaptureConsumerMock::admit
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, index| index < documents)),
-        CaptureConsumerMock::complete
-            .each_call(matching!(_))
-            .returns(true),
-    ));
-    workers.capture_window(2, &task, &mut consumer);
 }

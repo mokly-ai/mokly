@@ -8,29 +8,11 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorkerMock};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::render_class::RenderClass;
-use mokly_graph::workers::{
-    ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, RenderWorkersMock, ThreadWorkers,
-};
+use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, ThreadWorkers};
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::render_counts::CaptureCounts;
-
-use super::{CaptureCapacityMock, CaptureWorkers, CountedWorkers};
-
-#[test]
-fn counted_workers_forward_prefetch_to_the_inner_workers() {
-    let workers = CountedWorkers {
-        inner: Arc::new(Unimock::new(
-            RenderWorkersMock::prefetch_tasks
-                .some_call(matching!(2, _))
-                .returns(())
-                .once(),
-        )),
-        counts: Arc::new(CaptureCounts::new(Arc::new(Unimock::new(())))),
-    };
-    workers.prefetch_tasks(2, &Unimock::new(()));
-}
+use super::{CaptureCapacityMock, CaptureWorkers};
 
 #[test]
 fn early_renders_share_capture_threads() {

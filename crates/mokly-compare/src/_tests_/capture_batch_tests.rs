@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 use mokly_graph::types::RenderGeneration;
 use unimock::Unimock;
 
+use super::capture_with_bound;
 use super::comparison_capture_tests::source_calls;
-use super::{CaptureSide, capture_with_bound};
 
 struct Probe {
     generation: Arc<dyn RenderGeneration>,
@@ -17,7 +17,7 @@ fn captured(count: usize, _parallelism: usize, bound: usize) -> Probe {
     let reads = Arc::new(Mutex::new(Vec::new()));
     let source = Arc::new(Unimock::new(source_calls("base", count, reads.clone())));
     Probe {
-        generation: capture_with_bound(source, bound, CaptureSide::Base).unwrap(),
+        generation: capture_with_bound(source, bound).unwrap(),
         reads,
     }
 }

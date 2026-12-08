@@ -16,38 +16,6 @@ use unimock::{MockFn, Unimock, matching};
 use super::serve_trace_tests::capture;
 
 #[test]
-fn head_capture_records_the_head_side() {
-    let records = capture(|| {
-        let engine = Engine {
-            moves: Arc::new(Unimock::new(())),
-            css: Arc::new(MemoryParsedCss::new(1024)),
-        };
-        let head = Arc::new(Unimock::new((
-            RenderGenerationMock::comparison_capture
-                .next_call(matching!())
-                .returns(None),
-            RenderGenerationMock::collect_comparison
-                .next_call(matching!(_))
-                .returns(Ok(RenderSummary::default())),
-            RenderGenerationMock::resource_routes
-                .next_call(matching!())
-                .returns(vec![]),
-        )));
-        engine.capture_head(head).unwrap();
-    });
-    let captured: Vec<_> = records
-        .iter()
-        .filter(|record| record["stage"] == "review.capture-side")
-        .collect();
-    assert_eq!(captured.len(), 3);
-    assert_eq!(captured[0]["side"], "head");
-    assert_eq!(captured[1]["side"], "head");
-    assert_eq!(captured[2]["side"], "head");
-    assert_eq!(captured[1]["views"], 0);
-    assert_eq!(captured[2]["status"], "ok");
-}
-
-#[test]
 fn failed_capture_never_records_ok_or_success_counts() {
     let records = capture(|| {
         let engine = Engine {

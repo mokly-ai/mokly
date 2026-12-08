@@ -18,7 +18,7 @@ use crate::capture_restore::LosslessRestorer;
 use crate::capture_producer;
 use crate::captured_views::CapturedViews;
 
-use super::{CaptureSide, CapturedGeneration, capture};
+use super::{CapturedGeneration, capture};
 
 #[test]
 fn a_retained_capture_forwards_cancellation_to_its_source() {
@@ -121,7 +121,7 @@ fn cancellation_between_views_returns_the_error_without_encoding_a_later_view() 
                     Ok(Closure::default())
                 })),
         )));
-        capture(source, CaptureSide::Base).err()
+        capture(source).err()
     };
     let Some(GraphError::Attempt { failures, .. }) = error else {
         panic!("expected capture cancellation")

@@ -18,9 +18,10 @@ mod head_pass_support;
 #[path = "build_pass_tests/support.rs"]
 mod support;
 
+use head_pass_support::overlap::{Overlap, Read, hold};
 use head_pass_support::{
     CancelledWorkers, Counts, Event, Events, FailingWrites, HeadWrites, broken, composed, engine,
-    five_pages, head_pass, probe, runtime_codes,
+    five_pages, head_pass, paragraph, probe, runtime_codes, two_pages,
 };
 use support::prepare_with_composers;
 
@@ -31,6 +32,7 @@ fn head_pass_writes_route_order_inside_the_bounded_window() {
     let sides = prepare_with_composers(&fixture, probe(&events));
     let sink = HeadWrites {
         routes: Mutex::new(Vec::new()),
+        pages: Mutex::new(Vec::new()),
         events: events.clone(),
     };
 
@@ -56,6 +58,39 @@ fn head_pass_writes_route_order_inside_the_bounded_window() {
             "e/index.html"
         ]
     );
+    let pages = sink.pages.lock().unwrap().clone();
+    let written: Vec<&str> = pages.iter().map(|page| paragraph(page)).collect();
+    assert_eq!(written, ["a", "b", "c", "d", "e"], "pages were {pages:?}");
+}
+
+#[test]
+fn head_pass_starts_the_second_read_before_the_first_read_ends() {
+    let fixture = two_pages();
+    let overlap = Arc::new(Overlap::default());
+    let workers = Arc::new(ThreadWorkers::new(2).unwrap());
+    let sides = support::prepare_with_workers(&fixture, workers, 4 * 1024 * 1024, hold(&overlap));
+    let sink = HeadWrites::default();
+
+    let summary = head_pass(&engine(), &sides[1], &sink, None).unwrap();
+    assert_eq!(summary.documents, 2);
+    let reads = overlap.reads();
+    let order: Vec<Read> = reads.iter().map(|(read, _)| *read).collect();
+    assert_eq!(
+        order,
+        [Read::Start, Read::Start, Read::End, Read::End],
+        "reads were {reads:?}"
+    );
+    let mut started: Vec<&str> = reads
+        .iter()
+        .filter(|(read, _)| *read == Read::Start)
+        .map(|(_, path)| path.as_str())
+        .collect();
+    started.sort_unstable();
+    assert_eq!(started, ["a", "b"]);
+    assert_eq!(
+        sink.routes.lock().unwrap().clone(),
+        ["a/index.html", "b/index.html"]
+    );
 }
 
 #[test]
@@ -67,6 +102,7 @@ fn head_pass_reads_every_view_and_reports_head_failures_in_route_order() {
     let sides = prepare_with_composers(&fixture, probe(&events));
     let sink = HeadWrites {
         routes: Mutex::new(Vec::new()),
+        pages: Mutex::new(Vec::new()),
         events: events.clone(),
     };
 
@@ -149,6 +185,7 @@ fn head_pass_cancellation_composes_and_writes_no_view() {
     cancelled.store(true, Ordering::Release);
     let sink = HeadWrites {
         routes: Mutex::new(Vec::new()),
+        pages: Mutex::new(Vec::new()),
         events: events.clone(),
     };
 

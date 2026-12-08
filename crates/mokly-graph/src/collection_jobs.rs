@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use crate::collection::{CaptureObserver, ComparisonCollector};
+use crate::collection::ComparisonCollector;
 use crate::collection_input::{ComparisonEncoder, EncodedComparisonDocument};
 use crate::error::Result;
 use crate::session::Session;
@@ -81,7 +81,6 @@ pub(crate) struct Jobs<'a> {
     pub(crate) session: &'a Session,
     pub(crate) routes: Vec<String>,
     pub(crate) encoder: Arc<dyn ComparisonEncoder>,
-    pub(crate) observer: Option<Arc<dyn CaptureObserver>>,
     pub(crate) outputs: Mutex<Outputs>,
 }
 
@@ -91,9 +90,6 @@ impl ComparisonTask for Jobs<'_> {
         let input = self.session.input(route);
         let (view, encoded) = match input {
             Ok(input) => {
-                if let Some(observer) = &self.observer {
-                    observer.rendered();
-                }
                 let view = ValidatedView::from_input(route, &input);
                 let encoded = Some(self.session.check_cancelled().and_then(|()| {
                     EncodedComparisonDocument::encode(route, input, self.encoder.as_ref())

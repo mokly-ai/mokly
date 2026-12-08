@@ -19,6 +19,8 @@ use mokly_model::runtime_diagnostic::RuntimeCode;
 
 use super::engine_support::Fixture;
 
+pub(super) mod overlap;
+
 const PAGE: &str =
     "---\ntitle: Page\n---\n<!doctype html><html><head></head><body><p>Page</p></body></html>";
 
@@ -27,15 +29,32 @@ pub(super) fn broken(image: &str) -> String {
     PAGE.replace("<p>Page</p>", &format!("<img src=\"../../{image}.svg\">"))
 }
 
-/// Five valid pages, `a` to `e`, in route order.
+/// Five valid pages, `a` to `e`, in route order. The paragraph of each page holds its name.
 pub(super) fn five_pages() -> Fixture {
-    Fixture::new(&[
-        ("specs/a.page.html", PAGE),
-        ("specs/b.page.html", PAGE),
-        ("specs/c.page.html", PAGE),
-        ("specs/d.page.html", PAGE),
-        ("specs/e.page.html", PAGE),
-    ])
+    let pages: Vec<(String, String)> = ["a", "b", "c", "d", "e"]
+        .iter()
+        .map(|name| {
+            let page = PAGE.replace("<p>Page</p>", &format!("<p>{name}</p>"));
+            (format!("specs/{name}.page.html"), page)
+        })
+        .collect();
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(path, page)| (path.as_str(), page.as_str()))
+        .collect();
+    Fixture::new(&files)
+}
+
+/// The text of the first paragraph of a written page.
+pub(super) fn paragraph(page: &str) -> &str {
+    page.split_once("<p>")
+        .and_then(|(_, rest)| rest.split_once("</p>"))
+        .map_or("", |(text, _)| text)
+}
+
+/// Two valid pages, `a` and `b`, in route order.
+pub(super) fn two_pages() -> Fixture {
+    Fixture::new(&[("specs/a.page.html", PAGE), ("specs/b.page.html", PAGE)])
 }
 
 /// One composition or one stage write, in the order the pass made them.
@@ -63,10 +82,11 @@ pub(super) fn composed(events: &Events) -> Vec<String> {
     paths
 }
 
-/// The head routes that the pass wrote, also as write events.
+/// The head routes that the pass wrote with their pages, also as write events.
 #[derive(Default)]
 pub(super) struct HeadWrites {
     pub(super) routes: Mutex<Vec<String>>,
+    pub(super) pages: Mutex<Vec<String>>,
     pub(super) events: Events,
 }
 
@@ -77,8 +97,12 @@ impl ViewSink for HeadWrites {
         _: Option<(&str, &Artifact)>,
         after: Option<(&str, &Artifact)>,
     ) -> Result<()> {
-        if let Some((route, _)) = after {
+        if let Some((route, artifact)) = after {
             self.routes.lock().unwrap().push(route.into());
+            self.pages
+                .lock()
+                .unwrap()
+                .push(String::from_utf8_lossy(&artifact.bytes).into_owned());
             self.events.lock().unwrap().push(Event::Write(route.into()));
         }
         Ok(())

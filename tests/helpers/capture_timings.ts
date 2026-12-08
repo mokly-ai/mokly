@@ -4,7 +4,6 @@ import type { Timing } from "./static_timings.js";
 
 export function assertCapture(
   records: Timing[],
-  side: "base" | "head",
   parentStage: string,
   views: number,
 ) {
@@ -33,7 +32,7 @@ export function assertCapture(
   assert.ok(parent);
   assert.equal(parent.stage, parentStage);
   for (const record of captured) {
-    assert.equal(record.side, side);
+    assert.equal(record.side, "base");
     assert.equal(record.role, "core");
     assert.equal(record.session, parent.session);
     assert.equal(record.parentId, parent.id);
@@ -61,7 +60,7 @@ export function assertCapture(
           ? record.id === validation.id
           : record.parentId === validation.id),
     );
-    assert.equal(ended.length, count, `${side} ${stage}`);
+    assert.equal(ended.length, count, `base ${stage}`);
     for (const record of ended) {
       assert.equal(record.status, "ok");
       assert.equal(record.session, counts.session);

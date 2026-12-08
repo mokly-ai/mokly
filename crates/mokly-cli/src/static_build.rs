@@ -42,7 +42,7 @@ pub enum Phase {
 /// Completed documents and planned documents in one render pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RenderCount {
-    /// Number of documents that completed their capture job.
+    /// Number of documents whose head read completed.
     pub done: usize,
     /// Number of documents in this side's render plans.
     pub total: usize,

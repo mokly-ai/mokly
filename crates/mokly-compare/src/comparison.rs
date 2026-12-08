@@ -96,8 +96,8 @@ impl Engine {
         })
     }
 
-    /// Classify after the caller validated and captured the base. The head is a
-    /// build capture, or an original generation that receives complete head validation.
+    /// Classify after the caller validated and captured the base. The head is an
+    /// original generation, which receives complete head validation here.
     pub(crate) fn compare_captured(
         &self,
         request: &ComparisonRequest,

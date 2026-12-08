@@ -13,9 +13,10 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderSummary};
 use mokly_graph::view_validation::ViewValidation;
 use mokly_graph::workers::ComparisonTask;
 
+use crate::build_comparison::key;
 use crate::comparison::Engine;
 use crate::comparison_error::CompareResult;
-use crate::comparison_types::{ViewKey, ViewSink};
+use crate::comparison_types::ViewSink;
 use crate::error::{Error, Result};
 
 /// Inputs for validating and writing one head generation.
@@ -172,11 +173,4 @@ fn elapsed_nanos(started: Instant) -> u64 {
 
 fn milliseconds(nanos: u64) -> f64 {
     Duration::from_nanos(nanos).as_secs_f64() * 1000.0
-}
-
-fn key(plan: &DocumentPlan) -> ViewKey {
-    ViewKey {
-        viewport: plan.viewport,
-        color_scheme: plan.color_scheme,
-    }
 }

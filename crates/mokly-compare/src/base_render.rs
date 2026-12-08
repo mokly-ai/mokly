@@ -181,9 +181,6 @@ pub trait ChangesService: Send + Sync {
         warnings: &mut Vec<Warning>,
     ) -> Result<BuildBase>;
 
-    /// Validate and retain the working-tree head before static output reads it.
-    fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>>;
-
     /// Validate and write the working-tree head without a base side.
     fn head_pass(
         &self,
@@ -225,10 +222,6 @@ impl ChangesService for Changes {
         warnings: &mut Vec<Warning>,
     ) -> Result<BuildBase> {
         self.prepare_for_build(working, warnings)
-    }
-
-    fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
-        self.comparison.capture_head(head)
     }
 
     fn head_pass(

@@ -8,9 +8,6 @@ use mokly_graph::types::RenderSummary;
 /// Base capture capacity, independent of catalogue size.
 pub(crate) const DEFAULT_BASE_CAPTURE_BYTES: usize = 256 * 1024 * 1024;
 
-/// Head capture capacity, independent of catalogue size.
-pub(crate) const DEFAULT_HEAD_CAPTURE_BYTES: usize = 256 * 1024 * 1024;
-
 /// Monotonic reservations shared by every retained capture allocation.
 pub(crate) struct Budget {
     /// Total successfully reserved bytes.

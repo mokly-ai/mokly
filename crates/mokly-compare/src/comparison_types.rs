@@ -13,7 +13,6 @@ use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use crate::build_comparison::{CompletedPass, PassInput};
 use crate::build_head_pass::HeadPassInput;
 use crate::comparison_capture;
-use crate::comparison_capture::CaptureSide;
 use crate::comparison_error::CompareResult;
 pub use crate::comparison_pipeline::view_sink::ViewSink;
 use crate::error::Result;
@@ -123,12 +122,7 @@ pub trait Comparison: Send + Sync {
 
     /// Validate and retain bounded base inputs before comparison begins.
     fn capture_base(&self, before: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
-        comparison_capture::capture(before, CaptureSide::Base).compare()
-    }
-
-    /// Validate and retain bounded head inputs before build output starts.
-    fn capture_head(&self, after: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
-        comparison_capture::capture(after, CaptureSide::Head).compare()
+        comparison_capture::capture(before).compare()
     }
 
     /// Classify a base whose complete validation and bounded capture already finished.

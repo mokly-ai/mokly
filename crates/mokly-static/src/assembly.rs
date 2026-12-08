@@ -44,13 +44,6 @@ pub struct Assembly<'a> {
 /// Non-pure output assembly boundary, consumed through dyn at the command root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = AssemblerMock))]
 pub trait Assembler: Send + Sync {
-    /// Write a head-only build. A base ref is present when Changes is unavailable.
-    fn assemble(
-        &self,
-        input: Assembly<'_>,
-        writer: StageWriter,
-        unavailable_base: Option<&str>,
-    ) -> Result<Artifact>;
     /// Finish a stage whose views have already written their documents.
     fn assemble_pass(
         &self,
@@ -67,24 +60,6 @@ pub struct CatalogueAssembler {
 }
 
 impl Assembler for CatalogueAssembler {
-    #[tracing::instrument(name = "output.stage", skip_all, err)]
-    fn assemble(
-        &self,
-        input: Assembly<'_>,
-        writer: StageWriter,
-        unavailable_base: Option<&str>,
-    ) -> Result<Artifact> {
-        self.write(
-            input,
-            writer,
-            Documents {
-                usage: None,
-                base: unavailable_base,
-                comparison: None,
-            },
-        )
-    }
-
     #[tracing::instrument(name = "output.stage", skip_all, err)]
     fn assemble_pass(
         &self,
@@ -105,7 +80,7 @@ impl Assembler for CatalogueAssembler {
             input,
             writer,
             Documents {
-                usage: Some(usage),
+                usage,
                 base,
                 comparison,
             },
@@ -114,7 +89,7 @@ impl Assembler for CatalogueAssembler {
 }
 
 struct Documents<'a> {
-    usage: Option<BTreeMap<String, CatalogueUsage>>,
+    usage: BTreeMap<String, CatalogueUsage>,
     base: Option<&'a str>,
     comparison: Option<(&'a ComparisonResult, BeforeFiles)>,
 }
@@ -124,7 +99,7 @@ impl CatalogueAssembler {
         &self,
         input: Assembly<'_>,
         mut writer: StageWriter,
-        documents: Documents<'_>,
+        mut documents: Documents<'_>,
     ) -> Result<Artifact> {
         let model = &input.generation.catalogue().model;
         if model.entries.is_empty() {
@@ -167,11 +142,7 @@ impl CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        if let Some(mut usage) = documents.usage {
-            assembly_views::apply_staged_usage(input.generation, &mut details, &mut usage)?;
-        } else {
-            assembly_views::write(input.generation, &mut details, &writer)?;
-        }
+        assembly_views::apply_staged_usage(input.generation, &mut details, &mut documents.usage)?;
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;
             let path = namespace::generated(&route);

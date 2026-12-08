@@ -127,7 +127,6 @@ impl ServeServices {
             cancellation,
             cache,
             reporting,
-            None,
             CommandProfile::Serve,
         ) {
             Ok(services) => services,

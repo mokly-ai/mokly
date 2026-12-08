@@ -87,48 +87,6 @@ impl CatalogueBuild {
         })
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "builds run the head-only view pass; Milestone 5 of the head-only builds plan deletes the head capture"
-        )
-    )]
-    pub(crate) fn capture_head(
-        &self,
-        head: &PreparedHead,
-    ) -> Result<(Arc<dyn RenderGeneration>, RenderSummary), BuildError> {
-        let generation = match self.changes.capture_head(head.generation.clone()) {
-            Ok(generation) => generation,
-            Err(mokly_compare::error::Error::Graph { source }) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(source),
-                    warnings: head.warnings.clone(),
-                });
-            }
-            Err(source) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(mokly_graph::error::GraphError::Internal(
-                        mokly_graph::error::InternalError::Provider {
-                            source: Box::new(source),
-                        },
-                    )),
-                    warnings: head.warnings.clone(),
-                });
-            }
-        };
-        let rendered = match generation.render_all() {
-            Ok(summary) => summary,
-            Err(source) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(source),
-                    warnings: head.warnings.clone(),
-                });
-            }
-        };
-        Ok((generation, rendered))
-    }
-
     pub(crate) fn attempt(
         &self,
         cwd: &Path,

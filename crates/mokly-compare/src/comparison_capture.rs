@@ -22,33 +22,8 @@ use crate::capture_error::{self, CaptureResult};
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::LosslessRestorer;
 use crate::capture_styles::{self, EncodedResource};
-use crate::capture_weight::{self, Budget, DEFAULT_BASE_CAPTURE_BYTES, DEFAULT_HEAD_CAPTURE_BYTES};
+use crate::capture_weight::{self, Budget, DEFAULT_BASE_CAPTURE_BYTES};
 use crate::captured_views::CapturedViews;
-
-/// Which render-generation side a capture belongs to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum CaptureSide {
-    /// The pinned Git base generation.
-    Base,
-    /// The working-tree head generation.
-    Head,
-}
-
-impl CaptureSide {
-    fn label(self) -> &'static str {
-        match self {
-            Self::Base => "base",
-            Self::Head => "head",
-        }
-    }
-
-    fn bound(self) -> usize {
-        match self {
-            Self::Base => DEFAULT_BASE_CAPTURE_BYTES,
-            Self::Head => DEFAULT_HEAD_CAPTURE_BYTES,
-        }
-    }
-}
 
 pub(crate) struct CapturedView {
     pub(crate) document: PackedView,
@@ -77,19 +52,16 @@ impl CapturedView {
     }
 }
 
-/// The result owns bounded side inputs; the original source handles every cache miss.
-pub(crate) fn capture(
-    source: Arc<dyn RenderGeneration>,
-    side: CaptureSide,
-) -> Result<Arc<dyn RenderGeneration>> {
-    capture_with_bound(source, side.bound(), side)
+/// Capture the base within the base bound. The result owns bounded base inputs; the original
+/// source handles every cache miss.
+pub(crate) fn capture(source: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
+    capture_with_bound(source, DEFAULT_BASE_CAPTURE_BYTES)
 }
 
-#[tracing::instrument(name = "review.capture-side", skip_all, fields(side = side.label(), status = "error", views = tracing::field::Empty, uncaptured_views = tracing::field::Empty, retained_bytes = tracing::field::Empty, encoded_bytes = tracing::field::Empty))]
+#[tracing::instrument(name = "review.capture-side", skip_all, fields(side = "base", status = "error", views = tracing::field::Empty, uncaptured_views = tracing::field::Empty, retained_bytes = tracing::field::Empty, encoded_bytes = tracing::field::Empty))]
 pub(crate) fn capture_with_bound(
     source: Arc<dyn RenderGeneration>,
     bound: usize,
-    side: CaptureSide,
 ) -> Result<Arc<dyn RenderGeneration>> {
     let source = if let Some(previous) = source.comparison_capture() {
         if previous.retained_bytes <= bound {

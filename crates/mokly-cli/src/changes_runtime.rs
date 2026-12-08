@@ -49,17 +49,13 @@ pub(super) fn service(
         command: cancellation.clone(),
         token: Token::default(),
     });
-    let engine: Arc<dyn Comparison> = Arc::new(Engine {
-        moves: Arc::new(Detector),
-        css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
-    });
-    let comparison = match &services.counts {
-        Some(counts) => Arc::new(CountedComparison {
-            inner: engine,
-            counts: counts.clone(),
+    let comparison: Arc<dyn Comparison> = Arc::new(CountedComparison {
+        inner: Arc::new(Engine {
+            moves: Arc::new(Detector),
+            css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
         }),
-        None => engine,
-    };
+        phases: phases.clone(),
+    });
     let changes = Arc::new(Changes {
         lookup: Arc::new(GitBaseLookup {
             repositories: repositories(token.clone()),
@@ -146,10 +142,6 @@ impl ChangesService for PhasedChanges {
         ));
         working.install_scripts = self.install_scripts;
         self.changes.prepare_build(working, warnings)
-    }
-
-    fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
-        self.changes.capture_head(head)
     }
 
     fn head_pass(

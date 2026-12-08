@@ -313,24 +313,29 @@ Milestone 5 adds it to the engine tests.
 
 Depends on: 4
 
-- [ ] Add the engine test of two overlapping reads of the pass, before the
+The implementor finished on 2026-12-08. Its logs, the deletion record, and the
+searches that prove each deletion dead are in
+`.context/head-only-builds-view-pass/m5/`, and the orchestrator's check is in
+`.context/head-only-builds-view-pass/check/m5-orchestrator/`.
+
+- [x] Add the engine test of two overlapping reads of the pass, before the
       deletion of the old page writes and their test of overlapping reads.
-- [ ] Delete in `mokly-compare`: `Comparison::capture_head`,
+- [x] Delete in `mokly-compare`: `Comparison::capture_head`,
       `ChangesService::capture_head`, `Changes::capture_head`, `CaptureSide`,
       and `DEFAULT_HEAD_CAPTURE_BYTES`. Give the lead buffer its own 256 MiB
       constant. Correct the doc of `compare_captured`, which names a build
       capture of the head.
-- [ ] Delete in `mokly-cli`: `CatalogueBuild::capture_head`,
+- [x] Delete in `mokly-cli`: `CatalogueBuild::capture_head`,
       `PhasedChanges::capture_head`, `CaptureCounts` with `Pass`, the observer
       `RenderedDocuments`, `CountedComparison::capture_head` and
       `capture_base`, `CountedWorkers`, `Services.counts` with
       `capture_reporting`, the forward of `CancellableWorkers`, and the
       head-only branches of `static_build.rs`.
-- [ ] Delete in `mokly-graph`: `CaptureObserver`,
+- [x] Delete in `mokly-graph`: `CaptureObserver`,
       `RenderWorkers::capture_observer`, and the observer of the capture jobs.
-- [ ] Delete in `mokly-static`: `Assembler::assemble` and
+- [x] Delete in `mokly-static`: `Assembler::assemble` and
       `assembly_views::write` with `Reads` and `Writes`.
-- [ ] Delete the tests that cover only the removed behaviour, under the
+- [x] Delete the tests that cover only the removed behaviour, under the
       removal rule of the `testing` skill, with the reason of each:
       `build_capture_tests.rs` except its base preparation test,
       `head_capture_records_the_head_side`,
@@ -339,7 +344,7 @@ Depends on: 4
       the capture start, `a_failed_write_stops_reads_that_have_not_started`,
       `assembly_views_support.rs`, the equal-bound line of `bound_tests.rs`,
       and the head side of `tests/helpers/capture_timings.ts`.
-- [ ] Run the deletion audit of the `git-commit` skill. Save the searches that
+- [x] Run the deletion audit of the `git-commit` skill. Save the searches that
       prove each deletion dead under `.context/head-only-builds-view-pass/`.
 
 ## Milestone 6: Docs, status lines, and follow-up items

@@ -7,8 +7,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use mokly_graph::collection_input::EncodedComparisonDocument;
 use mokly_model::review_affected::ReviewSide;
 
-use crate::capture_weight::DEFAULT_HEAD_CAPTURE_BYTES;
-use crate::pass_lead_buffer::{ChargedLead, LeadBuffer, LeadInput};
+use crate::pass_lead_buffer::{ChargedLead, LEAD_BUFFER_BYTES, LeadBuffer, LeadInput};
 use crate::pass_read_state::{Grant, PassReadState};
 
 thread_local! {
@@ -38,7 +37,7 @@ impl PassReadScheduler {
                 capacity,
                 cores,
                 remaining,
-                LeadBuffer::new(candidates, DEFAULT_HEAD_CAPTURE_BYTES),
+                LeadBuffer::new(candidates, LEAD_BUFFER_BYTES),
             )),
             changed: Condvar::new(),
             stopped,
