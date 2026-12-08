@@ -101,7 +101,7 @@ pub(super) fn repository() -> Repository {
 
 /// Disconnect the installation as a workspace admin does, so that no seeded
 /// project passes the repository access rule.
-pub(super) fn disconnect_installation(queries: &mut dyn Queries) -> Result<()> {
+pub(crate) fn disconnect_installation(queries: &mut dyn Queries) -> Result<()> {
     queries.save_github_installation(&Installation {
         organization_id: None,
         connected: false,

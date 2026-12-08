@@ -10,6 +10,7 @@ use axum::response::Response;
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock, SystemRuntime};
 use mkc_config::github::{GitHubSettings, WEB_ORIGIN};
+use mkc_github_interface::user_tokens::UserTokens;
 use mkc_store_interface::github_token::GitHubTokenWrite;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use runner_protocol::credentials::TurnCredential;
@@ -48,8 +49,13 @@ pub(super) fn github_settings(web_origin: &str) -> GitHubSettings {
     }
 }
 
-/// A replica whose GitHub logins refresh at the token endpoint of `web_origin`.
-pub(super) fn github_replica(fixture: &Fixture, web_origin: &str) -> ModelGateway {
+/// A replica whose GitHub logins refresh at the token endpoint of `web_origin`,
+/// and whose Git credential route makes scoped tokens with `user_tokens`.
+pub(super) fn github_replica(
+    fixture: &Fixture,
+    web_origin: &str,
+    user_tokens: Option<Arc<dyn UserTokens>>,
+) -> ModelGateway {
     compose(
         &materials(),
         key_ring(),
@@ -57,6 +63,7 @@ pub(super) fn github_replica(fixture: &Fixture, web_origin: &str) -> ModelGatewa
         Arc::new(SystemRuntime),
         API_ORIGIN,
         Some(&github_settings(web_origin)),
+        user_tokens,
     )
     .unwrap()
 }

@@ -106,7 +106,7 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
 }
 
 #[test]
-fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
+fn a_starter_with_a_usable_grant_gets_the_git_route_and_a_turn_row_that_names_the_grant() {
     let rows = Arc::new(Mutex::new(Vec::new()));
     let inserted = rows.clone();
     let mut queries = Unimock::new((
@@ -134,8 +134,9 @@ fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
         .unwrap();
 
     assert_eq!(
-        claims(&credential).github_login_id.as_deref(),
-        Some("00000000-0000-0000-0000-000000000006")
+        claims(&credential).github_login_id,
+        None,
+        "the token names no GitHub login"
     );
     assert_eq!(credential.git_credential_url.as_deref(), Some(GIT_ROUTE));
     assert_eq!(

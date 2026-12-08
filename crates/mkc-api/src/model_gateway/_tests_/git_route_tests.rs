@@ -1,4 +1,5 @@
-//! The gateway's Git credential route answers with the starter's grant over Postgres.
+//! The API's Git credential route answers a scoped token made from the
+//! starter's grant, over Postgres.
 
 #![allow(clippy::unwrap_used)]
 
@@ -13,6 +14,7 @@ use tower::ServiceExt;
 
 use crate::agent_sessions::tests::support::{Reader, get};
 
+use super::credential_support::{FakeGitHub, SCOPE, scoped};
 use super::grants::{
     CLIENT_ID, CLIENT_SECRET, answer, git_request, github_replica, keep_grant, stored_tokens,
     tokens,
@@ -36,12 +38,13 @@ fn login_unavailable() -> Value {
 }
 
 #[tokio::test]
-async fn a_running_turn_gets_its_starters_token_and_a_turn_without_a_grant_gets_none() {
+async fn a_running_turn_gets_a_scoped_token_of_its_starter_and_a_turn_without_a_grant_gets_none() {
     let Some(fixture) = gateway_fixture() else {
         return;
     };
     let github = TokenEndpoint::start(refreshed());
-    let gateway = github_replica(&fixture, &github.origin);
+    let fake = FakeGitHub::new(scoped);
+    let gateway = github_replica(&fixture, &github.origin, Some(fake.clone()));
     let login = connect(&fixture, &endpoint(UNUSED_UPSTREAM)).await;
     let fresh = tokens("ghu_fresh", "ghr_fresh", Utc::now() + TimeDelta::hours(8));
     keep_grant(&fixture, Reader::Owner, &fresh, Utc::now());
@@ -59,9 +62,10 @@ async fn a_running_turn_gets_its_starters_token_and_a_turn_without_a_grant_gets_
         (
             StatusCode::OK,
             Some("no-store".into()),
-            json!({"token": "ghu_fresh"})
+            json!({"token": "ghs_scoped_1"})
         )
     );
+    assert_eq!(fake.scoped_calls(), [("ghu_fresh".to_owned(), SCOPE)]);
     let (_, other) = start_turn_by(&fixture, gateway.issuer.as_ref(), Reader::Admin, login);
     assert_eq!(other.git_credential_url, None);
     let response = gateway.router().oneshot(git_request(&url, &other)).await;
@@ -70,12 +74,13 @@ async fn a_running_turn_gets_its_starters_token_and_a_turn_without_a_grant_gets_
 }
 
 #[tokio::test]
-async fn an_expiring_grant_refreshes_at_the_app_token_url_and_keeps_the_new_tokens() {
+async fn an_expiring_grant_refreshes_at_the_app_token_url_before_its_scoped_token() {
     let Some(fixture) = gateway_fixture() else {
         return;
     };
     let github = TokenEndpoint::start(refreshed());
-    let gateway = github_replica(&fixture, &github.origin);
+    let fake = FakeGitHub::new(scoped);
+    let gateway = github_replica(&fixture, &github.origin, Some(fake.clone()));
     let login = connect(&fixture, &endpoint(UNUSED_UPSTREAM)).await;
     let expiring = tokens(
         "ghu_expiring",
@@ -94,7 +99,12 @@ async fn an_expiring_grant_refreshes_at_the_app_token_url_and_keeps_the_new_toke
     let (status, _, body) = answer(response.unwrap()).await;
     assert_eq!(
         (status, body),
-        (StatusCode::OK, json!({"token": "ghu_refreshed"}))
+        (StatusCode::OK, json!({"token": "ghs_scoped_1"}))
+    );
+    assert_eq!(
+        fake.scoped_calls(),
+        [("ghu_refreshed".to_owned(), SCOPE)],
+        "the scoped call uses the refreshed user token"
     );
     assert_eq!(
         github.finish(),
@@ -121,7 +131,8 @@ async fn an_ended_or_unknown_turn_gets_no_github_token() {
         return;
     };
     let github = TokenEndpoint::start(refreshed());
-    let gateway = github_replica(&fixture, &github.origin);
+    let fake = FakeGitHub::new(scoped);
+    let gateway = github_replica(&fixture, &github.origin, Some(fake.clone()));
     let login = connect(&fixture, &endpoint(UNUSED_UPSTREAM)).await;
     let fresh = tokens("ghu_fresh", "ghr_fresh", Utc::now() + TimeDelta::hours(8));
     keep_grant(&fixture, Reader::Owner, &fresh, Utc::now());
@@ -145,6 +156,7 @@ async fn an_ended_or_unknown_turn_gets_no_github_token() {
         .oneshot(git_request(&url, &credential))
         .await;
     assert_invalid_turn(response.unwrap()).await;
+    assert_eq!(fake.scoped_calls(), [], "scoped calls for refused turns");
     assert_eq!(github.finish(), [], "refreshes for refused turns");
 }
 
@@ -158,7 +170,8 @@ async fn a_revoked_grant_is_refused_and_marked_and_reads_as_not_usable() {
         "error_description": "The refresh token passed is incorrect or expired.",
         "error_uri": "https://docs.github.com/apps/managing-oauth-apps/troubleshooting-oauth-app-access-token-request-errors/#bad-refresh-token"
     }));
-    let gateway = github_replica(&fixture, &github.origin);
+    let fake = FakeGitHub::new(scoped);
+    let gateway = github_replica(&fixture, &github.origin, Some(fake.clone()));
     let login = connect(&fixture, &endpoint(UNUSED_UPSTREAM)).await;
     let expiring = tokens(
         "ghu_expiring",
@@ -176,6 +189,7 @@ async fn a_revoked_grant_is_refused_and_marked_and_reads_as_not_usable() {
 
     let (status, _, body) = answer(response.unwrap()).await;
     assert_eq!((status, body), (StatusCode::FORBIDDEN, login_unavailable()));
+    assert_eq!(fake.scoped_calls(), [], "scoped calls for a refused grant");
     gateway.gateway.finish().await;
     assert_eq!(github.finish().len(), 1, "refreshes of the revoked grant");
     let marked = github_user_tokens::table
@@ -196,7 +210,8 @@ async fn a_removed_grant_gets_no_github_token() {
         return;
     };
     let github = TokenEndpoint::start(refreshed());
-    let gateway = github_replica(&fixture, &github.origin);
+    let fake = FakeGitHub::new(scoped);
+    let gateway = github_replica(&fixture, &github.origin, Some(fake.clone()));
     let login = connect(&fixture, &endpoint(UNUSED_UPSTREAM)).await;
     let fresh = tokens("ghu_fresh", "ghr_fresh", Utc::now() + TimeDelta::hours(8));
     keep_grant(&fixture, Reader::Owner, &fresh, Utc::now());
@@ -214,7 +229,12 @@ async fn a_removed_grant_gets_no_github_token() {
         .oneshot(git_request(&url, &credential))
         .await;
 
-    let (status, _, body) = answer(response.unwrap()).await;
-    assert_eq!((status, body), (StatusCode::FORBIDDEN, login_unavailable()));
+    let answered = answer(response.unwrap()).await;
+    assert_eq!(
+        answered,
+        (StatusCode::NO_CONTENT, None, Value::Null),
+        "the deleted grant no longer names the turn"
+    );
+    assert_eq!(fake.scoped_calls(), [], "scoped calls for a removed grant");
     assert_eq!(github.finish(), [], "refreshes of a removed grant");
 }

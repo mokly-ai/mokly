@@ -6,6 +6,7 @@
 //! keeps it sealed with the key ring of `MKC_SECRET_KEYS` until the revoke
 //! loop closes the row and drops the sealed token.
 
+pub(crate) mod outcome;
 pub(crate) mod revoke_loop;
 pub(crate) mod revoker;
 pub(crate) mod seal;

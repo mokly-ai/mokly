@@ -117,7 +117,7 @@ impl ConfiguredApplicationFactory {
         };
         let integration = composer.create(&settings, &publishing)?;
         let scoped_token_revoker = revoker::compose(
-            integration.user_tokens,
+            integration.user_tokens.clone(),
             key_ring.clone(),
             store.clone(),
             runtime.clone(),
@@ -164,6 +164,7 @@ impl ConfiguredApplicationFactory {
                 runtime.clone(),
                 &settings.api_origin,
                 settings.github.as_ref(),
+                integration.user_tokens,
             )?)),
             None => None,
         };

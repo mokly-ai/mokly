@@ -24,6 +24,7 @@ use uuid::Uuid;
 
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
+use crate::github_providers::GitHubProviderFactory;
 use crate::model_gateway::composition::ModelGateway;
 use crate::session_titles::composition::Titles;
 
@@ -32,7 +33,8 @@ use super::seed::seed;
 use super::settings::{TitleSetup, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
-pub(super) const NOW: &str = "2026-12-03T12:00:00Z";
+/// The fixed time of the fixture API's clock.
+pub(crate) const NOW: &str = "2026-12-03T12:00:00Z";
 
 #[derive(Clone, Copy)]
 pub(crate) enum Reader {
@@ -123,6 +125,19 @@ impl Fixture {
             http_loopback,
             TitleSetup::off(),
         )
+    }
+
+    /// The API with the keys of `secret_keys`, the GitHub settings `github`,
+    /// and the GitHub providers that `providers` composes. Development HTTP
+    /// endpoints on loopback hosts are allowed.
+    pub(crate) fn with_github(
+        providers: Arc<dyn GitHubProviderFactory>,
+        github: GitHubSettings,
+        secret_keys: Vec<SecretKey>,
+    ) -> Option<Self> {
+        let mut factory = factory(Arc::new(test_runtime(false).no_verify_in_drop()));
+        factory.github = providers;
+        Self::build(factory, Some(github), secret_keys, true, TitleSetup::off())
     }
 
     /// The API that `factory` composes over a seeded scratch schema, with

@@ -29,10 +29,6 @@ impl TokenBinding {
 }
 
 /// Seal `token` for the row of `binding` under a new nonce.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "No production path makes a scoped token yet.")
-)]
 pub(crate) fn seal(
     keys: &KeyRing,
     binding: TokenBinding,

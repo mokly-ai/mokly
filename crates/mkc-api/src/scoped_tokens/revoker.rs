@@ -11,13 +11,14 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_auth::runtime::Runtime;
-use mkc_github_interface::user_tokens::{self, Revocation, UserTokens};
+use mkc_github_interface::user_tokens::{Revocation, UserTokens};
 use mkc_store_interface::scoped_tokens::{ClaimedScopedToken, ScopedTokenClose};
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::store_error::log_and_convert;
 
 use crate::secret_sealing::KeyRing;
 
+use super::outcome::outcome_class;
 use super::seal::{self, TokenBinding};
 
 const CLAIM_TOKENS: &str = "claim scoped GitHub tokens";
@@ -157,7 +158,7 @@ impl DatabaseScopedTokenRevoker {
                 tracing::warn!(
                     token_id = %token.id,
                     turn_id = %token.turn_id,
-                    outcome = outcome(&error),
+                    outcome = outcome_class(&error),
                     attempts,
                     "scoped GitHub token revoke failed and waits for a retry"
                 );
@@ -195,16 +196,4 @@ fn backoff(earlier: i32) -> TimeDelta {
     FIRST_DELAY
         .checked_mul(1 << doublings)
         .map_or(LONGEST_DELAY, |delay| delay.min(LONGEST_DELAY))
-}
-
-/// The class of a failed revoke, as its warning names it.
-fn outcome(error: &user_tokens::Error) -> &'static str {
-    match error {
-        user_tokens::Error::UserTokenRefused => "user_token_refused",
-        user_tokens::Error::RequestRefused { .. } => "request_refused",
-        user_tokens::Error::ClientRefused => "client_refused",
-        user_tokens::Error::RateLimited { .. } => "rate_limited",
-        user_tokens::Error::Unavailable => "unavailable",
-        user_tokens::Error::Internal(_) => "internal",
-    }
 }

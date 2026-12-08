@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use axum::response::Response;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use mkc_auth::runtime::SystemRuntime;
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner};
@@ -25,7 +25,7 @@ use uuid::Uuid;
 
 use crate::agent_logins::tests::{ACCOUNT, fixture_with_materials, item, put};
 use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
-use crate::model_gateway::composition::{ModelGateway, assemble, compose};
+use crate::model_gateway::composition::{ModelGateway, RouteParts, assemble, compose};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
@@ -68,6 +68,7 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
         runtime,
         API_ORIGIN,
         None,
+        None,
     )
     .unwrap()
 }
@@ -78,12 +79,17 @@ pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway 
     let logins = PostgresLoginStore::new(fixture.store.clone(), key_ring(), runtime.clone(), None);
     let provider = Url::parse(upstream).unwrap();
     let logins = Arc::new(LocalProvider { logins, provider });
+    let route = RouteParts {
+        keys: key_ring(),
+        user_tokens: None,
+    };
     assemble(
         &materials(),
         logins,
         fixture.store.clone(),
         runtime,
         API_ORIGIN,
+        route,
     )
     .unwrap()
 }
@@ -161,10 +167,21 @@ pub(super) fn start_turn_by(
     starter: Reader,
     login: AgentLogin,
 ) -> (Uuid, TurnCredential) {
+    start_turn_at(fixture, issuer, starter, login, Utc::now())
+}
+
+/// Start a turn of `starter` on `login` at `started_at` in a new session,
+/// with the issuer's credential.
+pub(super) fn start_turn_at(
+    fixture: &Fixture,
+    issuer: &dyn TurnCredentialIssuer,
+    starter: Reader,
+    login: AgentLogin,
+    started_at: DateTime<Utc>,
+) -> (Uuid, TurnCredential) {
     let session = Uuid::now_v7();
     let branch = Uuid::now_v7();
     let turn = Uuid::now_v7();
-    let started_at = Utc::now();
     let actor = SessionActor {
         id: starter.id(),
         name: starter.name().into(),

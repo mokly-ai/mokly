@@ -2,6 +2,11 @@
 
 mod capture;
 mod commit_author_tests;
+mod credential_log_tests;
+mod credential_refusal_tests;
+mod credential_sandbox_tests;
+mod credential_support;
+mod credential_tests;
 mod failure_tests;
 mod forward_tests;
 mod gateway_tests;
