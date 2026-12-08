@@ -60,6 +60,23 @@ fixture writes and the complete native-process shutdown.
 [`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
 JSON state lines, program exit status, and plain diagnostics on stderr.
 
+[`serve_process/lifeline_tests.rs`](./serve_process/lifeline_tests.rs) runs
+JSON Serve with `MOKLY_LIFELINE=stdin`. Like the other tests of the
+`serve_process_tests` binary, it runs only on Unix. One test gives Serve a pipe
+as stdin. It waits for `ready` and checks that the catalogue index answers 200.
+It then drops the write end of the pipe. It checks that Serve writes
+`{"state":"stopped"}`, exits with status 0, and writes no lifeline warning. The
+other test keeps `/dev/null` as stdin. It checks that Serve writes the
+`MOKLY_LIFELINE=stdin needs a pipe` warning once, before its listening line. It
+also checks that Serve serves the index and exits with status 0 on `SIGTERM`.
+[`serve_process/fixture.rs`](./serve_process/fixture.rs) removes an inherited
+`MOKLY_LIFELINE` from each Serve command. Unit tests in
+[`serve_lifeline_tests.rs`](../src/_tests_/serve_lifeline_tests.rs) check the
+choice of the lifeline for each value and each kind of stdin. On Unix, they
+check that a FIFO and a socket carry the lifeline, and that a character device
+and a regular file do not. They also check the warning lines in plain and rich
+mode.
+
 The connect tests build one test binary,
 [`connect_tests.rs`](./connect_tests.rs), from the modules in
 [`connect/`](./connect/). The binary runs only on Unix.
@@ -140,6 +157,38 @@ signal as a copy. It sends `SIGINT` and checks that the binary exits with
 status 0, that the stub ends, that the binary reaped the stub before it
 exited, and that the run folder is gone.
 
+[`connect/lifeline_tests.rs`](./connect/lifeline_tests.rs) runs only on Linux.
+It kills the real binary with `SIGKILL` and checks that serve and its sidecars
+end. One test serves with the bundled CLI. The other test serves with the npm
+shim as the checkout's CLI.
+[`connect/lifeline_fixture.rs`](./connect/lifeline_fixture.rs) gives the
+checkout a `.mockup.ts` page. The top level of the page prints a marker with
+its PID and the PID of its parent. So the sidecar that loads the definitions at
+startup reports itself. The checkout's `node_modules/@mokly` links to the
+`node_modules/@mokly` of the workspace. In the shim test, the checkout's
+`node_modules/.bin/mokly` links to an ES module in the test home. That module
+runs `systemRuntime` and `runShim` of `packages/mokly/src`. It replaces only
+`nativePackage`, with the test build of `mokly`. Each test waits for the ready
+state of serve and for the marker, and it checks the CLI source of the ready
+state. It records serve, and also the shim in the shim test. It checks that
+each marked sidecar is a child of serve. It then kills the binary with
+`SIGKILL` and waits until each recorded process ends, under a hang guard of 30
+seconds. It fails with the names of the processes that survive.
+[`connect/linux_processes.rs`](./connect/linux_processes.rs) holds
+`is_child_of` and `matching_processes`, which find the processes of a checkout
+in `/proc`. These tests and `process_tests.rs` use them. Its `Watched` holds a
+pidfd for each process, registered with the `AsyncFd` of Tokio, so a reused PID
+never takes the place of a process. It waits for the end of each process. When
+it drops, it kills each process that still runs through its pidfd. These tests
+need `npm ci` and the package builds of `@mokly/ui`, `@mokly/model`,
+`@mokly/frame`, `@mokly/viewer`, and `@mokly/mokly`, because the sidecar and
+the shim use them. This command runs every test whose name contains
+`lifeline`, the Serve process tests and the unit tests included:
+
+```bash
+cargo nextest run -p mokly-cli -E 'test(lifeline)'
+```
+
 [`connect/failure_tests.rs`](./connect/failure_tests.rs) runs the real binary
 into each start failure that ends `connect` before the link: `cli-invalid`,
 `config-missing`, `config-invalid`, and `git-failed`. Each case starts in its
@@ -152,7 +201,8 @@ checks that no code reaches stderr, and that the test host gets no request.
 
 Each process test declares the programs its child uses. The child's `PATH`
 starts with a private folder that links to those programs. Each child gets
-`git`. The stderr test also gets `cat` for its fake serve. With the Claude
+`git`. The stderr test also gets `cat` for its fake serve. On Linux, the
+lifeline tests also get `node` for the npm shim and the sidecars. With the Claude
 stub, the private folder links to the interpreter that `python3` reports
 through `sys.executable`, and the stub folder comes next. The child's `PATH`
 has no inherited folders.
