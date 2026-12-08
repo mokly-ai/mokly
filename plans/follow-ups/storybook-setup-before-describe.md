@@ -200,6 +200,10 @@
     setup again, and C here adds calls of it at `describe`.
   - [storybook-render-listener-leak.md](./storybook-render-listener-leak.md):
     a weak link, the same `prepareStory` and `setupStories` code.
+  - [describe-walks-authored-array-length.md](./describe-walks-authored-array-length.md):
+    the same `storyProps` function. Its fix bounds the element-array test of
+    the args, so a change of when `describe` reads the args must keep that
+    bound.
 - **Recommendation:** C, changed from the review's B by its check. C removes
   the cause with sidecar changes only. A probe with Storybook 10.6.2 gave
   `{label, extra}` in Storybook and in today's saved view, and `{label}`
