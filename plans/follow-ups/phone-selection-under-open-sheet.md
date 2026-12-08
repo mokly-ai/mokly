@@ -363,9 +363,10 @@
     follow C here, which Cal chose on 2026-12-04. Cal chose its option B on
     2026-12-06, one check of the Layers mark over every Inspect copy, and did
     not take C. So no check covers the phone sheet rules over every artboard.
-    Milestone 30 of `plans/element-inspection.md` redrew the artboards under
-    C here, and on 2026-12-05 it drew the two failed story states under Cal's
-    answer A to `selection-taller-than-sheet-strip.md`. The browser case
+    The phone artboards were redrawn under C here on 2026-12-04, in commit
+    `bd1864499`, and the two failed story states on 2026-12-05, in commit
+    `cc947dc3c`, under Cal's answer A to
+    `plans/follow-ups/selection-taller-than-sheet-strip.md`. The browser case
     `tests/browser/design_sheet_pan_cases.ts` checks only the states that its
     table names, so a new phone artboard can draw a selection under the sheet
     while every check passes.

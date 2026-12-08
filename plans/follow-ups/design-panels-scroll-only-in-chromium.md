@@ -209,6 +209,13 @@
   - [unmarked-lists-lose-list-role.md](unmarked-lists-lose-list-role.md): the
     same kind of gap. It is another Safari difference that the Chromium-only
     tests cannot show. Neither answer depends on the other.
+  - [inspect-body-owns-selection-section.md](inspect-body-owns-selection-section.md):
+    the same details and the same Selection section. Its option D makes
+    `InspectBody` draw the Selection section first in Inspect's details,
+    `.cv-ins-details`, in every Inspect copy. A reversed column in that
+    region under B here shows the first section last. The branch that comes
+    second keeps the order that the other one sets. Neither answer depends
+    on the other.
 - **Recommendation:** B. `examples/basic/design-library/README.md:56-61`
   already records the limit as a fact of the mockups. No protocol page states
   the browsers that design documents support, and this item adds no such

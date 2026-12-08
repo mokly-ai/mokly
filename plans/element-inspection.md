@@ -3085,13 +3085,14 @@ reports, the counts, and the failure proofs are in
   helper, which changes code outside the milestone.
 - An Inspect copy is each Layers tree of a design document whose next sibling
   element is Inspect's details, as the Inspect body of the mockups draws them.
-  The check reads every copy in the markup, in each document of each saved
-  state. This includes the cleared copy that only a phone shows after a frame
-  pick. A copy whose details hold no Selection section, such as a sample of
-  the Layers tree in the design library, is outside the rule. A copy with more
-  than one Selection section breaks the rule. Reason: the rule names the
-  copies that draw both parts, and the markup holds each copy, whatever the
-  CSS shows.
+  A Layers tree without these details, such as a sample of the Layers tree in
+  the design library, is no copy. The check reads every copy in the markup, in
+  each document of each saved state. This includes the cleared copy that only
+  a phone shows after a frame pick. A copy whose details hold no Selection
+  section is outside the rule, and the check skips it. No copy does so on
+  2026-12-07. A copy with more than one Selection section breaks the rule.
+  Reason: the rule names the copies that draw both parts, and the markup holds
+  each copy, whatever the CSS shows.
 - The check tells the four kinds of the Selection section apart by marks that
   the other kinds do not draw. The hint draws its paragraph, apart from the
   note on element details. A selected element draws its Tag row. A selected

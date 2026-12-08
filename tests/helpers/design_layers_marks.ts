@@ -126,6 +126,8 @@ function copyName(ancestors: readonly HtmlElement[]): string {
 /**
  * The Inspect copies of a view, in document order: each Layers tree whose
  * next sibling element is Inspect's details, as `InspectBody` draws them.
+ * A Layers tree without these details, such as a sample of the Layers tree
+ * in the design library, is no copy.
  * A copy's label is the view's route and the copy's name, with the copy's
  * number where the document holds more than one copy of that name.
  */
@@ -156,11 +158,11 @@ function inspectCopies(view: ServedView): InspectCopyParts[] {
  * Each Inspect copy of the design documents whose Layers tree breaks the
  * mark rule, by its route and its copy's name: the tree marks exactly one row
  * beside a selected instance or element, and none beside the hint or a
- * selected frame. A copy whose details hold no Selection section, such as a
- * sample of the Layers tree, is outside the rule. A copy with more than one
- * Selection section, or with a section of no kind or of more than one,
- * breaks it. So do documents that hold no copy of one kind, so that a change
- * of the markup cannot pass on no copy.
+ * selected frame. A copy whose details hold no Selection section is outside
+ * the rule, so the check skips it. A copy with more than one Selection
+ * section, or with a section of no kind or of more than one, breaks the rule.
+ * So do the design documents as a whole when none of their copies shows one
+ * of the kinds, so that a change of the markup cannot pass on no copy.
  */
 export function layersMarkViolations(catalogue: ServedCatalogue): string[] {
   const violations: string[] = [];

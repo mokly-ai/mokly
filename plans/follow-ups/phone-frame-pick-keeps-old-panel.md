@@ -288,6 +288,14 @@
     frame of `design/canvas/stories/failed`: Cal chose A there on
     2026-12-05. Under A here, the pan places each picked frame, so a tall
     picked frame takes the rule of that item.
+  - [inspect-body-owns-selection-section.md](inspect-body-owns-selection-section.md):
+    the same part. Its option D gives `InspectBody` in
+    `examples/basic/specs/design/canvas/parts/inspect_layers.tsx` a required
+    `selection` prop, and one shared wrapper writes the Selection section of
+    every Inspect copy. The cleared copy that A here rebuilds, and each copy
+    that A adds for a picked frame of a variant set, then pass their
+    Selection section through that prop. Neither answer depends on the
+    other.
 - **Recommendation:** A. It is the only approach that keeps the in-place
   picker, the open sheet, and a panel and a pill that name the shown frame.
 - **Action:** fix after merge, apply A, because it reaches about 59 phone

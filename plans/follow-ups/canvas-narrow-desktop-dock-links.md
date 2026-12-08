@@ -227,12 +227,18 @@
     the closed state stays as the destination of Close panel, so neither
     answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
-    deleted on 2026-12-07: the same kind of fix. Its options were checks of
-    the rules of the mockups over every artboard, as F here checks the dock
-    controls and the selection pill. Cal chose its option B on 2026-12-06,
-    one check of the Layers mark over every Inspect copy, and his approval
-    covers only that check. So F here still waits for the user's approval of
+    deleted on 2026-12-07: the same kind of fix. Its options B to D were
+    checks of the rules of the mockups over every artboard, as F here checks
+    the dock controls and the selection pill. Cal chose its option B on
+    2026-12-06, one check of the Layers mark over every Inspect copy, and his
+    approval covers only that check. So F here still waits for the user's approval of
     a new check.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
+    test file of F here. `tests/design_catalogue.test.ts` has 299 lines,
+    and the file-length gate fails it above 300, so the test of F needs
+    room. Under option D of that item, F adds a row to a table of design
+    checks and no line to the test file. Neither answer depends on the
+    other.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

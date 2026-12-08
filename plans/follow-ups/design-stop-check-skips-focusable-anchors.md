@@ -125,6 +125,18 @@
     `docs/protocol/mokly-design-links.md`. Its option D draws the controls of
     the dock as pictures in a desktop render. B here then checks that such a
     picture takes no keyboard stop. They do not conflict.
+  - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same files.
+    Its option C moves `withAncestors` out of
+    `tests/helpers/design_accessibility.ts` into `tests/helpers/html.ts`, and
+    the private `hasClass` of `tests/helpers/design_rules.ts` to a shared
+    one. B here adds a function for a link to the accessibility helper and
+    changes `keyboardStopViolations`. The changes touch different functions
+    and do not conflict.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: the same test
+    file. `tests/design_catalogue.test.ts` has 299 of its 300 lines. B here
+    changes an existing check, and its regression case goes in
+    `tests/design_link_rule.test.ts`, so it needs no room there. The two
+    items do not conflict.
 - **Recommendation:** B. It closes the gap in both checks at the effort of A,
   and it keeps the native controls that the contract allows.
 - **Action:** fix after merge, apply B, because the check is outside the diff

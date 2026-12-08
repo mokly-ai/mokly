@@ -317,6 +317,12 @@
     `scroll-initial-target`, which Safari and Firefox ignore, and that item
     fixes it after the merge with its option B. Neither answer depends on
     the other.
+  - [design-catalogue-test-at-line-cap.md](design-catalogue-test-at-line-cap.md):
+    room in the test file of A here. `tests/design_catalogue.test.ts` has 299
+    lines, and the file-length gate fails it above 300, so the test of A
+    needs room. Under option D of that item, a check over the served example
+    adds a row to a table of design checks. Neither answer depends on the
+    other.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.
