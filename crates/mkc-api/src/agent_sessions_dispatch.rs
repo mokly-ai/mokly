@@ -38,7 +38,7 @@ impl ApiDispatcher {
     }
 
     /// Admit a press of Open pull request. Without its service, which needs
-    /// the GitHub settings, the gateway and a token source, the route answers
+    /// the GitHub settings and the gateway, the route answers
     /// `operation-unavailable` before it authenticates the reader.
     pub(crate) fn admit_pull_request(&self, mut request: Request) -> Result<AdmittedPullRequest> {
         let service = self

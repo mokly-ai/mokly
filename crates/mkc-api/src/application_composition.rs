@@ -158,19 +158,19 @@ impl ConfiguredApplicationFactory {
             )?)),
             None => None,
         };
-        let pull_requests: Option<Arc<dyn AgentPullRequests>> = match (
-            integration.user_pull_requests,
-            &model_gateway,
-            self.github_tokens.clone(),
-        ) {
-            (Some(github), Some(_), Some(tokens)) => Some(Arc::new(AgentPullRequestService {
-                store: store.clone(),
-                runtime: runtime.clone(),
-                tokens,
-                github,
-            })),
-            _ => None,
-        };
+        let pull_requests: Option<Arc<dyn AgentPullRequests>> =
+            match (integration.user_pull_requests, &model_gateway) {
+                (Some(github), Some(model_gateway)) => Some(Arc::new(AgentPullRequestService {
+                    store: store.clone(),
+                    runtime: runtime.clone(),
+                    tokens: self
+                        .github_tokens
+                        .clone()
+                        .unwrap_or_else(|| model_gateway.github_tokens.clone()),
+                    github,
+                })),
+                _ => None,
+            };
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),

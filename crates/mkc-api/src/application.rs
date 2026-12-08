@@ -77,10 +77,10 @@ pub struct ConfiguredApplicationFactory {
     pub live_clock: Arc<dyn LiveClock>,
     /// Worker loop pauses; production uses the defaults.
     pub intervals: WorkerIntervals,
-    /// The source of a fresh token of a member's kept GitHub grant, for Open
-    /// pull request. Open pull request also needs the GitHub settings and the
-    /// gateway. Production has no source yet, so the route answers
-    /// `operation-unavailable` until the gateway gives one.
+    /// A source of a fresh token of a member's kept GitHub grant that replaces
+    /// the gateway's source for Open pull request; tests put a double here.
+    /// Production leaves it `None` and takes the token from the gateway. Open
+    /// pull request needs the GitHub settings and the gateway in both cases.
     pub github_tokens: Option<Arc<dyn GitHubTokenSource>>,
 }
 

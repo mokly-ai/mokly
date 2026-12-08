@@ -28,21 +28,22 @@ pub(super) const REPOSITORY: RepositoryId = RepositoryId(Uuid::from_u128(402));
 pub(super) struct Parts {
     pub(super) github: bool,
     pub(super) gateway: bool,
-    pub(super) tokens: bool,
+    /// Whether the token source double replaces the gateway's source.
+    pub(super) token_double: bool,
 }
 
-/// The API with every part of Open pull request.
+/// The API with every part of Open pull request, and the token source double.
 pub(super) const ALL: Parts = Parts {
     github: true,
     gateway: true,
-    tokens: true,
+    token_double: true,
 };
 
 /// The API with `parts` and `doubles`, and `PROJECT` linked to `REPOSITORY`.
 pub(super) fn fixture(doubles: &Arc<Doubles>, parts: Parts) -> Option<Fixture> {
     let mut factory = factory(Arc::new(test_runtime(false).no_verify_in_drop()));
     factory.github = Arc::new(DoubleProviders(doubles.clone()));
-    factory.github_tokens = parts.tokens.then(|| token_source(doubles.clone()));
+    factory.github_tokens = parts.token_double.then(|| token_source(doubles.clone()));
     let keys = if parts.gateway {
         secret_keys()
     } else {

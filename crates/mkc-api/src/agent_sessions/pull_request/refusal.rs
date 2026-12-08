@@ -1,7 +1,7 @@
 //! Every refusal of Open pull request and its answer, in one place.
 //!
-//! Until decision 1500 of the agents panel plan is answered, the route gives
-//! interim answers: `permission-denied` when the repository access rule
+//! The reason catalogue has no reason of its own for Open pull request.
+//! The route answers `permission-denied` when the repository access rule
 //! fails, when the reader has no usable kept grant, and when GitHub refuses
 //! the reader's token. Every other GitHub outcome keeps the generic mapping
 //! of provider outcomes, so a refused create gives `internal-error`.

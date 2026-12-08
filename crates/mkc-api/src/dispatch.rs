@@ -47,8 +47,8 @@ pub(crate) struct ApiDispatcher {
     pub(crate) builds: Arc<dyn BuildsApi>,
     pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
     pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
-    /// Open pull request, composed only with the GitHub settings, the gateway
-    /// and a GitHub token source.
+    /// Open pull request, composed only with the GitHub settings and the
+    /// gateway, which gives the members' GitHub tokens.
     pub(crate) pull_requests: Option<Arc<dyn AgentPullRequests>>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,

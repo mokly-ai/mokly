@@ -1,5 +1,6 @@
-//! The interim answers of Open pull request after its checks, and its
-//! answer without the parts that it needs.
+//! The answers of Open pull request after its checks, when the token source
+//! gives no token or GitHub refuses, and its answer without the parts that it
+//! needs.
 
 use std::sync::Arc;
 
@@ -23,7 +24,7 @@ use super::support::{PROJECT, Reader, action, branch, get};
 type GitHubRefusal = (&'static str, fn() -> Error, u16, &'static str);
 
 #[tokio::test]
-async fn open_pull_request_gives_the_interim_answers_of_the_token_source_and_github() {
+async fn open_pull_request_answers_a_missing_token_and_githubs_refusals() {
     let doubles = Arc::new(Doubles::default());
     let Some(fixture) = fixture(&doubles, ALL) else {
         return;
@@ -92,24 +93,29 @@ async fn open_pull_request_gives_the_interim_answers_of_the_token_source_and_git
 }
 
 #[tokio::test]
-async fn open_pull_request_is_unavailable_without_github_the_gateway_or_a_token_source() {
+async fn open_pull_request_is_available_only_with_the_github_settings_and_the_gateway() {
     let doubles = Arc::new(Doubles::default());
-    let parts = |github, gateway, tokens| Parts {
+    let parts = |github, gateway, token_double| Parts {
         github,
         gateway,
-        tokens,
+        token_double,
     };
+    let unavailable = (503, "operation-unavailable");
     let cases = [
-        ("no GitHub settings", parts(false, true, true)),
-        ("no gateway", parts(true, false, true)),
-        ("no token source", parts(true, true, false)),
+        ("no GitHub settings", parts(false, true, true), unavailable),
+        ("no gateway", parts(true, false, true), unavailable),
+        (
+            "the GitHub settings and the gateway",
+            parts(true, true, false),
+            (401, "unauthenticated"),
+        ),
     ];
     let path = pull_request_of(PROJECT, &json!(Uuid::nil()));
-    for (case, parts) in cases {
+    for (case, parts, (status, reason)) in cases {
         let Some(fixture) = fixture(&doubles, parts) else {
             return;
         };
         let press = with_body(None, &path);
-        refused(&fixture, case, press, 503, "operation-unavailable").await;
+        refused(&fixture, case, press, status, reason).await;
     }
 }
