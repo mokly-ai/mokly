@@ -1,0 +1,35 @@
+# Thirteen mkc-api mocks lack the test gate
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new trait of `mkc-api` copies the ungated form of its neighbours, as `TitleWorker` did.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope, from the check of review finding 5 of that branch.
+- **Location:** the `#[unimock::unimock(...)]` attribute of these traits of `crates/mkc-api/src/`: `check_runtime.rs:15` (`CheckDelivery`) and `:44` (`CheckClock`), `platform/project_access.rs:10` (`ProjectAccess`), `github_worker/worker.rs:17` (`DeliveryWorker`), `dispatch.rs:37` (`Dispatcher`), `builds/service.rs:20` (`BuildsApi`), `platform/service.rs:25` (`Platform`), `github_worker/handlers.rs:41` (`EventHandler`), `billing/service.rs:25` (`BillingService`), `viewer/service.rs:21` (`Viewer`), `agent_sessions/service.rs:22` (`AgentSessionsApi`), `github/service.rs:21` (`GitHubIntegration`), and `maintenance/github.rs:33` (`GitHubPruner`). Also `crates/mkc-api/Cargo.toml:70`.
+- **Reason:** The traits are older than the branch of the Added line, and the direct fix of its review finding 5 gated only the new `TitleWorker`.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Test gate:** the form `#[cfg_attr(test, unimock::unimock(api = NameMock))]`, which builds the mock only for the crate's own tests.
+- **Background:**
+  - `unimock` is the mock library that the `rust` skill requires for trait boundaries. Its attribute on a trait generates one or more named mocks.
+  - The `rust` skill, `references/architecture.md:89-94`, says: when the unit tests of another crate mock an exported trait, put the attribute on the trait without a `cfg` gate; use `cfg_attr(test, ...)` when only the crate itself uses the mock.
+  - A search of `crates/mkc-api/src`, outside the `_tests_` folders, for `#[unimock::unimock` finds the thirteen traits under Location. `TitleWorker` (`session_titles/worker.rs:29`) already has the gate.
+  - Twelve of the thirteen are `pub(crate)`. `GitHubPruner` is `pub`, in the public module `maintenance` (`lib.rs:48`), so another crate could use its mock. A search of every crate and of `crates/mkc-api/tests` finds no use of `GitHubPrunerMock` outside its own file.
+  - A search of the crate's source and tests for each generated mock name finds no use outside test code. Nineteen of the names have no use at all:
+    - every mock of six traits: `ProjectAccessMock`, `DeliveryWorkerMock`, `GitHubPrunerMock`, `ViewerMock`, `ExecuteAgentSessionsMock`, and the five of `BillingService` (`ReadBillingMock`, `SetAgentOverageLimitMock`, `CheckoutMock`, `PortalMock`, `AcceptBillingMock`);
+    - `ExecuteBuildsMock` and `SetupBuildMock` of `BuildsApi`;
+    - seven of the eight mocks of `GitHubIntegration`: `StartFlowMock`, `InstallationCallbackMock`, `DisconnectMock`, `DisconnectInstallationMock`, `ListInstallationsMock`, `ListRepositoriesMock` and `AcceptDeliveryMock`. Its `CallbackMock` is used in `_tests_/cookie_tests.rs:18` and `:116`.
+  - `crates/mkc-api/Cargo.toml:70` lists `unimock` under `[dependencies]`, and `:96` under `[dev-dependencies]`. After every attribute has the gate, no build outside the tests uses the first entry.
+- **Problem:** Thirteen traits build their mocks in every build of `mkc-api`, also the production build, although no code outside the crate's tests uses them.
+- **Impact if no action:** Each production build compiles mock code that it never runs, and each new trait of the crate copies the ungated form.
+- **Root question:** How does each mock of `mkc-api` follow the gate rule of the `rust` skill?
+- **Options:**
+  - **A.** Gate the twelve `pub(crate)` traits. Effort: Small.
+  - **B.** Gate all thirteen, `GitHubPruner` included, because no other crate uses its mock. A later crate that wants the mock removes the gate. Remove `unimock` from `[dependencies]` of `crates/mkc-api/Cargo.toml`, and keep it in `[dev-dependencies]`. Effort: Small.
+  - **C.** Do B, and delete the attribute of the six traits whose mocks nothing uses: `ProjectAccess`, `DeliveryWorker`, `GitHubPruner`, `BillingService`, `Viewer` and `AgentSessionsApi`. A later test that needs one of these mocks adds the gated attribute back. Effort: Small.
+- **Left out:** A lint that rejects an ungated `unimock` attribute on a crate-private trait. It adds a new lint, which needs the user, and the `rust` skill rule is already in force.
+- **Wider fix:** None. The rule of the `rust` skill is in force, and the `implementation-review` skill proposes no other wider fix in that case.
+- **Previous examples:** `TitleWorker` (`crates/mkc-api/src/session_titles/worker.rs:29`), which the branch of the Added line first added without the gate and its direct fix of review finding 5 then gated.
+- **Related:** `plans/follow-ups/sleeper-trait-has-four-copies.md`: the same rule decides the gate of the shared `SleeperMock` of its option B.
+- **Recommendation:** B. It applies the rule to every mock that only the crate uses and drops the production dependency. C also removes unused mocks, but the `rust` skill asks for `unimock` at each trait boundary, so the attribute keeps the boundary ready for its next test at no production cost once gated.
+- **Action:** fix after merge, apply B, because the traits are outside the diff of the branch of the Added line and the fix serves no part of the session title work.

@@ -12,6 +12,7 @@ const WAITS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(2)];
 const LONGEST_WAIT: u64 = 10;
 
 /// The waits between the tries of a title call.
+#[cfg_attr(test, unimock::unimock(api = SleeperMock))]
 pub(crate) trait Sleeper: Send + Sync {
     /// Block the worker for `duration`.
     fn sleep(&self, duration: Duration);

@@ -1,5 +1,6 @@
-//! The tries, waits, fallback and warnings of the title job, with a mocked store and model, and
-//! a sleeper that records each wait and never blocks.
+//! The tries, waits, fallback and warnings of the title job, with a mocked store, model and
+//! sleeper. The sleeper of a case with waits records each wait and never blocks. A case with no
+//! wait gets a sleeper with no mock, so that a wait fails it.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -14,7 +15,7 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::session_titles::tries::Sleeper;
+use crate::session_titles::tries::SleeperMock;
 use crate::session_titles::worker::{TitleJob, TitleWorker};
 
 use super::logs::logged;
@@ -22,15 +23,6 @@ use super::logs::logged;
 const SESSION: Uuid = Uuid::from_u128(7);
 const MESSAGE: &str = "  Fix the   login page\nwith the details of the bug";
 const FALLBACK: &str = "Fix the login page";
-
-#[derive(Default)]
-struct Sleeps(Mutex<Vec<Duration>>);
-
-impl Sleeper for Sleeps {
-    fn sleep(&self, duration: Duration) {
-        self.0.lock().unwrap().push(duration);
-    }
-}
 
 fn time(text: &str) -> DateTime<Utc> {
     text.parse().unwrap()
@@ -58,6 +50,17 @@ fn model(answers: Vec<model::Result<Answer>>) -> Unimock {
     )
 }
 
+/// A sleeper that records each wait in `waits` and never blocks.
+fn recording_sleeper(waits: Arc<Mutex<Vec<Duration>>>) -> Unimock {
+    Unimock::new(
+        SleeperMock::sleep
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, duration| {
+                waits.lock().unwrap().push(duration);
+            })),
+    )
+}
+
 fn status(status: u16, retry_after: Option<u64>) -> model::Result<Answer> {
     Err(model::Error::Status {
         status,
@@ -77,9 +80,10 @@ fn warning(fields: Value) -> Value {
     json!({"level": "WARN", "fields": expected})
 }
 
-/// Run the job once for one waiting session, and return the titles that it wrote, its waits,
-/// and its log events.
-fn run_once(model: Option<Unimock>) -> (Vec<(Uuid, String)>, Vec<Duration>, Vec<Value>) {
+/// Run the job once for one waiting session, and return the titles that it wrote and its log
+/// events. The job waits through a clone of `sleeper`, so that `sleeper` checks its calls when
+/// the caller drops it, after the caller's assertions.
+fn run_once(model: Option<Unimock>, sleeper: &Unimock) -> (Vec<(Uuid, String)>, Vec<Value>) {
     let written = Arc::new(Mutex::new(Vec::new()));
     let recorded = written.clone();
     let queries = Unimock::new((
@@ -113,18 +117,16 @@ fn run_once(model: Option<Unimock>) -> (Vec<(Uuid, String)>, Vec<Duration>, Vec<
                 work.run(&mut reads.clone()).map(|_| ())
             })),
     ));
-    let sleeps = Arc::new(Sleeps::default());
     let job = TitleJob {
         store: Arc::new(store),
         runtime: Arc::new(runtime()),
         model: model.map(|model| Arc::new(model) as Arc<dyn TitleModel>),
-        sleeper: sleeps.clone(),
+        sleeper: Arc::new(sleeper.clone()),
     };
     let (ran, events) = logged(|| job.run_once().unwrap());
     assert!(ran);
-    let waits = sleeps.0.lock().unwrap().clone();
     let titles = written.lock().unwrap().clone();
-    (titles, waits, events)
+    (titles, events)
 }
 
 #[test]
@@ -179,10 +181,16 @@ fn the_title_job_tries_three_times_then_writes_the_first_line() {
         ),
         ("no title key", None, vec![], FALLBACK, vec![]),
     ] {
-        let (written, slept, logged) = run_once(answers.map(model));
-        assert_eq!(written, [(SESSION, title.to_owned())], "{case}");
         let waits: Vec<Duration> = waits.into_iter().map(Duration::from_secs).collect();
-        assert_eq!(slept, waits, "{case}");
+        let slept = Arc::new(Mutex::new(Vec::new()));
+        let sleeper = if waits.is_empty() {
+            Unimock::new(())
+        } else {
+            recording_sleeper(slept.clone())
+        };
+        let (written, logged) = run_once(answers.map(model), &sleeper);
+        assert_eq!(written, [(SESSION, title.to_owned())], "{case}");
+        assert_eq!(*slept.lock().unwrap(), waits, "{case}");
         assert_eq!(logged, events, "{case}");
     }
 }
@@ -205,7 +213,7 @@ fn a_run_with_no_waiting_session_calls_no_model() {
         store: Arc::new(store),
         runtime: Arc::new(runtime()),
         model: Some(Arc::new(Unimock::new(()))),
-        sleeper: Arc::new(Sleeps::default()),
+        sleeper: Arc::new(Unimock::new(())),
     };
     assert!(!job.run_once().unwrap());
 }

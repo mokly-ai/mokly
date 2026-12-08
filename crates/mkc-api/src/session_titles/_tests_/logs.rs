@@ -1,15 +1,11 @@
 //! Capture the log events of one blocking call as JSON values.
-//!
-//! While only one dispatcher is registered, `tracing` computes the interest of a newly hit
-//! callsite from the hitting thread's default alone, so a parallel test without a capture can
-//! cache "never" for an event. A process-wide idle dispatcher keeps two dispatchers registered,
-//! so every interest rebuild consults the live capture.
 
 use std::io::{self, Write};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 
+use mokly_test_support::subscriber::with_default;
 use serde_json::{Value, json};
-use tracing::{Dispatch, Level};
+use tracing::Level;
 use tracing_subscriber::fmt::MakeWriter;
 
 #[derive(Clone, Default)]
@@ -34,12 +30,8 @@ impl<'a> MakeWriter<'a> for Lines {
     }
 }
 
-static IDLE: LazyLock<Dispatch> =
-    LazyLock::new(|| Dispatch::new(tracing_subscriber::fmt().with_writer(io::sink).finish()));
-
 /// Run `call`, and return its result with each event of every level as its level and fields.
 pub(super) fn logged<T>(call: impl FnOnce() -> T) -> (T, Vec<Value>) {
-    LazyLock::force(&IDLE);
     let lines = Lines::default();
     let subscriber = tracing_subscriber::fmt()
         .json()
@@ -48,7 +40,7 @@ pub(super) fn logged<T>(call: impl FnOnce() -> T) -> (T, Vec<Value>) {
         .with_max_level(Level::TRACE)
         .with_writer(lines.clone())
         .finish();
-    let result = tracing::subscriber::with_default(subscriber, call);
+    let result = with_default(subscriber, call);
     let text = String::from_utf8(lines.0.lock().unwrap().clone()).unwrap();
     let events = text
         .lines()

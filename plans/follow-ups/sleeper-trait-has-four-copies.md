@@ -1,0 +1,37 @@
+# Three crates copy the same Sleeper trait
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new retry loop copies the pattern of its neighbours, as the session title job did, and each copy brings one more test to change.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope, with the fourth copy that the check of review finding 5 of that branch named.
+- **Location:** `crates/mkc-api/src/preview_seed/timing.rs:11-14` and `:20-32`; `crates/mkc-api/src/session_titles/tries.rs:14-28`; `crates/mkc-github-interface/src/credentials.rs:50-55` with `crates/mkc-github/src/runtime.rs:19-25`; `crates/mkc-billing-interface/src/credentials.rs:39-44` with `crates/mkc-billing-stripe/src/runtime.rs:19-25`; `crates/mkc-store-pg/src/runtime.rs:9-15` and `:28-30`.
+- **Reason:** Two of the copies are older than the branch, and the fix changes `preview_seed`, which the branch does not change.
+
+- **Source:** Review.
+- **Category:** Architecture.
+- **Terms:**
+  - **Sleeper:** a one-method trait, `fn sleep(&self, duration: Duration)`, that a retry loop calls to wait between tries.
+  - **Provider interface crate:** a crate that holds the traits of one outside provider, such as `mkc-github-interface`.
+- **Background:**
+  - Four `Sleeper` traits in three crates have the same method, and each has a `thread::sleep` implementation and a `SleeperMock`:
+    - `mkc-api`, `preview_seed/timing.rs`: `pub(super)`, with a gated mock, implemented as `SystemSleeper`.
+    - `mkc-api`, `session_titles/tries.rs`: `pub(crate)`, with a gated mock at line 15, implemented as `ThreadSleeper`. The direct fix of review finding 5 added the mock.
+    - `mkc-github-interface`: public, with an ungated mock, because the tests of `mkc-github` use it. `mkc-github` implements it as `ThreadSleeper`.
+    - `mkc-billing-interface`: the same shape. `mkc-billing-stripe` implements it as `ThreadSleeper`.
+  - A fifth blocking wait is a method of a wider trait: `Runtime::sleep` of `mkc-store-pg` (`runtime.rs:9-15`), with `jitter` beside it, which calls `thread::sleep` at line 29.
+  - The tests that use these mocks: `crates/mkc-api/src/preview_seed/_tests_/retry_tests.rs`, `crates/mkc-api/src/session_titles/_tests_/worker_tests.rs`, `crates/mkc-github/src/_tests_/rate_limit_tests.rs` and `crates/mkc-billing-stripe/src/_tests_/rate_limit_tests.rs`. `RuntimeMock` is used in `crates/mkc-store-pg/src/_tests_/retry_tests.rs` and `_tests_/build_pg/clock_retry_tests.rs`.
+  - `mkc-github-interface` depends on `mkc-domain`, `chrono`, `internal-error`, `serde`, `thiserror` and `unimock`. `mkc-billing-interface` depends on `chrono`, `internal-error`, `serde`, `serde_json`, `thiserror` and `unimock`. Neither depends on the other.
+  - The `rust` skill (`references/architecture.md:17-22`) keeps a trait with one implementation and a local use in its crate, and moves a trait shared across crates into its own `-interface` crate, with the implementations in separate crates. `docs/protocol/cloud/repository-rust-workspace.md:17-22` says that a crate with no suffix is a service, client or domain crate.
+- **Problem:** One small trait and its implementation exist four times in three crates. `mkc-api` alone holds two copies, so a test author there must know which `SleeperMock` belongs to which module.
+- **Impact if no action:** A change to how the code waits, such as a cap or a trace of each wait, must touch each copy. Each new retry loop is likely to add one more.
+- **Root question:** Where does the blocking wait of the cloud retry loops live, so that the loops of one crate share it?
+- **Options:**
+  - **A.** Keep the copies. Effort: Small.
+  - **B.** Share one crate-private `Sleeper`, its `thread::sleep` implementation and its gated `SleeperMock` inside `mkc-api`, for example in a module `crate::sleeper`. `preview_seed` and `session_titles` use it, and `retry_tests.rs` and `worker_tests.rs` import the one mock. The provider interface crates and `mkc-store-pg` keep their own waits. Effort: Small.
+  - **C.** Use the GitHub `Sleeper` and `mkc_github::runtime::ThreadSleeper` in both loops of `mkc-api`, as the check of review finding 5 proposed for the title job. The billing copy stays. Cost: the API's own retry loops then wait through the GitHub credentials boundary, and a GitHub change to that trait reaches them. Effort: Small.
+  - **D.** Share one `Sleeper` across crates, as the `rust` skill asks for a shared trait: a new `mkc-wait-interface` crate with the trait and its ungated mock, and a new implementation crate with `ThreadSleeper`. Both provider interface crates, both of their adapters and `mkc-api` depend on the two crates, and the four tests above change. `mkc-store-pg` keeps `Runtime::sleep`, because its trait also holds `jitter`. Cost: two new crates with their READMEs, for a trait of one method, and the GitHub and Stripe provider boundaries then share a dependency. A single crate with no suffix that holds both the trait and `thread::sleep` would break the two rules above. Effort: Medium.
+- **Left out:** Put the shared trait in `mkc-domain`. That crate is pure and holds no runtime seam, so a `thread::sleep` implementation does not belong there.
+- **Wider fix:** None. D is the only option that removes the copies across crates, and its cost is larger than the copies: each provider interface crate keeps its own one-method trait beside its other provider traits, and its adapter implements it, as the `rust` skill asks for a trait that crosses crates.
+- **Previous examples:** The `Clock` copies of `preview_seed/timing.rs`, `mkc-github-interface` and `mkc-billing-interface`, which have the same cause but different shapes: the `preview_seed` clock returns a `Duration`, and the two interface clocks return a `DateTime<Utc>`.
+- **Related:** `plans/follow-ups/mkc-api-mocks-lack-test-gate.md`: the same `unimock` gate rule decides the gate of the shared `SleeperMock` of B.
+- **Recommendation:** B. It removes the duplicate inside `mkc-api`, the only crate that holds two copies and two mocks of the same name, at Small cost. It keeps each provider boundary self-contained, as the `rust` skill asks for a trait that crosses crates. D removes the other copies only with two new crates, and C couples the API's own retries to GitHub.
+- **Action:** fix after merge, apply B, because B changes `preview_seed`, which the branch of the Added line does not change, and it serves no part of the session title work.

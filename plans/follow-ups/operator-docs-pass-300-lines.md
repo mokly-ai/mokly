@@ -1,10 +1,10 @@
 # Operator docs pass 300 lines
 
 - **Severity:** Low (estimate). **Effort:** Medium (estimate). **Confidence:** High. **Harder later:** Yes, because each change to a runbook grows it and adds anchors that the split must retarget.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-10-30, from outside-the-scope notes of the Milestone 5 and 6B review TODOs in the deleted `plans/foundation-terraform-from-ci.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `docs/ops/deploy.md`, `docs/ops/secrets.md`, `docs/ops/environment.md` and `infra/terraform/README.md`.
-- **Reason:** The split reaches four operator docs and their inbound anchors, so it needs a branch of its own.
+- **Reason:** The item waits for the user's answer since 2026-10-30, and an open decision stays open until the user answers. Its first reason, that no rule caps a runbook or a README, does not hold, as the Background says.
 - **Checked:** 2026-11-17, in the combined repository. `docs/ops/deploy.md` has 902 lines, `docs/ops/secrets.md` 546, `infra/terraform/README.md` 449 and `docs/ops/environment.md` 445.
 - **Checked:** 2026-12-08, on the branch `calummoore/agents-panel-m35-session-tabs-crsp`, whose session title key grew three of the docs. At commit `d40a05cd5`, `docs/ops/deploy.md` had 926 lines, `docs/ops/secrets.md` 637, `docs/ops/environment.md` 514 and `infra/terraform/README.md` 463. After the branch, they have 926, 705, 522 and 467.
 - **Category:** Docs or spec.
@@ -29,8 +29,8 @@
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, `plans/follow-ups/cloud-development-guide-passes-300-lines.md` and `plans/follow-ups/site-readme-passes-300-lines.md`: the same class for three other docs. The guide item covers `docs/development/cloud.md`, which this item does not.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its option B would report a runbook that grows past the rule, in the change that grows it.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the rule of the last sentence of this item: a split accounts for each rule that it moves.
-- **Recommendation:** A. Only A brings all four docs under the shared split rule, and B and C leave docs past it.
-- **Action:** fix after merge, apply A, because the split reaches four operator docs and their inbound anchors, outside the work of the branches that found it.
+- **Recommendation:** A. Only A brings all four docs under the shared split rule, and B and C leave docs past it. The first recommendation was B, which rested on the claim that no rule caps a runbook.
+- **Action:** ask the user, because the user has not answered this item since 2026-10-30, and the check of 2026-12-08 changed its recommendation from B to A.
 
 When you move text, account for each rule that you move, so that no rule is dropped.
 

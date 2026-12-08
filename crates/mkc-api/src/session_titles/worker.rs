@@ -26,7 +26,7 @@ const FALLBACK: &str = "session title uses the first line of the first message";
 struct NoFirstMessage(Uuid);
 
 /// One run of the title job.
-#[unimock::unimock(api = TitleWorkerMock)]
+#[cfg_attr(test, unimock::unimock(api = TitleWorkerMock))]
 pub(crate) trait TitleWorker: Send + Sync {
     /// Title the oldest session that waits for a title. False when no session waits. After a
     /// failure, the claim of the session ends on its own, and a later run tries it again.
