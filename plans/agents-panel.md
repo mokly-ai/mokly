@@ -1541,9 +1541,13 @@ Decided 2026-12-08, Cal, as a standing rule beside decision 181 C:
   `origin/main` ships.
 
 Under this rule, the orchestrator settled these items on 2026-12-08 as
-design calls, which Cal can reverse: 1500 F (Milestone 34), item 501 B and
-item 470 G of the `mokly-connect` follow-up items, and item 218 B (no list of
-host origins until a host needs one).
+design calls, which Cal can reverse: 1500 F (Milestone 34); option B of the
+`mokly-connect` follow-up item `host-origin-serialization-can-stop-round-tripping.md`
+(the host origin rule checks its own written form again); option G of
+`connect-start-loads-work-tree-code.md` (item 470); and item 218 B (no list
+of host origins until a host needs one). The orchestrator's messages number
+the first follow-up item 501, and the `mokly-connect` workspaces number it 500. Cal answered the other one, `cloud-app-origin-can-widen-the-framing-policy.md`,
+with option D.
 
 ### 1100. No operator alert when Mokly keys fail: A
 
