@@ -9,7 +9,7 @@ members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
-2026-12-07. Decisions 215 and 216 are open. Whether
+2026-12-07. Decisions 215 and 216 are decided. Whether
 Futex and Firna are one owner stays a fact for Cal under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
@@ -944,7 +944,16 @@ follows.
 - **Action:** ask the user, because only Cal can grant a cluster credential
   or drop part of a milestone check.
 
-### 215. The link accepts a host origin that Serve refuses (open)
+### 215. The link accepts a host origin that Serve refuses: C
+
+Decided 2026-12-08, Cal. **C**: one host origin rule in a crate that `mokly-link` and
+`mokly-server` both use. The link check of the exchange answer and Serve's
+`--host-origin` check call it, so a `hostOrigin` that Serve refuses is a
+refusal of the exchange, and `connect` ends with `connect-refused`. The rule
+holds the checks of decisions 210 D and 216 B. Not chosen: A (copy Serve's
+rule into the link check), B (`connect` runs Serve's parser before it starts
+Serve). Cal asked why Serve refuses a `*` host; the answer is under 216. The
+item as it was asked follows.
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium.
 - **Source:** Implementation, item 450 of the 210 D and 211 D branch.
@@ -969,7 +978,18 @@ follows.
 - **Action:** ask the user, because each option adds a refusal, which
   decision 181 C of the agents-panel plan leaves to Cal.
 
-### 216. A `;` or `,` host splits the framing policy (open)
+### 216. A `;` or `,` host splits the framing policy: B
+
+Decided 2026-12-08, Cal. **B**: a host origin whose host holds `;` or `,` is invalid, as a host
+that is `*` or holds `*` is; Serve refuses it with `cli-invalid`, and by 215 C
+the link check refuses it too. Not chosen: A (no change), C (refuse each host
+that is not a valid CSP host source, the wider fix), D and E (leave the value
+out of the framing policy). Why the rule refuses `*` (decision 210 D): Serve
+writes the host origin into `Access-Control-Allow-Origin` and into
+`frame-ancestors`. In a CSP source, `*` is a wildcard, so `https://*` would let
+every `https:` site frame Serve's pages and talk to the frame probe, while
+CORS, which compares exactly, would admit no site at all. One value must
+name one origin in both headers. The item as it was asked follows.
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small.
 - **Source:** Implementation, item 451 of the 210 D and 211 D branch.
@@ -2344,3 +2364,11 @@ smoke test of a host page on another origin.
       1,024 bytes. Close `plans/follow-ups/serve-json-report-line-limit.md`
       with it.
       Branch: `calummoore/mokly-connect-210-d-and-211-d-df5z`.
+- [ ] Decisions 215 C and 216 B: move the host origin rule of
+      `crates/mokly-server/src/host_origin.rs` into a crate that both
+      `mokly-link` and `mokly-server` use, add the refusal of a host that
+      holds `;` or `,`, and make the link check of the exchange answer
+      (`crates/mokly-link/src/wire/exchange/answer.rs`) use the same rule.
+      Close `plans/follow-ups/connect-link-accepts-host-origins-that-serve-refuses.md`
+      and `plans/follow-ups/serve-host-origin-can-split-the-framing-policy.md`
+      with it.
