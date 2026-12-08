@@ -29,6 +29,7 @@ struct Records {
     views: BTreeMap<String, Result<ValidatedView>>,
     inputs: BTreeMap<String, Arc<SlotInput>>,
     failed: bool,
+    composed: usize,
 }
 
 struct SlotInput {
@@ -74,6 +75,12 @@ impl ViewValidation {
     /// Whether any of this side's view reads failed.
     pub fn failed(&self) -> bool {
         self.records().failed
+    }
+
+    /// The number of this side's successful reads that composed their document. A read that
+    /// the render cache served, or that took a held composition, does not count.
+    pub fn composed_reads(&self) -> usize {
+        self.records().composed
     }
 
     /// Validate a route outside the stream and remember its facts independently of the read stop.
@@ -260,9 +267,13 @@ impl ViewValidation {
         let read = session
             .check_cancelled()
             .and_then(|()| session.validation_input_with_fallback(route, false, fallback));
-        let record = read.and_then(|input| Ok((ValidatedView::from_input(route, &input)?, input)));
-        let (view, input) = self.checked(route, record)?;
-        self.records().views.insert(route.into(), Ok(view));
+        let record = read.and_then(|(input, composed)| {
+            Ok((ValidatedView::from_input(route, &input)?, input, composed))
+        });
+        let (view, input, composed) = self.checked(route, record)?;
+        let mut records = self.records();
+        records.views.insert(route.into(), Ok(view));
+        records.composed += usize::from(composed);
         Some(input)
     }
 

@@ -72,15 +72,17 @@ impl Session {
         route: &str,
         capture: bool,
     ) -> Result<ComparisonDocument> {
-        self.validation_input_with_fallback(route, capture, None)
+        let (input, _) = self.validation_input_with_fallback(route, capture, None)?;
+        Ok(input)
     }
 
+    /// Read and check one document, and tell whether this read composed it.
     pub(crate) fn validation_input_with_fallback(
         &self,
         route: &str,
         capture: bool,
         fallback: Option<&Arc<Artifact>>,
-    ) -> Result<ComparisonDocument> {
+    ) -> Result<(ComparisonDocument, bool)> {
         let read = {
             let span =
                 capture.then(|| tracing::info_span!("review.capture-document", status = "error"));
@@ -134,9 +136,13 @@ impl Session {
             closure
         };
         self.state.cache.retain(&self.state.plans[route].key, &read);
-        Ok(ComparisonDocument {
-            artifact: read.artifact,
-            closure,
-        })
+        let composed = read.is_composed();
+        Ok((
+            ComparisonDocument {
+                artifact: read.artifact,
+                closure,
+            },
+            composed,
+        ))
     }
 }

@@ -141,11 +141,11 @@ rule on `main` or the behaviour of `main` settles it.
   pages give the totals but not their record names, and they call the counts
   diagnostic details. The progress item reuses these names for the pass of a
   Changes build.
-- `headRenders` counts the head reads that composed their document, not the
-  reads that the render cache served. `sharedRenders` counts the documents
-  that took the render of the other side, zero with no base side. My call:
-  `ViewValidation` counts its reads by source, so the pass of a Changes build
-  can give its base totals the same way.
+- `headRenders` counts the successful head reads that composed their
+  document, not the reads that the render cache served. `sharedRenders`
+  counts the documents that took the render of the other side, zero with no
+  base side. My call: `ViewValidation` counts its reads by source, so the pass
+  of a Changes build can give its base totals the same way.
 - `build` and `publish` emit no `review.capture-side` span. Serve keeps its
   base capture span.
 
@@ -246,11 +246,15 @@ retry completed the milestone on 2026-12-08. The failing output is in
 
 Depends on: 2
 
-- [ ] Implement `Comparison::head_pass` on `Engine` in a new file of
+The implementor finished on 2026-12-08. Its logs are in
+`.context/head-only-builds-view-pass/m3/`, and the orchestrator's check is in
+`.context/head-only-builds-view-pass/check/m3-orchestrator/`.
+
+- [x] Implement `Comparison::head_pass` on `Engine` in a new file of
       `mokly-compare`: the window, the reads, the writes, the failure rules,
       the closing validation, and the `output.views` span with its totals.
-- [ ] Count the reads of `ViewValidation` by source in `mokly-graph`.
-- [ ] Run `cargo nextest run -p mokly-compare` and
+- [x] Count the reads of `ViewValidation` by source in `mokly-graph`.
+- [x] Run `cargo nextest run -p mokly-compare` and
       `cargo nextest run -p mokly-graph`.
 
 ## Milestone 4: CLI, static output, and moved tests
