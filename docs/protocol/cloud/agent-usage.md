@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No caller charges the session minutes yet, and no turn runs on Mokly credits yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
+Status: No caller charges the session minutes yet, and no turn runs on Mokly credits yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices, and the [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) holds the largest cost of each request on Mokly credits before the gateway forwards it, and charges each answer to the payer of its hold.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -18,6 +18,8 @@ login pays for a turn.
 - **Pool:** the session minutes and the Mokly credits that a workspace can use
   in one period: a calendar month on Free, and a billing period on Team.
 - **Overage:** the use of a Team workspace past its pool.
+- **Payer:** the workspace of a turn on Mokly credits and the starter of its
+  session, whose pool and trial credit pay for the turn.
 - **Overage room:** what is left of a Team workspace's overage limit while
   Stripe can bill the overage, as [Spent pools](#spent-pools) says.
 
@@ -100,9 +102,20 @@ login pays for a turn.
 - A turn on a personal or a workspace login uses no Mokly credits, so it goes
   on when the Mokly credits are spent. It still uses session minutes.
 - When the Mokly credits of a turn are spent, the gateway refuses the turn's
-  next model request, and the API stops the turn. On Team, they are spent
-  when the pool's credits are spent and no overage room is left. On Free,
-  they are spent when the member's trial credit is spent.
+  requests, as [Model gateway](./model-gateway.md#metering) says, and the API
+  stops the turn. On Team, they are spent when the pool's credits are spent
+  and no overage room is left. On Free, they are spent when the member's
+  trial credit is spent.
+- Before the gateway forwards a model request of a turn on Mokly credits,
+  Mokly holds the largest cost that the request can reach for the turn's
+  payer. The gateway refuses the request when the payer has no Mokly credits
+  left after the holds of the payer's other running requests.
+- A hold takes at most the Mokly credits that are left. So the requests that
+  run at once for one payer spend at most one request past the payer's
+  credits.
+- Decision: a hold before each request, rather than a check of the credits
+  alone, because code in the sandbox can start many requests at once, and
+  each of them would pass the check.
 - Decision: a monthly pool with a hard stop on Free and a limited overage on
   Team, rather than a hard stop on every plan or credit packs, so that a Team
   keeps working within a limit that its owner chose. A count of turns was
@@ -170,6 +183,8 @@ login pays for a turn.
   raw usage. Mokly keeps nothing else of the answer.
 - The meter charges the whole answer, also an answer that the agent left, as
   [Model gateway](./model-gateway.md#metering) says.
+- Mokly charges each answer to the payer that its hold names, also when the
+  turn's project is deleted before the answer ends.
 - Each price input of a record costs the provider's list price: each kind of
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.

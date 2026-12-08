@@ -1,18 +1,25 @@
-//! The Mokly key as the hidden model login of the login store.
+//! The Mokly key as the hidden model login of the login store, and the
+//! `MKC_ANTHROPIC_API_KEY` setting at the composition of the gateway.
 
 #![allow(clippy::unwrap_used)]
 
 use std::sync::Arc;
 
+use mkc_config::mokly_keys::read_mokly_key;
+use mkc_config::settings::EnvironmentMock;
+use mokly_test_support::capture::Trace;
 use runner_protocol::sensitive::SensitiveString;
 use runner_protocol::turns::Agent;
 use runner_sidecar::logins::{LoginStore, ModelCredential};
-use unimock::Unimock;
+use tracing::Level;
+use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
+use crate::model_gateway::composition::{MoklyCredits, compose};
 use crate::model_gateway::login_store::PostgresLoginStore;
 
-use super::support::key_ring;
+use super::capture::{fields, logged};
+use super::support::{API_ORIGIN, key_ring, materials};
 
 /// The kind and the secret of a credential.
 fn credential(credential: ModelCredential) -> (&'static str, String) {
@@ -36,6 +43,37 @@ async fn mokly_login(key: Option<&str>) -> Option<((&'static str, String), Optio
     Some((credential(login.credential), login.upstream, login.agent))
 }
 
+/// Compose a gateway with `value` as `MKC_ANTHROPIC_API_KEY`, with no store
+/// call. Return whether its issuer serves Mokly credits, and the capture of
+/// the composition's log events.
+fn composed(value: Option<&str>) -> (bool, Trace) {
+    let setting = read_mokly_key(&Unimock::new(
+        EnvironmentMock::get
+            .some_call(matching!("MKC_ANTHROPIC_API_KEY"))
+            .returns(value.map(str::to_owned)),
+    ));
+    let credits = MoklyCredits {
+        key: setting,
+        entitlements: Arc::new(Unimock::new(())),
+    };
+    let store = Arc::new(Unimock::new(()));
+    let runtime = Arc::new(Unimock::new(()));
+    let trace = Trace::default();
+    let gateway = trace.in_scope(|| {
+        compose(
+            &materials(),
+            key_ring(),
+            store,
+            runtime,
+            API_ORIGIN,
+            None,
+            credits,
+        )
+        .unwrap()
+    });
+    (gateway.issuer.mokly_credits(), trace)
+}
+
 #[tokio::test]
 async fn the_store_serves_the_mokly_key_only_while_it_holds_one() {
     assert_eq!(
@@ -43,4 +81,48 @@ async fn the_store_serves_the_mokly_key_only_while_it_holds_one() {
         Some((("api key", "mokly-unit-key".into()), None, Agent::Claude))
     );
     assert_eq!(mokly_login(None).await, None);
+}
+
+#[tokio::test]
+async fn an_invalid_mokly_key_composes_a_gateway_without_mokly_credits_and_logs_the_alert_line() {
+    let cases = [
+        (
+            Some("sk-ant key"),
+            false,
+            vec![(
+                Level::ERROR,
+                fields(&[
+                    ("message", "mokly key refused"),
+                    ("refusal", r#""invalid""#),
+                ]),
+            )],
+        ),
+        (
+            None,
+            false,
+            vec![(
+                Level::INFO,
+                fields(&[(
+                    "message",
+                    "Mokly credits are off: MKC_ANTHROPIC_API_KEY is not set",
+                )]),
+            )],
+        ),
+        (Some("mokly-unit-key"), true, vec![]),
+    ];
+    for (value, served, expected) in cases {
+        let (mokly_credits, trace) = composed(value);
+
+        assert_eq!(mokly_credits, served, "{value:?}");
+        let events: Vec<_> = trace
+            .events()
+            .into_iter()
+            .map(|event| (event.level, event.fields))
+            .collect();
+        assert_eq!(events, expected, "{value:?}");
+        assert!(
+            value.is_none_or(|value| !logged(&trace, value)),
+            "{value:?}"
+        );
+    }
 }

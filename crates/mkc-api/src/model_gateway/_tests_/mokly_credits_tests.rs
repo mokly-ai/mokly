@@ -6,11 +6,12 @@
 
 use axum::body::to_bytes;
 use axum::http::StatusCode;
+use chrono::Utc;
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
 use mkc_db::schema::agent_usage::agent_usage_entries;
 use mkc_store_interface::agent_logins::TurnLogin;
-use mkc_store_interface::store::Callback;
+use mkc_store_interface::store::{Callback, Queries};
 use mokly_test_support::capture::Trace;
 use serde_json::{Value, json};
 use tokio::runtime::Builder;
@@ -23,7 +24,7 @@ use crate::agent_sessions::tests::support::{Fixture, Reader};
 use super::capture::{error_events, fields, logged};
 use super::support::{
     MOKLY_KEY, assert_invalid_turn, connect, gateway_fixture, local_provider, model_request,
-    start_turn, start_turn_by,
+    revoke_request, start_turn, start_turn_by,
 };
 use super::upstream::{Recorded, Upstream};
 
@@ -51,6 +52,8 @@ type Charge = (
     i64,
 );
 
+/// The Mokly turn's answer ends after its token was revoked and its turn
+/// ended, and the answer is still charged.
 #[tokio::test]
 async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_charges_its_starter() {
     let Some(fixture) = gateway_fixture() else {
@@ -63,12 +66,17 @@ async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_cha
     let (turn, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
     let (_, own) = start_turn(&fixture, issuer, personal);
 
-    for credential in [&credits, &own] {
-        let response = gateway.router().oneshot(model_request(credential)).await;
-        let response = response.unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
-        to_bytes(response.into_body(), 1024).await.unwrap();
-    }
+    let answer = gateway.router().oneshot(model_request(&credits)).await;
+    let answer = answer.unwrap();
+    assert_eq!(answer.status(), StatusCode::OK);
+    let revoked = gateway.router().oneshot(revoke_request(&credits)).await;
+    assert_eq!(revoked.unwrap().status(), StatusCode::NO_CONTENT);
+    end_turn(&fixture, turn);
+    to_bytes(answer.into_body(), 1024).await.unwrap();
+    let response = gateway.router().oneshot(model_request(&own)).await;
+    let response = response.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    to_bytes(response.into_body(), 1024).await.unwrap();
     gateway.gateway.finish().await;
 
     assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
@@ -194,6 +202,11 @@ fn trial_spent(fixture: &Fixture, reader: Reader) -> i64 {
         }))
         .unwrap();
     spent.unwrap()
+}
+
+fn end_turn(fixture: &Fixture, turn: Uuid) {
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
+    fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 }
 
 fn spend_trial_credit(fixture: &Fixture, reader: Reader) {

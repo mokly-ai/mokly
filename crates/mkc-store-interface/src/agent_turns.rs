@@ -40,6 +40,9 @@ pub trait AgentTurns {
     /// Check the token digest and that the turn is still running.
     fn agent_turn_permits(&mut self, id: Uuid, token_digest: &str) -> Result<bool>;
     /// Read the payer of a turn, or `None` for an unknown turn.
+    ///
+    /// It returns the payer of a revoked or ended turn too, because the usage
+    /// sink charges answers that end after their turn.
     fn agent_turn_payer(&mut self, id: Uuid) -> Result<Option<AgentTurnPayer>>;
     /// Revoke a matching token when it has not already been revoked.
     fn revoke_agent_turn(&mut self, id: Uuid, token_digest: &str, at: DateTime<Utc>) -> Result<()>;

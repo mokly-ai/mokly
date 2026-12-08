@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn. No request waits for a hold yet. The [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) makes the gateway forward a request on Mokly credits only after Mokly holds its largest cost, and charges each answer to the payer of its hold.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
@@ -56,8 +56,13 @@ session, which would also work in later turns.
   [Agent logins](./agent-logins.md#refused-logins) says.
 - The gateway also reports a refusal of one of Mokly's own keys. Mokly marks
   nothing then, and the login order does not change.
-- An alert notifies Mokly's operators at each refusal of one of Mokly's own
-  keys, so that an operator puts a new key in place.
+- An alert notifies Mokly's operators of refusals of one of Mokly's own keys,
+  so that an operator puts a new key in place.
+- An invalid stored value of Mokly's own key does not stop the API. The API
+  then holds no Mokly key and serves no Mokly credits, and the same alert
+  notifies the operators. Decision: the API goes on without Mokly credits,
+  rather than failing at start, because an optional key must not stop every
+  route of the API.
 - Decision: an operator alert, rather than a mark that turns Mokly credits
   off, a second key, an email from the API, a status command, an alert on
   turns that end with no usage record, the provider account's guards alone, a
@@ -99,6 +104,8 @@ session, which would also work in later turns.
   and the turn credential carries the gateway's Git credential route. So `git`
   and `gh` get the GitHub token of the turn's starter while that turn runs,
   as [GitHub App requests](./github-app-requests.md#agent-branches) says.
+  When the Mokly credits of the turn are spent, they get no token, as
+  [Metering](#metering) says.
 
 ## Services
 
@@ -121,5 +128,10 @@ session, which would also work in later turns.
   every login or two gateways, because Mokly meters only its own keys, and
   the account of a member or a workspace pays for no answer that nobody
   reads.
-- When the Mokly credits of a turn are spent, the gateway refuses the turn's
-  next model request, as [Agent usage](./agent-usage.md#spent-pools) defines.
+- When the Mokly credits of a turn are spent, the gateway refuses each further
+  request of the turn, its Git credential requests included, and the API stops
+  the turn. [Agent usage](./agent-usage.md#spent-pools) defines when the
+  credits are spent.
+- The gateway forwards a model request of a turn on Mokly credits only after
+  Mokly holds the largest cost of the request, as
+  [Agent usage](./agent-usage.md#spent-pools) says.

@@ -14,7 +14,7 @@ use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
 use crate::desktop::DesktopConfig;
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
-use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_claude_key};
+use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_key};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
@@ -94,8 +94,9 @@ pub struct Settings {
     pub preview_sign_in: Option<PreviewSignInSettings>,
     /// Ordered encryption keys. The first key seals new credentials.
     pub secret_keys: Vec<SecretKey>,
-    /// Mokly's Anthropic API key, which pays for Mokly credits, when configured.
-    pub mokly_claude_key: Option<MoklyKey>,
+    /// Mokly's Anthropic API key, which pays for Mokly credits. No value of it
+    /// stops the API.
+    pub mokly_claude_key: MoklyKey,
     /// Admit HTTP on loopback for options that support local development.
     pub http_loopback: bool,
     /// The optional key of the session title calls.
@@ -213,7 +214,7 @@ impl ConfigProvider for EnvironmentConfig {
             .load(capabilities.http_loopback)?,
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
             secret_keys: read_secret_keys(self.environment.as_ref())?,
-            mokly_claude_key: read_mokly_claude_key(self.environment.as_ref())?,
+            mokly_claude_key: read_mokly_key(self.environment.as_ref()),
             http_loopback: capabilities.http_loopback,
             title_key: read_title_key(self.environment.as_ref()),
             publications,

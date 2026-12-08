@@ -7,8 +7,8 @@ use axum::Router;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_store_interface::store::Store;
-use runner_protocol::sensitive::SensitiveString;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
 
@@ -20,6 +20,7 @@ use super::github_logins::GitHubApp;
 use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
+use super::mokly_keys::served_key;
 use super::revocation_store::PostgresRevocationStore;
 use super::token_source::GatewayTokenSource;
 use super::usage_sink::MoklyUsageSink;
@@ -56,8 +57,8 @@ impl ModelGateway {
 
 /// What the gateway needs to serve and charge Mokly credits.
 pub(crate) struct MoklyCredits {
-    /// Mokly's Anthropic API key, or `None` to serve no Mokly credits.
-    pub(crate) key: Option<SensitiveString>,
+    /// The `MKC_ANTHROPIC_API_KEY` setting. Only a set key serves Mokly credits.
+    pub(crate) key: MoklyKey,
     /// The policy that checks and charges the Mokly credits of each turn.
     pub(crate) entitlements: Arc<dyn Entitlements>,
 }
@@ -67,6 +68,7 @@ pub(crate) struct MoklyCredits {
 ///
 /// `key_parts` is the key list of `MKC_SECRET_KEYS`, in its order. Without
 /// `github`, the API's GitHub settings, the gateway holds no GitHub login.
+/// The Mokly key setting logs one line here, as `served_key` says.
 pub(crate) fn compose(
     key_parts: &[(String, [u8; 32])],
     key_ring: Arc<KeyRing>,
@@ -81,6 +83,7 @@ pub(crate) fn compose(
         .transpose()
         .context("read the GitHub token URL")?;
     let MoklyCredits { key, entitlements } = credits;
+    let key = served_key(key);
     let mokly_credits = key.is_some();
     let logins = PostgresLoginStore::new(store.clone(), key_ring, runtime.clone(), github)
         .with_mokly_key(key);

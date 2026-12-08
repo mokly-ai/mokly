@@ -11,6 +11,7 @@ use chrono::{DateTime, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock, SystemRuntime};
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_config::github::{GitHubSettings, WEB_ORIGIN};
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_store_interface::github_token::GitHubTokenWrite;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use runner_protocol::credentials::TurnCredential;
@@ -59,7 +60,7 @@ pub(super) fn github_replica(fixture: &Fixture, web_origin: &str) -> ModelGatewa
         API_ORIGIN,
         Some(&github_settings(web_origin)),
         MoklyCredits {
-            key: None,
+            key: MoklyKey::Off,
             entitlements: Arc::new(DatabaseEntitlements::default()),
         },
     )

@@ -128,7 +128,7 @@ resource "google_monitoring_alert_policy" "mokly_key_refused" {
   }
   documentation {
     mime_type = "text/markdown"
-    content   = "Anthropic refused Mokly's own API key, the Mokly key. Each turn on Mokly credits fails until an operator puts a new key in place. Follow [the Mokly keys runbook](https://github.com/mokly-ai/mokly/blob/main/docs/ops/mokly-keys.md)."
+    content   = "Anthropic refused Mokly's own API key, the Mokly key, or the API found an invalid key value at start. The log entry's refusal field names the cause. Each turn on Mokly credits fails until an operator puts a new key in place. Follow [the Mokly keys runbook](https://github.com/mokly-ai/mokly/blob/main/docs/ops/mokly-keys.md)."
     links {
       display_name = "Mokly key replacement"
       url          = "https://github.com/mokly-ai/mokly/blob/main/docs/ops/mokly-keys.md"

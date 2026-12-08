@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
@@ -53,7 +54,7 @@ pub(super) fn settings(
         billing: None,
         builds: None,
         secret_keys,
-        mokly_claude_key: None,
+        mokly_claude_key: MoklyKey::Off,
         http_loopback,
         title_key,
         publications: PublicationSettings {

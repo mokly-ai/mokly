@@ -93,8 +93,11 @@ own address. No pane shows it, and no stored login can take its ID. A refusal
 report of the key marks nothing and leaves the login order as it is. The
 store logs the error `mokly key refused` with only the class of the refusal,
 and an alert policy matches that fixed text, as
-[Mokly keys](../../docs/ops/mokly-keys.md) says. Without the setting, the
-gateway holds no Mokly key and serves no Mokly credits.
+[Mokly keys](../../docs/ops/mokly-keys.md) says. With an absent or empty
+setting, the gateway holds no Mokly key, serves no Mokly credits, and the API
+logs one info line at start. An invalid value never stops the API. The API
+starts with no Mokly key and logs the alert line `mokly key refused` with the
+class `invalid` at start, so the same alert notifies the operators.
 
 The gateway's usage sink, `MoklyUsageSink`, meters only the `mokly-claude`
 login, so the gateway reads a cut answer to its end only for a turn on Mokly
@@ -551,7 +554,7 @@ setting or test detection that selects the fake runner. The
 - [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the upgraded sockets, waits for the build worker to hand off its work, and then stops the gateway.
 - [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway`, `MoklyCredits` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its usage sink, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key; `assemble` composes it with a given login store.
 - [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read, serves the Mokly key that `with_mokly_key` gives it, and marks the login of each refusal report; [model_logins.rs](./src/model_gateway/model_logins.rs) reads the model logins.
-- [model_gateway/mokly_keys.rs](./src/model_gateway/mokly_keys.rs) — `MOKLY_CLAUDE_LOGIN_ID`, the hidden login of the Mokly key, and the `mokly key refused` line of each refusal of the key.
+- [model_gateway/mokly_keys.rs](./src/model_gateway/mokly_keys.rs) — `MOKLY_CLAUDE_LOGIN_ID`, the hidden login of the Mokly key, `served_key`, which turns the `MKC_ANTHROPIC_API_KEY` setting into the served key and its start log line, and the `mokly key refused` line of each refusal of the key and of an invalid setting.
 - [model_gateway/usage_sink.rs](./src/model_gateway/usage_sink.rs) — `MoklyUsageSink`, the gateway's `UsageSink`, which meters only the Mokly key and charges each answer to the turn's payer.
 - [model_gateway/github_logins.rs](./src/model_gateway/github_logins.rs) — `GitHubApp` and the GitHub login reads, the renewal list and the refusal mark over the kept grants.
 - [model_gateway/token_lease.rs](./src/model_gateway/token_lease.rs) and [token_lock.rs](./src/model_gateway/token_lock.rs) — the rotation lease of a grant, which a dropped wait or a dropped right gives back, and `GitHubTokenLock`, its compare-and-write save.

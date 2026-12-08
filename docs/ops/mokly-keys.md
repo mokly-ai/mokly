@@ -22,8 +22,14 @@ so they serve no Mokly credits.
 The chart mounts the key into the API only while the Helm value
 `moklyCredits.enabled` is true. The default and both stable overlays set it to
 `false` until an operator provisions the key. The API entrypoint exports the
-mounted file as `MKC_ANTHROPIC_API_KEY`. The API reads the key at startup. A
-value that is not 1 to 4096 visible ASCII characters stops the API at startup.
+mounted file as `MKC_ANTHROPIC_API_KEY`, without its trailing line ends. The
+API reads the key at startup. An absent or empty value configures no key, and
+the API logs one info line. A Secret Manager version that holds only line ends
+gives an empty value. Any other value that is not 1 to 4096 visible ASCII
+characters does not stop the API. The API then starts with no Mokly key,
+serves no Mokly credits, and logs the alert line `mokly key refused` with the
+class `invalid`, so the alert of
+[When The Alert Fires](#when-the-alert-fires) fires.
 
 Mokly credits also need the model gateway. The API serves the gateway only
 while `agentLogins.enabled` is true, as
@@ -53,8 +59,10 @@ from the table.
 6. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
    to start the API pods with the mounted key.
 
-When the API pods do not start, read the log of a failed pod. An invalid key
-value stops the API at startup.
+An invalid key value does not stop the API pods. They start with no Mokly key,
+and the alert fires, as [When The Alert Fires](#when-the-alert-fires) says.
+When the start log of a pod has the info line of no key, check that the
+version holds the key and not only line ends.
 
 ## Put A New Key In Place
 
@@ -78,6 +86,11 @@ you replace an old key.
    kubectl -n "mkc-$ENVIRONMENT" rollout status deployment/api --timeout=10m
    ```
 
+   Then read the start log of the new pods. When a pod logs
+   `mokly key refused` with the class `invalid`, the new version is not a
+   valid key: add a correct version and restart again. Do not go on to the
+   next step until the new pods start with no such entry.
+
 4. Disable the old Secret Manager version. Find its number with the list
    command:
 
@@ -100,13 +113,18 @@ that has not restarted still sends the old key.
 The alert `mkc-{environment}: Mokly key refused` fires when Anthropic answers
 HTTP 401 to a model request with the environment's Mokly key. While Anthropic
 refuses the key, each turn on Mokly credits in that environment fails. Mokly
-marks nothing, and the login order does not change.
+marks nothing, and the login order does not change. The alert also fires when
+an API pod starts with an invalid stored value. That pod has no Mokly key and
+serves no Mokly credits.
 
 1. Read the matching log entries. The API logs the error `mokly key refused`
-   in the `api` container for each refusal.
-2. In the Anthropic Console, open the organization that pays for Mokly
-   credits. Find the environment's key, and check whether it still exists and
-   is active.
+   in the `api` container for each refusal. The entry's `refusal` field gives
+   the cause: `unauthorized` is a refusal from Anthropic, and `invalid` is the
+   API's own check of the stored value at start.
+2. For `unauthorized`, open the organization that pays for Mokly credits in
+   the Anthropic Console. Find the environment's key, and check whether it
+   still exists and is active. For `invalid`, the stored version does not hold
+   1 to 4096 visible ASCII characters.
 3. Put a new key in place, as [Put A New Key In Place](#put-a-new-key-in-place)
    says.
 4. Check that no new `mokly key refused` entry comes after the restart.

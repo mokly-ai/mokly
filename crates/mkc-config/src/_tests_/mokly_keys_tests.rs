@@ -7,10 +7,12 @@ use std::sync::Arc;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::mokly_keys::MoklyKey;
-use crate::settings::{ConfigProvider, EnvironmentConfig, EnvironmentMock, Error, Result};
+use crate::settings::{ConfigProvider, EnvironmentConfig, EnvironmentMock};
 
 /// Load the API settings of a preview deployment with `key` as the setting.
-fn load(key: Option<String>) -> Result<Option<String>> {
+///
+/// The load must succeed: no value of the key stops the API.
+fn load(key: Option<String>) -> MoklyKey {
     let environment = Unimock::new(EnvironmentMock::get.each_call(matching!(_)).answers_arc(
         Arc::new(move |_, name| match name {
             "MKC_ANTHROPIC_API_KEY" => key.clone(),
@@ -26,33 +28,39 @@ fn load(key: Option<String>) -> Result<Option<String>> {
             _ => None,
         }),
     ));
-    let settings = EnvironmentConfig {
+    EnvironmentConfig {
         environment: Arc::new(environment),
     }
-    .load()?;
-    Ok(settings.mokly_claude_key.map(MoklyKey::into_secret))
+    .load()
+    .unwrap()
+    .mokly_claude_key
 }
 
 #[test]
 fn absence_and_empty_input_configure_no_key() {
     for value in [None, Some(String::new())] {
-        assert_eq!(load(value.clone()).unwrap(), None, "{value:?}");
+        assert!(matches!(load(value.clone()), MoklyKey::Off), "{value:?}");
     }
 }
 
 #[test]
-fn a_key_of_1_to_4096_visible_ascii_characters_is_kept_whole() {
+fn a_key_of_1_to_4096_visible_ascii_characters_is_kept_whole_and_never_shown() {
     for value in [
         "!".to_owned(),
         "sk-ant-api03-Az09_~".to_owned(),
         "k".repeat(4096),
     ] {
-        assert_eq!(load(Some(value.clone())).unwrap(), Some(value));
+        let setting = load(Some(value.clone()));
+        assert_eq!(format!("{setting:?}"), "Set(MoklySecret([redacted]))");
+        let MoklyKey::Set(secret) = setting else {
+            panic!("{value:?} is a key");
+        };
+        assert_eq!(secret.into_secret(), value);
     }
 }
 
 #[test]
-fn an_invalid_key_fails_with_only_the_setting_name() {
+fn any_other_key_is_invalid_and_never_stops_the_api() {
     for value in [
         "sk-ant key".to_owned(),
         "sk-ant-key\n".to_owned(),
@@ -61,13 +69,9 @@ fn an_invalid_key_fails_with_only_the_setting_name() {
         "\u{fffd}".to_owned(),
         "k".repeat(4097),
     ] {
-        let Err(error) = load(Some(value.clone())) else {
-            panic!("invalid key accepted: {value:?}");
-        };
         assert!(
-            matches!(error, Error::Invalid("MKC_ANTHROPIC_API_KEY")),
+            matches!(load(Some(value.clone())), MoklyKey::Invalid),
             "{value:?}"
         );
-        assert!(!format!("{error:?} {error}").contains(&value), "{value:?}");
     }
 }

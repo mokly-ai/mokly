@@ -11,6 +11,7 @@ use axum::response::Response;
 use chrono::Utc;
 use mkc_auth::runtime::SystemRuntime;
 use mkc_billing::entitlements::DatabaseEntitlements;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner, TurnLogin};
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
@@ -66,7 +67,7 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
     let parts = order.map(|index| materials[index].clone());
     let runtime = Arc::new(SystemRuntime);
     let credits = MoklyCredits {
-        key: None,
+        key: MoklyKey::Off,
         entitlements: Arc::new(DatabaseEntitlements::default()),
     };
     compose(

@@ -3078,7 +3078,21 @@ My calls of 2026-12-08, from the last TODO of this milestone, under decision
 - An invalid `MKC_ANTHROPIC_API_KEY` stops the API at startup, as an invalid
   `MKC_SECRET_KEYS` does. A key follows the rule of a stored key: 1 to 4096
   visible ASCII characters. Reason: a rollout with a bad key then fails at
-  once, and the earlier pods keep serving.
+  once, and the earlier pods keep serving. Replaced on 2026-12-08 by the
+  call below, after the merge of Milestone 35.
+- An invalid `MKC_ANTHROPIC_API_KEY` no longer stops the API. The API starts
+  with no Mokly key, so it serves no Mokly credits, and it logs the alert
+  line of a refused Mokly key, `mokly key refused`, with the class
+  `invalid`, so that the alert of decision 1100 A notifies the operators.
+  An absent or empty value configures no key and logs one info line.
+  Reason: an optional feature key must not stop the API, as Milestone 35
+  decided for the title key, and the always-on rules prefer a warning over
+  a failure when the input is recoverable. A pod that restarts with a bad
+  key would otherwise stop every API route, not only Mokly credits.
+- Review 1600 of this TODO: parallel requests can pass the credits check
+  before the first charge lands. My call under rule 185 is option D of the
+  finding, which Milestone 46 builds. The protocol pages state the bound
+  now, with a status line that links that milestone.
 - The alert of a refused Mokly key notifies at most once in 5 minutes and
   closes 30 minutes after the last refusal, as the alert of a stopped
   overage report does.
@@ -4554,6 +4568,52 @@ to.
 - [ ] Test that no sandbox receives a user token, that the Git credential
       route answers only the scoped token of a running turn, and that the
       end of a turn revokes it.
+
+## Milestone 46: Hold the cost of each request on Mokly credits
+
+Depends on: 8
+
+Review finding 1600 of the last TODO of Milestone 8, a High security
+finding. The revocation store checks a turn's Mokly credits when each request
+starts, and the usage sink charges each answer when it ends. Code in the
+sandbox holds the turn token, so it can start many requests at once, and each
+one passes the check. Mokly then absorbs every answer past the credits, with
+no bound. The finding check of 2026-12-08 also found that a project delete
+removes the turn row by cascade, so the sink charges no answer of that turn
+that is still in progress. My call of 2026-12-08 under rule 185 (option D of
+the finding): Mokly holds the largest cost of each request before the gateway
+forwards it. Mokly credits stay off until this milestone is complete, because
+no plan work reaches `main` before the plan's pull request, and both stable
+overlays keep `moklyCredits.enabled` false.
+
+- [ ] Give `runner-sidecar` a request-start hook and a request-end hook for
+      a backend, in a pull request in `Firna-AI/agent-runner`, and move the
+      pin to its merge. The start hook sees the turn token's claims, the
+      route, the body's model and `max_tokens`, and the body's size, and it
+      can refuse the request. The end hook sees the status of the answer.
+      A request that the start hook refused gives no end call.
+- [ ] Hold the largest cost of each metered request of a turn on Mokly
+      credits for its payer, in Postgres, before the gateway forwards it.
+      The largest cost is the list price of the body's model for its input
+      and for `max_tokens` of output. A hold takes at most the credits that
+      are left, so the payer keeps the last credits, and only one request at
+      a time can run past them. Refuse the request when no credits are left
+      after the payer's other holds. The end hook ends a hold of a failed
+      answer, and the usage record ends the hold of a 2xx answer. An expiry
+      ends the hold of a lost record. The Git route and `count_tokens` take
+      no hold.
+- [ ] Charge each answer to the payer that its hold names, so that a
+      project delete during the answer still charges it. The revocation
+      store then needs no credits check of its own.
+- [ ] Tests: parallel requests of one payer never pass the credits that are
+      left by more than one request, a failed answer ends its hold, and an
+      answer that ends after its project was deleted is charged.
+- [ ] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
+      that link this milestone.
+
+If no agent-runner release can come in time, the fallback is option E of the
+finding: a Mokly layer around the gateway router reads the body and holds the
+largest cost itself.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

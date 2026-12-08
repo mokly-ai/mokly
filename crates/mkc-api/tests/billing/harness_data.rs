@@ -6,6 +6,7 @@ use std::net::SocketAddr;
 use chrono::{DateTime, Utc};
 use mkc_auth::session_policy;
 use mkc_config::billing::{BillingSettings, DEFAULT_FINALIZATION_GRACE_SECONDS};
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
 use mkc_config::title_key::TitleKey;
@@ -74,7 +75,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             finalization_grace_seconds: DEFAULT_FINALIZATION_GRACE_SECONDS,
         }),
         secret_keys: Vec::new(),
-        mokly_claude_key: None,
+        mokly_claude_key: MoklyKey::Off,
         http_loopback: false,
         title_key: TitleKey::Off,
         publications: PublicationSettings {

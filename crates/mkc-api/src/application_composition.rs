@@ -19,7 +19,6 @@ use mkc_publications::build_head::DatabaseBuildHeadRecorder;
 use mkc_publications::build_scheduler::DatabaseBuildScheduler;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
-use runner_protocol::sensitive::SensitiveString;
 
 use crate::agent_logins;
 use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
@@ -152,11 +151,7 @@ impl ConfiguredApplicationFactory {
             runtime.clone(),
             settings.http_loopback,
         );
-        let mokly_key = settings
-            .mokly_claude_key
-            .take()
-            .map(MoklyKey::into_secret)
-            .map(SensitiveString::new);
+        let mokly_key = mem::replace(&mut settings.mokly_claude_key, MoklyKey::Off);
         let model_gateway = match key_ring {
             Some(key_ring) => Some(Arc::new(model_gateway::composition::compose(
                 &key_parts,
