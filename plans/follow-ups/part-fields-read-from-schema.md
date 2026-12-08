@@ -1,0 +1,36 @@
+# Two lists name the part fields beside `parts`
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix of finding 18 that the final call split off.
+- **Location:** `crates/mokly-catalogue/src/config_parts.rs:18-19`, the constant `PART_FIELDS`, and `:68-81`, the function `shape` that reads it. `packages/mokly/config.schema.json:7-17`, the `dependentSchemas.parts.properties` rule. `crates/mokly-catalogue/src/config_validation.rs:19`, where `CONFIG_SCHEMA` embeds the schema with `include_str!`. `crates/mokly-catalogue/Cargo.toml:22`, the `serde_json` dependency without `preserve_order`. `crates/mokly-model/Cargo.toml:18`, which turns `preserve_order` on for the workspace build. `docs/protocol/mokly-configuration-parts.md:196-205`, the rule and its message order.
+- **Reason:** The fix changes how the shape check reads the schema, and the configuration parts change is correct without it once its tests cover all five fields.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Part field:** one of the five fields that a part of `parts` holds and the flat shape holds at the top level: `roots`, `renderer`, `postcss`, `stylesheets`, and `storybook`.
+  - **Shape check:** `config_parts::shape`. `parse` in `config_validation.rs` runs it before the schema. It rejects a part field at the top level beside `parts`.
+  - **`dependentSchemas` rule:** the schema rule that rejects the same fields when `parts` is present, so that an editor shows the error.
+  - **`preserve_order`:** the `serde_json` feature that keeps the key order of a JSON object when it parses it into a `Value`.
+- **Background:**
+  - The parts page says: "A configuration with `parts` and a top-level part field fails with `config-invalid`. The message names the first such field in this order: `roots`, `renderer`, `postcss`, `stylesheets`, `storybook`." It also says that the shipped schema rejects the same configuration.
+  - Three places list the fields: `PART_FIELDS` in Rust, the schema rule, and the parts page. The Rust list sets the order of the message. The schema lists the same five keys in the same order.
+  - Review finding 18 of round 1 found that the tests named only some of the fields. Its direct fix adds every field to the invalid list of `crates/mokly-catalogue/src/_tests_/config_tests.rs` and a table of message cases, so that a lost or reordered entry fails a test.
+  - `serde_json` keeps key order only with `preserve_order`. `mokly-catalogue` does not turn it on. It holds in the workspace build only through feature unification with `mokly-model`.
+- **Problem:** The Rust list and the schema rule are two hand-kept copies of one list. Tests now catch a difference, but each new part field still needs two edits.
+- **Impact if no action:** A new part field needs an edit in both lists, and the tests fail until both match. No wrong output ships while the tests cover all five fields.
+- **Root question:** How do the shape check and the schema rule read one list of part fields, in the order that the protocol fixes?
+- **Options:**
+  - **A.** Keep both lists and the tests of the direct fix. Cost: two edits for each new field. Effort: Small.
+  - **B.** Add a test that compares `PART_FIELDS`, the schema rule, and the fields of `PartConfig`. Cost: a test for the class, which the `testing` skill reserves for the user. Effort: Small.
+  - **C.** Read the field names and their order from `dependentSchemas.parts.properties` of the embedded schema, and delete `PART_FIELDS`. Turn on `preserve_order` for the `serde_json` dependency of `mokly-catalogue` itself, so that the order does not depend on another crate of the build. Cost: the key order of the schema then sets the order of the message, so a reorder of the schema changes the message. Effort: Medium.
+- **Left out:**
+  - Removing the Rust check and using the schema error. `parse` could map the schema error to the documented message, as it does for `/files`, but the order would then follow the iteration order of `jsonschema`, which the crate does not promise, and the protocol fixes the order.
+  - A schema rule that `cargo xtask generate-types` writes from `PART_FIELDS`. The schema is one hand-written shipped file, so xtask would have to rewrite one key of it or split it with a `$ref` that editors may not follow. C gives one list at lower cost.
+- **Wider fix:** C. One list then serves the check and the schema.
+- **Previous examples:** `schema_and_core_reject_every_invalid_structural_setting` in `crates/mokly-catalogue/src/_tests_/config_tests.rs` pairs both validators for each invalid configuration, the pattern that the direct fix extends.
+- **Related:**
+  - [part-view-borrows-config.md](./part-view-borrows-config.md): the same file, `config_parts.rs`. Neither item waits for the other.
+- **Recommendation:** C. It leaves one list, read from the file that editors already use, and it pins the key order in the crate that needs it.
+- **Action:** fix after merge, apply C, because it changes how the shape check reads the schema and the configuration parts change does not need it.

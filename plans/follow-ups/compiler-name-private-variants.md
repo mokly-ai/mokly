@@ -1,0 +1,32 @@
+# A reader can skip a new compiler name
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix of finding 44 that the final call split off.
+- **Location:** `crates/mokly-catalogue/src/config_compiler.rs:30-38`, the public enum `CompilerName`, and `ResolvedConfig::compiler` in the same file. The readers outside `mokly-catalogue`, 10 files: `crates/mokly-graph/src/{graph,styles,policy}.rs`, `crates/mokly-cli/src/{changes_base,changes_base_sources}.rs`, `crates/mokly-cli/src/_tests_/changes_base_tests.rs`, and `crates/mokly-render/src/{graph,stylesheets,bundle_inputs,declarations}.rs`. Inside the crate: `config_warnings.rs`, `config_postcss.rs`, `config_typescript.rs`, and `_tests_/config_postcss_tests.rs`.
+- **Reason:** The fix reaches four crates, and the configuration parts change is correct with the direct fix of its one non-exhaustive reader.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Compiler:** the compile path of a side: Mokly's own compiler `"mokly"`, the esbuild path, or the Vite adapter `"vite"`. The `compiler` field of the configuration selects it, and `ResolvedConfig::compiler()` returns it as a `CompilerName`.
+  - **Reader:** code that branches on the compiler of a side.
+- **Background:**
+  - On 2026-12-03 a design call of the configuration parts change replaced the `ResolvedConfig::vite()` flag with `ResolvedConfig::compiler()`, and each reader asks for the compiler. Reason: a later compiler then adds one case that each reader must handle, where a Vite switch would let a new compiler pass as Mokly's own compiler.
+  - `CompilerName` is a public enum with the variants `Mokly` and `Vite`. Any crate can match it, also with `matches!`, `if let`, or `==`, which do not force a case for each variant.
+  - Review finding 44 of round 1 found one such reader: `local_roots` in `crates/mokly-graph/src/styles.rs` used `matches!(config.compiler(), CompilerName::Vite)`, so a third compiler would count as Mokly's own compiler there with no compile error. The direct fix gives it the two-arm `match` that the other readers use.
+- **Problem:** Nothing in the type stops the next reader from using `matches!`, `if let`, or `==` on `CompilerName`. The rule of the design call then holds only by review.
+- **Impact if no action:** Nothing breaks today, because two compilers exist. When a third compiler arrives, each non-exhaustive reader compiles unchanged and treats it as one of the two.
+- **Root question:** How does every reader of the compiler stay forced to handle a new compiler?
+- **Options:**
+  - **A.** Keep the public enum and the review. Cost: the class stays. Effort: Small.
+  - **B.** Add an `ast-grep` rule under `rules/rust` that rejects `matches!` on `CompilerName`. Cost: a new lint, which the user approves. It does not catch `==` or `if let`. Effort: Medium.
+  - **C.** Wrap the compiler name in a type whose variants are private to `mokly-catalogue`. Keep the same serde and generated TypeScript output. Give readers one selector that names every compiler, such as `config.compiler().select(mokly_value, vite_value)`, with a closure form for a reader that returns early from a branch. A new compiler then adds an argument, so every reader outside the crate fails to compile until it handles it, and `matches!` and `if let` on the variants stop compiling there. Cost: the 10 files outside the crate change. `==` stays possible while `PartialEq` and public test constructors exist. Effort: Medium.
+- **Left out:**
+  - A `ResolvedConfig::is_vite()` helper. It brings back the flag that the design call removed, so one answer would serve every reader.
+  - A test. No third compiler exists, so a test cannot show the gap.
+  - Giving every root its owner part, so that `local_roots` no longer reads the compiler. The esbuild keys must stay the same, so the stylesheet key would then read the compiler instead.
+- **Wider fix:** C. It makes the compiler check exhaustive by type outside the crate. B only catches the exact form that failed, and it is blocked.
+- **Previous examples:** Review finding 44 of round 1 of the branch `calummoore/mokly-config-parts-jx9q`, the `matches!` in `local_roots`.
+- **Recommendation:** C. It is structural, needs no new lint, and makes the compiler force each reader to handle a new name.
+- **Action:** fix after merge, apply C, because it reaches four crates and the configuration parts change does not need it.

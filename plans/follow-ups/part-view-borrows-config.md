@@ -1,0 +1,36 @@
+# Part readers clone every part of the configuration
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix of finding 21 that the final call split off.
+- **Location:** `crates/mokly-catalogue/src/config_parts.rs`: `Config::effective_parts`, which returns owned parts, `ResolvedConfig::parts`, which calls it, and `ResolvedConfig::part_stylesheets`, which matches on `input.parts`. `crates/mokly-catalogue/src/storybook_links.rs`: `part_storybook`, which matches on `input.parts`. The readers of the owned list: `validate_inputs` in `crates/mokly-catalogue/src/config_inputs.rs`, `resolve` in `crates/mokly-catalogue/src/config_roots.rs`, `parse` in `crates/mokly-catalogue/src/config_validation.rs` (the loop that validates the `storybook` field of each part), and `collect_vite_replaced_settings` in `crates/mokly-catalogue/src/config_warnings.rs`.
+- **Reason:** The fix touches every reader of a part's fields in `mokly-catalogue`, and the configuration parts change does not need it to be correct.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Part:** one product of a catalogue, with its own base folder, roots, renderer, PostCSS module, stylesheet rules, and Storybook folder. A configuration with `parts` lists several. The flat shape keeps these fields at the top level and is one part.
+  - **`PartConfig`:** the Rust type of one entry of `parts`, in `crates/mokly-catalogue/src/config_parts.rs`.
+  - **`ResolvedConfig`:** the loaded configuration that later stages read. It holds the authored `Config` as `input`.
+- **Background:**
+  - The flat shape stores no `PartConfig`, so `Config::effective_parts` builds the list of parts by cloning: `parts` as it is, or one part from the top-level fields through `PartConfig::from_flat`.
+  - `ResolvedConfig::parts` returns that owned list. Each reader that needs one field of one part clones every part.
+  - Two accessors avoid the clone with their own `match` on `input.parts`: `part_stylesheets` and `part_storybook`. The module accessors `part_renderer` and `part_postcss` in `config_paths.rs` read lists that loading resolves, so they need no view.
+  - Review finding 21 of round 1 found that `validate_part` in `crates/mokly-catalogue/src/config_postcss.rs` called `config.parts()` again for each part to read the `postcss` value that its caller already held. Commit `b3ca4b3d5` passes the value to `validate_part`, the direct fix.
+- **Problem:** Each reader of a part field either clones every part or repeats the `match` between the flat shape and `parts`. The review found one reader that read the same value twice through two paths.
+- **Impact if no action:** Each new part field adds another `match` or another full clone, and two readers of one field can drift apart. The cost of the clones is small today.
+- **Root question:** How do the readers of a part's fields borrow one view of the part, for both shapes, without a clone?
+- **Options:**
+  - **A.** Keep the owned list and the separate `match` sites. Cost: the class stays. Effort: Small.
+  - **B.** Store the normalized list of parts in `ResolvedConfig` at load, and let each reader borrow from it. Cost: `ResolvedConfig` gains a field, and about 90 places in the tests build `ResolvedConfig` literals by hand. Effort: Large.
+  - **C.** Add a borrowed view on `Config`, such as `Config::part(index) -> Option<PartView<'_>>`. One `match` on `parts` borrows each field from the part or from the flat top level. Move the readers in **Location**, `part_stylesheets`, and `part_storybook` to it. `ResolvedConfig` gains no field, so the hand-built literals stay. Effort: Medium.
+- **Left out:**
+  - Converting the flat shape into `parts` at parse. It changes `input`, which `render_key_settings` and the configuration key serialize, so the keys of every flat configuration change.
+  - A `Cow` return from `parts()`. It makes the clone cheaper but keeps the separate `match` sites, so it fails the goal.
+- **Wider fix:** C. One view then holds the split between the shapes, and a new field gets one borrowed accessor.
+- **Previous examples:** Review finding 21 of round 1 of the branch `calummoore/mokly-config-parts-jx9q`, fixed in commit `b3ca4b3d5`.
+- **Related:**
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md): the same code. Its options C and D change `storybook_folder`, which reads `part_storybook`. Start this work from the answer to that item.
+  - [part-fields-read-from-schema.md](./part-fields-read-from-schema.md): the same file, `config_parts.rs`. Neither item waits for the other.
+- **Recommendation:** C. It removes the clones and the repeated `match` sites without touching the hand-built `ResolvedConfig` literals that B must change.
+- **Action:** fix after merge, apply C, because it touches every part reader of the crate and the configuration parts change does not need it.

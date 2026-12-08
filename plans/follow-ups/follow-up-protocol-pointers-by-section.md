@@ -142,6 +142,14 @@
       rule on PostCSS and Vite record keys, and the same README edits moved
       that rule 10 lines down.
     - The fix gave each pointer the opening words of its rule.
+  - On 2026-12-08 round 1 of the review of the branch
+    `calummoore/mokly-config-parts-jx9q` compared each cited line range at
+    `origin/main` and at the reviewed commit `8678c062f`. In 77 items that
+    the branch did not edit, 192 line pointers into `docs/` led to other
+    text: 157 to text at other lines of the same page, and about 35 to text
+    that the branch rewrote or moved to a new page. 25 pointers in 8 items
+    that the branch edited and 17 README pointers in 13 items drifted the
+    same way.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
