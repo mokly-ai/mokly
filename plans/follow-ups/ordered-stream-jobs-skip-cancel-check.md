@@ -14,8 +14,8 @@
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:30-31`, the view pass task at
   `crates/mokly-compare/src/pass_slot_reads.rs:92-119`, and the entry detail
-  task and its consumer at `crates/mokly-static/src/detail_files.rs:63-80`
-  and `:119-142`.
+  task and its consumer at `crates/mokly-static/src/detail_files.rs:96-117`
+  and `:161-196`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, and neither branch that found it could make
   that change: the first branch fixed only its own reads, and the second
@@ -81,19 +81,20 @@
     `crates/mokly-static/src/comparison_details.rs` skip when the command
     signal is set or an earlier path failed (`Projections::run`).
   - Since 2026-12-06, the last output step of every `mokly build` and
-    `mokly publish` stamps and encodes the entry detail files, one JSON file
-    for each catalogue entry under `mokly-viewer/entries/`. Both assembly
-    paths call `identity::finalize` (`crates/mokly-static/src/assembly.rs:254`),
-    which runs them through the ordered stream of the head generation
-    (`crates/mokly-static/src/identity.rs:37` and
-    `crates/mokly-static/src/detail_files.rs:48`). Its task, `Encodings::run`
-    at lines 63-80, skips when the command signal is set (lines 72-75), but
-    it has no stop skip. A failed write of a detail file makes
-    `Writes::consume` return `false` (lines 119-126), and the tasks that the
-    stream already admitted still hash and encode their details. Its consumer,
-    `Writes::file` at lines 130-142, returns `Error::Cancelled` for a slot
+    `mokly publish` encodes the current detail files, one JSON file for each
+    current family under `mokly-viewer/entries/`. Both assembly paths call
+    `identity::finalize` (`crates/mokly-static/src/assembly.rs:257`), which
+    runs them through the ordered stream of the head generation
+    (`crates/mokly-static/src/identity.rs:36` and
+    `crates/mokly-static/src/detail_files.rs:76`). Its task, `Encodings::run`
+    at lines 96-117, skips when the command signal is set (lines 105-108), but
+    it has no stop skip. The doc comment of `Encodings`, at lines 89-90,
+    states this cancel skip. A failed write of a detail file makes
+    `Writes::consume` return `false` (lines 161-168), and the tasks that the
+    stream already admitted still encode their families. Its consumer,
+    `Writes::file` at lines 172-196, returns `Error::Cancelled` for a slot
     whose task saw the signal, and `InternalError::IncompleteDetails` for a
-    slot that no task filled (line 139).
+    slot that no task filled (line 184).
   - Collection jobs check through `Session::input`
     (`crates/mokly-graph/src/collection_jobs.rs:91`).
   - Prefetch jobs check at `crates/mokly-graph/src/session_prefetch.rs:26-29`.
@@ -124,8 +125,8 @@
     each job checks the command signal before it starts. A skipped job stores
     no result, and the consumer's own cancellation check returns the error.
     The entry detail consumer, `Writes::file` at
-    `crates/mokly-static/src/detail_files.rs:130-142`, has no such check: a
-    skipped slot stays `Waiting`, line 139 returns
+    `crates/mokly-static/src/detail_files.rs:172-196`, has no such check: a
+    skipped slot stays `Waiting`, line 184 returns
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
@@ -164,8 +165,11 @@
     scheduler test, because it drives `Projections::run` through a mock
     schedule and fails once the task check is gone. In the entry detail
     stream, remove the cancel check of `Encodings::run`
-    (`crates/mokly-static/src/detail_files.rs:72-75`), which the scheduler
-    check makes redundant. The detail stream reaches that check:
+    (`crates/mokly-static/src/detail_files.rs:105-108`), which the scheduler
+    check makes redundant. The doc comment of `Encodings`
+    (`crates/mokly-static/src/detail_files.rs:89-90`) states that cancel skip
+    of the task, so rewrite it to say that the scheduler skips the job. The
+    detail stream reaches that check:
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
     `Session` with no view pass, its stream forwards to its workers at
     `crates/mokly-graph/src/session.rs:212`, and
@@ -173,13 +177,13 @@
     `CancellableWorkers`. In a build without Changes, the head capture
     forwards the stream at `crates/mokly-compare/src/capture_generation.rs:139`.
     A skipped index then leaves its slot `Waiting`, and `Writes::file` would
-    fail a cancelled build with `InternalError::IncompleteDetails` (line 139).
+    fail a cancelled build with `InternalError::IncompleteDetails` (line 184).
     So make `Writes::file` call `StageWriter::checkpoint` first, which returns
     `Error::Cancelled` when the command signal is set, as the head-only page
     writes do at `crates/mokly-static/src/assembly_views.rs:120`. No code then
     builds the `Cancelled` states of the detail task and of the projection
     task, so remove those variants and their match arms
-    (`crates/mokly-static/src/detail_files.rs:99-100` and `:138`, and
+    (`crates/mokly-static/src/detail_files.rs:137-138` and `:183`, and
     `crates/mokly-static/src/comparison_details.rs:45` and `:106-107`),
     because the gate runs Clippy with `-D warnings`
     (`xtask/src/check/rust_commands.rs:168`). Rewrite

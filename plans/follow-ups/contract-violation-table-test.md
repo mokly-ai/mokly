@@ -73,7 +73,9 @@
     12 defective files, and it expects each exact `ContractViolation`: three
     cases of `UsageOrder`, two of `UsageKey`, two of `UsageReference`, one
     of `UsageCycle`, one of `UsageProps`, two of `DetailFence`, and one of
-    `DetailReasonsPresence`.
+    `DetailReasonsPresence`. A later fix added a 13th case to the same test:
+    a component variant whose props break the schema of its parent, which
+    expects `PropsSchema`.
   - Six of those seven variants already had a test in another file under
     `crates/mokly-model/src/_tests_/` or `crates/mokly-model/tests/`.
     `UsageOrder` had none. So a table with one rejected document for each
