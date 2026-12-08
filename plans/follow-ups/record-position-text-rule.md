@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, review finding 207. The orchestrator asked it as user item 22 on 2026-12-02. The item letters are the letters of finding 207.
-- **Location:** `packages/viewer/src/catalogue/detail_reader.ts:128-153`, `docs/protocol/mokly-viewer.md:50-52`, `docs/protocol/mokly-component-usage-records.md:80-81`, `:128-130` and `:132-137`, `docs/protocol/mokly-shell-fences.md:3` and `:80`, `docs/architecture/package-boundary.md:65-67`, `packages/viewer/docs/concepts/README.md:27-29`, `packages/viewer/docs/api/README.md:77-78`, `packages/viewer/code.md:80-82` and `:163`, `packages/viewer/src/shell/README.md:306-308`, and `crates/mokly-model/README.md:82-83`.
+- **Location:** `packages/viewer/src/catalogue/detail_reader.ts:128-153`, `docs/protocol/mokly-viewer.md:50-52`, `docs/protocol/mokly-component-usage-records.md:80-81`, `:128-130` and `:132-137`, `docs/protocol/mokly-shell-fences.md:3` and `:84`, `docs/architecture/package-boundary.md:65-67`, `packages/viewer/docs/concepts/README.md:27-29`, `packages/viewer/docs/api/README.md:77-78`, `packages/viewer/code.md:80-82` and `:163`, `packages/viewer/src/shell/README.md:306-308`, and `crates/mokly-model/README.md:87-88`.
 - **Reason:** The recommended option rejects a position written as text that the viewer accepts today, and only the user can approve a new rejection.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Stop:** the viewer's refusal to decode a view that holds a position that names no record. The route then shows a page failure.
   - **Page failure:** the unavailable state with retry of one page, under the Fail-Closed rules of `docs/protocol/mokly-shell-fences.md`. The rest of the catalogue stays available.
   - **Catalogue failure:** the failure state that replaces the whole catalogue, with Try again.
-  - **Fail-Closed row:** the row of the Fail-Closed Rules table at `docs/protocol/mokly-shell-fences.md:80`. It lists the failures that give a page failure.
+  - **Fail-Closed row:** the last row of the Fail-Closed Rules table at `docs/protocol/mokly-shell-fences.md:84`. It lists the failures that give a page failure.
   - **Status line:** a line below the title of a page that names the behaviour of the page that is not built yet.
 - **Background:**
   - Since a review fix of 2026-12-02, commit `af84622d8`, one function turns each position into its record: `recordAt` at `packages/viewer/src/catalogue/detail_reader.ts:134-153`.
@@ -26,11 +26,11 @@
   - The test `out-of-table and array property positions fail route detail delivery` at `packages/viewer/tests/data_requests_failures.test.ts:17` checks the positions `1` and `"length"`. No test checks `"0"`.
   - The docs state the stop thirteen times in two wordings, and none says what happens to a position written as text:
     - "names no record", for the viewer: `docs/protocol/mokly-viewer.md:50-52`, `packages/viewer/docs/concepts/README.md:27-29` and `packages/viewer/docs/api/README.md:77-78`.
-    - "a position outside its table", for the viewer: `docs/protocol/mokly-shell-fences.md:3` and `:80`, `docs/protocol/mokly-component-usage-records.md:132-137`, `docs/architecture/package-boundary.md:65-67`, `packages/viewer/code.md:80-82` and `:163`, and `packages/viewer/src/shell/README.md:306-308`.
-    - "a position outside its table", for the format and the Rust readers: `docs/protocol/mokly-component-usage-records.md:80-81` and `:128-130`, and `crates/mokly-model/README.md:82-83`.
+    - "a position outside its table", for the viewer: `docs/protocol/mokly-shell-fences.md:3` and `:84`, `docs/protocol/mokly-component-usage-records.md:132-137`, `docs/architecture/package-boundary.md:65-67`, `packages/viewer/code.md:80-82` and `:163`, and `packages/viewer/src/shell/README.md:306-308`.
+    - "a position outside its table", for the format and the Rust readers: `docs/protocol/mokly-component-usage-records.md:80-81` and `:128-130`, and `crates/mokly-model/README.md:87-88`.
   - The status line at `docs/protocol/mokly-shell-fences.md:3` names only the stop that Milestone 8 adds. That stop covers a record that names a position outside its table, and a cycle of positions. The stop on a view position outside its table exists since `af84622d8`.
   - `docs/protocol/mokly-catalogue-serialization.md:163-165` already names the record positions only through a link to the usage records page.
-  - `docs/protocol/mokly-viewer.md` has 250 lines, the cap of the length gate for a protocol page.
+  - `docs/protocol/mokly-viewer.md` has 244 lines on 2026-12-08, and the cap of the length gate for a protocol page is 250.
   - Milestone 8 of `plans/smaller-catalogue-json.md` plans a rewrite of the record decoder. Records then name other records by position, and the viewer resolves those positions through `recordAt` too.
   - A task of that milestone decides whether `decodeEntryDetail` still shares the record objects of the table between views after the rewrite. It states the result in `packages/viewer/docs/api/README.md`. No test checks the no-copy claim of that page today.
   - The no-copy sentence of the API README, at lines 76-77, comes directly before the throw sentence at lines 77-78 that D rewords. `packages/viewer/code.md:162-163` holds both statements in one sentence. When D and that task both change these lines, the change that lands second keeps the words of the first.
@@ -47,7 +47,7 @@
     - Use the term "a position that names no record" in the receiver sentence at lines 128-130 of that page. Use it also in the viewer exception at lines 132-137.
     - Use the same term in the Fail-Closed row.
     - In the status line at `docs/protocol/mokly-shell-fences.md:3`, keep only the work of Milestone 8: the positions in records, and cycles. Use the same term there.
-    - Replace the stop on the viewer page and in the concepts README with a link. Give the same term to the API README, `packages/viewer/code.md`, `packages/viewer/src/shell/README.md`, `docs/architecture/package-boundary.md` and the Rust reader sentence of `crates/mokly-model/README.md:82-83`.
+    - Replace the stop on the viewer page and in the concepts README with a link. Give the same term to the API README, `packages/viewer/code.md`, `packages/viewer/src/shell/README.md`, `docs/architecture/package-boundary.md` and the Rust reader sentence of `crates/mokly-model/README.md:87-88`.
   - **E.** Fail only the page, not the whole catalogue, when the positions of a view are not an array. E stands alone, and it can also join any other option. `lookup` then throws `DetailPositionError` when the position list or its table is not an array. A record or a `usage` that is not an object still fails the catalogue. This adds a structural check to a viewer that, by decision, checks no content. Effort: Small.
   - **F.** Write the rule in one home and keep the code. Say that the viewer may also accept a position written as text, with no promise. Effort: Small.
 - **Left out:**
@@ -58,9 +58,8 @@
 - **Previous examples:** `af84622d8` fixed the first form of this gap on 2026-12-02. Before it, the decoder read `table[position]`, so a position such as `"length"` gave a property of the record list as a record.
 - **Related:**
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same code and the same sentence. The package exports `decodeEntryDetail`, which throws `DetailPositionError`, but not the error class. Under C, D or E, more values throw it. Option A there names the error in the throw sentence at `packages/viewer/docs/api/README.md:77-78`, and D here gives that sentence the new term. When both apply, make both edits in one pass. The options do not conflict.
-  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same row and the same page. Both items edit the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:80` and the restated rules of `docs/protocol/mokly-viewer.md`, which is at its cap. Make both edits in one pass.
   - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md): the same file and the same kind of edit. Its option A replaces the deployment-file triggers at `packages/viewer/docs/concepts/README.md:29-35` with a link. D here replaces the position rule at lines 27-29 of the same file. Line 29 holds the end of one rule and the start of the other. Both items also replace a restated rule on `docs/protocol/mokly-viewer.md`, which is at its 250-line cap, with a link. Make both edits in one pass when both apply. The options do not conflict.
-  - [model-readme-reasons-sentence.md](./model-readme-reasons-sentence.md): the same paragraph. That item edits `crates/mokly-model/README.md:84-89`, and D here edits lines 82-83 of the same paragraph, which starts "Detail validation checks". Make both edits in one pass when both apply. The options do not conflict.
+  - [model-readme-reasons-sentence.md](./model-readme-reasons-sentence.md): the same paragraph. That item edits `crates/mokly-model/README.md:89-94`, and D here edits lines 82-83 of the same paragraph, which starts "Detail validation checks". Make both edits in one pass when both apply. The options do not conflict.
   - [shell-readme-length.md](./shell-readme-length.md): the same file. Its split of `packages/viewer/src/shell/README.md` moves lines 306-308, which D here rewords. The change that lands second moves or rewords that sentence.
 - **Recommendation:** D. It gives one whole-number rule in one home, which the format, the Rust readers and the viewer share. The text tolerance is not on `main` and is in no release, so no host loses a file.
 - **Action:** ask the user, because D rejects a position written as text that the viewer accepts today, and a new rejection needs the user's approval.

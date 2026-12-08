@@ -23,7 +23,7 @@
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
     `examples/basic/specs/design/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:102-110`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:24-27` and `:102-110`, the
     Phone sheet column and its family rule.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
@@ -77,7 +77,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:102-103`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:104-105`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -153,7 +153,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:22-25` and `:102-110`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:24-27` and `:102-110`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in

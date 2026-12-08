@@ -181,6 +181,10 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class for code pointers. It asks the user how a change finds the
+    code pointers that it moves. Its option C would also list a moved line
+    pointer into a protocol page. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

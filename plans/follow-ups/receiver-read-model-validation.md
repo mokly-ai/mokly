@@ -329,8 +329,17 @@
   - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
     the same code. The detail readers that steps 3 and 4 run copy each shared
     record into every view that names it, so one crafted upload can exhaust
-    the memory of the receiver. Its answer can change the reader result that
-    these steps check.
+    the memory of the receiver. On 2026-12-05 the user chose its option C.
+    Milestone 8 of `plans/smaller-catalogue-json.md` then makes the readers
+    return one value for each file, which keeps the record table and the
+    head once and checks each record once. Steps 3 and 4 read that value.
+  - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
+    a check that protects this work. Its option E publishes the real
+    `mokly publish --base HEAD` output, whose comparison generation holds no
+    file, through the whole Cloud path in each gate run. So the gate fails
+    when the Complete check of steps 2 to 5 rejects an empty generation.
+    Step 8 here can smoke-test the same case. Neither item waits for the
+    other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): work
     that waits for its answer. It asks whether a receiver rejects an upload
     that lacks a family file or a historical file. Under its option B, steps

@@ -13,7 +13,7 @@
   - **Route files:** the detail files that one route needs. A current entry needs the family file of its parent. A use case also needs the family file of each step screen.
   - **Family file:** one detail file that holds a parent entry and all its variants, at `mokly-viewer/entries/{parent path}.json`.
   - **Restart:** the step of a Serve refresh that starts its fetches again when the route changed while they ran.
-  - **Fence:** the check of a fetched detail file against the index, `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:46-80`. A family file must match the `revision`, then the `detailId`, then the catalogue identity.
+  - **Fence:** the check of a fetched detail file against the index, `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:50-84`. A family file must match the `revision`, then the `detailId`, then the catalogue identity.
 - **Background:**
   - `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189` runs each Serve refresh. It fetches the index at line 132. Then it reads the route and fetches all its route files at lines 137-143.
   - After the fetches, it reads the route again at line 146. When the new route needs other files, it restarts from line 132, up to four times, at lines 147-158. A restart fetches the index and every route file again.
@@ -44,7 +44,7 @@
   - Change nothing more. It fails the goal, because a restart still repeats the index and the shared files.
   - Adopt the files of the first route, and let navigation fetch the rest. It breaks the one-commit rule. Today `withIndex` drops the held files of the new route at the older revision, so that route shows the loading state.
   - Keep only the first index, and fetch the route files again. It fails the goal, because the shared files still repeat. C includes the kept index.
-  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:59`, and the `Cache-Control: no-store` rule of Serve at line 66.
+  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:63`, and the `Cache-Control: no-store` rule of Serve at line 66.
   - Hold navigation until the refresh commits. It breaks the rule that in-shell navigation commits the route at once, at `docs/protocol/mokly-shell-fences.md:17-19`.
   - Skip the request of a family whose `detailId` did not change. Alone it fails the goal, because a family that the publication changed still repeats. [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md) holds that choice.
   - Tell the refresh of each navigation at once. It changes only when a new fetch starts, not whether a file repeats.

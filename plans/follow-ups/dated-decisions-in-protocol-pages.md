@@ -6,7 +6,7 @@
 - **Location:**
   - Twenty-nine decisions in force on 14 protocol pages give a date, as on the branch head:
     - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
-    - `docs/protocol/mokly-viewer.md:127`
+    - `docs/protocol/mokly-viewer.md:122`
     - `docs/protocol/mokly-build-pass.md:23`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
     - `docs/protocol/cloud/catalogue-hosting.md:137` and `:140`, `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
     - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`

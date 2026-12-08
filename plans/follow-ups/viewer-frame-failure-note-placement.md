@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the review of branch `calummoore/preview-loading-issue-lcbo` (outside the scope).
-- **Location:** `docs/protocol/mokly-viewer.md:103` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
+- **Location:** `docs/protocol/mokly-viewer.md:96` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
 - **Category:** Docs or spec.
 
 - **Background:** When a preview frame fails to load, the viewer shows a status line with Try again.

@@ -357,9 +357,10 @@
     that item, only option B would remove this salt case.
   - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
     the same code, the id of the Serve comparison root, which that item calls
-    the generation name. That item decides the words of the sentence of
-    Generation And Serving that says the generation name hashes the files.
-    This item leaves those words open. Serve names the root before it
+    the generation name. #667 removed the sentence of Generation And Serving
+    that said the generation name hashes the files, and that item decides
+    whether the page states how Serve names its advertised generation. This
+    item leaves those words open. Serve names the root before it
     captures the files, also under option C here, so neither item waits for
     the other.
 - **Recommendation:** B. No option is clearly best until a count shows work

@@ -2,9 +2,9 @@
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-03, from the CI of pull request #680, a CI infrastructure hang of that day.
+- **Added:** 2026-12-03, from the CI of pull request #680, a CI infrastructure hang of that day. Widened on 2026-12-08 with the hang in the CI of pull request #703 on 2026-12-03.
 - **Location:** `.github/workflows/ci.yml:761-771`, the `Install Chromium` step of the `check` job, which has `timeout-minutes: 120` at `:541`. `.github/workflows/ci.yml:306-327`, the `Start Chromium install` and `Wait for Chromium install` steps of the browser job, which the static-delivery job reuses at `:509-514`. `.github/workflows/ci.yml:1014`, the `Install Chromium` step of Site Lighthouse. The other Chromium package installs: `release-check.yml:112`, `release-prepare.yml:96`, `blacksmith-testbox.yml:77`, and `desktop-release.yml:91` under `.github/workflows/`.
-- **Reason:** The branch that met the hang does not change CI, and attempt 2 of its run passed.
+- **Reason:** The branches that met the hang do not change CI, and a rerun of each run passed.
 
 - **Source:** Implementation.
 - **Category:** Process.
@@ -18,12 +18,14 @@
   - The install takes about 25 seconds on a fast mirror. A slow regional mirror took up to 3.4 minutes (`docs/protocol/ci-verification-security.md:43-49`). Each job limit must allow at least three times the job's typical duration (`docs/protocol/ci-workflow.md:155-160`).
   - In attempt 1 of run 47048320862, the CI of #680 at `f4b6a43e6`, the job `App checks 2/7` restored `chromium-packages-Linux-X64-ubuntu24-playwright-1.61.1`. Then `apt-get update` got no answer from `azure.archive.ubuntu.com` and fell back to `archive.ubuntu.com`. Its last line came at 06:14:34: `Get:5 https://archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]`.
   - The step printed nothing more until the job ended as cancelled at 07:00:34, 46 minutes after the step began. Attempt 2 of the run passed.
+  - The hang came again in attempt 1 of run 47230688673, the "CI" run of pull request #703 at `658b43076`, on 2026-12-03. The job `Browser (Node 22.15.0, shard 7/9)` restored the same cache entry, and its `Wait for Chromium install` step began at 23:50:31 UTC. The streamed install log showed the same fallback from `azure.archive.ubuntu.com` to `archive.ubuntu.com`. Its last lines were `Ign:9 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages` and `Get:5 https://archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]`.
+  - That step printed nothing more until the browser job reached its 60-minute limit, `timeout-minutes: 60` at `.github/workflows/ci.yml:242`, and the step was cancelled at 00:48:52 UTC on 2026-12-04, before any test ran. Required CI then failed. Attempt 2 of the run, a rerun of the failed jobs, passed.
   - On 2026-11-26, #558 (commit `a006e6a99`) applied the decision on an earlier hang. The wait step now streams the install log, so a stalled install shows its last output, and no time limit is added. That hang came in CI run 45749948941, where the job `Browser (Node 22.15.0, shard 14/14)` stayed silent in the install wait until its 60-minute limit.
   - apt keeps its default timeouts and retry count, and they did not end this 46-minute stall. The step already writes one apt setting, `APT::Get::Upgrade "false"`, to `/etc/apt/apt.conf.d/90-mokly-no-upgrade`.
   - The Desktop checks row runs `sudo apt-get install -y xvfb` after the Chromium step, with no `apt-get update` of its own (`ci.yml:772-774`). It uses the package index that the Chromium install fetched.
   - `tests/release_check_workflow.test.ts:97-99` and `tests/release.test.ts:104-106` pin `npx playwright install --with-deps chromium` in the release workflows.
 - **Problem:** A package mirror that stops sending, and does not close the connection, holds `apt-get update`. The job then stays in the step until its time limit or a cancel.
-- **Impact if no action:** A browser row can hold a runner up to its job limit, 60 or 120 minutes, and turn Required CI red with no cause in the branch.
+- **Impact if no action:** A browser row can hold a runner up to its job limit, 60 or 120 minutes, and turn Required CI red with no cause in the branch. It happened twice on 2026-12-03, in the CI of #680 and of #703.
 - **Root question:** How does a browser row get Chromium's system packages without hanging on a mirror that stops answering?
 - **Options:**
   - **A.** Give each Chromium install step and the wait step a `timeout-minutes` of their own, at least three times the 3.4 minutes of a slow mirror, so 11 minutes. A hang then fails fast, and a rerun can start. It reverses the decision of 2026-11-26 to add no time limit, so it needs the user's approval. Effort: Small.

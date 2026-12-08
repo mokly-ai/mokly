@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem inside the scope of its review that the check of review finding 206 found after the last fix round.
-- **Location:** `docs/protocol/mokly-shell-fences.md:17-26`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:69-74` and `:84-85`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:53-60`.
+- **Location:** `docs/protocol/mokly-shell-fences.md:17-26`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:69-74` and `:77-78`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:53-60`.
 - **Reason:** The six pages agree today, and the move to one home edits three protocol pages and two package guides, which is more than the last fix round of that review took on.
 
 - **Source:** Review.
@@ -15,14 +15,14 @@
   - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, at lines 17-26, states the triggers. The shell does not request the file on the first load. A static catalogue requests it with each detail request of an in-shell navigation, and before it opens a comparison or a removed entry.
   - The same lines also state a third trigger. The shell requests the file on the first in-shell navigation to a screen whose family file arrived with another entry, and the stage waits for the check. An embedded viewer requests the file only when it fetched the index from a URL. A missing or unreadable file changes nothing.
   - Five other pages restate the same triggers in their own words:
-    - `docs/protocol/mokly-viewer.md:69-74`, and lines 84-85 for a missing file and for Serve.
+    - `docs/protocol/mokly-viewer.md:69-74`, and lines 77-78 for a missing file and for Serve.
     - `docs/protocol/mokly-export-delivery.md:131-136`, and line 154 for a removed entry.
     - `docs/protocol/mokly-export-browser.md:28-33`.
     - `packages/viewer/docs/concepts/README.md:29-35`.
     - `packages/viewer/docs/deployment/README.md:53-60`.
   - On 2026-12-02, a review fix added the third trigger. It had to add the same trigger to all six pages.
   - The `documentation` skill says that each fact lives in one place, and that other docs link to it.
-  - `docs/protocol/mokly-viewer.md` has 250 lines, the cap for a protocol page, and `xtask/protocol-document-caps.json` holds no exception for it.
+  - `docs/protocol/mokly-viewer.md` has 244 lines on 2026-12-08, and the cap for a protocol page is 250. `xtask/protocol-document-caps.json` holds no exception for it.
 - **Problem:** Six pages state the deployment-file triggers, so each change of a trigger must edit all six. A copy that a change misses gives a host a wrong rule.
 - **Impact if no action:** The next change of a trigger can leave one page with the old triggers. A host that reads that page then expects the wrong requests.
 - **Root question:** How does a change of the deployment-file triggers reach every reader with one edit?
@@ -35,12 +35,11 @@
   - A test that compares the pages. No test asserts the words of a protocol page.
 - **Wider fix:** None. The one-home rule of the `documentation` skill is in force, and the outcome rules propose no other wider fix for docs drift. A applies it.
 - **Previous examples:**
-  - `docs/protocol/mokly-viewer.md:75-84` restates the fence rules of the same section, and it lacks two checks of the code. [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md) holds that problem.
+  - `docs/protocol/mokly-viewer.md` restated the fence rules of the same section, and the copy lacked the `path` and `kind` checks of the code. On 2026-12-05 the user chose to state those checks once, on `docs/protocol/mokly-shell-fences.md`, and to replace the copy with a link to its section Fetch And Fences.
   - [strict-warning-summaries.md](./strict-warning-summaries.md) records summaries of the Strict Mode rule on other pages that drifted from that rule.
 - **Related:**
-  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same class. Other pages restate rules of `docs/protocol/mokly-shell-fences.md`. Its recommended option removes the copy of the fence rules at `docs/protocol/mokly-viewer.md:75-84`. This item removes the trigger copies just above and below it, at lines 69-74 and 84-85. Make both edits in one pass when both apply. Neither waits for the other.
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same rule. Its recommended option changes the deployment-file triggers. If this item lands first, that change edits one page, not six. Neither waits for the other.
   - [record-position-text-rule.md](./record-position-text-rule.md): the same file and the same kind of edit. Its option D replaces the position rule at `packages/viewer/docs/concepts/README.md:27-29` with a link, and A here replaces the triggers at lines 29-35 of the same file. Line 29 holds the end of one rule and the start of the other. Both items also replace a restated rule on `docs/protocol/mokly-viewer.md`, which is at its 250-line cap, with a link. Make both edits in one pass when both apply. Neither waits for the other.
-  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same page and its cap. Its recommended option names `DetailPositionError` in the export list at `docs/protocol/mokly-viewer.md:15-17`, which has 250 lines. A here frees lines on that page. Neither waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same page and its cap. Its recommended option names `DetailPositionError` in the export list at `docs/protocol/mokly-viewer.md:15-17`, which has 244 of its 250 lines. A here frees lines on that page. Neither waits for the other.
 - **Recommendation:** A. One home with links makes each change of a trigger one edit, at Small effort, with no change of behaviour.
 - **Action:** fix after merge, apply A, because the copies agree today, and the move to one home edits five pages, which is more than the last fix round of that review took on.

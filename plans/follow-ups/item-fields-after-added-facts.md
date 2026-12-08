@@ -7,7 +7,10 @@
   11, 12, 14, 15, 16, 17, and 18. Widened on 2026-12-01 from the branch
   `calummoore/mokly-storybook-integration`, Milestone 38 review round 2 of
   `plans/storybook-support.md`: the wider fix D of finding 556, here option
-  C, for the status lines that link an item.
+  C, for the status lines that link an item. Widened on 2026-12-08 from
+  round 2 of the review of the branch
+  `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request
+  #703: the wider fix E of finding 210.
 - **Location:** `skills/plans/references/follow-up-items.md`, the sections
   "Writing an item" and "Keeping an item current", and
   `skills/documentation/SKILL.md`, the section "Status lines", in the
@@ -109,6 +112,23 @@
     Serve requests, and the Kind, the Reason, and the Action of a question
     that the user had answered. It told the reader to check its options again
     in place of a fix. The same review rewrote every field of the item.
+  - A later case of the status lines, from round 2 of the review of the
+    branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a` on
+    2026-12-04. Its first fix round narrowed option C of
+    `plans/follow-ups/unread-comparison-snapshots.md`: C keeps both viewer
+    faces in a generation that holds a file, and it keeps the snapshots of
+    moved and case-renamed entries and of the scan fallback. No reader opens
+    some of these files. The status lines of three protocol pages that link
+    the item kept the old claim that its work leaves only the files that a
+    reader can open: `docs/protocol/mokly-comparison-serving.md`,
+    `docs/protocol/mokly-changes-serving.md` and
+    `docs/protocol/mokly-export-delivery.md`. So each line promised what the
+    chosen option of its linked item does not deliver. Two sentences of
+    `plans/follow-ups/snapshot-resource-copies.md` made the same claim. The
+    second fix round rewrote the three lines as "In a build with a comparable
+    or removed entry, writing fewer before files that no reader opens waits
+    for" the item, which stays true when the cases of the item change, as
+    option E here asks.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -158,7 +178,9 @@
   records missing **Related** lines. On 2026-12-01, the status lines of the
   commit `7d883475f` drifted from their items, as the **Background** says.
   The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
-  added decision contradicted on 2026-12-02, as the **Background** says.
+  added decision contradicted on 2026-12-02, as the **Background** says. On
+  2026-12-04 three status lines kept a claim that the narrowed option of
+  their linked item no longer met, as the **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -182,6 +204,7 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same page. Its option C adds a rule to "Keeping an item current" that re-anchors the code pointers that a change moves. One pull request to the skills repository can carry both.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

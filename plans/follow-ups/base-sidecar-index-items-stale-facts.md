@@ -268,6 +268,9 @@
     the same class and fix, text errors in other follow-up items. The last
     one also edits `related-docs-viewer-compatibility.md`, which option B
     here edits. One branch can fix them all. None waits for another.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

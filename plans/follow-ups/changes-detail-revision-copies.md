@@ -518,8 +518,11 @@
     the stamp in `crates/mokly-server/src/detail_publication.rs`, and their
     cause: a per-member `EntryDetail` that repeats family data. Its shared
     wider fix is one family value in `mokly-model` that also serves the Serve
-    snapshot. If that fix lands first, the ready record of I keeps that
-    family value, not a list of member details.
+    snapshot. On 2026-12-05 the user chose its option C, a family value for
+    the Rust readers only, which Milestone 8 of
+    `plans/smaller-catalogue-json.md` builds. If a family value also reaches
+    the Serve snapshot first, the ready record of I keeps that family value,
+    not a list of member details.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same code. Its option D changes the index encode at
     `crates/mokly-server/src/changes.rs:212-215`, inside `changes::project`.

@@ -52,7 +52,7 @@
     included, in `crates/mokly-compare/src/comparison_types.rs:31-48`. Its
     fact `same_document` says that both sides hold its route with the same
     bytes. It is not the comparison record of a view that
-    `docs/protocol/mokly-removed-previews.md:91-92` names.
+    `docs/protocol/mokly-removed-previews.md:96-97` names.
 - **Background:**
   - What a build with Changes writes on the before side:
     - It writes no after snapshot. Under
@@ -159,7 +159,7 @@
     - In each build of `examples/basic` on 2026-12-02, all 220 current
       screen and component details carried `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:91-92` says that they have no
+    `docs/protocol/mokly-removed-previews.md:96-97` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison` with its fact `same_document`. So only a nested
     frame or a removed preview reads the before snapshot of a page or a
@@ -382,6 +382,11 @@
     and stores it with each deferred document, and it removes the
     `equal_bytes` parameter of `comparison_files::same_document`, which B and
     D here change. A branch that does one should check the other.
+  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
+    the same flags. That item asks the user which published facts decide
+    that a reader can select a comparison. The rule of this item counts the
+    compared rows by the same index and detail flags, so that answer
+    changes which rows it counts. Neither item waits for the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes

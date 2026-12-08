@@ -296,6 +296,9 @@
     `crates/mokly-render/src/bundle_style_roots.rs` and
     `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
     branch can fix both, and neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery, and the label Try again and the focus of the recovery of a removed entry's previous version, which still says Retry, wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
 
 ## Package And Props
 
@@ -47,7 +47,7 @@ relative to the embedding application.
 
 The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
-fences every detail under the rules below. It does not check the other
+fences every detail under the fence rules below. It does not check the other
 content of a document of a supported version, except that a detail file whose view holds a
 reference that names no record of its table fails as a fetch fails. It reads that content as the
 [read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md). Decision: a
@@ -72,16 +72,9 @@ to a screen whose family file arrived with another entry, and before a compariso
 request when it fetched the index from a URL. An object index does not request
 the file. It does not request the file on the first load. The standalone shell
 keeps the same check for static catalogues.
-The viewer accepts a current family file only when its `revision`, then its
-`detailId`, then its identity match the installed index. It accepts a
-historical file only when its identity, path record, `snapshotId`, and
-`detailId` match the index. On a revision mismatch, the embedded viewer
-requests the index once. If the revision still disagrees after that request,
-the entry is unavailable with retry. A deployment file with another
-`deploymentId`, or a current family file whose `detailId` differs from the
-index at the same revision, emits one `onError` and keeps the installed state and
-loading stage. A detail whose identity does not match leaves the entry
-unavailable with retry. A missing or unreadable deployment file
+The [fence rules](./mokly-shell-fences.md#fetch-and-fences) say which fields
+of a detail file must match the installed index, and what an embedded host
+receives when one does not. A missing or unreadable deployment file
 changes nothing. Serve viewers do not request it. A detail that arrives after
 the selection moved on, or that a newer selection does not need, is discarded.
 Sources are host-supplied transports, not permission for viewer telemetry. A fetch failure
@@ -115,15 +108,16 @@ replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
 content takes focus at once.
 
-| Try again of                     | Status                                    | Content                                                       |
-| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
-| The catalogue                    | `Loading catalogue…`                      | The main region                                               |
-| A preview frame                  | Its `<iframe>`, busy while it loads       | The same `<iframe>`                                           |
-| The comparison or a compared row | The comparison stage, busy while it loads | The same stage                                                |
-| The routed stage                 | `Loading preview…`                        | The first preview frame                                       |
-| Props                            | `Loading props…`                          | The panel heading                                             |
-| Usage                            | `Loading usage…`                          | The first section heading                                     |
-| Inspect's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
+| Try again of                            | Status                                    | Content                                                       |
+| --------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
+| The catalogue                           | `Loading catalogue…`                      | The main region                                               |
+| A preview frame                         | Its `<iframe>`, busy while it loads       | The same `<iframe>`                                           |
+| The comparison or a compared row        | The comparison stage, busy while it loads | The same stage                                                |
+| The routed stage                        | `Loading preview…`                        | The first preview frame                                       |
+| The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
+| Props                                   | `Loading props…`                          | The panel heading                                             |
+| Usage                                   | `Loading usage…`                          | The first section heading                                     |
+| Inspect's head                          | `Loading description…`                    | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a
 keyboard or screen-reader reader always finds the recovery. Focus that stays

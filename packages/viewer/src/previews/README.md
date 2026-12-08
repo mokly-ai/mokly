@@ -1,5 +1,7 @@
 # Previous versions of removed entries
 
+Status: The unavailable state still labels its recovery Retry and moves no focus. The label Try again and the focus wait for [Milestone 4](../../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
+
 These modules turn a removed page, Markdown document or screen into the version from the pinned
 Changes baseline, for the shell of Serve, of a static build and of an embedded
 `@mokly/viewer` alike. They implement the
@@ -17,26 +19,26 @@ Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.
 Selection loads only the requested document scheme. A screen uses only the
 detail's views whose state is `removed`. The preview waits for the route's
-detail. A failed or rejected detail shows the unavailable state, and Retry
+detail. A failed or rejected detail shows the unavailable state, and Try again
 loads that route detail again. The route's fences bind that detail to the
 selected snapshot, so the preview does not check the detail again.
 Before it accepts a page or document, it recomputes the selected historical
 identity from the metadata's baseline commit. This keeps a late response or
-Retry from replacing an open historical record after the baseline changes.
+Try again from replacing an open historical record after the baseline changes.
 `renewPreview` extends a live generation's retention with a non-cached HEAD at
 the removed detail's address for a screen, or the metadata address for a page
 or document. It omits credentials and rejects a different final address.
 A failed screen renewal asks the shell data layer to discard and reload that
 route detail under its fences. The preview waits for acceptance before it
 requests documents for the new viewport or scheme. A rejected reload shows the
-unavailable state with Retry. A successful renewal keeps the held detail and
+unavailable state with Try again. A successful renewal keeps the held detail and
 does not read it again. Pinned previews keep their deployment check and do not
 renew.
 
 ## Presentation
 
 A loader caches each accepted presentation by pane address and shares
-in-flight reads by source address. It removes failures for Retry. The guard
+in-flight reads by source address. It removes failures for Try again. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a
 `reveal` hook, which moves their shared viewport.
 
@@ -97,7 +99,7 @@ cargo xtask check --suite viewer
   route-owned preview request. The shell passes preview data through props.
 - [`copy.ts`](./copy.ts) holds `PREVIOUS_VERSION`, the loading copy and the
   quiet label of the section's head, and `PREVIEW_UNAVAILABLE`, the
-  unavailable copy and the Retry control of the shell.
+  unavailable copy and the Try again control of the shell.
 - [`../shell/use_removed_preview.ts`](../shell/use_removed_preview.ts) is the
   route-owned controller that requests, renews, and discards a preview.
 - [`../shell/previews.tsx`](../shell/previews.tsx) renders the host of a

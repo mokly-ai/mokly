@@ -118,6 +118,10 @@
   (`fe43e4a04`, #601), and 0.24.0 (`66b35ddd8`, #619) each hold the fixture
   changes of a regeneration commit on the release branch.
 - **Related:**
+  - `plans/follow-ups/empty-generation-publish-unchecked.md`: the same
+    fixture files. Its options C and E add a golden plan, and E a golden
+    export, of a `mokly publish --base HEAD` build, so each release changes
+    them too. Neither item waits for the other.
   - `plans/follow-ups/fixture-doc-json-copies-claim.md`: the same envelope rule
     in `docs/protocol/cloud/mokly-fixture-regeneration.md`. Its option A
     narrows two sentences to the exception of that rule. Option C here drops

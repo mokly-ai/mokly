@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix D of review finding 104, with options C and D of its check. The orchestrator asked it as user item 21 on 2026-12-02. Options A, B and C stand for options A, C and D of finding 104. The review fix applied option A.
-- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:93-107`, `docs/protocol/mokly-shell-delivery.md:168-178`, and `docs/protocol/mokly-shell-fences.md:56-57`.
+- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:93-107`, `docs/protocol/mokly-shell-delivery.md:168-178`, and `docs/protocol/mokly-shell-fences.md:60-61`.
 - **Reason:** Options B and C change the refresh rule, C also changes the held-file rule, and no user decision covers those changes.
 
 - **Source:** Review.
@@ -14,7 +14,7 @@
   - **`detailId`:** the content id of a family file. It is the SHA-256 of the file's canonical JSON with `detailId` zeroed and `revision` set to `0`, under `docs/protocol/mokly-catalogue-serialization.md:72-78`.
   - **Fence:** the checks that link a fetched detail file to the catalogue index before the viewer uses it. For a family file, they check the `revision`, the `detailId` and the identity.
   - **Refresh rule:** the rule at `docs/protocol/mokly-shell-delivery.md:168-173` that each publication fetches the index and the route's detail files again, all with one `revision`.
-  - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:56-57`: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
+  - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:60-61`, in Fetch And Fences: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
   - **Record position:** a number in a view of a family file that names one record of the file's record table.
 - **Background:**
   - At each publication, the viewer reads the index again. Then `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189` requests and parses each family file of the open page again, at lines 138-161. It also checks each file with the fence there.
@@ -87,7 +87,6 @@
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same class. It weighs the remaining viewer work of a Serve refresh, and its choice waits for a new measurement on `main`. The request and the parse that B and C remove are part of that work.
   - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same code and options that overlap. Option C here is option B there. The answer here decides what the fence page must say about held family files. Under option D there, a held file stays while the fence still accepts it. C here then needs one stated exception. A held family file takes the new `revision`, so the `revision` check of the fence keeps it.
-  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same paragraph. That item edits the fence rule at `docs/protocol/mokly-shell-fences.md:53-57`, and C here changes the held-file rule at lines 56-57, at the end of that paragraph. When both apply, make the two edits in one pass.
   - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same function, `loadRefresh` in `packages/viewer/src/shell/data_loading.ts`. B and C here change which files a refresh requests. Its recommended option C changes what a restart fetches again. A restart then keeps the first index and each fetched file that the new route still needs. Its option B, applied on 2026-12-02, changed when a refresh restarts. The change that lands second adapts.
 - **Recommendation:** C. An equal `detailId` proves equal content, so C removes all refresh work for each unchanged family, also when a reader returns to it.
 - **Action:** ask the user, because B and C change the refresh rule, C also changes the held-file rule, and no user decision covers those changes.

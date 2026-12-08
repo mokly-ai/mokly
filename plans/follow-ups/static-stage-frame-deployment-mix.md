@@ -198,7 +198,7 @@
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
     adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
+    `docs/protocol/mokly-shell-fences.md:56-61`: the standalone shell sends
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.

@@ -1,5 +1,7 @@
 # Shell Design Inventory
 
+Status: The Try again of the removed outcomes' stages, which the mockups still label Retry, waits for [Milestone 12](../../plans/smaller-catalogue-json.md#milestone-12-removed-stage-mockups-say-try-again).
+
 ## Inventory
 
 The design screens are authored in `examples/basic/specs/design/` and
@@ -66,14 +68,15 @@ retry:
   `design/canvas/stage/document/loading`.
 - Try again in `design/canvas/flows/tour/failed` opens
   `design/canvas/flows/tour/loading`.
-- Retry and Try again in `design/canvas/outcomes/removed/inspect-unavailable`
+- The Try again of the stage and of the head in
+  `design/canvas/outcomes/removed/inspect-unavailable`
   and `design/canvas/outcomes/removed-variant/inspect-unavailable` open the
   `inspect-loading` state of the same screen, which shows the same entry.
 - Try again in `design/canvas/outcomes/removed-document/inspect-unavailable`
   opens `design/canvas/outcomes/removed-document/inspect-loading`. Its stage
-  shows the previous version and holds no Retry.
+  shows the previous version and holds no Try again.
 
-Retry in `design/canvas/outcomes/removed/unavailable` and in
+Try again in `design/canvas/outcomes/removed/unavailable` and in
 `design/canvas/outcomes/removed-document/unavailable` is a picture of
 itself. It requests the same entry's previous version again, and no artboard
 shows Archive or Style notes while their previous version loads again.

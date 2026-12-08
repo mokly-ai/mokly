@@ -100,5 +100,6 @@
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md): the same cause. Its option B corrects option D of `graph-preparation-compiles-roots-twice.md`, which misses a reader of the reads that it replaces, the sixth kind here.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): the same cause. Its option B adds the places that the **Location** of `validation-identity-holds-input-lock.md` leaves out.
   - [compare-readme-copies-lead-read-rules.md](./compare-readme-copies-lead-read-rules.md): the same class in a crate README, a copied lead-read rule that went stale when its condition changed. Neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a shared wider fix. Its option C reports the code pointers whose line a change moved, and option D here lists the items whose **Location** names a file that a change edits. One report mode can give both lists.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

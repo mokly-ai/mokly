@@ -187,12 +187,6 @@
     warnings of a skipped read and prints them with no read, as B here
     replays the warning of a reused record. The two B options can share one
     store of kept warnings.
-  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
-    the same warning path. Its option D adds a second size warning to the
-    shared encoder, for the size that a reader builds. A reused family skips
-    that warning in the same way. C here measures the delivered bytes, so it
-    cannot give that size, while B here replays any stored warning. If the
-    user chooses that D, the two fixes need one plan.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same function, a weak link. Its option I adds a ready record form to
     `RecentDetails::publish`, a new path that installs a family file with no

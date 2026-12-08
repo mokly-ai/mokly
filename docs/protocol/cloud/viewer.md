@@ -1,5 +1,7 @@
 # Publication Viewer
 
+Status: The Try again of a previous version that fails to load, which the package still labels Retry, waits for [Milestone 4](../../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
+
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
@@ -51,7 +53,7 @@ covers the stage with a `stageOverlay` message that says comparisons of
 private publications are unavailable. The message has no action and stays
 until the selection changes. The package's own controls stay
 usable around it. A previous version that fails to load stays in the package's
-own unavailable state with its Retry, because the package reports no host
+own unavailable state with its Try again, because the package reports no host
 error for that read.
 
 Decision: neither this overlay nor the blocked-cookie message of
