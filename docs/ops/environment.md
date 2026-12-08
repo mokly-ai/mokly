@@ -304,6 +304,18 @@ port. `MKC_CONNECT_LINKS_PER_PROCESS` refuses a value outside 1–4096 at API
 startup. Helm takes the port of the address from `api.connectPort` and the
 cap from `api.connectLinksPerProcess`.
 
+The API holds at most its pod count times `MKC_CONNECT_LINKS_PER_PROCESS`
+connect links. Each branch sandbox holds one link. With the chart defaults, a
+stable environment runs two to six API pods, so it holds 28 to 84 links. A PR
+preview runs one API pod, so it holds 14 links. The API autoscaler scales on
+CPU only, at 70% of the CPU request, and it does not count links. An idle link
+uses almost no CPU, so the autoscaler adds no pod when the pods are full.
+
+An API pod answers a link upgrade with 503 `unavailable` when it holds as many
+links as its cap, and also while it shuts down. Then `mokly connect` retries
+after its delay. So 503 `unavailable` answers to link upgrades outside a
+rollout mean that the API pods are full.
+
 The API application pool has at most eight Postgres connections with a
 five-second acquisition timeout. The pool opens a connection only when a call
 needs one and closes each connection at most 90 seconds after its last call. Each admitted upload serializes its short marker batches

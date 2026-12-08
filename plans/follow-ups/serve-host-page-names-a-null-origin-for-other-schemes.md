@@ -3,7 +3,7 @@
 - **Severity:** Low, because the code is right and only the page is wrong. **Effort:** Small. **Confidence:** High, because a read of the page and of `crates/mokly-model/src/host_origin.rs:81-91` on 2026-12-08 shows the difference. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
-- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 63-67 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:155-176`, the `HostOrigin` paragraph, which already states the form of other schemes at `:167-175`.
+- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 56-60 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:155-176`, the `HostOrigin` paragraph, which already states the form of other schemes at `:167-175`.
 - **Reason:** The difference predates the branch that found it, and that branch changes only the status line of the page.
 - **Category:** Docs or spec.
 
