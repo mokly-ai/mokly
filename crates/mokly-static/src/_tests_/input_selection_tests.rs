@@ -24,7 +24,6 @@ fn config(directory: &str, identity: &str) -> ResolvedConfig {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             storybook: ".storybook".into(),
             directory: directory.into(),

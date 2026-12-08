@@ -80,11 +80,11 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
         files: None,
         path: None,
         transparent: None,
-        storybook: Some(StorybookConfig::Folder(".storybook".into())),
     };
     let mut config = ResolvedConfig {
         input: Config {
             roots: Some(vec![input.clone()]),
+            storybook: Some(StorybookConfig::Folder(".storybook".into())),
             ..Default::default()
         },
         file: "/repo/mokly.config.json".into(),
@@ -110,12 +110,10 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
     let tree = Unimock::new(());
     let bundle = params(&config, &files, &side);
     let before = cache_key(&config, &bundle, &side, &tree).unwrap();
-    let storybook = Some(StorybookConfig::Options {
+    config.input.storybook = Some(StorybookConfig::Options {
         config: ".storybook".into(),
         url: Some("https://example.com/".into()),
     });
-    config.input.roots.as_mut().unwrap()[0].storybook = storybook.clone();
-    config.roots[0].input.storybook = storybook;
     let reader = Unimock::new(
         StorybookReaderMock::read
             .some_call(matching!(_, ".storybook", false))
@@ -144,7 +142,6 @@ fn the_bundle_settings_key_covers_the_roots_of_every_part_and_no_stylesheet_rule
             files: None,
             path: None,
             transparent: None,
-            storybook: None,
         }]),
         ..PartConfig::from_flat(&Config::default())
     };

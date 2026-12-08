@@ -149,7 +149,7 @@ impl Builder {
                         storybook_links::attach(
                             &mut result.entries,
                             &definition.stories,
-                            config.roots[file.root_index].input.storybook_url(),
+                            config.storybook_url(config.part_index_for_root(file.root_index)),
                         );
                         if let Some(validator) = result.validator {
                             let validator = Arc::new(validator);

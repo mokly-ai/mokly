@@ -15,8 +15,11 @@ fn schema_and_core_accept_the_configuration_examples() {
         json!({}),
         json!({"$schema":"./node_modules/@mokly/mokly/config.schema.json","roots":[{"dir":"specs"}]}),
         json!({"roots":[{"dir":"src/features","transparent":["__mockups__"]}]}),
-        json!({"roots":[{"storybook":".storybook"}]}),
-        json!({"roots":[{"storybook":{"config":".storybook","url":"https://example.com"}}]}),
+        json!({"roots":[{}],"storybook":".storybook"}),
+        json!({"roots":[{"dir":"specs"},{}],"storybook":{"config":".storybook","url":"https://example.com"}}),
+        json!({"repoRoot":"../..","roots":[{"dir":"specs"}],"renderer":"renderer.tsx","postcss":"postcss.config.mjs",
+            "stylesheets":[{"match":"**/*.html","stylesheets":["styles.css"]}],
+            "storybook":{"config":".storybook","url":"https://storybook.example.com/"}}),
         json!({"roots":[{"dir":"specs"},{"dir":"packages/ui/src","path":"components"}]}),
         json!({"colorSchemes":["dark","light"],"renderer":"specs/renderer.tsx","postcss":"postcss.config.mjs",
             "stylesheets":[{"match":"**","stylesheets":["theme.css","$componentStylesheets","https://example.com/fonts.css"],"darkStylesheets":["dark.css"]}],
@@ -25,7 +28,7 @@ fn schema_and_core_accept_the_configuration_examples() {
         json!({"colorSchemes":["light","dark"],"compiler":{"name":"vite","config":"mokly.vite.config.ts"},"parts":[
             {"dir":"apps/site","roots":[{"dir":"src/mockups","files":["**/*.mockup.{ts,tsx}"]}],"renderer":"src/render.tsx",
                 "stylesheets":[{"match":"**/*.html","stylesheets":["styles/base.css","$componentStylesheets"]}]},
-            {"dir":"packages/ui","roots":[{"storybook":".storybook"}],"postcss":"postcss.config.mjs"},
+            {"dir":"packages/ui","roots":[{}],"storybook":".storybook","postcss":"postcss.config.mjs"},
             {}]}),
         json!({"compiler":"mokly"}),
         json!({"compiler":{"name":"mokly"}}),
@@ -47,8 +50,9 @@ fn schema_and_core_reject_every_invalid_structural_setting() {
         json!({"roots":[]}),
         json!({"roots":[{}]}),
         json!({"roots":[{"dir":"specs","unknown":true}]}),
-        json!({"roots":[{"dir":"specs","storybook":{"url":"https://example.com"}}]}),
-        json!({"roots":[{"storybook":".storybook","files":["**/*.stories.tsx"]}]}),
+        json!({"roots":[{"dir":"specs"}],"storybook":{"url":"https://example.com"}}),
+        json!({"roots":[{"files":["**/*.stories.tsx"]}],"storybook":".storybook"}),
+        json!({"roots":[{"dir":"specs","storybook":".storybook"}]}),
         json!({"roots":[{"dir":"specs","files":[]}]}),
         json!({"roots":[{"dir":"specs","path":"safe/COM1/child"}]}),
         json!({"roots":[{"dir":"specs","files":["../*.md"]}]}),
@@ -69,6 +73,8 @@ fn schema_and_core_reject_every_invalid_structural_setting() {
         json!({"parts":[{"dir":"docs"}],"roots":[{"dir":"specs"}]}),
         json!({"parts":[{"dir":"docs"}],"stylesheets":[]}),
         json!({"parts":[{"roots":[]}]}),
+        json!({"parts":[{"roots":[{}],"storybook":".storybook"},{"roots":[{}]}]}),
+        json!({"parts":[{"roots":[{"files":["**/*.stories.tsx"]}],"storybook":".storybook"}]}),
         json!({"parts":[{"roots":[{"dir":"specs","path":"safe/COM1/child"}]}]}),
         json!({"parts":[{"stylesheets":[{"match":"**","stylesheets":["$unknown"]}]}]}),
         json!({"parts":[{"stylesheets":[{"match":"**","stylesheets":["$componentStylesheets","$componentStylesheets"]}]}]}),
@@ -88,7 +94,7 @@ fn schema_and_core_reject_every_invalid_structural_setting() {
 
 #[test]
 fn storybook_files_without_dir_name_the_files_setting() {
-    let text = r#"{"roots":[{"storybook":".storybook","files":["**/*.stories.tsx"]}]}"#;
+    let text = r#"{"roots":[{"files":["**/*.stories.tsx"]}],"storybook":".storybook"}"#;
     let CatalogueError::Config(issue) = parse(text, "mokly.config.json").unwrap_err() else {
         panic!()
     };

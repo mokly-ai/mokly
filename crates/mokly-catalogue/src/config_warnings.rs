@@ -65,7 +65,7 @@ fn collect_storybook_mocks(
     let folders: BTreeSet<_> = files
         .iter()
         .filter(|file| file.kind == SourceKind::Stories && !file.excluded)
-        .map(|file| config.roots[file.root_index].storybook.as_str())
+        .map(|file| config.storybook_folder(config.part_index_for_root(file.root_index)))
         .collect();
     for folder in folders {
         let Some((preview, file)) = selected_preview(tree, &config.repo_root.join(folder)) else {

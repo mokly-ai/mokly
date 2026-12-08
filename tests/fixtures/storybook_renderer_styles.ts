@@ -58,9 +58,9 @@ function rendererStyleProject(folders: string[]) {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      renderer,
-      roots: folders.map((folder) => ({
-        dir: `${folder}/specs`,
+      parts: folders.map((folder) => ({
+        renderer,
+        roots: [{ dir: `${folder}/specs` }],
         storybook: `${folder}/.storybook`,
       })),
       review: { base: "fixture-base" },
@@ -125,9 +125,9 @@ export function rendererRouteFiles(
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      renderer,
-      roots: entries.map(([name, storybook]) => ({
-        dir: `specs/${name}`,
+      parts: entries.map(([name, storybook]) => ({
+        renderer,
+        roots: [{ dir: `specs/${name}` }],
         storybook,
       })),
     }),

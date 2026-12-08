@@ -4,6 +4,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use mokly_catalogue::config_parts::PartConfig;
+use mokly_catalogue::config_types::{Config, StorybookConfig};
 use mokly_catalogue::storybook_roots::{
     self, StorybookEntry, StorybookInputs, StorybookReaderMock, StorybookStories,
 };
@@ -83,6 +85,12 @@ fn conflicting_storybook_folder_reads_stop_static_capture() {
     )));
     let mut config = config();
     config.roots[0].input.dir.clear();
+    let part = |folder: &str| PartConfig {
+        roots: Some(vec![config.roots[0].input.clone()]),
+        storybook: Some(StorybookConfig::Folder(folder.into())),
+        ..PartConfig::from_flat(&Config::default())
+    };
+    config.input.parts = Some(vec![part("first"), part("second")]);
     config.roots[0].storybook = "first".into();
     let mut second = config.roots[0].clone();
     second.storybook = "second".into();

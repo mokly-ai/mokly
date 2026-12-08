@@ -88,7 +88,6 @@ fn unreadable_excluded_files_pass_while_required_files_keep_catalogue_diagnostic
                     files: None,
                     path: None,
                     transparent: None,
-                    storybook: None,
                 },
                 storybook: ".storybook".into(),
                 directory: "/repo/specs".into(),

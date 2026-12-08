@@ -106,7 +106,6 @@ fn case_aliases_of_private_source_files_keep_their_classification() {
                     files: None,
                     path: None,
                     transparent: None,
-                    storybook: None,
                 },
                 storybook: ".storybook".into(),
                 directory: "/repo/specs".into(),

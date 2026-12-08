@@ -105,27 +105,27 @@ fn repeated_resolved_root_directory_across_parts_fails_with_the_part_setting() {
 
 #[test]
 fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
-    let root = |dir: &str, storybook: Option<&str>| RootConfig {
+    let root = |dir: &str| RootConfig {
         dir: dir.into(),
         files: None,
         path: None,
         transparent: None,
-        storybook: storybook.map(|folder| StorybookConfig::Folder(folder.into())),
     };
-    let part = |dir: &str, roots: Vec<RootConfig>| PartConfig {
+    let part = |dir: &str, roots: Vec<RootConfig>, storybook: Option<&str>| PartConfig {
         dir: Some(dir.into()),
         roots: Some(roots),
         renderer: None,
         postcss: None,
         stylesheets: None,
+        storybook: storybook.map(|folder| StorybookConfig::Folder(folder.into())),
     };
-    let stories = root("", Some(".storybook"));
-    let specs = root("specs", None);
+    let stories = root("");
+    let specs = root("specs");
     let mut config = ResolvedConfig {
         input: Config {
             parts: Some(vec![
-                part("ui", vec![stories.clone()]),
-                part("docs", vec![specs.clone()]),
+                part("ui", vec![stories.clone()], Some(".storybook")),
+                part("docs", vec![specs.clone()], None),
             ]),
             ..Default::default()
         },
@@ -136,15 +136,15 @@ fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
         roots: vec![
             ResolvedRoot {
                 input: stories,
-                directory: "/repo/.storybook".into(),
-                identity: "/repo/.storybook".into(),
-                storybook: ".storybook".into(),
+                directory: "/repo/ui/.storybook".into(),
+                identity: "/repo/ui/.storybook".into(),
+                storybook: "ui/.storybook".into(),
             },
             ResolvedRoot {
                 input: specs,
                 directory: "/repo/docs/specs".into(),
                 identity: "/repo/docs/specs".into(),
-                storybook: ".storybook".into(),
+                storybook: "docs/.storybook".into(),
             },
         ],
     };
@@ -163,7 +163,7 @@ fn a_root_after_an_expanded_storybook_root_keeps_its_part() {
         StorybookReaderMock::read
             .some_call(matching!(_))
             .returns(Ok(StorybookStories {
-                main: ".storybook/main.ts".into(),
+                main: "ui/.storybook/main.ts".into(),
                 entries: ["ui/buttons", "ui/forms"]
                     .map(|directory| StorybookEntry {
                         directory: directory.into(),

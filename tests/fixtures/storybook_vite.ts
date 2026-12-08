@@ -66,12 +66,8 @@ export function storyProject(
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      roots: [
-        {
-          dir: path.posix.dirname(story),
-          ...(!defaultFolder && { storybook: folder }),
-        },
-      ],
+      roots: [{ dir: path.posix.dirname(story) }],
+      ...(!defaultFolder && { storybook: folder }),
       review: { base: "fixture-base" },
     }),
     [story]: storySource(),

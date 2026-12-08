@@ -48,6 +48,11 @@ moduleResolution?: ModuleResolution,
  */
 stylesheets?: Array<StylesheetRule>,
 /**
+ * Storybook folder of the flat shape, with the address of its published
+ * Storybook.
+ */
+storybook?: StorybookConfig,
+/**
  * Comparison settings.
  */
 review?: ReviewConfig,
@@ -77,13 +82,18 @@ postcss?: string,
 /**
  * Route-to-stylesheet rules whose local paths resolve from the base folder.
  */
-stylesheets?: Array<StylesheetRule>, };
+stylesheets?: Array<StylesheetRule>,
+/**
+ * Storybook folder relative to the base folder, with the address of its
+ * published Storybook.
+ */
+storybook?: StorybookConfig, };
 
 // prettier-ignore
 export type RootConfig = {
 /**
  * Existing directory relative to the base folder of the part, empty when
- * Storybook supplies the directories.
+ * the Storybook folder of the part supplies the directories.
  */
 dir?: string,
 /**
@@ -97,12 +107,7 @@ path?: string,
 /**
  * Directory names omitted from derived paths.
  */
-transparent?: Array<string>,
-/**
- * Existing Storybook folder relative to the base folder of the part, or the
- * repository default.
- */
-storybook?: StorybookConfig, };
+transparent?: Array<string>, };
 
 // prettier-ignore
 export type StorybookConfig = string | {

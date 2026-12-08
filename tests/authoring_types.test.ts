@@ -151,12 +151,12 @@ function _invalidInputs() {
 
 function _configurations(): readonly MoklyConfig[] {
   return [
-    { roots: [{ dir: "specs" }, { storybook: ".storybook" }] },
+    { roots: [{ dir: "specs" }, {}], storybook: ".storybook" },
     {
       compiler: { name: "vite", config: "mokly.vite.config.ts" },
       parts: [
         { dir: "docs" },
-        { roots: [{ storybook: { config: ".storybook" } }] },
+        { roots: [{}], storybook: { config: ".storybook" } },
       ],
     },
     // @ts-expect-error The compiler names are mokly and vite.

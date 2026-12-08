@@ -10,10 +10,10 @@ use ts_rs::TS;
 use crate::config_compiler::{CompilerConfig, selects_mokly};
 use crate::config_parts::PartConfig;
 pub use crate::config_source_packages::{SourcePackage, SourcePackages};
-use crate::discovery::{SourceFile, SourceKind};
 use crate::storybook_roots::ResolvedStorybook;
 
-/// Storybook folder used by roots without an explicit setting.
+/// Storybook folder of a part without a `storybook` field, relative to the base
+/// folder of the part. It counts only when it exists.
 pub const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
 
 /// Data-only JSON configuration, validated before resolution.
@@ -48,6 +48,10 @@ pub struct Config {
     pub module_resolution: Option<ModuleResolution>,
     /// Ordered route-to-stylesheet rules of the flat shape.
     pub stylesheets: Option<Vec<StylesheetRule>>,
+    /// Storybook folder of the flat shape, with the address of its published
+    /// Storybook.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storybook: Option<StorybookConfig>,
     /// Comparison settings.
     pub review: Option<ReviewConfig>,
     /// Additional watch settings.
@@ -60,7 +64,7 @@ pub struct Config {
 #[ts(optional_fields)]
 pub struct RootConfig {
     /// Existing directory relative to the base folder of the part, empty when
-    /// Storybook supplies the directories.
+    /// the Storybook folder of the part supplies the directories.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[ts(as = "Option<String>", optional)]
     pub dir: String,
@@ -70,10 +74,6 @@ pub struct RootConfig {
     pub path: Option<String>,
     /// Directory names omitted from derived paths.
     pub transparent: Option<Vec<String>>,
-    /// Existing Storybook folder relative to the base folder of the part, or the
-    /// repository default.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub storybook: Option<StorybookConfig>,
 }
 
 /// Authored forms of a Storybook folder.
@@ -229,20 +229,6 @@ pub struct ResolvedConfig {
 }
 
 impl ResolvedConfig {
-    /// Give each compiled stories file the Storybook folder of its discovered root.
-    pub fn storybook_folders(&self, files: &[SourceFile]) -> BTreeMap<String, String> {
-        files
-            .iter()
-            .filter(|file| file.kind == SourceKind::Stories)
-            .map(|file| {
-                (
-                    file.path.clone(),
-                    self.roots[file.root_index].storybook.as_str().to_owned(),
-                )
-            })
-            .collect()
-    }
-
     /// Normalized source overrides authored by this side.
     pub fn source_packages(&self) -> Option<&SourcePackages> {
         self.input
@@ -277,6 +263,7 @@ pub struct ResolvedRoot {
     pub directory: PathBuf,
     /// Canonical root identity.
     pub identity: PathBuf,
-    /// Storybook folder and the origin of roots selected by its main file.
+    /// A copy of the Storybook folder of its part, and the origin of roots
+    /// selected by the main file of that folder.
     pub storybook: ResolvedStorybook,
 }

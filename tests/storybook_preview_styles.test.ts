@@ -34,15 +34,17 @@ for (const vite of [false, true]) {
     const root = await consumer(context, {
       "mokly.config.json": JSON.stringify({
         compiler: vite ? "vite" : "mokly",
-        renderer: "renderer.tsx",
-        roots: [
-          { dir: "packages/ui/specs", storybook: "packages/ui/.storybook" },
-          { dir: "specs" },
-        ],
-        stylesheets: [
+        parts: [
           {
-            match: "**",
-            stylesheets: ["site.css"],
+            renderer: "renderer.tsx",
+            roots: [{ dir: "packages/ui/specs" }],
+            stylesheets: [{ match: "**", stylesheets: ["site.css"] }],
+            storybook: "packages/ui/.storybook",
+          },
+          {
+            renderer: "renderer.tsx",
+            roots: [{ dir: "specs" }],
+            stylesheets: [{ match: "**", stylesheets: ["site.css"] }],
           },
         ],
       }),

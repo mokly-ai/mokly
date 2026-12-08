@@ -65,9 +65,8 @@ for (const { scenario, compiler, source, strict, code, warning } of [
       [config]: JSON.stringify({
         repoRoot: "..",
         compiler,
-        roots: [
-          { dir: `../${path.posix.dirname(story)}`, storybook: `../${folder}` },
-        ],
+        roots: [{ dir: `../${path.posix.dirname(story)}` }],
+        storybook: `../${folder}`,
       }),
       [preview]: source,
       [`${folder}/preview.tsx`]: mockPreview(`sb.mock('../session.ts');`),
@@ -113,7 +112,8 @@ test("an optional app() setup renders the real module and gives no mock warning 
   const root = await storyProject(context, {
     "mokly.config.json": JSON.stringify({
       compiler: { name: "vite", config: configFile },
-      roots: [{ dir: path.posix.dirname(story), storybook: folder }],
+      roots: [{ dir: path.posix.dirname(story) }],
+      storybook: folder,
     }),
     [configFile]: `import { defineMoklyVite } from '@mokly/mokly/vite';
       export default defineMoklyVite(({ app }) => app());`,

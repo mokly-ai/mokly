@@ -128,9 +128,9 @@ test("a named Vite folder records a story use from the repository-root graph", a
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
       compiler: { name: "vite", config: "mokly.vite.mts" },
-      roots: [
-        { dir: "stories", storybook: "." },
-        { dir: "app/specs", storybook: "app/.storybook" },
+      parts: [
+        { roots: [{ dir: "stories" }], storybook: "." },
+        { roots: [{ dir: "app/specs" }], storybook: "app/.storybook" },
       ],
     }),
     "mokly.vite.mts": `import { defineMoklyVite } from '@mokly/mokly/vite';

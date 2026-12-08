@@ -17,7 +17,6 @@ fn source_cause_precedence_applies_to_lexical_and_physical_names() {
                 files: Some(vec!["**/*.ts".into(), "**/*.screen.html".into()]),
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             storybook: ".storybook".into(),
             directory: "/repo/specs".into(),

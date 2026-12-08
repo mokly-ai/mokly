@@ -72,10 +72,10 @@ export function folderGraphFiles() {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      roots: [
-        { dir: "loose" },
-        { storybook: { config: central } },
-        { dir: "packages/app/specs", storybook: app },
+      parts: [
+        { roots: [{ dir: "loose" }] },
+        { roots: [{}], storybook: { config: central } },
+        { roots: [{ dir: "packages/app/specs" }], storybook: app },
       ],
       review: { base: "fixture-base" },
     }),

@@ -37,17 +37,17 @@ const preview = (place: string) =>
   `export default { initialGlobals: { place: ${JSON.stringify(place)} } };`;
 
 for (const adapter of ["esbuild", "Vite"]) {
-  test(`${adapter} renders each monorepo root with its own Storybook preview`, async (context) => {
+  test(`${adapter} renders the stories of each part with the preview of its own folder`, async (context) => {
     const config = "tools/catalogue.json";
     const root = await consumer(context, {
       [config]: JSON.stringify({
         repoRoot: "..",
-        roots: [
+        parts: [
           {
-            dir: "../packages/ui/src",
+            roots: [{ dir: "../packages/ui/src" }],
             storybook: { config: "../packages/ui/.storybook" },
           },
-          { dir: "../specs" },
+          { roots: [{ dir: "../specs" }], storybook: "../.storybook" },
         ],
         compiler: adapter === "Vite" ? "vite" : "mokly",
       }),

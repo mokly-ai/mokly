@@ -63,10 +63,13 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
     let named = config.parts.is_some();
     let parts = config.effective_parts();
     for (part, value) in parts.iter().enumerate() {
+        storybook_links::validate(
+            value.storybook.as_ref(),
+            &part_setting(named, part, "storybook"),
+        )?;
         let mut directories = BTreeSet::new();
         for (index, root) in value.roots.iter().flatten().enumerate() {
             let setting = part_setting(named, part, &format!("roots[{index}]"));
-            storybook_links::validate(root, &setting)?;
             if !root.dir.is_empty() && !directories.insert(&root.dir) {
                 return Err(invalid(format!(
                     "{setting}.dir: duplicate directory {}",

@@ -25,9 +25,8 @@ test("Changes loads each checkout's optional Vite file through its CLI configura
   const config = (setup: string) =>
     JSON.stringify({
       repoRoot: "..",
-      roots: [
-        { dir: `../${path.posix.dirname(story)}`, storybook: `../${folder}` },
-      ],
+      roots: [{ dir: `../${path.posix.dirname(story)}` }],
+      storybook: `../${folder}`,
       review: { base: "fixture-base" },
       compiler: { name: "vite", config: setup },
     });

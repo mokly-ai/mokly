@@ -12,7 +12,7 @@ fn storybook_base() -> TempDir {
     base(&[
         (
             "mokly.config.json",
-            r#"{"roots":[{"storybook":".storybook"}],"review":{"base":"fixture-base"}}"#,
+            r#"{"roots":[{}],"storybook":".storybook","review":{"base":"fixture-base"}}"#,
         ),
         (
             ".storybook/main.ts",

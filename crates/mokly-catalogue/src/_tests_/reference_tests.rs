@@ -107,7 +107,6 @@ fn captured_markdown_entries_match_kind_path_title_and_tags() {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             storybook: ".storybook".into(),
             directory: "/repo/examples/basic/specs".into(),

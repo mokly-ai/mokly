@@ -27,7 +27,6 @@ fn fixture() -> (TempDir, ResolvedConfig) {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             storybook: ".storybook".into(),
             directory: root.join("specs"),

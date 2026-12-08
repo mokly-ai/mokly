@@ -30,7 +30,6 @@ fn config() -> ResolvedConfig {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             storybook: ".storybook".into(),
             directory: "/repo/specs".into(),

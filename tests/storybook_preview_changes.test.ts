@@ -27,9 +27,12 @@ for (const vite of [false, true]) {
       "mokly.config.json": JSON.stringify({
         compiler: vite ? "vite" : "mokly",
         review: { base: "fixture-base" },
-        roots: [
-          { dir: "packages/ui/specs", storybook: "packages/ui/.storybook" },
-          { dir: "specs" },
+        parts: [
+          {
+            roots: [{ dir: "packages/ui/specs" }],
+            storybook: "packages/ui/.storybook",
+          },
+          { roots: [{ dir: "specs" }] },
         ],
       }),
       "packages/ui/specs/package.stories.tsx":

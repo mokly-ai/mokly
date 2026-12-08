@@ -9,8 +9,8 @@ import {
   css,
   folderStylesheets,
   optional,
+  parts,
   postcss,
-  roots,
   ui,
   uiFolder,
   uiStylesheet,
@@ -40,17 +40,22 @@ test("configured and declared stylesheets use root ownership, folder parents, an
     [`${deep}/deep.css`, "maroon"],
     [`${loose}/loose.css`, "maroon"],
   ] as const;
+  const stylesheets = [
+    { match: "**", stylesheets: rules.map(([file]) => file) },
+  ];
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      roots: [
-        ...roots,
-        { dir: feature, files: ["feature.screen.html"], storybook: webFolder },
-        { dir: deep, storybook: uiFolder },
-        { dir: loose },
-      ],
-      stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
+      parts: [
+        ...parts,
+        {
+          roots: [{ dir: feature, files: ["feature.screen.html"] }],
+          storybook: webFolder,
+        },
+        { roots: [{ dir: deep }], storybook: uiFolder },
+        { roots: [{ dir: loose }] },
+      ].map((part) => ({ ...part, stylesheets })),
     }),
     [`${ui}/specs/card.mockup.tsx`]: component("", "<p>Card</p>", declared),
     [`${feature}/feature.screen.html`]: htmlScreen,
@@ -88,12 +93,17 @@ test("configured stylesheets with tied discovery roots use the unique parent or 
     ],
     ["packages/other/.storybook", [`${nested}/fourth.stories.tsx`]],
   ] as const;
+  const stylesheets = [
+    { match: "**", stylesheets: rules.map(([file]) => file) },
+  ];
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      roots: [roots[0], ...stories.map(([storybook]) => ({ storybook }))],
-      stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
+      parts: [
+        parts[0],
+        ...stories.map(([storybook]) => ({ roots: [{}], storybook })),
+      ].map((part) => ({ ...part, stylesheets })),
     }),
     ...Object.fromEntries(rules.map(([file]) => [file, css])),
     ...Object.fromEntries(
@@ -186,8 +196,10 @@ test("Serve changes the selected setup when a standalone stylesheet's default fo
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
       compiler: "vite",
-      roots: [...roots, { dir: "loose" }],
-      stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+      parts: [...parts, { roots: [{ dir: "loose" }] }].map((part) => ({
+        ...part,
+        stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+      })),
     }),
     "loose/home.screen.html": htmlScreen,
     [stylesheet]: css,

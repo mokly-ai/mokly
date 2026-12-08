@@ -77,81 +77,26 @@ impl ResolvedRoot {
     pub(crate) fn storybook_entry(&self) -> Option<(&str, usize)> {
         Some((&self.storybook.main.as_ref()?.path, self.storybook.entry?))
     }
-
-    fn reads_storybook(&self) -> bool {
-        self.pending_storybook()
-            || self.input.storybook_url().is_some() && self.storybook.main.is_none()
-    }
 }
 
 impl ResolvedConfig {
     /// Whether a Storybook folder needs to be read for discovery or story titles.
     pub fn needs_storybook(&self) -> bool {
-        self.roots.iter().any(ResolvedRoot::reads_storybook)
+        (0..self.roots.len()).any(|index| self.reads_storybook(index))
     }
 
-    /// Local input paths and all versions for watch.
-    pub fn storybook_inputs(&self) -> BTreeMap<&str, BTreeSet<Option<&str>>> {
-        self.observed_storybook_inputs(false)
-    }
-
-    /// Inputs of Storybook folders that select render sources.
-    pub fn storybook_discovery_inputs(&self) -> BTreeMap<&str, BTreeSet<Option<&str>>> {
-        self.observed_storybook_inputs(true)
-    }
-
-    /// Dependency directories used by Storybook folders that select render sources.
-    pub fn storybook_discovery_dependency_directories(&self) -> impl Iterator<Item = &str> {
-        self.storybook_files(true)
-            .flat_map(|main| main.dependency_directories.iter().map(String::as_str))
-    }
-
-    fn observed_storybook_inputs(
-        &self,
-        discovery_only: bool,
-    ) -> BTreeMap<&str, BTreeSet<Option<&str>>> {
-        let mut inputs = BTreeMap::<_, BTreeSet<_>>::new();
-        for main in self.storybook_files(discovery_only) {
-            for (path, versions) in &main.inputs.versions.inputs {
-                let digests = versions.iter().filter_map(|version| version.whole_digest());
-                inputs
-                    .entry(path.as_str())
-                    .or_default()
-                    .extend(digests.map(Some));
-            }
-            for path in &main.inputs.absent {
-                inputs.entry(path.as_str()).or_default().insert(None);
-            }
-            for path in &main.inputs.unreadable {
-                inputs.entry(path.as_str()).or_default();
-            }
-        }
-        inputs
-    }
-
-    /// Merge the file observations of all loaded folders.
-    pub fn storybook_evidence(&self) -> StorybookInputs {
-        let mut inputs = StorybookInputs::default();
-        for main in self.storybook_files(false) {
-            inputs.versions.extend(main.inputs.versions.clone());
-            inputs.absent.extend(main.inputs.absent.iter().cloned());
-            inputs
-                .unreadable
-                .extend(main.inputs.unreadable.iter().cloned());
-        }
-        inputs
-    }
-
-    /// Repository files attempted by Storybook, for output protection.
-    pub fn storybook_read_paths(&self) -> impl Iterator<Item = &str> {
-        self.storybook_files(false).flat_map(|main| {
-            main.inputs
-                .versions
-                .inputs
-                .keys()
-                .chain(&main.inputs.unreadable)
-                .map(String::as_str)
-        })
+    /// Whether a root still needs the main file of the Storybook folder of its
+    /// part: a root without `dir` for its directories, and each root of a part
+    /// with `url` for the titles of its stories.
+    fn reads_storybook(&self, index: usize) -> bool {
+        let Some(root) = self.roots.get(index) else {
+            return false;
+        };
+        root.pending_storybook()
+            || root.storybook.main.is_none()
+                && self
+                    .storybook_url(self.part_index_for_root(index))
+                    .is_some()
     }
 
     /// Give description the normalized stories entries used for published IDs.
@@ -163,25 +108,11 @@ impl ResolvedConfig {
             .iter()
             .filter(|file| file.kind == SourceKind::Stories)
             .filter_map(|file| {
-                let storybook = &self.roots[file.root_index].storybook;
-                let main = storybook.main.as_ref()?;
-                Some((storybook.folder.clone(), main.entries.clone()))
+                let main = self.roots.get(file.root_index)?.storybook.main.as_ref()?;
+                let folder = self.storybook_folder(self.part_index_for_root(file.root_index));
+                Some((folder, main.entries.clone()))
             })
             .collect()
-    }
-
-    fn storybook_files(&self, discovery_only: bool) -> impl Iterator<Item = &MainFile> {
-        self.roots
-            .chunk_by(|left, right| {
-                left.storybook.configured_index == right.storybook.configured_index
-            })
-            .filter_map(move |roots| {
-                let root = roots.first()?;
-                if discovery_only && !root.from_storybook_main() {
-                    return None;
-                }
-                root.storybook.main.as_deref()
-            })
     }
 }
 
@@ -218,24 +149,28 @@ pub fn expand(
     if !config.needs_storybook() {
         return Ok(());
     }
+    let folders: Vec<_> = (0..config.roots.len())
+        .map(|index| config.storybook_folder(config.part_index_for_root(index)))
+        .collect();
     let required: BTreeSet<_> = config
         .roots
         .iter()
-        .filter(|root| root.pending_storybook())
-        .map(|root| root.storybook.as_str())
+        .zip(&folders)
+        .filter(|(root, _)| root.pending_storybook())
+        .map(|(_, folder)| folder.as_str())
         .collect();
     let mut loaded = BTreeMap::new();
     let mut expanded = Vec::new();
-    for (index, root) in config.roots.iter().enumerate() {
+    for (index, (root, folder)) in config.roots.iter().zip(&folders).enumerate() {
         let mut root = root.clone();
         root.storybook.configured_index = Some(index);
-        if !root.reads_storybook() {
+        if !config.reads_storybook(index) {
             expanded.push(root);
             continue;
         }
 
-        let folder = root.storybook.folder.as_str();
-        let main = match loaded.entry(folder.to_owned()) {
+        let folder = folder.as_str();
+        let main = match loaded.entry(folder) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
                 let stories = reader.read(config, folder, required.contains(folder))?;

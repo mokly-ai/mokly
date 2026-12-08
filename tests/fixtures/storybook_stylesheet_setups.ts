@@ -10,9 +10,9 @@ export const uiStylesheet = `${ui}/theme/ui.css`;
 export const optional = "mokly.vite.mjs";
 export const css = ".theme { color: fixture-color }";
 
-export const roots = [
-  { dir: `${web}/specs`, storybook: webFolder },
-  { dir: `${ui}/specs`, storybook: uiFolder },
+export const parts = [
+  { roots: [{ dir: `${web}/specs` }], storybook: webFolder },
+  { roots: [{ dir: `${ui}/specs` }], storybook: uiFolder },
 ];
 
 export function postcss(color: string) {

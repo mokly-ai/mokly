@@ -10,8 +10,8 @@ definition provider boundary.
 ## Responsibilities
 
 - Resolve `mokly.config.json`, its parts, and the input paths of each part.
-- Expand each root without `dir` into the roots of its Storybook `main.*`
-  through an injected reader.
+- Expand each root without `dir` into the roots of the `main.*` of its part's
+  Storybook folder through an injected reader.
 - Walk roots once per pass and preserve each matched file's root owner.
 - Parse HTML front matter, YAML use cases, Markdown metadata, and folder records.
 - Derive paths, flatten variants, validate schemas and props, and resolve flows.
@@ -96,12 +96,12 @@ subdirectories and symlinks. Excluded files remain protected source inputs.
 The inventory stores lexical paths, physical aliases, file kinds, and root
 ownership. Later stages reuse it instead of walking again.
 
-A root that names a Storybook folder and has no `dir` needs its `main.*`
-before discovery. `storybook_roots::expand` replaces each such root with one
-root for each `stories` entry, in order. It reads the entries through the
-injected `StorybookReader`, which `mokly-render` implements with a sidecar
-call. Roots with `storybook.url` also use it for story IDs. Each folder shares
-one read in the pass. The shared glob compiler handles Storybook's `(a|b)`,
+A root without `dir` needs the `main.*` of its part's Storybook folder before
+discovery. `storybook_roots::expand` replaces each such root with one root for
+each `stories` entry, in order. It reads the entries through the injected
+`StorybookReader`, which `mokly-render` implements with a sidecar call. The
+roots of a part with `storybook.url` also use it for story IDs. Each folder
+shares one read in the pass, also when several parts name it. The shared glob compiler handles Storybook's `(a|b)`,
 `@(a|b)`, and `?(a|b)` alternatives. It checks path safety without expanding
 combinations of alternatives. Each expanded root keeps the index of its
 configured root. The overlap error and
@@ -281,7 +281,8 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/config.rs`](./src/config.rs) defines `ConfigLoader` and `Loader`,
   which find and load the configuration into a `ResolvedConfig`.
   [`src/config_roots.rs`](./src/config_roots.rs) resolves the roots of every
-  part from the base folder of their part.
+  part from the base folder of their part, and the Storybook folder of each
+  part, which each resolved root of the part copies.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
   shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
   which holds resolved module paths and, beside a base configuration, the
@@ -323,9 +324,12 @@ The property test of the source maps over the vendored HTML corpus lives in
   by Storybook folder.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
   published Storybook URL and prepares each story page's catalogue metadata.
-  `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`
-  project each root's effective Storybook folder, in every part, for render and
-  comparison keys.
+  `ResolvedConfig::storybook_folder` gives the Storybook folder of a part: the
+  folder that its `storybook` field names, or `.storybook` in its base folder.
+  `ResolvedConfig::storybook_url` gives the address of the part's published
+  Storybook, and `ResolvedConfig::storybook_folders` gives each stories file the
+  folder of its part. `ResolvedConfig::render_key_settings` projects the
+  effective folder of each part, without `url`, for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
@@ -339,7 +343,7 @@ The property test of the source maps over the vendored HTML corpus lives in
   that tells whether a preview file's text calls `sb.mock()`, such as
   `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
   builder that it returns scans the selected preview file of the Storybook
-  folder of each root with stories. Each preview file that calls `sb.mock()`
+  folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
   variant props. Inference and validation use the same

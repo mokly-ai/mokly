@@ -176,12 +176,12 @@ test("a later renderer stylesheet collides with an entry whose route has the sam
   assert.ok(
     config &&
       typeof config === "object" &&
-      "roots" in config &&
-      Array.isArray(config.roots),
+      "parts" in config &&
+      Array.isArray(config.parts),
   );
-  config.roots.push({
-    dir: `${ui}/dot-storybook`,
-    files: [renderer],
+  config.parts.push({
+    renderer,
+    roots: [{ dir: `${ui}/dot-storybook`, files: [renderer] }],
     storybook: `${ui}/.storybook`,
   });
   files["mokly.config.json"] = JSON.stringify(config);

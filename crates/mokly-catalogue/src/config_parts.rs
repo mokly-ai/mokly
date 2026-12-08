@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 use crate::config::{normalize, project, relative};
 use crate::config_paths::{DirectoryKind, DirectorySetting, confined_to_repository};
-use crate::config_types::{Config, ResolvedConfig, RootConfig, StylesheetRule};
+use crate::config_types::{Config, ResolvedConfig, RootConfig, StorybookConfig, StylesheetRule};
 use crate::config_validation::invalid;
 use crate::error::Result;
 
@@ -34,6 +34,10 @@ pub struct PartConfig {
     pub postcss: Option<String>,
     /// Route-to-stylesheet rules whose local paths resolve from the base folder.
     pub stylesheets: Option<Vec<StylesheetRule>>,
+    /// Storybook folder relative to the base folder, with the address of its
+    /// published Storybook.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storybook: Option<StorybookConfig>,
 }
 
 impl PartConfig {
@@ -45,6 +49,7 @@ impl PartConfig {
             renderer: config.renderer.clone(),
             postcss: config.postcss.clone(),
             stylesheets: config.stylesheets.clone(),
+            storybook: config.storybook.clone(),
         }
     }
 }

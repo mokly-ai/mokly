@@ -136,10 +136,13 @@ impl Walk<'_> {
             return Ok(None);
         };
         if !node.identity.starts_with(&self.config.repo_root) {
-            let root = self.config.root_setting(self.configured);
             let owner = match self.root.storybook_entry() {
-                Some((main, entry)) => format!("{root}.storybook ({main} stories[{entry}])"),
-                None => format!("{root}.files"),
+                Some((main, entry)) => {
+                    let (part, _) = self.config.configured_root(self.configured);
+                    let storybook = self.config.part_setting(part, "storybook");
+                    format!("{storybook} ({main} stories[{entry}])")
+                }
+                None => format!("{}.files", self.config.root_setting(self.configured)),
             };
             return Err(invalid(format!(
                 "file {} resolves outside repoRoot; matched {owner}",

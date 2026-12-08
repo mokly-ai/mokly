@@ -25,10 +25,13 @@ fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
             &format!(
                 r#"{{
                     "compiler":{compiler},
-                    "renderer":"renderer.tsx",
-                    "roots":[
-                        {{"dir":"specs"}},
-                        {{"dir":"packages/ui/specs","storybook":"packages/ui/.storybook"}}
+                    "parts":[
+                        {{"renderer":"renderer.tsx","roots":[{{"dir":"specs"}}]}},
+                        {{
+                            "renderer":"renderer.tsx",
+                            "roots":[{{"dir":"packages/ui/specs"}}],
+                            "storybook":"packages/ui/.storybook"
+                        }}
                     ]
                 }}"#,
             ),
@@ -91,7 +94,8 @@ fn package_root_preview(vite: bool) {
             r#"{{
                     "compiler":{compiler},
                 "moduleResolution":{{"packageRoots":["packages/ui"]}},
-                "roots":[{{"dir":"specs","storybook":"{FOLDER}"}}]
+                "roots":[{{"dir":"specs"}}],
+                "storybook":"{FOLDER}"
             }}"#,
         ),
     );
