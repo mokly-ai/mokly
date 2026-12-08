@@ -5,6 +5,7 @@ pub mod config;
 pub mod config_compiler;
 mod config_inputs;
 mod config_links;
+mod config_owner;
 pub mod config_parts;
 mod config_paths;
 mod config_postcss;
