@@ -1,14 +1,15 @@
 # Mokly Connect
 
+Status: No program that starts `connect` applies the start rules of [Secrets](#secrets) yet. [Milestone 9: Session sandbox](https://github.com/mokly-ai/mokly/blob/65d9c243ed79aae1afa642a27a6eb5af7fea8245/plans/agents-panel.md?plain=1#L3530) of the agents panel plan applies them in the branch sandbox template. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to the command of members.
+
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
 outbound link open until it stops. The host can then show the live screens of
 the checkout and run agent sessions in it. The command names no host.
 
-Decision: `connect` is a command of the MIT CLI and takes an endpoint and a
-code. A command of one hosted service was rejected, because Mokly never
-depends on a hosted service.
+Decision: `connect` is an MIT CLI command that takes an endpoint and a code.
+A command of one hosted service was rejected: Mokly never depends on one.
 
 ## Usage
 
@@ -28,6 +29,7 @@ An option overrides its environment variable. The endpoint and the code are
 required. A missing or empty value fails with `cli-invalid` before the command
 starts serve. Value options follow the [value rules of publish](./mokly-upload.md#cli). `--config` follows
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
+The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
 On `connect`, the global option `--debug-timings` only selects
 [plain output](./mokly-terminal-output.md#output-mode). The command writes no
@@ -38,8 +40,6 @@ The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `http:` endpoint is allowed only for a loopback host: `localhost`, an address in
 `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself, like
 the Plan URL of publish, so that each host chooses its own paths.
-
-The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
 ## Secrets
 
@@ -65,6 +65,16 @@ resolves in the work tree. The rule is no boundary for the credentials of a
 turn, because serve and the agent processes run code of the checkout by design.
 A refusal to start was rejected, because it adds a failure.
 
+The program that starts `connect` starts it from a folder outside the work
+tree, with an absolute `--config`. It passes only absolute entries in `PATH`
+and in each path variable whose name starts with `LD_` or `DYLD_`, and no entry
+inside the work tree. When it also clones the checkout, as a branch sandbox
+does, it starts `connect` right after the clone, before the install or any
+other code of the branch runs. Decision: these start rules, because the loader,
+`env` and `npx` use these variables and the start folder before `connect` runs,
+so a library, a `node` or a CLI in the work tree could take the code and the
+link token, and the install can change files outside the work tree.
+
 ## Checkout
 
 The checkout is the Git work tree that holds the configuration. The command
@@ -85,16 +95,14 @@ commit. The exchange describes the checkout with these values:
   followed by LF.
 
 The machine ID is a random 128-bit value in hexadecimal. The command creates it
-once in the state folder. It is not a secret. Decision: the identity includes
-the machine ID, because two machines can hold one repository at the same path.
+once in the state folder: `$XDG_STATE_HOME/mokly` on Linux when it is absolute,
+or else `~/.local/state/mokly`, and `~/Library/Application Support/Mokly` on
+macOS. It is not a secret. Decision: the identity includes the machine ID,
+because two machines can hold one repository at the same path.
 
-When the command cannot read or write the machine ID there, it prints one
-warning line on stderr, as [Output](#output) says. It then uses a random
-machine ID for this run only. Decision: a run-only ID, not a failure, so that a
-home folder that cannot be written does not stop the link.
-
-The state folder is `$XDG_STATE_HOME/mokly` on Linux when it is absolute, or
-`~/.local/state/mokly`. On macOS it is `~/Library/Application Support/Mokly`.
+When the command cannot read or write the machine ID, it prints the `machine ID`
+warning of [Output](#output) and uses a random ID for this run only. Decision: a
+run-only ID, not a failure, so that a read-only home does not stop the link.
 
 The command serves the files of the checkout as they are, uncommitted changes
 included. Decision: no clean checkout is required, unlike publish, because an
@@ -105,10 +113,9 @@ command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 
 The command starts one serve for the checkout. It looks for the first
 `node_modules/.bin/mokly` from the folder of the configuration upward. When
-that CLI accepts a host origin, the command runs its serve. Otherwise it runs
-serve from its own binary. Decision: the CLI of the checkout serves when it
-can, because serve then keeps the pinned version of the checkout. The fallback
-lets a checkout with no install still show screens.
+that CLI accepts a host origin, the command runs its serve, or else serve from
+its own binary. Decision: the CLI of the checkout serves when it can, to keep
+its pinned version. The fallback lets a checkout with no install show screens.
 
 The command passes the configuration, port 0, and the `hostOrigin` of the exchange as `--host-origin` to serve.
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
@@ -167,30 +174,25 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not prepare the agent runner filter: <reason>.
 ```
 
-The `could not start` warning comes each time the command cannot start serve.
-Its `<seconds>` is the delay before serve starts again, the same value as
-`retryInSeconds` of the `stopped`
-[status line](./mokly-connect-link.md#status-channel). The `could not be ended`
-warning comes when the command cannot end serve or a process that checks the
-CLI of the checkout. The `could not be read` warning comes when the command
-cannot read the stderr of serve, and `too long to read` when it drops a report
-line of serve over its limit. The `machine ID` warning comes as
-[Checkout](#checkout) says. The `agent runner stopped` warning comes each time
-the runner stops before the command ends. Its `<seconds>` is the delay before
-the runner starts again. The `local serve origin`, `MCP server`, `runner files`
-and `runner filter` warnings come when the command cannot open its origin,
-register the server, or prepare the files or the output filter of the runner,
-as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
-stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
-In the other warnings, it is the error of the operating system, or a short
-fixed cause in the `MCP server` warning. The command redacts the code and the
-link token in each warning, and escapes control characters. Decision: each failure that the command recovers from
+`could not start` comes each time serve cannot start, and `agent runner
+stopped` each time the runner stops before the command ends. Their
+`<seconds>` is the delay before the next start, for serve the `retryInSeconds`
+of the `stopped` [status line](./mokly-connect-link.md#status-channel).
+`could not be ended` comes when the command cannot end serve or a process that
+checks the CLI of the checkout. `could not be read` comes when it cannot read
+the stderr of serve, and `too long to read` when it drops a serve report line
+over its limit. The `local serve origin`, `MCP server`, `runner files` and
+`runner filter` warnings come when the command cannot open its origin, register
+the server, or prepare the files or the output filter of the runner, as
+[Mokly Connect Agents](./mokly-connect-agents.md) says. `<reason>` is the error
+of the runner in `agent runner stopped` and `runner filter`, a short fixed
+cause in `MCP server`, and else the error of the operating system. The command
+escapes control characters in each warning. Decision: each recovered failure
 prints its cause, because the host sees only a `stopped` line.
 
-The command writes each stderr line of serve to its own stderr, redacted as
-[Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
-`too long` warning. The command also writes each warning of the agent runner
-and of Mokly's own libraries as a warning line, redacted the same way.
+The command writes each stderr line of serve to its own stderr, and each
+warning of the agent runner and of Mokly's own libraries as a warning line. A
+serve line above 64 KiB becomes the `too long to show` warning.
 
 ## Ends
 

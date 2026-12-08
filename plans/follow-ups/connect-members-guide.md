@@ -43,8 +43,8 @@
   - So a listed `connect` changes that table. `connect` does not accept `--base`, `--base-install-scripts`, `--no-base-install-scripts` or `--sidecars`, which the table marks "all".
   - The `--endpoint` row then names `connect` too, and `--code` and `--name` need rows of their own.
   - `mokly connect --help` lists `--endpoint`, `--code`, `--config`, `--name` and `--debug-timings`, as `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap` shows.
-  - `docs/protocol/mokly-connect.md` gives the variables `MOKLY_ENDPOINT` and `MOKLY_CONNECT_CODE`, the output lines, the ends and the platforms of the command.
-  - Design call D3 of the Mokly connect plan, 2026-12-02: members run `npx @mokly/mokly@latest connect` in the checkout. It starts the checkout's own `mokly serve`, so serve keeps the pinned version of the checkout.
+  - `docs/protocol/mokly-connect.md` gives the variables `MOKLY_ENDPOINT` and `MOKLY_CONNECT_CODE`, the start rules of its section "Secrets", the output lines, the ends and the platforms of the command.
+  - Design call D3 of the Mokly connect plan, 2026-12-02: members run `npx @mokly/mokly@latest connect` in the checkout. It starts the checkout's own `mokly serve`, so serve keeps the pinned version of the checkout. The call of 2026-12-08 under **Related** moves its start folder out of the work tree.
   - Design call D11, 2026-12-02: "Connect a machine" in the app gives a command with a one-use code that expires after 10 minutes.
 - **Problem:** No guide in the package describes `mokly connect`. No decision says whether the top-level help lists `connect`, and that choice decides how the guide tests and the guide rules read the options of the guide.
 - **Impact if no action:** Members who run `connect` find no guide in the package. They have only the command from the app and the protocol pages.
@@ -57,7 +57,7 @@
 - **Wider fix:** None. The question is about one command and its guide, not a class of defects.
 - **Previous examples:** None found. `connect` is the only hidden command of the CLI.
 - **Related:**
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: work that waits for the answer. Its open decision can change the member's command and its start folder, which the guide gives.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules. The link: on a member's own machine the command of members follows the first two rules, so the guide gives the command in that form, and tells members to keep their `PATH`, `LD_` and `DYLD_` entries absolute and outside the work tree.
   - `plans/follow-ups/connect-member-link.md`: it builds the member's command that the guide gives. The guide waits for it.
   - `plans/follow-ups/connect-a-machine.md`: it builds the app step that gives a member the command and the code. The guide describes that step.
   - `plans/follow-ups/connect-member-banner.md`: the guide explains the facts that the banner prints.
@@ -76,7 +76,7 @@
 - **Action:** ask the user, because each option changes a protocol page that no recorded user decision covers: C the exact top-level help of `docs/protocol/mokly-terminal-help.md:16-45` and the command list of `docs/protocol/mokly-package.md:75-84`, and A and B the guide rules of `docs/protocol/mokly-guides.md:207-211`.
 - **Task:**
   - Write `docs/guides/cli/connect.md` in the change that lets members run `connect`.
-  - Describe what a member runs: the command from "Connect a machine", its options and variables, the banner, the ends and the platforms.
+  - Describe what a member runs: the command from "Connect a machine", its options and variables, the first two start rules of the section "Secrets" of `docs/protocol/mokly-connect.md`, the banner, the ends and the platforms.
   - Give the member's command as the later work builds it.
   - Give the facts of `docs/protocol/mokly-connect.md` in one of the three ways that the Background gives.
   - Give the guide an `order:` value that keeps the Next link of `cli/publish`, or update `apps/site/tests/browser/docs-scroll.spec.ts:56-62` with it.

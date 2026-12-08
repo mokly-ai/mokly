@@ -190,9 +190,14 @@
   - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same class,
     temporary files in the checkout, for the `yarn--*` directory of a base
     install, and the same section No Writes.
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same file
-    `crates/mokly-cli/src/entry.rs` and a similar cause, an empty value that
-    resolves in the working folder.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules.
+    A weak link, a similar cause, an empty value that resolves in the working
+    folder. The call changes no code, but it changes one fact here: `connect`
+    now starts outside the work tree, so with an empty `TMPDIR` its own run
+    folder from `RunnerInputs::new` lands in that start folder, outside the
+    checkout. Serve still starts in the folder of the configuration, at
+    `crates/mokly-cli/src/connect/serve/launch.rs:97-105`, so its scratch
+    files still land in the checkout.
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the
     same file `crates/mokly-cli/src/entry.rs`. Option B here adds a step
     before the command dispatch of `main`, near the start step of

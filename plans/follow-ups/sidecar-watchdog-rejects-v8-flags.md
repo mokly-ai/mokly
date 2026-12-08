@@ -104,7 +104,7 @@
   - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same selection of `node` in
     `crates/mokly-cli/src/render_runtime.rs`. A wrapper that adds a V8
     option still starts when an absolute entry of `PATH` holds it as `node`.
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same environment of `packages/mokly/src/runtime.mjs:43-56`, which option C there changes.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules. A weak link, the same environment of `packages/mokly/src/runtime.mjs:43-56`: option C of that item, which changed it, was not chosen, so that environment stays as it is.
 - **Recommendation:** B. It needs no list of V8 options, and the watchdog uses
   no option that the process gets.
 - **Action:** fix after merge, apply B, because the pull request that found it
