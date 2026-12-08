@@ -57,10 +57,21 @@ from both detail and list responses; a missing provider user stays null, and
 callers never invent an author. Head and base refs also carry nullable
 repository IDs; a deleted repository stays absent. Reviews and review comments
 are provider operations only; no product feature uses them.
-`UserPullRequests::create` opens a `NewPullRequest` between two branches of one
-repository with a member's user token. GitHub then names the member as the
-author and checks the member's access. Account linking and organization
-authorization belong to `mkc-api`, and persistence to `mkc-store-interface`.
+`UserPullRequests` makes each call with a member's user token. GitHub then
+names the member as the author and checks the member's access.
+
+- `create` opens a `NewPullRequest` between two branches of one repository.
+  It gives `CreateOutcome::Opened`, or `CreateOutcome::Refused` for GitHub's
+  HTTP 422. The `CreateRefusal` says whether GitHub named the head, the base
+  or neither branch. A refusal is an outcome, not an error.
+- `list_by_head` reads the pull requests that a `HeadPullRequests` selects:
+  a state, a head branch of the repository itself and an optional base. It
+  gives one page, the newest 100.
+- `ahead_by` gives the number of commits that a head branch has and a base
+  branch lacks, from GitHub's compare.
+
+Account linking and organization authorization belong to `mkc-api`, and
+persistence to `mkc-store-interface`.
 
 `UserTokens` holds the App's two calls on a member's user token, both with
 the App's client ID and client secret. `scoped` asks GitHub for a token of
@@ -102,7 +113,7 @@ live GitHub.
 - [check.rs](./src/check.rs) — `CheckRuns::upsert`, the idempotent check-run boundary of the publication and build check workers, with its `CheckRun`, `Conclusion` and `Error::is_permanent`.
 - [checks.rs](./src/checks.rs) — `Checks`, the provider list, create, update and rerequest contract, and its `Create`, `Update`, `Output`, `Status` and `Conclusion` values.
 - [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` (with its optional display name) and `AccountKind` values. A branch read's `Commit` gives the head's `committed_at()`, the committer date, or `None` when GitHub gives no readable date, so the read never fails on it.
-- [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author. `UserPullRequests` and `NewPullRequest` open a pull request with a member's user token.
+- [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author. `UserPullRequests` opens a `NewPullRequest` and reads pull requests by head and the compare of two branches with a member's user token. `CreateOutcome` and `CreateRefusal` give GitHub's answer to a create, and `HeadPullRequests` selects a read by head.
 - [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and its `UserGrant`, and the user, email, installation and membership evidence read during a callback.
 - [user_tokens.rs](./src/user_tokens.rs) — `UserTokens`, the App's scoped-token and revoke calls on a member's user token, with `TokenScope`, `ScopedToken`, `Revocation` and their own `Error`.
 - [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest, and `Credential` with `BasicAuth`, the one optional credential of a request.

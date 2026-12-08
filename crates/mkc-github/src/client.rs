@@ -59,34 +59,44 @@ impl GitHub {
         }
     }
 
+    /// Read `path` with a member's user token, and classify GitHub's status.
     pub(crate) fn user_request(&self, token: &Secret, path: String) -> Result<Response> {
-        self.user_send(token, Method::Get, path, None)
+        response::checked(self.user_exchange(token, Method::Get, path, None)?)
     }
 
-    /// Send one request with a member's user token. A 401 is final, because
-    /// only the token's owner can renew a user token.
-    pub(crate) fn user_send(
+    /// Send one request with a member's user token, and give GitHub's answer
+    /// with its status unclassified, so that the caller can read the body of
+    /// a refusal. A 401 is final, because only the token's owner can renew a
+    /// user token.
+    pub(crate) fn user_exchange(
         &self,
         token: &Secret,
         method: Method,
         path: String,
         body: Option<String>,
     ) -> Result<Response> {
-        response::checked(self.http.send(&Request {
+        self.http.send(&Request {
             method,
             endpoint: Endpoint::Api(path),
             credential: Some(Credential::Bearer(token.clone())),
             body,
-        })?)
+        })
     }
 }
 
 pub(crate) fn repository_path(repository: &str) -> Result<String> {
-    let parts: Vec<_> = repository.split('/').collect();
-    if parts.len() != 2 || parts.iter().any(|part| !valid_name(part)) {
-        return Err(Error::InvalidRequest);
+    Ok(repository_owner_and_path(repository)?.1)
+}
+
+/// The owner of `repository`, an `owner/name` full name whose two parts are
+/// valid GitHub names, with the API path of the repository.
+pub(crate) fn repository_owner_and_path(repository: &str) -> Result<(&str, String)> {
+    match repository.split_once('/') {
+        Some((owner, name)) if valid_name(owner) && valid_name(name) => {
+            Ok((owner, format!("/repos/{repository}")))
+        }
+        _ => Err(Error::InvalidRequest),
     }
-    Ok(format!("/repos/{repository}"))
 }
 
 pub(crate) fn valid_name(value: &str) -> bool {

@@ -1,0 +1,51 @@
+# GitHub branch reads repeat their guard and escape
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m34-pull-request-refusals-nler`: the wider fix that the branch split off finding 1603, option C of its check, with the untested guard of `Repositories::branch` that the review found outside its scope.
+- **Location:**
+  - `crates/mkc-github/src/client.rs:87-89` (`repository_path`) and `:93-100` (`repository_owner_and_path`), the shared helpers of repository names, beside which the new helper goes.
+  - `crates/mkc-github/src/repositories.rs:48-60`, `Repositories::branch`: the guard at `:49-51` and the escape at `:53`.
+  - `crates/mkc-github/src/pull_requests.rs:125-145`, `UserPullRequests::list_by_head`: the guard at `:132-134` and the escapes at `:135-143`.
+  - `crates/mkc-github/src/pull_requests.rs:147-159`, `UserPullRequests::ahead_by`: the guard at `:149-151` and the escapes at `:152-156`.
+  - `crates/mkc-github/src/pull_requests.rs:191-196`, the private `escaped`.
+  - Tests: `crates/mkc-github/src/_tests_/empty_branch_tests.rs:10-40`, `crates/mkc-github/src/_tests_/client_tests.rs:30` and `:41`, `crates/mkc-github/src/_tests_/user_pull_request_tests.rs`, and `crates/mkc-api/tests/github/repository_tests.rs:84-87`.
+- **Reason:** The helper reaches `crates/mkc-github/src/repositories.rs`, which the change that found the problem did not touch.
+
+- **Terms:**
+  - **Open pull request:** the agent session action that opens a GitHub pull request of the agent branch with the member's user token. Its flow is `crates/mkc-api/src/agent_sessions/pull_request/flow.rs`.
+  - **Escape:** `utf8_percent_encode(value, NON_ALPHANUMERIC)` of the `percent-encoding` crate. It writes every byte other than an ASCII letter or digit as `%XX`, so a branch name that holds `/`, `+`, `#`, `&` or `%` stays one path segment or one query value.
+- **Background:**
+  - `mkc-github` is the GitHub adapter of the cloud API. Three of its reads put a branch name into a GitHub URL.
+  - `Repositories::branch` sends `GET /repos/{owner}/{repo}/branches/{branch}` with the installation token. The API reads a branch tip with it for a build request, for a build of the default branch, and for a pushed branch.
+  - `list_by_head` sends `GET /repos/{owner}/{repo}/pulls?state={state}&head={owner}%3A{branch}&base={base}&per_page=100`, with no `base` when the caller gives none. `ahead_by` sends `GET /repos/{owner}/{repo}/compare/{base}...{head}?per_page=1`. Both use a member's user token, for Open pull request.
+  - Each read refuses an empty branch name with `Error::InvalidRequest` before it calls GitHub, and escapes each branch name. The API answers `Error::InvalidRequest` with `validation-failed`.
+  - `client.rs` already holds one helper for repository names: `repository_owner_and_path` refuses a full name that is not `owner/name` with two valid parts, and gives the owner and the API path. On 2026-12-08 the branch that found this problem added it, and a test that `list_by_head` and `ahead_by` refuse each empty name before a request.
+- **Problem:**
+  - The guard and the escape are written three times: `repositories.rs:49-53` calls `utf8_percent_encode` itself, and `pull_requests.rs` calls its private `escaped`.
+  - No test calls `Repositories::branch` with an empty name, so a deletion of the guard at `repositories.rs:49-51` fails no test.
+  - Two tests check the escape of the read, each with the branch `feature/catalogue`. `client_tests.rs:41` calls the read against a mocked transport that expects the target at `client_tests.rs:30`. `crates/mkc-api/tests/github/repository_tests.rs:84-87` runs the real read against the GitHub double through a push webhook, and asserts the path `/repos/octocat/Renamed/branches/feature%2Fcatalogue`.
+  - The build request input (`crates/mkc-api/src/builds/input.rs:41`) and the webhook worker (`crates/mkc-api/src/github_worker/prepare.rs:163-165`) refuse an empty name first. So the guard is a second defence, which a later caller can need.
+- **Impact if no action:** A later edit can drop the guard of `Repositories::branch` and no test fails. A new read that puts a branch name in a URL can forget the guard or the escape, because no helper gives both.
+- **Root question:** How does `mkc-github` refuse an empty branch name and escape a branch name in one place, with each refusal under test?
+- **Options:**
+  - **A.** Add one helper in `client.rs`, beside `repository_path`, for example `branch_name(name: &str) -> Result<String>`.
+    - It refuses an empty name with `Error::InvalidRequest`, and gives the escaped name.
+    - `Repositories::branch`, `list_by_head` and `ahead_by` escape branch names only through it. Their inline guards, the inline `utf8_percent_encode` of `repositories.rs` and the private `escaped` of `pull_requests.rs` go.
+    - `list_by_head` escapes `{owner}:{head}` as one value today. The escape works byte by byte, so `{escaped owner}%3A{helper's head}` gives the same bytes. The owner needs a plain escape beside the helper, because the helper is for branch names.
+    - Every URL keeps its bytes, so `client_tests.rs:30`, the targets of `user_pull_request_tests.rs` and the path that `crates/mkc-api/tests/github/repository_tests.rs:84-87` asserts stay as they are.
+    - Add a case to `empty_branch_tests.rs` in which `Repositories::branch` refuses an empty name before any request. Use the client with no HTTP clause, as the test there does. Add a unit test of the helper: an empty name is refused, and `/`, `+`, `#`, `&` and `%` are escaped.
+    - `crates/mkc-github/README.md:69-70` says that the two user-token reads escape every byte of a branch name other than an ASCII letter or digit. Keep it true, and name the helper in the `### Key Code` entry of `client.rs`. Effort: Small.
+  - **B.** A branch-name type in `crates/mkc-github-interface` that cannot be empty and that the reads take in place of `&str`. Each caller in `mkc-api` makes it at its boundary: `crates/mkc-api/src/builds/provider_reference.rs:29`, `crates/mkc-api/src/github_worker/prepare.rs:173`, and the Open pull request flow at `crates/mkc-api/src/agent_sessions/pull_request/flow.rs:87`, the one call of the two reads of pull requests, called from `:109` and `:129`, and the compare at `:137`. The guards go, but the escape still needs one place, and each double of the traits changes. Effort: Medium.
+- **Left out:**
+  - Mutation testing in the gate, which would show a guard that no test covers. It is a new gate, which needs the user, and it detects the class without removing the copies.
+  - Change nothing. The guard of `Repositories::branch` stays untested and the three copies can drift, so it fails the goal.
+- **Wider fix:** A. One helper gives each read that puts a branch name in a URL both the guard and the escape.
+- **Previous examples:**
+  - The review fix of the Open pull request refusals, on 2026-12-08, added the test of the empty-name guards of `list_by_head` and `ahead_by`, which had none. It also added the shared `repository_owner_and_path`.
+  - `crates/mkc-github/src/_tests_/check_tests.rs:167-195` tests two other guards before any request. `Checks::update` refuses a completed check run with no conclusion. `PullRequests::get` refuses repository names such as `../users` and `octocat/../secret`.
+- **Related:**
+  - `plans/follow-ups/dot-branch-name-reads-another-github-path.md`: the same read, `Repositories::branch`. A branch named `.` or `..` makes it read another GitHub path. The helper of option A here is the natural place of the check that item asks for. Do both in one branch, or this item first.
+  - `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: its option B gives the escaped targets of `list_by_head` and `ahead_by` that the GitHub double must match. Option A here must keep those bytes.
+- **Recommendation:** A. It removes the copies and tests every guard in the crate's own files, without a change of the interface crate.
+- **Action:** fix after merge, apply A, because it reaches `crates/mkc-github/src/repositories.rs`, outside the change that found the problem.

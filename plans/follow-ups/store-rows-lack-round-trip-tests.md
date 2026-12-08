@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/github-lease-has-no-model-test.md`: the same class of question, a test for a class that needs the user's approval.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the same compile-time guard for another hand-written field list. One answer of the user can serve both.
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, whose usable read that item changes. Neither item waits for the other.
 - **Recommendation:** D. It catches a dropped field in every mapping at the lowest cost to run, and the gate already runs clippy with `-D warnings`.
 - **Action:** ask the user, because B and C are tests for a class, and D is a compile-time guard, and each needs the user's approval.

@@ -130,6 +130,10 @@ impl Http for ReqwestHttp {
 }
 
 /// Retries one explicit rate-limit rejection, without replaying uncertain writes.
+///
+/// Every other answer passes through with its status and its body, as the
+/// transport gives it, and each caller classifies the status. A caller can
+/// then read the body of a refusal, such as GitHub's 422.
 pub struct RetryingHttp {
     /// Underlying single-attempt transport.
     pub http: Arc<dyn Http>,
@@ -152,7 +156,7 @@ impl Http for RetryingHttp {
                 }
                 return Err(Error::RateLimited { retry_after });
             }
-            return response::checked(response);
+            return Ok(response);
         }
         Err(Error::Unavailable)
     }

@@ -337,10 +337,19 @@ tab for the reader only, and every session view carries the reader's `hidden`
 flag.
 The branch read and the start's answer give `onGitHub` and `pullRequest`.
 `openAgentBranchPullRequest`, a `POST` on a branch's `pull-request` path,
-opens the branch's pull request into its start branch with the reader's own
-GitHub token. It stores GitHub's answer, so the branch read shows the pull
-request at once. Without the GitHub settings or the gateway, the route
-answers `operation-unavailable`.
+opens the branch's pull request with the reader's own GitHub token. The base
+is the start branch. When GitHub no longer has the start branch, the route
+opens once more into the base of the newest merged pull request of the start
+branch. The route answers 201 with a new pull request, or 200 with the
+branch's open pull request into the same base. It stores GitHub's answer, so
+the branch read shows the pull request at once. A reader without a usable
+GitHub token gets `github-sign-in-required`. When the token source fails for
+a usable grant, the route answers `unavailable`. GitHub's refusals give
+`github-sign-in-required`, `permission-denied`, `pull-request-no-commits` or
+`start-branch-missing`, as the
+[session routes](../../docs/protocol/cloud/agent-sessions-routes.md) say.
+Without the GitHub settings or the gateway, the route answers
+`operation-unavailable`.
 `listStartBranches` at `/v1/projects/{projectId}/start-branches` lists the
 Start from branches of the project's linked repository: the default branch
 first, then the observed branches that GitHub did not delete, newest head
@@ -675,8 +684,8 @@ setting or test detection that selects the fake runner. The
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
 - [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub` and `pullRequest`.
-- [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, opens the pull request and stores GitHub's answer. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
-- [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish.
+- [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, runs the press and stores GitHub's answer. [flow.rs](./src/agent_sessions/pull_request/flow.rs) holds the GitHub calls of one press: at most two creates, the reads of the start branch's merged pull requests and of the agent branch's open pull request, and the compare. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, with the reasons of [agent_session_error.rs](./src/agent_session_error.rs), and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
+- [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish. The finish answers 201 for a new pull request and 200 for an open one.
 - [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.

@@ -6,7 +6,9 @@ use mkc_auth::service::Identity;
 use mkc_store_interface::agent_sessions::SessionActor;
 
 use crate::agent_sessions::input::{Action, pull_request_target};
-use crate::agent_sessions::pull_request::service::{AgentPullRequests, PullRequestPlan};
+use crate::agent_sessions::pull_request::service::{
+    AgentPullRequests, PullRequestAnswer, PullRequestPlan,
+};
 use crate::dispatch::{ApiDispatcher, Request};
 use crate::error::{ApiError, Result};
 use crate::payload::{Payload, Reply};
@@ -76,11 +78,16 @@ impl ApiDispatcher {
 }
 
 impl AdmittedPullRequest {
-    /// Open the pull request and answer 201 with it.
+    /// Open the pull request and answer 201 with it, or answer 200 with the
+    /// open pull request that GitHub already had.
     pub(crate) async fn finish(self) -> Result<Reply> {
-        let pull_request = self.service.open(self.plan).await?;
-        Ok(Reply::created(Payload::AgentBranchPullRequest(
-            pull_request,
-        )))
+        Ok(match self.service.open(self.plan).await? {
+            PullRequestAnswer::Opened(pull_request) => {
+                Reply::created(Payload::AgentBranchPullRequest(pull_request))
+            }
+            PullRequestAnswer::AlreadyOpen(pull_request) => {
+                Reply::ok(Payload::AgentBranchPullRequest(pull_request))
+            }
+        })
     }
 }

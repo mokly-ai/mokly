@@ -39,7 +39,7 @@
   - **D.** Keep the batch, and size its claim to one revoke:
     - Set the claim to 3 minutes.
     - Before each token, `run_once` stops when less than the longest revoke, 2 minutes, is left.
-    - Take that limit from a new constant that `mkc-github` exports. Today the timeout and the wait are literals, `Duration::from_secs(30)` at `crates/mkc-github/src/transport.rs:43` and `60` at `:149`, so the change also makes them constants beside it. A change of either then also changes the limit.
+    - Take that limit from a new constant that `mkc-github` exports. Today the timeout and the wait are literals, `Duration::from_secs(30)` at `crates/mkc-github/src/transport.rs:43` and `60` at `:153`, so the change also makes them constants beside it. A change of either then also changes the limit.
     - Cost: the tokens of a stopped replica wait up to 3 minutes, not 1. The tokens that are left when a pass stops wait until the claim ends.
     - Effort: Small.
   - **E.** Claim one token at a time for 5 minutes, and check the delay write:

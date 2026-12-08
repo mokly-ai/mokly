@@ -38,5 +38,6 @@
   - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, a shared wider fix: its option E puts the null rule in the same `body` helpers that option B here merges.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, a weak link: the same file `endpoints.rs` and a similar class, in which a hand-written decoder can differ from the OpenAPI document. That item covers query strings, and this item covers request bodies. Neither item waits for the other.
   - `plans/follow-ups/api-byte-limits-read-as-characters.md`, the same file and the same class in reverse: both items change `crates/mkc-api/src/builds/input.rs`, where the published contract and the server check of a request field disagree.
+  - `plans/follow-ups/dot-branch-name-reads-another-github-path.md`: the same type, `Reference` in `crates/mkc-api/src/builds/input.rs`. Its option C changes the check of `branch`, and options here change how `Reference` decodes. Neither item waits for the other.
 - **Recommendation:** B. It applies one object check to every JSON request body.
 - **Action:** ask the user, because option B refuses request bodies that the API accepts today, a new rejection that the always-on rules leave to the user.

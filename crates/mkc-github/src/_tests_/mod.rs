@@ -5,6 +5,7 @@
 mod check_list_tests;
 mod check_tests;
 mod client_tests;
+mod empty_branch_tests;
 mod fixtures;
 mod rate_limit_tests;
 mod response_tests;

@@ -103,6 +103,15 @@ pub(crate) fn samples() -> Vec<Sample> {
                 minutes: 300,
             },
         ),
+        plain(ApiError::AgentSession(
+            AgentSessionError::GitHubSignInRequired,
+        )),
+        plain(ApiError::AgentSession(
+            AgentSessionError::PullRequestNoCommits,
+        )),
+        plain(ApiError::AgentSession(
+            AgentSessionError::StartBranchMissing,
+        )),
         plain(ApiError::CsrfRejected),
         plain(ApiError::DesktopGrantInvalid),
         plain(ApiError::MagicLinkInvalid),

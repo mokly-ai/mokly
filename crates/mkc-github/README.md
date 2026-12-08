@@ -30,6 +30,8 @@ pagination to 100 pages, refuses paths outside the configured origins and
 does not follow redirects. `RetryingHttp` honors a primary or secondary
 rate-limit rejection by waiting once for a delay of at most 60 seconds, then
 returns `Error::RateLimited`; an uncertain network failure is never replayed.
+It passes every other answer through with its status and body, and each
+caller classifies the status.
 Installation tokens are reused until 60 seconds before expiry and refreshed
 after one 401, and the refresh is serialized so that concurrent callers share
 one fill. `Tokens::repository_read` mints a fresh single-repository
@@ -48,9 +50,24 @@ the refresh token and both lifetimes when the App issues expiring user tokens.
 An empty refresh token counts as none. The `/user` read keeps the account's
 optional display name.
 
-`UserPullRequests::create` sends `POST /repos/{owner}/{repo}/pulls` with a
-member's user token and decodes the new pull request. A 401 to a user token
-is final, because only the token's owner can renew it.
+`UserPullRequests` calls GitHub with a member's user token. A 401 to a user
+token is final, because only the token's owner can renew it.
+
+- `create` sends `POST /repos/{owner}/{repo}/pulls` and gives
+  `CreateOutcome::Opened` with the new pull request. A 422 gives
+  `CreateOutcome::Refused` with the branch that GitHub named. The `field` of
+  each listed error names the branch, never the message. The head wins when
+  GitHub names both branches. A 422 body that does not decode names neither
+  branch, and a warning gives the kind and the position of the decode error,
+  never the body.
+- `list_by_head` sends
+  `GET /repos/{owner}/{repo}/pulls?state=&head={owner}:{branch}[&base=]&per_page=100`.
+  It reads one page, the newest 100.
+- `ahead_by` sends `GET /repos/{owner}/{repo}/compare/{base}...{head}?per_page=1`
+  and gives GitHub's `ahead_by` count.
+
+Both reads escape every byte of a branch name other than an ASCII letter or
+digit.
 
 `UserTokens::scoped` sends `POST /applications/{client_id}/token/scoped` with
 the member's user token, the installation account as `target_id`, the one
@@ -143,12 +160,12 @@ records over loopback HTTP.
 
 ### Key Code
 
-- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401, and the user-token request path, where a 401 is final.
+- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401, and the user-token request path, where a 401 is final. `user_exchange` gives a user-token answer with its status unclassified, so that the create can read the body of a 422.
 - [checks.rs](./src/checks.rs) — the `GitHub` implementation of `Checks`: the App-filtered recovery list of a head's Mokly runs and the check mutations.
-- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests`, `UserPullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange.
+- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests`, `UserPullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange, and `pull_requests.rs` reads GitHub's 422 to a create into a `CreateRefusal`.
 - [user_tokens.rs](./src/user_tokens.rs) — the `GitHub` implementation of `UserTokens`: the App's scoped-token and revoke calls with Basic client credentials, and the map of their answers to the typed outcomes.
 - [tokens.rs](./src/tokens.rs) — `CachedTokensFactory`, `MemoryTokenCache` and `InstallationTokenIssuer`: the installation token cache with one refresh lock, reuse until 60 seconds before expiry, and invalidation on uninstall, suspension, disconnect or a 401, and the uncached single-repository token a build attempt mints.
-- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, which sends the one credential of a request, a bearer token or the App's Basic credentials, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
+- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, which sends the one credential of a request, a bearer token or the App's Basic credentials, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds and passes every other answer through unclassified.
 - [signing.rs](./src/signing.rs) — `RsaSignerFactory`, the RS256 App JWT signer with injected time.
 - [security.rs](./src/security.rs) — `HmacVerifier`, the raw-body HMAC check, and `pkce_challenge`, the S256 encoding.
 - [runtime.rs](./src/runtime.rs) — `SystemClock` and `ThreadSleeper`, the native clock and blocking sleeper.
