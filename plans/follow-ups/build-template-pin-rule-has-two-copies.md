@@ -30,6 +30,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/template-probe-proves-no-template-env.md` changes the same file: its options B and F add the regression of a new check. The edits do not overlap.
-  - `plans/follow-ups/crates-copy-private-rules-of-dependencies.md`: a wider class. That item asks for one home for each rule that two Rust crates need. Its options do not reach this Python and `xtask` pair.
+  - The deleted item `crates-copy-private-rules-of-dependencies.md`: a wider class, one home for each rule that two Rust crates need. Cal answered A on 2026-12-08: no rule for the class, so each copy is fixed where it is found. Its options did not reach this Python and `xtask` pair.
 - **Recommendation:** D. The toolchain pins check already owns the Dockerfile's other pin, so one copy there removes the drift at the lowest cost. B is the option that deletes no check.
 - **Action:** ask the user, because D deletes a live check of the checked-in Dockerfile.
