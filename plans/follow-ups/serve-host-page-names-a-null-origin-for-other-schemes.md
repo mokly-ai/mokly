@@ -1,9 +1,9 @@
 # The Serve host page misstates other schemes
 
-- **Severity:** Low, because the code is right and only the page is wrong. **Effort:** Small. **Confidence:** High, because a read of the page and of `crates/mokly-model/src/host_origin.rs:81-91` on 2026-12-08 shows the difference. **Harder later:** No.
+- **Severity:** Low, because the code is right and only the page is wrong. **Effort:** Small. **Confidence:** High, because a read of the page and of `crates/mokly-model/src/host_origin.rs:95-105` on 2026-12-08 shows the difference. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
-- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 56-60 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:158-179`, the `HostOrigin` paragraph, which already states the form of other schemes at `:170-178`.
+- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 58-62 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:95-105` (the form of the serialized host origin). `crates/mokly-model/README.md:158-183`, the `HostOrigin` paragraph, which already states the form of other schemes at `:171-179`.
 - **Reason:** The difference predates the branch that found it, and that branch changes only the status line of the page.
 - **Category:** Docs or spec.
 
@@ -15,7 +15,7 @@
   - `docs/protocol/mokly-serve-host.md`, section "The Option", gives the rules of a valid host origin. It says that the scheme can be any scheme other than `file`. It also says that the opaque origin `null` is not a host origin.
   - Lines 56-60 then say: "Serve replaces the value with the serialized origin that the URL parser gives, such as `https://app.example` for `HTTPS://App.Example:443`. The host origin is that serialized form." The decision after it says that Serve serializes the value, so that each accepted value names the one origin that a browser sends.
   - The URL parser gives an opaque origin for each scheme other than `http`, `https`, `ws`, `wss`, and `ftp`, among the schemes that the option admits. That origin serializes as `null`.
-  - The code builds `{scheme}://{host}[:{port}]` from the parsed scheme, host, and port for such a scheme, with the host in ASCII lower case (`host_origin.rs:81-91`). So `mokly-app://desktop` stays `mokly-app://desktop`, and `Mokly-App://Desktop:0443` becomes `mokly-app://desktop:443`.
+  - The code builds `{scheme}://{host}[:{port}]` from the parsed scheme, host, and port for such a scheme, with the host in ASCII lower case (`host_origin.rs:95-105`). So `mokly-app://desktop` stays `mokly-app://desktop`, and `Mokly-App://Desktop:0443` becomes `mokly-app://desktop:443`.
   - A user decision of 2026-12-06 made Serve replace the value with its serialized origin. This form for other schemes is a design call of 2026-12-07 inside that decision. Commit `6eea54407` records it: "A custom-scheme value gets an opaque origin from the URL parser, so Serve builds `{scheme}://{host}[:{port}]` from the parsed parts, with the host in ASCII lower case, because Chromium and WebKit send such a host in lower case."
   - The commit names its authority: the agents-panel user decision 181 C of 2026-12-05. `plans/follow-ups/frame-probe-trusts-any-framing-origin.md` describes it. Under it, the working agent settles an edge case inside a recorded decision as a design call. The user still decides a new gate or rejection, a change of a stored format or a frame message, the reversal of a user decision, and a new rule for hosts.
   - The form refuses no value, so it adds no rule for hosts. It only fixes the serialized form of a value that the option accepts.
@@ -39,7 +39,7 @@
 - **Wider fix:** None, because the `documentation` skill already requires that a doc follows the code. The rule for docs drift proposes no other wider fix.
 - **Previous examples:** Commit `b062a4cf5` of 2026-12-05 corrected the section "Frame Ancestors" of the same page. That section said that no other origin can frame the documents, although browsers also admit the secure forms that CSP matching adds. `plans/follow-ups/cloud-catalogue-http-app-origin-frames-https.md` gives the same commit as a previous example.
 - **Related:**
-  - `plans/follow-ups/host-origin-serialization-can-stop-round-tripping.md`: the same code, `host_origin.rs:81-91`. Its option B adds a refusal to the same section. Whichever lands second adapts to the first.
+  - The deleted item `host-origin-serialization-can-stop-round-tripping.md`, option B, applied in PR #750 by a design call of 2026-12-08 that Cal can reverse: the same code, `host_origin.rs:95-105`. It added a rule to the list of the section "The Option": the serialized origin of a value is a valid host origin with the same serialized origin. A statement of the form of other schemes here must keep that rule true.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: options that conflict. Its option B refuses each `http:` host origin that is not on a loopback host, and every `ws:` and `wss:` host origin. That changes the rules of "The Option" and the list of schemes that option A here writes. Whichever lands second adapts to the first.
   - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: a weak link. Its option B builds the same `{scheme}://{host}` form in the frame probe. The form that A states is the form that its check must admit.
 - **Recommendation:** A. It corrects the page where a reader of the option looks, at the lowest cost, and it states a recorded call. B best protects the codebase, because the form then has one home for Serve and the frame probe.

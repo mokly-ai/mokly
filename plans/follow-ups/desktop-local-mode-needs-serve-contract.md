@@ -50,7 +50,8 @@
   - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the proof after the release that screen frames mount in the desktop shell. Local mode frames its screens through the same frame probe rule.
   - `plans/follow-ups/windows-desktop-build-has-no-plan.md`: work that waits. Its recommended option writes the Windows plan after local mode exists. It names the same lines `docs/protocol/cloud/desktop-app.md:3-16`, and it comes from the same deleted plan.
   - `plans/follow-ups/serve-host-page-names-a-null-origin-for-other-schemes.md`: the same contract. It corrects how the section "The Option" of `docs/protocol/mokly-serve-host.md` states that Serve keeps an origin such as `mokly-app://desktop`, which the supervisor of this task passes. The Task compares the plan with that page.
-  - `plans/follow-ups/host-origin-serialization-can-stop-round-tripping.md` and `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: weak links. They change the host origin rule that `mokly-app://desktop` passes.
+  - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: a weak link. It changes the host origin rule that `mokly-app://desktop` passes.
+  - The deleted item `host-origin-serialization-can-stop-round-tripping.md`, option B, applied in PR #750 by a design call of 2026-12-08 that Cal can reverse: a weak link. The host origin rule now parses each serialized form a second time, and `mokly-app://desktop` passes that pass unchanged.
   - `plans/follow-ups/desktop-app-local-mode-has-no-status-line.md`: the same page. That item adds the status line of the pending local mode behaviour, and the documentation milestone of the plan rewrites the section.
 - **Done when:** The local mode plan merges, which deletes this item, or the owner drops local mode.
 

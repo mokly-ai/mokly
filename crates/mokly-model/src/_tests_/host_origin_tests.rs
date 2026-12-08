@@ -1,6 +1,6 @@
 //! The host origin rule and the exact serialized form that it keeps.
 
-use super::{HostOrigin, HostOriginError};
+use super::{HostOrigin, HostOriginError, stable};
 
 #[test]
 fn host_origin_requires_one_serialized_url_origin() {
@@ -82,6 +82,17 @@ fn host_origin_requires_one_serialized_url_origin() {
             separator.parse::<HostOrigin>(),
             Err(HostOriginError::Separator),
             "{separator:?}"
+        );
+    }
+}
+
+#[test]
+fn host_origin_refuses_a_built_form_that_does_not_parse_to_itself() {
+    for form in ["HTTPS://App.Example", "https://app.example/", "custom://"] {
+        assert_eq!(
+            stable(form.to_owned()),
+            Err(HostOriginError::Invalid),
+            "{form:?}"
         );
     }
 }

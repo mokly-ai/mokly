@@ -39,6 +39,8 @@ these rules holds:
   WHATWG URL Standard accepts it, and its host is not empty.
 - Its scheme is not `file`, in any letter case.
 - Its parsed host is not `*`, and holds no `*`, `;` or `,`.
+- Its serialized origin, below, is a valid host origin with the same
+  serialized origin.
 
 The scheme can be any other scheme. The opaque origin `null` and a `file:`
 origin are not host origins, as the

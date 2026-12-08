@@ -163,7 +163,8 @@ the same values. The parser refuses a value with one of three `HostOriginError`
 variants:
 
 - `Invalid`: the value is not `{scheme}://{host}[:{port}]` with a host, or it
-  is a `file:` origin, or it breaks another rule of the option.
+  is a `file:` origin, or it breaks another rule of the option, or its
+  serialized origin does not parse to itself.
 - `Wildcard`: the parsed host is `*` or holds `*`.
 - `Separator`: the parsed host holds `;` or `,`.
 
@@ -175,8 +176,11 @@ Unicode host in its `xn--` form, and no default port. For any other scheme,
 the URL parser gives an opaque origin. So the parser builds
 `{scheme}://{host}[:{port}]` from the parsed scheme, host, and port, with the
 host in ASCII lower case, because Chromium and WebKit send such a host in
-lower case. `as_str` and `Display` give the serialized origin, and `Serialize`
-writes it as a plain JSON string.
+lower case. The parser then parses the serialized origin a second time with
+the same rule. It refuses the value with `Invalid` when that pass fails or
+gives another form, so each reader of the same version that parses a
+serialized origin gets the same origin back. `as_str` and `Display` give the
+serialized origin, and `Serialize` writes it as a plain JSON string.
 
 ## Quick Start
 
