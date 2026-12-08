@@ -2766,6 +2766,7 @@ dependencies = [
  "mkc-test-pg",
  "mkc-upload-memory",
  "mkc-upload-memory-interface",
+ "mokly-test-support",
  "regex",
  "reqwest",
  "ring",

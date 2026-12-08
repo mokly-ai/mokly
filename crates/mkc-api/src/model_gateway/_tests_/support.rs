@@ -18,7 +18,8 @@ use runner_protocol::credentials::{LoginKind, TurnCredential};
 use runner_sidecar::logins::{
     GitHubLogin, LoginId, LoginRefusal, LoginStore, LoginStoreError, ModelLogin, TokenLock,
 };
-use serde_json::Value;
+use runner_sidecar::revocation::Client;
+use serde_json::{Value, json};
 use url::Url;
 use uuid::Uuid;
 
@@ -119,6 +120,11 @@ impl LoginStore for LocalProvider {
     }
 }
 
+/// The body of an own endpoint at `origin`, with a fixed key.
+pub(super) fn endpoint(origin: &str) -> Value {
+    json!({"kind": "endpoint", "url": format!("{origin}/anthropic"), "apiKey": "endpoint-key"})
+}
+
 /// Connect the owner's personal login through the login route, and read it.
 pub(super) async fn connect(fixture: &Fixture, body: &Value) -> AgentLogin {
     fixture
@@ -192,6 +198,19 @@ pub(super) fn model_request(credential: &TurnCredential) -> Request<Body> {
         LoginKind::ApiKey => request.header("x-api-key", token),
     };
     request.body(Body::from("{}")).unwrap()
+}
+
+/// The runner's revoke call of the turn token, at the URL that the runner
+/// derives from the issued model base.
+pub(super) fn revoke_request(credential: &TurnCredential) -> Request<Body> {
+    let url = Client::revocation_url(&credential.gateway_url).unwrap();
+    let token = credential.token.expose();
+    Request::builder()
+        .method(Method::POST)
+        .uri(url.path())
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::empty())
+        .unwrap()
 }
 
 /// Assert the gateway's refusal of a turn token that cannot start a request.

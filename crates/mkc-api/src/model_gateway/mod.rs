@@ -9,10 +9,7 @@ mod blocking;
 pub(crate) mod composition;
 #[cfg_attr(
     not(test),
-    expect(
-        dead_code,
-        reason = "Milestone 11 calls the issuer when it starts a turn."
-    )
+    expect(dead_code, reason = "No production path starts a turn yet.")
 )]
 pub(crate) mod issuer;
 mod keys;

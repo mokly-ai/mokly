@@ -11,10 +11,13 @@ use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{
     AgentLoginKind, AgentLoginOwner, AgentLoginRefusal, AgentLoginsMock, StoredAgentLogin,
 };
+use mkc_store_interface::error::Error;
 use mkc_store_interface::store::{StoreMock, Transaction};
+use mokly_test_support::capture::Trace;
 use ring::rand::SystemRandom;
 use runner_protocol::turns::Agent;
 use runner_sidecar::logins::{LoginId, LoginRefusal, LoginStore, LoginStoreError, ModelCredential};
+use tokio::runtime::Builder;
 use unimock::{MockFn, Unimock, matching};
 use url::Url;
 use uuid::Uuid;
@@ -22,6 +25,8 @@ use uuid::Uuid;
 use crate::agent_logins::service::associated_data;
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::{KeyRing, SealingNonce};
+
+use super::capture::{error_events, fields, logged};
 
 const LOGIN: Uuid = Uuid::from_u128(7);
 const OWNER: AgentLoginOwner = AgentLoginOwner::User(UserId(Uuid::from_u128(8)));
@@ -113,27 +118,68 @@ async fn each_stored_kind_reads_as_its_sidecar_credential() {
     }
 }
 
-#[tokio::test]
-async fn a_login_that_does_not_open_as_its_stored_kind_is_unavailable() {
+#[test]
+fn a_login_that_does_not_open_is_unavailable_and_logs_no_secret() {
+    let runtime = Builder::new_current_thread().enable_all().build().unwrap();
     let cases = [
         (
             "sealed as another kind",
             AgentLoginKind::ApiKey,
-            r#"{"token":"setup-token"}"#,
+            r#"{"token":"sk-ant-planted"}"#,
         ),
         (
-            "another document",
+            "a document whose parse error quotes it",
             AgentLoginKind::Subscription,
-            r#"{"apiKey":"key"}"#,
+            r#""sk-ant-planted""#,
         ),
     ];
     for (case, sealed_as, document) in cases {
         let store = reading(stored(AgentLoginKind::Subscription, sealed_as, document));
+        let trace = Trace::default();
 
-        let login = store.model_login(&LOGIN.to_string()).await;
+        let login = trace.in_scope(|| runtime.block_on(store.model_login(&LOGIN.to_string())));
 
         assert!(matches!(login, Err(LoginStoreError::Unavailable)), "{case}");
+        assert_eq!(
+            error_events(&trace),
+            [fields(&[
+                ("message", "stored model login could not be opened"),
+                ("operation", r#""read model login""#),
+            ])],
+            "{case}"
+        );
+        assert!(!logged(&trace, "sk-ant-planted"), "{case}");
     }
+}
+
+#[tokio::test]
+async fn a_failed_store_call_is_unavailable() {
+    let read = Unimock::new(
+        StoreMock::read
+            .some_call(matching!(_))
+            .answers(&|_, _| Err(Error::internal_message("test store read failure"))),
+    );
+    let logins = PostgresLoginStore::new(Arc::new(read), key_ring(), Arc::new(Unimock::new(())));
+
+    let login = logins.model_login(&LOGIN.to_string()).await;
+
+    assert!(matches!(login, Err(LoginStoreError::Unavailable)));
+    let write = Unimock::new(
+        StoreMock::transaction
+            .some_call(matching!(_))
+            .answers(&|_, _| Err(Error::internal_message("test store write failure"))),
+    );
+    let runtime = Unimock::new(
+        RuntimeMock::now
+            .some_call(matching!())
+            .returns(DateTime::UNIX_EPOCH),
+    );
+    let logins = PostgresLoginStore::new(Arc::new(write), key_ring(), Arc::new(runtime));
+    let id = LoginId::Model(LOGIN.to_string());
+
+    let marked = logins.login_refused(&id, LoginRefusal::Unauthorized).await;
+
+    assert!(matches!(marked, Err(LoginStoreError::Unavailable)));
 }
 
 #[tokio::test]

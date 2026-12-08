@@ -141,20 +141,25 @@ impl ApiApplication {
             live.shutdown();
             result
         };
-        let result = serve_with_handoff(shutdown, signal, serving, builds.run()).await;
-        live.wait().await;
-        if let Some(model_gateway) = &self.model_gateway {
-            model_gateway.gateway.finish().await;
-        }
-        result
+        let drain = async {
+            live.wait().await;
+            if let Some(model_gateway) = &self.model_gateway {
+                model_gateway.gateway.finish().await;
+            }
+        };
+        serve_with_handoff(shutdown, signal, serving, builds.run(), drain).await
     }
 }
 
+/// Serve until `signal`, stop the builds while HTTP drains, and wait for the
+/// build hand-off. Only then run `drain`, the stop work that needs the
+/// requests and the workers to be gone, and return after it ends.
 async fn serve_with_handoff(
     shutdown: BuildShutdown,
     signal: impl Future<Output = ()>,
     serving: impl Future<Output = Result<()>>,
     builds: impl Future<Output = ()>,
+    drain: impl Future<Output = ()>,
 ) -> Result<()> {
     let serving = async {
         tokio::pin!(serving);
@@ -170,6 +175,7 @@ async fn serve_with_handoff(
         result
     };
     let (result, ()) = tokio::join!(serving, builds);
+    drain.await;
     result
 }
 

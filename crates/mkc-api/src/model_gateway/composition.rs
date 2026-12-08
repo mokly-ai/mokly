@@ -28,7 +28,7 @@ pub(crate) struct ModelGateway {
     /// The issuer that signs the credential of each new turn.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "Milestone 11 issues the credential of each turn.")
+        expect(dead_code, reason = "No production path starts a turn yet.")
     )]
     pub(crate) issuer: Arc<dyn TurnCredentialIssuer>,
 }

@@ -9,7 +9,9 @@ use tower::ServiceExt;
 
 use crate::agent_logins::tests::fixture;
 
-use super::support::{connect, gateway_fixture, local_provider, model_request, served, start_turn};
+use super::support::{
+    connect, endpoint, gateway_fixture, local_provider, model_request, served, start_turn,
+};
 use super::upstream::{Recorded, Upstream};
 
 #[tokio::test]
@@ -36,13 +38,12 @@ async fn an_endpoint_login_reaches_its_address_through_the_api_router() {
         return;
     };
     let upstream = Upstream::start(200);
-    let body = json!({
-        "kind": "endpoint",
-        "url": format!("{}/anthropic", upstream.origin),
-        "apiKey": "endpoint-key",
-    });
-    let login = connect(&fixture, &body).await;
+    let login = connect(&fixture, &endpoint(&upstream.origin)).await;
     let (_, credential) = start_turn(&fixture, served(&fixture).issuer.as_ref(), login);
+    assert_eq!(
+        credential.gateway_url,
+        "https://api.mokly.example/gateway/v1/model/claude"
+    );
 
     let response = fixture
         .router

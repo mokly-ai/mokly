@@ -86,6 +86,7 @@ mkc-publications = { workspace = true, features = ["test-support"] }
 mkc-test-pg = { workspace = true }
 mkc-db = { workspace = true, features = ["unimock"] }
 mkc-github-double = { workspace = true }
+mokly-test-support = { workspace = true }
 diesel = { version = "2.3.13", features = ["postgres"] }
 hmac = "0.13.0"
 reqwest = { version = "0.13.5", features = ["blocking", "json"] }

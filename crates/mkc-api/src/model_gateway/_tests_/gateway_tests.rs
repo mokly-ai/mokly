@@ -2,27 +2,21 @@
 
 #![allow(clippy::unwrap_used)]
 
-use axum::body::Body;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::StatusCode;
 use chrono::Utc;
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
 use mkc_store_interface::store::{Callback, Queries};
-use serde_json::{Value, json};
 use tower::ServiceExt;
-use url::Url;
 
 use crate::agent_logins::tests::ACCOUNT;
 use crate::agent_sessions::tests::support::{Reader, get};
 
 use super::support::{
-    assert_invalid_turn, connect, gateway_fixture, model_request, replica, served, start_turn,
+    assert_invalid_turn, connect, endpoint, gateway_fixture, model_request, replica,
+    revoke_request, served, start_turn,
 };
 use super::upstream::Upstream;
-
-fn endpoint(origin: &str) -> Value {
-    json!({"kind": "endpoint", "url": format!("{origin}/anthropic"), "apiKey": "endpoint-key"})
-}
 
 #[tokio::test]
 async fn an_ended_turn_is_refused_before_the_upstream_call() {
@@ -79,16 +73,7 @@ async fn a_revocation_holds_on_another_replica_of_the_same_database() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
 
-    let base = Url::parse(&credential.gateway_url).unwrap();
-    let revoke = Request::builder()
-        .method(Method::POST)
-        .uri(base.path().replace("/v1/model/claude", "/v1/turn/revoke"))
-        .header(
-            header::AUTHORIZATION,
-            format!("Bearer {}", credential.token.expose()),
-        )
-        .body(Body::empty())
-        .unwrap();
+    let revoke = revoke_request(&credential);
     let response = fixture.router.clone().oneshot(revoke).await.unwrap();
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 
