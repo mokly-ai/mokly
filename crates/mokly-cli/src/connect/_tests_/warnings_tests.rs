@@ -51,6 +51,7 @@ fn connect_redacts_runner_and_mokly_warnings_across_reporter_swap() {
         sink.replace(reporter(Some("second-link+")));
         tracing::warn!(target: "mokly_platform", token = "second-link+", "Mokly uses {code}");
         tracing::error!(target: "runner_cli", "Runner could not connect");
+        tracing::error!(target: "mokly_catalogue::config", error = %"Ignore this error");
         tracing::info!(target: "runner_core", "Ignore this");
         tracing::warn!(target: "hyper", "Ignore this too");
     });

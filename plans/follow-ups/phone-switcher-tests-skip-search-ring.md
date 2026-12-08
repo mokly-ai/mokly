@@ -1,0 +1,47 @@
+# Phone switcher tests skip the search ring
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 22 of its fifth review round.
+- **Location:**
+  - `expectNoSearchRing` and `expectPhoneSwitcher` at `docs/mockups/src/_tests_/viewer-switcher-checks.ts:97-105` and `:112-115`, and `expectSwitcherKeyboardCues` and `expectSwitcherWithoutRows` at `:117-138`.
+  - The test "the switcher groups references by kind" at `docs/mockups/src/_tests_/viewer-panels.spec.ts:57-71`, and the early phone returns at `:76` and `:84`.
+  - The drawn search's `focusIndicator` at `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:49`.
+  - The catalogue focus policy: its filters at `docs/mockups/src/_tests_/focus-policy.ts:49-64`, and its outline check at `:105-131`.
+- **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Drawing:** a static page of the cloud mockup catalogue under `docs/mockups`.
+  - **Ring:** a focus mark around a focused field, drawn as a box shadow or an outline.
+  - **Catalogue focus policy:** the walk in `docs/mockups/src/_tests_/focus-policy.ts` that checks the focus outline of each focus target of a drawing.
+- **Background:**
+  - On 2026-12-04 the owner answered that the switcher's search draws no focus ring in any state. The drawn search sets `focusIndicator="none"` in every state (`switcher-screen.tsx:49`).
+  - `expectNoSearchRing` at `viewer-switcher-checks.ts:97-105` focuses the drawn search and checks that the field and its frame draw no box shadow and no outline.
+  - On desktop, `expectSwitcherKeyboardCues` checks the loaded drawing's rows, then its strip, then runs `expectNoSearchRing` (`viewer-switcher-checks.ts:118-127`). `expectSwitcherWithoutRows` runs it for the searchable states, Empty and No branches, before their strip check (`:135` and `:137`).
+  - On a phone, the test of the loaded drawing and the tests of its four other states return to `expectPhoneSwitcher` at `viewer-panels.spec.ts:76` and `:84`, before any check of the search. `expectPhoneSwitcher` at `viewer-switcher-checks.ts:112-115` checks only that no key strip shows and no row draws an outline.
+  - The Empty drawing reaches the phone in two tests. "the switcher groups references by kind" at `viewer-panels.spec.ts:57-71` checks its no-match heading at `:65-69`. "switcher keys in empty" at `:80-87` returns at `:84`.
+  - The catalogue focus policy does not check the drawn search either. It lists only elements with a `tabindex` attribute (`focus-policy.ts:56`), and it skips every native `input` (`:50-52` and `:59`) and every registered control, which Firna marks with its own classes (`:53` and `:60`). It checks only that a target draws the token focus outline (`:105-131`), not that a field draws no ring.
+  - A probe during the review gave the phone search a ring: it drew `outline: auto`, and every catalogue check still passed.
+  - Loading and Error draw the search disabled, and their checks expect a disabled field (`viewer-switcher-checks.ts:136`).
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md` asks the owner how a drawing marks the focus when it enters or leaves the drawn search. Its option A adds a step for each form to `expectPhoneSwitcher` and `expectSwitcherKeyboardCues`.
+- **Problem:** No catalogue check focuses the phone switcher's search, so a ring that only the phone drawings draw passes every check, as the probe showed.
+- **Impact if no action:** A phone drawing can show a focus ring on the search again, against the owner's answer, and no test fails.
+- **Root question:** How do the catalogue checks guard the owner's ring-free search in every enabled phone switcher state?
+- **Options:**
+  - **A.** Extend the test "the switcher groups references by kind": after its no-match heading check, focus the Empty drawing's search and check that it draws no ring. It covers one phone state, so a ring in the loaded or the No branches phone drawing still passes. Effort: Small.
+  - **B.** Run the same steps for both viewports, in one order: the row checks, then the search's step, then the strip checks. The search's step is `expectNoSearchRing` in the loaded drawing, Empty and No branches, and the disabled-field check in Loading and Error. B adds the step to the phone tests. It also moves the loaded desktop drawing's ring step, which runs after its strip check today (`viewer-switcher-checks.ts:126-127`), before that check, as the checks without rows already do (`:135` and `:137`). The rows are checked before the search takes the focus, so the row checks stay true under every answer to `switcher-drawings-mark-focus-unlike-app.md`. The strip is then checked while the search has the focus, the state that the desktop drawing shows, and every answer to that item keeps Move, Open and Close in the desktop strip in that state. B guards the switcher's search only, so a ring on another field that must draw none still passes. Effort: Small.
+  - **C.** Add one phone focus step together with the answer to `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`, which changes the same function. It waits for that answer. Effort: Small.
+  - **D.** Extend the catalogue focus policy to a reviewed list of fields that draw no ring. The policy lists only elements with a `tabindex` attribute and skips every native `input` and every registered control, so D must take each listed field past these filters (`focus-policy.ts:49-64`). It also adds a check that a listed field draws no box shadow and no outline, because the policy checks only the token outline (`:105-131`). It adds a test for the class, so it needs the owner, and the list must grow with each new field that draws no ring. Effort: Medium.
+- **Left out:** A source check of the `focusIndicator` prop: it cannot show what the browser draws.
+- **Wider fix:** D. It catches a ring on any listed field that must draw none, not only on the switcher's search. It adds a test for the class, so it needs the owner, and the branch that applies B records D as its own Needs decision item.
+- **Previous examples:** `plans/follow-ups/current-row-fill-has-no-test.md` records a row state that passes its check when the intended fill is missing.
+- **Related:**
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same function, `expectPhoneSwitcher`. If its answer lands first, that change can include this fix in the shape of C.
+  - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: options that conflict. Its option B keeps the search disabled in the No branches state, while B here checks No branches as an enabled field. If that item takes its B, the No branches step here becomes the disabled-field check of Loading and Error.
+  - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: its option B adds capped switcher drawings with listed rows through `SwitcherPage`. They are enabled states, so B here must run the ring step in them too.
+  - `plans/follow-ups/current-row-fill-has-no-test.md`: a weak link. Its option B adds a check to the same `viewer-panels.spec.ts`. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: a weak link. It cites the same no-match heading check, `viewer-panels.spec.ts:67`, that A here extends. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/disk-focus-checks-lack-one-post-capture-step.md`: a weak link. It names `focus-policy.ts`, which D here extends. It touches the same code, and its fix does not depend on this item.
+- **Recommendation:** B. One order covers every enabled state in both viewports, and the row checks before the search's step keep it true under every answer to the drawings item. D best protects the codebase, because it catches a ring on any listed field, not only on this search.
+- **Action:** fix after merge, apply B, because a review found it after the branch had used both of its fix rounds, and a Low test finding is not critical.

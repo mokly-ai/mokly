@@ -36,7 +36,11 @@ impl WarningSink {
     }
 }
 
-/// Print WARN and ERROR events from Mokly and agent runner libraries.
+/// Print WARN and ERROR events with a message from Mokly and agent runner libraries.
+///
+/// An event with no message, such as the ERROR event of
+/// `#[tracing::instrument(err)]`, repeats an error that its function returns.
+/// The caller prints that error, so the layer skips the event.
 pub struct WarningLayer {
     sink: WarningSink,
 }
@@ -54,6 +58,7 @@ impl<S: Subscriber> Layer<S> for WarningLayer {
         let target = metadata.target();
         if matches!(*metadata.level(), Level::WARN | Level::ERROR)
             && (target.starts_with("runner_") || target.starts_with("mokly_"))
+            && metadata.fields().field("message").is_some()
         {
             let mut fields = Fields::default();
             event.record(&mut fields);

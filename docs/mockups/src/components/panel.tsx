@@ -9,7 +9,9 @@ import { componentInput, componentMetadata } from "./metadata";
  * nothing in static markup, so this registered layout carries the dialog
  * semantics for the catalogue only; the live app uses the package modal. The
  * screen supplies the `main` landmark and the heading through the `header`
- * slot, so the frame owns neither.
+ * slot, so the frame owns neither. The optional `footer` slot ends the panel
+ * after its body, outside the part that scrolls, as the switcher's key strip
+ * does.
  */
 export const panelInput = componentInput({
   ...componentMetadata(
@@ -23,9 +25,9 @@ export const panelInput = componentInput({
     properties: { label: { type: "string" } },
   },
   props: { label: "Branches and pull requests" },
-  slots: ["header", "children", "actions"],
+  slots: ["header", "children", "actions", "footer"],
   controls: { label: { kind: "text" } },
-  render: ({ label, header, children, actions }, { viewport }) => (
+  render: ({ label, header, children, actions, footer }, { viewport }) => (
     <section
       className={
         "fo-viewer-panel " +
@@ -42,6 +44,7 @@ export const panelInput = componentInput({
         {actions}
       </div>
       <div className="fo-viewer-panel-body">{children}</div>
+      {footer}
     </section>
   ),
   variants: [

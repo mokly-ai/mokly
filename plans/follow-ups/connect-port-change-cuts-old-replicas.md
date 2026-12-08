@@ -53,5 +53,6 @@
 - **Related:**
   - `plans/follow-ups/pr-preview-runs-main-chart.md`: no PR preview runs the chart of its pull request, so the rules of this item first run after the merge. Its option C runs the probe of option D here in the gate of main-preview.
   - `plans/follow-ups/public-port-change-drops-old-pods.md`: the same class of problem for the public ports, where a rule with only the new number cuts off old pods. Its network policy part is fixed, because the public ingress rules name the port `http`, and its health check part remains. The named-port support of `allows`, which D here needs, is in place.
+  - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same file. Its split moves `infra/helm/tests/check.py:150`, which this item cites, and updates the pointer in the same change.
 - **Recommendation:** D. One pair of policies covers old and new pods through an update and a rollback, and no egress rule depends on how Cilium resolves a port name. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and its live proof needs a preview environment.

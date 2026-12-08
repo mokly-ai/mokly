@@ -26,13 +26,6 @@ Mokly rule names a host or gives one origin a special case. Decision: no
 built-in host origin, because Mokly never depends on the cloud, as the
 [repository layout](./repository-layout.md) says.
 
-Two hosts use the option:
-
-- A desktop shell passes its own app origin, such as `mokly-app://desktop`,
-  so that its viewer shows the live screens of a local checkout.
-- [`mokly connect`](./mokly-connect.md#serve) passes the `hostOrigin` of its
-  exchange.
-
 ## The Option
 
 `--host-origin {origin}` is a Serve option. The `serve` command and the
@@ -81,9 +74,9 @@ Error answers and the refusals of the loopback `Host` check carry it too.
 Serve never sends a wildcard and never names another origin.
 
 Serve sends no `Access-Control-Allow-Credentials`. Decision: no credential
-grant, because Serve uses no cookie or HTTP authentication, and a desktop host
-reads Serve without credentials. A session host in front of Serve answers
-credentialed CORS itself.
+grant, because Serve uses no cookie or HTTP authentication, and a host page
+that reads Serve directly sends no credentials. A session host in front of
+Serve answers credentialed CORS itself.
 
 Serve answers a CORS preflight for the render route. An `OPTIONS` request to
 the render route whose `Origin` is the host origin gets status 204 with

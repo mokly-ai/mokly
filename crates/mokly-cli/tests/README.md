@@ -84,7 +84,10 @@ stop. It also checks that the force stop ends the agent while the run folder
 still exists, and that the folder is gone after the command returns. Another
 test puts a file in the place of the run folder, so the deletion fails. It
 checks the warning with the cause, and that the command keeps the exit status
-of a refused exchange.
+of a refused exchange. A third test gives the lifecycle a signal source that
+cannot open. It checks the `server-failed` line and status 1. It also checks
+that the command sends no exchange and starts no serve, and that the run folder
+is gone.
 
 [`connect/signal_tests.rs`](./connect/signal_tests.rs) runs the same lifecycle
 fixture with the helpers of
@@ -136,6 +139,16 @@ open. The test sends `SIGHUP` and waits for the goodbye. It then waits for
 signal as a copy. It sends `SIGINT` and checks that the binary exits with
 status 0, that the stub ends, that the binary reaped the stub before it
 exited, and that the run folder is gone.
+
+[`connect/failure_tests.rs`](./connect/failure_tests.rs) runs the real binary
+into each start failure that ends `connect` before the link: `cli-invalid`,
+`config-missing`, `config-invalid`, and `git-failed`. Each case starts in its
+own temporary folder, with a cleared environment and its own home. One input
+causes the failure of each case, and each other input is valid, so the test
+does not depend on the order of the checks. `GIT_CEILING_DIRECTORIES` keeps
+Git from a repository around that folder. The test checks status 1, an empty stdout,
+and a stderr that holds the exact error line and no other line. The test also
+checks that no code reaches stderr, and that the test host gets no request.
 
 Each process test declares the programs its child uses. The child's `PATH`
 starts with a private folder that links to those programs. Each child gets

@@ -1,7 +1,7 @@
 # Mokly connect
 
-Status: Active. On branch `calummoore/agents-panel-mokly-connect-plan-o4ll`,
-no pull request yet. The pull request that completes the work deletes this
+Status: Active. On branch `calummoore/agents-panel-mokly-connect-plan-o4ll`.
+[PR #750](https://github.com/mokly-ai/mokly/pull/750) is open as a draft. The pull request that completes the work deletes this
 plan, as the `plans` skill says. Cal approved the plan on 2026-12-04 ("plan
 is approved"). The same day, agents-panel decision 180 narrowed it to v1:
 Mokly's own E2B sandboxes only, with Claude only. The parts that only
@@ -12,7 +12,9 @@ design calls under agents-panel decision 181 C. Cal answered decision 214 on
 2026-12-07, and decisions 215, 216 and 217 on 2026-12-08. On 2026-12-08 Cal
 also answered the fact under 204: Futex and Firna are one owner. Milestone 13
 sends items 470 and 472 to 476 of 2026-12-07 to Cal, and Milestone 14 sends
-items 500 and 501 of 2026-12-08, each as a follow-up item.
+items 500 and 501 of 2026-12-08, each as a follow-up item. The final review of
+Milestone 13 sends items 526, 536, 537 and 544 of 2026-12-08 to Cal, each as a
+follow-up item.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -2325,13 +2327,16 @@ in `step2-preview-runbook.md`.
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      Branch: `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`.
+- [x] Commit with Conventional Commits and push the branch.
+      Branch: `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
       report.
+      Branch: `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`.
 - [x] Record the follow-up items of decisions 204 G, 205 and 219, settled
       under agents-panel decision 181 C. Item 219 went into the existing item
       `plans/follow-ups/follow-up-protocol-pointers-by-section.md`, which
@@ -2431,6 +2436,41 @@ milestone took the three High items, the flaky test and "Later work":
 Evidence of 2026-12-07: `.context/mokly-connect/flaky/` holds the
 reproduction of the flaky test, and `.context/mokly-connect/part2/` holds the
 counts before and after each fix and the `ldd` lists.
+
+My calls of 2026-12-08, made when this milestone merged `main`, ran the
+complete gate, and reviewed the whole plan diff against `origin/main`:
+
+- The merge of `main` brought #754, #759 and then #769. In #754, as Cal asked
+  on 2026-12-08, the API keeps the memory request and limit of 2,048 MiB of
+  decision 209 E and takes every other request, the CPU request of 100m
+  included. GKE Autopilot raises the CPU of the API pod to about 0.31 vCPU,
+  because it allows at most 6.5 GiB for each vCPU. The chart README says so.
+- The local complete gate passed each suite on the merged tree, except the
+  workload image builds of the cloud infrastructure suite: this machine has no
+  BuildKit daemon that its user can reach. The CI of the pull request runs
+  them.
+- The review numbered its findings 520 to 543. Round 1 ran six reviewers, one
+  for each area, and round 2 ran because finding 520, a log flood by a link
+  token, was High.
+- Fixed: findings 520 to 525, 527 to 532, 535, 538, 539, 542, 543, and the
+  record of 541. Deferred as follow-up items: findings 533, 534 and 540, and
+  the remaining options of 521, 522 and 541. For Cal: finding 526, a Serve
+  that outlives a killed `connect`, and the blocked class fixes 536, 537
+  and 544. Item 544 changes the output of `build`, `publish` and `serve` on
+  `origin/main`, which only the user approves.
+- Finding 522: the choice of more pods, larger pods or scaling on links waits
+  for the agents panel's count of branch sandboxes. Under decision 181 C the
+  agent that takes `connect-link-capacity-does-not-grow.md` makes it, because
+  no option adds a gate or a refusal, changes a format, reverses a decision of
+  Cal, or adds a rule for hosts.
+- Finding 539: fixed failure text holds no secret, so it prints unchanged, as
+  on `origin/main`. Reason: a commit of this plan changed that output with no
+  recorded decision, and 181 C settles this edge case of the secrets rule.
+
+Evidence of 2026-12-08: `.context/mokly-connect/m13-final/` holds the gate
+logs, the prompts and the fix notes, and
+`.context/reviews/calummoore/mokly-connect-m13-final-main-merge-gate-ucqn/`
+holds the review reports, the checks and the findings file.
 
 ## Later work
 

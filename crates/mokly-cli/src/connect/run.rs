@@ -70,6 +70,8 @@ pub struct Services<'a> {
     pub serve_pause: &'a dyn Pause,
     /// Wait for another runner start.
     pub runner_pause: &'a dyn Pause,
+    /// Wait before each read of the checkout's branch.
+    pub branch_pause: &'a dyn Pause,
     /// Random part of each link retry delay.
     pub jitter: &'a dyn Jitter,
     /// Switch tracing to the reporter with the link token after the exchange.
@@ -254,6 +256,7 @@ impl Services<'_> {
             self.checkout_reader.clone(),
             checkout,
             &board,
+            self.branch_pause,
             lines,
             &session_stop,
         );

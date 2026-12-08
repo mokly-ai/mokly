@@ -3,7 +3,8 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
-use http::header::{CONTENT_TYPE, RETRY_AFTER};
+use http::header::CONTENT_TYPE;
+use mokly_link::machine::retry_after;
 use mokly_link::wire::exchange::{
     AcceptedExchange, ExchangeAnswer, ExchangeEndpoint, ExchangeRequest,
 };
@@ -150,24 +151,16 @@ impl Exchange for HttpExchange {
         let Ok(response) = response else {
             return Err(AttemptError::Retry(None));
         };
+        let wait = retry_after(response.status(), response.headers());
         match response.status().as_u16() {
             200 => answer(response, endpoint).await,
             426 => Err(AttemptError::Refused(ExchangeFailure::UnsupportedVersion)),
-            429 if let Some(wait) = retry_after(&response) => Err(AttemptError::Retry(Some(wait))),
-            503 => Err(AttemptError::Retry(retry_after(&response))),
+            429 if wait.is_some() => Err(AttemptError::Retry(wait)),
+            503 => Err(AttemptError::Retry(wait)),
             500 | 502 | 504 => Err(AttemptError::Retry(None)),
             status => Err(AttemptError::Refused(ExchangeFailure::Status(status))),
         }
     }
-}
-
-fn retry_after(response: &Response) -> Option<Duration> {
-    let value = response.headers().get(RETRY_AFTER)?.to_str().ok()?;
-    if !value.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    let seconds = value.parse().ok()?;
-    (seconds > 0).then(|| Duration::from_secs(seconds))
 }
 
 async fn answer(

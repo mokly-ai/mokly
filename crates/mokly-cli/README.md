@@ -434,8 +434,11 @@ The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
 `mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The binary has no `mcp`
-command yet. A `tracing` layer writes each warning and error of the runner
-crates and the Mokly crates as a redacted warning line. Before any thread
+command yet. A `tracing` layer writes each warning and error with a message of
+the runner crates and the Mokly crates as a redacted warning line. It skips an
+event with no message, such as the error event of
+`#[tracing::instrument(err)]`. Such an event repeats an error that its function
+returns, and the command prints that error itself. Before any thread
 starts, the command removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from its
 own environment, because the runner copies that environment into each agent
 process. In the same step, it keeps only the absolute entries of each search
@@ -885,9 +888,10 @@ changed.
   [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
 - [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines
-  `WarningLayer`, which writes each WARN and ERROR event of a `runner_` or
-  `mokly_` target through the current `Reporter`. Its `WarningSink` switches to
-  the reporter with the link token after the exchange.
+  `WarningLayer`, which writes each WARN and ERROR event with a message of a
+  `runner_` or `mokly_` target through the current `Reporter`. Its
+  `WarningSink` switches to the reporter with the link token after the
+  exchange.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)

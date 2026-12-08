@@ -204,14 +204,17 @@ The chart renders these values as exact quoted decimal environment variables
 in every environment. `catalogue.hotCacheBytes: 0` disables the hot cache.
 Invalid types and ranges fail schema validation before a workload is rendered.
 
-The API container requests 308m of CPU and 2 GiB (`2048Mi`) of memory, and its
+The API container requests 100m of CPU and 2 GiB (`2048Mi`) of memory. Its
 memory limit is the same 2 GiB. GKE Autopilot reserves and bills only the
-request, so the request equals the limit. Its general-purpose class allows at
-most 6.5 GiB of memory for each vCPU, and it raises the smaller resource of a
-pod outside that ratio. So 308m is the smallest CPU request for 2 GiB. In Cloud
-SQL mode, the proxy sidecar adds 100m of CPU and 128 MiB of memory to the pod.
-The process-wide upload budget is 512 MiB. The API and preview-seed
-containers set `MALLOC_ARENA_MAX` to `"2"` to limit glibc allocator arenas.
+request, so the memory request equals the limit. The general-purpose class of
+Autopilot allows at most 6.5 GiB of memory for each vCPU. Autopilot raises the
+smaller resource of a pod outside that ratio. So Autopilot raises the CPU
+request of the API pod to about 0.31 vCPU. In Cloud SQL mode, the proxy sidecar
+adds 25m of CPU and 64 MiB of memory to the pod. That pod then gets about 0.32
+vCPU. Autopilot writes the raised request into the pod, so the HPA of the API
+scales at 70% of the raised request. The process-wide upload budget is 512 MiB.
+The API and preview-seed containers set `MALLOC_ARENA_MAX` to `"2"` to limit
+glibc allocator arenas.
 API jobs and the migration init container use `api.jobResources`, with a 1 GiB
 memory limit.
 Raw Blob buffers remain charged through storage writes. Gzip Blob requests
@@ -224,6 +227,30 @@ The catalogue's 1 GiB limit pairs with the 128
 MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)
 for the complete sizing contract.
+
+Autopilot bills the CPU and memory that each pod requests, not what it uses.
+Set requests from measured usage, and keep the memory limits as burst room.
+The pods set no CPU limit, so they can use more CPU than they request.
+The HPA scales at 70% of the CPU request, so a lower request scales earlier.
+The table gives the requests that six weeks of Cloud Monitoring data
+support, from 21 October to 2 December 2026.
+
+| Container                     | CPU / memory request | Highest measured CPU / memory |
+| ----------------------------- | -------------------- | ----------------------------- |
+| `api`                         | 100m / 2048Mi        | 125m / 99 MiB                 |
+| `catalogue`                   | 50m / 256Mi          | 5m / 69 MiB                   |
+| `app` and `wait-for-api`      | 50m / 128Mi          | 7m / 81 MiB                   |
+| `cloud-sql-proxy`             | 25m / 64Mi           | 87m / 31 MiB                  |
+| `api.jobResources` containers | 50m / 128Mi          | 2m / 5 MiB                    |
+| PR `postgres` and its users   | 100m / 256Mi         | 62m / 104 MiB                 |
+
+The API memory request does not come from measured usage. It is 2 GiB, because
+the 512 MiB upload budget, the index reads, the runtime and 14 busy connect
+links need about 1.9 GiB. Autopilot raises the CPU request of the API pod above
+100m, as the paragraph above says. The catalogue request covers its 128 MiB hot
+cache. CPU values are 5-minute averages. Before you change a request, query the
+`kubernetes.io/container/cpu/core_usage_time` and
+`kubernetes.io/container/memory/used_bytes` metrics for the namespace.
 
 The shared defaults live in `values.yaml`. Put an intentional environment
 override in the matching checked-in `environments/*.yaml` file.

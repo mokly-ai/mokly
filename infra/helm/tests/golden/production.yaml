@@ -235,8 +235,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: api
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -325,7 +325,7 @@ spec:
             limits:
               memory: 2048Mi
             requests:
-              cpu: 308m
+              cpu: 100m
               memory: 2048Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
@@ -406,8 +406,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
       volumes:
@@ -472,8 +472,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: catalogue
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -519,8 +519,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 256Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -637,8 +637,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -663,8 +663,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -721,8 +721,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -743,8 +743,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -801,8 +801,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -819,8 +819,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -877,8 +877,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -895,8 +895,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -953,8 +953,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -977,8 +977,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/ingress.yaml
@@ -1267,8 +1267,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: migrate
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -1285,8 +1285,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/bootstrap.yaml

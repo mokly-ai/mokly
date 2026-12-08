@@ -1,8 +1,7 @@
-//! Save status for one socket and include its last pending values in release.
+//! Save status for one socket at a bounded pace, and include its last pending
+//! values in release.
 
-use std::collections::VecDeque;
-use std::mem::discriminant;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
@@ -10,72 +9,18 @@ use mkc_store_interface::connect_socket::{FinalSocketStatus, SocketClaim};
 use mkc_store_interface::error::Result;
 use mokly_link::host::{HostClose, HostLink};
 use mokly_link::wire::{Branch, status};
-use tokio::sync::Notify;
-use tokio::time;
+use tokio::time::{self, Instant};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::State;
 use super::channels::Backoff;
+use super::status_queue::{PendingStatus, Update};
 
-/// A status value that can be saved only under the socket's claim.
-#[derive(Clone, PartialEq, Eq)]
-pub(super) enum Update {
-    Serve(status::ServeState),
-    Branch(Option<Branch>),
-}
-
-/// A queue for one reader and one writer with at most one value of each type.
-#[derive(Default)]
-pub(super) struct PendingStatus {
-    queue: Mutex<Queue>,
-    changed: Notify,
-}
-
-#[derive(Default)]
-struct Queue {
-    values: VecDeque<Update>,
-    finished: bool,
-}
-
-impl PendingStatus {
-    pub(super) fn push(&self, update: Update) {
-        let kind = discriminant(&update);
-        {
-            let mut queue = self.lock();
-            queue.values.retain(|item| discriminant(item) != kind);
-            queue.values.push_back(update);
-        }
-        self.changed.notify_one();
-    }
-
-    pub(super) fn finish(&self) {
-        self.lock().finished = true;
-        self.changed.notify_one();
-    }
-
-    async fn next(&self) -> Option<Update> {
-        loop {
-            {
-                let queue = self.lock();
-                let next = queue.values.front();
-                if next.is_some() || queue.finished {
-                    return next.cloned();
-                }
-            }
-            self.changed.notified().await;
-        }
-    }
-
-    /// Remove a processed value only if the reader has not replaced it.
-    fn remove(&self, update: &Update) {
-        self.lock().values.retain(|item| item != update);
-    }
-
-    fn lock(&self) -> MutexGuard<'_, Queue> {
-        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
+/// The shortest time between two saves of one status type of a socket.
+const SAVE_INTERVAL: Duration = Duration::from_secs(1);
+/// The longest retry delay, in seconds, that the link record stores.
+const STORED_RETRY_SECONDS: u64 = i32::MAX as u64;
 
 /// The last successfully saved values of this socket.
 #[derive(Default)]
@@ -100,19 +45,15 @@ impl SavedStatus {
     }
 
     /// Collect any changed values left after the status stream ended.
-    pub(super) fn final_status(&self, pending: PendingStatus, link_id: Uuid) -> FinalSocketStatus {
-        let queue = pending
-            .queue
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner);
+    pub(super) fn final_status(&self, pending: PendingStatus) -> FinalSocketStatus {
         let mut status = FinalSocketStatus::default();
-        for update in queue
-            .values
+        for update in pending
+            .into_values()
             .into_iter()
             .filter(|update| !self.contains(update))
         {
             match update {
-                Update::Serve(state) => status.serve = Some(serve_state(link_id, &state)),
+                Update::Serve(state) => status.serve = Some(serve_state(&state)),
                 Update::Branch(branch) => {
                     status.branch = Some(branch.map(|branch| branch.as_str().to_owned()));
                 }
@@ -122,7 +63,36 @@ impl SavedStatus {
     }
 }
 
+/// The earliest time of the next save of each status type.
+#[derive(Default)]
+struct SaveTimes {
+    serve: Option<Instant>,
+    branch: Option<Instant>,
+}
+
+impl SaveTimes {
+    /// The time to wait for before the value can be saved, while it is still ahead.
+    fn wait(&self, update: &Update) -> Option<Instant> {
+        let due = match update {
+            Update::Serve(_) => self.serve,
+            Update::Branch(_) => self.branch,
+        }?;
+        (due > Instant::now()).then_some(due)
+    }
+
+    /// Note a save of the type of the value, which starts now.
+    fn start(&mut self, update: &Update) {
+        let next = Some(Instant::now() + SAVE_INTERVAL);
+        match update {
+            Update::Serve(_) => self.serve = next,
+            Update::Branch(_) => self.branch = next,
+        }
+    }
+}
+
 impl State {
+    /// Save the latest value of each type at most once each second, until the
+    /// socket ends. The release saves the values that are still unsaved then.
     pub(super) async fn save_status(
         &self,
         claim: SocketClaim,
@@ -132,6 +102,7 @@ impl State {
     ) -> Option<SavedStatus> {
         let mut backoff = Backoff::new(self.timings);
         let mut saved = SavedStatus::default();
+        let mut times = SaveTimes::default();
         loop {
             let next = tokio::select! {
                 biased;
@@ -145,6 +116,14 @@ impl State {
                 pending.remove(&update);
                 continue;
             }
+            if let Some(due) = times.wait(&update) {
+                tokio::select! {
+                    biased;
+                    () = ended.cancelled() => break,
+                    () = time::sleep_until(due) => continue,
+                }
+            }
+            times.start(&update);
             match self.save_update(claim, &update).await {
                 Ok(true) => {
                     pending.remove(&update);
@@ -172,7 +151,7 @@ impl State {
     async fn save_update(&self, claim: SocketClaim, update: &Update) -> Result<bool> {
         match update {
             Update::Serve(state) => {
-                let stored = serve_state(claim.link_id, state);
+                let stored = serve_state(state);
                 self.query("record serve state", move |records| {
                     records.record_serve(claim, &stored)
                 })
@@ -209,7 +188,16 @@ impl State {
     }
 }
 
-fn serve_state(link_id: Uuid, state: &status::ServeState) -> ServeState {
+/// Whether the link record must keep a shorter retry delay than the machine sent.
+/// The status task counts each such value, so a save writes no log of its own.
+pub(super) fn retry_clamped(state: &status::ServeState) -> bool {
+    matches!(
+        state,
+        status::ServeState::Stopped { retry_in_seconds } if *retry_in_seconds > STORED_RETRY_SECONDS
+    )
+}
+
+fn serve_state(state: &status::ServeState) -> ServeState {
     match state {
         status::ServeState::Starting => ServeState::Starting,
         status::ServeState::Ready { source, version } => ServeState::Ready {
@@ -219,14 +207,12 @@ fn serve_state(link_id: Uuid, state: &status::ServeState) -> ServeState {
             },
             version: version.as_str().to_owned(),
         },
-        status::ServeState::Stopped { retry_in_seconds } => {
-            let max = i32::MAX as u64;
-            if *retry_in_seconds > max {
-                tracing::warn!(%link_id, retry_in_seconds, "clamp connect serve retry seconds");
-            }
-            ServeState::Stopped {
-                retry_in_seconds: (*retry_in_seconds).min(max) as u32,
-            }
-        }
+        status::ServeState::Stopped { retry_in_seconds } => ServeState::Stopped {
+            retry_in_seconds: (*retry_in_seconds).min(STORED_RETRY_SECONDS) as u32,
+        },
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/status_pace_tests.rs"]
+mod status_pace_tests;

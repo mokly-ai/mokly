@@ -6,7 +6,7 @@ use std::time::Duration;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use bytes::Bytes;
 use http::header::{
-    AUTHORIZATION, CONNECTION, HOST, RETRY_AFTER, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY,
+    AUTHORIZATION, CONNECTION, HOST, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY,
     SEC_WEBSOCKET_VERSION, UPGRADE,
 };
 use http::{HeaderMap, HeaderValue, Request, StatusCode};
@@ -28,6 +28,8 @@ use url::{Host, Position, Url};
 
 use crate::socket::{Socket, client};
 use crate::wire::exchange::{DialTarget, LinkToken};
+
+use super::retry::retry_after;
 
 const WEBSOCKET_GUID: &[u8] = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const UNAVAILABLE: DialError = DialError::Unavailable {
@@ -135,7 +137,7 @@ async fn upgrade(
         status => {
             return Err(DialError::Unavailable {
                 status: Some(status.as_u16()),
-                retry_after: retry_after(response.headers()),
+                retry_after: retry_after(status, response.headers()),
             });
         }
     }
@@ -193,13 +195,4 @@ fn valid_upgrade(headers: &HeaderMap, key: &str) -> bool {
                 .split(|byte| *byte == b',')
                 .any(|token| token.trim_ascii().eq_ignore_ascii_case(b"upgrade"))
         })
-}
-
-fn retry_after(headers: &HeaderMap) -> Option<Duration> {
-    let value = headers.get(RETRY_AFTER)?.to_str().ok()?;
-    if !value.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    let seconds = value.parse().ok()?;
-    (seconds > 0).then(|| Duration::from_secs(seconds))
 }

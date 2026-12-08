@@ -102,8 +102,7 @@ impl UploadMetadata {
             return Err(FormatError::UnsupportedVersion);
         }
         if self.repository.validate().is_err()
-            || !text(&self.mokly_version, 255)
-            || !semver::valid(&self.mokly_version)
+            || !semver::mokly_version(&self.mokly_version)
             || !text(&self.branch, 255)
             || !hexadecimal(&self.head_sha, &[40, 64])
             || self

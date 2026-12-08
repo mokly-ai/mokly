@@ -219,7 +219,7 @@
       (`crates/mokly-cli/src/one_shot/mode.rs:29-31`). An untimed run prints
       the same plain lines only in plain mode: with `MOKLY_OUTPUT=plain`, in
       `CI`, or without a terminal, and without `MOKLY_OUTPUT=rich` and
-      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:19-31`,
+      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:20-32`,
       `crates/mokly-cli/src/one_shot/mode.rs:32-36`).
     - Compare the wall times, the intervals between those lines, the garbage
       collection totals, and the sidecar starts in both modes. Plain output

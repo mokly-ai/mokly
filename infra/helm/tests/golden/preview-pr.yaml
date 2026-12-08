@@ -301,8 +301,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 100m
+              memory: 256Mi
         - name: migrate
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           args: [migrate]
@@ -319,8 +319,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
       containers:
         - name: api
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -396,7 +396,7 @@ spec:
             limits:
               memory: 2048Mi
             requests:
-              cpu: 308m
+              cpu: 100m
               memory: 2048Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
@@ -484,8 +484,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
       volumes:
@@ -574,8 +574,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
       containers:
         - name: catalogue
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/catalogue@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -624,8 +624,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 256Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -703,8 +703,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 100m
+              memory: 256Mi
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
             - { name: tmp, mountPath: /tmp }
@@ -778,8 +778,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -831,8 +831,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -880,8 +880,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/preview-seed.yaml
@@ -973,8 +973,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
               volumeMounts:
                 - { name: tmp, mountPath: /tmp }
                 - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }

@@ -38,7 +38,7 @@
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
   `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`,
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
-  `plans/follow-ups/default-sidecar-count.md:9`, lines 25, 151, and 181,
+  `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
   47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:54`, and
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26.
@@ -222,16 +222,16 @@
     pointed at other text at `46e5e47e0`, before that branch, and its edits
     of `entry.rs` moved the code further. The true lines are those of the
     branch head:
-    - `default-sidecar-count.md` lines 9, 25, 151, and 181,
+    - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
       `follow-up-text-errors-2026-12-03.md` line 54 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
-      sets. Line 77 held a closing brace. The field is set at line 96. The
+      sets. Line 77 held a closing brace. The field is set at line 100. The
       pointers at lines 38 and 47 of `sidecar-limit-named-core-count.md`
       give `entry.rs:77` without the path.
     - `rich-width-source-stream.md` lines 9 and 26 cite line 43 to line 46
       for the width from `terminal_size()`. Line 43 read the `CI` variable.
-      The width code is at line 57 to line 60.
+      The width code is at line 61 to line 64.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round

@@ -161,6 +161,7 @@ pub(super) struct Running {
     pub(super) starts: mpsc::UnboundedReceiver<Started>,
     pub(super) pauses: mpsc::UnboundedReceiver<ServePause>,
     pub(super) runner_pauses: mpsc::UnboundedReceiver<ServePause>,
+    pub(super) branch_pauses: mpsc::UnboundedReceiver<ServePause>,
     pub(super) output: Arc<Recorded>,
     pub(super) waiting: Arc<Mutex<Vec<Duration>>>,
     pub(super) branch: Arc<BranchSource>,
@@ -188,6 +189,7 @@ impl Running {
         let (launcher, starts) = mpsc::unbounded_channel();
         let (serve_pause, pauses) = mpsc::unbounded_channel();
         let (runner_pause, runner_pauses) = mpsc::unbounded_channel();
+        let (branch_pause, branch_pauses) = mpsc::unbounded_channel();
         let waiting = Arc::new(Mutex::new(Vec::new()));
         let link_pause = Immediate(waiting.clone());
         let branch = Arc::new(BranchSource(Mutex::new((
@@ -219,6 +221,7 @@ impl Running {
                 link_pause: &link_pause,
                 serve_pause: &ControlledPause(serve_pause),
                 runner_pause: &ControlledPause(runner_pause),
+                branch_pause: &ControlledPause(branch_pause),
                 jitter: &LowJitter,
                 warnings: WarningSink::new(Arc::new(Reporter::new(
                     copied_output.clone(),
@@ -235,6 +238,7 @@ impl Running {
             starts,
             pauses,
             runner_pauses,
+            branch_pauses,
             output,
             waiting,
             branch,
