@@ -122,7 +122,26 @@ Design calls of Milestone 4, made by its implementor on 2026-12-03:
   A landing without a record then goes to that project, so the test proves
   that the record brings the reader back to the step.
 
-Contract owners:
+The design of decision 4 B and the Checkout record, made by the agent on
+2026-12-08:
+
+- Two records replace the one record of decision 1 E. The opening record is
+  the page beneath the Billing pane: the workspace, the page with its own
+  query, the dialog's keys beside it, and an expiry one hour later. The
+  dialog makes it each time the Billing pane opens over a product page, as
+  today. The Checkout record is made when the reader starts Checkout from the
+  pane. It copies the page beneath this visit of the pane, or holds no page
+  when the pane was not opened over one.
+- The compact Billing route's back control returns to the page of the opening
+  record when this visit of the route came from that page. A visit that the
+  settings index or a typed link opens keeps the back control to the settings
+  index. The mockup milestone draws the control and its label.
+- A Checkout landing for the workspace of a live Checkout record uses its page
+  and keeps the record until the return ends: on a wide screen when the pane
+  removes the landing from the address, and on a compact screen when it
+  returns to the page. So a reload or a change of width during the
+  confirmation keeps the page. A landing never makes a Checkout record, and a
+  Checkout from the compact settings index returns to no older page.
 
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
 - [Billing](../docs/protocol/cloud/billing.md).
@@ -156,6 +175,20 @@ report is in `.context/project-visibility-on-create/options-check-report.md`.
   Team" through `PlanConsequence`. An owner gets **Open billing**. Every other
   reader gets "Ask an owner to upgrade to Team." **Create project** stays
   disabled while Private is chosen, until the plan is Team.
+
+Cal answered decision 4 on 2026-12-08: **B**. On the same day Cal answered
+three follow-up decisions that the review raised:
+
+- Decision 4, **B**: on a compact screen, the full-screen Billing route's back
+  control returns to the page that the Billing pane was opened over.
+- A Checkout landing is not tied to its own Checkout, **C**: one record for
+  each Checkout, made when Checkout starts and kept until the return ends.
+  This branch applies it with decision 4, because both use the same record.
+  It also fixes review findings 7 and 8, so their follow-up item goes.
+- The GitHub accounts mockup over the step, **A**, and the mockup check of
+  empty and loading pages, **C**. Both concern code that is already on
+  `main`, so their follow-up items record the answers, and a separate branch
+  applies them.
 
 ### 1. The upgrade loses the step's answers
 
@@ -359,7 +392,7 @@ report is in `.context/project-visibility-on-create/options-check-report.md`.
   `packages/app/src/screens/account/repository-field.tsx:39`.
 - **Recommendation:** B. One press returns the owner to the filled step, and
   the record of decision 1 E already names that page.
-- **Answer:** None yet. Asked on 2026-12-03.
+- **Answer:** B, chosen by Cal on 2026-12-08.
 - **Action:** ask the user, because B changes the compact Back rule of the
   settings dialog, and no user decision covers that rule.
 
@@ -476,4 +509,51 @@ Depends on: every other milestone
   Helm tests of `cloud-infrastructure`, need Terraform and Helm, which this
   machine lacks. CI runs them on the pull request. The logs are in
   `.context/project-visibility-on-create/`.
-- The pull request waits for decision 4.
+- The pull request waits for Milestones 6 to 8.
+
+## Milestone 6: Mockups of the compact way back
+
+Tags: mockup
+
+Depends on: none
+
+Decision 4 B changes the compact Billing route that the setup forms open.
+
+- [ ] Draw the back control of the compact Billing route over each setup form,
+      in `product/settings/billing/repository-step` and
+      `product/settings/billing/cli-form`, returning to that form. Choose its
+      label under `docs/protocol/cloud/product-copy.md`.
+- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the
+      changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 7: Documentation of the way back and the Checkout record
+
+Depends on: 6
+
+- [ ] State the compact back rule of decision 4 B in
+      `docs/protocol/cloud/settings-dialog.md` and
+      `docs/protocol/cloud/web-product-shell.md`.
+- [ ] State the two records and the landing rule of the Checkout record in
+      `docs/protocol/cloud/settings-dialog.md`,
+      `docs/protocol/cloud/billing-subscriptions.md` and
+      `docs/protocol/cloud/product-navigation.md`.
+- [ ] Update the inventory rows of the changed mockups.
+
+## Milestone 8: App of the way back and the Checkout record
+
+Tags: ui
+
+Depends on: 6, 7
+
+- [ ] Make the opening record and the Checkout record, and return a landing
+      through the Checkout record, as the design of decision 4 B says.
+- [ ] Give the compact Billing route its back control to the recorded page.
+- [ ] Add logic tests of both records, and browser tests of the compact way
+      back, a reload during the compact confirmation, a change of width during
+      the confirmation, and a Checkout from the compact settings index.
+- [ ] Delete `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md`
+      and `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`,
+      and update each item that links them.
+- [ ] Smoke-test the step on a phone width and a desktop width.

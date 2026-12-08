@@ -1,7 +1,7 @@
 # Manage repository access drawing shows the viewer beneath
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from the check of finding 9 of the round 1 review of `calummoore/public-private-choice-95pl`, which found it outside the scope. Option A is that check's option E, and C is its option F.
 - **Location:** `docs/mockups/src/screens/product/account/repository-field.tsx:49` (the link), `GitHubPane` in `docs/mockups/src/screens/product/settings/github-pane.tsx:57-64`, the `close` default of `SettingsSurface` in `docs/mockups/src/screens/product/settings/surface.tsx:128`, `setupBilling` and `setupBillingClose` in `docs/mockups/src/screens/product/setup-destinations.ts`, the tests at `docs/mockups/src/_tests_/workspaces-account.test.ts:202` and `docs/mockups/src/_tests_/product-onboarding.spec.ts:118-121` and `:157-159`, the rule at `docs/protocol/cloud/settings-mockups.md:7-19`, and the app's `ManageAccess` in `packages/app/src/screens/account/repository-field.tsx:32-58`.
 - **Reason:** The link and the app's behaviour are unchanged from `origin/main`, and the fix changes a rule of `settings-mockups.md` that no user decision covers.
@@ -34,4 +34,5 @@
 - **Previous examples:** `product/settings/billing/repository-step`, the Billing pane over the repository step, in `docs/mockups/src/screens/product/settings/billing-step.tsx`. Since 2026-12-03, the Billing drawing over the CLI form, `product/settings/billing/cli-form`, too. Commit `5ce5d1561` added `product/account/create-workspace/returning`, the workspace step for a returning reader, as a drawing of its own beside the canonical one.
 - **Related:** `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same class: a drawing differs from the app, and no check reports it. That item widens which text the parity suite compares. Option C here checks what a linked settings drawing shows beneath and where it closes.
 - **Recommendation:** A. It shows what the app does with the composition that the Billing drawings over the setup forms already use. B best protects the catalogue, because each new opener then follows one rule.
-- **Action:** ask the user, because A changes the blank-stage rule of `settings-mockups.md`, which no user decision covers, and it decides which side of a mismatch between a drawing and the app is right.
+- **Answer:** A, chosen by Cal on 2026-12-08.
+- **Action:** fix after merge, apply A: draw the GitHub accounts pane over the repository step, with Close back to the step, through `setup-destinations.ts`. Cal chose it on 2026-12-08. A branch apart from the visibility choice applies it, because the code is already on `main`.

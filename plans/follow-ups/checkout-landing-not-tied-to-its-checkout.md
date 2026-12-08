@@ -39,4 +39,5 @@
 - **Previous examples:** `storeGitHubFlow` in `packages/app/src/navigation/github-flow.ts:107-137` stores a tab record when a GitHub trip starts, and `consumeGitHubCallback` at `:139` consumes it on the way back.
 - **Related:** `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`, the direct fix of findings 7 and 8. Its one return flow does not wait for this answer. The answer then changes the rules inside that flow.
 - **Recommendation:** C. One record for each Checkout covers both cases, and it also stops a landing from recording its own page again.
-- **Action:** ask the user, because every option changes a rule of the return record that Cal chose on 2026-12-03, or how settings work on a compact screen, which an open decision covers.
+- **Answer:** C, chosen by Cal on 2026-12-08.
+- **Action:** fix now, apply C. The branch `calummoore/public-private-choice-95pl` applies it with decision 4 B of its plan, and deletes this item.

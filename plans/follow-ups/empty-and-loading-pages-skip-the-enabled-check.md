@@ -1,7 +1,7 @@
 # Empty and loading pages skip the enabled check
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Outside the scope.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the finding check of finding 17 of the round 2 review of `calummoore/public-private-choice-95pl`. That finding narrowed the plan-gated allowance of the setup forms to **Create project**. The check named this problem outside the scope of the finding, and said that the finding's option C covers it. Option C here is that option C. Option D here is the check's option E.
 - **Location:** `disabledStates` and `disabledByDesign` in `docs/mockups/src/_tests_/disk.spec.ts`, which give each page its allowance. `DisabledControls` and `controlDocumentViolations` in `docs/mockups/src/_tests_/controls-document-policy.ts`, which report "enabled action rendered disabled" for a button that the allowance does not cover. `pendingSituationPaths` and `gatedControls` in `docs/mockups/src/_tests_/product-situations.ts`, and the `gated` label of a situation in `docs/mockups/src/_tests_/situations/`. `inventoryPages` in `docs/mockups/src/_tests_/product-inventory.ts`, which gives each product page its state. The example is the `empty` variant in `docs/mockups/src/entries/product/settings/billing/index.mockup.tsx`, which draws `FreePlan` of `docs/mockups/src/screens/product/settings/billing-plans.tsx`.
 - **Reason:** The allowance covers 70 product pages, most of them outside the purpose of the branch that found it, and each option makes the mockup check stricter, which the user decides.
@@ -60,4 +60,5 @@
   - `plans/follow-ups/configuration-answer-for-github-and-billing.md`, work that meets this rule. Its option C draws a control disabled at rest, which needs a change of the allowance. With C here, that change is one more list of labels.
   - `plans/follow-ups/account-pane-github-note-differs.md`, work that meets this rule. Its option A can draw **Disconnect GitHub** disabled on the default Account pane, which needs an allowance there. With C here, that is one more list of labels.
 - **Recommendation:** C. It checks each control that a page does not name, and it extends the rule that the plan-gated pages follow since 2026-12-04.
-- **Action:** ask the user, because each option adds a stricter check to the mockup gate, and the always-on rules reserve that choice for the user.
+- **Answer:** C, chosen by Cal on 2026-12-08.
+- **Action:** fix after merge, apply C: list for each empty, loading and pending page the labels of the buttons that it draws disabled on purpose, beside `gatedControls`. Cal chose it on 2026-12-08. A branch apart from the visibility choice applies it, because the code is already on `main`.
