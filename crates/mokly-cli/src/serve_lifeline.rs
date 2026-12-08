@@ -123,40 +123,61 @@ pub(super) fn input() -> Input {
     Input::Unsupported
 }
 
+/// Standard input as the lifeline watch reads it.
+#[cfg(unix)]
+#[cfg_attr(test, unimock::unimock(api = LifelineStdinMock))]
+pub(super) trait LifelineStdin: Send + Sync {
+    /// Read the next bytes, and return their count, 0 at end-of-file, or the failure.
+    fn read(&self) -> Result<usize, Errno>;
+}
+
+/// The standard input of the process, read past the buffer and the lock of `std`.
+#[cfg(unix)]
+pub(super) struct UnixStdin;
+
+#[cfg(unix)]
+impl LifelineStdin for UnixStdin {
+    fn read(&self) -> Result<usize, Errno> {
+        let mut buffer = [0; 512];
+        read(io::stdin(), &mut buffer)
+    }
+}
+
 /// Start the watch of the lifeline beside the stop signals.
 ///
 /// The named thread blocks in reads of standard input, so it never holds the runtime shutdown.
 /// Nothing joins it: the process exit ends it.
-pub(super) fn start(lifeline: Lifeline, stop: watch::Sender<bool>) -> io::Result<()> {
+#[cfg(unix)]
+pub(super) fn start(
+    lifeline: Lifeline,
+    stdin: Box<dyn LifelineStdin>,
+    stop: watch::Sender<bool>,
+) -> io::Result<()> {
     match lifeline {
         Lifeline::Off => Ok(()),
-        Lifeline::Stdin => spawn(stop),
+        Lifeline::Stdin => {
+            thread::Builder::new()
+                .name("mokly-lifeline".into())
+                .spawn(move || {
+                    wait_for_end(stdin);
+                    stop.send_replace(true);
+                })?;
+            Ok(())
+        }
     }
 }
 
-#[cfg(unix)]
-fn spawn(stop: watch::Sender<bool>) -> io::Result<()> {
-    thread::Builder::new()
-        .name("mokly-lifeline".into())
-        .spawn(move || {
-            wait_for_end();
-            stop.send_replace(true);
-        })?;
-    Ok(())
-}
-
-/// Only Unix standard input carries a lifeline, so no other platform chooses one.
+/// Only Unix standard input carries a lifeline, so no other platform watches one.
 #[cfg(not(unix))]
-fn spawn(_: watch::Sender<bool>) -> io::Result<()> {
+pub(super) fn start(_: Lifeline, _: watch::Sender<bool>) -> io::Result<()> {
     Ok(())
 }
 
-/// Block until a read of standard input returns end-of-file or fails, and ignore the bytes.
+/// Read until a read returns end-of-file or fails. Bytes and interruptions read again.
+/// The loop consumes the input, so the watch releases it before its stop request.
 #[cfg(unix)]
-fn wait_for_end() {
-    let input = io::stdin();
-    let mut buffer = [0; 512];
-    while matches!(read(&input, &mut buffer), Ok(1..) | Err(Errno::INTR)) {}
+fn wait_for_end(stdin: Box<dyn LifelineStdin>) {
+    while matches!(stdin.read(), Ok(1..) | Err(Errno::INTR)) {}
 }
 
 #[cfg(test)]
