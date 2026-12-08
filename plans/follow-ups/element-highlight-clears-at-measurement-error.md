@@ -25,7 +25,7 @@
   - **B.** Keep the code, and state in the element host features page that an element highlight clears itself at a measurement error. It changes the lifecycle rule for element highlights only, so it differs from the instance form. Effort: Small.
   - **C.** One highlight layer for instances and elements, with one error rule for both. It merges two components of the viewer. Effort: Large.
 - **Left out:** Clear an instance highlight at a measurement error too, because it changes a shipped rule of the instance form and removes valid presentations.
-- **Wider fix:** C. One layer cannot let the two forms drift apart. A is the direct fix.
+- **Wider fix:** C. One layer cannot let the two forms drift apart. A is the direct fix. On 2026-12-08, the check of finding 154 of review round 2 of pull request #732 widened C to one lifecycle owner for both highlight forms (its option G): one rule covers the clear at lost evidence, the rejected call, the pick end, and the frame changes, with one evidence check for each kind. It overlaps option B of `plans/follow-ups/frame-mode-clears-lack-one-owner.md`.
 - **Previous examples:** None found.
 - **Related:**
   - [element-limit-failure-spreads-to-shared-reads.md](./element-limit-failure-spreads-to-shared-reads.md): the same error path. That item keeps the error of an over-limit marker away from a highlight whose own elements measure well. A here keeps a highlight through an error of its own elements.
