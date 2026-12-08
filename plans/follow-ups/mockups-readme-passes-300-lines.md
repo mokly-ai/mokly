@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, found while the closed [PR #70](https://github.com/mokly-ai/mokly-cloud/pull/70) edited the file, outside its scope.
-- **Location:** `docs/mockups/README.md:238-327`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:154-171` and `:184-205`.
+- **Location:** `docs/mockups/README.md:239-328`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:155-172` and `:185-206`.
 - **Reason:** The user's approval of 2026-11-03 applied option A and kept B and C for the user, and the later options D and E each include B.
 - **Checked:** 2026-11-04, after option A and the merge of the overlay changes from `main` at `b2b30715`. The README has 290 lines. Its Key Code section at lines 195-262 still holds long entries of mechanics.
 - **Checked:** 2026-11-06, after the merge of `origin/main` at `967ab6c8` into `calummoore/skeleton-sizing-mismatch`. The README has 295 lines (291 on `main`). Its Key Code section is at lines 195-268 and still holds long entries of mechanics.
@@ -47,7 +47,7 @@
     - That README lacks two of their facts: the 390px mobile journey captures and the sorted order of the mismatch list.
   - By the options check's estimate, B leaves about 20 Key Code entries and about 245 README lines. D leaves about 215 lines. Those estimates came from the README of 290 lines. A rough count on 2026-12-02 gives about 295 lines for B and about 260 lines for D.
   - No option other than A is applied.
-- **Problem:** The README has 361 lines, past the 300-line split limit and the 200-line target. Many Key Code entries hold several sentences of mechanics instead of one sentence on what the entry point does. Doc comments already hold most of those mechanics.
+- **Problem:** The README has 362 lines, past the 300-line split limit and the 200-line target. Many Key Code entries hold several sentences of mechanics instead of one sentence on what the entry point does. Doc comments already hold most of those mechanics.
 - **Impact if no action:** Each change to the catalogue makes Key Code longer, and readers must read mechanics to find an entry point. Key Code grew from 46 entries on 2026-10-21 to 66 on 2026-11-04 and to 87 on 2026-12-02.
 - **Root question:** How does the mockups README stay short enough to read, and keep each fact in its home?
 - **Options:**
@@ -56,7 +56,7 @@
   - **C.** Do A and B. A is already complete, so the remaining work of C is the work of B. C is now the same choice as B. Effort: Medium.
   - **D.** Do B, and move two more passages that have a home elsewhere. Effort: Medium.
     - Move the steps under "Add Or Change A Registered Component" to the authoring page or to a sibling page.
-    - Replace the test harness paragraphs under Commands, README lines 184-205, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
+    - Replace the test harness paragraphs under Commands, README lines 185-206, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
     - The README then has about 260 lines, by a rough count on 2026-12-02.
     - Cost: a wider title or a sibling page, and one more README edit.
   - **E.** Do B, but split Key Code by area. Effort: Medium.
@@ -79,6 +79,7 @@
   - `plans/follow-ups/shell-readme-length.md`, the same class and the same shared wider fix. `plans/follow-ups/changed-files-have-no-length-check.md` lists it with this item as a case of its class. Its option D moves the mechanics of the shell README into code comments, as B here moves Key Code mechanics into doc comments. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`, the same class and the same shared wider fix, for the runbooks under `docs/ops/`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`. `plans/follow-ups/changed-files-have-no-length-check.md` lists it with this item as a case of its class. Each item splits its own files, so neither waits for the other.
   - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`, the same file and the same shared wider fix. Options B to E here add a header comment to `docs/mockups/styles/components.css`, and that item splits the same file, which has 362 lines on 2026-12-02. The change that lands second adapts: after the split, each part gets its own header.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`, the same cause. Under Prettier's default `proseWrap: "preserve"`, one-line prose there keeps 15 protocol pages under their cap.
 - **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 260 lines against about 295 for B, by a rough count on 2026-12-02. The recommendation was B before the options check of 2026-11-03.
 - **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.
 

@@ -45,6 +45,7 @@
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same kind of rule. It records the user choice of 2026-10-20 that dropped a 250-line warning for protocol docs.
   - `plans/follow-ups/active-plans-pass-300-lines.md` records two active plans past 300 lines. The count of this item leaves out `plans/`, and option B here gives a plan no limit. If B also gives a plan a limit, its check reports a plan that grows past it.
   - [`plans/follow-ups/viewer-stage-mockup-passes-300-lines.md`](https://github.com/mokly-ai/mokly-cloud/blob/164d73db2601d451392a3bfb13b0f918345807b6/plans/follow-ups/viewer-stage-mockup-passes-300-lines.md), a long source file of the old cloud repository. The changed-file length audit now covers that class.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`: the same code. Its option A makes the audit count wrapped lines in `lengthFinding`, and option B here widens the files that `scripts/verification/source-file-length.mjs` selects.
 - **Recommendation:** B. It reports a long doc in the change that grows it, and long docs are the case that reviews keep finding. C best protects the codebase, at the cost of an exclusion list for golden and generated files.
 - **Action:** ask the user, because B adds a new gate rule, and the always-on rules leave each new gate to the user.
 

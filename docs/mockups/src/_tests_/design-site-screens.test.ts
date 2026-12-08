@@ -39,7 +39,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
   }
 });
 
-test("the Site folder holds the eight canonical screens, the open menu and their tour in order", () => {
+test("the Site folder holds the nine canonical screens, the open menu and their tour in order", () => {
   assert.deepEqual(
     catalogueEntries()
       .filter((entry) => entry.path.startsWith("design/site/"))
@@ -182,6 +182,7 @@ const areaModules: Record<SiteScreenPath, string> = {
   "design/site/docs": "docs",
   "design/site/changelog": "changelog",
   "design/site/pricing": "pricing",
+  "design/site/download": "download",
   "design/site/terms": "legal",
   "design/site/privacy": "legal",
   "design/site/complaints": "legal",

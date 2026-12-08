@@ -26,6 +26,6 @@
   - Set `GH_TOKEN` in the build test, so its check can fail.
 - **Impact if no action:** A regression in the publish command can upload changed files that a later rerun rejects, or fail every release after the uploads.
 - **Related:**
-  - `plans/follow-ups/desktop-release-scripts-need-coverage-floor.md` holds the wider fix for this class, which waits for the owner.
+  - On 2026-11-24 the owner declined a coverage floor for the release scripts. The `testing` skill rule and the review stay the guard for this class.
   - `plans/follow-ups/desktop-first-latest-release-not-proven.md`: a weaker link, the same build record. Its digest check compares the assets of a real release with the build record that the publish command here compares the kept build with.
 - **Done when:** A test runs `release-publish` and fails when its hash comparison is removed, and the workflow test reads no step label.

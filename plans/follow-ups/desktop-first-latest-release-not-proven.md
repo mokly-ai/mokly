@@ -27,7 +27,7 @@
   - Three more full releases followed, each from a run whose desktop jobs passed at attempt 1: `v0.3.0` from run 46026323103 on 2026-11-27, `v0.4.0` from run 46521413868 on 2026-11-30, and `v0.4.1` from run 46689021202 on 2026-12-01. So no platform job of a desktop release has run a second attempt yet.
   - On 2026-12-01 `gh api repos/mokly-ai/mokly-desktop/releases/latest --jq .tag_name` returned `v0.4.1`, and `https://github.com/mokly-ai/mokly-desktop/releases.atom` listed 0.4.1 first. So the latest tag can no longer show `v0.2.0`, and an installed `0.1.0` now finds `0.4.1`.
   - The build records of run 45481828652, the artifacts `desktop-build-record-macos-1` and `desktop-build-record-linux-1`, expire on 2026-12-29 at 20:50Z and 20:55Z. After that, the digest check of `v0.2.0` cannot run. The build records of the three later runs expire from 2027-01-01 to 2027-01-05.
-- **Task:** Check each result below, and record it with its date. Run the digest check of `v0.2.0` before its build records expire on 2026-12-29.
+- **Task:** Check each result below, and record it with its date. The digest check of `v0.2.0` passed on 2026-11-24, as the results record.
   - Run 45481828652 passed **Release desktop (macos)**, **Release desktop (linux)** and **Promote desktop release** at attempt 1. `gh run view 45481828652 --repo mokly-ai/mokly` showed it on 2026-12-01.
   - The log of **Promote desktop release** in run 45481828652 says "Desktop release v0.2.0 is latest." and shows no warning. GitHub had no latest release before, so this also proves that the promotion reads the 404 as no latest release. Read the log with `gh run view --repo mokly-ai/mokly --job 138770888686 --log`.
   - The promote logs of the three later runs, jobs 140609679611, 142224806115 and 142820755144, say "Desktop release v0.3.0 is latest.", "Desktop release v0.4.0 is latest." and "Desktop release v0.4.1 is latest.". `gh api repos/mokly-ai/mokly-desktop/releases/latest --jq .tag_name` returns the newest of them. So each promotion moved the latest mark forward.
@@ -37,8 +37,16 @@
   - An installed `0.1.0` on macOS finds the newest release, `0.4.1` on 2026-12-01, with **Check for updates**, downloads it in full and installs it. Install `0.1.0` from `Mokly-0.1.0-mac-arm64.dmg` or `Mokly-0.1.0-mac-x64.dmg` of the `v0.1.0` pre-release.
   - At the first rerun of a platform job in a release run, the log of its step "Download earlier build records" lists the build record of the earlier attempt, such as `desktop-build-record-macos-1`. When that platform uploaded its complete set before the failure, the rerun logs "Reusing earlier upload for {platform} {tag}." and passes. Record this check when the first such rerun happens.
   - When a check fails, record the run, the failed job and its log, and open a fix.
+- **Results:** Release `v0.2.0` shipped from the merge `4bd5e0fe8` of pull request #486 in run `45481828652`. Results of 2026-11-24:
+  - Passed: the three jobs **Release desktop (macos)**, **Release desktop (linux)** and **Promote desktop release**.
+  - Passed: the promotion log says "Desktop release v0.2.0 is latest." and has no promotion warning.
+  - Passed: one release has the tag `v0.2.0`. It is not a draft and not a pre-release, and it holds the twelve fixed names.
+  - Passed: GitHub returns a digest for each of the twelve assets, and each digest and size match the build records `desktop-build-record-macos-1` and `desktop-build-record-linux-1`.
+  - Passed: `releases/latest` returns `v0.2.0`.
+  - Passed: the fixed latest addresses of `Mokly-mac-arm64.dmg`, `Mokly-mac-x64.dmg`, `Mokly-linux-x86_64.AppImage` and `Mokly-linux-amd64.deb` end with HTTP 200.
+  - Not checked yet: the update of an installed `0.1.0` on macOS, and the first rerun of a platform job.
 - **Impact if no action:** A defect in the promotion can leave every release a draft, so the future download page links break. A defect in the updater path can strand installed `0.1.0` apps. A defect in the record download or in the digests makes each rerun after a complete upload fail, so that release needs a new version.
-- **Needs:** Read access to the Actions runs of `mokly-ai/mokly` and to the releases of `mokly-ai/mokly-desktop`, before 2026-12-29 for the digest check. A Mac with `0.1.0` installed, for the update check. The first rerun of a platform job in a desktop release run, for the rerun check.
+- **Needs:** Read access to the Actions runs of `mokly-ai/mokly` and to the releases of `mokly-ai/mokly-desktop`. A Mac with `0.1.0` installed, for the update check. The first rerun of a platform job in a desktop release run, for the rerun check.
 - **Done when:** Each check of the task has a dated result, and each failure has a fix pull request.
 - **Related:**
   - `plans/follow-ups/desktop-update-path-not-proven.md`: the same proof on the same files. That item installs `0.4.1` on macOS and Linux, runs **Check for updates** and confirms the update to the first desktop release that reads catalogue index 11.
