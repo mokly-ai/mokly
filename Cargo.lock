@@ -5234,7 +5234,7 @@ dependencies = [
 [[package]]
 name = "runner-agents"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "base64 0.22.1",
  "runner-core",
@@ -5251,7 +5251,7 @@ dependencies = [
 [[package]]
 name = "runner-cli"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "clap",
  "runner-agents",
@@ -5270,7 +5270,7 @@ dependencies = [
 [[package]]
 name = "runner-core"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -5289,7 +5289,7 @@ dependencies = [
 [[package]]
 name = "runner-files"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "base64 0.22.1",
  "git2",
@@ -5310,7 +5310,7 @@ dependencies = [
 [[package]]
 name = "runner-protocol"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "http",
  "serde",
@@ -5322,7 +5322,7 @@ dependencies = [
 [[package]]
 name = "runner-receiver"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "async-trait",
  "runner-protocol",
@@ -5337,7 +5337,7 @@ dependencies = [
 [[package]]
 name = "runner-sidecar"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "aho-corasick",
  "async-trait",
@@ -5366,7 +5366,7 @@ dependencies = [
 [[package]]
 name = "runner-stats"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "libc",
  "mach2",
@@ -5378,7 +5378,7 @@ dependencies = [
 [[package]]
 name = "runner-transport"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -5397,7 +5397,7 @@ dependencies = [
 [[package]]
 name = "runner-update"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=00656b386fe71562c60dc9aee13cc322e328f4f8#00656b386fe71562c60dc9aee13cc322e328f4f8"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=c853e2ff31a5f3b3f6eef832f907520a4fa49809#c853e2ff31a5f3b3f6eef832f907520a4fa49809"
 dependencies = [
  "base64 0.22.1",
  "data-encoding",

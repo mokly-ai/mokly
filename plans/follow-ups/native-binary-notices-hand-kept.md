@@ -53,5 +53,6 @@
   - `plans/follow-ups/dependency-and-rust-updates.md`: the same file, `Cargo.lock`. Its dependency updates can change the crates whose notices the binary needs. Under option G they must regenerate the notices file before the drift check passes, and under option D they must update it by hand.
   - `plans/follow-ups/release-builds-can-link-system-libgit2.md`: the same crates. A binary that links a system libgit2 does not contain the bundled code whose notices the notices file holds, and a generator under option G must know which C code a binary bundles.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: the same crate. It changes the mimalloc C code that `libmimalloc-sys` 0.1.49 bundles, which has no notice in any package. Its options C and D add a new source of that C code. Under option G here, that change must update the reviewed list of bundled C code and regenerate the notices file.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: the same files. Its option C moves the agent-runner pin, so under option D here it edits the source commit of agent-runner in the four notices files by hand.
 - **Recommendation:** G. It keeps the notices of every target complete as dependencies change, and no release can fail on it.
 - **Action:** ask the user, because option G adds a drift check to the repository suite, which is a new gate.

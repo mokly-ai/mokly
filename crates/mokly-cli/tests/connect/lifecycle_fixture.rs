@@ -86,6 +86,8 @@ impl EmbeddedRunner for HeldRunner {
             .store(run_folder_existed, Ordering::Relaxed);
         self.agent_drop.dropped.store(true, Ordering::Release);
     }
+
+    async fn force_stop_agents_for_restart(&self) {}
 }
 
 /// Find the run folder owned by the prepared runner.

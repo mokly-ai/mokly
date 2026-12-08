@@ -1,7 +1,7 @@
 //! Check restart delays and shutdown ordering with a controlled runner.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::task::Poll;
 use std::time::Duration;
 
@@ -24,15 +24,33 @@ async fn connect_runner_failure_warns_and_restarts_after_the_pause() {
     guarded(async {
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let (started, mut starts) = mpsc::unbounded_channel();
+        let (force_stopping, mut force_stops) = mpsc::unbounded_channel();
+        let calls = Arc::new(Mutex::new(Vec::new()));
         let runner = Arc::new(FailOnce {
             started,
             failed: AtomicBool::new(false),
+            force_stopping,
+            calls: calls.clone(),
         });
         let mut run = Running::start_with_runner(prepared(&host.endpoint), runner);
         let serve = run.starts.recv().await.unwrap();
         let _link = host.opened.recv().await.unwrap();
         assert_eq!(starts.recv().await, Some(()));
+        let (first, force_stop) = tokio::select! {
+            release = force_stops.recv() => ("force stop", release),
+            _ = run.runner_pauses.recv() => ("pause", None),
+        };
+        assert_eq!(
+            first, "force stop",
+            "runner pause requested before agent force stop"
+        );
+        assert_eq!(
+            run.runner_pauses.try_recv().map(|pause| pause.duration),
+            Err(mpsc::error::TryRecvError::Empty)
+        );
+        force_stop.unwrap().send(()).unwrap();
         let pause = run.runner_pauses.recv().await.unwrap();
+        calls.lock().unwrap().push("delay");
         assert_eq!(pause.duration, Duration::from_secs(1));
         assert_eq!(starts.try_recv(), Err(mpsc::error::TryRecvError::Empty));
         assert_eq!(
@@ -44,6 +62,18 @@ async fn connect_runner_failure_warns_and_restarts_after_the_pause() {
         run.stop.request();
         serve.finish().await;
         assert_eq!((&mut run.task).await.unwrap(), 0);
+        assert_eq!(
+            *calls.lock().unwrap(),
+            [
+                "start",
+                "stop",
+                "restart force stop",
+                "delay",
+                "start",
+                "stop",
+                "final force stop"
+            ]
+        );
     })
     .await;
 }
@@ -89,9 +119,12 @@ async fn connect_sends_goodbye_then_waits_for_runner_and_serve_before_close() {
     .await;
 }
 
+/// Fail the first start at once, record each call, and hold the restart force stop.
 struct FailOnce {
     started: mpsc::UnboundedSender<()>,
     failed: AtomicBool,
+    force_stopping: mpsc::UnboundedSender<oneshot::Sender<()>>,
+    calls: Arc<Mutex<Vec<&'static str>>>,
 }
 
 #[async_trait]
@@ -104,15 +137,27 @@ impl EmbeddedRunner for FailOnce {
         _: Arc<OutputFilter>,
         shutdown: Shutdown,
     ) -> Result<(), Error> {
+        self.calls.lock().unwrap().push("start");
         self.started.send(()).unwrap();
         if !self.failed.swap(true, Ordering::Relaxed) {
+            self.calls.lock().unwrap().push("stop");
             return Err(Error::Task);
         }
         shutdown.await;
+        self.calls.lock().unwrap().push("stop");
         Ok(())
     }
 
-    async fn force_stop_agents(&self) {}
+    async fn force_stop_agents(&self) {
+        self.calls.lock().unwrap().push("final force stop");
+    }
+
+    async fn force_stop_agents_for_restart(&self) {
+        self.calls.lock().unwrap().push("restart force stop");
+        let (release, wait) = oneshot::channel();
+        self.force_stopping.send(release).unwrap();
+        wait.await.unwrap();
+    }
 }
 
 struct HoldStop(mpsc::UnboundedSender<oneshot::Sender<()>>);
@@ -135,4 +180,6 @@ impl EmbeddedRunner for HoldStop {
     }
 
     async fn force_stop_agents(&self) {}
+
+    async fn force_stop_agents_for_restart(&self) {}
 }

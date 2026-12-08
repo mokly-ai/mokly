@@ -261,4 +261,6 @@ impl EmbeddedRunner for IdleRunner {
     }
 
     async fn force_stop_agents(&self) {}
+
+    async fn force_stop_agents_for_restart(&self) {}
 }

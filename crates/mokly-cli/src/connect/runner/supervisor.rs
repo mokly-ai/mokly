@@ -1,7 +1,7 @@
 //! Run the embedded agent runner and restart it after an early exit.
 
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -34,14 +34,31 @@ pub trait EmbeddedRunner: Send + Sync {
     ) -> Result<(), Error>;
 
     /// Kill each agent process that a run of this runner started and that still runs.
-    /// Return after each process has exited.
+    /// Return after each process has exited. It keeps the handle, so that each later
+    /// agent start of this runner is refused.
     async fn force_stop_agents(&self);
+
+    /// Kill each agent process of the stopped runs that still runs, return after
+    /// each one has exited, and give the next run a new handle, because a
+    /// force-stopped handle refuses each later agent start.
+    async fn force_stop_agents_for_restart(&self);
 }
 
 /// Use the standard services of the pinned agent runner.
 #[derive(Default)]
 pub struct ComposedRunner {
-    processes: AgentProcesses,
+    /// The handle of the current run. A restart replaces it only after its force stop returned.
+    processes: Mutex<AgentProcesses>,
+}
+
+impl ComposedRunner {
+    /// Clone the current handle. The lock is released before the caller awaits.
+    fn current(&self) -> AgentProcesses {
+        self.processes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
 }
 
 #[async_trait]
@@ -57,14 +74,22 @@ impl EmbeddedRunner for ComposedRunner {
         Box::new(
             Composition::new(settings, connector, helpers)
                 .with_filter(filter)
-                .with_agent_processes(self.processes.clone()),
+                .with_agent_processes(self.current()),
         )
         .run(shutdown)
         .await
     }
 
     async fn force_stop_agents(&self) {
-        self.processes.force_stop().await;
+        self.current().force_stop().await;
+    }
+
+    async fn force_stop_agents_for_restart(&self) {
+        self.current().force_stop().await;
+        *self
+            .processes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = AgentProcesses::default();
     }
 }
 
@@ -136,6 +161,7 @@ impl RunnerSupervisor<'_> {
                 "The agent runner stopped: {reason}. Retrying in {} s.",
                 delay.as_secs()
             ));
+            self.runner.force_stop_agents_for_restart().await;
             stop.run_until_cancelled(self.pause.wait(delay)).await;
         }
     }

@@ -27,6 +27,10 @@ process of an earlier start of the runner. Decision: the command waits for
 these exits with no time limit. A time limit was rejected, because the command
 could then delete the folder while an agent process still runs and uses it.
 
+The command keeps each child process of the runner waitable, as the
+[host rule](https://github.com/Firna-AI/agent-runner/blob/c853e2ff31a5f3b3f6eef832f907520a4fa49809/docs/turns-and-agents.md#agent-programs-and-processes)
+of the runner says.
+
 Self-update, ports, skills and the context folder stay off. Decision: these
 features stay off, because the command already knows the port of serve, and a
 source edit needs none of the rest. The host decides on secret runs and
@@ -34,9 +38,18 @@ backend tools, because the runner always offers its `run_with_secrets` tool.
 
 When the runner stops before the command ends, the command starts it again
 after a delay. The first delay is 1 second. Each stop doubles it, up to 30
-seconds. The delay goes back to 1 second after a run of 60 seconds. When the
-command cannot prepare the files or the output filter of the runner, it starts
-no runner. The link and serve keep working.
+seconds. The delay goes back to 1 second after a run of 60 seconds.
+
+After the `agent runner stopped` warning and before the delay, the command
+kills each agent process of the stopped runner that still runs. The delay
+starts only after each of these processes has exited. Decision: the command
+kills them before it retries, because a running one keeps the state of the
+runner locked, so each retry fails with a wrong cause. A wait for each process to end
+through its own grace period was rejected, because the runner offers no call
+that only waits.
+
+When the command cannot prepare the files or the output filter of the runner,
+it starts no runner. The link and serve keep working.
 
 ## Agent Programs
 

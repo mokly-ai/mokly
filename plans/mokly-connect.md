@@ -1634,7 +1634,7 @@ order and the force stop at `00656b3`.
 
 Evidence of the branch: `.context/mokly-connect/207-a/` in its workspace.
 
-- [ ] Decisions 212 D and 213 A, and agents-panel item 420 C, in one
+- [x] Decisions 212 D and 213 A, and agents-panel item 420 C, in one
       `Firna-AI/agent-runner` change merged into its `main`: the host rule
       for every child of the runner at the embedding API, with a warning on a
       foreign reap; the refusal of each agent start after a force stop, so
@@ -1644,6 +1644,41 @@ Evidence of the branch: `.context/mokly-connect/207-a/` in its workspace.
       move the pin of the runner crates to the merged commit, and take
       `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`,
       whose design waited for 213.
+      Branch: `calummoore/mokly-connect-runner-pin-c853e2f-and-aoch`.
+
+My calls of 2026-12-07 and 2026-12-08 in the workspace of the `c853e2f` pin
+move, for the TODO above. agent-runner PR #26 merged decisions 212 D and 213 A
+and item 420 C at `c853e2f`. Cal told me on 2026-12-07 to settle the design of
+the restart item as a call under agents-panel decision 181 C, so the branch
+builds its option B and deletes the item.
+
+- All five agent-runner Git dependencies move to `c853e2f`. The four
+  `THIRD-PARTY-NOTICES` files name `c853e2f` as the agent-runner source.
+  Reason: they named `ae0c8c4`, two pins old, and the binary compiles the
+  pinned commit.
+- After each early stop, the supervisor prints its warning, force-stops the
+  agents of the stopped start, and only then waits the delay. Reason: the next
+  start then finds no agent of the stopped start, and the warning does not
+  wait for the force stop.
+- `ComposedRunner` keeps the current `AgentProcesses` handle and replaces it
+  only after the force stop of a restart returns. The final force stop keeps
+  its handle. Reason: 213 A refuses each start on a force-stopped handle, and
+  a handle that is replaced after its force stop holds no process that can
+  still run, so the final force stop needs no list of handles.
+- The stop of the session does not cancel the force stop of a restart.
+  Reason: the force stop has no time limit, by the 207 A calls, and a forced
+  stop that drops it leaves the handle for the final force stop.
+- `connect` keeps the 212 D host rule with no code change, because it waits
+  for its children only by process ID and does not ignore `SIGCHLD`.
+  `docs/protocol/mokly-connect-agents.md` states it in one sentence and gets
+  the new restart step with its decision.
+- The restart test waits for the state file lock of the stopped start before
+  it ends the delay. Reason: a state save of a faulted start can hold that
+  lock for some milliseconds after the start returns, and the real delay of at
+  least 1 second covers it. A save that is slower than the delay goes to
+  `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`.
+
+Evidence of the branch: `.context/mokly-connect/pin-c853e2f/` in its workspace.
 
 ## Milestone 7: Codes and links in Postgres
 
