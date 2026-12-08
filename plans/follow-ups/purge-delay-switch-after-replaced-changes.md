@@ -10,7 +10,7 @@
   `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of the
   section "What This Crate Does" at `crates/mokly-cli/README.md:49-50` that
   names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:465-472`, the module and
+  `src/allocator.rs` in `crates/mokly-cli/README.md:473-480`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
@@ -89,7 +89,7 @@
     first ready Changes", the module and trait docs of `allocator.rs`, and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:465-472`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:473-480`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.

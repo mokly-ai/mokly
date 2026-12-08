@@ -86,6 +86,11 @@
     a child with the host cache home can add a folder to the home folder
     during another test's capture. That item records how such a change
     makes the capture not durable.
+  - [tests-readme-repeats-connect-test-steps.md](./tests-readme-repeats-connect-test-steps.md):
+    a weak link, the same README. It cuts the step prose of the test
+    paragraphs of `crates/mokly-cli/tests/README.md`, and the last point of
+    **Done when** here edits the cache paragraph of that file. A fix of
+    either item edits the same file.
 - **Recommendation:** A. It reuses the existing ownership and environment
   boundary, with fewer repeated platform rules.
 - **Action:** fix after merge, apply A. The two non-Serve launchers predate the

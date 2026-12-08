@@ -72,9 +72,51 @@ async fn connect_runner_failure_warns_and_restarts_after_the_pause() {
                 "start",
                 "stop",
                 "restart force stop",
+                "restart force stop end",
                 "delay",
                 "start",
                 "stop",
+                "final force stop"
+            ]
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn connect_runner_graceful_stop_lets_the_restart_force_stop_finish() {
+    guarded(async {
+        let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
+        let (started, mut starts) = mpsc::unbounded_channel();
+        let (force_stopping, mut force_stops) = mpsc::unbounded_channel();
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let runner = Arc::new(FailOnce {
+            started,
+            failed: AtomicBool::new(false),
+            force_stopping,
+            calls: calls.clone(),
+        });
+        let mut run = Running::start_with_runner(prepared(&host.endpoint), runner);
+        let serve = run.starts.recv().await.unwrap();
+        let link = host.opened.recv().await.unwrap();
+        let mut status = link.link.open_status().await.unwrap();
+        assert_eq!(starts.recv().await, Some(()));
+        let release = force_stops.recv().await.unwrap();
+        run.stop.request();
+        // The link cancels the session stop before the goodbye line reaches the host, so the
+        // release comes after the cancel. A supervisor that drops the restart force stop on
+        // the cancel makes this send fail, and the call list then has no end.
+        while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}
+        let _ = release.send(());
+        serve.finish().await;
+        assert_eq!((&mut run.task).await.unwrap(), 0);
+        assert_eq!(
+            *calls.lock().unwrap(),
+            [
+                "start",
+                "stop",
+                "restart force stop",
+                "restart force stop end",
                 "final force stop"
             ]
         );
@@ -124,6 +166,7 @@ async fn connect_sends_goodbye_then_waits_for_runner_and_serve_before_close() {
 }
 
 /// Fail the first start at once, record each call, and hold the restart force stop.
+/// Record the end of that force stop after the test releases it.
 struct FailOnce {
     started: mpsc::UnboundedSender<()>,
     failed: AtomicBool,
@@ -161,6 +204,7 @@ impl EmbeddedRunner for FailOnce {
         let (release, wait) = oneshot::channel();
         self.force_stopping.send(release).unwrap();
         wait.await.unwrap();
+        self.calls.lock().unwrap().push("restart force stop end");
     }
 }
 
